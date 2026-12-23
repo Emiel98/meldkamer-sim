@@ -7,7 +7,7 @@ import { vraag } from './vragen';
 /** Een echte gebeurtenis in de wereld. De speler ziet hem alleen via bellers en eenheden. */
 export interface Zaak { id: string; m: string; w: number; begon: number; dubbelOp?: number; terugOp?: number; /** aantal keer opgehangen zonder hulp */ gemist: number; laterGemeld?: number; klaar?: boolean }
 export interface Regel { id: number; w: 'j' | 'b' | 's'; t: string; /** sleutel waarmee de server de zin kan uitspreken */ stem?: string }
-export interface Gesprek { id: string; zaak: string; soort: 'eerste' | 'dubbel' | 'terug'; begon: number; status: 'belt' | 'gesprek' | 'klaar' | 'gemist'; opgenomen?: number; einde?: number; regels: Regel[]; gevraagd: string[]; bezig: boolean; incident?: string; /** wat al is ingevuld voordat er een incident is */ voor: Voor }
+export interface Gesprek { id: string; zaak: string; soort: 'eerste' | 'dubbel' | 'terug'; begon: number; status: 'belt' | 'gesprek' | 'wacht' | 'klaar' | 'gemist'; /** sinds wanneer de beller in de wacht staat */ wachtOp?: number; opgenomen?: number; einde?: number; regels: Regel[]; gevraagd: string[]; bezig: boolean; incident?: string; /** wat al is ingevuld voordat er een incident is */ voor: Voor }
 export type Voor = Partial<Pick<Incident, 'soort' | 'prio' | 'plek' | 'nr'>>;
 export interface Notitie { t: number; wie: string; tekst: string }
 export interface Incident { id: string; zaak: string; gemaakt: number; soort?: SoortId; prio?: 1 | 2 | 3; plek?: string; nr?: string; melder: string; kladblok: Notitie[]; keuze: string[]; eenheden: string[]; alarm?: number; alarmPrio?: number; terplaatse: Record<string, number>; compleet?: number; klaarOp?: number; status: 'open' | 'afgehandeld' | 'gesloten'; laatsteVraag?: number; overbodig: number; ingezet: string[] }
@@ -45,6 +45,8 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
 
 export const zaakVan = (s: Spel, zid: string): { z: Zaak; m: Melding; w: Waar } => { const z = s.zaken[zid], m = melding(z.m); return { z, m, w: m.waar[z.w] }; };
 export const gesprekNu = (s: Spel): Gesprek | undefined => s.gesprekken.find((g) => g.status === 'gesprek');
+/** Zodra je iemand aan de lijn hebt, ook in de wacht, loopt de tijd gewoon. */
+export const aanDeLijn = (s: Spel): boolean => s.gesprekken.some((g) => g.status === 'gesprek' || g.status === 'wacht');
 export const incidentNu = (s: Spel): Incident | undefined => s.incidenten.find((i) => i.id === s.actief);
 export const eenheid = (s: Spel, eid: string): Eenheid => s.eenheden.find((e) => e.id === eid)!;
 export const beller = (s: Spel, g: Gesprek): { naam: string; stem: 'v' | 'm' } => { const { m, w } = zaakVan(s, g.zaak); return g.soort === 'dubbel' && m.dubbel ? m.dubbel : { naam: w.naam, stem: w.stem ?? m.stem }; };
@@ -144,12 +146,16 @@ export function doe(s: Spel, a: Actie, r: Routes): void {
   switch (a.d) {
     case 'tempo': s.tempo = Math.max(1, Math.min(8, a.x)); s.pauze = false; break;
     case 'pauze': s.pauze = a.aan; break;
-    case 'neemop': { const n = s.gesprekken.find((x) => x.id === a.id); if (!n || n.status !== 'belt' || g) break; n.status = 'gesprek'; n.opgenomen = s.tijd; const { z, m, w } = zaakVan(s, n.zaak), dub = n.soort === 'dubbel' && m.dubbel;
+    case 'neemop': { const n = s.gesprekken.find((x) => x.id === a.id); if (!n || (n.status !== 'belt' && n.status !== 'wacht')) break;
+      // Wie je al sprak, gaat in de wacht en blijft aan de lijn.
+      if (g) { g.status = 'wacht'; g.wachtOp = s.tijd; zegt(s, g, 'j', 'Blijf aan de lijn, ik kom zo bij u terug.'); }
+      if (n.status === 'wacht') { n.status = 'gesprek'; n.wachtOp = undefined; zegt(s, n, 'j', 'Daar ben ik weer.'); if (n.incident) s.actief = n.incident; break; }
+      n.status = 'gesprek'; n.opgenomen = s.tijd; const { z, m, w } = zaakVan(s, n.zaak), dub = n.soort === 'dubbel' && m.dubbel;
       zegt(s, n, 'j', '112 meldkamer, waarmee kan ik u helpen?'); zegt(s, n, 'b', n.soort === 'terug' ? `Ik belde net ook al. Er is nog niemand! ${vul(m.opening, w)}` : vul(dub ? dub.opening : m.opening, w), n.soort === 'terug' ? undefined : `${m.id}.${z.w}.${dub ? 'd' : 'e'}.opening`); bekend(s, n, []); break; }
     case 'ophangen': if (g) { zegt(s, g, 's', 'Gesprek beëindigd'); ophangen(s, g); } break;
     case 'vraag': { const v = vraag(a.id); if (!g || g.bezig || !v) break; zegt(s, g, 'j', v.zin); const x = antwoordOp(s, g, v.id); zegt(s, g, 'b', x.tekst, x.stem); bekend(s, g, [v.id]); break; }
     case 'zeg': if (g && !g.bezig && a.tekst.trim()) { zegt(s, g, 'j', a.tekst.trim().slice(0, 300)); g.bezig = true; } break;
-    case 'antwoord': { const n = s.gesprekken.find((x) => x.id === a.gesprek); if (!n || !n.bezig) break; n.bezig = false; if (n.status !== 'gesprek') break; zegt(s, n, 'b', a.tekst, a.stem); bekend(s, n, a.vragen); break; }
+    case 'antwoord': { const n = s.gesprekken.find((x) => x.id === a.gesprek); if (!n || !n.bezig) break; n.bezig = false; if (n.status !== 'gesprek' && n.status !== 'wacht') break; zegt(s, n, 'b', a.tekst, a.stem); bekend(s, n, a.vragen); break; }
     case 'voor': if (g && !g.incident) { g.voor = { ...g.voor, ...a.veld }; if (a.veld.soort && !g.voor.prio) g.voor.prio = soort(a.veld.soort).prio; } break;
     case 'maak': { if (!g || g.incident) break; const { m, w } = zaakVan(s, g.zaak), n: Incident = { id: id(s, 'i').replace('i', '14-'), zaak: g.zaak, gemaakt: s.tijd, melder: g.gevraagd.includes('naam') ? beller(s, g).naam : 'Melder onbekend', kladblok: [], keuze: [], eenheden: [], terplaatse: {}, status: 'open', overbodig: 0, ingezet: [], ...g.voor };
       s.incidenten.push(n); g.incident = n.id; s.actief = n.id; noteer(s, n, '07', `${n.melder}, ${gebied(s, g)}`); for (const v of g.gevraagd) if (m.feit[v] && g.soort !== 'dubbel') noteer(s, n, '07', vul(m.feit[v], w)); break; }
@@ -183,6 +189,7 @@ export function stap(s: Spel, dt: number, r: Routes): void {
     if (z.dubbelOp !== undefined && s.tijd >= z.dubbelOp) { z.dubbelOp = undefined; if (s.incidenten.some((i) => i.zaak === z.id && i.status === 'open')) bel(s, z.id, 'dubbel'); }
   }
   for (const g of s.gesprekken) if (g.status === 'belt' && s.tijd - g.begon > (g.soort === 'dubbel' ? 80 : 110)) { g.status = 'gemist'; g.einde = s.tijd; if (g.soort !== 'dubbel') { const z = s.zaken[g.zaak]; z.gemist++; if (z.gemist === 1) z.terugOp = s.tijd + 30; else beoordeel(s, g.zaak); } }
+  for (const g of s.gesprekken) if (g.status === 'wacht' && s.tijd - g.wachtOp! > 180) { zegt(s, g, 's', 'De beller heeft opgehangen'); ophangen(s, g); }
 
   for (const e of s.eenheden) {
     const i = s.incidenten.find((x) => x.id === e.incident);
@@ -213,7 +220,7 @@ export function stap(s: Spel, dt: number, r: Routes): void {
     }
     if (i.klaarOp !== undefined && s.tijd >= i.klaarOp) klaar(s, r, i, m);
   }
-  if (s.tijd > s.inst.duur && !s.rooster.length && !s.gesprekken.some((g) => g.status === 'belt' || g.status === 'gesprek') && s.incidenten.every((i) => i.status === 'gesloten') && !Object.values(s.zaken).some((z) => !z.klaar && z.terugOp !== undefined)) { for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; }
+  if (s.tijd > s.inst.duur && !s.rooster.length && !s.gesprekken.some((g) => ['belt', 'gesprek', 'wacht'].includes(g.status)) && s.incidenten.every((i) => i.status === 'gesloten') && !Object.values(s.zaken).some((z) => !z.klaar && z.terugOp !== undefined)) { for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; }
 }
 const ROLVRAAG: Record<Rol, string> = { NH: 'politie', VK: 'een verkeerseenheid', HG: 'een hondengeleider', TS: 'een tankautospuit', HW: 'een hoogwerker', HV: 'een hulpverleningsvoertuig', WO: 'een duikteam', OVD: 'een officier van dienst', AMB: 'een ambulance' };
 
@@ -240,6 +247,8 @@ function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
 /** Wat een nieuwe speler nu het beste kan doen. */
 export function hint(s: Spel): { scherm: 1 | 2 | 3; tekst: string } | null {
   const g = gesprekNu(s), i = incidentNu(s);
+  const ander = s.gesprekken.find((x) => x.status === 'belt');
+  if (g && g.incident && ander) return { scherm: 1, tekst: 'Er belt nog iemand. Neem op, dan gaat je beller even in de wacht.' };
   if (g) {
     const dub = g.soort === 'dubbel', { m } = zaakVan(s, g.zaak);
     if (dub && !g.incident) return { scherm: 1, tekst: 'Dit lijkt op een melding die je al hebt. Koppel het gesprek aan dat incident.' };
@@ -250,7 +259,8 @@ export function hint(s: Spel): { scherm: 1 | 2 | 3; tekst: string } | null {
   }
   if (i && i.status === 'open' && !i.ingezet.length) return !i.plek || !i.soort || !i.prio ? { scherm: 2, tekst: 'Vul plaats, soort en prioriteit in.' } : i.keuze.length ? { scherm: 2, tekst: 'Controleer je keuze en druk op Alarmeer.' } : { scherm: 2, tekst: 'Druk op Voorstel, of kies zelf eenheden.' };
   if (g) return { scherm: 1, tekst: 'Hulp rijdt al. Stel nog wat vragen en help de beller. Daarna kun je ophangen.' };
-  if (s.gesprekken.some((x) => x.status === 'belt')) return { scherm: 1, tekst: 'De telefoon gaat. Neem op.' };
+  if (ander) return { scherm: 1, tekst: 'De telefoon gaat. Neem op.' };
+  if (s.gesprekken.some((x) => x.status === 'wacht')) return { scherm: 1, tekst: 'Er staat nog iemand in de wacht. Haal de beller terug.' };
   const p = s.porto.find((x) => x.vraag && x.antwoord === undefined); if (p) return { scherm: 1, tekst: `${p.eenheid} vraagt iets over de porto.` };
   if (s.incidenten.some((x) => x.status === 'afgehandeld')) return { scherm: 2, tekst: 'Een incident is afgehandeld. Sluit het om je cijfer te zien.' };
   return null;

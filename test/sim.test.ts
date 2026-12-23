@@ -85,3 +85,14 @@ describe('naam en extra melding', () => {
     doe(s, { d: 'extra', m: MELDINGEN[0].id, w: 1 }, R); loop(s, 5); expect(s.gesprekken).toHaveLength(1);
   });
 });
+
+describe('twee bellers tegelijk', () => {
+  const twee = (): Spel => { const s = nieuwSpel({ duur: 600, drukte: 'rustig' }, 5), [a, b] = MELDINGEN.filter((m) => !m.geen); s.rooster = [{ t: 1, m: a.id, w: 0 }, { t: 2, m: b.id, w: 0 }]; loop(s, 6); return s; };
+  it('neem je de tweede op, dan gaat de eerste in de wacht en kun je terug', () => {
+    const s = twee(), [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R); doe(s, { d: 'vraag', id: 'adres' }, R); doe(s, { d: 'neemop', id: b.id }, R);
+    expect([a.status, b.status]).toEqual(['wacht', 'gesprek']); expect(gesprekNu(s)).toBe(b); doe(s, { d: 'neemop', id: a.id }, R); expect([a.status, b.status]).toEqual(['gesprek', 'wacht']); expect(a.gevraagd).toContain('adres'); expect(a.opgenomen).toBeLessThan(10);
+    doe(s, { d: 'ophangen' }, R); expect(b.status).toBe('wacht'); doe(s, { d: 'neemop', id: b.id }, R); expect(gesprekNu(s)).toBe(b);
+  });
+  it('wie te lang in de wacht staat, hangt op', () => { const s = twee(), [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R); doe(s, { d: 'neemop', id: b.id }, R); loop(s, 200); expect(a.status).toBe('klaar'); expect(b.status).toBe('gesprek'); });
+  it('een antwoord dat onderweg was, komt ook in de wacht nog aan', () => { const s = twee(), [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R); doe(s, { d: 'zeg', tekst: 'Wat ziet u?' }, R); doe(s, { d: 'neemop', id: b.id }, R); doe(s, { d: 'antwoord', gesprek: a.id, tekst: 'Rook.', vragen: [] }, R); expect(a.bezig).toBe(false); expect(a.regels.at(-1)!.t).toBe('Rook.'); });
+});

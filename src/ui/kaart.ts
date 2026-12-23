@@ -6,22 +6,19 @@ import { incidentNu, type Actie, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { routes } from './net';
 
-const WMS = 'https://service.pdok.nl/brt/topraster/wms/v1_0', KLEUR = { po: '#2670d8', br: '#e0301e', am: '#e0a800' };
-const topo = (kaart: L.Map): L.LayerGroup => L.layerGroup([rustig(11), ...([['top100raster', 12, 12], ['top50raster', 13, 13], ['top25raster', 14, 18]] as const).map(([layers, minZoom, maxZoom]) => L.tileLayer.wms(WMS, { layers, format: 'image/png', version: '1.3.0', tileSize: 512, minZoom, maxZoom, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' }))]).addTo(kaart);
-const rustig = (maxZoom = 19): L.TileLayer => L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { maxZoom, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
+const KLEUR = { po: '#2670d8', br: '#e0301e', am: '#e0a800' };
+const achtergrond = (): L.TileLayer => L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
 
 export class Kaart {
   readonly el = document.createElement('div');
-  private map?: L.Map; private laag?: L.LayerGroup | L.TileLayer; private een = new Map<string, L.Marker>(); private inc = new Map<string, L.Marker>(); private lijnen = new Map<string, L.Polyline>(); private wacht?: ResizeObserver; private laatst = '';
-  soort: 'topo' | 'rustig' = 'topo';
+  private map?: L.Map; private een = new Map<string, L.Marker>(); private inc = new Map<string, L.Marker>(); private lijnen = new Map<string, L.Polyline>(); private wacht?: ResizeObserver; private laatst = '';
   constructor(private klein: boolean, private stuur: (a: Actie) => void) { this.el.className = 'leaflet-doek'; }
   private maak(): void {
     const m = this.map = L.map(this.el, { center: [51.915, 5.865], zoom: this.klein ? 10 : 12, minZoom: 9, maxZoom: 18, zoomControl: false, attributionControl: !this.klein, ...(this.klein ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false } : {}), maxBounds: [[51.6, 5.3], [52.2, 6.4]] });
     if (!this.klein) { L.control.zoom({ position: 'topright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(m); m.attributionControl.setPrefix(false); }
-    this.laag = topo(m); for (const z of ZIEKENHUIZEN) L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: 'k-zh', html: this.klein ? '<b></b>' : `<b>H</b><span>${ZIEKENHUISNAAM[z.id]}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(m);
+    achtergrond().addTo(m); for (const z of ZIEKENHUIZEN) L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: 'k-zh', html: this.klein ? '<b></b>' : `<b>H</b><span>${ZIEKENHUISNAAM[z.id]}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(m);
     this.wacht = new ResizeObserver(() => m.invalidateSize({ pan: false })); this.wacht.observe(this.el);
   }
-  wissel(): void { if (!this.map) return; this.laag?.remove(); this.soort = this.soort === 'topo' ? 'rustig' : 'topo'; this.laag = this.soort === 'topo' ? topo(this.map) : rustig().addTo(this.map); }
   naar(plekId: string, zoom = 14): void { const p = plek(plekId).ll; this.map?.setView([p[1], p[0]], zoom, { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); }
   alles(): void { this.map?.setView([51.915, 5.865], this.klein ? 10 : 12); }
   teken(s: Spel, filter: Set<string>): void {
