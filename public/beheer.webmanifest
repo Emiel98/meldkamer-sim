@@ -1,0 +1,1 @@
+{"name": "Meldkamer beheer", "short_name": "MK beheer", "lang": "nl", "start_url": "/beheer", "display": "standalone", "background_color": "#0f1d2b", "theme_color": "#0b1620", "icons": [{"src": "/beheer-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/beheer-512.png", "sizes": "512x512", "type": "image/png"}], "id": "/beheer", "scope": "/beheer"}

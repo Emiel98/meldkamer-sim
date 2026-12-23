@@ -74,3 +74,14 @@ describe('rijden', () => {
 });
 
 it('een hele drukke dienst zonder speler loopt niet vast', () => { const s = nieuwSpel({ duur: 3600, drukte: 'druk' }, 99); const n = s.rooster.length; expect(n).toBeGreaterThan(15); loop(s, 6000); expect(s.afgelopen).toBe(true); expect(s.cijfers).toHaveLength(n); expect(JSON.parse(JSON.stringify(s))).toEqual(s); });
+
+describe('naam en extra melding', () => {
+  it('de naam van de melder staat er pas als je ernaar vraagt', () => {
+    const s = alleen(MELDINGEN.find((m) => !m.geen)!.id); loop(s, 5); const g = s.gesprekken[0]; doe(s, { d: 'neemop', id: g.id }, R); doe(s, { d: 'vraag', id: 'adres' }, R); loop(s, 3); doe(s, { d: 'vraag', id: 'plaats' }, R); loop(s, 3); doe(s, { d: 'maak' }, R);
+    const i = incidentNu(s)!; expect(i.melder).toBe('Melder onbekend'); doe(s, { d: 'vraag', id: 'naam' }, R); expect(i.melder).not.toBe('Melder onbekend');
+  });
+  it('een extra melding van de beheerder komt binnen, een onbekende niet', () => {
+    const s = nieuwSpel({ duur: 600, drukte: 'rustig' }, 5); s.rooster = []; doe(s, { d: 'extra', m: 'bestaat-niet', w: 0 }, R); doe(s, { d: 'extra', m: MELDINGEN[0].id, w: 9 }, R); expect(s.rooster).toHaveLength(0);
+    doe(s, { d: 'extra', m: MELDINGEN[0].id, w: 1 }, R); loop(s, 5); expect(s.gesprekken).toHaveLength(1);
+  });
+});

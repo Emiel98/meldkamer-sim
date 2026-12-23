@@ -8,8 +8,11 @@ import type { RouteData } from '../spel/route';
 import { leesAntwoord, leesVraag, opdracht } from './bel';
 import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
+import { Zaal } from './zaal';
 
-interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string }
+export { Zaal };
+
+interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string }
 type Soort = 'bel' | 'hoor' | 'stem' | 'route';
 /** Grenzen per dag voor alle spelers samen, en per bezoeker per minuut. Stem telt in letters. */
 const GRENS: Record<Soort, { dag: number; minuut: number }> = { bel: { dag: 450, minuut: 20 }, hoor: { dag: 500, minuut: 20 }, stem: { dag: 20000, minuut: 3000 }, route: { dag: 1500, minuut: 90 } };
@@ -79,6 +82,7 @@ export default {
     const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const wie = req.headers.get('cf-connecting-ip') ?? 'onbekend', mag = (soort: Soort) => (n = 1) => env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
     try {
+      if (url.pathname === '/api/live' || url.pathname.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
       if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'); return kentPlek(van) && kentPlek(naar) && van !== naar ? await route(env, mag('route'), van, naar) : json({ fout: 'Onbekende route' }, 400); }
       if (url.pathname === '/api/stem' && req.method === 'GET') return await stem(env, mag('stem'), url.searchParams.get('zin') ?? '');

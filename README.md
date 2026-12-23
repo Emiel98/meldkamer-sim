@@ -18,6 +18,12 @@ npm run ci:build   # controle, tests en bouwen
 
 Elke push naar `main` gaat direct online.
 
+## Beheer
+
+Op `/beheer` zie je wie er speelt en kijk je live mee op de drie schermen van een speler. Je kunt een bericht sturen of een melding laten binnenkomen. De speler ziet altijd dat je meekijkt. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
+
+Je logt in met een code die één keer werkt. Een nieuwe code maak je in het beheer zelf. Ben je alle toestellen kwijt, zet dan in KV `OPSLAG` de sleutel `beheercode:<sha256 van de code, base64url>` klaar, met een verlooptijd.
+
 ## De stem van de bellers
 
 De bellers spreken pas echt als `STEM` in `wrangler.jsonc` op `aan` staat en er AI Gateway-tegoed op het Cloudflare-account staat. Vaste zinnen worden bewaard en kosten één keer geld. In `src/worker/index.ts` staat een grens per dag.

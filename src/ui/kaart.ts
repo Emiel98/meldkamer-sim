@@ -7,8 +7,8 @@ import { soort } from '../spel/meldingen';
 import { routes } from './net';
 
 const WMS = 'https://service.pdok.nl/brt/topraster/wms/v1_0', KLEUR = { po: '#2670d8', br: '#e0301e', am: '#e0a800' };
-const topo = (kaart: L.Map): L.LayerGroup => L.layerGroup(([['top100raster', 0, 11], ['top50raster', 12, 13], ['top25raster', 14, 18]] as const).map(([layers, minZoom, maxZoom]) => L.tileLayer.wms(WMS, { layers, format: 'image/png', version: '1.3.0', tileSize: 512, minZoom, maxZoom, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' }))).addTo(kaart);
-const rustig = (): L.TileLayer => L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
+const topo = (kaart: L.Map): L.LayerGroup => L.layerGroup([rustig(11), ...([['top100raster', 12, 12], ['top50raster', 13, 13], ['top25raster', 14, 18]] as const).map(([layers, minZoom, maxZoom]) => L.tileLayer.wms(WMS, { layers, format: 'image/png', version: '1.3.0', tileSize: 512, minZoom, maxZoom, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' }))]).addTo(kaart);
+const rustig = (maxZoom = 19): L.TileLayer => L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { maxZoom, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
 
 export class Kaart {
   readonly el = document.createElement('div');

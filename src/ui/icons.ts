@@ -13,5 +13,7 @@ export const ic = {
   meer: i(svg`<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>`),
   sluit: i(svg`<path d="M6 6l12 12M18 6 6 18"/>`),
   plus: i(svg`<path d="M12 5v14M5 12h14"/>`),
+  oog: i(svg`<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>`),
+  terug: i(svg`<path d="M20 12H5M11 6l-6 6 6 6"/>`),
   ok: i(svg`<path d="m5 12 5 5 9-10"/>`),
 };

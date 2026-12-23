@@ -21,7 +21,7 @@ export interface Spel {
 export type Actie =
   | { d: 'tempo'; x: number } | { d: 'pauze'; aan: boolean } | { d: 'neemop'; id: string } | { d: 'ophangen' } | { d: 'vraag'; id: string } | { d: 'zeg'; tekst: string } | { d: 'antwoord'; gesprek: string; tekst: string; vragen: string[]; stem?: string }
   | { d: 'voor'; veld: Voor } | { d: 'maak' } | { d: 'koppel'; incident: string } | { d: 'kies'; incident: string } | { d: 'form'; incident: string; veld: Voor } | { d: 'notitie'; incident: string; tekst: string }
-  | { d: 'keuze'; incident: string; eenheid: string } | { d: 'voorstel'; incident: string } | { d: 'leeg'; incident: string } | { d: 'alarmeer'; incident: string } | { d: 'terugroep'; incident: string; eenheid: string } | { d: 'sluit'; incident: string } | { d: 'porto'; id: string } | { d: 'stop' };
+  | { d: 'keuze'; incident: string; eenheid: string } | { d: 'voorstel'; incident: string } | { d: 'leeg'; incident: string } | { d: 'alarmeer'; incident: string } | { d: 'terugroep'; incident: string; eenheid: string } | { d: 'sluit'; incident: string } | { d: 'porto'; id: string } | { d: 'extra'; m: string; w: number } | { d: 'stop' };
 
 export const START = 20 * 3600 + 30 * 60;
 export const klok = (s: Spel, t = s.tijd, sec = true): string => { const x = Math.floor(s.begin + t) % 86400, f = (n: number) => String(n).padStart(2, '0'); return `${f(Math.floor(x / 3600))}:${f(Math.floor(x / 60) % 60)}${sec ? `:${f(x % 60)}` : ''}`; };
@@ -134,6 +134,7 @@ export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; ste
 }
 function bekend(s: Spel, g: Gesprek, vs: string[]): void {
   const { m, w } = zaakVan(s, g.zaak), i = s.incidenten.find((x) => x.id === g.incident);
+  if (i && vs.includes('naam') && i.melder === 'Melder onbekend') i.melder = beller(s, g).naam;
   for (const v of vs) { if (!vraag(v)) continue; if (!g.gevraagd.includes(v)) g.gevraagd.push(v); if (i && m.feit[v] && g.soort !== 'dubbel') noteer(s, i, '07', vul(m.feit[v], w)); }
 }
 
@@ -150,8 +151,8 @@ export function doe(s: Spel, a: Actie, r: Routes): void {
     case 'zeg': if (g && !g.bezig && a.tekst.trim()) { zegt(s, g, 'j', a.tekst.trim().slice(0, 300)); g.bezig = true; } break;
     case 'antwoord': { const n = s.gesprekken.find((x) => x.id === a.gesprek); if (!n || !n.bezig) break; n.bezig = false; if (n.status !== 'gesprek') break; zegt(s, n, 'b', a.tekst, a.stem); bekend(s, n, a.vragen); break; }
     case 'voor': if (g && !g.incident) { g.voor = { ...g.voor, ...a.veld }; if (a.veld.soort && !g.voor.prio) g.voor.prio = soort(a.veld.soort).prio; } break;
-    case 'maak': { if (!g || g.incident) break; const { m, w } = zaakVan(s, g.zaak), n: Incident = { id: id(s, 'i').replace('i', '14-'), zaak: g.zaak, gemaakt: s.tijd, melder: beller(s, g).naam, kladblok: [], keuze: [], eenheden: [], terplaatse: {}, status: 'open', overbodig: 0, ingezet: [], ...g.voor };
-      s.incidenten.push(n); g.incident = n.id; s.actief = n.id; noteer(s, n, '07', `Melder: ${g.gevraagd.includes('naam') ? n.melder : 'naam onbekend'}, ${gebied(s, g)}`); for (const v of g.gevraagd) if (m.feit[v] && g.soort !== 'dubbel') noteer(s, n, '07', vul(m.feit[v], w)); break; }
+    case 'maak': { if (!g || g.incident) break; const { m, w } = zaakVan(s, g.zaak), n: Incident = { id: id(s, 'i').replace('i', '14-'), zaak: g.zaak, gemaakt: s.tijd, melder: g.gevraagd.includes('naam') ? beller(s, g).naam : 'Melder onbekend', kladblok: [], keuze: [], eenheden: [], terplaatse: {}, status: 'open', overbodig: 0, ingezet: [], ...g.voor };
+      s.incidenten.push(n); g.incident = n.id; s.actief = n.id; noteer(s, n, '07', `${n.melder}, ${gebied(s, g)}`); for (const v of g.gevraagd) if (m.feit[v] && g.soort !== 'dubbel') noteer(s, n, '07', vul(m.feit[v], w)); break; }
     case 'koppel': if (g && i && !g.incident) { g.incident = i.id; s.actief = i.id; noteer(s, i, '07', i.zaak === g.zaak ? `Tweede melder: ${beller(s, g).naam}, zelfde incident` : `Melding gekoppeld: ${beller(s, g).naam}`); zegt(s, g, 's', `Gekoppeld aan ${i.id}`); } break;
     case 'kies': if (i) s.actief = i.id; break;
     case 'form': { if (!i || i.status === 'gesloten') break; const oud = i.plek; Object.assign(i, a.veld); if (a.veld.soort && !i.prio) i.prio = soort(a.veld.soort).prio; if (a.veld.plek && oud && oud !== a.veld.plek) for (const e of i.eenheden.map((x) => eenheid(s, x))) if (e.status === 'AR' || e.status === 'TP') { delete i.terplaatse[e.id]; e.status = 'AR'; vertrek(s, r, e, a.veld.plek, (i.prio ?? 2) < 3); } break; }
@@ -165,6 +166,7 @@ export function doe(s: Spel, a: Actie, r: Routes): void {
     case 'terugroep': if (i) { const e = eenheid(s, a.eenheid); if (e.incident === i.id && ['AL', 'AR', 'TP'].includes(e.status)) { noteer(s, i, 'SYS', `${e.id} teruggeroepen`); los(s, r, i, e); } } break;
     case 'sluit': if (i && i.status !== 'gesloten') { for (const e of i.eenheden.map((x) => eenheid(s, x))) if (['AL', 'AR', 'TP'].includes(e.status)) los(s, r, i, e); i.status = 'gesloten'; i.keuze = []; noteer(s, i, 'SYS', 'Incident gesloten'); if (!s.incidenten.some((x) => x.zaak === i.zaak && x.status !== 'gesloten')) beoordeel(s, i.zaak); if (s.actief === i.id) s.actief = s.incidenten.find((x) => x.status !== 'gesloten')?.id; } break;
     case 'porto': { const p = s.porto.find((x) => x.id === a.id); if (p) p.antwoord = s.tijd; break; }
+    case 'extra': if (MELDINGEN.find((x) => x.id === a.m)?.waar[a.w]) s.rooster.unshift({ t: s.tijd, m: a.m, w: a.w }); break;
     case 'stop': for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; break;
   }
 }
