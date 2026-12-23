@@ -12,6 +12,15 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Vlak na een update kan een bestand even ontbreken. Probeer het dan zelf opnieuw.
+      addEventListener('error', function (e) {
+        var t = e.target; if (!t || (t.tagName !== 'SCRIPT' && !(t.tagName === 'LINK' && t.rel === 'stylesheet'))) return;
+        var n = 9; try { n = Number(sessionStorage.getItem('laadpoging') || 0); sessionStorage.setItem('laadpoging', String(n + 1)); } catch (_) {}
+        if (n < 4) setTimeout(function () { location.reload(); }, 1500 * (n + 1));
+        else { try { sessionStorage.removeItem('laadpoging'); } catch (_) {} var p = document.querySelector('.laadt'); if (p) p.textContent = 'Laden lukt nu niet. Ververs de pagina over een minuut.'; }
+      }, true);
+    </script>
   </head>
   <body>
     <div id="app"><p class="laadt">Meldkamer wordt geladen</p></div>

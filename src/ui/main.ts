@@ -240,7 +240,7 @@ function toon(): void {
   const k = document.getElementById('klad'), i = incidentNu(x), n = i ? `${i.id}${i.kladblok.length}` : ''; if (k && n !== kladTel) k.scrollTop = k.scrollHeight; kladTel = n;
 }
 
-app.textContent = ''; opRoute(ververs); toon();
+app.textContent = ''; opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
 if (BEHEER) startBeheer();
 else if (HOOFD) { void haalStatus().then((x) => { status = x; }); laatst = performance.now(); setInterval(tik, 250); addEventListener('beforeunload', () => { if (s && !s.afgelopen) schrijf(BEWAAR, s); }); }
 else { kanaal.postMessage({ t: 'hallo', n: vast_scherm }); addEventListener('pagehide', () => kanaal.postMessage({ t: 'dag', n: vast_scherm })); setInterval(() => { if (performance.now() - laatst > 3000) { ui.geenHoofd = true; if (!s) ververs(); kanaal.postMessage({ t: 'hallo', n: vast_scherm }); } }, 1500); document.title = `Meldkamer, scherm ${vast_scherm}`; }

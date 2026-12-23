@@ -79,7 +79,9 @@ async function stem(env: Env, mag: (n: number) => Promise<boolean>, sleutel: str
 
 export default {
   async fetch(req, env): Promise<Response> {
-    const url = new URL(req.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    const url = new URL(req.url); 
+    // Een ontbrekend bestand is echt een 404. Zou hier de startpagina komen, dan blijft een browser op een kapot script hangen.
+    if (!url.pathname.startsWith('/api/')) return /^\/beheer\/?$/.test(url.pathname) ? env.ASSETS.fetch(new Request(new URL('/', url), req)) : url.pathname.includes('.') ? new Response('Niet gevonden', { status: 404, headers: { 'cache-control': 'no-store' } }) : Response.redirect(`${url.origin}/`, 302);
     const wie = req.headers.get('cf-connecting-ip') ?? 'onbekend', mag = (soort: Soort) => (n = 1) => env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
     try {
       if (url.pathname === '/api/live' || url.pathname.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
