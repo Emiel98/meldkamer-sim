@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { doe, eenheid, gesprekNu, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, ritKeuze, stap, verteld, weet, zaakVan, type Spel } from '../src/spel/sim';
+import { gebruik, STANDAARD } from '../src/spel/kamer';
+import { herkenBuiten, herkenInfo, INFOS, OVER, WIL } from '../src/spel/instantie';
+import { CATS, catVan, melding, MELDINGEN, soort } from '../src/spel/meldingen';
+import { bureaus, gevangenissen, plek, PLEKKEN } from '../src/spel/gebied';
+import { EXTERNBIJ, EXTERNEN } from '../src/spel/zorg';
+import { salaris } from '../src/spel/korps';
+import { vast } from '../src/spel/eenheden';
+import type { Routes } from '../src/spel/route';
+import { NL } from '../src/spel/nederland';
+import { leesPraat, leesPraatAntwoord, praatOpdracht } from '../src/worker/praat';
+
+const R: Routes = () => null, loop = (s: Spel, t: number, tot?: () => boolean): void => { for (let k = 0; k < t && !tot?.(); k++) stap(s, 1, R); };
+const alleen = (m: string, w = 0): Spel => { const s = nieuwSpel({ duur: 99999, drukte: 'rustig', opties: { spraak: false, pager: false, uitmelden: false } }, 5); s.rooster = [{ t: 1, m, w }]; s.gepland = 1e9; return s; };
+/** Neemt op, stelt alle vragen en maakt het incident. */
+function maak(id: string, w = 0): { s: Spel; i: NonNullable<ReturnType<typeof incidentNu>> } {
+  const s = alleen(id, w), m = melding(id); loop(s, 4); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); for (const v of ['adres', 'plaats', ...m.sleutel]) doe(s, { d: 'vraag', id: v }, R);
+  const g = gesprekNu(s)!, { w: waar } = zaakVan(s, g.zaak); doe(s, { d: 'voor', veld: { plek: waar.plek, nr: waar.nr, soort: m.soort[0], prio: m.prio, ...(m.rit ? { rit: ritKeuze(s, g)! } : {}) } }, R); doe(s, { d: 'maak' }, R); return { s, i: incidentNu(s)! };
+}
+const stuur = (s: Spel, i: string): void => { doe(s, { d: 'voorstel', incident: i }, R); doe(s, { d: 'alarmeer', incident: i }, R); doe(s, { d: 'ophangen' }, R); };
+
+describe('verdachten vervoeren', () => {
+  it('na een aanhouding maakt de eenheid zelf een vervolgmelding en sluit die ook zelf', () => {
+    const { s, i } = maak('winkeldief'); stuur(s, i.id); loop(s, 9000, () => i.status === 'afgehandeld'); const n = s.incidenten.find((x) => s.zaken[x.zaak].vervolg === i.id)!; expect(n).toBeDefined(); expect(n.soort).toBe('arrestant'); const e = eenheid(s, n.eenheden[0]);
+    expect(e.status).toBe('VV'); expect(plek(e.rit!.naar).politie).toBe(true); loop(s, 3); expect(s.porto.at(-1)!.tekst).toMatch(/vervolgmelding/); expect(incidentNu(s)!.id).toBe(i.id); expect(n.kladblok.map((k) => k.tekst).join()).toContain(i.id);
+    doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers).toHaveLength(1); loop(s, 9000, () => n.status === 'gesloten'); expect(n.status).toBe('gesloten'); expect(s.cijfers).toHaveLength(1); expect(['VR', 'TR']).toContain(e.status); loop(s, 2000); expect(e.status).toBe('VR');
+  });
+  it('bij twee verdachten rijden er twee eenheden', () => { const { s, i } = maak('overval'); stuur(s, i.id); loop(s, 9000, () => { for (const p of s.porto) if (p.vraag && p.antwoord === undefined) { if (p.rol) { doe(s, { d: 'voorstel', incident: i.id, rol: p.rol }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); } if (p.extern) { doe(s, { d: 'bel', wie: 'forensisch', incident: i.id }, R); doe(s, { d: 'geefdoor' }, R); doe(s, { d: 'ophangen' }, R); } doe(s, { d: 'porto', id: p.id }, R); } return i.status === 'afgehandeld'; }); expect(s.incidenten.filter((x) => s.zaken[x.zaak].vervolg).length).toBe(2); });
+  it('je kunt een ander bureau kiezen terwijl ze rijden', () => {
+    const { s, i } = maak('winkeldief'); stuur(s, i.id); loop(s, 9000, () => i.status === 'afgehandeld'); const n = s.incidenten.find((x) => s.zaken[x.zaak].vervolg)!, e = eenheid(s, n.eenheden[0]), ander = bureaus().find((b) => b.id !== e.rit!.naar)!; doe(s, { d: 'form', incident: n.id, veld: { rit: { naar: ander.id } } }, R); expect(e.rit!.naar).toBe(ander.id); loop(s, 9000, () => n.status === 'gesloten'); expect(n.kladblok.at(-1)!.tekst).toContain(ander.naam!);
+  });
+  it('van het bureau naar de gevangenis: op tijd weg, en klaar na de overdracht', () => {
+    const { s, i } = maak('naardecel'); expect(i.rit!.naar).toBe('pi-arnhem'); expect(Number(klok(s, i.rit!.op).slice(3, 5)) % 5).toBe(0); stuur(s, i.id); loop(s, 9000, () => s.eenheden.some((e) => e.status === 'VV')); const e = s.eenheden.find((x) => x.status === 'VV')!; expect(s.tijd).toBeGreaterThanOrEqual(i.rit!.op! - 60); expect(i.status).toBe('open');
+    loop(s, 9000, () => e.status === 'OV'); expect(e.plek).toBe('pi-arnhem'); loop(s, 900, () => i.status === 'afgehandeld'); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].cijfer).toBeGreaterThan(8); expect(salaris('naardecel', s.cijfers[0].cijfer)).toBeGreaterThan(800); expect(e.incident).toBeUndefined();
+  });
+  it('een verkeerde bestemming: de eenheid volgt de papieren', () => { const { s, i } = maak('naardecel'); doe(s, { d: 'form', incident: i.id, veld: { rit: { ...i.rit, naar: 'bureau-nijmegen' } } }, R); stuur(s, i.id); loop(s, 9000, () => s.eenheden.some((e) => e.status === 'VV')); loop(s, 5); expect(s.eenheden.find((e) => e.status === 'VV')!.rit!.naar).toBe('pi-arnhem'); expect(s.porto.some((p) => /papieren/.test(p.tekst))).toBe(true); });
+  it('niemand sturen levert niets op', () => { const { s, i } = maak('handhaver'); doe(s, { d: 'ophangen' }, R); doe(s, { d: 'sluit', incident: i.id }, R); expect(salaris('handhaver', s.cijfers[0].cijfer)).toBe(0); });
+  it('zonder gevangenis of tweede bureau komen die aanvragen niet', () => {
+    try { gebruik({ ...STANDAARD, id: 'proef', plekken: PLEKKEN.filter((p) => p.soort !== 'gevangenis' && p.id !== 'bureau-nijmegen') }); expect(gevangenissen()).toHaveLength(0); for (const id of ['naardecel', 'verhoor', 'cellenvol']) expect(past(melding(id)), id).toBe(false); expect(past(melding('handhaver'))).toBe(true); } finally { gebruik(); }
+    for (const m of MELDINGEN) expect(past(m), m.id).toBe(true);
+  });
+});
+
+describe('praten met eenheden', () => {
+  it('op elk bericht kun je antwoorden, en daarna is het klaar', () => {
+    const { s, i } = maak('winkeldief'); stuur(s, i.id); loop(s, 3000, () => s.porto.some((p) => p.van === 'e')); const p = s.porto.find((x) => x.van === 'e')!; expect(p.vraag).toBe(false); expect(p.antwoord).toBeUndefined(); doe(s, { d: 'porto', id: p.id, zeg: 'hoogte' }, R); expect(p.antwoord).toBeDefined(); expect(s.porto.at(-1)!.tekst).toMatch(/op de hoogte/); loop(s, 6); expect(s.porto.at(-1)!.tekst).toBe('Doen wij.'); expect(s.porto.at(-1)!.antwoord).toBeDefined();
+  });
+  it('eenheden antwoorden op wat er echt speelt', () => {
+    const { s, i } = maak('steek'); stuur(s, i.id); const id = i.eenheden.find((x) => vast(x).rol === 'NH')!, vraag = (tekst: string): string => { doe(s, { d: 'vrijuit', eenheid: id, tekst }, R); loop(s, 8); return s.porto.filter((p) => p.van === 'e' && p.eenheid === id).at(-1)!.tekst; };
+    loop(s, 40); expect(vraag('Wat zien jullie?')).toMatch(/nog niet/); loop(s, 3000, () => eenheid(s, id).status === 'TP'); loop(s, 5); expect(vraag('Zijn er gewonden bij jullie?')).toMatch(/Ja, één/); expect(vraag('Is het veilig daar?')).toMatch(/mes/); expect(vraag('Wat zien jullie?')).toMatch(/Steekpartij/); expect(vraag('Waar zijn jullie?')).toMatch(/ter plaatse/);
+  });
+  it('eigen tekst wacht op de AI, en krijgt anders een gewoon antwoord', () => {
+    const { s, i } = maak('winkeldief'); stuur(s, i.id); const id = i.eenheden[0]; doe(s, { d: 'vrijuit', eenheid: id, tekst: 'Neem straks koffie mee' }, R); const p = s.porto.at(-1)!; expect(p.open).toBe(true); doe(s, { d: 'portoantwoord', id: p.id, tekst: 'Met melk?' }, R); loop(s, 5); expect(s.porto.at(-1)!.tekst).toBe('Met melk?');
+    doe(s, { d: 'vrijuit', eenheid: id, tekst: 'Ja graag' }, R); loop(s, 25); expect(s.porto.at(-1)!.van).toBe('e'); expect(s.porto.some((x) => x.open)).toBe(false); expect(weet(s, eenheid(s, id)).join(' ')).toContain('Winkeldief');
+  });
+  it('info van de melder doorgeven telt mee', () => { const { s, i } = maak('winkeldief'); expect(verteld(s, i).length).toBeGreaterThan(1); stuur(s, i.id); doe(s, { d: 'opdracht', eenheid: i.eenheden[0], wat: 'info' }, R); expect(i.gebrieft).toBe(true); expect(s.porto.at(-1)!.tekst).toContain('Mes afgepakt'); });
+  it('herkent vragen aan een eenheid', () => { for (const [t, v] of [['Hoe ver zijn jullie?', 'positie'], ['Hoe lang nog?', 'duurt'], ['Hebben jullie hulp nodig?', 'nodig'], ['Hebben jullie de verdachte?', 'verdachte'], ['Kijk uit, hij heeft een mes', 'voorzichtig'], ['Alles goed daar?', 'sitrep'], ['Lekker weer', undefined]] as const) expect(herkenPorto(t), t).toBe(v); });
+});
+
+describe('instanties', () => {
+  it('elke instantie heeft minstens één melding, en teksten', () => { for (const x of EXTERNEN) { expect(Object.values(EXTERNBIJ).some((l) => l.includes(x)), x).toBe(true); expect(WIL[x].length).toBeGreaterThan(2); expect(OVER[x].alvast.length).toBeGreaterThan(10); } for (const m of MELDINGEN) if (m.buiten) { expect(EXTERNBIJ[m.id]).toContain(m.buiten); expect(soort(m.soort[0]).bel, m.id).toBe(true); } expect(new Set(MELDINGEN.map(catVan))).toEqual(new Set(CATS)); });
+  it('zij vragen zelf wat ze willen weten, en rijden pas als ze genoeg weten', () => {
+    const { s, i } = maak('zwaan'); doe(s, { d: 'ophangen' }, R); expect(hint(s)!.tekst).toMatch(/instantie/); doe(s, { d: 'bel', wie: 'dier', incident: i.id }, R); const g = gesprekNu(s)!, z = s.zaken[i.zaak]; expect(nogOpen(s, g)).toEqual(['waar', 'wat', 'gevaar']);
+    doe(s, { d: 'geefdoor', wat: 'waar' }, R); expect(g.regels.at(-1)!.t).toMatch(/aan de hand/); expect(z.extern.dier!.gebeld).toBeUndefined(); doe(s, { d: 'geefdoor', wat: 'wat' }, R); expect(g.regels.at(-2)!.t).toContain('Zwaan'); doe(s, { d: 'vraagbuiten', wat: 'hoelang' }, R); expect(g.regels.at(-1)!.t).toMatch(/pas zeggen/);
+    doe(s, { d: 'geefdoor', wat: 'gevaar' }, R); expect(z.extern.dier!.komt).toBeGreaterThan(s.tijd); const was = z.extern.dier!.komt!; doe(s, { d: 'vraagbuiten', wat: 'sneller' }, R); expect(z.extern.dier!.komt).toBeLessThan(was); doe(s, { d: 'ophangen' }, R); loop(s, 60, () => i.status === 'afgehandeld'); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].cijfer).toBeGreaterThan(8);
+  });
+  it('zonder adres of bij de verkeerde dienst komt er niemand, en niemand bellen levert niets op', () => {
+    const { s, i } = maak('stroom'); doe(s, { d: 'ophangen' }, R); const plekWas = i.plek; i.plek = undefined; doe(s, { d: 'bel', wie: 'gemeente', incident: i.id }, R); doe(s, { d: 'geefdoor', wat: 'waar' }, R); expect(gesprekNu(s)!.regels.at(-1)!.t).toMatch(/adres/); i.plek = plekWas; doe(s, { d: 'geefdoor' }, R); expect(gesprekNu(s)!.regels.at(-1)!.t).toMatch(/niet als iets voor ons/); expect(s.zaken[i.zaak].mis).toEqual(['gemeente']);
+    doe(s, { d: 'ophangen' }, R); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].cijfer).toBeLessThan(3); expect(salaris('stroom', s.cijfers[0].cijfer)).toBe(0);
+  });
+  it('via de chat gaat het ook, terwijl je met een beller praat', () => {
+    const { s, i } = maak('pech'), g = gesprekNu(s)!; doe(s, { d: 'chat', wie: 'berger', incident: i.id, tekst: `Er staat een auto met pech op de ${plek(i.plek!).straat}` }, R); const c = s.gesprekken.find((x) => x.chat)!; expect(gesprekNu(s)).toBe(g); expect(s.zaken[i.zaak].extern.berger!.info).toEqual(['waar', 'wat']); doe(s, { d: 'chat', wie: 'berger', incident: i.id, wat: 'contact' }, R); expect(s.zaken[i.zaak].extern.berger!.komt).toBeDefined(); expect(s.gesprekken.filter((x) => x.chat)).toHaveLength(1);
+    doe(s, { d: 'chat', wie: 'berger', incident: i.id, tekst: 'Wat voor weer is het bij jullie' }, R); expect(c.bezig).toBe(true); loop(s, 25); expect(c.bezig).toBe(false); expect(c.regels.at(-1)!.w).toBe('b'); doe(s, { d: 'ophangen' }, R); loop(s, 60, () => i.status === 'afgehandeld'); expect(i.status).toBe('afgehandeld');
+  });
+  it('een eenheid die er niets kan doen, gaat weer weg', () => { const { s, i } = maak('pech'); doe(s, { d: 'keuze', incident: i.id, eenheid: 'PO 24-05' }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); doe(s, { d: 'ophangen' }, R); loop(s, 3000, () => s.porto.length > 0); expect(s.porto[0].tekst).toMatch(/andere dienst/); loop(s, 400); expect(eenheid(s, 'PO 24-05').incident).toBeUndefined(); });
+  it('herkent wat je typt', () => { expect(herkenInfo('Het is op de Dorpsstraat', ['Dorpsstraat', 'Elst'], ['zwaan'])).toEqual(['waar']); expect(herkenInfo('Er zit een zwaan vast, hij is gevaarlijk', ['Dorpsstraat'], ['zwaan'])).toEqual(['wat', 'gevaar']); expect(herkenBuiten('Hoe laat zijn jullie er?')).toBe('hoelang'); expect(herkenBuiten('Kan het wat sneller?')).toBe('sneller'); expect(herkenBuiten('Hallo')).toBeUndefined(); expect(INFOS).toHaveLength(5); });
+});
+
+describe('server en gegevens', () => {
+  it('gevangenissen liggen in Nederland en elke meldkamer heeft er een in de buurt', () => { expect(NL.cel.length).toBeGreaterThan(20); expect(new Set(NL.cel.map((c) => c.id)).size).toBe(NL.cel.length); for (const c of NL.cel) { expect(c.naam).toMatch(/^Gevangenis /); expect(NL.regio[String(c.regio)], c.naam).toBeDefined(); } });
+  it('eigen tekst wordt gekeurd voordat hij naar de AI gaat', () => {
+    const goed = { soort: 'instantie', wie: 'dier', weet: ['Er is niemand onderweg.'], regels: [{ w: 'j', t: 'Hallo' }], tekst: 'Er zit een zwaan vast' }; expect(leesPraat(goed)).toMatchObject({ wie: 'dier' }); for (const fout of [null, {}, { ...goed, soort: 'x' }, { ...goed, wie: 'constructor' }, { ...goed, wie: 'onbekend' }, { ...goed, tekst: ' ' }, { ...goed, soort: 'eenheid', wie: '<b>' }]) expect(leesPraat(fout)).toBeNull();
+    const lang = leesPraat({ ...goed, tekst: 'a'.repeat(900), weet: Array(50).fill('b'.repeat(900)) })!; expect(lang.tekst.length).toBe(300); expect(lang.weet).toHaveLength(16); expect(lang.weet[0].length).toBe(200); expect(praatOpdracht(lang).at(-1)!.role).toBe('user');
+    expect(leesPraatAntwoord({ response: 'Prima: {"zeg":"\\"Dat is goed.\\"","gaf":["waar","waar","onzin"]}' })).toEqual({ tekst: 'Dat is goed.', vragen: ['waar'] }); expect(leesPraatAntwoord({ response: 'niets' })).toBeNull();
+  });
+});

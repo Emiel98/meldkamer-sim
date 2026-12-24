@@ -9,11 +9,11 @@ export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
 export const LEIDING: Rol[] = ['OVD', 'OVDP', 'OVDG'];
 export const ROLVRAAG: Record<Rol, string> = { NH: 'politie', VK: 'een verkeerseenheid', HG: 'een hondengeleider', OVDP: 'een officier van dienst politie', TS: 'een tankautospuit', HW: 'een hoogwerker', HV: 'een hulpverleningsvoertuig', WO: 'een duikteam', OVD: 'een officier van dienst', AMB: 'een ambulance', RR: 'een snelle hulpverlener', ZA: 'een zorgambulance', MMT: 'de traumahelikopter', OVDG: 'een officier van dienst geneeskundig' };
-/** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, TR terug naar post, BD buiten dienst */
-export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'TP' | 'NZ' | 'AZ' | 'TR' | 'BD';
+/** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, VV rijdt met verdachte, OV draagt de verdachte over, TR terug naar post, BD buiten dienst */
+export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'TP' | 'NZ' | 'AZ' | 'VV' | 'OV' | 'TR' | 'BD';
 export const STATUS: Record<Status, { naam: string; kleur: string }> = {
   VR: { naam: 'Vrij', kleur: '#35c46a' }, OP: { naam: 'Op post', kleur: '#35c46a' }, SB: { naam: 'Voorpost', kleur: '#4fd3b0' }, AL: { naam: 'Gealarmeerd', kleur: '#ffa63d' }, AR: { naam: 'Aanrijdend', kleur: '#ffd43b' },
-  TP: { naam: 'Ter plaatse', kleur: '#ff6552' }, NZ: { naam: 'Rijdt met patiënt', kleur: '#5fc3e8' }, AZ: { naam: 'Bij ziekenhuis', kleur: '#8fa9ff' }, TR: { naam: 'Vrij, naar post', kleur: '#8fdcac' }, BD: { naam: 'Buiten dienst', kleur: '#8b9aa6' },
+  TP: { naam: 'Ter plaatse', kleur: '#ff6552' }, NZ: { naam: 'Rijdt met patiënt', kleur: '#5fc3e8' }, AZ: { naam: 'Bij ziekenhuis', kleur: '#8fa9ff' }, VV: { naam: 'Rijdt met verdachte', kleur: '#c79bff' }, OV: { naam: 'Draagt verdachte over', kleur: '#a7b4ff' }, TR: { naam: 'Vrij, naar post', kleur: '#8fdcac' }, BD: { naam: 'Buiten dienst', kleur: '#8b9aa6' },
 };
 export interface Vast { id: string; dienst: Dienst; rol: Rol; naam: string; thuis: string; /** seconden tussen alarm en wegrijden */ uitruk: number; /** diensttijd in uren, bijvoorbeeld [7, 23] */ uren?: [number, number] }
 

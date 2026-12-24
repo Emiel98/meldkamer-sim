@@ -6,6 +6,7 @@ import { plek } from '../spel/gebied';
 import { incidentNu, klok, vrij, type Opdracht, type Spel } from '../spel/sim';
 import { patient } from './incident';
 import { acc } from './account';
+import { antwoorden, magAntwoord, openChat, vragenknoppen } from './chat';
 import { ic } from './icons';
 import { openWagens } from './korps';
 import { HOOFD, naarScherm, openEenheid, over, plekKeuze, plekNaam, segment, st, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
@@ -18,21 +19,20 @@ export function overzicht(x: Spel): TemplateResult {
     ${DIENSTEN.map((d) => { const l = x.eenheden.filter((e) => vast(e.id).dienst === d && past(e)), posten = [...new Set(l.map((e) => vast(e.id).thuis))]; return vak(`kolom ${d}`, DIENST[d], html`<div class="rol">${posten.map((p) => html`<h3 class="post">${plek(p).soort === 'adres' ? `${plek(p).plaats}, ${plek(p).straat}` : plekNaam(p)}</h3><div class="tegels">${l.filter((e) => vast(e.id).thuis === p).map((e) => tegel(x, e))}</div>`)}${l.length ? nothing : html`<p class="leeg">Geen eenheden in deze lijst.</p>`}</div>`, `${l.filter(vrij).length} vrij`); })}</main>`;
 }
 function tegel(x: Spel, e: Eenheid): TemplateResult {
-  const i = x.incidenten.find((q) => q.id === e.incident), sub = e.sa ? (e.sa.some((q) => q.urgent) ? 'Dringende spraakaanvraag' : 'Spraakaanvraag') : e.mislukt ? 'Alarmering mislukt' : i ? waarTekst(i) : e.status === 'NZ' && e.rit ? `Naar ${plekNaam(e.rit.naar)}` : e.status === 'SB' ? `Voorpost ${plekNaam(e.voorpost ?? e.plek)}` : STATUS[e.status].naam;
+  const i = x.incidenten.find((q) => q.id === e.incident), sub = e.sa ? (e.sa.some((q) => q.urgent) ? 'Dringende spraakaanvraag' : 'Spraakaanvraag') : e.mislukt ? 'Alarmering mislukt' : (e.status === 'VV' || e.status === 'NZ') && e.rit ? `Naar ${plekNaam(e.rit.naar)}` : i ? waarTekst(i) : e.status === 'NZ' && e.rit ? `Naar ${plekNaam(e.rit.naar)}` : e.status === 'SB' ? `Voorpost ${plekNaam(e.voorpost ?? e.plek)}` : STATUS[e.status].naam;
   return html`<button class="tegel ${e.sa ? 'wil' : ''} ${e.mislukt ? 'mis' : ''} ${e.status === 'BD' ? 'uit' : ''}" @click=${() => openEenheid(e.id)}>${statusVlak(e.status)}<b>${e.id}</b><span>${over(x, e.id)}</span><small>${sub}</small></button>`;
 }
 
-const VRAGEN: [Opdracht, string][] = [['sitrep', 'Hoe is het bij jullie?'], ['positie', 'Waar zijn jullie?'], ['code', 'Vraag patiëntcode'], ['arts', 'Is de arts vrij?'], ['volgrit', 'Er is een volgende melding']];
 /** Alles wat je met één eenheid kunt doen, vooral over de porto. */
 export function eenheidvenster(x: Spel, id: string): TemplateResult {
-  const e = x.eenheden.find((q) => q.id === id); if (!e) return html`<p>Deze eenheid is er niet meer.</p>`; const v = vast(id), i = x.incidenten.find((q) => q.id === e.incident), nu = incidentNu(x, st.ik), p = x.patienten.find((q) => q.id === e.pat && ['plaats', 'onderweg'].includes(q.status)), zorg = v.dienst === 'am', uit = e.status === 'BD', berichten = x.porto.filter((q) => q.eenheid === id).slice(-6);
+  const e = x.eenheden.find((q) => q.id === id); if (!e) return html`<p>Deze eenheid is er niet meer.</p>`; const v = vast(id), i = x.incidenten.find((q) => q.id === e.incident), nu = incidentNu(x, st.ik), p = x.patienten.find((q) => q.id === e.pat && ['plaats', 'onderweg'].includes(q.status)), uit = e.status === 'BD', berichten = x.porto.filter((q) => q.eenheid === id).slice(-6), antw = berichten.findLast((q) => magAntwoord(x, q));
   const doe = (wat: Opdracht) => () => stuur({ d: 'opdracht', eenheid: id, wat });
   return html`<div class="eenkop">${statusVlak(e.status)}<div><b>${v.naam}</b><small>${ROL[v.rol]}, standplaats ${plekNaam(v.thuis)}${v.uren ? `. Dienst van ${v.uren[0]}:00 tot ${v.uren[1] % 24}:00` : ''}</small></div></div>
     <p>${STATUS[e.status].naam}${e.rit ? `, over ${over(x, id) || `${Math.max(1, Math.round((e.rit.begon + e.rit.duur - x.tijd) / 60))} min`} bij ${plekNaam(e.rit.naar)}` : `, ${plekNaam(e.plek)}`}${i ? html`. Incident <button class="koppeling" @click=${() => { stuur({ d: 'kies', incident: i.id }); ui.venster = ''; naarScherm(2); }}>${i.id}, ${i.soort ? soort(i.soort).naam : 'soort onbekend'}</button>` : nothing}</p>
     ${e.sa ? html`<div class="wil ${e.sa.some((q) => q.urgent) ? 'dringend' : ''}"><div><b>Wil iets zeggen</b><small>${e.sa.length > 1 ? `${e.sa.length} berichten` : 'Eén bericht'}</small></div><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button></div>` : nothing}
     ${berichten.length ? html`<div class="gesprekje">${berichten.map((q) => html`<p class="regel ${q.van === 'm' ? 'j' : 'b'}"><small>${klok(x, q.t, false)}</small>${q.tekst}</p>`)}</div>` : nothing}
-    ${uit ? nothing : html`<h3>Over de porto</h3><div class="opdrachten">${VRAGEN.filter(([k]) => (k === 'code' ? zorg && v.rol !== 'MMT' : k === 'arts' ? v.rol === 'MMT' : k === 'volgrit' ? ['NZ', 'AZ', 'TP'].includes(e.status) : true)).map(([k, n]) => html`<button class="knop" @click=${doe(k)}>${n}</button>`)}</div>
-      <form class="zeg" @submit=${(ev: Event) => { ev.preventDefault(); if (ui.portotekst.trim()) stuur({ d: 'vrijuit', eenheid: id, tekst: ui.portotekst }); ui.portotekst = ''; ververs(); }}><label class="wis" for="vrijuit">Eigen bericht</label><input id="vrijuit" autocomplete="off" maxlength="160" placeholder="Typ een eigen bericht" .value=${live(ui.portotekst)} @input=${(ev: Event) => { ui.portotekst = (ev.target as HTMLInputElement).value; }} /><button class="knop" aria-label="Verstuur bericht">${ic.stuur}</button></form>`}
+    ${uit ? nothing : html`<h3>Over de porto</h3>${antw ? html`<div class="opdrachten">${antwoorden(antw)}</div>` : nothing}${vragenknoppen(e)}
+      <form class="zeg" @submit=${(ev: Event) => { ev.preventDefault(); if (ui.portotekst.trim()) stuur({ d: 'vrijuit', eenheid: id, tekst: ui.portotekst }); ui.portotekst = ''; ververs(); }}><label class="wis" for="vrijuit">Eigen bericht</label><input id="vrijuit" autocomplete="off" maxlength="160" placeholder="Typ een eigen bericht" .value=${live(ui.portotekst)} @input=${(ev: Event) => { ui.portotekst = (ev.target as HTMLInputElement).value; }} /><button class="knop" aria-label="Verstuur bericht">${ic.stuur}</button></form><button class="knop" @click=${() => openChat(id)}>Open de chat ernaast</button>`}
     ${p && p.code !== 'RIT' ? html`<h3>Patiënt</h3>${patient(x, p)}` : nothing}
     <h3>Sturen</h3><div class="opdrachten">
       ${nu?.status === 'open' && nu.plek && (vrij(e) || nu.keuze.includes(id)) ? html`<button class="knop ${nu.keuze.includes(id) ? 'aan' : ''}" @click=${() => stuur({ d: 'keuze', incident: nu.id, eenheid: id })}>${nu.keuze.includes(id) ? `Gekozen voor ${nu.id}` : `Kies voor ${nu.id}`}</button>` : nothing}

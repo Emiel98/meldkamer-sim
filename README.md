@@ -4,11 +4,14 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 ## Wat kan het
 
-- **Je korps:** kies een van de tien meldkamers en een stad of dorp als basis. Op de kaart staan echte kazernes, politiebureaus, ambulanceposten en traumahelikopters van heel Nederland, met ziekenhuizen, revalidatiecentra, huisartsenposten, reddingsstations en opleidingscentra.
+- **Je korps:** kies een van de tien meldkamers en een stad of dorp als basis. Op de kaart staan echte kazernes, politiebureaus, ambulanceposten en traumahelikopters van heel Nederland, met ziekenhuizen, gevangenissen, revalidatiecentra, huisartsenposten, reddingsstations en opleidingscentra.
 - **Voertuigen en mensen:** een post is leeg. De eerste tien voertuigen en zes mensen per dienst zijn gratis, daarna betaal je. Ook tijdens een dienst kun je bijkopen, en dan doet het voertuig meteen mee. Voor bijzondere voertuigen stuur je mensen naar een opleiding, die in echte tijd doorloopt.
-- **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets.
+- **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets, en ook niet als je de beller niet helpt.
 - **Bellen:** aparte lijnen voor 112, zorg en automatische brandmelders, meer bellers tegelijk, de melder terugbellen en zelf instanties bellen.
-- **Porto:** eenheden doen een spraakaanvraag, jij roept ze op. Vaste vragen, eigen berichten, volgritten en voorposten.
+- **Porto:** eenheden doen een spraakaanvraag, jij roept ze op. Op elk bericht kun je antwoorden. Vaste vragen, eigen vragen, info van de melder doorgeven, volgritten en voorposten.
+- **Instanties:** Rijkswaterstaat, netbeheerder, berger, dierenambulance, crisisdienst, gemeente en recherche. Zij vragen wat ze willen weten en rijden pas als je dat vertelt. Voor sommige meldingen heb je alleen hen nodig.
+- **Chat:** met eenheden, instanties en medespelers, ook terwijl je belt.
+- **Verdachten:** na een aanhouding maakt de eenheid zelf een vervolgmelding en rijdt naar het bureau. Via de politielijn komen aanvragen voor vervoer tussen straat, bureau en gevangenis.
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
 - **Patiënten:** urgentie, patiëntcode, afdelingen met vrije plekken, aanmelden bij een ziekenhuis en gepland vervoer.
 - **Eenheden:** politie, brandweer en ambulance, traumahelikopter, zorgambulances, diensttijden en een statusoverzicht.
@@ -21,9 +24,9 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 ## Zo zit het in elkaar
 
-- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` bevat de bellers, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
+- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` en `meer.ts` bevatten de bellers, `instantie.ts` wat instanties willen weten, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
 - `src/ui`: de schermen. `regie.ts` laat de klok lopen en praat met losse vensters, medespelers en beheer.
-- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `beheerders.ts` voor inloggen in het beheer, `straten.ts` voor de straten rond je posten.
+- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller, eenheden en instanties speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `beheerders.ts` voor inloggen in het beheer, `straten.ts` voor de straten rond je posten.
 - `scripts/nederland`: maakt `src/spel/nederland.json` uit gegevens van OpenStreetMap en de grenzen van de veiligheidsregio's.
 
 ## Draaien

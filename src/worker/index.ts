@@ -7,6 +7,7 @@ import { PLEKKEN, type Plek } from '../spel/gebied';
 import { gebruik, type Kamer } from '../spel/kamer';
 import type { RouteData } from '../spel/route';
 import { leesAntwoord, leesVraag, opdracht } from './bel';
+import { leesPraat, leesPraatAntwoord, praatOpdracht } from './praat';
 import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
@@ -53,19 +54,27 @@ async function route(env: Env, mag: () => Promise<boolean>, van: Plek, naar: Ple
   await env.OPSLAG.put(sleutel, tekst, { expirationTtl: 90 * 86400 }); return new Response(tekst, { headers: { 'content-type': 'application/json', ...kop } });
 }
 
+const MODELLEN = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'] as const;
 async function bel(req: Request, env: Env, mag: () => Promise<boolean>): Promise<Response> {
   const q = leesVraag(await req.json().catch(() => null)); if (!q) return json({ fout: 'Onbekend gesprek' }, 400);
   if (!(await mag())) return json({ fout: DRUK }, 429);
   const k = q.kamer ? await haalKamer(env, q.kamer) : null; if (q.kamer && !k) return json({ fout: 'Onbekend gesprek' }, 400);
   // Alles hieronder tot `gebruik()` loopt in één keer door, dus een ander verzoek ziet deze plaatsen nooit.
   let messages; try { gebruik(k ?? undefined); messages = opdracht(q); } finally { gebruik(); }
-  for (const model of ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'] as const) {
+  for (const model of MODELLEN) {
     try {
       const a = leesAntwoord(await env.AI.run(model as Parameters<Ai['run']>[0], { messages, max_tokens: 200, temperature: 0.6 } as never), q.tekst);
       if (a) { const sleutel = `ai.${crypto.randomUUID()}`; if (env.STEM === 'aan') await env.OPSLAG.put(`zin:${sleutel}`, JSON.stringify({ tekst: a.tekst, m: q.m, w: q.w, dubbel: q.dubbel }), { expirationTtl: 900 }); return json({ ...a, stem: sleutel }); }
     } catch (e) { console.warn('Beller', model, String(e)); }
   }
   return json({ fout: 'De beller is even niet te verstaan.' }, 502);
+}
+
+/** Eenheden en instanties op eigen tekst laten antwoorden. */
+async function praat(req: Request, env: Env, mag: () => Promise<boolean>): Promise<Response> {
+  const q = leesPraat(await req.json().catch(() => null)); if (!q) return json({ fout: 'Onbekend gesprek' }, 400); if (!(await mag())) return json({ fout: DRUK }, 429); const messages = praatOpdracht(q);
+  for (const model of MODELLEN) { try { const a = leesPraatAntwoord(await env.AI.run(model as Parameters<Ai['run']>[0], { messages, max_tokens: 160, temperature: 0.5 } as never)); if (a) return json(a); } catch (e) { console.warn('Praat', model, String(e)); } }
+  return json({ fout: 'Er komt nu geen antwoord.' }, 502);
 }
 
 async function hoor(req: Request, env: Env, mag: () => Promise<boolean>): Promise<Response> {
@@ -106,7 +115,7 @@ export default {
       if (url.pathname === '/api/kamers' && req.method === 'GET') return json({ kamers: await zaal(env).lijstKamers() });
       if (url.pathname === '/api/kamer' && req.method === 'GET') { const id = url.searchParams.get('id') ?? '', x = /^[\w-]{4,40}$/.test(id) ? await zaal(env).kamer(id, url.searchParams.has('speel')) : null; return x ? json({ kamer: x }) : json({ fout: 'Deze meldkamer bestaat niet meer.' }, 404); }
       if (url.pathname === '/api/stem' && req.method === 'GET') return await stem(env, mag('stem'), url.searchParams.get('zin') ?? '');
-      if (req.method === 'POST') { const o = req.headers.get('origin'); if (o && o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
+      if (req.method === 'POST') { const o = req.headers.get('origin'); if (o && o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
         if (url.pathname === '/api/kamer' || url.pathname === '/api/kamer/weg') { if (Number(req.headers.get('content-length') ?? 0) > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); if (!(await mag('kamer')())) return json({ fout: 'Je bewaart te snel. Wacht een minuut.' }, 429); const t = await req.text(); if (t.length > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); let d: { kamer?: unknown; id?: string; sleutel?: string; maker?: string; openbaar?: boolean }; try { d = JSON.parse(t) as typeof d; } catch { return json({ fout: 'Onleesbaar' }, 400); }
           if (url.pathname.endsWith('/weg')) return (await zaal(env).wisKamer(String(d.id), String(d.sleutel))) ? json({ ok: true }) : json({ fout: 'Dit is niet jouw meldkamer.' }, 403); const u = await zaal(env).bewaarKamer(d.kamer, String(d.sleutel), String(d.maker ?? ''), !!d.openbaar); if ('id' in u) kamers.delete(u.id); return json(u, 'fout' in u ? 400 : 200); } }
       return json({ fout: 'Niet gevonden' }, 404);

@@ -159,7 +159,7 @@ export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: M
       await zaal.zetKorpsKamer(kamer, nr > 3 ? id.replace(/_\d+$/, `_${nr - 3}`) : ''); const r = await speler(k.naam).kamerKlaar(k.token, id, nr); return 'fout' in r ? uit(r) : json({ kamer, korps: JSON.parse(r.korps) as Korps });
     }
     // Een post die tijdens de dienst is geopend, komt ook in de bewaarde meldkamer. Anders kent de route hem niet.
-    case '/api/account/erbij': { const regels = await haalRegels(env), q = await speler(k.naam).haal(k.token, regels); if ('fout' in q) return uit(q); const ko = q.korps ? JSON.parse(q.korps) as Korps : null, kamer = ko?.kamer ? await zaal.kamer(ko.kamer) as Kamer | null : null; if (!ko || !kamer) return json({ fout: 'Deze dienst bestaat niet meer.' }, 400); const p = nieuwePosten(ko, metPosten(NL, JSON.parse(regels) as Regels), kamer); if (p.length) await zaal.zetKorpsKamer({ ...kamer, plekken: [...kamer.plekken, ...p] }, ''); return json({ plekken: p }); }
+    case '/api/account/erbij': { const regels = await haalRegels(env), q = await speler(k.naam).haal(k.token, regels); if ('fout' in q) return uit(q); const ko = q.korps ? JSON.parse(q.korps) as Korps : null, kamer = ko?.kamer ? await zaal.kamer(ko.kamer) as Kamer | null : null; if (!ko || !kamer) return json({ fout: 'Deze dienst bestaat niet meer.' }, 400); const p = nieuwePosten(ko, metPosten(NL, JSON.parse(regels) as Regels), kamer); if (p.length) await zaal.zetKorpsKamer({ ...kamer, plekken: [...kamer.plekken, ...p] }, ''); return json({ plekken: [...kamer.plekken.filter((x) => x.soort === 'post' || x.soort === 'gevangenis'), ...p] }); }
     default: return json({ fout: 'Niet gevonden' }, 404);
   }
 }

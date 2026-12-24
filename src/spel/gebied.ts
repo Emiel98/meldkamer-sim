@@ -1,6 +1,8 @@
+import { vloot } from './eenheden';
+
 /** Vaste plaatsen in het spel. Straten en liggingen zijn echt (PDOK Locatieserver), de huisnummers bestaan niet. */
 export type LL = [lon: number, lat: number];
-export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis'; /** naam van een ziekenhuis of post */ naam?: string }
+export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis' | 'gevangenis'; /** naam van een ziekenhuis, post of gevangenis */ naam?: string; /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true }
 
 const p = (id: string, straat: string, plaats: string, lon: number, lat: number, soort: Plek['soort'] = 'adres', naam?: string): Plek => ({ id, straat, plaats, ll: [lon, lat], soort, ...(naam ? { naam } : {}) });
 
@@ -16,6 +18,7 @@ export const PLEKKEN: Plek[] = [
   p('elst-zuid', 'Rijksweg-Zuid', 'Elst', 5.84014, 51.90769), p('huissen-kar', 'Karstraat', 'Huissen', 5.92713, 51.91777), p('bemmel-kink', 'Kinkelenburglaan', 'Bemmel', 5.89628, 51.88995), p('duiven-rijks', 'Rijksweg', 'Duiven', 6.01111, 51.95325), p('westerv-dorp', 'Dorpstraat', 'Westervoort', 5.96683, 51.96351), p('heteren-dorp', 'Dorpsstraat', 'Heteren', 5.76069, 51.96045), p('wijchen-oost', 'Oosterweg', 'Wijchen', 5.74168, 51.80049),
   p('post-volkel', 'Zeelandsedijk', 'Volkel', 5.67317, 51.65119, 'post', 'Post Volkel'),
   p('post-elst', 'Industrieweg Oost', 'Elst', 5.8604, 51.91158, 'post', 'Post Elst'), p('post-bemmel', 'Dorpsstraat', 'Bemmel', 5.8991, 51.8918, 'post', 'Post Bemmel'), p('post-zetten', 'Hoofdstraat', 'Zetten', 5.7132, 51.9309, 'post', 'Post Zetten'), p('post-arnhem', 'Beekstraat', 'Arnhem', 5.91199, 51.98037, 'post', 'Post Arnhem'), p('post-nijmegen', 'Stieltjesstraat', 'Nijmegen', 5.85496, 51.84504, 'post', 'Post Nijmegen'), p('post-velp', 'Hoofdstraat', 'Velp', 5.9715, 51.9954, 'post', 'Post Velp'), p('post-zevenaar', 'Markt', 'Zevenaar', 6.0741, 51.9268, 'post', 'Post Zevenaar'),
+  { ...p('bureau-arnhem', 'Beekstraat', 'Arnhem', 5.9123, 51.9806, 'post', 'Politiebureau Arnhem'), politie: true }, { ...p('bureau-nijmegen', 'Stieltjesstraat', 'Nijmegen', 5.8553, 51.8448, 'post', 'Politiebureau Nijmegen'), politie: true }, p('pi-arnhem', 'Ingenieur Molsweg', 'Arnhem', 5.92655, 51.96059, 'gevangenis', 'Gevangenis Arnhem'),
   p('rijnstate', 'Wagnerlaan', 'Arnhem', 5.90933, 51.99896, 'ziekenhuis', 'Rijnstate'), p('radboud', 'Geert Grooteplein Zuid', 'Nijmegen', 5.86321, 51.82366, 'ziekenhuis', 'Radboudumc'), p('cwz', 'Weg door Jonkerbos', 'Nijmegen', 5.82885, 51.81746, 'ziekenhuis', 'CWZ'),
 ];
 /** Plaatsen van de meldkamer waarin je nu speelt. Een eigen meldkamer brengt zijn eigen plaatsen mee. */
@@ -26,6 +29,9 @@ export const plek = (id: string): Plek => { const x = opId.get(id); if (!x) thro
 export const kentPlek = (id: string | null): id is string => id !== null && opId.has(id);
 export const adressen = (): Plek[] => nu.filter((x) => x.soort === 'adres');
 export const ziekenhuizen = (): Plek[] => nu.filter((x) => x.soort === 'ziekenhuis');
+/** Politiebureaus met een cel. In een eigen meldkamer zonder bureau telt elke post waar politie staat. */
+export const bureaus = (): Plek[] => { const l = nu.filter((x) => x.politie); return l.length ? l : nu.filter((x) => x.soort === 'post' && vloot().some((v) => v.dienst === 'po' && v.thuis === x.id)); };
+export const gevangenissen = (): Plek[] => nu.filter((x) => x.soort === 'gevangenis');
 export const plekNaam = (id: string): string => { const x = plek(id); return x.naam ?? `${x.straat}, ${x.plaats}`; };
 
 export function afstandM(a: LL, b: LL): number {

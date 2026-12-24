@@ -1,7 +1,9 @@
-import { adressen, plek, plekNaam, ziekenhuizen } from './gebied';
+import { adressen, afstandM, bureaus, gevangenissen, plek, plekNaam, ziekenhuizen, type Plek } from './gebied';
 import type { Dienst, Rol } from './eenheden';
+import { MEER, VERVOLG } from './meer';
+import type { ExternId } from './zorg';
 
-export interface Soort { naam: string; dienst: Dienst; prio: 1 | 2 | 3; /** standaard inzetvoorstel */ inzet: [Rol, number][] }
+export interface Soort { naam: string; dienst: Dienst; prio: 1 | 2 | 3; /** standaard inzetvoorstel */ inzet: [Rol, number][]; /** hier hoeft geen eenheid heen, je belt een instantie */ bel?: boolean }
 export const SOORTEN = {
   brandwoning: { naam: 'Brand, woning', dienst: 'br', prio: 1, inzet: [['TS', 2], ['HW', 1], ['OVD', 1], ['NH', 1], ['AMB', 1]] },
   brandauto: { naam: 'Brand, voertuig', dienst: 'br', prio: 1, inzet: [['TS', 1], ['NH', 1]] },
@@ -34,6 +36,16 @@ export const SOORTEN = {
   steek: { naam: 'Steekpartij', dienst: 'po', prio: 1, inzet: [['NH', 2], ['AMB', 1], ['MMT', 1]] },
   verward: { naam: 'Verward persoon', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
   ruzie: { naam: 'Ruzie', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
+  arrestant: { naam: 'Vervoer verdachte', dienst: 'po', prio: 3, inzet: [['NH', 1]] },
+  lading: { naam: 'Voorwerp op de snelweg', dienst: 'po', prio: 1, inzet: [['VK', 1]] },
+  verlaten: { naam: 'Voertuig zonder inzittenden', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
+  inbraakna: { naam: 'Inbraak, dader weg', dienst: 'po', prio: 3, inzet: [['NH', 1]] },
+  kabel: { naam: 'Leiding geraakt', dienst: 'br', prio: 1, inzet: [['TS', 1]] },
+  gewonddier: { naam: 'Gewond dier', dienst: 'po', prio: 3, inzet: [], bel: true },
+  wegdek: { naam: 'Weg kapot of glad', dienst: 'po', prio: 2, inzet: [], bel: true },
+  snelwegschade: { naam: 'Schade langs de snelweg', dienst: 'po', prio: 2, inzet: [], bel: true },
+  stroom: { naam: 'Stroom of gas uitgevallen', dienst: 'br', prio: 2, inzet: [], bel: true },
+  pech: { naam: 'Voertuig met pech', dienst: 'po', prio: 3, inzet: [], bel: true },
   spook: { naam: 'Spookrijder', dienst: 'po', prio: 1, inzet: [['VK', 1], ['NH', 1]] },
 } satisfies Record<string, Soort>;
 export type SoortId = keyof typeof SOORTEN;
@@ -48,6 +60,7 @@ export type Gemoed = 'paniek' | 'bang' | 'boos' | 'kalm' | 'fluister' | 'verward
 export type Geluid = 'vuur' | 'verkeer' | 'wind' | 'stil' | 'straat' | 'water' | 'feest';
 export interface Nodig { rol: Rol[]; n: number }
 export interface Waar { plek: string; nr?: string; naam: string; detail?: string; /** afwijkende stem bij deze naam */ stem?: 'v' | 'm'; /** bestemming bij gepland vervoer */ naar?: string }
+export type Celplek = 'bureau' | 'gevangenis' | 'adres';
 export interface Melding {
   id: string; /** juiste indelingen, de beste eerst */ soort: SoortId[]; prio: 1 | 2 | 3; waar: Waar[];
   stem: 'v' | 'm'; oud: number; gemoed: Gemoed; geluid: Geluid;
@@ -58,7 +71,10 @@ export interface Melding {
   duur: number; vervoer?: boolean; goed: string; matig: string; slecht: string;
   dubbel?: { naam: string; stem: 'v' | 'm'; opening: string; antw: Record<string, string> };
   /** geen inzet nodig, wel de juiste verwijzing */ geen?: 'verwijs' | 'huisarts';
-  /** de zorglijn is voor artsen en ziekenhuizen, oms is een brandmelder die zelf belt */ lijn?: 'zorg' | 'oms';
+  /** de zorglijn is voor artsen en ziekenhuizen, de politielijn voor cellen en handhavers, oms is een brandmelder die zelf belt */ lijn?: 'zorg' | 'oms' | 'politie';
+  /** een verdachte van hier naar daar brengen */ cel?: { van: Celplek; naar: Celplek };
+  /** wie er na deze melding mee moet naar het bureau */ verdacht?: { n: number; wie: string };
+  /** geen eigen eenheid nodig, alleen deze instantie */ buiten?: ExternId;
   /** gepland vervoer: zoveel seconden na het telefoontje staat de patiënt klaar */ rit?: { over: number };
   /** op deze plekken kan het gebeuren; `vast` gebruikt alleen de plaatsen hierboven */ terrein?: 'snelweg' | 'vast';
 }
@@ -99,14 +115,14 @@ export const MELDINGEN: Melding[] = [
     opening: 'Er loopt iemand beneden. Ik ben alleen thuis.',
     antw: { adres: '{adres}.', plaats: '{plaats}.', gebeurd: 'Ik hoorde glas breken. Er loopt iemand door mijn huis.', naam: '{naam}.', tel: 'Nee, niet bellen! Dan hoort hij me.', waarmee: 'In de badkamer, boven. De deur zit op slot.', dader: 'Ja. Ik hoor hem in de keuken, kasten opentrekken.', wapens: 'Weet ik niet. Ik heb hem niet gezien.', signalement: 'Ik heb niemand gezien. Ik hoor een zware stem, dus misschien zijn het er twee.', voertuig: 'Er staat een donkere bus voor, met de lichten aan.', vlucht: 'Hij is er nog.', veilig: 'Ik denk het wel. De deur is op slot.', aantal: 'Alleen ik.', blijf: 'Ja. Blijf bij me alsjeblieft.', rustig: 'Ik probeer het.', onderweg: 'Oké. Zonder sirene alsjeblieft.', buiten: 'Dat kan niet, dan moet ik langs hem.' },
     feit: { gebeurd: 'Glasgerinkel, onbekende in de woning', waarmee: 'Melder zit boven in de badkamer, deur op slot', dader: 'Dader nog binnen, in de keuken', signalement: 'Mogelijk twee daders', voertuig: 'Donkere bus voor de deur, lichten aan', tel: 'Niet terugbellen' }, sleutel: ['adres', 'waarmee', 'dader', 'voertuig'], zeg: ['blijf', 'onderweg'],
-    nodig: [n(['NH', 'HG'], 2)], binnen: 780, eerste: 'Wij naderen stil. Voordeur staat open.', later: { tekst: 'Eén verdachte vast, een tweede is de tuinen in gerend. Graag een hond.', nodig: [n('HG')] }, duur: 700,
+    verdacht: { n: 1, wie: 'Man, donkere kleding, betrapt in de woning' }, nodig: [n(['NH', 'HG'], 2)], binnen: 780, eerste: 'Wij naderen stil. Voordeur staat open.', later: { tekst: 'Eén verdachte vast, een tweede is de tuinen in gerend. Graag een hond.', nodig: [n('HG')] }, duur: 700,
     goed: 'Beide inbrekers zijn aangehouden. De bewoonster is ongedeerd.', matig: 'De inbrekers waren net weg. De bewoonster is ongedeerd.', slecht: 'De inbrekers zijn ontkomen met sieraden en een laptop. De bewoonster is erg geschrokken.' },
 
   { id: 'winkeldief', soort: ['diefstal'], prio: 2, waar: [{ plek: 'arnhem-kronen', nr: 'winkelcentrum', naam: 'Yusuf Demir' }, { plek: 'zevenaar-markt', nr: '214', naam: 'Bram Kuipers' }], stem: 'm', oud: 38, gemoed: 'kalm', geluid: 'straat',
     opening: 'Hallo, met de beveiliging. Wij hebben een winkeldief vast.',
     antw: { adres: '{adres} in {plaats}, wij zitten in het kantoor achterin.', plaats: '{plaats}.', gebeurd: 'Hij liep met een tas vol parfum langs de kassa.', naam: '{naam}, beveiliger.', tel: 'Ja, prima.', waarmee: 'In het kantoor, samen met hem en een collega.', dader: 'Ja, hij zit hier op een stoel.', wapens: 'Hij had een mesje in zijn zak. Dat hebben we afgepakt.', signalement: 'Man, rond de twintig, grijze trui en een pet.', voertuig: 'Nee, niks gezien.', veilig: 'Ja hoor, hij is nu rustig.', aantal: 'Er is niemand gewond.', onderweg: 'Dank je, wij wachten.' },
     feit: { gebeurd: 'Diefstal van parfum, man aangehouden door beveiliging', dader: 'Verdachte zit in kantoor', wapens: 'Mes afgepakt', signalement: 'Man, rond 20, grijze trui, pet' }, sleutel: ['adres', 'dader', 'wapens'], zeg: ['onderweg'],
-    nodig: [n('NH')], binnen: 1800, eerste: 'Verdachte overgenomen. Wij nemen hem mee naar het bureau.', duur: 500,
+    verdacht: { n: 1, wie: 'Man van rond de 20, grijze trui, winkeldiefstal' }, nodig: [n('NH')], binnen: 1800, eerste: 'Verdachte overgenomen van de beveiliging. Wij nemen eerst de aangifte op.', duur: 500,
     goed: 'De verdachte is meegenomen en de winkel heeft de spullen terug.', matig: 'De verdachte is meegenomen, al moest de beveiliging lang wachten.', slecht: 'De beveiliging moest de verdachte laten gaan omdat er niemand kwam.' },
 
   { id: 'overlast', soort: ['overlast'], prio: 3, waar: [{ plek: 'arnhem-steen', nr: '352', naam: 'Gerda Vos' }, { plek: 'bemmel-dorp', nr: '340', naam: 'Hans Brouwer', stem: 'm' }], stem: 'v', oud: 63, gemoed: 'boos', geluid: 'feest',
@@ -162,7 +178,7 @@ export const MELDINGEN: Melding[] = [
     opening: 'Ze slaan elkaar hier helemaal kapot voor de deur!',
     antw: { adres: '{straat} in {plaats}, {nr}.', plaats: '{plaats}.', gebeurd: 'Twee groepen kregen ruzie. Het zijn er zeker acht.', naam: '{naam}, ik werk achter de bar.', tel: 'Ja, maar ik hoor je bijna niet.', waarmee: 'Binnen, we hebben de deur op slot gedaan.', dader: 'Ja, ze zijn nog volop bezig!', wapens: 'Eentje heeft een kapotte fles!', signalement: 'De man met de fles heeft een wit shirt en een kaal hoofd.', aantal: 'Er ligt er één op de grond.', aanspreekbaar: 'Hij beweegt wel, maar hij staat niet op.', letsel: 'Hij bloedt uit zijn hoofd.', veilig: 'Wij zitten binnen, dus ja.', vlucht: 'Ze staan er nog.', onderweg: 'Mooi, want dit gaat fout.', afstand: 'Ja, we houden iedereen binnen.' },
     feit: { gebeurd: 'Twee groepen, zeker acht personen', wapens: 'Man met kapotte fles', signalement: 'Verdachte: wit shirt, kaal', aantal: 'Eén persoon op de grond', letsel: 'Bloedende hoofdwond' }, sleutel: ['adres', 'wapens', 'aantal', 'signalement'], zeg: ['afstand', 'onderweg'],
-    nodig: [n(['NH', 'HG', 'VK'], 2)], binnen: 600, eerste: 'Wij halen de groepen uit elkaar. Eén aanhouding.', later: { tekst: 'Slachtoffer met een hoofdwond. Graag een ambulance.', nodig: [n('AMB')] }, duur: 600,
+    verdacht: { n: 1, wie: 'Man, wit shirt en kaal hoofd, sloeg met een fles' }, nodig: [n(['NH', 'HG', 'VK'], 2)], binnen: 600, eerste: 'Wij halen de groepen uit elkaar. Eén aanhouding.', later: { tekst: 'Slachtoffer met een hoofdwond. Graag een ambulance.', nodig: [n('AMB')] }, duur: 600,
     goed: 'De rust is terug. Twee aanhoudingen en één lichtgewonde.', matig: 'De rust is terug, maar er vielen meer gewonden dan nodig.', slecht: 'Het liep uit de hand. Eén man is ernstig gewond geraakt.' },
 
   { id: 'vermist', soort: ['vermist'], prio: 2, waar: [{ plek: 'oosterbeek-utr', nr: '642', naam: 'Carla Smeets' }, { plek: 'zetten-hoofd', nr: '290', naam: 'Theo Willemsen', stem: 'm' }], stem: 'v', oud: 55, gemoed: 'bang', geluid: 'wind',
@@ -190,7 +206,7 @@ export const MELDINGEN: Melding[] = [
     opening: 'Ik ben net overvallen! Ze zijn net weg!',
     antw: { adres: 'Het {nr} aan de {straat}, {plaats}.', plaats: '{plaats}.', gebeurd: 'Twee jongens kwamen binnen en wilden de kassa. Ze hebben alles meegenomen.', naam: '{naam}, ik werk hier.', tel: 'Ja, bel de winkel maar.', waarmee: 'Achter de toonbank. Ik heb de deur op slot.', dader: 'Nee, een minuut geleden weggereden.', wapens: 'Ja, een pistool! Of het echt was weet ik niet.', signalement: 'Zwarte kleding, bivakmutsen. Eén had felgroene schoenen.', voertuig: 'Een grijze scooter zonder kenteken.', vlucht: 'Richting het centrum.', aantal: 'Ik heb niks, alleen heel erg geschrokken.', veilig: 'Ik denk het wel.', rustig: 'Ik tril helemaal.', onderweg: 'Oké. Ik raak niks aan.' },
     feit: { gebeurd: 'Overval op tankstation door twee personen', wapens: 'Vuurwapen gezien', signalement: 'Zwarte kleding, één met felgroene schoenen', voertuig: 'Grijze scooter zonder kenteken', vlucht: 'Gevlucht richting centrum', aantal: 'Geen gewonden' }, sleutel: ['adres', 'wapens', 'signalement', 'vlucht', 'voertuig'], zeg: ['rustig', 'onderweg'],
-    nodig: [n('NH', 2)], binnen: 600, eerste: 'Medewerker opgevangen. Wij kijken uit naar de scooter.', later: { tekst: 'Scooter gevonden in de bosjes. Graag een hond om te zoeken.', nodig: [n('HG')] }, duur: 700,
+    verdacht: { n: 2, wie: 'Jongen in zwarte kleding, overval op een tankstation' }, nodig: [n('NH', 2)], binnen: 600, eerste: 'Medewerker opgevangen. Wij kijken uit naar de scooter.', later: { tekst: 'Scooter gevonden in de bosjes. Graag een hond om te zoeken.', nodig: [n('HG')] }, duur: 700,
     goed: 'Beide verdachten zijn aangehouden, met de buit.', matig: 'Eén verdachte is aangehouden. De ander is nog weg.', slecht: 'De overvallers zijn ontkomen.' },
 
   { id: 'container', soort: ['brandbuiten'], prio: 2, waar: [{ plek: 'arnhem-station', nr: 'achterzijde', naam: 'Nadia Hassan' }, { plek: 'nijm-markt', nr: 'steeg achter de winkels', naam: 'Koen Visser', stem: 'm' }], stem: 'v', oud: 33, gemoed: 'kalm', geluid: 'straat',
@@ -250,7 +266,7 @@ export const MELDINGEN: Melding[] = [
     opening: 'Er is iemand gestoken! Hij ligt hier op de stoep en hij bloedt!',
     antw: { adres: '{straat}, {nr}!', plaats: '{plaats}!', gebeurd: 'Twee gasten kregen ruzie en toen trok er één een mes!', naam: '{naam}.', tel: 'Ja man!', waarmee: 'Ik zit naast hem.', dader: 'Weg! Hij rende richting het station.', wapens: 'Een mes. Hij heeft het nog bij zich!', signalement: 'Zwarte jas, wit petje, lichte broek. Lang.', vlucht: 'Naar het station.', veilig: 'Ja, er staan veel mensen om ons heen.', aantal: 'Eén.', aanspreekbaar: 'Ja, maar hij wordt slap.', ademt: 'Ja, snel.', letsel: 'Links in zijn buik. Het bloedt hard.', leeftijd: 'Begin twintig.', druk: 'Ik druk mijn trui erop!', afstand: 'Ik laat hem niet alleen!', onderweg: 'Schiet op, alsjeblieft!' },
     feit: { gebeurd: 'Steekpartij na ruzie op straat', dader: 'Verdachte te voet weg', wapens: 'Verdachte heeft mes bij zich', signalement: 'Zwarte jas, wit petje, lichte broek, lang', vlucht: 'Richting station', letsel: 'Steekwond in buik, veel bloed', aanspreekbaar: 'Bij kennis, wordt zwakker' }, sleutel: ['adres', 'wapens', 'dader', 'signalement', 'letsel'], zeg: ['druk', 'onderweg'],
-    nodig: [n(['NH', 'HG', 'VK'], 2), n('AMB')], binnen: 600, eerste: 'Slachtoffer met steekwond in de buik. De omgeving is veilig, wij zoeken naar de verdachte.', duur: 900, vervoer: true,
+    verdacht: { n: 1, wie: 'Man, zwarte jas en wit petje, steekpartij' }, nodig: [n(['NH', 'HG', 'VK'], 2), n('AMB')], binnen: 600, eerste: 'Slachtoffer met steekwond in de buik. De omgeving is veilig, wij zoeken naar de verdachte.', duur: 900, vervoer: true,
     goed: 'Het slachtoffer is geopereerd en stabiel. De verdachte is twee straten verder aangehouden.', matig: 'Het slachtoffer leeft. De verdachte is nog niet gevonden.', slecht: 'Het slachtoffer verloor te veel bloed en is er heel slecht aan toe.' },
 
   { id: 'verward', soort: ['verward', 'ruzie'], prio: 2, waar: [{ plek: 'elst-zuid', nr: 'bij de supermarkt', naam: 'Wendy Arts' }, { plek: 'wijchen-oost', nr: 'bij het bushokje', naam: 'Ben Thijssen', stem: 'm' }], stem: 'v', oud: 42, gemoed: 'kalm', geluid: 'straat',
@@ -325,14 +341,15 @@ export const MELDINGEN: Melding[] = [
     antw: { adres: '{adres}, in {plaats}.', plaats: '{plaats}.', gebeurd: 'Mijn nieren werken niet meer. Drie keer per week ga ik spoelen.', naam: '{naam}.', tel: 'Ja, dit is mijn nummer.', waarmee: 'Thuis, in de gang. Mijn jas is al aan.', waarheen: 'Naar {naar}.', hoelaat: 'Over een half uur, dan ben ik mooi op tijd.', liggend: 'Ik heb een been in het gips, dus liggend.', zuurstof: 'Nee hoor.', begeleid: 'Nee, ik ga alleen.', spoed: 'Als ik er maar op tijd ben.', aanspreekbaar: 'Ja, dat hoort u toch?', ademt: 'Prima.', leeftijd: 'Achtenzestig.', klachten: 'Behalve die nieren niets.', aantal: 'Alleen ik.', onderweg: 'Dank u wel, ik wacht op u.' },
     feit: { gebeurd: 'Naar de nierdialyse', waarheen: 'Bestemming {naar}', liggend: 'Liggend, been in het gips', spoed: 'Moet op tijd zijn' }, sleutel: ['adres', 'waarheen', 'hoelaat', 'liggend'], nodig: [n(['ZA', 'AMB'])], binnen: 2100, eerste: 'Wij halen meneer op.', duur: 300, vervoer: true,
     goed: 'Meneer zat precies op tijd aan het apparaat.', matig: 'Meneer was iets te laat, maar kon nog geholpen worden.', slecht: 'Meneer miste zijn behandeling en moet morgen terug.' },
+  ...MEER,
 ];
-const OP_ID = new Map(MELDINGEN.map((m) => [m.id, m]));
+const OP_ID = new Map([...MELDINGEN, VERVOLG].map((m) => [m.id, m]));
 export const melding = (id: string): Melding => { const m = OP_ID.get(id); if (!m) throw new Error(`Onbekende melding ${id}`); return m; };
 
 /** Adres zoals mensen het zeggen: straat met nummer, of straat met een aanwijzing. */
 export const adresTekst = (plekId: string, nr?: string): string => { const p = plek(plekId); return nr ? (/^\d/.test(nr) ? `${p.straat} ${nr}` : `${p.straat}, ${nr}`) : p.straat; };
 export function vul(tekst: string, w: Waar, naam = w.naam): string {
-  const p = plek(w.plek); return tekst.replace(/\{(\w+)\}/g, (_, k: string) => ({ adres: p.soort === 'ziekenhuis' ? `${plekNaam(p.id)}, ${w.nr ?? ''}` : adresTekst(w.plek, w.nr), straat: p.straat, plaats: p.plaats, nr: w.nr ?? '', naam, detail: w.detail ?? p.straat, naar: w.naar ? (plek(w.naar).soort === 'ziekenhuis' ? plekNaam(w.naar) : adresTekst(w.naar, '3' + String(10 + (w.naam.length * 7) % 80))) : '' })[k] ?? '');
+  const p = plek(w.plek); return tekst.replace(/\{(\w+)\}/g, (_, k: string) => ({ adres: p.soort !== 'adres' ? `${plekNaam(p.id)}, ${w.nr ?? ''}` : adresTekst(w.plek, w.nr), straat: p.straat, plaats: p.plaats, nr: w.nr ?? '', naam, detail: w.detail ?? p.straat, naar: w.naar ? (plek(w.naar).soort !== 'adres' ? plekNaam(w.naar) : adresTekst(w.naar, '3' + String(10 + (w.naam.length * 7) % 80))) : '' })[k] ?? '');
 }
 /** Antwoorden als de beller iets niet weet, per gemoed. */
 export const WEETNIET: Record<Gemoed, string[]> = {
@@ -343,19 +360,23 @@ export const JA: Record<Gemoed, string[]> = {
   paniek: ['Ja, maar schiet op!', 'Oké, oké!'], bang: ['Ja, goed.', 'Oké.'], boos: ['Ja, ja.', 'Als het maar snel gaat.'], kalm: ['Is goed.', 'Doe ik.'], fluister: ['Ja.', 'Oké.'], verward: ['O. Nou, goed.', 'Ja, dat is goed.'], gehaast: ['Ja, is goed.', 'Oké.'],
 };
 
-export type Cat = 'am' | 'br' | 'po' | 'vervoer' | 'oms' | 'overig';
-export const CAT: Record<Cat, string> = { am: 'Ambulance, spoed', vervoer: 'Gepland vervoer', br: 'Brandweer', oms: 'Automatische brandmelding', po: 'Politie', overig: 'Geen spoed' };
+export type Cat = 'am' | 'br' | 'po' | 'arrest' | 'vervoer' | 'oms' | 'instantie' | 'overig';
+export const CAT: Record<Cat, string> = { am: 'Ambulance, spoed', vervoer: 'Gepland vervoer', br: 'Brandweer', oms: 'Automatische brandmelding', po: 'Politie', arrest: 'Verdachten vervoeren', instantie: 'Bellen met instanties', overig: 'Geen spoed' };
 export const CATS = Object.keys(CAT) as Cat[];
-export const catVan = (m: Melding): Cat => (m.rit ? 'vervoer' : m.lijn === 'oms' ? 'oms' : m.geen ? 'overig' : SOORTEN[m.soort[0]].dienst);
+export const catVan = (m: Melding): Cat => (m.cel ? 'arrest' : m.buiten ? 'instantie' : m.rit ? 'vervoer' : m.lijn === 'oms' ? 'oms' : m.geen ? 'overig' : SOORTEN[m.soort[0]].dienst);
 
 const VOOR = { v: ['Sanne', 'Joke', 'Esther', 'Hanneke', 'Yasmina', 'Truus', 'Iris', 'Manon', 'Willy', 'Demi'], m: ['Bas', 'Henk', 'Rachid', 'Wessel', 'Frans', 'Tom', 'Ali', 'Gijs', 'Rob', 'Jurre'] };
 const ACHTER = ['de Wit', 'Brouwers', 'Yilmaz', 'van Doorn', 'Hendrikse', 'Meijer', 'Groen', 'Postma', 'van Beek', 'Teunissen', 'El Idrissi', 'Rutten', 'Vink', 'Sanders', 'Kuijpers'];
 const snelweg = (straat: string): boolean => /^[AN]\d+/.test(straat);
 /** Kan deze melding in deze meldkamer? Een eigen meldkamer heeft andere plaatsen. */
 export const vastePlek = (m: Melding, w: number): boolean => { const x = m.waar[w]; if (!x) return false; try { plek(x.plek); if (x.naar) plek(x.naar); return true; } catch { return false; } };
+const celplekken = (x: Celplek): Plek[] => (x === 'bureau' ? bureaus() : x === 'gevangenis' ? gevangenissen() : adressen().filter((p) => !snelweg(p.straat)));
+/** Is er een plek om de verdachte op te halen, en een andere om hem heen te brengen? */
+export const celKan = (m: Melding): boolean => !m.cel || (celplekken(m.cel.van).length > 0 && celplekken(m.cel.naar).length > (m.cel.van === m.cel.naar ? 1 : 0));
 /** Plek, nummer en beller bij een nummer. De eerste twee zijn vast, daarna volgen plaatsen uit het gebied. Zelfde nummer, zelfde uitkomst, ook op de server. */
 export function waarVan(m: Melding, w: number): Waar {
   if (vastePlek(m, w)) return m.waar[w]; const basis = m.waar[w % m.waar.length], k = [...m.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0, zh = ziekenhuizen(), adr = adressen();
+  if (m.cel) { const van = celplekken(m.cel.van), p = (van.length ? van : adr)[(k + w * 7) % (van.length || adr.length)], l = celplekken(m.cel.naar).filter((x) => x.id !== p.id).sort((a, b) => afstandM(a.ll, p.ll) - afstandM(b.ll, p.ll)), naar = l[m.cel.van === 'adres' ? 0 : w % Math.min(2, l.length || 1)]; return { plek: p.id, nr: basis.nr, naam: basis.naam, stem: basis.stem ?? m.stem, ...(naar ? { naar: naar.id } : {}) }; }
   const ritUit = !!m.rit && m.id !== 'opname' && m.id !== 'dialyse' && zh.length > 0, lijst = ritUit ? zh : m.terrein === 'snelweg' ? adr.filter((x) => snelweg(x.straat)) : adr.filter((x) => !snelweg(x.straat)), bron = lijst.length ? lijst : adr, p = bron[(k + w * 7) % bron.length], stem = basis.stem ?? m.stem;
   const getal = /^\d/.test(basis.nr ?? ''), nr = m.terrein === 'snelweg' && snelweg(p.straat) ? `${w % 2 ? 'links' : 'rechts'} ${100 + ((k + w * 13) % 90)},${w % 10}` : getal ? String(301 + ((k + w * 37) % 190)) : basis.nr;
   const naam = /^(Dokter|Zuster|Broeder|Receptie)/.test(basis.naam) ? basis.naam : `${VOOR[stem][(k + w) % 10]} ${ACHTER[(k + w * 4) % ACHTER.length]}`;

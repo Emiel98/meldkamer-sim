@@ -105,6 +105,8 @@ for p in post:
 for l,i in((post,4),(zorg,4),(plek,0),(weg,1)):
     for p in l:
         if p[i]=="'s-Hertogenbosch": p[i]='Den Bosch'
+# gevangenissen en huizen van bewaring voor volwassenen, uit OpenStreetMap (amenity=prison); [id, naam, straat, plaats, lon, lat]
+d['cel']=[['c'+b36(int(i[1:])),n,st,pls,lo,la,VRC[waar(vt,vr,lo,la,.01)]] for i,n,st,pls,lo,la in json.load(open(__file__.rsplit('/',1)[0]+'/gevangenissen.json'))]
 assert len({p[0] for p in post})==len(post) and len({p[0] for p in zorg})==len(zorg)
 json.dump(d,open('/home/claude/meldkamer-sim/src/spel/nederland.json','w'),ensure_ascii=False,separators=(',',':'))
 print({k:len(v) for k,v in d.items()}); print(collections.Counter(p[1] for p in post),collections.Counter(p[1] for p in zorg))

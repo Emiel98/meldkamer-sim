@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { afstandM, type LL } from '../spel/gebied';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
-import { bemanning, euro, GRATISMENSEN, GRATISWAGENS, inruil, inzetbaar, lesDuur, lesPrijs, magOp, mensPrijs, OPLEIDING, postPrijs, POSTSOORT, schoolVoor, SPECS, wagenPrijs, WAGEN, werkBij, type Korps, type KorpsActie, type Mens, type Spec, type Wagen } from '../spel/korps';
+import { celVoor, bemanning, euro, GRATISMENSEN, GRATISWAGENS, inruil, inzetbaar, lesDuur, lesPrijs, magOp, mensPrijs, OPLEIDING, postPrijs, POSTSOORT, schoolVoor, SPECS, wagenPrijs, WAGEN, werkBij, type Korps, type KorpsActie, type Mens, type Spec, type Wagen } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import type { Nederland, Plaats, Post, Postsoort, Zorgsoort } from '../spel/nederland';
 import { loopt, metPosten, regels, type Actie } from '../spel/regels';
@@ -14,12 +14,12 @@ import { tekening } from './voertuig';
 
 /* ---------- Gegevens ---------- */
 type Tab = 'start' | 'kaart' | 'wagens' | 'mensen' | 'les';
-type Laag = Postsoort | Zorgsoort | 'mk' | 'school';
-type Kies = { w: 'post'; id: string } | { w: 'zorg'; i: number } | { w: 'school'; i: number } | { w: 'mk'; i: number } | null;
+type Laag = Postsoort | Zorgsoort | 'cel' | 'mk' | 'school';
+type Kies = { w: 'post'; id: string } | { w: 'zorg'; i: number } | { w: 'school'; i: number } | { w: 'cel'; i: number } | { w: 'mk'; i: number } | null;
 export const LAAG: Record<Laag, { naam: string; kleur: string; r: number; rand?: string }> = {
   po: { naam: 'Politie', kleur: '#2670d8', r: 4 }, br: { naam: 'Brandweer', kleur: '#e0301e', r: 4 }, am: { naam: 'Ambulance', kleur: '#e0a800', r: 4 }, he: { naam: 'Traumahelikopter', kleur: '#ffd43b', r: 6.5, rand: '#14202b' },
   zu: { naam: 'Traumacentrum', kleur: '#123a7a', r: 6.5 }, zs: { naam: 'Ziekenhuis met spoed', kleur: '#123a7a', r: 5 }, zp: { naam: 'Ziekenhuis zonder spoed', kleur: '#6d84a3', r: 4.5 }, rv: { naam: 'Revalidatie', kleur: '#8e44ad', r: 4.5 }, ha: { naam: 'Huisartsenpost', kleur: '#1d8a5b', r: 4.5 }, wa: { naam: 'Reddingsstation', kleur: '#e67817', r: 4.5 },
-  school: { naam: 'Opleidingscentrum', kleur: '#fff', r: 6, rand: '#14202b' }, mk: { naam: 'Meldkamer', kleur: '#14202b', r: 7, rand: '#ffd43b' },
+  cel: { naam: 'Gevangenis', kleur: '#6b4b2a', r: 5 }, school: { naam: 'Opleidingscentrum', kleur: '#fff', r: 6, rand: '#14202b' }, mk: { naam: 'Meldkamer', kleur: '#14202b', r: 7, rand: '#ffd43b' },
 };
 const LAGEN = Object.keys(LAAG) as Laag[], TABS: [Tab, string, TemplateResult][] = [['start', 'Overzicht', ic.huis], ['kaart', 'Kaart', ic.kaart], ['wagens', 'Voertuigen', ic.wagen], ['mensen', 'Personeel', ic.mensen], ['les', 'Opleiding', ic.school]];
 const k0 = { tab: 'start' as Tab, d: 'po' as Dienst, post: '', lagen: new Set<Laag>(LAGEN), toonLagen: false, kies: null as Kies, wagen: '', mens: '', koop: false, spec: '' as Spec | '', lessen: new Set<string>(), fout: '', goed: '', bezig: false, zeker: '' as '' | 'verkoop' | 'ontsla' | 'opnieuw' | 'sluit', zoek: '' };
@@ -55,6 +55,7 @@ function tekenLand(mk: number, lagen: Set<Laag>, op: (k: Kies) => void, merken: 
   if (!nl) return; const n = nl, bij = mk >= 0 ? n.mk[mk].regios : null, buiten = (r: number): boolean => !!bij && !bij.includes(r);
   const punten = (): Punt[] => { if (extra) return extra; const uit: Punt[] = []; n.zorg.forEach((z, i) => { if (lagen.has(z.soort)) { const l = LAAG[z.soort]; uit.push({ ll: z.ll, kleur: l.kleur, r: l.r, rand: l.rand, licht: buiten(z.regio), titel: `${z.naam}, ${z.plaats}`, klik: () => op({ w: 'zorg', i }) }); } });
     n.post.forEach((p) => { if (lagen.has(p.soort)) { const l = LAAG[p.soort]; uit.push({ ll: p.ll, kleur: l.kleur, r: l.r, rand: l.rand, licht: p.soort !== 'he' && buiten(p.regio), titel: `${p.naam}, ${p.plaats}`, klik: () => op({ w: 'post', id: p.id }) }); } });
+    if (lagen.has('cel')) n.cel.forEach((c, i) => uit.push({ ll: c.ll, kleur: LAAG.cel.kleur, r: LAAG.cel.r, titel: c.naam, klik: () => op({ w: 'cel', i }) }));
     if (lagen.has('school')) n.school.forEach((s, i) => uit.push({ ll: s.ll, kleur: LAAG.school.kleur, r: LAAG.school.r, rand: LAAG.school.rand, titel: s.naam, klik: () => op({ w: 'school', i }) })); if (lagen.has('mk')) n.mk.forEach((m, i) => uit.push({ ll: m.ll, kleur: LAAG.mk.kleur, r: LAAG.mk.r, rand: LAAG.mk.rand, titel: `Meldkamer ${m.naam}`, klik: () => op({ w: 'mk', i }) })); return uit.sort((a, b) => Number(!!b.licht) - Number(!!a.licht)); };
   kaart.zet(extra ? extraSleutel : `${mk}|${regels().v}|${[...lagen].sort().join()}`, punten, merken.map((m) => `${m.klas}${m.tekst}${m.ll}`).join('|'), () => merken);
 }
@@ -119,8 +120,9 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
     <aside class="kaartpaneel">${melding()}${s ? kaartkeuze(k, n, s) : html`<h2>Posten van heel Nederland</h2><p>Tik op een punt om te zien wat het is. In het gebied van meldkamer ${mk.naam} kun je posten openen. Lichte punten liggen in een ander gebied.</p><h3>Jouw posten</h3>${k.posten.map((id) => { const p = n.opPost.get(id)!; return html`<button class="doerij" @click=${klik(() => { st.kies = { w: 'post', id }; kaart.naar(p.ll, 13); })}><span>${p.naam}<small>${adres(p)}</small></span>${ic.verder}</button>`; })}`}</aside></main>`;
 }
 function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResult {
-  const terug = html`<button class="knop dof" @click=${klik(() => { st.kies = null; st.fout = st.goed = ''; })}>${ic.terug} Terug</button>`, kop = (l: Laag, naam: string, a: string) => html`<p class="soortregel">${vlak(l)}${LAAG[l].naam}</p><h2>${naam}</h2>${a ? html`<p>${a}, op ${s.w === 'mk' ? '' : ''}${km(k.basis.ll, s.w === 'post' ? n.opPost.get(s.id)!.ll : s.w === 'zorg' ? n.zorg[s.i].ll : s.w === 'school' ? n.school[s.i].ll : n.mk[s.i].ll)} van je basis</p>` : nothing}`;
+  const terug = html`<button class="knop dof" @click=${klik(() => { st.kies = null; st.fout = st.goed = ''; })}>${ic.terug} Terug</button>`, kop = (l: Laag, naam: string, a: string) => html`<p class="soortregel">${vlak(l)}${LAAG[l].naam}</p><h2>${naam}</h2>${a ? html`<p>${a}, op ${s.w === 'mk' ? '' : ''}${km(k.basis.ll, s.w === 'post' ? n.opPost.get(s.id)!.ll : s.w === 'zorg' ? n.zorg[s.i].ll : s.w === 'school' ? n.school[s.i].ll : s.w === 'cel' ? n.cel[s.i].ll : n.mk[s.i].ll)} van je basis</p>` : nothing}`;
   if (s.w === 'mk') { const m = n.mk[s.i]; return html`${kop('mk', `Meldkamer ${m.naam}`, m.plaats)}<p>${m.regios.length > 1 ? 'Gebieden' : 'Gebied'}: ${regios(m)}.</p>${s.i === k.mk ? html`<p class="goed">Hier werk jij.</p>` : nothing}${terug}`; }
+  if (s.w === 'cel') { const x = n.cel[s.i]; return html`${kop('cel', x.naam, adres(x))}<p>${celVoor(k, n).includes(x) ? 'Hier brengen jouw eenheden verdachten heen.' : `Jouw eenheden rijden naar ${celVoor(k, n).map((c) => c.naam).join(' of ')}, dat is dichterbij.`}</p>${terug}`; }
   if (s.w === 'school') { const x = n.school[s.i]; return html`${kop('school', x.naam, x.plaats)}<p>Voor ${DIENST[x.d].toLowerCase()}. ${schoolVoor(k, n, x.d) === x ? 'Hier gaan jouw mensen heen, want dit is het dichtstbij.' : `Jouw mensen gaan naar ${schoolVoor(k, n, x.d).naam}, dat is dichterbij.`}</p><button class="knop groen" @click=${() => { st.d = x.d; naarTab('les'); }}>Bekijk opleidingen</button>${terug}`; }
   if (s.w === 'zorg') { const z = n.zorg[s.i], u: Record<Zorgsoort, string> = { zu: 'Neemt ook de zwaarste ongevallen aan.', zs: 'Heeft een spoedeisende hulp.', zp: 'Voor opname en vervoer. Geen spoedeisende hulp.', rv: 'Hier worden patiënten naartoe gebracht om te herstellen.', ha: 'Alleen op de kaart. Hier rijden je eenheden niet heen.', wa: 'Alleen op de kaart. Hier rijden je eenheden niet heen.' }; return html`${kop(z.soort, z.naam, adres(z))}<p>${u[z.soort]}</p>${terug}`; }
   const p = n.opPost.get(s.id)!, mijn = k.posten.includes(p.id), prijs = postPrijs(p.soort), mag = p.soort === 'he' || n.mk[k.mk].regios.includes(p.regio); if (!mijn) return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p><button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>Open deze post voor ${euro(prijs)}</button>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij een andere meldkamer. Je kunt hem niet openen.</p>`}${terug}`;

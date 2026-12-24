@@ -16,6 +16,9 @@
 - Inloggen in het beheer loopt langs `Beheerders` in `src/worker/beheerders.ts`. Er is precies één hoofdbeheerder. De server controleert elk recht zelf met `magDit()`; het scherm verbergt alleen knoppen. Een nieuw onderdeel in het beheer krijgt een recht uit `RECHT`. Het zout `meldkamer-beheer` in `src/ui/beheer-toegang.ts` blijft altijd gelijk.
 - De klok loopt altijd gelijk met de echte tijd. Er komt geen manier om de tijd te versnellen, stil te zetten of een begintijd te kiezen; `vaart` regelt alleen hoe snel nieuwe meldingen komen.
 - Hoe snel een eenheid vertrekt en rijdt per prioriteit staat alleen in `RIJDT` en `VERTREKT` (`src/spel/route.ts`).
+- Een vervolgmelding maakt de eenheid zelf (`maakVervolg()` in `src/spel/sim.ts`), staat niet in `MELDINGEN` en betaalt niets.
+- Een nieuwe instantie krijgt teksten in `src/spel/instantie.ts` en minstens één melding in `EXTERNBIJ`. Bellen en chatten gebruiken dezelfde `geefInfo()`.
+- Eigen tekst aan eenheden en instanties gaat via `/api/praat`. Zonder AI antwoordt het spel zelf; een bericht blijft nooit zonder antwoord. De AI mag niets beloven, dat doet `src/spel`.
 - Nieuwe voertuigen tijdens een dienst komen erbij via de actie `erbij`. Wat een speler verkoopt of verplaatst, rijdt die dienst nog mee.
 - De schermen van het beheer staan in `src/ui/beheer-delen.ts` en laden apart, zodat een speler ze niet ophaalt.
 - `src/spel/nederland.json` komt uit `scripts/nederland`. Pas het script aan, niet het bestand. De vermelding van OpenStreetMap op de kaart is verplicht.

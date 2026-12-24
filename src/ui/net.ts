@@ -24,6 +24,9 @@ export async function vraagBeller(b: unknown): Promise<{ tekst: string; vragen: 
   if (!r.ok) throw new Error(d.fout ?? 'De beller is niet te verstaan.'); return d;
 }
 
+/** Antwoord van een eenheid of instantie op eigen tekst. */
+export async function vraagPraat(b: unknown): Promise<{ tekst: string; vragen: string[] }> { const r = await fetch('/api/praat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(12000) }), d = await r.json() as { fout?: string; tekst: string; vragen: string[] }; if (!r.ok) throw new Error(d.fout ?? 'Er komt geen antwoord.'); return d; }
+
 /** Opnemen zolang de knop is ingedrukt. */
 export class Opname {
   private rec: MediaRecorder | null = null; private stroom: MediaStream | null = null; private delen: Blob[] = []; private los = false;

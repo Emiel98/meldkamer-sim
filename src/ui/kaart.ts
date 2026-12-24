@@ -30,7 +30,7 @@ export class Kaart {
   /** Posten en ziekenhuizen van de meldkamer waarin je speelt. */
   private gebouwen(): void {
     const k = kamerNu(), sl = `${k.id}|${k.plekken.length}`; if (this.kamer === sl) return; const ander = !!this.kamer && this.kamer.split('|')[0] !== k.id; this.kamer = sl; this.vast!.clearLayers(); if (ander) this.alles();
-    for (const z of plekken()) if (z.soort !== 'adres') L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: z.soort === 'post' ? 'k-post' : 'k-zh', html: this.klein ? '<b></b>' : `<b>${z.soort === 'post' ? '' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.vast!);
+    for (const z of plekken()) if (z.soort !== 'adres') L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh', html: this.klein ? '<b></b>' : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.vast!);
   }
   teken(s: Spel, filter: Set<string>): void {
     if (!this.el.isConnected || !this.el.clientWidth) return; if (!this.map) this.maak(); const m = this.map!, nu = incidentNu(s, st.ik); this.gebouwen();
@@ -50,7 +50,7 @@ export class Kaart {
     }
     this.actief = nu?.id; this.kiest = nu?.status === 'open' && !nu.ingezet.length;
     this.el.classList.toggle('donker', this.nacht());
-    const rijdt = this.klein ? [] : s.eenheden.filter((e) => e.rit && (e.status === 'AR' || e.status === 'NZ') && !filter.has(vast(e.id).dienst)); for (const [id, l] of this.lijnen) if (!rijdt.some((e) => e.id === id)) { l.remove(); this.lijnen.delete(id); }
+    const rijdt = this.klein ? [] : s.eenheden.filter((e) => e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(vast(e.id).dienst)); for (const [id, l] of this.lijnen) if (!rijdt.some((e) => e.id === id)) { l.remove(); this.lijnen.delete(id); }
     for (const e of rijdt) {
       const d = e.rit!.delen[e.rit!.delen.length - 1]; if (d.los) { const pt: [number, number][] = [[e.ll[1], e.ll[0]], [plek(d.naar).ll[1], plek(d.naar).ll[0]]], o = this.lijnen.get(e.id); if (o) o.setLatLngs(pt); else this.lijnen.set(e.id, L.polyline(pt, { color: KLEUR.am, weight: 3, dashArray: '8 8', interactive: false }).addTo(m)); continue; }
       const r = d.van === d.naar ? null : routes(d.van, d.naar); if (!r) continue;

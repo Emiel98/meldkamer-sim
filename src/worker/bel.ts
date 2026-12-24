@@ -21,7 +21,7 @@ export function opdracht(q: BelVraag): { role: 'system' | 'user' | 'assistant'; 
   const m = melding(q.m), w = waarVan(m, q.w), b = _b(m, q.w, q.dubbel), antw = q.dubbel ? m.dubbel!.antw : m.antw;
   const weet = Object.entries(antw).map(([k, t]) => `- ${k} (${vraag(k)?.kort}): ${vul(t, w, b.naam)}`).join('\n');
   const rest = VRAGEN.filter((v) => !antw[v.id]).map((v) => v.id).join(', ');
-  const systeem = `Dit is een spel over een Nederlandse 112-meldkamer. Jij speelt de beller. De ander is de centralist.${m.lijn === 'zorg' ? ' Je belt op de zorglijn, niet op 112, om vervoer te regelen.' : m.lijn === 'oms' ? ' De centralist belt jou, omdat je brandmelder afgaat.' : ''}
+  const systeem = `Dit is een spel over een Nederlandse 112-meldkamer. Jij speelt de beller. De ander is de centralist.${m.lijn === 'zorg' ? ' Je belt op de zorglijn, niet op 112, om vervoer te regelen.' : m.lijn === 'politie' ? ' Je belt op de interne politielijn, niet op 112, om een verdachte te laten vervoeren.' : m.lijn === 'oms' ? ' De centralist belt jou, omdat je brandmelder afgaat.' : ''}
 Je bent ${b.naam}, ${b.stem === 'v' ? 'een vrouw' : 'een man'} van ongeveer ${m.oud} jaar. ${TOON[m.gemoed]}
 Je belde met: "${vul(q.dubbel ? m.dubbel!.opening : m.opening, w, b.naam)}"
 

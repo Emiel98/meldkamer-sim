@@ -7,7 +7,7 @@ import { bewaarKeur, keur, openEenheid, over, smal, st, statusVlak, stuur, ui, v
 const grote = new Kaart(false, stuur, () => keur.donker), kleine = new Kaart(true, stuur, () => keur.donker);
 export const toonOpKaart = (plek: string): void => grote.naar(plek);
 export function tekenKaart(x: Spel): void { grote.teken(x, ui.filter); if (!smal.matches) kleine.teken(x, ui.filter); }
-const volg: Record<Status, number> = { AR: 0, AL: 1, TP: 2, NZ: 3, AZ: 4, SB: 5, VR: 6, TR: 7, OP: 8, BD: 9 };
+const volg: Record<Status, number> = { AR: 0, AL: 1, TP: 2, NZ: 3, VV: 3, AZ: 4, OV: 4, SB: 5, VR: 6, TR: 7, OP: 8, BD: 9 };
 
 export function kaart(x: Spel): TemplateResult {
   const i = incidentNu(x, st.ik), lijst = x.eenheden.filter((e) => e.status !== 'BD' && !ui.filter.has(vast(e.id).dienst)).sort((a, b) => volg[a.status] - volg[b.status] || a.id.localeCompare(b.id)), kiest = i?.status === 'open';

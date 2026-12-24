@@ -19,4 +19,4 @@ export type NaarLid = { t: 'welkom'; ik: string; leider: boolean; code: string; 
 export const WERKPLEKKEN = ['Alles', 'Aanname', 'Uitgifte politie', 'Uitgifte brandweer', 'Uitgifte ambulance'];
 export const MAXLEDEN = 6;
 /** Alleen wie de dienst leidt, mag dit. */
-export const LEIDERACTIES: Actie['d'][] = ['vaart', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'antwoord'];
+export const LEIDERACTIES: Actie['d'][] = ['vaart', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'antwoord', 'portoantwoord'];
