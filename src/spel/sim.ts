@@ -53,6 +53,8 @@ const EERST = '1';
 const logt = (s: Spel, wie: string, tekst: string, x: { incident?: string; eenheid?: string } = {}): void => { s.log.push({ id: ++s.volg, t: s.tijd, wie, tekst, ...x }); if (s.log.length > 400) s.log.splice(0, s.log.length - 400); };
 const wieNr = (wie: string): string => wie.padStart(2, '0');
 
+/** Overzichtelijke meldingen om een dienst mee te beginnen, van alle drie de diensten. */
+export const BEGIN = ['valtrap', 'winkeldief', 'container', 'kat', 'burenruzie', 'vermist'];
 export function nieuwSpel(inst: Instelling, zaad: number): Spel {
   const { kamer, ...rest } = inst, k = kamer ?? STANDAARD; gebruik(kamer);
   const vandaag = new Date(), s: Spel = {
@@ -62,7 +64,7 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
   for (const v of vloot()) s.eenheden.push({ id: v.id, status: heeftDienst(v, uurNu(s)) ? rust(v) : 'BD', ll: plek(v.thuis).ll, hoek: 0, plek: v.thuis });
   if (s.opties.vol) { const deel = uurNu(s) > 7 && uurNu(s) < 20 ? 0.62 : 0.45; for (const z of ziekenhuizen()) for (const [a, n] of Object.entries(k.bedden[z.id] ?? {}) as [Afd, number][]) for (let j = 0; j < n; j++) if (kans(s) < deel) s.bedden.push({ id: id(s, 'b'), plek: z.id, afd: a, naam: 'Eigen patiënt', van: 0, tot: tussen(s, 900, a === 'AFD' ? 40000 : 11000) }); }
   // De eerste melding is rustig, zodat je kunt wennen.
-  s.rooster.push({ t: 6, m: 'valtrap', w: Math.floor(kans(s) * (kamer ? WAREN : 8)) }); s.recent.push('valtrap'); plan(s, 150);
+  const eerst = BEGIN.filter((m) => past(melding(m))); if (eerst.length) zetKlaar(s, melding(eerst[Math.floor(kans(s) * eerst.length)]), 6); plan(s, 150);
   return s;
 }
 const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
@@ -77,7 +79,9 @@ function plan(s: Spel, vanaf = s.gepland): void {
   s.gepland = eind; s.rooster.sort((a, b) => a.t - b.t);
 }
 function kies(s: Spel, cat: Cat, t: number): void {
-  const pot = MELDINGEN.filter((m) => catVan(m) === cat && past(m)); if (!pot.length) return; const vers = pot.filter((m) => !s.recent.includes(m.id)), lijst = vers.length ? vers : pot, m = lijst[Math.floor(kans(s) * lijst.length)];
+  const pot = MELDINGEN.filter((m) => catVan(m) === cat && past(m)); if (!pot.length) return; const vers = pot.filter((m) => !s.recent.includes(m.id)), lijst = vers.length ? vers : pot; zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
+}
+function zetKlaar(s: Spel, m: Melding, t: number): void {
   const vastW = m.terrein === 'vast' ? m.waar.map((_, w) => w).filter((w) => vastePlek(m, w)) : null, w = vastW ? vastW[Math.floor(kans(s) * vastW.length)] : Math.floor(kans(s) * WAREN); s.rooster.push({ t, m: m.id, w }); s.recent.push(m.id); if (s.recent.length > 14) s.recent.shift();
 }
 

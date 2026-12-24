@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adresKeuzes, bezet, capaciteit, doe, eenheid, gesprekNu, incidentNu, nieuwSpel, nodigNu, punten, ritKeuze, stap, tekort, uitleg, zaakVan, ziekenhuisKeuzes, type Incident, type Spel } from '../src/spel/sim';
+import { adresKeuzes, BEGIN, bezet, capaciteit, doe, eenheid, gesprekNu, incidentNu, nieuwSpel, nodigNu, punten, ritKeuze, stap, tekort, uitleg, zaakVan, ziekenhuisKeuzes, type Incident, type Spel } from '../src/spel/sim';
 import { drukteNaar, gebruik, keurKamer, perUur, STANDAARD, type Kamer, type Opties } from '../src/spel/kamer';
 import { EXTERNBIJ, PATIENTEN, type ExternId } from '../src/spel/zorg';
 import { CATS, MELDINGEN, SOORTEN, vul, WAREN, waarVan } from '../src/spel/meldingen';
@@ -64,6 +64,9 @@ describe('goed gespeeld', () => {
 });
 
 describe('fouten van de speler', () => {
+  it('een dienst begint niet steeds met dezelfde beller', () => {
+    const eerste = new Set(Array.from({ length: 60 }, (_, k) => nieuwSpel({ duur: 1800, drukte: 'rustig' }, 7919 * (k + 1)).rooster[0].m)); expect(eerste.size).toBeGreaterThan(3); for (const m of eerste) expect(BEGIN).toContain(m);
+  });
   it('niet opnemen: de beller belt terug en daarna een laag cijfer', () => { const s = alleen('valtrap'); loop(s, 160); expect(s.gesprekken.map((g) => g.soort)).toEqual(['eerste', 'terug']); loop(s, 600); expect(s.cijfers[0].cijfer).toBeLessThan(4); expect(s.afgelopen).toBe(true); });
   it('ophangen zonder incident: de beller belt nog een keer', () => { const s = alleen('hart'); loop(s, 3); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); doe(s, { d: 'ophangen' }, R); loop(s, 50); expect(s.gesprekken[1].soort).toBe('terug'); expect(s.cijfers).toHaveLength(0); });
   it('verkeerd adres: eenheid meldt dat er niets is en rijdt na verbetering door', () => {
