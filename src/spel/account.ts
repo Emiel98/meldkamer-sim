@@ -1,4 +1,5 @@
-import type { Korps, Korpskort } from './korps';
+import { afstandM, type LL } from './gebied';
+import { dezeWeek, type Korps, type Korpskort } from './korps';
 import type { Regels } from './regels';
 
 /** Regels voor accounts die speler en server delen. Geen browser en geen netwerk nodig. */
@@ -6,7 +7,20 @@ export interface Dienstcijfer { op: number; gem: number; n: number }
 /** Wat het beginscherm van een bewaarde dienst laat zien. */
 export interface Dienstkop { klok: string; kamer: string; /** toestel dat de dienst bewaarde */ van: string }
 export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; /** service-pin die je aan een beheerder geeft als hij mag meekijken */ pin?: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null; korps: Korps | null; regels: Regels }
-export interface SpelerInfo { sleutel: string; naam: string; gemaakt: number; gezien: number; n: number; gem: number; dicht: boolean; korps?: Korpskort | null }
+export interface SpelerInfo { sleutel: string; naam: string; gemaakt: number; gezien: number; n: number; gem: number; dicht: boolean; korps?: Korpskort | null; /** wil niet op de ranglijst */ stil?: boolean }
+
+/* ---------- Ranglijst ---------- */
+export interface Rang { naam: string; basis: string; /** euro's of een cijfer */ x: number; /** aantal meldingen of diensten */ n: number }
+export type Lijst = 'week' | 'altijd' | 'cijfer';
+export interface Ranglijst { lijst: Record<Lijst, Rang[]>; /** jouw plaats, 0 als je er niet op staat */ ik: Record<Lijst, number>; stil: boolean }
+/** Twintig beste korpsen: deze week, sinds het begin, en op cijfer. Wie niet mee wil doen of geblokkeerd is, staat er niet op. */
+export function ranglijst(alle: SpelerInfo[], ik: string, nu: number): Ranglijst {
+  const mee = alle.filter((a) => a.korps && !a.dicht && !a.stil), maak = (f: (a: SpelerInfo) => { x: number; n: number }): [Rang[], number] => { const l = mee.map((a) => ({ a, ...f(a) })).filter((q) => q.x > 0).sort((p, q) => q.x - p.x || q.n - p.n || p.a.naam.localeCompare(q.a.naam)); return [l.slice(0, 20).map(({ a, x, n }) => ({ naam: a.naam, basis: a.korps!.basis, x, n })), l.findIndex((q) => q.a.sleutel === ik) + 1]; };
+  const w = maak((a) => { const d = dezeWeek(a.korps!, nu); return { x: d.b, n: d.n }; }), t = maak((a) => ({ x: a.korps!.verdiend, n: a.korps!.missies })), c = maak((a) => ({ x: a.n >= 3 ? a.gem : 0, n: a.n }));
+  return { lijst: { week: w[0], altijd: t[0], cijfer: c[0] }, ik: { week: w[1], altijd: t[1], cijfer: c[1] }, stil: !!alle.find((a) => a.sleutel === ik)?.stil };
+}
+/** Korpsen in de buurt die een voertuig kunnen uitlenen. */
+export const buren = (alle: SpelerInfo[], ik: string, ll: LL, nu: number): SpelerInfo[] => alle.filter((a) => a.sleutel !== ik && !a.dicht && a.korps && a.korps.wagens > 2 && nu - a.gezien < 45 * 86_400_000 && afstandM(a.korps.ll, ll) < 80_000);
 
 export const MAXBOEK = 200, MINWACHTWOORD = 10;
 const BEZET = ['beheer', 'beheerder', 'admin', 'meldkamer', 'centralist'];

@@ -6,6 +6,9 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 - **Je korps:** kies een van de tien meldkamers en een stad of dorp als basis. Op de kaart staan echte kazernes, politiebureaus, ambulanceposten en traumahelikopters van heel Nederland, met ziekenhuizen, gevangenissen, revalidatiecentra, huisartsenposten, reddingsstations en opleidingscentra.
 - **Voertuigen en mensen:** een post is leeg. De eerste tien voertuigen en zes mensen per dienst zijn gratis, daarna betaal je. Ook tijdens een dienst kun je bijkopen, en dan doet het voertuig meteen mee. Voor bijzondere voertuigen stuur je mensen naar een opleiding, die in echte tijd doorloopt.
+- **Ervaring:** wie een melding doet, wordt beter. Er zijn vijf rangen per dienst, en een ervaren ploeg vertrekt sneller.
+- **Onderhoud:** voertuigen slijten. Kijk ze op tijd na of laat dat vanzelf gaan, anders vertrekken ze trager en vallen ze soms stil.
+- **Ranglijst:** deze week, altijd en op cijfer. Je kunt jezelf eraf halen.
 - **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets, en ook niet als je de beller niet helpt.
 - **Bellen:** aparte lijnen voor 112, zorg en automatische brandmelders, meer bellers tegelijk, de melder terugbellen en zelf instanties bellen.
 - **Stemmen:** bellers en eenheden praten met een natuurlijke stem, ieder met een eigen leeftijd en stemming. De stemmen worden op het toestel van de speler gemaakt, dus ze zijn gratis. Eén keer 103 MB ophalen.
@@ -14,7 +17,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Chat:** met eenheden, instanties en medespelers, ook terwijl je belt.
 - **Verdachten:** na een aanhouding maakt de eenheid zelf een vervolgmelding en rijdt naar het bureau. Via de politielijn komen aanvragen voor vervoer tussen straat, bureau en gevangenis.
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
-- **Opschalen:** middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, burgerhulp met AED, een verzamelplek en bijstand van een ander korps. Eenheden vragen er zelf om als een incident groeit.
+- **Opschalen:** middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, burgerhulp met AED, een verzamelplek en bijstand van een ander korps. Is er een andere speler in de buurt, dan komt de hulp van hem en krijgt hij daar geld voor. Eenheden vragen er zelf om als een incident groeit.
 - **Achtervolgingen:** een auto rijdt door na een stopteken. Je volgt hem live op de kaart, stuurt eenheden bij of staakt de achtervolging.
 - **Echt weer:** gladheid, mist, storm en regen in je gebied maken ritten langer en geven andere meldingen. Je kunt het uitzetten.
 - **Oud en nieuw:** van 31 december zes uur 's avonds tot nieuwjaarsochtend zes uur vanzelf, en daarbuiten te kiezen bij het begin van een dienst.

@@ -19,4 +19,4 @@ export type VanLid = { t: 'hoi'; id: string; naam: string; /** deze browser heef
 export type NaarLid = { t: 'welkom'; ik: string; leider: boolean; baas?: boolean; /** naam van de baas */ van?: string; code: string; titel: string; openbaar: boolean; leden: Lid[] } | { t: 'leden'; leden: Lid[]; openbaar: boolean; van?: string } | { t: 'vol' } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie; wie: string } | { t: 'chat'; p: Praatje } | { t: 'leider' } | { t: 'fout'; tekst: string };
 export const MAXLEDEN = 6;
 /** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
-export const LEIDERACTIES: Actie['d'][] = ['stal', 'vaart', 'langer', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'weer', 'feest', 'antwoord', 'portoantwoord'];
+export const LEIDERACTIES: Actie['d'][] = ['heel', 'stal', 'vaart', 'langer', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'weer', 'feest', 'antwoord', 'portoantwoord'];

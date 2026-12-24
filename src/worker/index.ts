@@ -14,15 +14,16 @@ import { Sessie } from './sessie';
 import { Zaal } from './zaal';
 import { accountApi, haalRegels, Speler, spelerVan } from './account';
 import { bezoeker, metKoppen } from './veilig';
+import { naamSleutel } from '../spel/account';
 import { keurWeer, weerUit, type Weer } from '../spel/bijzonder';
 import { openbaar, type Regels } from '../spel/regels';
 
 export { Sessie, Speler, Zaal };
 
 interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string; /** snelle grens op alle aanvragen van één bezoeker */ RATE?: RateLimit }
-type Soort = 'weer' | 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
+type Soort = 'weer' | 'leen' | 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
 /** Grenzen per dag voor alle spelers samen, en per speler of bezoeker per dag en per minuut. Zo kan één iemand niet het tegoed van iedereen opmaken. Stem telt in letters. */
-const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { weer: { dag: 3000, eigen: 3000, minuut: 60 }, bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
+const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { weer: { dag: 3000, eigen: 3000, minuut: 60 }, leen: { dag: 600, eigen: 16, minuut: 5 }, bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
 
 export class Teller extends DurableObject<Env> {
   private lucht = new Map<string, { op: number; w: Promise<Weer | null> }>();
@@ -113,7 +114,7 @@ async function stem(env: Env, mag: (n: number) => Promise<boolean>, sleutel: str
   await env.OPSLAG.put(`stem1:${sleutel}`, buf, vast ? undefined : { expirationTtl: 900 }); return new Response(buf, { headers: kop });
 }
 
-const MET_LOGIN = /^\/api\/(weer|live|sessies?|bel|praat|hoor|stem|kamers?|kamer\/weg)$/;
+const MET_LOGIN = /^\/api\/(weer|ranglijst|bijstand|live|sessies?|bel|praat|hoor|stem|kamers?|kamer\/weg)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => { const r = new Request(adres, req); r.headers.set('x-speler', encodeURIComponent(naam)); return r; };
 async function antwoord(req: Request, env: Env): Promise<Response> {
@@ -129,6 +130,7 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag);
       if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (pad === '/api/weer' && req.method === 'GET') { const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!(x >= 3 && x <= 7.5 && y >= 50.5 && y <= 54) || x * 4 % 1 || y * 4 % 1) return json({ fout: 'Buiten Nederland' }, 400); return json({ weer: await env.TELLER.get(env.TELLER.idFromName('alles')).weer(x, y) }); }
+      if (pad === '/api/ranglijst' && req.method === 'GET') return json(await zaal(env).ranglijst(naamSleutel(ik!)));
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
       if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => { const l = kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN; return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const; }; let [a, b] = await zoek(); if (goed && (!a || !b)) [a, b] = await zoek(4000); return a && b && a !== b ? await route(env, ik ? mag('route') : null, a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
       if (url.pathname === '/api/sessies' && req.method === 'GET') return json({ sessies: await zaal(env).sessies() });
@@ -136,7 +138,10 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       if (url.pathname === '/api/kamers' && req.method === 'GET') return json({ kamers: await zaal(env).lijstKamers() });
       if (url.pathname === '/api/kamer' && req.method === 'GET') { const id = url.searchParams.get('id') ?? '', x = /^[\w-]{4,40}$/.test(id) ? await zaal(env).kamer(id, url.searchParams.has('speel')) : null; return x ? json({ kamer: x }) : json({ fout: 'Deze meldkamer bestaat niet meer.' }, 404); }
       if (url.pathname === '/api/stem' && req.method === 'GET') return await stem(env, mag('stem'), url.searchParams.get('zin') ?? '');
-      if (req.method === 'POST') { const o = req.headers.get('origin'); if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
+      if (req.method === 'POST') { const o = req.headers.get('origin'); if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (pad === '/api/ranglijst') { const d = await req.json().catch(() => null) as { stil?: unknown } | null; await zaal(env).zetStil(naamSleutel(ik!), d?.stil === true); return json(await zaal(env).ranglijst(naamSleutel(ik!))); }
+        // Te vaak geleend is geen fout: dan komt de hulp van een regio in plaats van een speler.
+        if (pad === '/api/bijstand') return json({ van: (await mag('leen')()) ? await zaal(env).leen(naamSleutel(ik!)) : '' });
+        if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
         if (url.pathname === '/api/kamer' || url.pathname === '/api/kamer/weg') { if (Number(req.headers.get('content-length') ?? 0) > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); if (!(await mag('kamer')())) return json({ fout: 'Je bewaart te snel. Wacht een minuut.' }, 429); const t = await req.text(); if (t.length > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); let d: { kamer?: unknown; id?: string; sleutel?: string; maker?: string; openbaar?: boolean }; try { d = JSON.parse(t) as typeof d; } catch { return json({ fout: 'Onleesbaar' }, 400); }
           if (url.pathname.endsWith('/weg')) return (await zaal(env).wisKamer(String(d.id), String(d.sleutel))) ? json({ ok: true }) : json({ fout: 'Dit is niet jouw meldkamer.' }, 403); const u = await zaal(env).bewaarKamer(d.kamer, String(d.sleutel), String(d.maker ?? ''), !!d.openbaar); if ('id' in u) kamers.delete(u.id); return json(u, 'fout' in u ? 400 : 200); } }
       return json({ fout: 'Niet gevonden' }, 404);

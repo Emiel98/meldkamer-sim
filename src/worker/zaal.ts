@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MELDINGEN, WAREN } from '../spel/meldingen';
 
-import { naamSleutel, type SpelerInfo } from '../spel/account';
+import { buren, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
 import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
 import { doeRegels, STANDAARDREGELS, type BeheerActie, type Logregel, type RegelActie, type Regels } from '../spel/regels';
@@ -94,8 +94,15 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
 
   /* Accounts: een lijst voor beheer. De gegevens zelf staan bij de speler, in `Speler`. */
   private async accounts(): Promise<SpelerInfo[]> { return [...(await this.ctx.storage.list<SpelerInfo>({ prefix: 'account:', limit: 1000 })).values()].sort((a, b) => b.gezien - a.gezien); }
-  async accountGezien(sleutel: string, x: { naam: string; n: number; gem: number; gemaakt?: number; korps?: Korpskort | null }): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`), nu = Date.now(), korps = x.korps === undefined ? oud?.korps ?? null : x.korps; if (oud && !x.gemaakt && oud.n === x.n && oud.gem === x.gem && JSON.stringify(oud.korps ?? null) === JSON.stringify(korps) && nu - oud.gezien < 600_000) return; await this.ctx.storage.put(`account:${sleutel}`, { sleutel, naam: x.naam, gemaakt: x.gemaakt ?? oud?.gemaakt ?? nu, gezien: nu, n: x.n, gem: x.gem, dicht: !x.gemaakt && !!oud?.dicht, korps: x.gemaakt ? null : korps } satisfies SpelerInfo); }
+  async accountGezien(sleutel: string, x: { naam: string; n: number; gem: number; gemaakt?: number; korps?: Korpskort | null }): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`), nu = Date.now(), korps = x.korps === undefined ? oud?.korps ?? null : x.korps; if (oud && !x.gemaakt && oud.n === x.n && oud.gem === x.gem && JSON.stringify(oud.korps ?? null) === JSON.stringify(korps) && nu - oud.gezien < 600_000) return; await this.ctx.storage.put(`account:${sleutel}`, { sleutel, naam: x.naam, gemaakt: x.gemaakt ?? oud?.gemaakt ?? nu, gezien: nu, n: x.n, gem: x.gem, dicht: !x.gemaakt && !!oud?.dicht, ...(oud?.stil ? { stil: true } : {}), korps: x.gemaakt ? null : korps } satisfies SpelerInfo); }
   async korpsGezien(sleutel: string, korps: Korpskort | null): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`); if (oud) await this.ctx.storage.put(`account:${sleutel}`, { ...oud, korps } satisfies SpelerInfo); }
+  async ranglijst(ik: string): Promise<Ranglijst> { return ranglijst(await this.accounts(), ik, Date.now()); }
+  async zetStil(ik: string, stil: boolean): Promise<void> { const a = await this.ctx.storage.get<SpelerInfo>(`account:${ik}`); if (a) await this.ctx.storage.put(`account:${ik}`, { ...a, stil } satisfies SpelerInfo); }
+  /** Zoekt een korps in de buurt dat een voertuig uitleent. Die speler krijgt er wat geld voor en hoort het. */
+  async leen(ik: string): Promise<string> {
+    const alle = await this.accounts(), a = alle.find((x) => x.sleutel === ik); if (!a?.korps) return ''; const l = buren(alle, ik, a.korps.ll, Date.now()), b = l[crypto.getRandomValues(new Uint32Array(1))[0] % Math.max(1, l.length)]; if (!b) return '';
+    const k = await this.env.SPELER.get(this.env.SPELER.idFromName(b.sleutel)).leendeUit(a.naam, await this.regelTekst()); if (k) { await this.korpsGezien(b.sleutel, kortKorps(JSON.parse(k) as Korps)); await this.seintje(b.naam); } return b.naam;
+  }
   /** De meldkamer van een korps staat niet in de lijst, maar is wel op te halen met zijn nummer. */
   async zetKorpsKamer(k: Kamer, weg: string): Promise<void> { await this.ctx.storage.put(`kdata:${k.id}`, k); if (weg) await this.ctx.storage.delete(`kdata:${weg}`); }
   async wisAccount(sleutel: string, kamersleutel: string, kamer = ''): Promise<void> { await this.ctx.storage.delete(`account:${sleutel}`); if (kamer) for (const k of (await this.ctx.storage.list({ prefix: `kdata:${kamer.replace(/\d+$/, '')}` })).keys()) await this.ctx.storage.delete(k); if (!kamersleutel) return; for (const k of await this.van(kamersleutel)) await this.ctx.storage.delete([`kamer:${k.id}`, `kdata:${k.id}`]); }

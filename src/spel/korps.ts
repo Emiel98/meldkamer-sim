@@ -28,12 +28,12 @@ export const GRATISWAGENS = 10, GRATISMENSEN = 6;
 /** Welke voertuigen op welke post mogen staan. */
 export const magOp = (rol: Rol, p: Postsoort): boolean => (rol === 'MMT' ? p === 'he' : p !== 'he' && ROLDIENST[rol] === p);
 
-export interface Mens { id: string; naam: string; d: Dienst; spec: Spec[]; post: string; /** vaste plek: een voertuig, of `-` voor reserve. Leeg: het spel verdeelt */ wagen?: string; les?: { spec: Spec; klaar: number; school: string } }
-export interface Wagen { id: string; rol: Rol; post: string; /** staat uit dienst */ uit?: boolean; /** kreeg je bij de start */ gratis?: boolean }
+export interface Mens { id: string; naam: string; d: Dienst; spec: Spec[]; post: string; /** vaste plek: een voertuig, of `-` voor reserve. Leeg: het spel verdeelt */ wagen?: string; les?: { spec: Spec; klaar: number; school: string }; /** ervaring: elke melding telt mee met zijn cijfer */ xp?: number }
+export interface Wagen { id: string; rol: Rol; post: string; /** staat uit dienst */ uit?: boolean; /** kreeg je bij de start */ gratis?: boolean; /** slijtage in procent */ slijt?: number }
 export interface Sollicitant { id: string; naam: string; spec?: Spec }
 export interface Boeking { t: number; wat: string; b: number }
-export interface Korps { v: 1; mk: number; basis: { naam: string; ll: LL }; geld: number; posten: string[]; mensen: Mens[]; wagens: Wagen[]; gratis: Record<Dienst, number> & { w: number }; soll: Record<Dienst, Sollicitant[]>; blok: number; zaad: number; teller: number; boek: Boeking[]; missies: number; verdiend: number; betaald: { id: string; n: number }[]; uur: { h: number; n: number }; kamer: string; kamernr: number; drukte: 'rustig' | 'normaal' | 'druk'; /** berichten van de beheerder, tot de speler ze wegklikt */ nieuws?: { t: number; tekst: string }[]; /** cadeaus die al zijn uitgedeeld */ gehad?: string[] }
-export type KorpsActie = { d: 'begin'; mk: number; plaats: number; posten: string[] } | { d: 'snel' } | { d: 'post'; id: string } | { d: 'sluit'; id: string } | { d: 'wagen'; rol: Rol; post: string } | { d: 'verkoop'; id: string } | { d: 'uit'; id: string; uit: boolean } | { d: 'aanname'; dienst: Dienst; id: string; post: string } | { d: 'ontsla'; id: string } | { d: 'zet'; wat: 'mens' | 'wagen'; id: string; post: string } | /** een persoon op een voertuig, op reserve (`-`), of laat het spel kiezen (leeg) */ { d: 'plaats'; id: string; wagen: string; /** wie er dan afgaat, en in de plek van de ander komt */ voor?: string; post?: string } | { d: 'les'; ids: string[]; spec: Spec } | { d: 'drukte'; x: Korps['drukte'] } | { d: 'gelezen' } | { d: 'opnieuw' };
+export interface Korps { v: 1; mk: number; basis: { naam: string; ll: LL }; geld: number; posten: string[]; mensen: Mens[]; wagens: Wagen[]; gratis: Record<Dienst, number> & { w: number }; soll: Record<Dienst, Sollicitant[]>; blok: number; zaad: number; teller: number; boek: Boeking[]; missies: number; verdiend: number; betaald: { id: string; n: number }[]; uur: { h: number; n: number }; kamer: string; kamernr: number; drukte: 'rustig' | 'normaal' | 'druk'; /** berichten van de beheerder, tot de speler ze wegklikt */ nieuws?: { t: number; tekst: string; /** komt van een andere speler */ buur?: true }[]; /** cadeaus die al zijn uitgedeeld */ gehad?: string[]; /** onderhoud gaat vanzelf */ auto?: boolean; /** wat er deze week is verdiend, voor de ranglijst */ week?: { w: number; b: number; n: number }; /** hulp aan andere spelers vandaag */ hulp?: { dag: number; n: number } }
+export type KorpsActie = { d: 'begin'; mk: number; plaats: number; posten: string[] } | { d: 'snel' } | { d: 'post'; id: string } | { d: 'sluit'; id: string } | { d: 'wagen'; rol: Rol; post: string } | { d: 'verkoop'; id: string } | { d: 'uit'; id: string; uit: boolean } | { d: 'aanname'; dienst: Dienst; id: string; post: string } | { d: 'ontsla'; id: string } | { d: 'zet'; wat: 'mens' | 'wagen'; id: string; post: string } | /** een persoon op een voertuig, op reserve (`-`), of laat het spel kiezen (leeg) */ { d: 'plaats'; id: string; wagen: string; /** wie er dan afgaat, en in de plek van de ander komt */ voor?: string; post?: string } | { d: 'les'; ids: string[]; spec: Spec } | { d: 'drukte'; x: Korps['drukte'] } | /** voertuigen nakijken in de garage */ { d: 'beurt'; ids: string[] } | { d: 'auto'; aan: boolean } | { d: 'gelezen' } | { d: 'opnieuw' };
 type Uit = { k: Korps | null } | { fout: string };
 
 /* ---------- Toeval dat overal hetzelfde uitvalt ---------- */
@@ -91,6 +91,32 @@ export function salaris(melding: string, cijfer: number, nu = Date.now()): numbe
 }
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
+/* ---------- Ervaring en onderhoud ---------- */
+/** Vijf rangen per dienst. Hoe hoger, hoe sneller de ploeg in de wagen zit. */
+export const RANG: Record<Dienst, string[]> = { po: ['Aspirant', 'Agent', 'Hoofdagent', 'Brigadier', 'Inspecteur'], br: ['Aspirant', 'Brandwacht', 'Hoofdbrandwacht', 'Onderbrandmeester', 'Brandmeester'], am: ['Starter', 'Medewerker', 'Ervaren medewerker', 'Senior', 'Praktijkbegeleider'] };
+export const RANGXP = [0, 40, 160, 420, 900], SLIJT = 3, BEURT = 70, PECH = 85;
+export const rang = (m: Pick<Mens, 'xp'>): number => RANGXP.findLastIndex((x) => (m.xp ?? 0) >= x);
+export const rangNaam = (m: Mens): string => RANG[m.d][rang(m)];
+/** Ervaring tot de volgende rang, van 0 tot 1. Bij de hoogste rang altijd 1. */
+export const naarRang = (m: Mens): number => { const r = rang(m), v = RANGXP[r + 1]; return v === undefined ? 1 : ((m.xp ?? 0) - RANGXP[r]) / (v - RANGXP[r]); };
+/** Zo snel vertrekt dit voertuig: per rang vijf procent sneller, en trager als het onderhoud nodig heeft. */
+export const uitrukVan = (w: Wagen, ploeg: Mens[]): number => Math.max(5, Math.round(WAGEN[w.rol].uitruk * (1 - 0.05 * (ploeg.length ? ploeg.reduce((a, m) => a + rang(m), 0) / ploeg.length : 0)) * ((w.slijt ?? 0) >= BEURT ? 1.2 : 1)));
+/** Kans dat het voertuig onderweg stilvalt. Alleen als je het onderhoud lang laat liggen. */
+export const pechKans = (w: Wagen): number => ((w.slijt ?? 0) >= 100 ? 0.14 : (w.slijt ?? 0) >= PECH ? 0.06 : 0);
+export const beurtPrijs = (w: Wagen, nu = Date.now()): number => ((w.slijt ?? 0) > 0 ? Math.max(50, kost(Math.round((vast_(w.rol) * 0.08 * w.slijt!) / 1000) * 10, nu)) : 0);
+export const moetNaGarage = (k: Korps): Wagen[] => k.wagens.filter((w) => (w.slijt ?? 0) >= BEURT);
+const weekVan = (nu: number): number => Math.floor((nu / 86_400_000 + 3) / 7);
+/** Wat er deze week is verdiend. Elke maandag begint de telling opnieuw. */
+export const dezeWeek = (k: Pick<Korps, 'week'>, nu: number): { b: number; n: number } => (k.week?.w === weekVan(nu) ? { b: k.week.b, n: k.week.n } : { b: 0, n: 0 });
+/** De mensen en voertuigen die een melding deden, worden ervaren en slijten. */
+function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): void { for (const id of new Set(ids.slice(0, 16))) { const w = k.wagens.find((x) => x.id === id); if (!w) continue; w.slijt = Math.min(100, (w.slijt ?? 0) + SLIJT); for (const m of bez.get(id)?.mensen ?? []) { const p = k.mensen.find((x) => x.id === m.id); if (p) p.xp = Math.min(9999, (p.xp ?? 0) + Math.max(1, Math.round(c))); } } }
+function naarGarage(k: Korps, l: Wagen[], nu: number): number { let som = 0, n = 0; for (const w of l) { const b = beurtPrijs(w, nu); if (!b || k.geld - som < b) continue; som += b; n++; delete w.slijt; } if (som) boekt(k, nu, `Onderhoud, ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}`, -som); return n; }
+export const HULPGELD = 250, MAXHULP = 8;
+/** Een andere speler leende een voertuig van dit korps. Een paar keer per dag levert dat geld op. */
+export function hielp(oud: Korps, wie: string, nu: number): Korps | null {
+  const dag = Math.floor(nu / 86_400_000), n = oud.hulp?.dag === dag ? oud.hulp.n : 0; if (n >= MAXHULP) return null; const k = structuredClone(oud); k.hulp = { dag, n: n + 1 }; boekt(k, nu, `Bijstand aan ${wie}`, HULPGELD); k.nieuws = [{ t: nu, tekst: `${wie} leende een voertuig van je. Je kreeg ${euro(HULPGELD)}.`, buur: true as const }, ...(k.nieuws ?? [])].slice(0, 5); return k;
+}
+
 /* ---------- Kiezen en kopen ---------- */
 const boekt = (k: Korps, nu: number, wat: string, b: number): void => { if (!b) return; k.geld += b; k.boek = [{ t: nu, wat, b }, ...k.boek].slice(0, 60); };
 const VOORVOEGSEL: Partial<Record<Rol, string>> = { NH: 'PO', VK: 'VK', HG: 'HG', OVDP: 'OVD-P', OVD: 'OVD-B', OVDG: 'OVD-G' };
@@ -129,16 +155,18 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       for (const x of ander) if (x !== weg) x.wagen = w.id; if (weg) { weg.post = m.post; if (was) weg.wagen = was.id; else delete weg.wagen; } m.post = w.post; m.wagen = w.id; return { k };
     }
     case 'les': { const o = Object.hasOwn(OPLEIDING, a.spec) ? OPLEIDING[a.spec] : null, l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id)); if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.'); if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec))) return f('Niet iedereen kan deze opleiding nu volgen.'); const b = lesPrijs(a.spec, nu) * l.length; if (k.geld < b) return arm(b); const s = schoolVoor(k, nl, o.d); for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: s.naam }; boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b); return { k }; }
+    case 'beurt': { const ids = new Set(Array.isArray(a.ids) ? a.ids : []), l = k.wagens.filter((w) => ids.has(w.id) && w.slijt); if (!l.length) return f('Deze voertuigen hebben nog geen onderhoud nodig.'); const b = Math.min(...l.map((w) => beurtPrijs(w, nu))); if (k.geld < b) return arm(b); naarGarage(k, l.sort((x, y) => (y.slijt ?? 0) - (x.slijt ?? 0)), nu); return { k }; }
+    case 'auto': if (a.aan) { k.auto = true; naarGarage(k, moetNaGarage(k), nu); } else delete k.auto; return { k };
     case 'drukte': if (['rustig', 'normaal', 'druk'].includes(a.x)) k.drukte = a.x; return { k };
     default: return f('Onbekende opdracht.');
   }
 }
 
 /** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. */
-export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number }[], nu: number): { k: Korps; erbij: number; n: number; per: number[] } {
-  const k = werkBij(oud, nu); let b = k.betaald.find((x) => x.id === dienst); if (!b) { b = { id: dienst, n: 0 }; k.betaald = [...k.betaald, b].slice(-8); } const h = Math.floor(nu / 3_600_000); if (k.uur.h !== h) k.uur = { h, n: 0 }; let erbij = 0, aantal = 0; const per: number[] = [];
-  for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c, nu); per[i] = s; if (s) { erbij += s; aantal++; k.missies++; } }
-  if (erbij) { k.verdiend += erbij; const top = k.boek[0]; if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) { k.geld += erbij; k.boek = [{ t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij }, ...k.boek.slice(1)]; } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij); }
+export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number; /** voertuigen die erheen gingen */ e?: string[] }[], nu: number): { k: Korps; erbij: number; n: number; per: number[] } {
+  const k = werkBij(oud, nu); let b = k.betaald.find((x) => x.id === dienst); if (!b) { b = { id: dienst, n: 0 }; k.betaald = [...k.betaald, b].slice(-8); } const h = Math.floor(nu / 3_600_000); if (k.uur.h !== h) k.uur = { h, n: 0 }; let erbij = 0, aantal = 0; const per: number[] = [], bez = bemanning(k);
+  for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c, nu); per[i] = s; if (s) { erbij += s; aantal++; k.missies++; if (x.e?.length) gebruikt(k, x.e, x.c, bez); } }
+  if (erbij) { const v = dezeWeek(k, nu); k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal }; k.verdiend += erbij; const top = k.boek[0]; if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) { k.geld += erbij; k.boek = [{ t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij }, ...k.boek.slice(1)]; } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij); if (k.auto) naarGarage(k, moetNaGarage(k), nu); }
   return { k, erbij, n: b.n, per: Array.from(per, (x) => x ?? -1) };
 }
 
@@ -148,8 +176,8 @@ export function cadeaus(oud: Korps, nu: number): Korps | null {
   for (const a of l) { boekt(k, nu, a.naam, a.x); k.gehad = [...(k.gehad ?? []), a.id].slice(-40); k.nieuws = [{ t: nu, tekst: `${a.naam}: je kreeg ${euro(a.x)}.` }, ...(k.nieuws ?? [])].slice(0, 5); } return k;
 }
 /** Kort overzicht voor het beheer. */
-export interface Korpskort { mk: number; basis: string; ll: LL; geld: number; verdiend: number; posten: number; wagens: number; mensen: number; missies: number }
-export const kortKorps = (k: Korps): Korpskort => ({ mk: k.mk, basis: k.basis.naam, ll: k.basis.ll, geld: k.geld, verdiend: k.verdiend, posten: k.posten.length, wagens: k.wagens.length, mensen: k.mensen.length, missies: k.missies });
+export interface Korpskort { mk: number; basis: string; ll: LL; geld: number; verdiend: number; posten: number; wagens: number; mensen: number; missies: number; week?: Korps['week'] }
+export const kortKorps = (k: Korps): Korpskort => ({ ...(k.week ? { week: k.week } : {}), mk: k.mk, basis: k.basis.naam, ll: k.basis.ll, geld: k.geld, verdiend: k.verdiend, posten: k.posten.length, wagens: k.wagens.length, mensen: k.mensen.length, missies: k.missies });
 /** Wat de beheerder aan een korps verandert. De speler krijgt er bericht van. */
 export function doeBeheer(oud: Korps, a: BeheerActie, nl: Nederland, nu: number): { k: Korps | null; wat: string } | { fout: string } {
   const k = werkBij(oud, nu), f = (fout: string) => ({ fout }), mijn = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined), nieuws = (tekst: string): void => { k.nieuws = [{ t: nu, tekst }, ...(k.nieuws ?? [])].slice(0, 5); };
@@ -179,18 +207,18 @@ export function drukteVoor(l: { rol: Rol }[], x: Korps['drukte']): Belasting {
 const dichtst = <T extends { ll: LL }>(l: T[], ll: LL, n: number): T[] => l.map((x) => ({ x, d: afstandM(x.ll, ll) })).sort((a, b) => a.d - b.d).slice(0, n).map((q) => q.x);
 /** Plaatsen waar je meldingen krijgt: rond elke post, de grootste eerst. */
 export function werkgebied(k: Korps, nl: Nederland): Nederland['plaats'] { const p = k.posten.map((id) => nl.opPost.get(id)!).filter((x) => x.soort !== 'he'), regios = nl.mk[k.mk].regios, l = nl.plaats.filter((x) => regios.includes(x.regio) && (x.naam === k.basis.naam && afstandM(x.ll, k.basis.ll) < 500 || p.some((q) => afstandM(q.ll, x.ll) < 7500))); return l.sort((a, b) => b.inwoners - a.inwoners).slice(0, 18); }
-const postPlek = (p: Post): Plek => ({ id: p.id, straat: p.straat || p.plaats, plaats: p.plaats, ll: p.ll, soort: 'post', naam: p.naam, ...(p.soort === 'po' ? { politie: true as const } : {}) }), celPlek = (c: Gevangenis): Plek => ({ id: c.id, straat: c.straat || c.plaats, plaats: c.plaats, ll: c.ll, soort: 'gevangenis', naam: c.naam }), vastVan = (w: Wagen, nl: Nederland): Vast => ({ id: w.id, rol: w.rol, dienst: ROLDIENST[w.rol], naam: `${ROL[w.rol]} ${nl.opPost.get(w.post)!.plaats}`, thuis: w.post, uitruk: WAGEN[w.rol].uitruk });
+const postPlek = (p: Post): Plek => ({ id: p.id, straat: p.straat || p.plaats, plaats: p.plaats, ll: p.ll, soort: 'post', naam: p.naam, ...(p.soort === 'po' ? { politie: true as const } : {}) }), celPlek = (c: Gevangenis): Plek => ({ id: c.id, straat: c.straat || c.plaats, plaats: c.plaats, ll: c.ll, soort: 'gevangenis', naam: c.naam }), vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[]): Vast => ({ id: w.id, rol: w.rol, dienst: ROLDIENST[w.rol], naam: `${ROL[w.rol]} ${nl.opPost.get(w.post)!.plaats}`, thuis: w.post, uitruk: uitrukVan(w, ploeg), ...(pechKans(w) ? { pech: pechKans(w) } : {}) });
 /** De gevangenissen waar dit korps verdachten heen brengt: de twee dichtst bij de basis. */
 export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => dichtst(nl.cel, k.basis.ll, 2);
 /** Eigen posten en gevangenissen die nog niet in de lopende meldkamer staan. */
 export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => { const mist = (id: string) => !kamer.plekken.some((p) => p.id === id); return [...k.posten.filter(mist).map((id) => postPlek(nl.opPost.get(id)!)), ...celVoor(k, nl).filter((c) => mist(c.id)).map(celPlek)]; };
 /** Voertuigen die er tijdens de dienst bij kwamen en genoeg mensen hebben. Wat al rijdt, houdt zijn bemanning. */
 export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] { const rijdt = new Set(kamer.eenheden.map((e) => e.id)); if (k.wagens.every((w) => rijdt.has(w.id))) return []; const b = bemanning(k, rijdt); return k.wagens.filter((w) => !rijdt.has(w.id) && b.get(w.id)?.mist === ''); }
-export const inDienst = (l: Wagen[], nl: Nederland): Vast[] => l.map((w) => vastVan(w, nl));
+export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => { const b = bemanning(k); return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? [])); };
 export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string): Kamer | { fout: string } {
   const rijdt = inzetbaar(k); if (!rijdt.length) return { fout: 'Geen enkel voertuig heeft genoeg mensen. Neem eerst personeel aan.' }; if (straten.length < 8) return { fout: 'De straten in je gebied konden niet worden opgehaald. Probeer het zo nog eens.' };
   const posten = k.posten.map((x) => nl.opPost.get(x)!), grond = posten.filter((p) => p.soort !== 'he'), mid = k.basis.ll, zorg = [...new Set([...dichtst(nl.zorg.filter((z) => z.soort === 'zu'), mid, 1), ...dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), mid, 4), ...grond.flatMap((p) => dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), p.ll, 2)), ...dichtst(nl.zorg.filter((z) => z.soort === 'zp'), mid, 2), ...dichtst(nl.zorg.filter((z) => z.soort === 'rv'), mid, 2)])].slice(0, 16);
   const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14), plekken: Plek[] = [...posten.map(postPlek), ...celVoor(k, nl).map(celPlek), ...zorg.map((z): Plek => ({ id: z.id, straat: z.straat || z.plaats, plaats: z.plaats, ll: z.ll, soort: 'ziekenhuis', naam: z.naam })), ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })), ...straten.map((s, i): Plek => ({ id: `s${i}`, straat: s.straat, plaats: s.plaats, ll: s.ll, soort: 'adres' }))];
-  const eenheden = inDienst(rijdt, nl), bedden: Bedden = {}; for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
+  const eenheden = inDienst(rijdt, nl, k), bedden: Bedden = {}; for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
   return { id, naam: `Korps ${k.basis.naam}`, uitleg: '', midden: mid, plekken, eenheden, inzet: {}, bedden, belasting: drukteVoor(rijdt, 'normaal'), opties: {} };
 }

@@ -3,8 +3,9 @@ import { afstandM } from '../src/spel/gebied';
 import { gebruik, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
-import { bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, inDienst, kamerVan, nieuweWagens, nieuwePosten, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, zitOp, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
-import { doe, nieuwSpel, ritKeuze, spoedKeuze, stap, voorstel } from '../src/spel/sim';
+import { buren, ranglijst } from '../src/spel/account';
+import { beurtPrijs, hielp, kortKorps, moetNaGarage, rangNaam, uitrukVan, bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, inDienst, kamerVan, nieuweWagens, nieuwePosten, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, zitOp, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
+import { doe, nieuwSpel, ritKeuze, spoedKeuze, stap, voorstel, zaakVan } from '../src/spel/sim';
 import { betrouwbaar } from '../src/spel/sync';
 import { schat, type Routes } from '../src/spel/route';
 
@@ -70,7 +71,7 @@ describe('korps', () => {
     let k = goed(begin('Elst', 7), { d: 'snel' }); const q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout); const s = nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 5); for (let t = 0; t < 60; t++) stap(s, 1, R); expect(nieuweWagens(k, s.kamer!)).toEqual([]);
     k = { ...k, geld: 90_000 }; const po = k.posten.find((x) => x.startsWith('p'))!; k = goed(k, { d: 'wagen', rol: 'NH', post: po }); expect(nieuweWagens(k, s.kamer!), 'zonder mensen').toEqual([]); for (let i = 0; i < 2; i++) k = goed(k, { d: 'aanname', dienst: 'po', id: k.soll.po.find((x) => !x.spec)!.id, post: po });
     const nieuw = NL.post.find((p) => p.soort === 'am' && p.regio === 7 && !k.posten.includes(p.id))!; k = goed(k, { d: 'post', id: nieuw.id }); k = goed(k, { d: 'wagen', rol: 'AMB', post: nieuw.id }); for (let i = 0; i < 2; i++) k = goed(k, { d: 'aanname', dienst: 'am', id: k.soll.am.find((x) => !x.spec)!.id, post: nieuw.id });
-    const w = nieuweWagens(k, s.kamer!); expect(w.map((x) => x.rol).sort()).toEqual(['AMB', 'NH']); const n = s.eenheden.length; doe(s, { d: 'erbij', eenheden: inDienst(w, NL), plekken: nieuwePosten(k, NL, s.kamer!) }, R); expect(s.eenheden).toHaveLength(n + 2); expect(s.eenheden.at(-1)!.status).toMatch(/OP|VR/); expect(nieuweWagens(k, s.kamer!)).toEqual([]); doe(s, { d: 'erbij', eenheden: inDienst(w, NL), plekken: [] }, R); expect(s.eenheden).toHaveLength(n + 2); for (let t = 0; t < 600; t++) stap(s, 1, R); gebruik();
+    const w = nieuweWagens(k, s.kamer!); expect(w.map((x) => x.rol).sort()).toEqual(['AMB', 'NH']); const n = s.eenheden.length; doe(s, { d: 'erbij', eenheden: inDienst(w, NL, k), plekken: nieuwePosten(k, NL, s.kamer!) }, R); expect(s.eenheden).toHaveLength(n + 2); expect(s.eenheden.at(-1)!.status).toMatch(/OP|VR/); expect(nieuweWagens(k, s.kamer!)).toEqual([]); doe(s, { d: 'erbij', eenheden: inDienst(w, NL, k), plekken: [] }, R); expect(s.eenheden).toHaveLength(n + 2); for (let t = 0; t < 600; t++) stap(s, 1, R); gebruik();
   });
   it('het voorstel kiest een voertuig dat je wel hebt', () => {
     const k = goed(begin('Elst', 7), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout); expect(q.eenheden.some((e) => e.rol === 'ZA')).toBe(false); const s = nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 5); s.rooster = [{ t: 0, m: 'huisarts', w: 3 }]; stap(s, 1, R); stap(s, 1, R); const g = s.gesprekken.find((x) => x.status === 'belt')!; doe(s, { d: 'neemop', id: g.id }, R);
@@ -85,5 +86,26 @@ describe('korps', () => {
     const k = goed(begin('Elst', 7), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout);
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 77), rollen = q.eenheden.map((e) => e.rol); for (let t = 0; t < 9000 && !s.afgelopen; t++) { stap(s, 1, R); const b = s.gesprekken.find((g) => g.status === 'belt'); if (b && t % 7 === 0) doe(s, { d: 'neemop', id: b.id }, R); if (t % 40 === 0) doe(s, { d: 'ophangen' }, R); }
     const ids = new Set(Object.values(s.zaken).map((z) => z.m)); expect(ids.size).toBeGreaterThan(4); for (const m of ids) for (const n of MELDINGEN.find((x) => x.id === m)!.nodig) expect(rollen.filter((r) => n.rol.includes(r)).length, m).toBeGreaterThanOrEqual(n.n); gebruik();
+  });
+});
+describe('ervaring, onderhoud en ranglijst', () => {
+  const vol = (): Korps => goed(begin('Elst', 7), { d: 'snel' }), werk = (k: Korps, n: number, ids: string[], d = 'dx'): Korps => { let q = k; for (let i = 0; i < n; i++) q = betaal(q, d, i, [{ m: 'hart', c: 8, e: ids }], T).k; return q; };
+  it('wie rijdt, wordt ervaren, en zijn voertuig slijt', () => {
+    const k = vol(), w = k.wagens.find((x) => x.rol === 'AMB')!, ploeg = bemanning(k).get(w.id)!.mensen.map((m) => m.id), ander = k.wagens.find((x) => x.rol === 'NH')!; const u = werk(k, 6, [w.id, 'BESTAAT-NIET']); const m = u.mensen.filter((x) => ploeg.includes(x.id)); expect(m.every((x) => x.xp === 48)).toBe(true); expect(rangNaam(m[0])).toBe('Medewerker'); expect(u.wagens.find((x) => x.id === w.id)!.slijt).toBe(18); expect(u.wagens.find((x) => x.id === ander.id)!.slijt).toBeUndefined(); expect(u.mensen.filter((x) => x.xp).length).toBe(ploeg.length);
+    expect(uitrukVan(w, m)).toBeLessThan(WAGEN.AMB.uitruk); expect(uitrukVan({ ...w, slijt: 80 }, [])).toBeGreaterThan(WAGEN.AMB.uitruk);
+  });
+  it('een slecht cijfer levert geen ervaring en geen slijtage op', () => { const k = vol(), id = k.wagens[0].id, u = betaal(k, 'dy', 0, [{ m: 'hart', c: 1, e: [id] }], T).k; expect(u.wagens[0].slijt).toBeUndefined(); expect(u.mensen.some((m) => m.xp)).toBe(false); });
+  it('onderhoud kost geld en maakt het voertuig weer goed', () => { let k = werk(vol(), 25, [vol().wagens[0].id]); const w = k.wagens[0]; expect(w.slijt).toBe(75); expect(moetNaGarage(k)).toHaveLength(1); const prijs = beurtPrijs(w, T), geld = k.geld; k = goed(k, { d: 'beurt', ids: [w.id] }); expect(k.geld).toBe(geld - prijs); expect(k.wagens[0].slijt).toBeUndefined(); expect(doeKorps(k, { d: 'beurt', ids: [w.id] }, NL, T)).toHaveProperty('fout'); });
+  it('onderhoud kan vanzelf, en gaat nooit onder nul', () => { let k = goed(vol(), { d: 'auto', aan: true }); k = werk(k, 30, [k.wagens[0].id]); expect(k.wagens[0].slijt ?? 0).toBeLessThan(30); expect(k.boek.some((x) => x.wat.startsWith('Onderhoud'))).toBe(true); const arm = { ...k, geld: 10, wagens: k.wagens.map((w) => ({ ...w, slijt: 90 })) }; expect(goed(arm, { d: 'auto', aan: true }).geld).toBe(10); });
+  it('een verwaarloosd voertuig kan stilvallen, en is er een kwartier later weer', () => {
+    const k = vol(), q = kamerVan({ ...k, wagens: k.wagens.map((w) => ({ ...w, slijt: 100 })) }, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout); expect(q.eenheden[0].pech).toBeGreaterThan(0); let stil = 0;
+    for (let z = 1; z < 40 && !stil; z++) { const s = nieuwSpel({ duur: 1e6, drukte: 'rustig', kamer: q, opties: { pager: false, spraak: false } }, z); s.rooster = [{ t: 1, m: 'hart', w: 0 }]; s.gepland = 1e9; for (let t = 0; t < 4; t++) stap(s, 1, R); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); const { w } = zaakVan(s, s.gesprekken[0].zaak); doe(s, { d: 'voor', veld: { plek: w.plek, nr: w.nr, soort: 'hart', prio: 1 } }, R); doe(s, { d: 'maak' }, R); doe(s, { d: 'voorstel', incident: s.incidenten[0].id }, R); doe(s, { d: 'alarmeer', incident: s.incidenten[0].id }, R); for (let t = 0; t < 900; t++) stap(s, 1, R); const e = s.eenheden.find((x) => x.stuk); if (!e) continue; stil++; expect(e.status).toBe('BD'); expect(s.porto.some((p) => p.eenheid === e.id && p.tekst.includes('pech') && p.rol)).toBe(true); expect(s.incidenten[0].eenheden).not.toContain(e.id); for (let t = 0; t < 1000; t++) stap(s, 1, R); expect(e.stuk).toBeUndefined(); expect(['OP', 'VR']).toContain(e.status); doe(s, { d: 'heel', ids: q.eenheden.map((x) => x.id) }, R); expect(s.kamer!.eenheden.some((x) => x.pech)).toBe(false); }
+    expect(stil).toBe(1); gebruik();
+  });
+  it('wie uitleent krijgt geld, maar niet eindeloos', () => { let k = vol(); const g = k.geld; for (let i = 0; i < 20; i++) k = hielp(k, 'Bas', T) ?? k; expect(k.geld).toBe(g + 8 * 250); expect(k.nieuws![0].buur).toBe(true); expect(hielp(k, 'Bas', T + 86_400_000)).not.toBeNull(); });
+  it('de ranglijst telt per week en laat weg wie niet wil', () => {
+    const mk = (naam: string, b: number, o: object = {}) => ({ sleutel: naam.toLowerCase(), naam, gemaakt: 0, gezien: T, n: 5, gem: 7, dicht: false, korps: { ...kortKorps(werk(vol(), b, [])) }, ...o }), l = [mk('Bas', 3), mk('Emiel', 5), mk('Stil', 9, { stil: true }), mk('Dicht', 9, { dicht: true }), mk('Nieuw', 1, { n: 1, gem: 9 })], r = ranglijst(l, 'bas', T);
+    expect(r.lijst.week.map((x) => x.naam)).toEqual(['Emiel', 'Bas', 'Nieuw']); expect(r.ik.week).toBe(2); expect(r.lijst.cijfer.map((x) => x.naam)).toEqual(['Bas', 'Emiel']); expect(ranglijst(l, 'bas', T + 8 * 86_400_000).lijst.week).toEqual([]); expect(ranglijst(l, 'bas', T + 8 * 86_400_000).lijst.altijd).toHaveLength(3); expect(JSON.stringify(r)).not.toContain('sleutel');
+    expect(buren(l, 'bas', l[0].korps.ll, T).map((x) => x.naam)).toEqual(['Emiel', 'Stil', 'Nieuw']); expect(buren(l, 'bas', [5, 40], T)).toEqual([]);
   });
 });

@@ -217,3 +217,9 @@ svg.wagen { overflow: visible; } .wagenrij, .mensrij, .lesrij { display: grid; g
 @media (max-width: 920px) { .grootrij { grid-template-columns: 1fr; } .grootknop { min-height: 52px; } .weerknop { padding: 2px 4px; font-size: 14px; gap: 5px; } .tabrij { overflow-x: auto; scrollbar-width: none; } }
 
 .kiesrij > .knop { margin: 6px 6px 0 0; } @media (max-width: 920px) { .kiesrij > .knop { margin: 6px 0 0; } }
+
+/* Onderhoud, ervaring en ranglijst */
+.garage { background: var(--vak); border: 1px solid var(--lijn); padding: 12px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .garage small { display: block; color: var(--s); font-size: 14px; } .garage .vink { grid-column: 1 / -1; } .garage.nodig { border-color: #ffa63d; }
+.slijt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; } .slijt i { height: 10px; background: #0b1620; display: block; } .slijt b { display: block; height: 100%; background: #2bab5b; } .slijt b.oranje { background: #ffa63d; } .slijt b.rood { background: #ff6552; } .slijt b.xp { background: #4f9dff; } .slijt strong { font-weight: 500; color: var(--s); }
+.rang .doerij { gap: 12px; justify-content: flex-start; } .rang .doerij > span { flex: 1; } .rang .nr { width: 22px; text-align: right; color: var(--s); } .rang .doerij.ik { background: #1f4f3a; } .rang .doerij.ik .nr { color: inherit; }
+@media (max-width: 560px) { .garage { grid-template-columns: 1fr; } }

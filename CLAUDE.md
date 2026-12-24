@@ -43,5 +43,8 @@
 - Een geleende eenheid staat in `s.kamer.eenheden` met `leen`, en na afloop met `weg`. Hij gaat er nooit uit, want berichten en incidenten verwijzen ernaar. Toon geen eenheden met `weg`.
 - Een melding met `feest` of `weer` komt alleen als `kanNu()` dat goedvindt. Oud en nieuw begint en stopt op de klok van de speler (`isOudNieuw()`), tenzij hij zelf koos (`feestDoor`).
 - Het weer komt van `/api/weer`: per vak van een kwart graad, een kwartier bewaard in `Teller`, alleen met login. De browser vraagt Open-Meteo nooit zelf. De vermelding bij het weer is verplicht. Is er geen weer, dan speelt het spel gewoon door.
+- Ervaring (`xp`) en slijtage (`slijt`) rekent `betaal()` uit op de server, uit de voertuigen die de browser bij een cijfer meestuurt. Alleen een betaalde melding telt. Onderhoud mag een speler nooit tegenhouden: een voertuig rijdt altijd, alleen trager, en valt hooguit een kwartier stil.
+- De ranglijst toont alleen spelnaam, basis, geld en aantallen, en niemand die `stil` is of geblokkeerd.
+- Bijstand vraagt de browser van de leider eerst aan `/api/bijstand`. Zonder andere speler in de buurt, of als het niet lukt, komt de hulp van een politieregio.
 - Wie niets doet, verdient niets. Dat geldt ook voor wat vanzelf begint, zoals een achtervolging.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.
