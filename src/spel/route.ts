@@ -109,6 +109,13 @@ export function opRit(r: Routes, rit: Rit, tijd: number): { ll: LL; hoek: number
 }
 /** Wat er van een rit nog over is, vanaf waar de eenheid nu rijdt. */
 export function rest(r: Routes, rit: Rit, tijd: number): Deel[] { const n = opRit(r, rit, tijd); return rit.delen.slice(n.deel).map((d, i) => (i ? d : { ...d, a: n.f })); }
+/** De weg die een eenheid nog moet rijden, vanaf waar hij nu is, over alle stukken van de rit. Leeg zolang een route nog niet bekend is. */
+export function nogTeRijden(r: Routes, rit: Rit, tijd: number): LL[] {
+  const n = opRit(r, rit, tijd), l: LL[] = [n.ll]; for (const d of rest(r, rit, tijd)) {
+    if (d.los) { l.push(plek(d.naar).ll); continue; } if (d.van === d.naar) continue; const rt = r(d.van, d.naar); if (!rt || rt.geschat) return []; const a = d.a * rt.m, b = d.b * rt.m, bij = (m: number): LL => { const j = zoek(rt.cum, m), L = rt.cum[j] - rt.cum[j - 1], q = L ? Math.min(1, Math.max(0, (m - rt.cum[j - 1]) / L)) : 0, A = rt.punten[j - 1], B = rt.punten[j]; return [A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q]; };
+    const p = rt.punten.filter((_, i) => rt.cum[i] > Math.min(a, b) + 0.5 && rt.cum[i] < Math.max(a, b) - 0.5); if (b < a) p.reverse(); l.push(...p, bij(b));
+  } return l;
+}
 /** Nieuwe bestemming tijdens het rijden: terug naar het begin of door naar het eind, wat het snelst is. */
 export function omleiden(r: Routes, rit: Rit, tijd: number, naar: string): Deel[] {
   const n = opRit(r, rit, tijd), d = rit.delen[n.deel];

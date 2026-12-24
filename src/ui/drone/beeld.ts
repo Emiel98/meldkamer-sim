@@ -7,7 +7,8 @@ import { ic } from '../icons';
 import { duurTekst } from '../staat';
 import { laadMensen } from './mens';
 import { laadPlek } from './plek';
-import { spiegeling } from './wagens';
+import { laadDienst, spiegeling } from './wagens';
+import { laadAutos } from './autos';
 import { bouwToneel, schuur, type Doel, type Los, type Toneel } from './toneel';
 import { MAAT, STIL } from './wereld';
 
@@ -85,7 +86,7 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
   void (async (): Promise<void> => {
     const d0 = o.drone(); if (!d0) { fout = 'Dit incident is al klaar.'; teken_(); return; } o.stuur('kijk'); gemeld = performance.now();
     try { gl = new T.WebGLRenderer({ canvas: vind('canvas'), antialias: false, powerPreference: 'high-performance' }); } catch { fout = 'Deze browser kan geen 3D-beeld tonen. Je eenheden pakken het zelf op.'; o.stuur('stuk'); teken_(); return; } gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
-    try { const [p] = await Promise.all([laadPlek(o.adres, d0.soort === 'brand' ? schuur(d0.zaad) : [], (x) => { laden = x; o.stuur('vlieg'); teken_(); }), laadMensen()]); if (weg) return; bron = p.data.bron; t = bouwToneel(p, d0, { m: o.m, nacht: o.nacht, wind: o.wind }); t.w.zetSpiegel(spiegeling(gl, o.nacht)); }
+    try { const [p] = await Promise.all([laadPlek(o.adres, d0.soort === 'brand' ? schuur(d0.zaad) : [], (x) => { laden = x; o.stuur('vlieg'); teken_(); }), laadMensen(), laadDienst(o.wagens().map((q) => q.rol)), ...(['kantelwagen'].includes(o.m) ? [laadAutos(['vracht'])] : [])]); if (weg) return; bron = p.data.bron; t = bouwToneel(p, d0, { m: o.m, nacht: o.nacht, wind: o.wind }); t.w.zetSpiegel(spiegeling(gl, o.nacht)); }
     catch (e) { console.warn('Drone', e); fout = e instanceof Error && /\.$/.test(e.message) ? e.message : 'Het beeld van de drone kwam niet binnen.'; o.stuur('stuk'); teken_(); return; }
     Object.assign(v, t.begin); Object.assign(g, t.begin); dagen = o.nacht; stand = o.drone()?.stand ?? ''; maat(); ververs(); beeldje(0.001, 0); vlak.focus({ preventScroll: true }); requestAnimationFrame(lus);
     if (location.hostname === 'localhost') Object.assign(window, { drone: { t, v, g, cam, tik, scherm, beeldje, zetBeeld, licht: (x: boolean) => { licht = x; teken_(); }, naar: (q: object) => { Object.assign(v, q); Object.assign(g, q); } } });

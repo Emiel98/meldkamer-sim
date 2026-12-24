@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { doe, eenheid, klok, looptAf, nieuwSpel, perUurNu, schatting, stap, uurNu, zelfdeTempo, zetKlok, type Spel } from '../src/spel/sim';
 import { drukteNaar } from '../src/spel/kamer';
 import { CATS } from '../src/spel/meldingen';
-import { bouw, duur, leesLimieten, opRit, ritSec, schat, type Prio, type Route, type Routes, type Wagensoort } from '../src/spel/route';
+import type { Rit } from '../src/spel/eenheden';
+import { bouw, duur, leesLimieten, nogTeRijden, omleiden, opRit, ritSec, schat, type Prio, type Route, type Routes, type Wagensoort } from '../src/spel/route';
 
 const R: Routes = (a, b) => schat(a, b), begin = (extra: Partial<Parameters<typeof nieuwSpel>[0]> = {}, zaad = 7): Spel => { const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600, datum: '2026-12-24', ...extra }, zaad); s.opties.pager = false; s.opties.spraak = false; return s; };
 const loop = (s: Spel, sec: number): void => { for (let i = 0; i < sec; i++) stap(s, 1, R); };
@@ -54,6 +55,10 @@ describe('echte snelheden', () => {
     const terug = [{ van: 'a', naar: 'b', a: 0.5, b: 0 }], tt = duur(W, terug, 1, { prio: 2 }), q = opRit(W, { delen: terug, naar: 'a', begon: 0, duur: tt, prio: 2 }, tt - 0.5); expect(q.ll[0]).toBeLessThan(5.8005); expect(opRit(W, { delen: terug, naar: 'a', begon: 0, duur: tt, prio: 2 }, 0).f).toBeCloseTo(0.5, 2);
   });
   it('een route van voor de limieten werkt nog, en zonder prioriteit telt het gewone verkeer', () => { const p: [number, number][] = [[5.8, 51.9], [5.82, 51.9]], oud = bouw(p, 140, false, [[1, 140]]); expect(oud.lim![1]).toBe(50); expect(ritSec(oud, {})).toBeCloseTo(140, 3); expect(ritSec(oud, { prio: 1 })).toBeLessThan(110); expect(ritSec(schat('nijm-markt', 'elst-dorp'), { prio: 1 })).toBeGreaterThan(60); });
+  it('de lijn op de kaart loopt door, ook als een eenheid onderweg omkeert naar waar hij vandaan kwam', () => {
+    const rt = recht(4000, 50), W: Routes = (a, b) => (a === b ? null : rt), heen: Rit = { delen: [{ van: 'nijm-markt', naar: 'elst-dorp', a: 0, b: 1 }], naar: 'elst-dorp', begon: 0, duur: 0, prio: 2 }; heen.duur = duur(W, heen.delen, 1, heen); const t = heen.duur / 2, w = nogTeRijden(W, heen, t); expect(w.length).toBeGreaterThan(50); expect(w[0][0]).toBeCloseTo(opRit(W, heen, t).ll[0], 6); expect(w.at(-1)![0]).toBeCloseTo(rt.punten.at(-1)![0], 6);
+    const delen = omleiden(W, heen, t, 'nijm-markt'), om: Rit = { delen, naar: 'nijm-markt', begon: t, duur: 0, prio: 1 }; om.duur = duur(W, delen, 1, om); const q = nogTeRijden(W, om, t + 1); expect(q.length).toBeGreaterThan(50); expect(q.at(-1)![0]).toBeCloseTo(rt.punten[0][0], 5); for (let i = 1; i < q.length; i++) expect(q[i][0]).toBeLessThanOrEqual(q[i - 1][0] + 1e-9); expect(nogTeRijden(() => null, heen, t)).toEqual([]);
+  });
   it('komt de echte route pas na het vertrek, dan rijdt niemand te hard of te zacht', () => {
     const s = begin({}, 3); loop(s, 8); const g = s.gesprekken.find((x) => x.status === 'belt')!; doe(s, { d: 'neemop', id: g.id }, R); doe(s, { d: 'maak' }, R); const i = s.incidenten.at(-1)!; doe(s, { d: 'form', incident: i.id, veld: { prio: 1, plek: 'elst-dorp' } }, R); const e = s.eenheden.find((x) => x.id.startsWith('AMB') && x.status === 'OP')!; doe(s, { d: 'keuze', incident: i.id, eenheid: e.id }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); for (let t = 0; t < 400 && e.status !== 'AR'; t++) stap(s, 1, R);
     for (const lang of [14000, 1500]) { const rt = recht(lang, 100), W: Routes = () => rt; e.rit!.duur = 300; e.rit!.begon = s.tijd - 60; stap(s, 1, W); let top = 0; for (let t = 0; t < 60 && e.rit; t++) { stap(s, 1, W); top = Math.max(top, e.kmu ?? 0); } expect(top).toBeLessThanOrEqual(143); expect(top).toBeGreaterThan(60); }

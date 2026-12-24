@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rol } from '../../spel/eenheden';
+import { autoKlaar, bouwAuto, laadAutos, mag } from './autos';
 
 /* Voertuigen, getekend in code. De zijkant is één tekening met ramen, deuren en striping, op een carrosserie met een echt profiel.
    De striping is van onszelf; er staan geen logo's op. Een voertuig kijkt naar +z en staat met zijn wielen op nul. */
@@ -103,7 +104,8 @@ const deurSuv = (g: G): void => autoramen(g, [[[-2.08, 1.22], [-1.92, 1.6], [-1.
 
 /** Alleen de vorm en de kleur van een gewone auto, om er veel tegelijk van te tekenen. */
 const KLEUREN = ['#2a2e33', '#8d949a', '#d7dadc', '#3b4f6b', '#7a1f22', '#4d5a4d', '#b9b2a4', '#1d2a3f', '#5f6368'];
-export function maakWagen(m: Model, o: { nr?: string; kleur?: string } = {}): Wagen {
+export function maakWagen(m: Model, o: { nr?: string; kleur?: string; /** van ver gezien: weinig driehoeken */ ver?: boolean } = {}): Wagen {
+  if (autoKlaar(m, o.ver)) return bouwAuto(m, o);
   const nr = o.nr ?? '';
   if (m === 'auto' || m === 'bestel') {
     const kl = o.kleur ?? KLEUREN[1]; if (m === 'bestel') { const w = leeg(5.3, 1.95, 2, [0.4, 1.5, 1]); lijf(w, { p: BUS, b: 1.95, top: 2, gordel: 1.2, kl, in: 0.1, voor: (g) => voorop(g, { b: 1.85, y: 0.8, ruit: [1.22, 1.86, 0.84, 0.76] }), achter: (g) => achterop(g, { b: 1.9, y: 0.9, dicht: true }), teken: (g) => { for (const z of [-1.7, 1.72]) kast(g, z, 0.34); glas(g, [[0.62, 1.22], [0.62, 1.78], [1.16, 1.78], [1.8, 1.22]]); naad(g, [[0.55, 1.9], [0.55, 0.36]]); naad(g, [[-1, 1.9], [-1, 0.36]]); naad(g, [[-2.5, 0.72], [2.5, 0.72]], 0.03); } }); for (const s of [-1, 1]) for (const z of [-1.7, 1.72]) wiel(w, s * 0.84, z, 0.34, 0.24, '#9aa0a5', z > 0); spiegels(w, 1.9, 1.24, 1.62, 0.24); return w; }
@@ -156,12 +158,15 @@ export function flits(w: Wagen, t: number, aan: boolean): number { let top = 0; 
 export function rol(w: Wagen, meters: number, stuur = 0): void { for (const q of w.wielen) q.rotation.x += meters / (q.userData.r as number); for (const q of w.stuur) q.rotation.y = stuur; if (w.rotor) { w.rotor[0].rotation.y += 0.62; w.rotor[1].rotation.x += 0.8; } }
 /** Alle delen die niet bewegen worden één geheel per materiaal, zodat er veel auto's tegelijk kunnen rijden. */
 export function plat(w: Wagen): { geo: T.BufferGeometry; mat: T.Material }[] {
-  const per = new Map<string, { mat: T.Material; l: T.BufferGeometry[] }>(); w.g.updateMatrixWorld(true); const inv = w.g.matrixWorld.clone().invert(); w.g.traverse((x) => { const m = x as T.Mesh; if (!m.isMesh) return; const mats = [m.material].flat(), g0 = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()), mx = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), groepen = g0.groups.length && mats.length > 1 ? g0.groups : [{ start: 0, count: g0.getAttribute('position').count, materialIndex: 0 }]; for (const q of groepen) { const g = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv'] as const) { const a = g0.getAttribute(k) as T.BufferAttribute, n = a.itemSize; g.setAttribute(k, new T.BufferAttribute((a.array as Float32Array).slice(q.start * n, (q.start + q.count) * n), n)); } g.applyMatrix4(mx); const mat = mats[q.materialIndex ?? 0] as T.MeshStandardMaterial, key = mat.map ? mat.uuid : `${mat.color.getHexString()}${mat.emissive.getHexString()}${mat.roughness}${mat.metalness}`, b = per.get(key) ?? { mat, l: [] }; b.l.push(g); per.set(key, b); } });
+  const per = new Map<string, { mat: T.Material; l: T.BufferGeometry[] }>(); w.g.updateMatrixWorld(true); const inv = w.g.matrixWorld.clone().invert(); w.g.traverse((x) => { const m = x as T.Mesh; if (!m.isMesh) return; const mats = [m.material].flat(), g0 = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()), mx = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), groepen = g0.groups.length && mats.length > 1 ? g0.groups : [{ start: 0, count: g0.getAttribute('position').count, materialIndex: 0 }]; for (const q of groepen) { const g = new T.BufferGeometry(); const van = q.start, tot = Math.min(g0.getAttribute('position').count, q.start + q.count); for (const [k, n, leeg] of [['position', 3, 0], ['normal', 3, 0], ['uv', 2, 0], ['ao', 1, 1]] as const) { const a = g0.getAttribute(k) as T.BufferAttribute | undefined, d = new Float32Array((tot - van) * n).fill(leeg); if (a) for (let i = van; i < tot; i++) for (let c = 0; c < n; c++) d[(i - van) * n + c] = a.getComponent(i, c); g.setAttribute(k, new T.BufferAttribute(d, n)); } g.applyMatrix4(mx); const mat = mats[q.materialIndex ?? 0] as T.MeshStandardMaterial, key = mat.map ? mat.uuid : `${mat.color.getHexString()}${mat.emissive.getHexString()}${mat.roughness}${mat.metalness}`, b = per.get(key) ?? { mat, l: [] }; b.l.push(g); per.set(key, b); } });
   return [...per.values()].map(({ mat, l }) => ({ geo: mergeGeometries(l)!, mat }));
 }
 
 /** Lucht die in lak en ruiten spiegelt. */
 export function spiegeling(gl: T.WebGLRenderer, nacht: boolean): T.Texture {
-  const s = new T.Scene(), c = document.createElement('canvas'); c.width = 8; c.height = 128; const g = c.getContext('2d')!, v = g.createLinearGradient(0, 0, 0, 128); for (const [p, k] of nacht ? [[0, '#0a1220'], [0.46, '#26344a'], [0.5, '#6a5a3e'], [0.54, '#15181b'], [1, '#0b0d0f']] : [[0, '#6f93b8'], [0.44, '#d9e4ec'], [0.5, '#f4f1ea'], [0.53, '#6d6f6e'], [1, '#4b4d4c']]) v.addColorStop(p as number, k as string); g.fillStyle = v; g.fillRect(0, 0, 8, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
-  const b = new T.Mesh(new T.SphereGeometry(50, 24, 24), new T.MeshBasicMaterial({ map: t, side: T.BackSide })); s.add(b); const p = new T.PMREMGenerator(gl), r = p.fromScene(s, 0.02).texture; p.dispose(); t.dispose(); b.geometry.dispose(); return r;
+  const s = new T.Scene(), c = document.createElement('canvas'); c.width = 8; c.height = 128; const g = c.getContext('2d')!, v = g.createLinearGradient(0, 0, 0, 128); for (const [p, k] of nacht ? [[0, '#121d31'], [0.4, '#33476a'], [0.47, '#8a7452'], [0.5, '#c79a5c'], [0.54, '#2a2723'], [1, '#141618']] : [[0, '#6f93b8'], [0.44, '#d9e4ec'], [0.5, '#f4f1ea'], [0.53, '#6d6f6e'], [1, '#4b4d4c']]) v.addColorStop(p as number, k as string); g.fillStyle = v; g.fillRect(0, 0, 8, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+  const b = new T.Mesh(new T.SphereGeometry(50, 24, 24), new T.MeshBasicMaterial({ map: t, side: T.BackSide })); s.add(b); if (nacht) for (let i = 0; i < 14; i++) { const h = (i / 14) * Math.PI * 2, q = new T.Mesh(new T.SphereGeometry(1.3, 8, 6), new T.MeshBasicMaterial({ color: new T.Color('#ffd9a0').multiplyScalar(9) })); q.position.set(Math.cos(h) * 30, 9 + (i % 3) * 3, Math.sin(h) * 30); s.add(q); } const p = new T.PMREMGenerator(gl), r = p.fromScene(s, 0.02).texture; p.dispose(); t.dispose(); b.geometry.dispose(); return r;
 }
+/** Mag dit voertuig nu in beeld, of wordt het nog opgehaald? */
+export const dienstMag = (rol: Rol): boolean => mag(modelVan(rol)[0]);
+export const laadDienst = (rollen: Rol[]): Promise<void> => laadAutos([...rollen.map((r) => modelVan(r)[0]), 'auto', 'bestel']);

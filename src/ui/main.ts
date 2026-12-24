@@ -21,13 +21,13 @@ import { paneel, samenvenster } from './paneel';
 import { betaaldVoor, neemOp, start, voerUit } from './regie';
 import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
-import { kijkVersie, verversPagina, volgVersie } from './versie';
+import { kijkVersie, verversPagina, volgVersie, weerOpen } from './versie';
 import { alsWeg } from './live';
 import { aanDeWand, kiesLayout, mijnTaken, opWerkplek, ruim, zetLayout, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
 import { openChat } from './chat';
 import { stopBewerken, toestelvenster } from './toestel';
 import { portoNu, telefoon } from './telefoon';
-import { dronebalk, droneOpen, opNeem, werkDroneBij } from './drone';
+import { dronebalk, droneOpen, openDrone, opNeem, werkDroneBij } from './drone';
 import { openRit, ritOpen, werkRitBij } from './rit';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
@@ -76,6 +76,7 @@ function toon(): void {
   if (BEHEER && (!st.s || !beheer.kijkt)) { render(beheerscherm(), app); modaal(); return; }
   const x = st.s; if (!x) { render(HOOFD ? (st.rol === 'gast' ? wachtOpSamen() : beginscherm()) : html`<p class="laadt">${ui.geenHoofd ? 'Open eerst het spel in het hoofdvenster en begin een dienst.' : 'Wacht op het hoofdvenster'}</p>`, app); modaal(); return; }
   if (x.afgelopen) { render(HOOFD ? rapport(x) : html`<p class="laadt">De dienst zit erop. Je rapport staat in het hoofdvenster.</p>`, app); return; }
+  if (straks && HOOFD) setTimeout(heropen, 0);
   const balkje = belbalk(x), korps = ui.korps && HOOFD ? korpsNu() : null;
   if (korps) {
     const terug = (): void => { ui.korps = false; ververs(); }; render(html`${korpsscherm(korps, html`<h3>Je dienst loopt</h3><p>Koop je nu een voertuig met genoeg mensen erbij, dan doet het meteen mee. Wat je verkoopt, verplaatst of naar een opleiding stuurt, rijdt deze dienst nog gewoon mee.</p><button class="knop groen groot" @click=${terug}>Terug naar je dienst</button>`, nothing, nothing, terug)}${balkje === nothing ? nothing : html`<div class="korpsbel">${balkje}</div>`}`, app); modaal(); return;
@@ -88,6 +89,8 @@ function toon(): void {
   const c = document.getElementById('chat'); if (c && chatTel !== samen.praat.length) c.scrollTop = c.scrollHeight; chatTel = c ? samen.praat.length : -1;
   const q = document.getElementById('chatregels'), nq = q ? `${ui.chat}${q.childElementCount}` : ''; if (q && nq !== praatTel) q.scrollTop = q.scrollHeight; praatTel = nq;
 }
+/** Ververste het spel omdat een beeld niet laadde, dan gaat dat beeld weer open zodra de dienst loopt. */
+let straks = weerOpen(); const heropen = (): void => { const x = st.s; if (!straks || !x || x.afgelopen) return; const w = straks; straks = null; if (w.wat === 'rit') openRit(w.id); else { const i = x.incidenten.find((q) => q.id === w.id); if (i) openDrone(i); } };
 function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.open) d.showModal(); }
 
 app.textContent = ''; opTeken(toon); opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }

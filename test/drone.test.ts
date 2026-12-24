@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { betrouwbaar } from '../src/spel/sync';
-import { DRONEMELDINGEN, droneBij, donker, dronesNu, VONDST, zonHoogte } from '../src/spel/drone';
+import { BLUST, DRONEMELDINGEN, droneBij, donker, dronesNu, VONDST, zonHoogte } from '../src/spel/drone';
+import { vast } from '../src/spel/eenheden';
 import { STANDAARD, type Kamer } from '../src/spel/kamer';
 import { melding } from '../src/spel/meldingen';
 import { doeRegels, STANDAARDDRONE, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
@@ -26,6 +27,10 @@ describe('drone', () => {
     const s = met('woningbrand'), i = begin(s), d = () => s.zaken[i.zaak].drone; tot(s, i, () => !!d()); const op = s.tijd; expect(d()!.stand).toBe('wacht'); expect(op - Math.min(...Object.values(i.terplaatse))).toBeGreaterThanOrEqual(STANDAARDDRONE.regio); expect(s.porto.concat().length + s.straks.length).toBeGreaterThan(0);
     tot(s, i, () => d()!.stand !== 'wacht'); expect(d()!.stand).toBe('zelf'); expect(s.tijd - op).toBeGreaterThanOrEqual(60); expect(s.tijd - op).toBeLessThan(63); tot(s, i, () => i.klaarOp !== undefined); loop(s, 3); expect(werk(s, i)).toBe(melding('woningbrand').duur * 1.25);
     tot(s, i, () => i.status !== 'open'); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].beter.join()).toMatch(/25% langer bezig/); expect(droneBij(s, i)).toBeUndefined();
+  });
+  it('zolang de brandweer er niet is, blust er niemand', () => {
+    const s = met('woningbrand'), i = begin(s); tot(s, i, () => !!droneBij(s, i)); const d = droneBij(s, i)!, br = s.eenheden.filter((e) => i.eenheden.includes(e.id) && BLUST.includes(vast(e.id).rol)); expect(br.length).toBeGreaterThan(0); const was = br.map((e) => e.status); for (const e of br) e.status = 'AR'; const po = s.eenheden.find((e) => vast(e.id).dienst === 'po')!; if (!i.eenheden.includes(po.id)) i.eenheden.push(po.id); po.status = 'TP';
+    const geef = (x: string): string => { doe(s, { d: 'drone', incident: i.id, wat: 'meld', x }, R); return JSON.stringify([...s.porto, ...s.straks]); }; expect(geef('dak')).toContain('De brandweer is er nog niet'); br.forEach((e, n) => { e.status = was[n]; }); br[0].status = 'TP'; expect(geef('fles')).toContain('Wij koelen de fles'); expect(d.gezien).toEqual(['dak', 'fles']);
   });
   it('komt er geen beeld, dan kost dat geen extra tijd', () => { const s = met('woningbrand'), i = begin(s); tot(s, i, () => !!droneBij(s, i)); doe(s, { d: 'drone', incident: i.id, wat: 'stuk' }, R); expect(droneBij(s, i)?.stand).toBe('wacht'); tot(s, i, () => i.klaarOp !== undefined && s.zaken[i.zaak].drone?.stand === 'zelf'); expect(werk(s, i)).toBeCloseTo(melding('woningbrand').duur, 0); });
   it('wie alles doorgeeft, heeft geen extra tijd nodig en krijgt een beter cijfer', () => {

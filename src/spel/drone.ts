@@ -1,4 +1,4 @@
-import type { Eenheid } from './eenheden';
+import { vast, type Eenheid, type Rol } from './eenheden';
 import { hash } from './korps';
 import { kamerNu } from './kamer';
 import type { Melding } from './meldingen';
@@ -8,13 +8,13 @@ import { eenheid, klok, noteer, roep, uurNu, wieNr, zend, type Incident, type Sp
 /** De drone boven een incident. `wacht`: hij hangt klaar, `kijkt`: iemand kijkt mee, `zelf`: de eenheden doen het zonder, `af`: alles is doorgegeven. */
 export interface Drone { soort: DroneSoort; op: number; /** laatste keer dat iemand iets met de drone deed */ actie: number; stand: 'wacht' | 'kijkt' | 'zelf' | 'af'; /** bepaalt waar alles ligt, zodat iedereen hetzelfde ziet */ zaad: number; wat: VondstId[]; gezien: VondstId[]; /** regels van het beheer toen hij opsteeg */ minuut: number; procent: number; /** het korps heeft er zelf een */ eigen?: true }
 export type VondstId = 'dak' | 'mens' | 'fles' | 'smeult' | 'rook' | 'rollator' | 'step' | 'tas' | 'zit' | 'kind' | 'verstopt' | 'berm' | 'motor';
-export interface Vondst { naam: string; zeg: string; terug: string; /** ook te zien zonder warmtebeeld */ gewoon?: true; /** niet warm, dus alleen van dichtbij of met het zoeklicht te zien */ koud?: true }
+export interface Vondst { naam: string; zeg: string; terug: string; /** alleen de brandweer kan hier iets mee */ blus?: true; /** ook te zien zonder warmtebeeld */ gewoon?: true; /** niet warm, dus alleen van dichtbij of met het zoeklicht te zien */ koud?: true }
 export const VONDST: Record<VondstId, Vondst> = {
-  dak: { naam: 'Een stuk dak naast de brand wordt heet', zeg: 'Het vuur slaat over naar het dak ernaast.', terug: 'Begrepen, wij leggen daar water op.' },
+  dak: { naam: 'Een stuk dak naast de brand wordt heet', zeg: 'Het vuur slaat over naar het dak ernaast.', terug: 'Begrepen, wij leggen daar water op.', blus: true },
   mens: { naam: 'Er ligt iemand achter het pand', zeg: 'Er ligt iemand achter het pand.', terug: 'Wij gaan er nu heen.', gewoon: true },
-  fles: { naam: 'Achter het pand staat een hete gasfles', zeg: 'Er staat een hete gasfles achter het pand.', terug: 'Iedereen blijft daar weg. Wij koelen de fles.' },
-  smeult: { naam: 'Hier smeult het verder', zeg: 'Verderop smeult het ook, buiten de rook.', terug: 'Begrepen, wij blussen daar ook.' },
-  rook: { naam: 'Er staat iemand in de rook', zeg: 'Er staat iemand in de rook, aan de andere kant.', terug: 'Wij halen diegene daar weg.' },
+  fles: { naam: 'Achter het pand staat een hete gasfles', zeg: 'Er staat een hete gasfles achter het pand.', terug: 'Iedereen blijft daar weg. Wij koelen de fles.', blus: true },
+  smeult: { naam: 'Hier smeult het verder', zeg: 'Verderop smeult het ook, buiten de rook.', terug: 'Begrepen, wij blussen daar ook.', blus: true },
+  rook: { naam: 'Er staat iemand in de rook', zeg: 'Er staat iemand in de rook, aan de andere kant.', terug: 'Wij halen diegene daar weg.', blus: true },
   rollator: { naam: 'Er staat een rollator langs de weg', zeg: 'Er staat een rollator langs de weg, zonder iemand erbij.', terug: 'Die is van hem. Dan is hij vast dichtbij.', koud: true },
   step: { naam: 'Er ligt een kinderstep langs de weg', zeg: 'Er ligt een kinderstep langs de weg.', terug: 'De ouders herkennen de step. Wij zoeken hier verder.', koud: true },
   tas: { naam: 'Er ligt een tas langs de weg', zeg: 'Er ligt een tas langs de weg.', terug: 'Die kan van de verdachte zijn. Wij halen hem op.', koud: true },
@@ -47,7 +47,9 @@ export const droneRest = (s: Spel, d: Drone): number => Math.max(0, d.minuut - (
 export const droneBij = (s: Spel, i: Incident): Drone | undefined => { const d = i.status === 'open' ? s.zaken[i.zaak]?.drone : undefined; return d && boven(d) ? d : undefined; };
 /** Alle incidenten waar een drone wacht of iemand meekijkt, wie het eerst afloopt vooraan. */
 export const dronesNu = (s: Spel): { i: Incident; d: Drone }[] => s.incidenten.flatMap((i) => { const d = droneBij(s, i); return d && s.incidenten.find((x) => x.zaak === i.zaak && x.status === 'open') === i ? [{ i, d }] : []; }).sort((a, b) => a.d.actie + a.d.minuut - b.d.actie - b.d.minuut);
-const erBij = (s: Spel, i: Incident): Eenheid | undefined => s.incidenten.filter((x) => x.zaak === i.zaak).flatMap((x) => x.eenheden).map((x) => eenheid(s, x)).find((e) => e.status === 'TP');
+const aanwezig = (s: Spel, i: Incident): Eenheid[] => s.incidenten.filter((x) => x.zaak === i.zaak).flatMap((x) => x.eenheden).map((x) => eenheid(s, x)).filter((e) => e.status === 'TP'), erBij = (s: Spel, i: Incident): Eenheid | undefined => aanwezig(s, i)[0];
+/** Wie kan blussen. Zolang er geen van is, blust er niemand, ook niet op het beeld van de drone. */
+export const BLUST: Rol[] = ['TS', 'HW', 'HV', 'WO'];
 
 /** Loopt elke stap mee met een open incident waar al iemand is. */
 export function stapDrone(s: Spel, i: Incident, z: Zaak, m: Melding, eerste: Eenheid | undefined, sinds: number | undefined): void {
@@ -66,7 +68,7 @@ export function stapDrone(s: Spel, i: Incident, z: Zaak, m: Melding, eerste: Een
 /** Wat een speler met de drone doet. Elke keer begint de minuut opnieuw. */
 export function doeDrone(s: Spel, i: Incident, wat: 'kijk' | 'vlieg' | 'meld' | 'stuk', x: unknown, wie: string): void {
   const d = droneBij(s, i); if (!d) return; if (wat === 'stuk') { if (d.procent) { d.procent = 0; noteer(s, i, 'SYS', 'Geen beeld van de drone. Dat kost geen extra tijd'); } return; } d.actie = s.tijd; if (d.stand === 'wacht') { d.stand = 'kijkt'; noteer(s, i, wieNr(wie), 'Kijkt mee met de drone'); } if (wat !== 'meld' || typeof x !== 'string') return;
-  const id = d.wat.find((q) => q === x); if (!id || d.gezien.includes(id)) return; d.gezien.push(id); const v = VONDST[id], e = erBij(s, i); noteer(s, i, wieNr(wie), `Drone: ${v.naam.toLowerCase()}`); if (e) { roep(s, e, wie, v.zeg); zend(s, e, { tekst: v.terug, af: true, incident: i.id }, 2); }
+  const id = d.wat.find((q) => q === x); if (!id || d.gezien.includes(id)) return; d.gezien.push(id); const v = VONDST[id], br = aanwezig(s, i).find((q) => BLUST.includes(vast(q.id).rol)), e = v.blus ? br ?? erBij(s, i) : erBij(s, i); noteer(s, i, wieNr(wie), `Drone: ${v.naam.toLowerCase()}`); if (e) { roep(s, e, wie, v.zeg); zend(s, e, { tekst: v.blus && !br ? 'Begrepen. De brandweer is er nog niet. Wij houden afstand en geven het door zodra zij er zijn.' : v.terug, af: true, incident: i.id }, 2); }
   if (d.gezien.length === d.wat.length) { d.stand = 'af'; noteer(s, i, 'SYS', `Met de drone alles gevonden om ${klok(s, s.tijd, false)}`); }
 }
 /** Wat de drone doet met je cijfer. Wie hem niet gebruikt, krijgt geen lager cijfer: het duurde alleen langer. */

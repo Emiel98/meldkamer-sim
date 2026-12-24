@@ -57,7 +57,7 @@ export class Wereld {
   }
   /** Zet een voertuig neer. `kap` is hoe warm de motorkap nog is. */
   private wagen(w: Wagen, x: number, z: number, hoek: number, kap: number): T.Group {
-    const v = w.l / 2 - (w.l > 7 ? 1.4 : 1.3); w.g.traverse((q) => { const m = q as T.Mesh; if (!m.isMesh) return; m.userData.eigen = m.material; const groot = m.geometry.getAttribute('position').count > 900 && m.parent === w.g; m.userData.warmte = groot ? this.warmte(0.18, [v, kap]) : m.parent !== w.g ? 0.18 + kap * 0.4 : 0.2; for (const k of [m.material].flat() as T.MeshStandardMaterial[]) { k.envMap = this.spiegel; k.envMapIntensity *= 0.6; } }); w.g.position.set(x, 0, z); w.g.rotation.y = hoek; w.g.userData.wagen = true; this.scene.add(w.g); return w.g;
+    const v = w.l / 2 - (w.l > 7 ? 1.4 : 1.3); w.g.traverse((q) => { const m = q as T.Mesh; if (!m.isMesh) return; m.userData.eigen = m.material; const groot = m.geometry.getAttribute('position').count > 900 && m.parent === w.g; m.userData.warmte = groot ? this.warmte(0.18, [v, kap]) : m.parent !== w.g ? 0.18 + kap * 0.4 : 0.2; for (const k of [m.material].flat() as T.MeshStandardMaterial[]) { k.envMap = this.spiegel; if (!k.userData.gedimd) { k.userData.gedimd = true; k.envMapIntensity *= 0.6; } } }); w.g.position.set(x, 0, z); w.g.rotation.y = hoek; w.g.userData.wagen = true; this.scene.add(w.g); return w.g;
   }
   /** Lak en ruiten van alles wat er al staat laten spiegelen. */
   zetSpiegel(t: T.Texture): void { this.spiegel = t; this.scene.traverse((o) => { if (o.userData.wagen) o.traverse((q) => { for (const k of [(q as T.Mesh).material ?? []].flat() as T.MeshStandardMaterial[]) if (k.isMeshStandardMaterial) { k.envMap = t; k.needsUpdate = true; } }); }); }

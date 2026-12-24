@@ -5,6 +5,7 @@ import { plek } from '../spel/gebied';
 import { eenheid, gesprekNu, wachtrij, type Incident, type Spel } from '../spel/sim';
 import type { Beeld } from './drone/beeld';
 import { ic } from './icons';
+import { oudeVersie } from './versie';
 import { BEHEER, duurTekst, mijnTaken, naarScherm, st, stuur, ui, ververs } from './staat';
 
 /* De drone in het spel: de knop, de balk met de minuut, en het beeld over het hele scherm. Het 3D-deel laadt pas als iemand kijkt. */
@@ -20,7 +21,7 @@ export function openDrone(i: Incident): void {
     if (open?.el !== el) return; open.beeld = openBeeld(el, { m: z.m, waar: `${metLid(p.straat)} in ${p.plaats}`, nacht: donker(s), wind: s.weer?.wind ?? 12, adres: (wat) => `/api/drone?plek=${encodeURIComponent(p.id)}&wat=${wat}${kamer && kamer !== 'gelderland' ? `&kamer=${encodeURIComponent(kamer)}` : ''}`, drone, rest: () => { const d = drone(); return d ? droneRest(nu(), d) : 0; }, tijd: () => nu().tijd,
       eenheid: () => (laatst = er()[0] ?? laatst) || 'je eenheden', wagens: () => er().map((e) => ({ id: e, rol: vast(e).rol })), porto: () => nu().porto.filter((q) => q.incident === id).slice(-7).reverse().map((q) => ({ wie: q.van === 'm' ? `Jij aan ${q.eenheid}` : q.eenheid, jij: q.van === 'm', tekst: q.tekst })), stuur: (wat, x) => stuur({ d: 'drone', incident: id, wat, ...(x ? { x } : {}) }), dicht: sluitDrone,
       belt: () => { const b = mijnTaken(nu()).includes('bel') && !gesprekNu(nu(), st.ik) ? wachtrij(nu())[0] : undefined; return b ? { tekst: b.lijn === '112' ? '112 belt' : 'Er belt iemand', doe: () => { sluitDrone(); ui.korps = false; neem(b.id); if (b.lijn !== 'oms') naarScherm(1); } } : null; } }); ververs();
-  }).catch((e: unknown) => { console.warn('Drone', e); stuur({ d: 'drone', incident: id, wat: 'stuk' }); ui.fout = 'Het dronebeeld kon niet laden. Je eenheden pakken het zelf op.'; sluitDrone(); });
+  }).catch(async (e: unknown) => { console.warn('Drone', e); if (await oudeVersie('drone', id)) return; stuur({ d: 'drone', incident: id, wat: 'stuk' }); ui.fout = 'Het dronebeeld kon niet laden. Je eenheden pakken het zelf op.'; sluitDrone(); });
 }
 /** Elke keer dat het spel het scherm bijwerkt. */
 export function werkDroneBij(x: Spel | null): void { if (!open) return; if (!x || x.afgelopen) { sluitDrone(); return; } open.beeld?.ververs(); }

@@ -7,6 +7,7 @@ import { incidentNu, type Actie, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { jaagt } from '../spel/bijzonder';
 import { routes } from './net';
+import { nogTeRijden } from '../spel/route';
 import { openEenheid, st, statusKleur } from './staat';
 
 /** Tekst van spelers komt nooit als opmaak op de kaart. */
@@ -72,9 +73,8 @@ export class Kaart {
     const rijdt = this.klein ? [] : s.eenheden.filter((e) => e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(vast(e.id).dienst)); for (const [id, l] of this.lijnen) if (!rijdt.some((e) => e.id === id)) { l.remove(); this.lijnen.delete(id); this.randen.get(id)?.remove(); this.randen.delete(id); }
     for (const e of rijdt) {
       const d = e.rit!.delen[e.rit!.delen.length - 1]; if (d.los) { const pt: [number, number][] = [[e.ll[1], e.ll[0]], [plek(d.naar).ll[1], plek(d.naar).ll[0]]], o = this.lijnen.get(e.id); if (o) o.setLatLngs(pt); else this.lijnen.set(e.id, L.polyline(pt, { color: KLEUR.am, weight: 3, dashArray: '8 8', interactive: false }).addTo(m)); continue; }
-      const r = d.van === d.naar ? null : routes(d.van, d.naar); if (!r) continue;
-      const na = r.punten.map(([x, y]) => [y, x] as [number, number]), pts = d.b < d.a ? [...na].reverse() : na; let i0 = 0, best = Infinity; pts.forEach(([y, x], j) => { const q = (x - e.ll[0]) ** 2 + (y - e.ll[1]) ** 2; if (q < best) { best = q; i0 = j; } });
-      const rest: [number, number][] = [[e.ll[1], e.ll[0]], ...pts.slice(i0 + 1)]; let l = this.lijnen.get(e.id); if (!l) { this.randen.set(e.id, L.polyline(rest, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false }).addTo(m)); l = L.polyline(rest, { color: KLEUR[vast(e.id).dienst], weight: 5, interactive: false }).addTo(m); this.lijnen.set(e.id, l); } else { l.setLatLngs(rest); this.randen.get(e.id)?.setLatLngs(rest); }
+      const w = nogTeRijden(routes, e.rit!, s.tijd); if (w.length < 2) { this.lijnen.get(e.id)?.remove(); this.lijnen.delete(e.id); this.randen.get(e.id)?.remove(); this.randen.delete(e.id); continue; }
+      const rest: [number, number][] = w.map(([x, y]) => [y, x]); let l = this.lijnen.get(e.id); if (!l) { this.randen.set(e.id, L.polyline(rest, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false }).addTo(m)); l = L.polyline(rest, { color: KLEUR[vast(e.id).dienst], weight: 5, interactive: false }).addTo(m); this.lijnen.set(e.id, l); } else { l.setLatLngs(rest); this.randen.get(e.id)?.setLatLngs(rest); }
     }
     const sleutel = nu?.plek && !jaagt(s, nu) ? `${nu.id}${nu.plek}` : nu ? this.laatst : ''; if (!this.klein && sleutel && sleutel !== this.laatst) this.naar(nu!.plek!); this.laatst = sleutel; if (this.wil) this.wijsNu(m); this.vorig = { m: m.getCenter(), z: m.getZoom() };
   }
