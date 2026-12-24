@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { salaris } from '../src/spel/korps';
 import { adresKeuzes, BEGIN, bezet, capaciteit, doe, eenheid, gesprekNu, incidentNu, nieuwSpel, nodigNu, punten, ritKeuze, stap, tekort, uitleg, zaakVan, ziekenhuisKeuzes, type Incident, type Spel } from '../src/spel/sim';
 import { drukteNaar, gebruik, keurKamer, perUur, STANDAARD, type Kamer, type Opties } from '../src/spel/kamer';
 import { EXTERNBIJ, PATIENTEN, type ExternId } from '../src/spel/zorg';
@@ -164,6 +165,18 @@ describe('dienst en drukte', () => {
   it('het aantal per uur komt uit het juiste blok', () => { const b = [{ cat: 'br' as const, uur: 0, aantal: 6 }, { cat: 'br' as const, uur: 6, aantal: 36 }]; expect(perUur(b, 'br', 3)).toBe(1); expect(perUur(b, 'br', 12)).toBe(2); expect(perUur(b, 'po', 12)).toBe(0); for (const c of CATS) expect(perUur(drukteNaar('druk'), c, 13)).toBeGreaterThan(0); });
   it('aan het eind van een dienst vraagt een eenheid of hij naar huis mag', () => { const s = nieuwSpel({ duur: 9000, drukte: 'rustig', begin: 22.9 * 3600, belasting: [] }, 3); s.rooster = []; loop(s, 420); const e = eenheid(s, 'RR 07-31'); expect(e.sa?.[0].soort).toBe('uitmelden'); doe(s, { d: 'kom', eenheid: e.id }, R); loop(s, 8); doe(s, { d: 'porto', id: s.porto.findLast((p) => p.soort === 'uitmelden')!.id }, R); expect(e.status).toBe('BD'); });
   it('twee werkplekken voeren elk hun eigen gesprek', () => { const s = alleen('hart'); s.rooster.push({ t: 2, m: 'container', w: 0 }); loop(s, 5); doe(s, { d: 'werkplek', wie: '2', plek: { naam: 'Sam', rol: 'Politie' } }, R); const [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R, '1'); doe(s, { d: 'neemop', id: b.id }, R, '2'); expect(gesprekNu(s, '1')).toBe(a); expect(gesprekNu(s, '2')).toBe(b); expect(a.status).toBe('gesprek'); doe(s, { d: 'werkplek', wie: '2' }, R); expect(b.status).toBe('wacht'); });
+  it('wie een beller niet helpt, krijgt een onvoldoende en geen salaris', () => {
+    const bel = (id: string, vragen: string[], keer = 1): Spel => { const s = alleen(id); loop(s, 5); for (let k = 0; k < keer; k++) { const g = s.gesprekken.find((x) => x.status === 'belt')!; doe(s, { d: 'neemop', id: g.id }, R); for (const v of vragen) { doe(s, { d: 'vraag', id: v }, R); loop(s, 3); } doe(s, { d: 'ophangen' }, R); if (k + 1 < keer) loop(s, 60); } return s; };
+    for (const m of MELDINGEN.filter((x) => x.geen)) {
+      for (const v of [[], m.sleutel, ['adres', 'plaats', ...m.sleutel]]) { const c = bel(m.id, v).cijfers[0]; expect(c.cijfer, m.id).toBeLessThan(3); expect(salaris(m.id, c.cijfer)).toBe(0); expect(c.verhaal).toBe('Deze beller is niet geholpen.'); }
+      const c = bel(m.id, [...m.sleutel, m.geen!]).cijfers[0]; expect(c.cijfer, m.id).toBeGreaterThan(8); expect(c.verhaal).toBe(m.goed);
+    }
+    for (const m of MELDINGEN.filter((x) => !x.geen && x.lijn !== 'oms')) { const c = bel(m.id, ['adres', 'plaats', ...m.sleutel, ...(m.zeg ?? [])], 2).cijfers[0]; expect(c.cijfer, m.id).toBeLessThan(3); expect(salaris(m.id, c.cijfer)).toBe(0); }
+  });
+  it('een doorverwezen beller die lang aan de lijn blijft, geeft een lager cijfer', () => {
+    const m = MELDINGEN.find((x) => x.geen)!, s = alleen(m.id); loop(s, 5); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); for (const v of [...m.sleutel, m.geen!]) { doe(s, { d: 'vraag', id: v }, R); loop(s, 3); } loop(s, 200); doe(s, { d: 'ophangen' }, R);
+    expect(s.cijfers[0].verhaal).toBe(m.matig); expect(s.cijfers[0].cijfer).toBeGreaterThan(6); expect(s.cijfers[0].cijfer).toBeLessThan(10);
+  });
   it('een hele drukke dienst loopt zonder fouten door', () => { for (const zaad of [11, 222]) { const s = nieuwSpel({ duur: 5400, drukte: 'druk' }, zaad); s.belasting = drukteNaar('druk'); for (let t = 0; t < 20000 && !s.afgelopen; t++) { stap(s, 1, R); if (t % 7) continue; const b = s.gesprekken.find((g) => g.status === 'belt' || g.status === 'wacht'); if (b && !gesprekNu(s)) { doe(s, { d: 'neemop', id: b.id }, R); if (b.lijn !== 'oms') { const q = zaakVan(s, b.zaak); const o = s.incidenten.find((x) => x.zaak === b.zaak && x.status !== 'gesloten'); if (o) doe(s, { d: 'koppel', incident: o.id }, R); else if (!q.m.geen) { doe(s, { d: 'voor', veld: { plek: q.w.plek, soort: q.m.soort[0], prio: q.m.prio } }, R); doe(s, { d: 'maak' }, R); } doe(s, { d: 'ophangen' }, R); } } for (const i of s.incidenten) { if (i.status === 'open' && !i.eenheden.length && (!i.ingezet.length || punten(s).some((p) => p.id === `pa${i.id}`))) stuurAlles(s, i); if (i.status === 'afgehandeld') doe(s, { d: 'sluit', incident: i.id }, R); } for (const i of s.incidenten.filter((x) => x.status === 'open').slice(0, 1)) antwoord(s, i); for (const e of s.eenheden) { expect(e.ll.every(Number.isFinite)).toBe(true); if (e.sa) doe(s, { d: 'kom', eenheid: e.id }, R); } } expect(s.cijfers.length).toBeGreaterThan(15); expect(JSON.stringify(s).length).toBeLessThan(400000); expect(s.afgelopen).toBe(true); } }, 30000);
 });
 
