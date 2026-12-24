@@ -41,7 +41,7 @@ export const ui = {
   incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', /** met wie je chat: een roepnaam, `x:` met een instantie, of `samen` */ chat: '', menu: false, /** het korps staat open terwijl de dienst doorloopt */ korps: false,
 };
 /** Samen spelen. */
-export const samen = { code: '', titel: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', /** kort bericht, bijvoorbeeld dat de leider jouw taken veranderde */ nieuws: '', stil: false, bezig: false, verbonden: false, gemist: 0 };
+export const samen = { code: '', titel: '', /** deze dienst is van jou; anders neem je hooguit even waar */ baas: true, /** van wie de dienst is */ van: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', /** kort bericht, bijvoorbeeld dat de leider jouw taken veranderde */ nieuws: '', stil: false, bezig: false, verbonden: false, gemist: 0 };
 export const smal = matchMedia('(max-width: 920px)');
 
 let teken = 0, tekenaar: () => void = () => {}; export const opTeken = (f: () => void): void => { tekenaar = f; };
@@ -52,7 +52,7 @@ export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; 
 /** Mag deze speler de klok en de drukte bedienen? */
 /** Wat jij doet. Wie meekijkt vanuit het beheer, ziet alles. */
 export const mijnTaken = (x: Spel): Taak[] => (BEHEER ? TAKEN : takenVan(x, st.ik));
-export const leidt = (): boolean => (st.rol === 'venster' ? !samen.code || samen.leden.find((l) => l.wie === st.ik)?.leider !== false : st.rol === 'leider');
+export const leidt = (): boolean => samen.baas && (st.rol === 'venster' || st.rol === 'leider');
 
 /* ---------- Tekst en kleine onderdelen ---------- */
 export const duurTekst = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

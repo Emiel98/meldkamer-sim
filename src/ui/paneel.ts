@@ -25,8 +25,8 @@ function logboek(x: Spel): TemplateResult {
 
 /** Eén speler met zijn taken. De leider kiest voor iedereen, een ander alleen voor zichzelf. */
 function lid(l: Lid, leid: boolean): TemplateResult {
-  const ik = l.wie === st.ik, taken: Taak[] = l.taken ?? TAKEN, mag = st.rol !== 'venster' && (leid || (ik && !l.vast)), baas = samen.leden.find((q) => q.leider)?.naam ?? 'De leider';
-  return html`<div class="lid"><div class="lidkop"><div><b>${l.naam}${ik ? ', jij' : ''}</b><small>${l.leider ? 'Leidt de dienst. ' : ''}${taakTekst(taken)}</small></div>${leid && !ik && st.rol !== 'venster' ? html`<button class="knop" @click=${() => eruit(l.wie)}>Verwijder</button>` : nothing}</div>
+  const ik = l.wie === st.ik, taken: Taak[] = l.taken ?? TAKEN, mag = st.rol !== 'venster' && (leid || (ik && !l.vast)), baas = samen.van || samen.leden.find((q) => q.leider)?.naam || 'De leider';
+  return html`<div class="lid"><div class="lidkop"><div><b>${l.naam}${ik ? ', jij' : ''}</b><small>${l.baas ?? l.leider ? 'Leidt de dienst. ' : l.leider ? 'Neemt even waar. ' : ''}${taakTekst(taken)}</small></div>${leid && !ik && st.rol !== 'venster' ? html`<button class="knop" @click=${() => eruit(l.wie)}>Verwijder</button>` : nothing}</div>
     ${mag ? html`<div class="taken snel">${SNEL.map(([n, k]) => { const nu = k.length === taken.length && k.every((t) => taken.includes(t)); return html`<button class="knop ${nu ? 'aan' : ''}" aria-pressed=${nu} @click=${() => kiesTaken(k, ik ? undefined : l.wie)}>${n}</button>`; })}</div>` : nothing}
     <div class="taken" role="group" aria-label="Taken van ${l.naam}">${TAKEN.map((t) => html`<button class="knop taak ${t} ${taken.includes(t) ? 'aan' : ''}" aria-pressed=${taken.includes(t)} ?disabled=${!mag} @click=${() => kiesTaken(taken.includes(t) ? taken.filter((q) => q !== t) : TAKEN.filter((q) => q === t || taken.includes(q)), ik ? undefined : l.wie)}>${TAAK[t]}</button>`)}</div>
     ${l.vast ? (leid ? html`<button class="koppeling" @click=${() => kiesTaken(taken, l.wie, true)}>Laat ${l.naam} weer zelf kiezen</button>` : ik ? html`<small>${baas} kiest wat jij doet.</small>` : nothing) : nothing}</div>`;

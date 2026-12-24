@@ -10,6 +10,7 @@ import { vast } from '../src/spel/eenheden';
 import type { Routes } from '../src/spel/route';
 import { keurTaken, oudeWerkplek, SNEL, taakTekst, TAKEN, type Taak } from '../src/spel/taken';
 import { NL } from '../src/spel/nederland';
+import { LEIDERACTIES } from '../src/spel/live';
 import { leesPraat, leesPraatAntwoord, praatOpdracht } from '../src/worker/praat';
 
 const R: Routes = () => null, loop = (s: Spel, t: number, tot?: () => boolean): void => { for (let k = 0; k < t && !tot?.(); k++) stap(s, 1, R); };
@@ -100,6 +101,11 @@ describe('server en gegevens', () => {
 });
 
 describe('de telefoon', () => {
+  it('elke medespeler mag nieuwe meldingen op pauze zetten en weer aan, op de snelheid van daarvoor', () => {
+    const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600, vaart: 4 }, 7), R = () => null; expect(LEIDERACTIES).not.toContain('stil'); expect(LEIDERACTIES).toContain('vaart');
+    doe(s, { d: 'stil', aan: true }, R, '2'); expect(s.vaart).toBe(0); expect(s.stilDoor).toBe('2'); expect(s.rooster.length).toBe(0); doe(s, { d: 'stil', aan: false }, R, '1'); expect(s.vaart).toBe(4); expect(s.stilDoor).toBeUndefined();
+    doe(s, { d: 'stil', aan: false }, R, '2'); expect(s.vaart).toBe(4); doe(s, { d: 'stil', aan: true, duur: 60 }, R, '2'); for (let t = 0; t < 70; t++) stap(s, 1, R); expect(s.vaart).toBe(4); expect(s.stilDoor).toBeUndefined();
+  });
   it('rinkelt vijf seconden per beller en blijft daarna stil in de wachtrij staan', () => {
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7), R = () => null; s.rooster = [{ t: 2, m: 'steek', w: 1 }, { t: 30, m: 'valtrap', w: 1 }]; s.gepland = 1e9; const hoor: number[] = []; for (let t = 1; t <= 45; t++) { stap(s, 1, R); if (rinkelt(s)) hoor.push(t); }
     expect(hoor).toEqual([2, 3, 4, 5, 6, 30, 31, 32, 33, 34]); expect(wachtrij(s).length).toBe(2);

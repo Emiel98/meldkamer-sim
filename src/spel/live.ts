@@ -12,11 +12,11 @@ export type NaarBeheer = { t: 'lijst'; spelers: Aanwezig[] } | { t: 'stand'; id:
 export const vat = (c: Cijfer[]): { titel: string; cijfer: number }[] => c.slice(-60).map((x) => ({ titel: x.titel, cijfer: x.cijfer }));
 
 /** Samen spelen. Eén speler rekent, de anderen krijgen de stand en sturen hun acties. */
-export interface Lid { wie: string; naam: string; /** de taken in woorden */ rol: string; leider: boolean; taken: Taak[]; /** de leider koos deze taken */ vast?: boolean }
+export interface Lid { wie: string; naam: string; /** de taken in woorden */ rol: string; /** de browser van deze speler rekent */ leider: boolean; /** van deze speler is de dienst */ baas?: boolean; taken: Taak[]; /** de baas koos deze taken */ vast?: boolean }
 export interface Praatje { t: number; naam: string; tekst: string; systeem?: boolean; wie?: string }
 export interface Openbaar { code: string; titel: string; leden: number; kamer: string }
-export type VanLid = { t: 'hoi'; id: string; naam: string; maak?: { titel: string; openbaar: boolean; kamer: string } } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie } | { t: 'chat'; tekst: string } | { t: 'rol'; taken: Taak[]; /** leeg: jezelf. Alleen de leider kiest voor een ander */ wie?: string; /** de ander mag weer zelf kiezen */ vrij?: boolean } | { t: 'openbaar'; aan: boolean } | { t: 'vol' } | { t: 'eruit'; wie: string };
-export type NaarLid = { t: 'welkom'; ik: string; leider: boolean; code: string; titel: string; openbaar: boolean; leden: Lid[] } | { t: 'leden'; leden: Lid[]; openbaar: boolean } | { t: 'vol' } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie; wie: string } | { t: 'chat'; p: Praatje } | { t: 'leider' } | { t: 'fout'; tekst: string };
+export type VanLid = { t: 'hoi'; id: string; naam: string; /** deze browser heeft de stand al */ heeft?: boolean; maak?: { titel: string; openbaar: boolean; kamer: string } } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie } | { t: 'chat'; tekst: string } | { t: 'rol'; taken: Taak[]; /** leeg: jezelf. Alleen de leider kiest voor een ander */ wie?: string; /** de ander mag weer zelf kiezen */ vrij?: boolean } | { t: 'openbaar'; aan: boolean } | { t: 'vol' } | { t: 'eruit'; wie: string } | /** de baas is terug en neemt het rekenen weer over */ { t: 'leid' } | /** de baas stopt met samen spelen */ { t: 'dicht' };
+export type NaarLid = { t: 'welkom'; ik: string; leider: boolean; baas?: boolean; /** naam van de baas */ van?: string; code: string; titel: string; openbaar: boolean; leden: Lid[] } | { t: 'leden'; leden: Lid[]; openbaar: boolean; van?: string } | { t: 'vol' } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie; wie: string } | { t: 'chat'; p: Praatje } | { t: 'leider' } | { t: 'fout'; tekst: string };
 export const MAXLEDEN = 6;
-/** Alleen wie de dienst leidt, mag dit. */
+/** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
 export const LEIDERACTIES: Actie['d'][] = ['vaart', 'langer', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'antwoord', 'portoantwoord'];

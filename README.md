@@ -18,7 +18,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Drukte:** 1x tot 8x, bovenin en bij de instellingen, of op pauze. De verdeling over de soorten volgt uit je voertuigen. De klok loopt altijd gelijk met de echte tijd.
 - **Lengte van een dienst:** standaard tot je zelf stopt. Kies je een half uur, een uur of twee uur, dan vraagt het spel vier minuten voor het einde of je door wilt.
 - **Prioriteit:** bepaalt hoe snel een eenheid vertrekt en rijdt: met zwaailicht, vlot of rustig. Wijzigen kan ook onderweg.
-- **Samen spelen:** met een code of openbaar, tot zes spelers, met chat. De leider kiest per persoon wie de aanname doet en wie de uitgifte van politie, brandweer en ambulance. Wat niemand doet, komt bij de leider. Het gesprek van een ander kun je live meelezen. Valt de leider weg, dan neemt een ander het over.
+- **Samen spelen:** met een code of openbaar, tot zes spelers, met chat. De leider kiest per persoon wie de aanname doet en wie de uitgifte van politie, brandweer en ambulance. Wat niemand doet, komt bij de leider. Het gesprek van een ander kun je live meelezen. Wie de dienst begon, blijft de baas. Is hij even weg, dan neemt een ander waar tot hij terug is. Iedereen mag nieuwe meldingen op pauze zetten.
 - **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
 - **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
 - **Schermen:** vijf schermen, elk in een eigen venster te zetten, met een indeling die je kunt bewaren.
