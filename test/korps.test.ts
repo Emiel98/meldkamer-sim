@@ -7,6 +7,8 @@ import { bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, kam
 import { doe, nieuwSpel, stap } from '../src/spel/sim';
 import { schat, type Routes } from '../src/spel/route';
 
+import { keurStraten } from '../src/worker/straten';
+
 const T = 1_800_000_000_000, R: Routes = (a, b) => schat(a, b);
 const goed = (k: Korps | null, a: KorpsActie, nu = T): Korps => { const u = doeKorps(k, a, NL, nu, 42); if ('fout' in u) throw new Error(u.fout); return u.k!; };
 const fout = (k: Korps | null, a: KorpsActie, nu = T): string => { const u = doeKorps(k, a, NL, nu, 42); return 'fout' in u ? u.fout : ''; };
@@ -18,6 +20,14 @@ describe('Nederland', () => {
   it('elke plaats en post ligt in Nederland en in een bekende regio', () => { for (const x of [...NL.post, ...NL.zorg, ...NL.plaats]) { expect(x.ll[0]).toBeGreaterThan(3.3); expect(x.ll[0]).toBeLessThan(7.3); expect(x.ll[1]).toBeGreaterThan(50.7); expect(x.ll[1]).toBeLessThan(53.6); expect(NL.regio[x.regio]).toBeTruthy(); expect(x.naam).toBeTruthy(); } expect(new Set(NL.post.map((p) => p.id)).size).toBe(NL.post.length); });
   it('geen plaatsen over de grens, en de kleinste dorpen staan erin', () => { const n = new Set(NL.plaats.map((p) => p.naam)); for (const x of ['Uikhoven', 'De Klinge', 'Hommersum', 'Baarle-Hertog']) expect(n.has(x), x).toBe(false); for (const x of ['Bern', 'Den Bosch', 'Den Haag', 'Baarle-Nassau', 'Elst', 'Vlieland']) expect(NL.plaats.some((p) => p.naam.includes(x)), x).toBe(true); });
   it('elke meldkamer heeft alle soorten posten en ziekenhuizen', () => { for (const m of NL.mk) for (const s of ['po', 'br', 'am']) expect(NL.post.filter((p) => p.soort === s && m.regios.includes(p.regio)).length, `${m.naam} ${s}`).toBeGreaterThan(5); });
+});
+describe('straten', () => {
+  const d = (straatnaam: string, woonplaatsnaam: string, lo = 4.705, la = 52.668) => ({ straatnaam, woonplaatsnaam, centroide_ll: `POINT(${lo} ${la})` });
+  it('alleen echte straten van de goede plaats', () => {
+    const l = [d('Dreef', 'Bergen (NH)'), d('Zeeweg', 'Bergen aan Zee'), d('Markt', 'Bergen op Zoom', 4.29, 51.49), d('Bergen op Zoom 28', 'Bergen'), d('Strand Bergen', 'Bergen'), d('Harlingen - Vlieland', 'Bergen'), d('Fietspad', 'Bergen'), d('Kerkstraat', 'Bergen', 6.1, 51.6), d('Hoopweg', 'Bergen')];
+    expect(keurStraten(l, 'Bergen', [4.7054, 52.6686], false).map((x) => x[0])).toEqual(['Dreef', 'Hoopweg']); expect(keurStraten(l, 'Bergen', [4.7054, 52.6686], true).map((x) => x[0])).toEqual(['Dreef', 'Zeeweg', 'Hoopweg']);
+    expect(keurStraten([d('Broekkant', 'Beers NB', 5.83, 51.72)], 'Beers', [5.8307, 51.7264], false)).toHaveLength(1);
+  });
 });
 describe('korps', () => {
   it('begint leeg: posten zonder voertuigen en mensen', () => { const k = begin('Elst', 7); expect(k.posten).toHaveLength(3); expect(k.wagens).toEqual([]); expect(k.mensen).toEqual([]); expect(k.geld).toBe(STARTGELD); expect(k.soll.po).toHaveLength(6); expect(kamerVan(k, NL, straten(k), 'x')).toHaveProperty('fout'); });
