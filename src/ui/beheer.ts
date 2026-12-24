@@ -15,7 +15,7 @@ import { st, ui, ververs } from './staat';
 import type { KamerInfo } from './start';
 
 /* ---------- Beheer ---------- */
-export type Tab = 'nu' | 'spelers' | 'kaart' | 'posten' | 'prijzen' | 'drone' | 'meldingen' | 'acties' | 'berichten' | 'kamers' | 'log' | 'toegang';
+export type Tab = 'nu' | 'spelers' | 'kaart' | 'posten' | 'prijzen' | 'begin' | 'drone' | 'meldingen' | 'acties' | 'berichten' | 'kamers' | 'log' | 'toegang';
 export const beheer = { /** wie er is ingelogd; `null` is niemand, `undefined` nog onbekend */ ik: undefined as Ik | null | undefined, begin: false, oud: false, fout: '', goed: '', bezig: false, spelers: [] as Aanwezig[], diensten: [] as Klus[], kijkt: null as string | null, open: null as Klus | null, kamers: [] as KamerInfo[], accounts: [] as SpelerInfo[], regels: STANDAARDREGELS as Regels, log: [] as Logregel[], tab: 'nu' as Tab, bericht: '', meld: '', gestuurd: '', /** meekijken wacht op de service-pin */ pin: null as { id: string; wat: 'nodig' | 'fout' | 'druk' | 'geen' } | null };
 /** De pin die je net typte. Is hij goed, dan onthoudt de server dat je bij deze speler mag meekijken. */
 let pin = '';
