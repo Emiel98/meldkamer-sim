@@ -55,7 +55,7 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     if (pad === '/api/beheer/speler' && req.method === 'POST') {
       const d = await req.json().catch(() => null) as { sleutel?: string; doe?: string } | null, a = typeof d?.sleutel === 'string' ? await this.ctx.storage.get<SpelerInfo>(`account:${d.sleutel}`) : undefined; if (!a) return json({ fout: 'Deze speler bestaat niet meer.' }, 404); const s = this.env.SPELER.get(this.env.SPELER.idFromName(a.sleutel));
       if (d!.doe === 'code') return json({ code: await s.beheerCode() }); if (d!.doe === 'dicht' || d!.doe === 'open') { await s.beheerDicht(d!.doe === 'dicht'); await this.ctx.storage.put(`account:${a.sleutel}`, { ...a, dicht: d!.doe === 'dicht' }); return json({ ok: true }); }
-      if (d!.doe === 'wis') { const k = await s.beheerWis(); await this.wisAccount(a.sleutel, k ?? ''); return json({ ok: true }); } return json({ fout: 'Onbekende opdracht' }, 400);
+      if (d!.doe === 'wis') { const k = await s.beheerWis(); await this.wisAccount(a.sleutel, k.sleutel, k.kamer); return json({ ok: true }); } return json({ fout: 'Onbekende opdracht' }, 400);
     }
     if (pad === '/api/beheer/live') { const r = this.open('beheer', { r: 'beheer', kijkt: null }, req); if (r.status === 101) { const l = await this.diensten(); for (const b of this.beheer()) this.stuur(b, { t: 'diensten', lijst: l }); this.meld(); } return r; }
     return json({ fout: 'Niet gevonden' }, 404);
@@ -78,7 +78,9 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
   /* Accounts: een lijst voor beheer. De gegevens zelf staan bij de speler, in `Speler`. */
   private async accounts(): Promise<SpelerInfo[]> { return [...(await this.ctx.storage.list<SpelerInfo>({ prefix: 'account:', limit: 1000 })).values()].sort((a, b) => b.gezien - a.gezien); }
   async accountGezien(sleutel: string, x: { naam: string; n: number; gem: number; gemaakt?: number }): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`), nu = Date.now(); if (oud && !x.gemaakt && oud.n === x.n && oud.gem === x.gem && nu - oud.gezien < 600_000) return; await this.ctx.storage.put(`account:${sleutel}`, { sleutel, naam: x.naam, gemaakt: x.gemaakt ?? oud?.gemaakt ?? nu, gezien: nu, n: x.n, gem: x.gem, dicht: !x.gemaakt && !!oud?.dicht } satisfies SpelerInfo); }
-  async wisAccount(sleutel: string, kamersleutel: string): Promise<void> { await this.ctx.storage.delete(`account:${sleutel}`); if (!kamersleutel) return; for (const k of await this.van(kamersleutel)) await this.ctx.storage.delete([`kamer:${k.id}`, `kdata:${k.id}`]); }
+  /** De meldkamer van een korps staat niet in de lijst, maar is wel op te halen met zijn nummer. */
+  async zetKorpsKamer(k: Kamer, weg: string): Promise<void> { await this.ctx.storage.put(`kdata:${k.id}`, k); if (weg) await this.ctx.storage.delete(`kdata:${weg}`); }
+  async wisAccount(sleutel: string, kamersleutel: string, kamer = ''): Promise<void> { await this.ctx.storage.delete(`account:${sleutel}`); if (kamer) for (const k of (await this.ctx.storage.list({ prefix: `kdata:${kamer.replace(/\d+$/, '')}` })).keys()) await this.ctx.storage.delete(k); if (!kamersleutel) return; for (const k of await this.van(kamersleutel)) await this.ctx.storage.delete([`kamer:${k.id}`, `kdata:${k.id}`]); }
   private async van(sleutel: string): Promise<Bewaard[]> { const slot = await sha(sleutel); return (await this.kamers()).filter((k) => k.slot === slot); }
   async mijnKamers(sleutel: string): Promise<{ id: string; naam: string }[]> { return (await this.van(sleutel)).sort((a, b) => b.op - a.op).map(({ id, naam }) => ({ id, naam })); }
   async verhuisKamers(oud: string, nieuw: string): Promise<number> { const l = await this.van(oud), slot = await sha(nieuw); for (const k of l) await this.ctx.storage.put(`kamer:${k.id}`, { ...k, slot }); return l.length; }

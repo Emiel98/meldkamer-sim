@@ -1,0 +1,32 @@
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { LL } from '../spel/gebied';
+
+/** De kaart van Nederland, met duizenden punten op één tekenvlak zodat ook een telefoon hem vlot houdt. */
+export interface Punt { ll: LL; kleur: string; r: number; /** licht: ligt buiten je gebied */ licht?: boolean; rand?: string; titel: string; klik: () => void }
+export interface Merk { ll: LL; klas: string; tekst: string; klik?: () => void }
+export class Landkaart {
+  readonly el = document.createElement('div'); private map?: L.Map; private doek?: L.Canvas; private punten?: L.FeatureGroup; private merken?: L.LayerGroup; private sleutel = ''; private merkSleutel = ''; private wens: (() => void) | null = null;
+  constructor() { this.el.className = 'leaflet-doek'; }
+  private maak(): L.Map {
+    if (this.map) return this.map; if (!this.wens) this.heelNederland(); const m = this.map = L.map(this.el, { center: [52.15, 5.4], zoom: 7, zoomSnap: 0.5, minZoom: 6.5, maxZoom: 17, zoomControl: false, maxBounds: [[49.6, 1.6], [54.8, 9]], maxBoundsViscosity: 0.6 }); L.control.zoom({ position: 'topright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(m); m.attributionControl.setPrefix(false);
+    L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { minZoom: 6, maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>. Posten: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>' }).addTo(m);
+    this.doek = L.canvas({ padding: 0.3, tolerance: matchMedia('(pointer: coarse)').matches ? 12 : 3 }); this.punten = L.featureGroup().addTo(m); this.merken = L.layerGroup().addTo(m); new ResizeObserver(() => m.invalidateSize({ pan: false })).observe(this.el);
+    m.on('zoomend', () => this.maat()); return m;
+  }
+  /** Van dichtbij worden de punten groter. */
+  private maat(): void { const f = this.factor(); this.punten?.eachLayer((l) => { const c = l as L.CircleMarker & { r0?: number }; if (c.r0) c.setRadius(c.r0 * f); }); }
+  private factor(): number { const z = this.map!.getZoom(); return z < 8.5 ? 1 : z < 10.5 ? 1.4 : z < 12.5 ? 1.9 : 2.4; }
+  /** Tekent alleen opnieuw als de sleutel verandert. */
+  zet(sleutel: string, punten: () => Punt[], merkSleutel: string, merken: () => Merk[]): void {
+    if (!this.el.isConnected || !this.el.clientWidth) { requestAnimationFrame(() => { if (this.el.isConnected && this.el.clientWidth) this.zet(sleutel, punten, merkSleutel, merken); }); return; } this.maak();
+    if (sleutel !== this.sleutel) { this.sleutel = sleutel; this.punten!.clearLayers(); const f = this.factor(); for (const p of punten()) { const c = L.circleMarker([p.ll[1], p.ll[0]], { renderer: this.doek, radius: p.r * f, weight: p.licht ? 0 : 1.2, color: p.rand ?? '#fff', fillColor: p.kleur, fillOpacity: p.licht ? 0.28 : 0.95 }) as L.CircleMarker & { r0?: number }; c.r0 = p.r; c.on('click', p.klik); c.bindTooltip(() => { const d = document.createElement('div'); d.textContent = p.titel; return d; }, { direction: 'top', opacity: 1 }); c.addTo(this.punten!); } }
+    if (merkSleutel !== this.merkSleutel) { this.merkSleutel = merkSleutel; this.merken!.clearLayers(); for (const m of merken()) { const i = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span'); t.textContent = m.tekst; i.appendChild(b); if (m.tekst) i.appendChild(t); const k = L.marker([m.ll[1], m.ll[0]], { icon: L.divIcon({ className: `m-merk ${m.klas}`, html: i, iconSize: [0, 0] }), title: m.tekst, interactive: !!m.klik, keyboard: !!m.klik }); if (m.klik) k.on('click', m.klik); k.addTo(this.merken!); } }
+    const w = this.wens; this.wens = null; w?.();
+  }
+  private beweegt = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private doe(f: () => void): void { if (this.map && this.el.isConnected && this.el.clientWidth) { this.map.invalidateSize({ pan: false }); f(); } else this.wens = () => { this.map!.invalidateSize({ pan: false }); f(); }; }
+  naar(ll: LL, zoom = 13): void { this.doe(() => this.map!.setView([ll[1], ll[0]], Math.max(zoom, this.map!.getZoom()), { animate: this.beweegt() })); }
+  pas(l: LL[], zoom = 13): void { if (l.length) this.doe(() => this.map!.fitBounds(L.latLngBounds(l.map(([x, y]) => [y, x] as [number, number])), { padding: [Math.min(90, this.el.clientWidth / 6), 36], maxZoom: zoom, animate: false })); }
+  heelNederland(): void { this.doe(() => this.map!.fitBounds([[50.75, 3.3], [53.55, 7.25]], { animate: false })); }
+}

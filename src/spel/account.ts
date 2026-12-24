@@ -1,8 +1,10 @@
+import type { Korps } from './korps';
+
 /** Regels voor accounts die speler en server delen. Geen browser en geen netwerk nodig. */
 export interface Dienstcijfer { op: number; gem: number; n: number }
 /** Wat het beginscherm van een bewaarde dienst laat zien. */
 export interface Dienstkop { klok: string; kamer: string; /** toestel dat de dienst bewaarde */ van: string }
-export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null }
+export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null; korps: Korps | null }
 export interface SpelerInfo { sleutel: string; naam: string; gemaakt: number; gezien: number; n: number; gem: number; dicht: boolean }
 
 export const MAXBOEK = 200, MINWACHTWOORD = 10;

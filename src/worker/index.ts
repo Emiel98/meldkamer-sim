@@ -15,10 +15,10 @@ import { accountApi, Speler } from './account';
 
 export { Sessie, Speler, Zaal };
 
-interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string }
-type Soort = 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog';
+interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string }
+type Soort = 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
 /** Grenzen per dag voor alle spelers samen, en per bezoeker per minuut. Stem telt in letters. */
-const GRENS: Record<Soort, { dag: number; minuut: number }> = { bel: { dag: 450, minuut: 20 }, hoor: { dag: 500, minuut: 20 }, stem: { dag: 20000, minuut: 3000 }, route: { dag: 2000, minuut: 120 }, samen: { dag: 4000, minuut: 20 }, kamer: { dag: 200, minuut: 10 }, nieuw: { dag: 300, minuut: 3 }, inlog: { dag: 20000, minuut: 10 } };
+const GRENS: Record<Soort, { dag: number; minuut: number }> = { bel: { dag: 450, minuut: 20 }, hoor: { dag: 500, minuut: 20 }, stem: { dag: 20000, minuut: 3000 }, route: { dag: 3000, minuut: 120 }, samen: { dag: 4000, minuut: 20 }, kamer: { dag: 200, minuut: 10 }, nieuw: { dag: 300, minuut: 3 }, inlog: { dag: 20000, minuut: 10 }, straten: { dag: 4000, minuut: 60 } };
 
 export class Teller extends DurableObject<Env> {
   private minuten = new Map<string, { m: number; n: number }>();

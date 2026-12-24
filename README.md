@@ -4,6 +4,9 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 ## Wat kan het
 
+- **Je korps:** kies een van de tien meldkamers en een stad of dorp als basis. Op de kaart staan echte kazernes, politiebureaus, ambulanceposten en traumahelikopters van heel Nederland, met ziekenhuizen, revalidatiecentra, huisartsenposten, reddingsstations en opleidingscentra.
+- **Voertuigen en mensen:** een post is leeg. De eerste tien voertuigen en zes mensen per dienst zijn gratis, daarna betaal je. Voor bijzondere voertuigen stuur je mensen naar een opleiding, die in echte tijd doorloopt.
+- **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets.
 - **Bellen:** aparte lijnen voor 112, zorg en automatische brandmelders, meer bellers tegelijk, de melder terugbellen en zelf instanties bellen.
 - **Porto:** eenheden doen een spraakaanvraag, jij roept ze op. Vaste vragen, eigen berichten, volgritten en voorposten.
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
@@ -11,15 +14,16 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Eenheden:** politie, brandweer en ambulance, traumahelikopter, zorgambulances, diensttijden en een statusoverzicht.
 - **Drukte en spelregels:** per soort instelbaar, ook tijdens een dienst.
 - **Samen spelen:** met een code of openbaar, tot zes werkplekken, met chat. Valt de leider weg, dan neemt een ander het over.
-- **Eigen meldkamers:** op `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
-- **Account:** speel als gast, of maak een account met spelnaam en wachtwoord. Dan staan je dienst, cijfers, instellingen en eigen meldkamers op elk toestel gelijk.
+- **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
+- **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
 - **Schermen:** vijf schermen, elk in een eigen venster te zetten, met een indeling die je kunt bewaren.
 
 ## Zo zit het in elkaar
 
-- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` bevat de bellers, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `sync.ts` stuurt alleen verschillen door.
+- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` bevat de bellers, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
 - `src/ui`: de schermen. `regie.ts` laat de klok lopen en praat met losse vensters, medespelers en beheer.
-- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts (één object per speler).
+- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `straten.ts` voor de straten rond je posten.
+- `scripts/nederland`: maakt `src/spel/nederland.json` uit gegevens van OpenStreetMap en de grenzen van de veiligheidsregio's.
 
 ## Draaien
 
@@ -43,4 +47,4 @@ De bellers spreken pas echt als `STEM` in `wrangler.jsonc` op `aan` staat en er 
 
 ## Bronnen
 
-Kaarten: Kadaster via PDOK, CC BY 4.0. Straten en liggingen: PDOK Locatieserver. Routes: Valhalla met gegevens van OpenStreetMap. De huisnummers en namen in het spel zijn verzonnen.
+Kaarten: Kadaster via PDOK, CC BY 4.0. Straten en liggingen: PDOK Locatieserver. Posten, ziekenhuizen, plaatsen en routes: © OpenStreetMap-bijdragers, ODbL, routes via Valhalla. Regiogrenzen: CBS en Kadaster via cartomap. Woonplaatsen: BAG. De lijsten kunnen iets missen of verouderd zijn. De huisnummers, namen, prijzen, salarissen en aantallen bedden in het spel zijn verzonnen.

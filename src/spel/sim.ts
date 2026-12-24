@@ -26,7 +26,7 @@ export interface Logregel { id: number; t: number; wie: string; tekst: string; i
 export interface Instelling { duur: number; drukte: 'rustig' | 'normaal' | 'druk'; /** begintijd in seconden na middernacht */ begin?: number; /** jjjj-mm-dd */ datum?: string; belasting?: Belasting; opties?: Partial<Opties>; kamer?: Kamer }
 export interface Werkplek { naam: string; rol: string }
 export interface Spel {
-  versie: 2; tijd: number; begin: number; datum: string; inst: Omit<Instelling, 'kamer'>; tempo: number; pauze: boolean; zaad: number; volg: number; afgelopen?: boolean; kamer?: Kamer; opties: Opties; belasting: Belasting; gepland: number; recent: string[];
+  versie: 2; /** nummer van de dienst, voor het salaris */ nr?: string; /** deze dienst betaalt salaris */ loon?: boolean; tijd: number; begin: number; datum: string; inst: Omit<Instelling, 'kamer'>; tempo: number; pauze: boolean; zaad: number; volg: number; afgelopen?: boolean; kamer?: Kamer; opties: Opties; belasting: Belasting; gepland: number; recent: string[];
   zaken: Record<string, Zaak>; rooster: { t: number; m: string; w: number }[]; gesprekken: Gesprek[]; incidenten: Incident[]; eenheden: Eenheid[]; patienten: Patient[]; bedden: Bed[]; porto: Porto[]; straks: (Omit<Porto, 'id' | 'dienst'>)[]; kanaal: Record<Dienst, number>; cijfers: Cijfer[]; log: Logregel[]; actief: Record<string, string | undefined>; plekken: Record<string, Werkplek>;
 }
 /** Vaste vragen en opdrachten over de porto. */
@@ -70,7 +70,8 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
 const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
 /** Alleen wat deze meldkamer kan sturen, telt als nodig. */
 export const kanRol = (l: Rol[]): boolean => vloot().some((v) => l.includes(v.rol));
-const past = (m: Melding): boolean => (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || ziekenhuizen().length > 1);
+/** Een melding komt alleen als je de eerste inzet helemaal zelf kunt sturen. */
+const past = (m: Melding): boolean => !tekort(m.nodig, vloot().map((v) => v.rol)).length && (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || ziekenhuizen().length > 1);
 
 /** Vult het rooster tot een uur vooruit, volgens de ingestelde drukte. */
 function plan(s: Spel, vanaf = s.gepland): void {
@@ -147,7 +148,7 @@ export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
   return uit;
 }
 /** Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. */
-const samen = (l: Nodig[]): Nodig[] => { const m = new Map<string, Nodig>(); for (const x of l) { const k = [...x.rol].sort().join(), o = m.get(k); if (!o || o.n < x.n) m.set(k, x); } return [...m.values()].filter((x) => kanRol(x.rol)); };
+const samen = (l: Nodig[]): Nodig[] => { const m = new Map<string, Nodig>(); for (const x of l) { const k = [...x.rol].sort().join(), o = m.get(k); if (!o || o.n < x.n) m.set(k, x); } return [...m.values()].flatMap((x) => { const n = Math.min(x.n, vloot().filter((v) => x.rol.includes(v.rol)).length); return n ? [n === x.n ? x : { ...x, n }] : []; }); };
 export const nodigNu = (z: Zaak): Nodig[] => { const m = melding(z.m); return samen([...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : []), ...z.extra]); };
 const goedePlek = (i: Incident, w: Waar): boolean => i.plek === w.plek;
 
@@ -260,7 +261,8 @@ function beoordeel(s: Spel, zid: string): void {
     if (pat.some((x) => x.status === 'overleden')) { punt(1, 3); afloop = 'slecht'; }
     const ext = Object.values(z.extern).filter((x) => x!.gevraagd !== undefined); if (ext.length) { const zelf = ext.filter((x) => x!.op).length; punt(zelf ? 4 : 10, 1); if (zelf) beter.push('Een eenheid moest zelf hulp van buiten regelen'); else goed.push('Hulp van buiten gebeld'); }
   }
-  s.cijfers.push({ zaak: zid, titel: m.geen ? 'Geen spoed' : soort(m.soort[0]).naam, plaats: `${adresTekst(w.plek, w.nr)}, ${plek(w.plek).plaats}`, cijfer: Math.round(Math.max(1, Math.min(10, som / Math.max(1, gewicht))) * 10) / 10, verhaal: g || (m.lijn === 'oms' && i) ? m[afloop] : 'Niemand nam de telefoon op. Een andere meldkamer heeft de beller geholpen.', goed, beter, aanrij });
+  const gedaan = !!g || (m.lijn === 'oms' && !!i); // wie niet opneemt, krijgt altijd een onvoldoende
+  s.cijfers.push({ zaak: zid, titel: m.geen ? 'Geen spoed' : soort(m.soort[0]).naam, plaats: `${adresTekst(w.plek, w.nr)}, ${plek(w.plek).plaats}`, cijfer: Math.round(Math.max(1, Math.min(gedaan ? 10 : 2.5, som / Math.max(1, gewicht))) * 10) / 10, verhaal: gedaan ? m[afloop] : 'Niemand nam de telefoon op. Een andere meldkamer heeft de beller geholpen.', goed, beter, aanrij });
 }
 
 /* ---------- Bellen ---------- */
