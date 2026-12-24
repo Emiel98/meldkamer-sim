@@ -1,0 +1,17 @@
+Stemmen in Meldkamer
+
+De stemmen worden op je eigen toestel gemaakt met Supertonic 3 van Supertone Inc.
+Model: https://huggingface.co/Supertone/supertonic-3
+Aangepast: door het project sherpa-onnx (Apache-2.0) omgezet naar kleinere bestanden, en hier verder verkleind en in delen geknipt.
+
+Copyright (c) 2026 Supertone Inc. Het model valt onder de BigScience Open RAIL-M License van 18 augustus 2022.
+De volledige tekst staat op https://www.licenses.ai/ai-licenses en in het bestand LICENSE bij het model.
+
+De gebruiksregels uit die licentie gelden ook voor iedereen die deze bestanden gebruikt of doorgeeft. Je mag ze onder meer niet gebruiken
+- om een wet te overtreden;
+- om iemand na te doen zonder toestemming, of om te doen alsof de spraak van een echt mens is om te misleiden;
+- om minderjarigen of anderen te schaden, te pesten, te discrimineren of belasterende of valse informatie te verspreiden;
+- om persoonsgegevens te maken of te verspreiden waarmee iemand geschaad kan worden;
+- voor automatische besluiten die iemands rechten raken, medisch advies, of opsporing en rechtspraak.
+
+Rekenmotor: ONNX Runtime Web, copyright (c) Microsoft Corporation, MIT-licentie, https://github.com/microsoft/onnxruntime

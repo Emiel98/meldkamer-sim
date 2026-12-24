@@ -35,9 +35,21 @@ export async function zinAf(url: string): Promise<void> {
   if (!ctx || !uit) return; const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); const b = await ctx.decodeAudioData(await r.arrayBuffer()); stil();
   const s = ctx.createBufferSource(), h = ctx.createBiquadFilter(), l = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; h.type = 'highpass'; h.frequency.value = 280; l.type = 'lowpass'; l.frequency.value = 3600; g.gain.value = 1.5; s.connect(h).connect(l).connect(g).connect(uit); speler = s; s.start();
 }
-export const stil = (): void => { try { speler?.stop(); } catch { /* al klaar */ } speler = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+/** Hoe een stem klinkt: door de telefoon of over de portofoon. */
+export type Lijnklank = 'telefoon' | 'porto';
+let spreekt: AudioBufferSourceNode[] = [], kraak: AudioBufferSourceNode | null = null, vervorm: WaveShaperNode | null = null;
+/** Speelt een stuk spraak af na wat al klaarstaat. Geeft terug wanneer het volgende stuk mag beginnen. */
+export function speel(w: Float32Array, toon: number, hard: number, soort: Lijnklank, na: number, klaar?: () => void): number {
+  if (!ctx || !uit) { klaar?.(); return 0; } const b = ctx.createBuffer(1, w.length, 44100); b.copyToChannel(w as Float32Array<ArrayBuffer>, 0); const s = ctx.createBufferSource(), h = ctx.createBiquadFilter(), l = ctx.createBiquadFilter(), k = ctx.createDynamicsCompressor(), g = ctx.createGain(), porto = soort === 'porto'; s.buffer = b; s.playbackRate.value = toon;
+  h.type = 'highpass'; h.frequency.value = porto ? 420 : 190; l.type = 'lowpass'; l.frequency.value = porto ? 2900 : 5200; k.threshold.value = porto ? -32 : -24; k.ratio.value = porto ? 8 : 3; g.gain.value = hard * (porto ? 0.8 : 1.25);
+  let eind: AudioNode = l; s.connect(h).connect(l); if (porto) { if (!vervorm || vervorm.context !== ctx) { vervorm = ctx.createWaveShaper(); const c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh(((i - 128) / 128) * 2.6); vervorm.curve = c; } const v = ctx.createWaveShaper(); v.curve = vervorm.curve; l.connect(v); eind = v; } eind.connect(k).connect(g).connect(uit);
+  const op = Math.max(ctx.currentTime + 0.02, na), duur = b.duration / toon; s.start(op); spreekt.push(s); if (porto && !kraak) { kraak = bron(2); kraak.loop = true; const q = ctx.createBiquadFilter(), n = ctx.createGain(); q.type = 'bandpass'; q.frequency.value = 1700; n.gain.value = 0.035; kraak.connect(q).connect(n).connect(uit); kraak.start(op); }
+  s.onended = () => { spreekt = spreekt.filter((x) => x !== s); if (klaar) { if (!spreekt.length) stopKraak(); klaar(); } }; return op + duur + (porto ? 0.08 : 0.14 + Math.random() * 0.16);
+}
+const stopKraak = (): void => { try { kraak?.stop(); } catch { /* al klaar */ } kraak = null; };
+export const stil = (): void => { for (const s of spreekt) { s.onended = null; try { s.stop(); } catch { /* al klaar */ } } spreekt = []; stopKraak(); try { speler?.stop(); } catch { /* al klaar */ } speler = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); };
 /** Voorlezen met de Nederlandse stem van het apparaat zelf. */
 export function leesVoor(tekst: string, vrouw: boolean, snel: boolean): void {
   if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(tekst), nl = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('nl')), pas = nl.filter((v) => (/female|vrouw|colette|fenna|dena|ellen|claire|lotte/i.test(v.name) ? vrouw : /male|man|maarten|arnaud|xander/i.test(v.name) ? !vrouw : true));
-  u.lang = 'nl-NL'; const v = pas.find((x) => /natural|online|google/i.test(x.name)) ?? pas[0] ?? nl[0]; if (v) u.voice = v; u.rate = snel ? 1.18 : 1; u.pitch = vrouw ? 1.08 : 0.88; speechSynthesis.speak(u);
+  u.lang = 'nl-NL'; const v = pas.find((x) => /natural/i.test(x.name)) ?? nl.find((x) => /natural/i.test(x.name)) ?? pas.find((x) => /online|google|enhanced|premium/i.test(x.name)) ?? pas[0] ?? nl[0]; if (v) u.voice = v; u.rate = snel ? 1.18 : 1; u.pitch = vrouw ? 1.08 : 0.88; speechSynthesis.speak(u);
 }

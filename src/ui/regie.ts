@@ -2,15 +2,17 @@ import { drukteNaar, gebruik, STANDAARD, type Kamer } from '../spel/kamer';
 import { actief } from '../spel/regels';
 import { drukteVoor, inDienst, nieuweWagens, type Korps } from '../spel/korps';
 import { melding, vastePlek, WAREN } from '../spel/meldingen';
-import { antwoordOp, beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, nogOpen, past, portoVoor, rinkelt, stap, wachtrij, weet, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
+import { antwoordOp, beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, nogOpen, past, portoVoor, rinkelt, stap, straksGezegd, wachtrij, weet, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
 import { INFO } from '../spel/instantie';
 import { TAKEN, type Taak } from '../spel/taken';
+import type { Stem } from '../spel/uitspraak';
 import { Ontvanger, Zender, type Lap } from '../spel/sync';
 import { herken } from '../spel/vragen';
 import { LEIDERACTIES, vat, type Kort, type NaarLid, type NaarSpeler, type VanLid, type VanSpeler } from '../spel/live';
 import { boek, dienstNaarAccount, dienstVanAccount, haalAccount, metVersie, nieuweDienst, opElders, acc, uitgezet, ververRegels, vraag, type Bewaarde } from './account';
 import * as geluid from './geluid';
+import * as spraak from './spraak';
 import { korpsNu, laadNL, meldKorps, opKorps, zetKorps } from './korps';
 import { Lijn } from './live';
 import { Opname, routes, routesVoor, vraagBeller, vraagPraat, vraagServer } from './net';
@@ -26,7 +28,7 @@ let gebruikt: Kamer | undefined;
 const opnieuw = (s: Spel): void => { if (gebruikt && s.kamer?.id === gebruikt.id && s.kamer.eenheden.length === gebruikt.eenheden.length && s.kamer.plekken.length === gebruikt.plekken.length && s.kamer.eenheden.every((v, n) => v.thuis === gebruikt!.eenheden[n].thuis)) s.kamer = gebruikt; gebruikt = s.kamer; neemStand(s); };
 
 /* ---------- Acties ---------- */
-opActie((a) => { if (st.rol === 'leider') voerUit(a, st.ik); else if (st.rol === 'gast') { if (a.d === 'neemop' || a.d === 'ophangen') geluid.stil(); sessie?.stuur({ t: 'actie', a }); if (a.d === 'alarmeer') geluid.alarm(); } else if (st.rol === 'venster') kanaal.postMessage({ t: 'actie', a }); });
+opActie((a) => { if (st.rol === 'leider') voerUit(a, st.ik); else if (st.rol === 'gast') { if (a.d === 'neemop' || a.d === 'ophangen') spraak.zwijg(); sessie?.stuur({ t: 'actie', a }); if (a.d === 'alarmeer') geluid.alarm(); } else if (st.rol === 'venster') kanaal.postMessage({ t: 'actie', a }); });
 export function voerUit(a: Actie, wie: string): void {
   const s = st.s; if (!s) return; if (wie !== st.ik && LEIDERACTIES.includes(a.d) && a.d !== 'antwoord' && a.d !== 'portoantwoord') return; if (a.d === 'alarmeer' && wie === st.ik && s.incidenten.find((i) => i.id === a.incident)?.keuze.length) geluid.alarm();
   if (a.d === 'vaart' && a.x && wie === st.ik && samen.baas) { keur.vaart = a.x; bewaarKeur(true); }
@@ -49,11 +51,26 @@ async function vanEenheid(s: Spel, p: Porto | undefined, wie: string): Promise<v
   try { const a = await vraagPraat({ soort: 'eenheid', wie: e.id, weet: weet(s, e), tekst: p.tekst, regels: l.map((x) => ({ w: x.van === 'm' ? 'j' : 'b', t: x.tekst })) }); voerUit({ d: 'portoantwoord', id: p.id, tekst: a.tekst }, wie); } catch { /* na een paar tellen antwoorden ze zelf kort */ }
 }
 let gezegd = 0;
+/** Een beller houdt het hele gesprek dezelfde stem, ook als de natuurlijke stemmen halverwege klaar zijn met laden. */
+let metEcht = '', metToestel = '';
+const stemBij = (s: Spel, g: Gesprek): Stem => (g.extern ? spraak.stemVoor(!/[bcd]/.test(g.extern[0]), 41, g.extern) : spraak.stemVoor(beller(s, g).stem === 'v', g.soort === 'dubbel' ? 40 : melding(s.zaken[g.zaak].m).oud, `${g.zaak}${g.soort === 'dubbel' ? 'd' : ''}`));
+/** Maakt vast wat de beller hierna zegt, en laat eenheden over de porto horen als je niet aan het bellen bent. */
+/** nummer van het laatste bericht dat al is bekeken; `null` als we net beginnen met luisteren */
+let portoTot: number | null = null, portoRij: Porto[] = [];
+function stemmenBij(s: Spel, t: Taak[]): void {
+  if (!keur.geluid || !keur.voorlezen || !spraak.kanEcht()) { portoTot = null; return; } const g = gesprekNu(s, st.ik), belt = !g && t.includes('bel') ? s.gesprekken.find((x) => x.status === 'belt') : undefined;
+  for (const x of g ? [g] : belt ? [belt] : []) if (metToestel !== x.id) for (const z of straksGezegd(s, x)) spraak.zetKlaar(z, stemBij(s, x), melding(s.zaken[x.zaak].m).gemoed);
+  const nr = (p?: Porto): number => (p ? Number(p.id.slice(1)) : 0), laatste = nr(s.porto[s.porto.length - 1]), n = portoTot; if (n !== null && laatste > n) portoRij.push(...s.porto.slice(-12).filter((p) => nr(p) > n && p.van === 'e' && portoVoor(p, t))); portoTot = laatste;
+  if (!keur.portostem || g) { portoRij = []; return; } portoRij = portoRij.filter((p) => s.tijd - p.t < 9).slice(-3); if (!portoRij.length || spraak.praatNu()) return; const p = portoRij.shift()!; spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
+}
 /** Laat de nieuwste zin van jouw beller horen. */
 function spreek(voor: number): void {
-  const s = st.s, g = s && gesprekNu(s, st.ik); if (!s || !g) { geluid.stil(); gezegd = 0; return; } if (g.regels.length <= voor && gezegd) return;
+  const s = st.s, g = s && gesprekNu(s, st.ik); if (!s || !g) { if (gezegd) spraak.zwijg(); gezegd = 0; return; } if (g.regels.length <= voor && gezegd) return;
   const r = g.regels[g.regels.length - 1]; if (!r || r.w !== 'b' || r.id === gezegd) return; gezegd = r.id; if (!keur.geluid) return;
-  const m = melding(s.zaken[g.zaak].m), zelf = () => { if (keur.voorlezen) geluid.leesVoor(r.t, beller(s, g).stem === 'v', !g.extern && (m.gemoed === 'paniek' || m.gemoed === 'gehaast')); };
+  const m = melding(s.zaken[g.zaak].m), gemoed = g.extern ? 'kalm' : m.gemoed, zelf = () => {
+    if (!keur.voorlezen) return; if (metEcht !== g.id && (metToestel === g.id || !spraak.kanEcht())) { metToestel = g.id; geluid.leesVoor(r.t, beller(s, g).stem === 'v', gemoed === 'paniek' || gemoed === 'gehaast'); return; }
+    metEcht = g.id; spraak.zeg(r.t, stemBij(s, g), gemoed, 'telefoon');
+  };
   if (st.stem && r.stem && !s.kamer) geluid.zinAf(`/api/stem?zin=${encodeURIComponent(r.stem)}`).catch(zelf); else zelf();
 }
 
@@ -119,7 +136,7 @@ function verbindSamen(code: string): void {
 }
 export function openSamen(openbaar: boolean): void { if (samen.code || !st.s) return; maak = { titel: `Dienst van ${keur.naam || 'een centralist'}`, openbaar, kamer: (st.s.kamer ?? STANDAARD).naam }; samen.praat = []; verbindSamen(nieuweCode()); ververs(); }
 export function doeMee(code: string): void { const c = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-HJ-NP-Z2-9]{5}$/.test(c)) { samen.fout = 'Een code heeft vijf tekens.'; ververs(); return; } maak = undefined; samen.praat = []; st.rol = 'gast'; st.s = null; sid = keur.id; bewaarKeur(true); geluid.start(); verbindSamen(c); setTimeout(() => { if (st.rol === 'gast' && !st.s && samen.code === c) { samen.fout ||= sessie?.open ? 'Deze dienst reageert niet. Klopt de code?' : GEENLIJN; const f = samen.fout; verlaat(); samen.fout = f; ververs(); } }, 9000); ververs(); }
-export function verlaat(): void { const gast = st.rol === 'gast' || !samen.baas; if (!gast) sessie?.stuur({ t: 'dicht' }); sessie?.sluit(); samen.baas = true; samen.van = ''; if (gast) vergeet(); sessie = null; samen.code = ''; samen.verbonden = false; samen.gemist = 0; samen.leden = []; samen.praat = []; samen.fout = ''; samen.stil = false; samen.bezig = false; ui.nieuwChat = 0; if (ui.chat === 'samen') ui.chat = ''; st.rol = 'leider'; if (gast) { stopLive(); st.s = null; st.ik = '1'; geluid.stil(); geluid.bellen(false); geluid.achtergrond(''); kanaal.postMessage({ t: 'leeg' }); } else if (st.s) for (const k of Object.keys(st.s.plekken)) if (k !== st.ik) doe(st.s, { d: 'werkplek', wie: k }, routes, st.ik); ververs(); }
+export function verlaat(): void { const gast = st.rol === 'gast' || !samen.baas; if (!gast) sessie?.stuur({ t: 'dicht' }); sessie?.sluit(); samen.baas = true; samen.van = ''; if (gast) vergeet(); sessie = null; samen.code = ''; samen.verbonden = false; samen.gemist = 0; samen.leden = []; samen.praat = []; samen.fout = ''; samen.stil = false; samen.bezig = false; ui.nieuwChat = 0; if (ui.chat === 'samen') ui.chat = ''; st.rol = 'leider'; if (gast) { stopLive(); st.s = null; st.ik = '1'; spraak.zwijg(); geluid.bellen(false); geluid.achtergrond(''); kanaal.postMessage({ t: 'leeg' }); } else if (st.s) for (const k of Object.keys(st.s.plekken)) if (k !== st.ik) doe(st.s, { d: 'werkplek', wie: k }, routes, st.ik); ververs(); }
 export const chat = (tekst: string): void => sessie?.stuur({ t: 'chat', tekst });
 /** Kiest taken voor jezelf, of als leider voor een ander. */
 export const kiesTaken = (taken: Taak[], wie?: string, vrij = false): void => sessie?.stuur({ t: 'rol', taken, ...(wie ? { wie } : {}), ...(vrij ? { vrij } : {}) });
@@ -167,7 +184,7 @@ export const sindsLaatst = (): number => performance.now() - laatst;
 function omgeving(): void {
   const s = st.s; if (!s) return; const g = gesprekNu(s, st.ik), actief = !s.afgelopen && keur.geluid;
   const t = mijnTaken(s); geluid.bellen(actief && !g && t.includes('bel') && rinkelt(s)); geluid.achtergrond(actief && g && !g.extern ? melding(s.zaken[g.zaak].m).geluid : '');
-  const sa = s.eenheden.reduce((n, e) => n + (t.includes(vast(e.id).dienst) ? e.sa?.length ?? 0 : 0), 0), p = s.porto.findLast((x) => x.van === 'e' && portoVoor(x, t)), n = (p ? Number(p.id.slice(1)) : 0) + sa * 1e-3; if (n > vorigePorto && vorigePorto && keur.geluid) geluid.porto(sa > 0 || !!p?.vraag); vorigePorto = n || 1;
+  const sa = s.eenheden.reduce((n, e) => n + (t.includes(vast(e.id).dienst) ? e.sa?.length ?? 0 : 0), 0), p = s.porto.findLast((x) => x.van === 'e' && portoVoor(x, t)), n = (p ? Number(p.id.slice(1)) : 0) + sa * 1e-3; if (n > vorigePorto && vorigePorto && keur.geluid) geluid.porto(sa > 0 || !!p?.vraag); vorigePorto = n || 1; stemmenBij(s, t);
   const mis = s.eenheden.filter((e) => e.mislukt && t.includes(vast(e.id).dienst)).length; if (mis > vorigeMis && keur.geluid) geluid.mis(); vorigeMis = mis;
 }
 function cijferToast(): void { const s = st.s; if (!s) return; if (s.cijfers.length > vorigeCijfers) { ui.toast = s.cijfers[s.cijfers.length - 1]; toastTot = Date.now() + 14000; } vorigeCijfers = s.cijfers.length; if (ui.toast && Date.now() > toastTot) ui.toast = null; }
@@ -190,9 +207,9 @@ function boekDienst(): void { const s = st.s!; if (!s.cijfers.length) return; bo
 /** Bewaart de dienst op dit toestel, en met een account ook op de server. */
 function leg(nu = false): void { const s = st.s; if (!s || s.afgelopen || st.rol !== 'leider' || !samen.baas) return; const b: Bewaarde = { ...s, ...(samen.code ? { code: samen.code, sid } : { code: undefined }) }; schrijf(BEWAAR, metVersie(b)); dienstNaarAccount(b, nu); }
 /** Op een ander toestel is verder gespeeld. Dit toestel stopt dan, anders lopen er twee diensten door elkaar. */
-opElders(() => { if (!st.s || st.rol !== 'leider' || !samen.baas) return; gemeld = true; stopLive(); geluid.stil(); geluid.bellen(false); geluid.achtergrond(''); naarBegin(); acc.bericht = 'Deze dienst gaat verder op een ander toestel of in een ander venster.'; void haalAccount(); });
+opElders(() => { if (!st.s || st.rol !== 'leider' || !samen.baas) return; gemeld = true; stopLive(); spraak.zwijg(); geluid.bellen(false); geluid.achtergrond(''); naarBegin(); acc.bericht = 'Deze dienst gaat verder op een ander toestel of in een ander venster.'; void haalAccount(); });
 let gemeld = false;
-export function klaarMelden(): void { const s = st.s; if (!s || gemeld) return; gemeld = true; geluid.stil(); geluid.bellen(false); geluid.achtergrond(''); if (sessie?.open) { const p = zender.maak(s); if (p) sessie.stuur({ t: 'stand', p }); } if (s.cijfers.length) lijn?.stuur({ t: 'klaar', dienst: { duur: s.tijd, drukte: s.inst.drukte, lijst: vat(s.cijfers) } }); stopLive(); boekDienst(); if (samen.baas) { schrijf(BEWAAR, null); dienstVanAccount(); } deel(true); }
+export function klaarMelden(): void { const s = st.s; if (!s || gemeld) return; gemeld = true; spraak.zwijg(); geluid.bellen(false); geluid.achtergrond(''); if (sessie?.open) { const p = zender.maak(s); if (p) sessie.stuur({ t: 'stand', p }); } if (s.cijfers.length) lijn?.stuur({ t: 'klaar', dienst: { duur: s.tijd, drukte: s.inst.drukte, lijst: vat(s.cijfers) } }); stopLive(); boekDienst(); if (samen.baas) { schrijf(BEWAAR, null); dienstVanAccount(); } deel(true); }
 
 /** Begint een nieuwe dienst, of gaat verder met een bewaarde. */
 export async function begin(oud: Bewaarde | null, opts: { samen?: boolean; openbaar?: boolean; /** je korps als meldkamer, dan krijg je salaris */ korps?: Kamer } = {}): Promise<void> {
@@ -210,7 +227,7 @@ export function naarBegin(): void { vergeet(); if (samen.code) verlaat(); st.s =
 
 /* ---------- Praten ---------- */
 const opname = new Opname();
-export async function praatAan(e: Event): Promise<void> { e.preventDefault(); if (ui.neemt || ui.hoort) return; ui.fout = ''; ui.neemt = true; geluid.stil(); ververs(); try { await opname.begin(); } catch { ui.neemt = false; ui.fout = 'De microfoon mag niet worden gebruikt. Geef toestemming, of typ wat je wilt zeggen.'; ververs(); } }
+export async function praatAan(e: Event): Promise<void> { e.preventDefault(); if (ui.neemt || ui.hoort) return; ui.fout = ''; ui.neemt = true; spraak.zwijg(); ververs(); try { await opname.begin(); } catch { ui.neemt = false; ui.fout = 'De microfoon mag niet worden gebruikt. Geef toestemming, of typ wat je wilt zeggen.'; ververs(); } }
 export async function praatUit(): Promise<void> { if (!ui.neemt) return; ui.neemt = false; ui.hoort = true; ververs(); try { const t = await opname.eind(); if (t) stuur({ d: 'zeg', tekst: t }); else ui.fout = 'Ik hoorde niets. Houd de knop vast terwijl je praat.'; } catch (x) { ui.fout = x instanceof Error ? x.message : 'Ik kon je niet verstaan.'; } ui.hoort = false; ververs(); }
 export const neemOp = (id: string): void => { ui.vraaggroep = 'begin'; ui.fout = ''; ui.tekst = ''; stuur({ d: 'neemop', id }); const s = st.s, g = s?.gesprekken.find((x) => x.id === id); if (g && s) { if (g.lijn === 'zorg' || g.lijn === 'politie') ui.vraaggroep = 'zorg'; if (g.lijn === 'oms' && HOOFD && !(ui.los & 4)) ui.scherm = 2; } };
 

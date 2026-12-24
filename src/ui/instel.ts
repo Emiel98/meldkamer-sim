@@ -5,6 +5,7 @@ import { STATUS, type Status } from '../spel/eenheden';
 import { EINDELOOS, klok, looptAf, perUurNu, VAART, type Spel } from '../spel/sim';
 import { accountregel } from './account';
 import * as geluid from './geluid';
+import { KLEIN, kiesStemsoort, STEMMB, stemmen, stemVoor, zeg, zwijg } from './spraak';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
 import { bewaarIndeling, drieSchermen, klaarMelden, openScherm, zetIndeling } from './regie';
 import { bewaarKeur, HOOFD, keur, kiesLayout, leidt, SCHERMEN, segment, st, statusKleur, stuur, ui, ververs, type Layout, type Scherm } from './staat';
@@ -18,8 +19,19 @@ const tekening = (v: Layout): TemplateResult => v === 'werkplek'
 const LAYOUTS: [Layout, string, string][] = [['werkplek', 'Werkplek', 'Zes schermen aan de wand, met telefoon en porto op je bureau. Op een telefoon één scherm tegelijk.'], ['klassiek', 'Klassiek', 'Eén scherm tegelijk, met tabbladen bovenin. Zoals het altijd was.']];
 /** Elke speler kiest zelf hoe zijn meldkamer eruitziet. Met een account geldt het op elk toestel. */
 export const layoutkeuze = (): TemplateResult => html`<div class="layouts" role="group" aria-label="Layout">${LAYOUTS.map(([v, n, t]) => { const aan = (keur.layout || 'klassiek') === v; return html`<button aria-pressed=${aan} @click=${() => { kiesLayout(v); if (ui.venster === 'layout') { ui.venster = ''; ververs(); } }}>${tekening(v)}<b>${n}</b><small>${t}</small></button>`; })}</div>`;
-const keurVink = (k: 'geluid' | 'voorlezen' | 'hulp', titel: string, uitleg: string): TemplateResult => vink(keur[k], titel, uitleg, (v) => { keur[k] = v; geluid.zet(keur.geluid); if (!keur.geluid) geluid.stil(); bewaarKeur(); });
-export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${keurVink('voorlezen', 'Lees de beller voor', 'Met de Nederlandse stem van dit apparaat')}${keurVink('hulp', 'Geef mij aanwijzingen', 'Een regel bovenin zegt wat je nu kunt doen')}</div>`;
+const keurVink = (k: 'geluid' | 'voorlezen' | 'hulp' | 'portostem', titel: string, uitleg: string): TemplateResult => vink(keur[k], titel, uitleg, (v) => { keur[k] = v; geluid.zet(keur.geluid); if (!keur.geluid || !keur.voorlezen) zwijg(); bewaarKeur(); });
+const PROEF = [['Er is brand in de keuken! Kom alstublieft snel, het hele huis staat vol rook!', true, 34, 'paniek', 'Paniek'], ['Goedenavond. Mijn buren maken al uren ruzie, kunt u iemand sturen?', false, 52, 'boos', 'Boos'], ['Hallo, met wie spreek ik? Ik ben gevallen, geloof ik.', true, 81, 'verward', 'Verward'], ['Wij zijn ter plaatse, één verdachte aangehouden.', false, 36, 'gehaast', 'Porto']] as const;
+/** Kiezen hoe bellers en eenheden klinken. De natuurlijke stemmen haal je één keer op. */
+export function stemkeuze(): TemplateResult {
+  const echt = keur.voorlezen && keur.stem !== 'toestel' && stemmen.stand !== 'uit'; return html`<div class="stemkeuze"><div class="layouts drie" role="group" aria-label="Stem">
+    <button aria-pressed=${echt} @click=${() => { geluid.start(); kiesStemsoort('echt'); }}><b>Natuurlijke stemmen</b><small>Iedereen klinkt anders: jong, oud, bang of boos. ${stemmen.stand === 'klaar' ? 'Ze staan klaar op dit toestel.' : `Eén keer ${STEMMB} MB ophalen${KLEIN ? ', liefst via wifi' : ''}.`}</small></button>
+    <button aria-pressed=${keur.voorlezen && keur.stem === 'toestel'} @click=${() => kiesStemsoort('toestel')}><b>Stem van dit toestel</b><small>Meteen klaar, maar klinkt meer als een robot.</small></button>
+    <button aria-pressed=${!keur.voorlezen} @click=${() => { keur.voorlezen = false; zwijg(); bewaarKeur(); ververs(); }}><b>Geen stem</b><small>Je leest zelf wat iemand zegt.</small></button></div>
+    ${keur.voorlezen && stemmen.stand === 'laadt' ? html`<div class="laadbalk" role="status"><span>${stemmen.deel < 0.99 ? `Stemmen ophalen, ${Math.round(stemmen.deel * 100)}%` : 'Stemmen klaarzetten'}</span><progress max="1" value=${stemmen.deel}></progress><small>Je kunt gewoon spelen. Ze gaan vanzelf aan bij het volgende gesprek.</small></div>` : nothing}
+    ${stemmen.stand === 'fout' && keur.stem !== 'toestel' && keur.voorlezen ? html`<p class="fout" role="alert">${stemmen.fout} <button class="knop" @click=${() => kiesStemsoort('echt')}>Probeer opnieuw</button></p>` : nothing}
+    ${echt && stemmen.stand === 'klaar' ? html`<div class="opdrachten"><span>Luister:</span>${PROEF.map(([t, v, oud, g, n]) => html`<button class="knop" @click=${() => { geluid.start(); zeg(t, stemVoor(v, oud, n), g, n === 'Porto' ? 'porto' : 'telefoon'); }}>${n}</button>`)}</div>${keurVink('portostem', 'Eenheden praten ook', 'Over de porto, als je niet aan het bellen bent')}` : nothing}</div>`;
+}
+export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${keurVink('hulp', 'Geef mij aanwijzingen', 'Een regel bovenin zegt wat je nu kunt doen')}</div>`;
 
 /** Dezelfde keuze als de knoppen bovenin: hoe snel er meldingen komen. De balken laten zien wat dat betekent. */
 function druktetab(x: Spel): TemplateResult {
@@ -46,7 +58,7 @@ const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}<h3>Layout</h3>${layoutkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
+    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

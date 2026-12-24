@@ -8,6 +8,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Voertuigen en mensen:** een post is leeg. De eerste tien voertuigen en zes mensen per dienst zijn gratis, daarna betaal je. Ook tijdens een dienst kun je bijkopen, en dan doet het voertuig meteen mee. Voor bijzondere voertuigen stuur je mensen naar een opleiding, die in echte tijd doorloopt.
 - **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets, en ook niet als je de beller niet helpt.
 - **Bellen:** aparte lijnen voor 112, zorg en automatische brandmelders, meer bellers tegelijk, de melder terugbellen en zelf instanties bellen.
+- **Stemmen:** bellers en eenheden praten met een natuurlijke stem, ieder met een eigen leeftijd en stemming. De stemmen worden op het toestel van de speler gemaakt, dus ze zijn gratis. Eén keer 103 MB ophalen.
 - **Porto:** eenheden doen een spraakaanvraag, jij roept ze op. Op elk bericht kun je antwoorden. Vaste vragen, eigen vragen, info van de melder doorgeven, volgritten en voorposten.
 - **Instanties:** Rijkswaterstaat, netbeheerder, berger, dierenambulance, crisisdienst, gemeente en recherche. Zij vragen wat ze willen weten en rijden pas als je dat vertelt. Voor sommige meldingen heb je alleen hen nodig.
 - **Chat:** met eenheden, instanties en medespelers, ook terwijl je belt.
@@ -64,6 +65,8 @@ De speler ziet altijd dat je meekijkt en krijgt bericht als je iets aan zijn kor
 Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, spelers, spelregels en verwijderen.
 
 Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al was ingelogd. Zo'n code zet de eigenaar klaar in KV `OPSLAG`: sleutel `beheercode:<sha256 van de code in hoofdletters zonder streepjes, base64url>`, met een verlooptijd. Is het wachtwoord én de herstelcode van de hoofdbeheerder kwijt, dan werkt zo'n code ook als herstelcode.
+
+De gratis stemmen staan in `public/stem/v1` (Supertonic 3, zie `public/stem/LICENTIE.txt`) en draaien in `src/ui/stemwerker.ts`, op de videokaart als dat kan en anders op de processor. `src/spel/uitspraak.ts` maakt van een tekst wat iemand echt zegt.
 
 ## Veiligheid
 

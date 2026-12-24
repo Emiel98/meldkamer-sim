@@ -23,7 +23,7 @@ afterEach(() => { vi.useRealTimers(); });
 describe('veilig', () => {
   it('elke pagina krijgt dezelfde koppen, en nergens mag vreemde code draaien', () => {
     const b = readFileSync('public/_headers', 'utf8').split('\n/assets/*')[0].split('\n').slice(1).map((r) => r.trim()); expect(b).toEqual(Object.entries(KOPPEN).map(([k, v]) => `${k}: ${v}`));
-    const csp = KOPPEN['Content-Security-Policy']; expect(csp).toContain("script-src 'self';"); expect(csp).not.toMatch(/unsafe-eval|script-src[^;]*unsafe|\*/); for (const k of ["default-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"]) expect(csp).toContain(k);
+    const csp = KOPPEN['Content-Security-Policy']; expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval';"); expect(csp.replace("'wasm-unsafe-eval'", '')).not.toMatch(/unsafe-eval|script-src[^;]*unsafe|\*/); for (const k of ["default-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"]) expect(csp).toContain(k);
     const r = metKoppen(new Response('x', { status: 404 })); expect(r.status).toBe(404); expect(r.headers.get('x-frame-options')).toBe('DENY');
   });
   it('de startpagina heeft geen code in de pagina zelf', () => { for (const m of readFileSync('index.html', 'utf8').matchAll(/<script([^>]*)>([^<]*)/g)) { expect(m[1]).toContain('src='); expect(m[2].trim()).toBe(''); } });

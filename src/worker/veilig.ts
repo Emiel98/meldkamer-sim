@@ -1,11 +1,11 @@
 /** Beveiliging die elk antwoord meekrijgt. Bestanden die Cloudflare zelf levert, krijgen dezelfde koppen uit `public/_headers`; een test houdt ze gelijk. */
 const BELEID = [
-  "default-src 'none'", "script-src 'self'", "style-src 'self'", "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob: https://service.pdok.nl", "font-src 'self' data:", "connect-src 'self' wss://meldkamer-sim.planningb.workers.dev https://api.pdok.nl",
+  "default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self'", "style-src 'self'", "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob: https://service.pdok.nl", "font-src 'self' data:", "connect-src 'self' wss://meldkamer-sim.planningb.workers.dev https://api.pdok.nl",
   "media-src 'self' data: blob:", "manifest-src 'self'", "form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'",
 ].join('; ');
 export const KOPPEN: Record<string, string> = {
   'Content-Security-Policy': BELEID, 'Strict-Transport-Security': 'max-age=31536000', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self), window-management=(self)',
+  'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless', 'Permissions-Policy': 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self), window-management=(self)',
 };
 /** Een live verbinding blijft zoals hij is. */
 export function metKoppen(r: Response): Response { if (r.status === 101) return r; const n = new Response(r.body, r); for (const [k, v] of Object.entries(KOPPEN)) n.headers.set(k, v); return n; }

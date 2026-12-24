@@ -3,7 +3,7 @@ import { DIENST, DIENSTEN, heeftDienst, LEIDING, ROLDIENST, ROLVRAAG, STATUS, va
 import { afstandM, bureaus, plek, plekken, plekNaam, ziekenhuizen, type Plek } from './gebied';
 import { BUITENVRAAG, herkenBuiten, herkenGewoon, herkenInfo, INFO, INFOS, isAf, OVER, WIL, type Buitenvraag, type Info } from './instantie';
 import { duur as ritDuur, omleiden, opRit, RIJDT, RIJWIJZE, schatSec, VERTREKT, type Prio, type Routes } from './route';
-import { vraag } from './vragen';
+import { vraag, VRAGEN } from './vragen';
 import { keurTaken, TAKEN, type Taak as Werk } from './taken';
 import { kamerNu, drukteNaar, gebruik, OPTIES, perUur, STANDAARD, type Belasting, type Kamer, type Opties } from './kamer';
 import { AFD, BEZET, EXTERN, EXTERNBIJ, GEVAREN, PATIENTEN, type Afd, type ExternId, type Patient } from './zorg';
@@ -362,6 +362,12 @@ export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; ste
   if (bron[v]) return { tekst: vul(bron[v], w, b.naam), stem: `${m.id}.${z.w}.${dub ? 'd' : 'e'}.${v}` };
   const lijst = vraag(v)?.groep === 'zeg' ? JA[m.gemoed] : WEETNIET[m.gemoed], k = Math.floor(kans(s) * lijst.length);
   return { tekst: lijst[k], stem: `${m.id}.${z.w}.${dub ? 'd' : 'e'}.${vraag(v)?.groep === 'zeg' ? 'ja' : 'nee'}${k}` };
+}
+/** Wat deze beller straks waarschijnlijk zegt, het eerste eerst. Zo kan zijn stem vast worden gemaakt. */
+export function straksGezegd(s: Spel, g: Gesprek, n = 4): string[] {
+  if (g.extern || g.lijn === 'oms' || g.chat) return []; const { m, w } = zaakVan(s, g.zaak), dub = g.soort === 'dubbel' ? m.dubbel : undefined, bron = dub?.antw ?? m.antw;
+  if (g.status === 'belt') { const t = vul(dub ? dub.opening : m.opening, w); return [g.soort === 'terug' ? `Ik belde net ook al. Er is nog niemand! ${t}` : t]; } if (g.status !== 'gesprek') return [];
+  return VRAGEN.filter((v) => bron[v.id] && !g.gevraagd.includes(v.id)).slice(0, n).map((v) => vul(bron[v.id], w, beller(s, g).naam));
 }
 const feiten = (s: Spel, g: Gesprek, v: string): string | null => { const { z, m, w } = zaakVan(s, g.zaak); return v === 'hoelaat' && m.rit ? `Ophalen om ${klok(s, z.op, false)}` : m.feit[v] ? vul(m.feit[v], w) : null; };
 function bekend(s: Spel, g: Gesprek, vs: string[]): void {
