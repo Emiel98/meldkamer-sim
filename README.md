@@ -65,6 +65,14 @@ Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles
 
 Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al was ingelogd. Zo'n code zet de eigenaar klaar in KV `OPSLAG`: sleutel `beheercode:<sha256 van de code in hoofdletters zonder streepjes, base64url>`, met een verlooptijd. Is het wachtwoord én de herstelcode van de hoofdbeheerder kwijt, dan werkt zo'n code ook als herstelcode.
 
+## Veiligheid
+
+- **Pagina's:** `src/worker/veilig.ts` geeft elk antwoord dezelfde koppen, en `public/_headers` doet dat voor bestanden. Er draait alleen code van het spel zelf, de pagina kan niet in een andere site staan en gegevens kunnen nergens anders heen.
+- **Inloggen verplicht:** alles wat tegoed kost of met anderen verbindt, vraagt om een spelersaccount. De server bepaalt je naam, niet je browser.
+- **Grenzen:** per bezoeker per minuut, per speler per dag, en voor alle spelers samen.
+- **Beheer:** op slot na acht keer mis, een login geldt een maand, en je kunt inloggen in twee stappen met een app op je telefoon. Foute pogingen staan in het logboek.
+- **Grens van het spel:** de dienst rekent in de browser van de leider. Wie dat aanpast, kan alleen zijn eigen cijfers en geld mooier maken, tot een maximum per uur.
+
 ## De stem van de bellers
 
 De bellers spreken pas echt als `STEM` in `wrangler.jsonc` op `aan` staat en er AI Gateway-tegoed op het Cloudflare-account staat. Vaste zinnen worden bewaard en kosten één keer geld. In `src/worker/index.ts` staat een grens per dag.

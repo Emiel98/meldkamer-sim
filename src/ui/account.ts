@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
+import { teMakkelijk } from '../spel/wachtwoord';
 import { keurBoek, MAXBOEK, MINWACHTWOORD, samenvatting, voegSamen, welkeDienst, type AccountInfo, type Dienstcijfer } from '../spel/account';
 import { STANDAARD } from '../spel/kamer';
 import { zetRegels, type Regels } from '../spel/regels';
@@ -85,7 +86,7 @@ async function binnen(naam: string): Promise<void> {
 }
 export const open = (v: Vorm): void => { Object.assign(acc, { vorm: v, ww: '', nieuw: '', code: '', fout: '', gelukt: '', toon: false, bezig: false, herstel: '', mee: v === 'maak', naam: v === 'maak' && !acc.naam && keur.naam ? keur.naam.trim().replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 20) : acc.naam }); ververs(); };
 async function doe(f: () => Promise<void>): Promise<void> { if (acc.bezig) return; acc.bezig = true; acc.fout = acc.gelukt = ''; ververs(); try { await f(); } catch (e) { acc.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.'; } acc.bezig = false; ververs(); }
-const keurWw = (ww: string, naam: string): void => { if (ww.length < MINWACHTWOORD) throw new Error(`Kies een wachtwoord van minstens ${MINWACHTWOORD} tekens.`); if (ww.toLowerCase().replaceAll(naam.trim().toLowerCase(), '').length < 6 || new Set(ww).size < 4) throw new Error('Dit wachtwoord is te makkelijk te raden. Kies een ander.'); };
+const keurWw = (ww: string, naam: string): void => { if (ww.length < MINWACHTWOORD) throw new Error(`Kies een wachtwoord van minstens ${MINWACHTWOORD} tekens.`); if (teMakkelijk(ww, naam)) throw new Error('Dit wachtwoord is te makkelijk te raden. Kies een ander.'); };
 const stuurIn = (e: Event): void => { e.preventDefault(); void doe(async () => {
   const naam = acc.naam.trim(), v = acc.vorm; if (!naam) throw new Error('Vul je spelnaam in.'); if (v === 'maak' || v === 'herstel') keurWw(acc.ww, naam); else if (!acc.ww) throw new Error('Vul je wachtwoord in.');
   const k = await sleutel(naam, acc.ww), r = await vraag<{ naam: string; herstel?: string }>(v === 'maak' ? '/api/account/maak' : v === 'herstel' ? '/api/account/herstel' : '/api/account/in', { naam, sleutel: k, ...(v === 'herstel' ? { code: acc.code } : {}) }); await binnen(r.naam); acc.ww = ''; if (r.herstel) { acc.herstel = r.herstel; acc.vorm = 'code'; } else location.reload();

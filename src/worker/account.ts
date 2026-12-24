@@ -42,6 +42,8 @@ export class Speler extends DurableObject {
     const m = await this.mens(); if (!m) { await sha(`x:${sleutel}`); return nee(ONJUIST, 401); } if (await this.mis()) return nee('Te veel pogingen. Wacht een kwartier en probeer het opnieuw.', 429);
     if (!gelijk(await sha(`${m.zout}:${sleutel}`), m.hash)) { await this.mis(true); return nee(ONJUIST, 401); } if (m.dicht) return nee(DICHT, 403); await this.ctx.storage.delete('mis'); return m;
   }
+  /** De naam van wie hier is ingelogd, of `null`. */
+  async geldig(token: string): Promise<string | null> { const m = await this.binnen(token); return 'fout' in m ? null : m.naam; }
   private async binnen(token: string): Promise<Mens | Nee> { const m = await this.mens(); if (!m || !(((await this.ctx.storage.get<number>(`sessie:${await sha(token)}`)) ?? 0) > Date.now())) return nee('Je bent niet meer ingelogd.', 401); return m.dicht ? nee(DICHT, 403) : m; }
 
   async maak(naam: string, sleutel: string): Promise<{ token: string; herstel: string; gemaakt: number } | Nee> {
@@ -117,6 +119,12 @@ let bewaard = { tekst: '', op: 0, v: 0 };
 export async function haalRegels(env: AccountEnv, minstens = 0): Promise<string> { if (!bewaard.tekst || bewaard.v < minstens || Date.now() - bewaard.op > 15_000) { const tekst = await env.ZAAL.get(env.ZAAL.idFromName('zaal')).regelTekst(); bewaard = { tekst, op: Date.now(), v: (JSON.parse(tekst) as Regels).v }; } return bewaard.tekst; }
 const kort = (k: string | null): Korpskort | null => (k ? kortKorps(JSON.parse(k) as Korps) : null);
 
+/** Wie dit verzoek doet, volgens zijn login. Een minuut onthouden, want sommige aanvragen komen vaak. */
+const bekend = new Map<string, { naam: string; tot: number }>();
+export async function spelerVan(req: Request, env: AccountEnv): Promise<string | null> {
+  const k = leesKoek(req); if (!k) return null; const s = `${k.naam}.${k.token}`, nu = Date.now(), x = bekend.get(s); if (x && x.tot > nu) return x.naam; if (bekend.size > 500) for (const [q, v] of bekend) if (v.tot < nu) bekend.delete(q);
+  const naam = await env.SPELER.get(env.SPELER.idFromName(naamSleutel(k.naam))).geldig(k.token); if (naam) bekend.set(s, { naam, tot: nu + 60_000 }); else bekend.delete(s); return naam;
+}
 export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: Mag): Promise<Response> {
   const pad = url.pathname, speler = (naam: string) => env.SPELER.get(env.SPELER.idFromName(naamSleutel(naam))), zaal = env.ZAAL.get(env.ZAAL.idFromName('zaal')), uit = (f: Nee): Response => json({ fout: f.fout }, f.status, f.status === 401 && k ? koek('', '', 0) : {}), k = leesKoek(req);
   if (req.method === 'GET' && pad === '/api/account') {

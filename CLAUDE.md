@@ -34,4 +34,7 @@
 - `src/spel/nederland.json` komt uit `scripts/nederland`. Pas het script aan, niet het bestand. De vermelding van OpenStreetMap op de kaart is verplicht.
 - Van Meldkamerspel is alleen het idee gebruikt. Neem daar geen teksten of beelden van over.
 - Tekst van spelers komt nooit als opmaak op het scherm: lit doet dat vanzelf, op de kaart via `esc()`. Dat geldt ook voor vaste waarden zoals een dienst of status, want een ander toestel kan alles sturen. Elke stand van een ander gaat eerst langs `betrouwbaar()` in `src/spel/sync.ts`.
+- De beveiligingskoppen staan in `KOPPEN` (`src/worker/veilig.ts`) en gelijk in `public/_headers`; een test vergelijkt ze. Zet nooit script in een pagina zelf en sta geen `unsafe-inline` of `unsafe-eval` toe voor scripts. Heeft het spel een nieuw adres van buiten nodig, zet dat dan op beide plekken.
+- Een nieuw pad onder `/api` dat tegoed kost of met anderen verbindt, komt in `MET_LOGIN`. Wie iemand is, komt van `spelerVan()` en reist als `x-speler` mee; geloof nooit een naam uit de browser. Een nieuwe grens krijgt een dag, een eigen dag en een minuut in `GRENS`.
+- Inloggen in twee stappen loopt langs `tweede` in `Beheerders`. Het aanzetten vraagt een goede code uit de app, en een herstelcode of nieuwe uitnodiging zet het uit. Foute pogingen staan in de opslag, niet in het geheugen.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

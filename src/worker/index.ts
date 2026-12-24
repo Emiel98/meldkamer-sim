@@ -12,24 +12,26 @@ import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
 import { Zaal } from './zaal';
-import { accountApi, haalRegels, Speler } from './account';
+import { accountApi, haalRegels, Speler, spelerVan } from './account';
+import { bezoeker, metKoppen } from './veilig';
 import { openbaar, type Regels } from '../spel/regels';
 
 export { Sessie, Speler, Zaal };
 
-interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string }
+interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string; /** snelle grens op alle aanvragen van één bezoeker */ RATE?: RateLimit }
 type Soort = 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
-/** Grenzen per dag voor alle spelers samen, en per bezoeker per minuut. Stem telt in letters. */
-const GRENS: Record<Soort, { dag: number; minuut: number }> = { bel: { dag: 450, minuut: 20 }, hoor: { dag: 500, minuut: 20 }, stem: { dag: 20000, minuut: 3000 }, route: { dag: 3000, minuut: 120 }, samen: { dag: 4000, minuut: 20 }, kamer: { dag: 200, minuut: 10 }, nieuw: { dag: 300, minuut: 3 }, inlog: { dag: 20000, minuut: 10 }, straten: { dag: 4000, minuut: 60 } };
+/** Grenzen per dag voor alle spelers samen, en per speler of bezoeker per dag en per minuut. Zo kan één iemand niet het tegoed van iedereen opmaken. Stem telt in letters. */
+const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
 
 export class Teller extends DurableObject<Env> {
-  private minuten = new Map<string, { m: number; n: number }>();
+  private minuten = new Map<string, { m: number; n: number }>(); private vandaag = { dag: '', per: new Map<string, number>() };
   /** Boekt verbruik en zegt of het nog mag. */
   async neem(soort: Soort, wie: string, n: number): Promise<boolean> {
-    const nu = Date.now(), m = Math.floor(nu / 60000), k = `${soort}:${wie}`, x = this.minuten.get(k); if (this.minuten.size > 2000) this.minuten.clear();
+    const nu = Date.now(), m = Math.floor(nu / 60000), k = `${soort}:${wie}`, x = this.minuten.get(k); if (this.minuten.size > 2000) for (const [q, v] of this.minuten) if (v.m !== m) this.minuten.delete(q);
+    const d = new Date(nu).toISOString().slice(0, 10); if (this.vandaag.dag !== d) this.vandaag = { dag: d, per: new Map() }; const eigen = (this.vandaag.per.get(k) ?? 0) + n; if (eigen > GRENS[soort].eigen) return false;
     const inMinuut = (x?.m === m ? x.n : 0) + n; if (inMinuut > GRENS[soort].minuut) return false;
-    const dag = `${soort}:${new Date(nu).toISOString().slice(0, 10)}`, totaal = ((await this.ctx.storage.get<number>(dag)) ?? 0) + n; if (totaal > GRENS[soort].dag) return false;
-    this.minuten.set(k, { m, n: inMinuut }); await this.ctx.storage.put(dag, totaal); if (totaal === n) for (const oud of (await this.ctx.storage.list<number>({ prefix: `${soort}:` })).keys()) if (oud !== dag) await this.ctx.storage.delete(oud);
+    const dag = `${soort}:${d}`, totaal = ((await this.ctx.storage.get<number>(dag)) ?? 0) + n; if (totaal > GRENS[soort].dag) return false;
+    this.minuten.set(k, { m, n: inMinuut }); this.vandaag.per.set(k, eigen); await this.ctx.storage.put(dag, totaal); if (totaal === n) for (const oud of (await this.ctx.storage.list<number>({ prefix: `${soort}:` })).keys()) if (oud !== dag) await this.ctx.storage.delete(oud);
     return true;
   }
 }
@@ -43,10 +45,10 @@ async function haalKamer(env: Env, id: string, vers = 60_000): Promise<Kamer | n
 const zaal = (env: Env) => env.ZAAL.get(env.ZAAL.idFromName('zaal'));
 const punt = (p: Plek): string => p.ll.map((x) => x.toFixed(5)).join();
 
-async function route(env: Env, mag: () => Promise<boolean>, van: Plek, naar: Plek, eigen: boolean): Promise<Response> {
+async function route(env: Env, mag: (() => Promise<boolean>) | null, van: Plek, naar: Plek, eigen: boolean): Promise<Response> {
   const sleutel = eigen ? `route2:${punt(van)}:${punt(naar)}` : `route1:${van.id}:${naar.id}`, kop = { 'cache-control': 'public, max-age=604800' }, klaar = await env.OPSLAG.get(sleutel);
   if (klaar) return new Response(klaar, { headers: { 'content-type': 'application/json', ...kop } });
-  if (!(await mag())) return json({ fout: DRUK }, 429);
+  if (!mag) return json({ fout: 'Log eerst in.' }, 401); if (!(await mag())) return json({ fout: DRUK }, 429);
   const a = van.ll, b = naar.ll;
   const r = await fetch('https://valhalla1.openstreetmap.de/route', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ locations: [a, b].map(([lon, lat]) => ({ lon, lat, radius: 120, minimum_reachability: 50 })), costing: 'auto', units: 'kilometers', directions_type: 'none' }) });
   if (!r.ok) throw new Error(`Routedienst ${r.status}`);
@@ -98,27 +100,33 @@ async function stem(env: Env, mag: (n: number) => Promise<boolean>, sleutel: str
   await env.OPSLAG.put(`stem1:${sleutel}`, buf, vast ? undefined : { expirationTtl: 900 }); return new Response(buf, { headers: kop });
 }
 
-export default {
-  async fetch(req, env): Promise<Response> {
-    const url = new URL(req.url); 
+const MET_LOGIN = /^\/api\/(live|sessies?|bel|praat|hoor|stem|kamers?|kamer\/weg)$/;
+/** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
+const alsSpeler = (req: Request, adres: string, naam: string): Request => { const r = new Request(adres, req); r.headers.set('x-speler', encodeURIComponent(naam)); return r; };
+async function antwoord(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
     // Een ontbrekend bestand is echt een 404. Zou hier de startpagina komen, dan blijft een browser op een kapot script hangen.
     if (!url.pathname.startsWith('/api/')) return /^\/(beheer|meldkamers)\/?$/.test(url.pathname) ? env.ASSETS.fetch(new Request(new URL('/', url), req)) : url.pathname.includes('.') ? new Response('Niet gevonden', { status: 404, headers: { 'cache-control': 'no-store' } }) : Response.redirect(`${url.origin}/`, 302);
-    const wie = req.headers.get('cf-connecting-ip') ?? 'onbekend', mag = (soort: Soort) => (n = 1) => env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
+    const ip = bezoeker(req.headers.get('cf-connecting-ip')); if (env.RATE && !(await env.RATE.limit({ key: ip })).success) return json({ fout: 'Dat gaat te snel. Wacht een minuut.' }, 429, { 'retry-after': '60' });
+    // Alles wat tegoed kost of met anderen verbindt, is alleen voor wie is ingelogd. Een route die al bekend is, mag iedereen zien: het beheer tekent die ook.
+    const pad = url.pathname, ik = MET_LOGIN.test(pad) || pad === '/api/route' ? await spelerVan(req, env) : null; if (!ik && MET_LOGIN.test(pad)) return json({ fout: 'Log eerst in.' }, 401);
+    const wie = ik ?? ip, mag = (soort: Soort) => (n = 1) => env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
     try {
-      if (url.pathname === '/api/live' || url.pathname.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
+      if (pad === '/api/live') return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(alsSpeler(req, req.url, ik!)); if (pad.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
       if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag);
       if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
-      if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => { const l = kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN; return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const; }; let [a, b] = await zoek(); if (goed && (!a || !b)) [a, b] = await zoek(4000); return a && b && a !== b ? await route(env, mag('route'), a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
+      if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => { const l = kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN; return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const; }; let [a, b] = await zoek(); if (goed && (!a || !b)) [a, b] = await zoek(4000); return a && b && a !== b ? await route(env, ik ? mag('route') : null, a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
       if (url.pathname === '/api/sessies' && req.method === 'GET') return json({ sessies: await zaal(env).sessies() });
-      if (url.pathname === '/api/sessie') { const code = (url.searchParams.get('code') ?? '').toUpperCase(), o = req.headers.get('origin'); if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json({ fout: 'Deze code klopt niet.' }, 400); if (o && o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (!(await mag('samen')())) return json({ fout: 'Te veel pogingen. Wacht een minuut.' }, 429); return await env.SESSIE.get(env.SESSIE.idFromName(code)).fetch(new Request(`${url.origin}/api/sessie?code=${code}`, req)); }
+      if (url.pathname === '/api/sessie') { const code = (url.searchParams.get('code') ?? '').toUpperCase(), o = req.headers.get('origin'); if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json({ fout: 'Deze code klopt niet.' }, 400); if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (!(await mag('samen')())) return json({ fout: 'Te veel pogingen. Wacht een minuut.' }, 429); return await env.SESSIE.get(env.SESSIE.idFromName(code)).fetch(alsSpeler(req, `${url.origin}/api/sessie?code=${code}`, ik!)); }
       if (url.pathname === '/api/kamers' && req.method === 'GET') return json({ kamers: await zaal(env).lijstKamers() });
       if (url.pathname === '/api/kamer' && req.method === 'GET') { const id = url.searchParams.get('id') ?? '', x = /^[\w-]{4,40}$/.test(id) ? await zaal(env).kamer(id, url.searchParams.has('speel')) : null; return x ? json({ kamer: x }) : json({ fout: 'Deze meldkamer bestaat niet meer.' }, 404); }
       if (url.pathname === '/api/stem' && req.method === 'GET') return await stem(env, mag('stem'), url.searchParams.get('zin') ?? '');
-      if (req.method === 'POST') { const o = req.headers.get('origin'); if (o && o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
+      if (req.method === 'POST') { const o = req.headers.get('origin'); if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
         if (url.pathname === '/api/kamer' || url.pathname === '/api/kamer/weg') { if (Number(req.headers.get('content-length') ?? 0) > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); if (!(await mag('kamer')())) return json({ fout: 'Je bewaart te snel. Wacht een minuut.' }, 429); const t = await req.text(); if (t.length > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); let d: { kamer?: unknown; id?: string; sleutel?: string; maker?: string; openbaar?: boolean }; try { d = JSON.parse(t) as typeof d; } catch { return json({ fout: 'Onleesbaar' }, 400); }
           if (url.pathname.endsWith('/weg')) return (await zaal(env).wisKamer(String(d.id), String(d.sleutel))) ? json({ ok: true }) : json({ fout: 'Dit is niet jouw meldkamer.' }, 403); const u = await zaal(env).bewaarKamer(d.kamer, String(d.sleutel), String(d.maker ?? ''), !!d.openbaar); if ('id' in u) kamers.delete(u.id); return json(u, 'fout' in u ? 400 : 200); } }
       return json({ fout: 'Niet gevonden' }, 404);
     } catch (e) { console.error(url.pathname, String(e)); return json({ fout: 'Dit lukt nu even niet.' }, 502); }
-  },
-} satisfies ExportedHandler<Env>;
+}
+
+export default { fetch: async (req, env): Promise<Response> => metKoppen(await antwoord(req, env)) } satisfies ExportedHandler<Env>;

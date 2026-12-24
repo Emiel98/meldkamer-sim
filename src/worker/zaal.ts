@@ -8,6 +8,8 @@ import { doeRegels, STANDAARDREGELS, type BeheerActie, type Logregel, type Regel
 import { keurKamer, type Kamer } from '../spel/kamer';
 import { PINDUUR, magDit, type Recht } from '../spel/beheerders';
 import type { Speler } from './account';
+import type { Sessie } from './sessie';
+import { Rem, toestelVan } from './veilig';
 import { Beheerders, type Wie } from './beheerders';
 import type { Aanwezig, Dienst, Kort, NaarBeheer, NaarSpeler, Openbaar, VanBeheer, VanSpeler } from '../spel/live';
 
@@ -16,17 +18,17 @@ export interface KamerInfo { id: string; naam: string; uitleg: string; maker: st
 type Bewaard = KamerInfo & { slot: string };
 
 /** Wie er nu speelt en wie er meekijkt. Standen gaan alleen door als een beheerder echt kijkt; er wordt geen gesprek bewaard. */
-type Bij = { r: 'speler'; id: string; naam: string; sinds: number; kort?: Kort; code?: string; gast?: boolean; /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie; /** tot dan is de service-pin goed */ pinTot?: number };
+type Bij = { r: 'speler'; id: string; naam: string; /** spelnaam van het account; die bepaalt hoe iemand heet, niet zijn browser */ acc?: string; sinds: number; kort?: Kort; code?: string; gast?: boolean; /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie; /** tot dan is de service-pin goed */ pinTot?: number };
 const te = new TextEncoder();
 const b64 = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha = async (s: string): Promise<string> => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Response => Response.json(d, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } });
-const toestelVan = (req: Request): string => { const u = req.headers.get('user-agent') ?? ''; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Onbekend toestel'; };
 const naamVan = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 24) : '') || 'Centralist';
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
 
-export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableObjectNamespace<Speler> }> {
+export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableObjectNamespace<Speler>; SESSIE: DurableObjectNamespace<Sessie> }> {
   private poort = new Beheerders(this.ctx.storage, this.env.OPSLAG, (sleutel) => { for (const w of this.beheer()) { const x = this.wie(w); if (x?.r === 'beheer' && x.ik?.sleutel === sleutel) w.close(4001, 'Log opnieuw in'); } }, (wie, wat) => this.log('', wat, wie));
+  private rem = new Rem(120);
   private wie = (ws: WebSocket): Bij | null => ws.deserializeAttachment() as Bij | null;
   private spelers = (): WebSocket[] => this.ctx.getWebSockets('speler');
   private beheer = (): WebSocket[] => this.ctx.getWebSockets('beheer');
@@ -50,7 +52,11 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url), pad = url.pathname, o = req.headers.get('origin'); if (o ? o !== url.origin : req.method !== 'GET' || req.headers.get('upgrade') === 'websocket') return json({ fout: 'Niet toegestaan' }, 403);
-    if (pad === '/api/live') return this.open('speler', { r: 'speler', id: '', naam: '', sinds: Date.now() }, req);
+    if (pad === '/api/live') {
+      // De naam komt van de server zelf, die net het account controleerde.
+      const acc = decodeURIComponent(req.headers.get('x-speler') ?? ''); if (!acc) return json({ fout: 'Log eerst in.' }, 401); const van = this.spelers().filter((w) => { const x = this.wie(w); return x?.r === 'speler' && x.acc === acc; }); if (van.length >= 6) van[0].close(4001, 'Te veel vensters');
+      return this.open('speler', { r: 'speler', id: '', naam: '', acc, sinds: Date.now() }, req);
+    }
     const toegang = pad.startsWith('/api/beheer/') ? await this.poort.api(req, pad.slice(12)) : null; if (toegang) return toegang;
     const ik = await this.poort.wie(req); if (!ik) return json({ fout: 'Log eerst in als beheerder.' }, 401); const mag = (r: Recht): boolean => magDit(ik, r), MAGNIET = json({ fout: 'Dit mag je niet. Vraag het aan de hoofdbeheerder.' }, 403), log = (wat: string): Promise<void> => this.log(toestelVan(req), wat, ik.naam);
     if (pad === '/api/beheer/log' && req.method === 'GET') return !ik.hoofd ? MAGNIET : json({ log: [...(await this.ctx.storage.list<Logregel>({ prefix: 'log:', reverse: true, limit: 200 })).values()] });
@@ -65,7 +71,7 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     if (pad === '/api/beheer/spelers' && req.method === 'GET') return json({ spelers: await this.accounts() });
     if (pad === '/api/beheer/speler' && req.method === 'POST') {
       const d = await req.json().catch(() => null) as { sleutel?: string; doe?: string } | null, a = typeof d?.sleutel === 'string' ? await this.ctx.storage.get<SpelerInfo>(`account:${d.sleutel}`) : undefined; if (!a) return json({ fout: 'Deze speler bestaat niet meer.' }, 404); if (!mag(d!.doe === 'wis' ? 'wissen' : 'spelers')) return MAGNIET; const s = this.env.SPELER.get(this.env.SPELER.idFromName(a.sleutel));
-      if (d!.doe === 'code') { await log(`${a.naam}: nieuwe herstelcode gemaakt`); return json({ code: await s.beheerCode() }); } if (d!.doe === 'dicht' || d!.doe === 'open') { await s.beheerDicht(d!.doe === 'dicht'); await this.ctx.storage.put(`account:${a.sleutel}`, { ...a, dicht: d!.doe === 'dicht' }); await log(`${a.naam}: ${d!.doe === 'dicht' ? 'geblokkeerd' : 'blokkade weggehaald'}`); return json({ ok: true }); }
+      if (d!.doe === 'code') { await log(`${a.naam}: nieuwe herstelcode gemaakt`); return json({ code: await s.beheerCode() }); } if (d!.doe === 'dicht' || d!.doe === 'open') { await s.beheerDicht(d!.doe === 'dicht'); await this.ctx.storage.put(`account:${a.sleutel}`, { ...a, dicht: d!.doe === 'dicht' }); if (d!.doe === 'dicht') for (const w of this.spelers()) { const x = this.wie(w); if (x?.r === 'speler' && x.acc === a.naam) { if (x.code && /^[A-HJ-NP-Z2-9]{5}$/.test(x.code)) await this.env.SESSIE.get(this.env.SESSIE.idFromName(x.code)).blokkeer(a.naam); w.close(4001, 'Geblokkeerd'); } } await log(`${a.naam}: ${d!.doe === 'dicht' ? 'geblokkeerd' : 'blokkade weggehaald'}`); return json({ ok: true }); }
       if (d!.doe === 'wis') { const k = await s.beheerWis(); await this.wisAccount(a.sleutel, k.sleutel, k.kamer); await log(`${a.naam}: account verwijderd`); return json({ ok: true }); } return json({ fout: 'Onbekende opdracht' }, 400);
     }
     if (pad === '/api/beheer/live') { const r = this.open('beheer', { r: 'beheer', kijkt: null, toestel: toestelVan(req), ik }, req); if (r.status === 101) { const l = await this.diensten(); for (const b of this.beheer()) this.stuur(b, { t: 'diensten', lijst: l }); this.meld(); } return r; }
@@ -102,10 +108,10 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     const { 0: klant, 1: server } = new WebSocketPair(); this.ctx.acceptWebSocket(server, [soort]); server.serializeAttachment(bij); return new Response(null, { status: 101, webSocket: klant });
   }
   async webSocketMessage(ws: WebSocket, ruw: string | ArrayBuffer): Promise<void> {
-    if (typeof ruw !== 'string' || ruw.length > 600_000) return; const x = this.wie(ws); let d: VanSpeler | VanBeheer; try { d = JSON.parse(ruw) as typeof d; } catch { return; } if (!x || !d || typeof d !== 'object') return;
+    if (this.rem.teVeel(ws) || typeof ruw !== 'string' || ruw.length > 600_000) return; const x = this.wie(ws); let d: VanSpeler | VanBeheer; try { d = JSON.parse(ruw) as typeof d; } catch { return; } if (!x || !d || typeof d !== 'object') return;
     if (x.r === 'speler') {
       const q = d as VanSpeler;
-      if (q.t === 'ik' && isId(q.id)) { for (const w of this.spelers()) { const y = this.wie(w); if (w !== ws && y?.r === 'speler' && y.id === q.id) w.close(4001, 'Ergens anders geopend'); } ws.serializeAttachment({ ...x, id: q.id, naam: naamVan(q.naam) }); this.stuur(ws, { t: 'kijkers', n: 0 }); this.telKijkers(); this.meld(); }
+      if (q.t === 'ik' && isId(q.id)) { for (const w of this.spelers()) { const y = this.wie(w); if (w !== ws && y?.r === 'speler' && y.id === q.id) w.close(4001, 'Ergens anders geopend'); } ws.serializeAttachment({ ...x, id: q.id, naam: x.acc ?? naamVan(q.naam) }); this.stuur(ws, { t: 'kijkers', n: 0 }); this.telKijkers(); this.meld(); }
       if (!x.id) return;
       if (q.t === 'kort' && q.kort) { const k = q.kort, g = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0); ws.serializeAttachment({ ...x, code: typeof q.code === 'string' ? q.code.slice(0, 5) : undefined, gast: q.gast === true || undefined, kort: { klok: String(k.klok).slice(0, 5), vaart: g(k.vaart), open: g(k.open), wacht: g(k.wacht), gesprek: String(k.gesprek ?? '').slice(0, 60), gem: g(k.gem), klaar: g(k.klaar), samen: g(k.samen), kamer: String(k.kamer ?? '').slice(0, 50) } }); this.telKijkers(); this.meld(); }
       if (q.t === 'stand') for (const b of this.kijkers(x.id)) try { b.send(`{"t":"stand","id":${JSON.stringify(x.id)},"p":${JSON.stringify(q.p)}${typeof q.ik === 'string' ? `,"ik":${JSON.stringify(q.ik.slice(0, 40))}` : ''}}`); } catch { /* weg */ }

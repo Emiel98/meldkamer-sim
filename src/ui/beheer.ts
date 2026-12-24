@@ -32,7 +32,7 @@ export async function startBeheer(): Promise<void> {
 /** Vraagt de server wie er is ingelogd, en verbindt dan opnieuw. */
 export async function wieBenIk(): Promise<void> {
   const r = await fetch('/api/beheer/ik', { cache: 'no-store' }).catch(() => null), d = r?.ok ? await r.json() as IkAntwoord : null; if (!d) { beheer.fout = 'Geen verbinding met de server. Ververs de pagina.'; ververs(); return; }
-  if (d.in) { beheer.ik = { naam: d.naam, hoofd: d.hoofd, rechten: d.rechten, pin: d.pin }; verbindBeheer(); } else { beheer.ik = null; beheer.begin = d.begin; beheer.oud = d.oud; } ververs();
+  if (d.in) { beheer.ik = { naam: d.naam, hoofd: d.hoofd, rechten: d.rechten, pin: d.pin, twee: d.twee }; verbindBeheer(); } else { beheer.ik = null; beheer.begin = d.begin; beheer.oud = d.oud; } ververs();
 }
 const ontvanger = new Ontvanger();
 export async function haalKamers(): Promise<void> { beheer.kamers = (await vraagServer<{ kamers: KamerInfo[] }>('/api/beheer/kamers').catch(() => ({ kamers: beheer.kamers }))).kamers; ververs(); }
