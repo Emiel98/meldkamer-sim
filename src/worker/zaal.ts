@@ -6,7 +6,7 @@ import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
 import { doeRegels, STANDAARDREGELS, type BeheerActie, type Logregel, type RegelActie, type Regels } from '../spel/regels';
 import { keurKamer, type Kamer } from '../spel/kamer';
-import { magDit, type Recht } from '../spel/beheerders';
+import { PINDUUR, magDit, type Recht } from '../spel/beheerders';
 import type { Speler } from './account';
 import { Beheerders, type Wie } from './beheerders';
 import type { Aanwezig, Dienst, Kort, NaarBeheer, NaarSpeler, Openbaar, VanBeheer, VanSpeler } from '../spel/live';
@@ -16,7 +16,7 @@ export interface KamerInfo { id: string; naam: string; uitleg: string; maker: st
 type Bewaard = KamerInfo & { slot: string };
 
 /** Wie er nu speelt en wie er meekijkt. Standen gaan alleen door als een beheerder echt kijkt; er wordt geen gesprek bewaard. */
-type Bij = { r: 'speler'; id: string; naam: string; sinds: number; kort?: Kort; code?: string; gast?: boolean; /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie };
+type Bij = { r: 'speler'; id: string; naam: string; sinds: number; kort?: Kort; code?: string; gast?: boolean; /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie; /** tot dan is de service-pin goed */ pinTot?: number };
 const te = new TextEncoder();
 const b64 = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha = async (s: string): Promise<string> => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
@@ -117,7 +117,10 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     }
     // De rechten van dat moment tellen; verandert de hoofdbeheerder ze, dan wordt deze verbinding verbroken.
     if (!x.ik) { ws.close(4001, 'Log opnieuw in'); return; } const ik = x.ik, q = d as VanBeheer, naar = (id: string, m: NaarSpeler) => { for (const w of this.spelers()) { const y = this.wie(w); if (y?.r === 'speler' && y.id === id) this.stuur(w, m); } };
-    if (q.t === 'kijk' && (q.id === null || magDit(ik, 'meekijken'))) { const oud = x.kijkt; ws.serializeAttachment({ r: 'beheer', kijkt: isId(q.id) ? q.id : null, toestel: x.toestel, ik }); if (isId(q.id) && q.id !== oud) await this.log(x.toestel, `Meegekeken met ${this.naamBij(q.id)}`, ik.naam); this.telKijkers(); this.meld(); }
+    if (q.t === 'kijk' && (q.id === null || magDit(ik, 'meekijken'))) {
+      // Zonder goede service-pin komt er geen beeld. Het scherm vraagt hem, maar de server beslist.
+      let pinTot = x.pinTot ?? 0; if (isId(q.id) && pinTot < Date.now()) { const p = q.pin ? await this.poort.pinKlopt(q.pin, ik) : (await this.poort.heeftPin()) ? 'nodig' : 'geen'; if (p !== 'ok') { this.stuur(ws, { t: 'pin', id: q.id, wat: p }); return; } pinTot = Date.now() + PINDUUR; }
+      const oud = x.kijkt; ws.serializeAttachment({ r: 'beheer', kijkt: isId(q.id) ? q.id : null, toestel: x.toestel, ik, pinTot }); if (isId(q.id) && q.id !== oud) await this.log(x.toestel, `Meegekeken met ${this.naamBij(q.id)}`, ik.naam); this.telKijkers(); this.meld(); }
     if ((q.t === 'bericht' || q.t === 'melding') && !magDit(ik, 'berichten')) return;
     if (q.t === 'bericht' && typeof q.tekst === 'string' && q.tekst.trim()) { const m: NaarSpeler = { t: 'bericht', tekst: q.tekst.trim().slice(0, 200) }; if (q.id) naar(q.id, m); else for (const w of this.spelers()) this.stuur(w, m); await this.log(x.toestel, `Bericht aan ${q.id ? this.naamBij(q.id) : 'iedereen die speelt'}: ${m.tekst}`, ik.naam); }
     if (q.t === 'melding') { const m = MELDINGEN.find((y) => y.id === q.m); if (m && Number.isInteger(q.w) && q.w >= 0 && q.w < WAREN) { const s = this.spelers().map(this.wie).find((y) => y?.r === 'speler' && y.id === q.id); naar(s?.r === 'speler' && s.gast ? this.leidt(s.code)?.id ?? '' : q.id, { t: 'melding', m: m.id, w: q.w }); await this.log(x.toestel, `Melding gestuurd naar ${this.naamBij(q.id)}`, ik.naam); } }

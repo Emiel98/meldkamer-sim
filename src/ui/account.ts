@@ -17,7 +17,7 @@ export async function vraag<T>(pad: string, body?: unknown): Promise<T> {
   const d = await r.json().catch(() => null) as (T & { fout?: string }) | null; if (!r.ok || !d) throw new Fout(r.status, d?.fout ?? 'Dit lukt nu even niet. Probeer het zo nog eens.'); return d;
 }
 /** Het wachtwoord gaat nooit naar de server, alleen deze sleutel. Het beheer heeft een eigen voorvoegsel, zodat hetzelfde wachtwoord daar een andere sleutel geeft. */
-export async function sleutel(naam: string, ww: string, waar: 'meldkamer' | 'meldkamer-beheer' = 'meldkamer'): Promise<string> {
+export async function sleutel(naam: string, ww: string, waar: 'meldkamer' | 'meldkamer-beheer' | 'meldkamer-pin' = 'meldkamer'): Promise<string> {
   const te = new TextEncoder(), k = await crypto.subtle.importKey('raw', te.encode(ww.normalize('NFC')), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: te.encode(`${waar}:${naam.trim().normalize('NFC').toLowerCase()}`) }, k, 256);
   return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }

@@ -9,7 +9,7 @@ import type { Post, Postsoort } from '../spel/nederland';
 import { ACTIE, loopt, type Actie, type Actiesoort, type BeheerActie, type RegelActie, type Regels } from '../spel/regels';
 import type { Recht } from '../spel/beheerders';
 import { beheer, haalAccounts, haalKamers, haalLog, isOpen, kijk, mag, stuurBericht, uitgelogd, zetBeheerregels, type Tab } from './beheer';
-import { haalBeheerders, toegang, toegangscherm } from './beheer-toegang';
+import { pinvenster, haalBeheerders, toegang, toegangscherm } from './beheer-toegang';
 import { ic } from './icons';
 import { LAAG, laadNL, mensen, norm } from './korps';
 import { Landkaart, type Merk } from './landkaart';
@@ -40,7 +40,7 @@ export function naarTab(t: Tab): void { beheer.tab = t; beheer.fout = beheer.goe
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu', wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined, nu = Date.now(), tel: Partial<Record<Tab, number>> = { nu: beheer.spelers.length, acties: beheer.regels.acties.filter((a) => loopt(a, nu)).length };
   return html`<div class="beheerraam"><header class="beheerkop"><h1>Meldkamer beheer</h1><div class="opdrachten"><button class="knop dof" title="Je account" @click=${() => naarTab('toegang')}>${ic.mens}<span>${beheer.ik?.naam}</span></button><a class="knop dof" href="/">Naar het spel</a></div></header><nav aria-label="Beheer">${TABS.filter(([k]) => zichtbaar(k)).map(([k, naam, i]) => html`<button aria-current=${t === k ? 'page' : 'false'} @click=${() => naarTab(k)}>${i}<span>${k === 'toegang' && !beheer.ik?.hoofd ? 'Mijn account' : naam}</span>${tel[k] ? html`<em>${tel[k]}</em>` : nothing}</button>`)}</nav>
-    <main class="beheerin ${t === 'kaart' && !v.speler ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main></div>
+    <main class="beheerin ${t === 'kaart' && !v.speler ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main></div>${beheer.pin ? pinvenster() : nothing}
     ${beheer.open ? venster(`Dienst van ${beheer.open.naam}`, () => { beheer.open = null; }, html`${beheer.open.lijst.map((c) => html`<div class="spelerrij"><div><b>${c.titel}</b></div>${cijfer(c.cijfer)}</div>`)}`) : nothing}`;
 }
 

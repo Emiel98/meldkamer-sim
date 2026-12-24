@@ -8,7 +8,7 @@ import { acc, accountvenster, haalAccount, hervat, hervatbaar, inlogscherm } fro
 import * as geluid from './geluid';
 import { kamerVoorDienst, kiesscherm, korpsduur, korpsnaam, korpsNu, korpsscherm, snelheid, vraagOpnieuw } from './korps';
 import { vraagServer } from './net';
-import { begin, betaaldVoor, doeMee, naarBegin } from './regie';
+import { begin, betaaldVoor, doeMee, naarBegin, wasBezig } from './regie';
 import { ACCOUNT, bewaarKeur, cijferKlas, gemiddeld, getal, keur, lees, samen, segment, st, ui, ververs } from './staat';
 import { jouwVinken } from './instel';
 import { oordeel } from './oordeel';
@@ -22,6 +22,8 @@ export const mijnKamers = (): Mijn[] => lees('meldkamer-eigen', { lijst: [] as M
 
 async function doe(f: () => Promise<void>): Promise<void> { if (lijst.bezig) return; lijst.bezig = true; ui.fout = ''; geluid.start(); ververs(); try { await f(); } catch (e) { ui.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.'; } lijst.bezig = false; ververs(); }
 const verder = (): void => void doe(async () => { const s = await hervat(); if (s) await begin(s); });
+/** Vlak na verversen: ga zonder vragen verder waar je was, ook als je bij een ander meespeelt. */
+export function gaVerder(): void { const b = wasBezig(); if (!b || !ACCOUNT || st.s) return; if (b.gast) { if (b.code) doeMee(b.code); } else if (hervatbaar()) verder(); }
 const oefen = (): void => void doe(() => begin(null)), dienst = (samen: boolean): void => void doe(async () => begin(null, { samen, korps: await kamerVoorDienst() }));
 const zet = <T,>(f: (x: T) => void) => (x: T) => { f(x); bewaarKeur(); };
 const vouw = (id: string, titel: string, onder: string, inhoud: () => unknown): TemplateResult => html`<details ?open=${lijst.meer === id} @toggle=${(e: Event) => { const o = (e.target as HTMLDetailsElement).open; if (o !== (lijst.meer === id)) { lijst.meer = o ? id : ''; ververs(); } }}><summary><span>${titel}${onder ? html`<small>${onder}</small>` : nothing}</span></summary><div class="keuzes">${lijst.meer === id ? inhoud() : nothing}</div></details>`;

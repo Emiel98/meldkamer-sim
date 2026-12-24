@@ -15,7 +15,10 @@ import { korpsNu, korpsscherm, openWagens } from './korps';
 import { oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
 import { betaaldVoor, neemOp, start, voerUit } from './regie';
-import { beginscherm, rapport, wachtOpSamen } from './start';
+import * as geluid from './geluid';
+import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
+import { kijkVersie, verversPagina, volgVersie } from './versie';
+import { alsWeg } from './live';
 import { mijnTaken, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
 import { vast } from '../spel/eenheden';
 import { belvenster, telefoon } from './telefoon';
@@ -33,6 +36,8 @@ function balk(x: Spel): TemplateResult {
 function hintbalk(x: Spel): TemplateResult {
   if (ui.leiding) return html`<div class="hint leiding" role="alert"><b>Beheerder:</b> ${ui.leiding}<button class="weg altijd" aria-label="Sluit bericht" @click=${() => { ui.leiding = ''; ververs(); }}>${ic.sluit}</button></div>`; if (BEHEER) return html`<div class="wis"></div>`;
   if (samen.nieuws) return html`<div class="hint taak" role="status"><span>${samen.nieuws}</span><button @click=${() => { samen.nieuws = ''; ui.venster = 'samen'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit bericht" @click=${() => { samen.nieuws = ''; ververs(); }}>${ic.sluit}</button></div>`;
+  if (ui.versie && HOOFD && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
+  if (HOOFD && keur.geluid && geluid.slaapt()) return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
   if (looptAf(x) && !gesprekNu(x, st.ik)) return html`<div class="hint stil"><span>Je dienst zit er bijna op. Er komen geen nieuwe meldingen meer.</span>${leidt() ? html`<button class="nu" @click=${() => stuur({ d: 'langer', x: 0 })}>Speel door</button><button @click=${() => stuur({ d: 'langer', x: 3600 })}>Nog een uur</button>` : nothing}</div>`;
   if (samen.stil) return html`<div class="hint">${samen.van || 'De leider'} is even weg. Duurt het langer, dan neemt een ander zolang waar.</div>`; if (x.vaart === 0 && !gesprekNu(x, st.ik)) return html`<div class="hint stil"><span>${x.stilTot !== undefined ? `Nieuwe meldingen staan op pauze, nog ${duurTekst(Math.max(0, x.stilTot - x.tijd))}.` : x.stilDoor && x.stilDoor !== st.ik && x.plekken[x.stilDoor] ? `${x.plekken[x.stilDoor].naam} zette nieuwe meldingen op pauze. Wat al loopt, gaat door.` : 'Nieuwe meldingen staan op pauze. Wat al loopt, gaat door.'}</span>${x.stilTot !== undefined ? nothing : html`<span>Vanzelf weer aan na</span>${[5, 15, 30].map((m) => html`<button @click=${() => stuur({ d: 'stil', aan: true, duur: m * 60 })}>${m} min</button>`)}`}<button class="nu" @click=${() => stuur({ d: 'stil', aan: false })}>Weer meldingen</button></div>`;
   const h = HOOFD && keur.hulp ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
@@ -73,6 +78,6 @@ function toon(): void {
 function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.open) d.showModal(); }
 
 app.textContent = ''; opTeken(toon); opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
-smal.addEventListener('change', ververs);
-if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { start(); void haalStatus().then((s) => { st.stem = s.stem; }); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
+smal.addEventListener('change', ververs); volgVersie(); alsWeg(() => void kijkVersie());
+if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { start(gaVerder); void haalStatus().then((s) => { st.stem = s.stem; }); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
 if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, samen, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });

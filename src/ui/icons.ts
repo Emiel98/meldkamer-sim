@@ -6,6 +6,7 @@ export const ic = {
   mic: i(svg`<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>`),
   stuur: i(svg`<path d="M4 12h15M13 6l6 6-6 6"/>`),
   lijst: i(svg`<path d="M4 6h16M4 12h16M4 18h10"/>`),
+  indeel: i(svg`<path d="M4 8h14l-3.500-3.500M20 16H6l3.500 3.500"/>`),
   kaart: i(svg`<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>`),
   pauze: i(svg`<path d="M8 5v14M16 5v14"/>`),
   speel: i(svg`<path d="M7 5v14l12-7z"/>`),

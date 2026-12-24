@@ -7,8 +7,8 @@ export interface Aanwezig { id: string; naam: string; sinds: number; kort?: Kort
 export interface Dienst { op: number; naam: string; gem: number; duur: number; drukte: string; lijst: { titel: string; cijfer: number }[] }
 export type VanSpeler = { t: 'ik'; id: string; naam: string } | { t: 'kort'; kort: Kort; /** de code van de dienst die je samen speelt */ code?: string; /** een ander leidt de dienst */ gast?: boolean } | { t: 'stand'; p: Lap; /** jouw nummer in de dienst */ ik?: string } | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
 export type NaarSpeler = { t: 'kijkers'; n: number; /** kijken mee bij een ander in dezelfde dienst, en zien jouw gesprekken dus ook */ mee?: number } | { t: 'bericht'; tekst: string } | { t: 'melding'; m: string; w: number } | /** er is iets veranderd in de regels of in je korps */ { t: 'regels'; /** nieuwste versie van de regels */ v: number };
-export type VanBeheer = { t: 'kijk'; id: string | null } | { t: 'bericht'; /** leeg: iedereen die nu speelt */ id: string; tekst: string } | { t: 'melding'; id: string; m: string; w: number };
-export type NaarBeheer = { t: 'lijst'; spelers: Aanwezig[] } | { t: 'stand'; id: string; p: Lap; ik?: string } | { t: 'weg'; id: string } | { t: 'diensten'; lijst: Dienst[] };
+export type VanBeheer = { t: 'kijk'; id: string | null; /** sleutel van de service-pin */ pin?: string } | { t: 'bericht'; /** leeg: iedereen die nu speelt */ id: string; tekst: string } | { t: 'melding'; id: string; m: string; w: number };
+export type NaarBeheer = { t: 'lijst'; spelers: Aanwezig[] } | { t: 'stand'; id: string; p: Lap; ik?: string } | { t: 'weg'; id: string } | /** meekijken mag nog niet: de service-pin ontbreekt, klopt niet, is te vaak fout, of is nog nooit gekozen */ { t: 'pin'; id: string; wat: 'nodig' | 'fout' | 'druk' | 'geen' } | { t: 'diensten'; lijst: Dienst[] };
 export const vat = (c: Cijfer[]): { titel: string; cijfer: number }[] => c.slice(-60).map((x) => ({ titel: x.titel, cijfer: x.cijfer }));
 
 /** Samen spelen. Eén speler rekent, de anderen krijgen de stand en sturen hun acties. */
@@ -19,4 +19,4 @@ export type VanLid = { t: 'hoi'; id: string; naam: string; /** deze browser heef
 export type NaarLid = { t: 'welkom'; ik: string; leider: boolean; baas?: boolean; /** naam van de baas */ van?: string; code: string; titel: string; openbaar: boolean; leden: Lid[] } | { t: 'leden'; leden: Lid[]; openbaar: boolean; van?: string } | { t: 'vol' } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie; wie: string } | { t: 'chat'; p: Praatje } | { t: 'leider' } | { t: 'fout'; tekst: string };
 export const MAXLEDEN = 6;
 /** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
-export const LEIDERACTIES: Actie['d'][] = ['vaart', 'langer', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'antwoord', 'portoantwoord'];
+export const LEIDERACTIES: Actie['d'][] = ['stal', 'vaart', 'langer', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'antwoord', 'portoantwoord'];
