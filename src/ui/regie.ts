@@ -1,0 +1,149 @@
+import { gebruik, STANDAARD, type Kamer } from '../spel/kamer';
+import { melding } from '../spel/meldingen';
+import { aanDeLijn, antwoordOp, beller, doe, gebied, gesprekNu, klok, nieuwSpel, stap, wachtrij, type Actie, type Instelling, type Spel } from '../spel/sim';
+import { Ontvanger, Zender, type Lap } from '../spel/sync';
+import { herken } from '../spel/vragen';
+import { LEIDERACTIES, vat, type Kort, type NaarLid, type NaarSpeler, type VanLid, type VanSpeler } from '../spel/live';
+import * as geluid from './geluid';
+import { Lijn } from './live';
+import { Opname, routes, routesVoor, vraagBeller, vraagServer } from './net';
+import { BEHEER, BEWAAR, bewaarKeur, BOEK, gemiddeld, HOOFD, keur, lees, opActie, samen, schrijf, st, stuur, ui, VENSTER, ververs, type Plaatsing, type Scherm } from './staat';
+
+/** Elk hoofdvenster heeft een eigen kanaal met zijn losse schermen, zodat twee tabbladen elkaar niet storen. */
+const TAB = VENSTER ? new URLSearchParams(location.search).get('bij') ?? '' : (() => { try { return sessionStorage.getItem('mk-tab') ?? (() => { const t = crypto.randomUUID().slice(0, 8); sessionStorage.setItem('mk-tab', t); return t; })(); } catch { return 'los'; } })();
+const kanaal = new BroadcastChannel(`meldkamer-${TAB}`);
+
+/** Zet de stand klaar, met de juiste meldkamer eronder. */
+export function neemStand(s: Spel | null): void { st.s = s; if (s) { gebruik(s.kamer); routesVoor(s.kamer?.id ?? ''); } }
+let gebruikt: Kamer | undefined;
+const opnieuw = (s: Spel): void => { if (s.kamer?.id === gebruikt?.id && gebruikt) s.kamer = gebruikt; gebruikt = s.kamer; neemStand(s); };
+
+/* ---------- Acties ---------- */
+opActie((a) => { if (st.rol === 'leider') voerUit(a, st.ik); else if (st.rol === 'gast') { if (a.d === 'neemop' || a.d === 'ophangen') geluid.stil(); sessie?.stuur({ t: 'actie', a }); if (a.d === 'alarmeer') geluid.alarm(); } else if (st.rol === 'venster') kanaal.postMessage({ t: 'actie', a }); });
+export function voerUit(a: Actie, wie: string): void {
+  const s = st.s; if (!s) return; if (wie !== st.ik && LEIDERACTIES.includes(a.d) && a.d !== 'antwoord') return; if (a.d === 'alarmeer' && wie === st.ik && s.incidenten.find((i) => i.id === a.incident)?.keuze.length) geluid.alarm();
+  const voor = gesprekNu(s, st.ik)?.regels.length ?? 0; try { doe(s, a, routes, wie); } catch (e) { console.warn('Actie lukte niet', a.d, e); return; } if (a.d === 'zeg') void beantwoord(wie); spreek(voor); if (a.d === 'stop' || s.afgelopen) klaarMelden(); deel(true); ververs();
+}
+async function beantwoord(wie: string): Promise<void> {
+  const s = st.s, g = s && gesprekNu(s, wie); if (!s || !g?.bezig) return; const z = s.zaken[g.zaak], tekst = g.regels[g.regels.length - 1].t;
+  try { const a = await vraagBeller({ m: z.m, w: z.w, kamer: s.kamer?.id, dubbel: g.soort === 'dubbel', tekst, regels: g.regels.slice(0, -1).filter((r) => r.w !== 's').map((r) => ({ w: r.w, t: r.t })) }); voerUit({ d: 'antwoord', gesprek: g.id, ...a }, wie); }
+  catch { const v = herken(tekst), a = v ? antwoordOp(s, g, v) : { tekst: 'Sorry, wat zegt u? De lijn is slecht.' }; voerUit({ d: 'antwoord', gesprek: g.id, tekst: a.tekst, vragen: v ? [v] : [] }, wie); }
+}
+let gezegd = 0;
+/** Laat de nieuwste zin van jouw beller horen. */
+function spreek(voor: number): void {
+  const s = st.s, g = s && gesprekNu(s, st.ik); if (!s || !g) { geluid.stil(); gezegd = 0; return; } if (g.regels.length <= voor && gezegd) return;
+  const r = g.regels[g.regels.length - 1]; if (!r || r.w !== 'b' || r.id === gezegd) return; gezegd = r.id; if (!keur.geluid) return;
+  const m = melding(s.zaken[g.zaak].m), zelf = () => { if (keur.voorlezen) geluid.leesVoor(r.t, beller(s, g).stem === 'v', !g.extern && (m.gemoed === 'paniek' || m.gemoed === 'gehaast')); };
+  if (st.stem && r.stem && !s.kamer) geluid.zinAf(`/api/stem?zin=${encodeURIComponent(r.stem)}`).catch(zelf); else zelf();
+}
+
+/* ---------- Losse vensters ---------- */
+const deel = (nu = false): void => { if (!HOOFD || !st.s || (!ui.los && !nu)) return; kanaal.postMessage({ t: 'stand', s: st.s, stem: st.stem, kijkers: ui.kijkers, ik: st.ik, samen: { code: samen.code, titel: samen.titel, openbaar: samen.openbaar, leden: samen.leden, stil: samen.stil } }); };
+kanaal.onmessage = (e: MessageEvent): void => {
+  const d = e.data as { t: string; s?: Spel; a?: Actie; stem?: boolean; n?: Scherm; kijkers?: number; ik?: string; plek?: Plaatsing; samen?: Partial<typeof samen> }; if (BEHEER) return;
+  if (HOOFD) { if (d.t === 'actie' && d.a) stuur(d.a); if (d.t === 'hallo' && d.n) { ui.los |= 1 << d.n; if (d.plek) plaatsing[d.n] = d.plek; if (ui.scherm === d.n) ui.scherm = ([1, 2, 3, 4, 5] as Scherm[]).find((n) => !(ui.los & (1 << n))) ?? 1; deel(true); ververs(); } if (d.t === 'dag' && d.n) { ui.los &= ~(1 << d.n); delete plaatsing[d.n]; ververs(); } }
+  else if (d.t === 'stand' && d.s) { opnieuw(d.s); st.stem = !!d.stem; ui.kijkers = d.kijkers ?? 0; st.ik = d.ik ?? '1'; Object.assign(samen, d.samen); ui.geenHoofd = false; laatst = performance.now(); ververs(); }
+  else if (d.t === 'leeg') { st.s = null; ui.geenHoofd = true; ververs(); }
+};
+const plaatsing: Partial<Record<Scherm, Plaatsing>> = {};
+const opent = (n: Scherm, p: string): boolean => !!window.open(`/?scherm=${n}&bij=${TAB}`, `meldkamer${TAB}${n}`, `popup,${p}`);
+const TEGEN = 'Je browser hield een venster tegen. Sta pop-ups toe voor deze site en probeer het nog eens.';
+export function openScherm(n: Scherm): void { ui.fout = opent(n, `left=${60 + n * 40},top=${40 + n * 30},width=1200,height=760`) ? '' : TEGEN; ververs(); }
+export async function drieSchermen(): Promise<void> {
+  type Det = { screens: { availLeft: number; availTop: number; availWidth: number; availHeight: number }[]; currentScreen: unknown };
+  let anders: Det['screens'] = []; try { const f = (window as unknown as { getScreenDetails?: () => Promise<Det> }).getScreenDetails; if (f) { const d = await f.call(window); anders = d.screens.filter((x) => x !== d.currentScreen); } } catch { /* geen toestemming, dan sleept de speler zelf */ }
+  let mis = false; ([2, 3] as const).forEach((n, k) => { const q = anders[k]; if (!opent(n, q ? `left=${q.availLeft},top=${q.availTop},width=${q.availWidth},height=${q.availHeight}` : `left=${80 + k * 60},top=${60 + k * 40},width=1200,height=760`)) mis = true; }); ui.scherm = 1; ui.fout = mis ? TEGEN : ''; if (!mis) ui.venster = ''; ververs();
+}
+export function bewaarIndeling(): void { keur.indeling = { ...plaatsing }; bewaarKeur(); ververs(); }
+export function zetIndeling(): void { let mis = false; for (const [n, p] of Object.entries(keur.indeling)) if (p && !opent(Number(n) as Scherm, `left=${p.x},top=${p.y},width=${p.w},height=${p.h}`)) mis = true; ui.fout = mis ? TEGEN : ''; if (!mis) ui.venster = ''; ververs(); }
+
+/* ---------- Meekijken: de speler ziet altijd wanneer de beheerder kijkt ---------- */
+let lijn: Lijn<NaarSpeler, VanSpeler> | null = null, kortOp = -1e9, standOp = -1e9, vorigKort = ''; const voorBeheer = new Zender();
+function gaLive(): void {
+  lijn?.sluit(); vorigKort = '';
+  lijn = new Lijn<NaarSpeler, VanSpeler>('/api/live', () => { lijn!.stuur({ t: 'ik', id: keur.id, naam: keur.naam || 'Centralist' }); kortOp = -1e9; vorigKort = ''; }, (d) => {
+    if (d.t === 'kijkers') { ui.kijkers = d.n; standOp = -1e9; voorBeheer.leeg(); } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik); ververs();
+  }, () => { ui.kijkers = 0; ververs(); });
+}
+const stopLive = (): void => { const l = lijn; lijn = null; ui.kijkers = 0; ui.leiding = ''; setTimeout(() => l?.sluit(), 800); };
+function meldLive(nu: number): void {
+  const s = st.s; if (!s || !lijn?.open) return; if (ui.kijkers && nu - standOp > 900) { standOp = nu; const p = voorBeheer.maak(s); if (p) lijn.stuur({ t: 'stand', p }); }
+  if (nu - kortOp > (ui.kijkers ? 3000 : 5000)) { kortOp = nu; const g = gesprekNu(s, st.ik), kort: Kort = { klok: klok(s, s.tijd, false), tempo: s.tempo, pauze: s.pauze, open: s.incidenten.filter((i) => i.status !== 'gesloten').length, wacht: wachtrij(s).length, gesprek: g ? gebied(s, g) : '', gem: s.cijfers.length ? gemiddeld(s) : 0, klaar: s.cijfers.length, samen: samen.leden.length, kamer: (s.kamer ?? STANDAARD).naam }, t = JSON.stringify(kort); if (t !== vorigKort) { vorigKort = t; lijn.stuur({ t: 'kort', kort }); } }
+}
+
+/* ---------- Samen spelen ---------- */
+let sessie: Lijn<NaarLid, VanLid> | null = null, maak: Extract<VanLid, { t: 'hoi' }>['maak'], samenOp = 0; const zender = new Zender(), ontvanger = new Ontvanger();
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', nieuweCode = (): string => [...crypto.getRandomValues(new Uint8Array(5))].map((b) => LETTERS[b & 31]).join('');
+function ledenNaarSpel(): void { const s = st.s; if (!s || st.rol !== 'leider') return; for (const l of samen.leden) { const p = s.plekken[l.wie]; if (p?.naam !== l.naam || p.rol !== l.rol) doe(s, { d: 'werkplek', wie: l.wie, plek: { naam: l.naam, rol: l.rol } }, routes, st.ik); } for (const k of Object.keys(s.plekken)) if (!samen.leden.some((l) => l.wie === k) && k !== st.ik) doe(s, { d: 'werkplek', wie: k }, routes, st.ik); }
+function verbindSamen(code: string): void {
+  sessie?.sluit(); samen.code = code; samen.fout = ''; samen.bezig = true; ontvanger.leeg(); zender.leeg();
+  sessie = new Lijn<NaarLid, VanLid>(`/api/sessie?code=${code}`, () => { sessie!.stuur({ t: 'hoi', id: keur.id, naam: keur.naam || 'Centralist', ...(maak ? { maak } : {}) }); ontvanger.leeg(); }, (d) => {
+    switch (d.t) {
+      case 'welkom': { samen.bezig = false; samen.stil = false; Object.assign(samen, { titel: d.titel, openbaar: d.openbaar, leden: d.leden }); const oud = st.ik; st.ik = d.ik; maak = undefined; if (d.leider && st.s) { st.rol = 'leider'; if (oud !== d.ik && st.s.actief[oud]) { st.s.actief[d.ik] = st.s.actief[oud]; for (const g of st.s.gesprekken) if ((g.door ?? '1') === oud) g.door = d.ik; delete st.s.plekken[oud]; } ledenNaarSpel(); zender.leeg(); } else { st.rol = 'gast'; stopLive(); } break; }
+      case 'leden': samen.leden = d.leden; samen.openbaar = d.openbaar; if (st.rol === 'gast') samen.stil = !d.leden.some((l) => l.leider); ledenNaarSpel(); deel(true); break;
+      case 'vol': zender.leeg(); samenOp = 0; break;
+      case 'stand': { if (st.rol !== 'gast') break; const s = ontvanger.neem(d.p as Lap); if (!s) { if (!st.s) sessie!.stuur({ t: 'vol' }); break; } const voor = st.s && gesprekNu(st.s, st.ik), nieuw = !st.s, klaar = s.afgelopen && !st.s?.afgelopen; opnieuw(s); if (nieuw) { geluid.start(); geluid.zet(keur.geluid); void geluid.laadEigen(); ui.scherm = 1; } spreek(voor?.id === gesprekNu(s, st.ik)?.id ? voor?.regels.length ?? 0 : 0); if (klaar) boekDienst(); break; }
+      case 'actie': if (st.rol === 'leider' && !LEIDERACTIES.includes(d.a?.d)) voerUit(d.a, d.wie); break;
+      case 'chat': samen.praat.push(d.p); samen.praat = samen.praat.slice(-80); if (!d.p.systeem && d.p.wie !== st.ik && ui.paneel !== 'chat') { ui.nieuwChat++; if (keur.geluid) geluid.klik(); } break;
+      case 'leider': if (st.s) { st.rol = 'leider'; samen.stil = false; zender.leeg(); laatst = performance.now(); ledenNaarSpel(); gaLive(); } break;
+      case 'fout': samen.fout = d.tekst; if (st.rol === 'gast' && !st.s) { verlaat(); samen.fout = d.tekst; } break;
+    }
+    ververs();
+  }, (code) => { samen.bezig = false; if (code === 4001 || code === 4003 || code === 4004 || code === 4005) { const f = samen.fout, gast = st.rol === 'gast'; sessie?.sluit(); sessie = null; samen.code = ''; samen.leden = []; st.rol = 'leider'; st.ik = '1'; samen.fout = f || (code === 4001 ? 'Je bent met deze dienst verder gegaan in een ander venster.' : ''); if (gast) st.s = null; } else if (st.rol === 'gast') samen.stil = true; ververs(); });
+}
+export function openSamen(openbaar: boolean): void { if (samen.code || !st.s) return; maak = { titel: `Dienst van ${keur.naam || 'een centralist'}`, openbaar, kamer: (st.s.kamer ?? STANDAARD).naam }; samen.praat = []; verbindSamen(nieuweCode()); ververs(); }
+export function doeMee(code: string): void { const c = code.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-HJ-NP-Z2-9]{5}$/.test(c)) { samen.fout = 'Een code heeft vijf tekens.'; ververs(); return; } maak = undefined; samen.praat = []; st.rol = 'gast'; st.s = null; bewaarKeur(); geluid.start(); verbindSamen(c); setTimeout(() => { if (st.rol === 'gast' && !st.s && samen.code === c) { samen.fout ||= 'Deze dienst reageert niet. Klopt de code?'; const f = samen.fout; verlaat(); samen.fout = f; ververs(); } }, 9000); ververs(); }
+export function verlaat(): void { const gast = st.rol === 'gast'; sessie?.sluit(); sessie = null; samen.code = ''; samen.leden = []; samen.praat = []; samen.fout = ''; samen.stil = false; samen.bezig = false; ui.nieuwChat = 0; if (ui.paneel === 'chat') ui.paneel = ''; st.rol = 'leider'; if (gast) { st.s = null; st.ik = '1'; geluid.stil(); geluid.bellen(false); geluid.achtergrond(''); kanaal.postMessage({ t: 'leeg' }); } else if (st.s) for (const k of Object.keys(st.s.plekken)) if (k !== st.ik) doe(st.s, { d: 'werkplek', wie: k }, routes, st.ik); ververs(); }
+export const chat = (tekst: string): void => sessie?.stuur({ t: 'chat', tekst });
+export const kiesRol = (rol: string): void => sessie?.stuur({ t: 'rol', rol });
+export const zetOpenbaar = (aan: boolean): void => sessie?.stuur({ t: 'openbaar', aan });
+export const eruit = (wie: string): void => sessie?.stuur({ t: 'eruit', wie });
+
+/* ---------- De klok ---------- */
+let vorigePorto = 0, vorigeCijfers = 0, vorigeMis = 0, laatst = 0, bewaard = 0, toastTot = 0;
+export const sindsLaatst = (): number => performance.now() - laatst;
+function omgeving(): void {
+  const s = st.s; if (!s) return; const g = gesprekNu(s, st.ik), actief = !s.pauze && !s.afgelopen && keur.geluid;
+  geluid.bellen(actief && !g && s.gesprekken.some((x) => x.status === 'belt')); geluid.achtergrond(actief && g && !g.extern ? melding(s.zaken[g.zaak].m).geluid : '');
+  const sa = s.eenheden.reduce((n, e) => n + (e.sa?.length ?? 0), 0), p = s.porto.findLast((x) => x.van === 'e'), n = (p ? Number(p.id.slice(1)) : 0) + sa * 1e-3; if (n > vorigePorto && vorigePorto && keur.geluid) geluid.porto(sa > 0 || !!p?.vraag); vorigePorto = n || 1;
+  const mis = s.eenheden.filter((e) => e.mislukt).length; if (mis > vorigeMis && keur.geluid) geluid.mis(); vorigeMis = mis;
+}
+function cijferToast(): void { const s = st.s; if (!s) return; if (s.cijfers.length > vorigeCijfers) { ui.toast = s.cijfers[s.cijfers.length - 1]; toastTot = Date.now() + 14000; } vorigeCijfers = s.cijfers.length; if (ui.toast && Date.now() > toastTot) ui.toast = null; }
+export function tik(): void {
+  const nu = performance.now(), dt = Math.min(2, (nu - laatst) / 1000); laatst = nu; const s = st.s; if (!s) return;
+  if (st.rol === 'leider' && !s.pauze && !s.afgelopen) { let over = dt * (aanDeLijn(s) ? 1 : s.tempo); while (over > 0) { const d = Math.min(1, over); stap(s, d, routes); over -= d; } if (s.afgelopen) klaarMelden(); }
+  omgeving(); cijferToast(); deel(); if (st.rol === 'leider') { meldLive(nu); if (sessie?.open && samen.leden.length > 1 && nu - samenOp > 480) { samenOp = nu; const p = zender.maak(s); if (p) sessie.stuur({ t: 'stand', p }); } if (nu - bewaard > 5000) { bewaard = nu; schrijf(BEWAAR, s.afgelopen ? null : { ...s, code: samen.code || undefined }); } } ververs();
+}
+function boekDienst(): void { const s = st.s!; const b = lees(BOEK, { lijst: [] as { op: number; gem: number; n: number }[] }); if (s.cijfers.length) b.lijst.push({ op: Date.now(), gem: gemiddeld(s), n: s.cijfers.length }); b.lijst = b.lijst.slice(-30); schrijf(BOEK, b); }
+let gemeld = false;
+export function klaarMelden(): void { const s = st.s; if (!s || gemeld) return; gemeld = true; geluid.stil(); geluid.bellen(false); geluid.achtergrond(''); if (sessie?.open) { const p = zender.maak(s); if (p) sessie.stuur({ t: 'stand', p }); } if (s.cijfers.length) lijn?.stuur({ t: 'klaar', dienst: { duur: s.tijd, drukte: s.inst.drukte, lijst: vat(s.cijfers) } }); stopLive(); boekDienst(); schrijf(BEWAAR, null); deel(true); }
+
+/** Begint een nieuwe dienst, of gaat verder met een bewaarde. */
+export async function begin(oud: Spel | null, opts: { samen?: boolean; openbaar?: boolean } = {}): Promise<void> {
+  geluid.start(); geluid.zet(keur.geluid); void geluid.laadEigen(); gemeld = false; ui.fout = '';
+  if (oud) neemStand(oud);
+  else {
+    let kamer: Kamer | undefined; if (keur.kamer) try { kamer = (await vraagServer<{ kamer: Kamer }>(`/api/kamer?id=${encodeURIComponent(keur.kamer)}&speel`)).kamer; } catch (e) { ui.fout = e instanceof Error ? e.message : ''; keur.kamer = ''; bewaarKeur(); ververs(); return; }
+    const d = new Date(), nu = keur.begin === 'nu', [u, m] = nu ? [d.getHours(), d.getMinutes()] : keur.begin.split(':').map(Number), inst: Instelling = { duur: keur.duur, drukte: keur.drukte === 'eigen' ? 'normaal' : keur.drukte, begin: (u || 0) * 3600 + (m || 0) * 60, datum: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, ...(keur.drukte === 'eigen' && keur.belasting ? { belasting: keur.belasting } : {}), opties: { zorg: keur.zorg }, ...(kamer ? { kamer } : {}) };
+    neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0)); if (kamer) gebruikt = kamer;
+  }
+  const s = st.s!; st.rol = 'leider'; st.ik = '1'; s.plekken = { 1: { naam: keur.naam || 'Centralist', rol: 'Alles' } }; if (oud && !oud.actief['1']) oud.actief['1'] = Object.values(oud.actief).find(Boolean); for (const g of s.gesprekken) if (g.door && g.door !== '1' && g.status === 'gesprek') { g.status = 'wacht'; g.wachtOp = s.tijd; }
+  vorigeCijfers = s.cijfers.length; vorigePorto = 0; laatst = performance.now(); ui.scherm = 1; ui.toast = null; ui.venster = ''; bewaarKeur(); gaLive(); const code = (oud as (Spel & { code?: string }) | null)?.code; if (opts.samen) openSamen(!!opts.openbaar); else if (code) verbindSamen(code); tik();
+}
+export function naarBegin(): void { if (samen.code) verlaat(); st.s = null; st.rol = 'leider'; st.ik = '1'; gebruik(); routesVoor(''); schrijf(BEWAAR, null); kanaal.postMessage({ t: 'leeg' }); ververs(); }
+
+/* ---------- Praten ---------- */
+const opname = new Opname();
+export async function praatAan(e: Event): Promise<void> { e.preventDefault(); if (ui.neemt || ui.hoort) return; ui.fout = ''; ui.neemt = true; geluid.stil(); ververs(); try { await opname.begin(); } catch { ui.neemt = false; ui.fout = 'De microfoon mag niet worden gebruikt. Geef toestemming, of typ wat je wilt zeggen.'; ververs(); } }
+export async function praatUit(): Promise<void> { if (!ui.neemt) return; ui.neemt = false; ui.hoort = true; ververs(); try { const t = await opname.eind(); if (t) stuur({ d: 'zeg', tekst: t }); else ui.fout = 'Ik hoorde niets. Houd de knop vast terwijl je praat.'; } catch (x) { ui.fout = x instanceof Error ? x.message : 'Ik kon je niet verstaan.'; } ui.hoort = false; ververs(); }
+export const neemOp = (id: string): void => { ui.vraaggroep = 'begin'; ui.fout = ''; ui.tekst = ''; stuur({ d: 'neemop', id }); const s = st.s, g = s?.gesprekken.find((x) => x.id === id); if (g && s) { if (g.lijn === 'zorg') ui.vraaggroep = 'zorg'; if (g.lijn === 'oms' && HOOFD && !(ui.los & 4)) ui.scherm = 2; } };
+
+export function start(): void {
+  if (HOOFD) { laatst = performance.now(); setInterval(tik, 250); addEventListener('beforeunload', () => { if (st.s && !st.s.afgelopen && st.rol === 'leider') schrijf(BEWAAR, { ...st.s, code: samen.code || undefined }); }); }
+  else if (VENSTER) {
+    const n = VENSTER as Scherm, hallo = () => kanaal.postMessage({ t: 'hallo', n, plek: { x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight } }); let waar = ''; hallo(); addEventListener('pagehide', () => kanaal.postMessage({ t: 'dag', n }));
+    setInterval(() => { const w = `${window.screenX},${window.screenY},${window.innerWidth},${window.innerHeight}`; if (sindsLaatst() > 3000 || w !== waar) { if (sindsLaatst() > 3000) { ui.geenHoofd = true; if (!st.s) ververs(); } waar = w; hallo(); } }, 1500);
+  }
+  addEventListener('keydown', (e) => { if (e.key !== 'F1' || !st.s || BEHEER) return; e.preventDefault(); const b = wachtrij(st.s)[0] ?? st.s.gesprekken.find((g) => g.status === 'wacht'); if (b) { neemOp(b.id); if (HOOFD && b.lijn !== 'oms' && !(ui.los & 2)) ui.scherm = 1; ververs(); } });
+}

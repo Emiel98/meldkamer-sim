@@ -1,4 +1,4 @@
-import { plek } from './gebied';
+import { adressen, plek, plekNaam, ziekenhuizen } from './gebied';
 import type { Dienst, Rol } from './eenheden';
 
 export interface Soort { naam: string; dienst: Dienst; prio: 1 | 2 | 3; /** standaard inzetvoorstel */ inzet: [Rol, number][] }
@@ -22,14 +22,32 @@ export const SOORTEN = {
   diefstal: { naam: 'Winkeldief vastgehouden', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
   overlast: { naam: 'Geluidsoverlast', dienst: 'po', prio: 3, inzet: [['NH', 1]] },
   vermist: { naam: 'Vermissing', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
+  beroerte: { naam: 'Beroerte', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  bevalling: { naam: 'Bevalling', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  kind: { naam: 'Kind ziek of gewond', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  zwaar: { naam: 'Ongeval, zwaar letsel', dienst: 'am', prio: 1, inzet: [['AMB', 1], ['MMT', 1], ['NH', 1]] },
+  meer: { naam: 'Ongeval, meer gewonden', dienst: 'am', prio: 1, inzet: [['AMB', 2], ['OVDG', 1], ['TS', 1], ['NH', 1]] },
+  huisarts: { naam: 'Spoed via huisarts', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  vervoer: { naam: 'Gepland vervoer', dienst: 'am', prio: 3, inzet: [['ZA', 1]] },
+  schuur: { naam: 'Brand, schuur of stal', dienst: 'br', prio: 1, inzet: [['TS', 2], ['OVD', 1], ['NH', 1]] },
+  oms: { naam: 'Automatische brandmelding', dienst: 'br', prio: 1, inzet: [['TS', 1]] },
+  steek: { naam: 'Steekpartij', dienst: 'po', prio: 1, inzet: [['NH', 2], ['AMB', 1], ['MMT', 1]] },
+  verward: { naam: 'Verward persoon', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
+  ruzie: { naam: 'Ruzie', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
+  spook: { naam: 'Spookrijder', dienst: 'po', prio: 1, inzet: [['VK', 1], ['NH', 1]] },
 } satisfies Record<string, Soort>;
 export type SoortId = keyof typeof SOORTEN;
-export const soort = (id: SoortId): Soort => SOORTEN[id];
+export const SOORTLIJST = Object.keys(SOORTEN) as SoortId[];
+export type Inzet = Partial<Record<SoortId, [Rol, number][]>>;
+/** Een eigen meldkamer kan het inzetvoorstel per soort aanpassen. */
+let eigen: Inzet = {};
+export const zetInzet = (x: Inzet | undefined): void => { eigen = x ?? {}; };
+export const soort = (id: SoortId): Soort => (eigen[id] ? { ...SOORTEN[id], inzet: eigen[id] } : SOORTEN[id]);
 
 export type Gemoed = 'paniek' | 'bang' | 'boos' | 'kalm' | 'fluister' | 'verward' | 'gehaast';
 export type Geluid = 'vuur' | 'verkeer' | 'wind' | 'stil' | 'straat' | 'water' | 'feest';
 export interface Nodig { rol: Rol[]; n: number }
-export interface Waar { plek: string; nr?: string; naam: string; detail?: string; /** afwijkende stem bij deze naam */ stem?: 'v' | 'm' }
+export interface Waar { plek: string; nr?: string; naam: string; detail?: string; /** afwijkende stem bij deze naam */ stem?: 'v' | 'm'; /** bestemming bij gepland vervoer */ naar?: string }
 export interface Melding {
   id: string; /** juiste indelingen, de beste eerst */ soort: SoortId[]; prio: 1 | 2 | 3; waar: Waar[];
   stem: 'v' | 'm'; oud: number; gemoed: Gemoed; geluid: Geluid;
@@ -40,6 +58,9 @@ export interface Melding {
   duur: number; vervoer?: boolean; goed: string; matig: string; slecht: string;
   dubbel?: { naam: string; stem: 'v' | 'm'; opening: string; antw: Record<string, string> };
   /** geen inzet nodig, wel de juiste verwijzing */ geen?: 'verwijs' | 'huisarts';
+  /** de zorglijn is voor artsen en ziekenhuizen, oms is een brandmelder die zelf belt */ lijn?: 'zorg' | 'oms';
+  /** gepland vervoer: zoveel seconden na het telefoontje staat de patiënt klaar */ rit?: { over: number };
+  /** op deze plekken kan het gebeuren; `vast` gebruikt alleen de plaatsen hierboven */ terrein?: 'snelweg' | 'vast';
 }
 const n = (rol: Rol | Rol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
 
@@ -52,7 +73,7 @@ export const MELDINGEN: Melding[] = [
     goed: 'De bewoonster is op tijd uit het huis gehaald. De huizen ernaast bleven gespaard.', matig: 'De bewoonster is gered, maar het vuur sloeg over naar het huis ernaast.', slecht: 'De brandweer kwam te laat om de woning te redden. De bewoonster ligt met rook in de longen in het ziekenhuis.',
     dubbel: { naam: 'Joost de Vries', stem: 'm', opening: 'Ja hallo, ik rijd hier langs en ik zie een enorme brand!', antw: { adres: 'Dat is op de {straat} in {plaats}, je ziet het van ver.', gebeurd: 'Er staat een huis in brand, de rook hangt over de hele straat.', naam: '{naam}.', binnen: 'Geen idee, er staan wel mensen op straat.', onderweg: 'Mooi zo, dan rijd ik door.' } } },
 
-  { id: 'aanrijding', soort: ['bekneld', 'verkeer'], prio: 1, waar: [{ plek: 'a15-elst', nr: 'rechts 158,4', naam: 'Kees Bakker', detail: 'A15' }, { plek: 'a50-heteren', nr: 'links 160,9', naam: 'Ruud Smits', detail: 'A50' }], stem: 'm', oud: 44, gemoed: 'gehaast', geluid: 'verkeer',
+  { id: 'aanrijding', terrein: 'snelweg', soort: ['bekneld', 'verkeer'], prio: 1, waar: [{ plek: 'a15-elst', nr: 'rechts 158,4', naam: 'Kees Bakker', detail: 'A15' }, { plek: 'a50-heteren', nr: 'links 160,9', naam: 'Ruud Smits', detail: 'A50' }], stem: 'm', oud: 44, gemoed: 'gehaast', geluid: 'verkeer',
     opening: 'Er is net een auto op een vrachtwagen geknald, vlak voor mij!',
     antw: { adres: 'Op de snelweg, de {detail}. Waar precies weet ik niet. Ergens bij {plaats}.', plaats: 'In de buurt van {plaats}, op de {detail}.', paal: 'Even kijken. Ja, er staat {nr}.', gebeurd: 'Een personenauto zit achter op een vrachtwagen. De hele voorkant is weg.', naam: '{naam}.', tel: 'Ja, dat kan.', waarmee: 'Ik sta op de vluchtstrook, achter de auto.', bekneld: 'Ja! De bestuurder krijgt zijn benen er niet uit.', rijbaan: 'Nee, de rechterrijstrook ligt vol. Ze rijden er vlak langs!', aantal: 'Eén in de auto. De chauffeur van de vrachtwagen loopt rond.', aanspreekbaar: 'Hij kreunt, maar hij geeft wel antwoord.', ademt: 'Ja, hij ademt.', letsel: 'Hij bloedt aan zijn hoofd en zijn benen zitten klem.', leeftijd: 'Een jaar of dertig, denk ik.', gas: 'Er loopt wel iets onder de auto uit.', afstand: 'Oké, ik ga achter de vangrail staan.', druk: 'Ik heb een trui, die druk ik ertegen.', veilig: 'Niet echt, het verkeer raast hier langs.' },
     feit: { gebeurd: 'Personenauto achter op vrachtwagen', paal: 'Hectometerpaal {nr}', bekneld: 'Bestuurder bekneld aan de benen', rijbaan: 'Rechterrijstrook dicht, verkeer rijdt nog', aantal: 'Eén gewonde', letsel: 'Hoofdwond, benen klem', gas: 'Er lekt vloeistof onder de auto' }, sleutel: ['paal', 'bekneld', 'aantal', 'rijbaan'], zeg: ['afstand', 'druk', 'onderweg'],
@@ -67,7 +88,7 @@ export const MELDINGEN: Melding[] = [
     nodig: [n('AMB')], binnen: 1500, eerste: 'Wij zijn bij de patiënt. Waarschijnlijk een gebroken heup, hij is stabiel.', duur: 700, vervoer: true,
     goed: 'Meneer is rustig vervoerd en wordt morgen geopereerd aan zijn heup.', matig: 'Meneer lag lang op de koude vloer, maar is nu in het ziekenhuis.', slecht: 'Meneer lag veel te lang op de vloer en raakte onderkoeld.' },
 
-  { id: 'reanimatie', soort: ['reanimatie'], prio: 1, waar: [{ plek: 'bemmel-dorp', nr: '326', naam: 'Mark van Dijk', detail: 'sporthal' }, { plek: 'elst-dorp', nr: '388', naam: 'Tim Verbeek', detail: 'sportzaal' }], stem: 'm', oud: 35, gemoed: 'paniek', geluid: 'stil',
+  { id: 'reanimatie', terrein: 'vast', soort: ['reanimatie'], prio: 1, waar: [{ plek: 'bemmel-dorp', nr: '326', naam: 'Mark van Dijk', detail: 'sporthal' }, { plek: 'elst-dorp', nr: '388', naam: 'Tim Verbeek', detail: 'sportzaal' }], stem: 'm', oud: 35, gemoed: 'paniek', geluid: 'stil',
     opening: 'Er is iemand in elkaar gezakt! Hij doet niks meer!',
     antw: { adres: 'De {detail}, {adres}!', plaats: '{plaats}!', gebeurd: 'Hij was aan het zaalvoetballen en zakte ineens in elkaar.', naam: '{naam}.', tel: 'Ja, ja!', waarmee: 'Ik sta naast hem op het veld.', aanspreekbaar: 'Nee! Hij reageert nergens op.', ademt: 'Volgens mij niet. Hij snakt een beetje, heel raar.', leeftijd: 'Begin vijftig.', letsel: 'Ik zie geen bloed. Hij is helemaal grauw.', klachten: 'Hij zei net dat hij zich niet lekker voelde.', aantal: 'Alleen hij.', reanimeer: 'Oké, ik begin! Een, twee, drie, vier!', opvang: 'Er rent al iemand naar de ingang.', blijf: 'Ik zet je op de luidspreker!', onderweg: 'Snel alsjeblieft!' },
     feit: { gebeurd: 'Man in elkaar gezakt tijdens het sporten', aanspreekbaar: 'Niet aanspreekbaar', ademt: 'Ademt niet normaal', leeftijd: 'Man, begin 50', reanimeer: 'Omstander reanimeert' }, sleutel: ['adres', 'aanspreekbaar', 'ademt'], zeg: ['reanimeer', 'opvang', 'blijf'],
@@ -82,16 +103,16 @@ export const MELDINGEN: Melding[] = [
     goed: 'Beide inbrekers zijn aangehouden. De bewoonster is ongedeerd.', matig: 'De inbrekers waren net weg. De bewoonster is ongedeerd.', slecht: 'De inbrekers zijn ontkomen met sieraden en een laptop. De bewoonster is erg geschrokken.' },
 
   { id: 'winkeldief', soort: ['diefstal'], prio: 2, waar: [{ plek: 'arnhem-kronen', nr: 'winkelcentrum', naam: 'Yusuf Demir' }, { plek: 'zevenaar-markt', nr: '214', naam: 'Bram Kuipers' }], stem: 'm', oud: 38, gemoed: 'kalm', geluid: 'straat',
-    opening: 'Goedenavond, met de beveiliging. Wij hebben een winkeldief vast.',
+    opening: 'Hallo, met de beveiliging. Wij hebben een winkeldief vast.',
     antw: { adres: '{adres} in {plaats}, wij zitten in het kantoor achterin.', plaats: '{plaats}.', gebeurd: 'Hij liep met een tas vol parfum langs de kassa.', naam: '{naam}, beveiliger.', tel: 'Ja, prima.', waarmee: 'In het kantoor, samen met hem en een collega.', dader: 'Ja, hij zit hier op een stoel.', wapens: 'Hij had een mesje in zijn zak. Dat hebben we afgepakt.', signalement: 'Man, rond de twintig, grijze trui en een pet.', voertuig: 'Nee, niks gezien.', veilig: 'Ja hoor, hij is nu rustig.', aantal: 'Er is niemand gewond.', onderweg: 'Dank je, wij wachten.' },
     feit: { gebeurd: 'Diefstal van parfum, man aangehouden door beveiliging', dader: 'Verdachte zit in kantoor', wapens: 'Mes afgepakt', signalement: 'Man, rond 20, grijze trui, pet' }, sleutel: ['adres', 'dader', 'wapens'], zeg: ['onderweg'],
     nodig: [n('NH')], binnen: 1800, eerste: 'Verdachte overgenomen. Wij nemen hem mee naar het bureau.', duur: 500,
     goed: 'De verdachte is meegenomen en de winkel heeft de spullen terug.', matig: 'De verdachte is meegenomen, al moest de beveiliging lang wachten.', slecht: 'De beveiliging moest de verdachte laten gaan omdat er niemand kwam.' },
 
   { id: 'overlast', soort: ['overlast'], prio: 3, waar: [{ plek: 'arnhem-steen', nr: '352', naam: 'Gerda Vos' }, { plek: 'bemmel-dorp', nr: '340', naam: 'Hans Brouwer', stem: 'm' }], stem: 'v', oud: 63, gemoed: 'boos', geluid: 'feest',
-    opening: 'Dit is nu al de derde avond! Mijn hele vloer staat te trillen van die muziek!',
+    opening: 'Dit is nu al de derde dag! Mijn hele vloer staat te trillen van die muziek!',
     antw: { adres: '{adres}, {plaats}. De buren op één hoog!', plaats: '{plaats}.', gebeurd: 'Keiharde muziek, geschreeuw, en ze doen de deur niet open.', naam: '{naam}, en schrijf dat maar goed op.', tel: 'Ja, ik slaap toch niet.', waarmee: 'In mijn eigen woonkamer, waar dacht je?', dader: 'Ja natuurlijk, ze zijn binnen aan het feesten.', wapens: 'Nee, gewoon herrie.', aantal: 'Niemand is gewond. Alleen mijn oren.', veilig: 'Ja, maar ik word er gek van.', onderweg: 'Dat zeiden jullie gisteren ook!', rustig: 'Rustig? Met die herrie?' },
-    feit: { gebeurd: 'Harde muziek, derde avond op rij', dader: 'Feest op eenhoog', wapens: 'Geen dreiging' }, sleutel: ['adres', 'gebeurd', 'wapens'], zeg: ['onderweg', 'rustig'],
+    feit: { gebeurd: 'Harde muziek, derde dag op rij', dader: 'Feest op eenhoog', wapens: 'Geen dreiging' }, sleutel: ['adres', 'gebeurd', 'wapens'], zeg: ['onderweg', 'rustig'],
     nodig: [n('NH')], binnen: 3600, eerste: 'Wij horen de muziek al op straat. Wij gaan praten.', duur: 400,
     goed: 'De muziek is uit. De bewoners hebben een waarschuwing gekregen.', matig: 'De muziek is uit, maar het heeft lang geduurd.', slecht: 'Er kwam niemand. Mevrouw heeft een klacht ingediend.' },
 
@@ -130,7 +151,7 @@ export const MELDINGEN: Melding[] = [
     nodig: [n('AMB')], binnen: 720, eerste: 'Medicijn toegediend. Hij ademt al beter.', duur: 600, vervoer: true,
     goed: 'De jongen knapt snel op en mag morgen weer naar huis.', matig: 'De jongen is stabiel, maar moest aan de beademing.', slecht: 'De ambulance kwam te laat. De jongen ligt op de intensive care.' },
 
-  { id: 'tewater', soort: ['water'], prio: 1, waar: [{ plek: 'nijm-waalkade', nr: 'bij de brug', naam: 'Stijn Kramer' }, { plek: 'arnhem-rijnkade', nr: 'bij de steiger', naam: 'Roos van Loon', stem: 'v' }], stem: 'm', oud: 22, gemoed: 'paniek', geluid: 'water',
+  { id: 'tewater', terrein: 'vast', soort: ['water'], prio: 1, waar: [{ plek: 'nijm-waalkade', nr: 'bij de brug', naam: 'Stijn Kramer' }, { plek: 'arnhem-rijnkade', nr: 'bij de steiger', naam: 'Roos van Loon', stem: 'v' }], stem: 'm', oud: 22, gemoed: 'paniek', geluid: 'water',
     opening: 'Er is iemand in het water gevallen! Ik zie hem niet meer!',
     antw: { adres: 'De {straat} in {plaats}, {nr}!', plaats: '{plaats}!', gebeurd: 'Hij liep op de rand en gleed uit. Hij dreef weg met de stroom.', naam: '{naam}.', tel: 'Ja!', waarmee: 'Ik ren langs de kade!', aantal: 'Eén man.', aanspreekbaar: 'Hij riep net nog, nu hoor ik niks.', leeftijd: 'Een jaar of twintig.', signalement: 'Hij draagt een rode jas!', vlucht: 'Hij dreef stroomafwaarts, van de brug af.', afstand: 'Oké, ik spring er niet in.', klachten: 'Hij had best wat gedronken.', onderweg: 'Schiet op, het water is ijskoud!' },
     feit: { gebeurd: 'Man van de kade in het water gevallen', signalement: 'Draagt rode jas', vlucht: 'Drijft stroomafwaarts', aanspreekbaar: 'Niet meer te horen', klachten: 'Had gedronken' }, sleutel: ['adres', 'vlucht', 'signalement'], zeg: ['afstand', 'blijf'],
@@ -151,8 +172,8 @@ export const MELDINGEN: Melding[] = [
     nodig: [n('NH')], binnen: 1200, eerste: 'Wij beginnen met zoeken rond het huis.', later: { tekst: 'Nog geen spoor. Een hond kan hier echt helpen.', nodig: [n('HG')] }, duur: 700,
     goed: 'De hond vond meneer bij een bankje in het bos. Hij is koud, maar ongedeerd.', matig: 'Meneer is gevonden en wordt in het ziekenhuis opgewarmd.', slecht: 'Meneer is pas diep in de nacht gevonden, zwaar onderkoeld.' },
 
-  { id: 'boom', soort: ['storm'], prio: 2, waar: [{ plek: 'a325-elst', nr: 'noordbaan', naam: 'Wim Arends', detail: 'A325' }, { plek: 'elst-aam', nr: 'bij het tankstation', naam: 'Joke Lammers', stem: 'v', detail: 'Nieuwe Aamsestraat' }], stem: 'm', oud: 52, gemoed: 'kalm', geluid: 'wind',
-    opening: 'Goedenavond. Er ligt hier een dikke boom over de weg.',
+  { id: 'boom', terrein: 'vast', soort: ['storm'], prio: 2, waar: [{ plek: 'a325-elst', nr: 'noordbaan', naam: 'Wim Arends', detail: 'A325' }, { plek: 'elst-aam', nr: 'bij het tankstation', naam: 'Joke Lammers', stem: 'v', detail: 'Nieuwe Aamsestraat' }], stem: 'm', oud: 52, gemoed: 'kalm', geluid: 'wind',
+    opening: 'Hallo. Er ligt hier een dikke boom over de weg.',
     antw: { adres: 'De {detail} bij {plaats}, {nr}.', plaats: 'Bij {plaats}.', gebeurd: 'Omgewaaid, denk ik. Hij ligt over de hele weg.', naam: '{naam}.', tel: 'Ja hoor.', waarmee: 'In mijn auto, met de alarmlichten aan.', rijbaan: 'Nee, er kan niemand langs. Er staat al een rij.', bekneld: 'Nee, er is niemand geraakt.', aantal: 'Geen gewonden.', gas: 'Er hangt wel een lantaarnpaal scheef, met losse draden.', paal: 'Die zie ik hier niet.', veilig: 'Ja, ik sta er ver genoeg vanaf.', afstand: 'Doe ik.' },
     feit: { gebeurd: 'Boom over de volle breedte van de weg', rijbaan: 'Weg volledig versperd', aantal: 'Geen gewonden', gas: 'Lantaarnpaal scheef, losse draden' }, sleutel: ['adres', 'rijbaan', 'aantal'], zeg: ['afstand', 'onderweg'],
     nodig: [n('TS'), n(['NH', 'VK'])], binnen: 1500, eerste: 'Wij beginnen met zagen. Politie regelt het verkeer.', duur: 700,
@@ -180,8 +201,8 @@ export const MELDINGEN: Melding[] = [
     goed: 'Het vuur is uit. De muur is alleen zwart geworden.', matig: 'Het vuur is uit, maar de gevel heeft schade.', slecht: 'Het vuur sloeg over op het gebouw.' },
 
   { id: 'vraagje', soort: ['overlast'], prio: 3, waar: [{ plek: 'arnhem-steen', nr: '374', naam: 'Henk Lubbers' }, { plek: 'velp-hoofd', nr: '465', naam: 'Dirk Evers' }], stem: 'm', oud: 71, gemoed: 'verward', geluid: 'stil',
-    opening: 'Goedenavond, mijn fiets is vorige week gestolen. Hoe zit het daarmee?',
-    antw: { adres: 'Ik woon op {adres}, in {plaats}.', plaats: '{plaats}.', gebeurd: 'Vorige week dinsdag stond hij er nog. Woensdag was hij weg.', naam: '{naam}.', tel: 'Ja, ik ben de hele avond thuis.', waarmee: 'Thuis, in mijn stoel.', dader: 'Nee, die is allang weg.', wapens: 'Nee, het is een fiets.', aantal: 'Nee hoor, met mij gaat het prima.', signalement: 'De fiets is groen, met een mandje.', veilig: 'Ja, ik zit gewoon thuis.', verwijs: 'O, is dit geen goed nummer? Dan bel ik dat andere. Dank u wel!', huisarts: 'De huisarts? Voor mijn fiets?', onderweg: 'Nu? Zo laat nog? Dat hoeft echt niet.' },
+    opening: 'Hallo, mijn fiets is vorige week gestolen. Hoe zit het daarmee?',
+    antw: { adres: 'Ik woon op {adres}, in {plaats}.', plaats: '{plaats}.', gebeurd: 'Vorige week dinsdag stond hij er nog. Woensdag was hij weg.', naam: '{naam}.', tel: 'Ja, ik ben gewoon thuis.', waarmee: 'Thuis, in mijn stoel.', dader: 'Nee, die is allang weg.', wapens: 'Nee, het is een fiets.', aantal: 'Nee hoor, met mij gaat het prima.', signalement: 'De fiets is groen, met een mandje.', veilig: 'Ja, ik zit gewoon thuis.', verwijs: 'O, is dit geen goed nummer? Dan bel ik dat andere. Dank u wel!', huisarts: 'De huisarts? Voor mijn fiets?', onderweg: 'Nu? Hierheen? Dat hoeft echt niet.' },
     feit: { gebeurd: 'Fiets vorige week gestolen, geen spoed' }, sleutel: ['gebeurd'], zeg: ['verwijs'], nodig: [], binnen: 0, eerste: '', duur: 0, geen: 'verwijs',
     goed: 'Je hebt meneer netjes doorverwezen. De lijn was snel weer vrij.', matig: 'Meneer is doorverwezen, maar hield de lijn lang bezet.', slecht: 'Er reed een eenheid voor een fiets die vorige week is gestolen.' },
 
@@ -190,6 +211,120 @@ export const MELDINGEN: Melding[] = [
     antw: { adres: '{adres} in {plaats}. Komen jullie langs?', plaats: '{plaats}.', gebeurd: 'Ik snotter en ik hoest. Ik wil graag iets tegen de keelpijn.', naam: '{naam}.', tel: 'Ja.', waarmee: 'Op de bank, onder een deken.', aanspreekbaar: 'Ik praat toch gewoon met je?', ademt: 'Ja, alleen mijn neus zit dicht.', klachten: 'Nee, verder ben ik gezond.', leeftijd: 'Zesentwintig.', letsel: 'Alleen keelpijn.', aantal: 'Alleen ik.', huisarts: 'O ja, dat is misschien handiger. Bedankt!', verwijs: 'Is dat de dokter?', onderweg: 'Echt? Met een ambulance?' },
     feit: { gebeurd: 'Verkouden en keelpijn, geen spoed', ademt: 'Ademt normaal', klachten: 'Verder gezond' }, sleutel: ['gebeurd', 'ademt'], zeg: ['huisarts'], nodig: [], binnen: 0, eerste: '', duur: 0, geen: 'huisarts',
     goed: 'Je hebt de beller doorverwezen naar de huisarts. De lijn was snel weer vrij.', matig: 'De beller is doorverwezen, maar hield de lijn lang bezet.', slecht: 'Er reed een ambulance voor een verkoudheid.' },
+  { id: 'beroerte', soort: ['beroerte'], prio: 1, waar: [{ plek: 'arnhem-velper', nr: '412', naam: 'Ans Hermans' }, { plek: 'nijm-graaf', nr: '388', naam: 'Greet Lamers' }], stem: 'v', oud: 70, gemoed: 'bang', geluid: 'stil',
+    opening: 'Mijn man praat ineens heel raar en zijn mond hangt scheef.',
+    antw: { adres: '{adres}.', plaats: 'In {plaats}.', gebeurd: 'Hij wilde koffie pakken en liet zijn kopje vallen. Nu komt er alleen gebrabbel uit.', naam: '{naam}.', tel: 'Ja, dit is ons huisnummer.', waarmee: 'Naast hem, in de keuken.', aanspreekbaar: 'Hij kijkt me aan, maar hij kan niets zeggen.', ademt: 'Ja, dat gaat gewoon.', letsel: 'Zijn rechterarm hangt er slap bij.', leeftijd: 'Hij is vierenzeventig.', klachten: 'Hij heeft een hoge bloeddruk.', aantal: 'Alleen mijn man.', nietbewegen: 'Goed, hij blijft op de stoel zitten.', onderweg: 'Dank u. Wilt u snel zijn?', rustig: 'Ik probeer het.', opvang: 'Ik doe de buitenlamp aan.' },
+    feit: { gebeurd: 'Praat onduidelijk, scheve mond', letsel: 'Rechterarm verlamd', aanspreekbaar: 'Bij kennis, kan niet praten', ademt: 'Ademt normaal', leeftijd: 'Man, 74 jaar', klachten: 'Hoge bloeddruk' }, sleutel: ['adres', 'aanspreekbaar', 'letsel', 'klachten'], zeg: ['nietbewegen', 'opvang', 'onderweg'],
+    nodig: [n('AMB')], binnen: 840, eerste: 'Duidelijke beroerte, begin van de klachten is bekend. Wij pakken hem snel in.', duur: 420, vervoer: true,
+    goed: 'Hij was op tijd bij de beroertezorg. Het praten komt langzaam terug.', matig: 'Hij wordt behandeld, maar zijn arm blijft voorlopig zwak.', slecht: 'De behandeling kwam te laat om blijvende schade te voorkomen.' },
+
+  { id: 'bevalling', soort: ['bevalling'], prio: 1, waar: [{ plek: 'huissen-kar', nr: '356', naam: 'Rick Jansen' }, { plek: 'westerv-dorp', nr: '344', naam: 'Wouter Kamp' }], stem: 'm', oud: 31, gemoed: 'paniek', geluid: 'stil',
+    opening: 'Mijn vrouw moet bevallen! We halen het ziekenhuis niet meer!',
+    antw: { adres: '{adres}!', plaats: '{plaats}!', gebeurd: 'De vliezen zijn gebroken en ze moet persen!', naam: '{naam}.', tel: 'Ja, ja!', waarmee: 'In de slaapkamer, bij haar.', aanspreekbaar: 'Ja, ze schreeuwt tegen mij!', ademt: 'Ja, ze puft.', letsel: 'Ze heeft veel pijn. Ik zie het hoofdje al!', leeftijd: 'Ze is dertig.', klachten: 'Het is ons tweede kind. De vorige ging ook snel.', aantal: 'Mijn vrouw. En straks de baby!', nietbewegen: 'Oké, ze blijft liggen. Ik pak handdoeken.', onderweg: 'Gelukkig! Schiet op!', rustig: 'Ja. Rustig. Rustig.', opvang: 'De buurvrouw staat al buiten.' },
+    feit: { gebeurd: 'Bevalling thuis, vliezen gebroken, persdrang', letsel: 'Hoofdje zichtbaar', leeftijd: 'Vrouw, 30 jaar', klachten: 'Tweede kind, vorige ging snel' }, sleutel: ['adres', 'letsel', 'klachten'], zeg: ['nietbewegen', 'rustig', 'onderweg'],
+    nodig: [n('AMB')], binnen: 780, eerste: 'De baby is er al. Moeder en kind maken het goed.', duur: 600, vervoer: true,
+    goed: 'Een gezonde dochter. Moeder en kind liggen samen warm in het ziekenhuis.', matig: 'Moeder en kind maken het goed, maar vader moest het lang alleen doen.', slecht: 'De ambulance kwam laat. Moeder verloor veel bloed en ligt op de intensive care.' },
+
+  { id: 'motor', soort: ['zwaar', 'verkeer'], prio: 1, waar: [{ plek: 'a15-valburg', nr: 'rechts 155,2', naam: 'Marcel Peters', detail: 'A15' }, { plek: 'a325-elst', nr: 'zuidbaan', naam: 'Sandra Koster', stem: 'v', detail: 'A325' }], terrein: 'snelweg', stem: 'm', oud: 39, gemoed: 'paniek', geluid: 'verkeer',
+    opening: 'Een motorrijder is gevallen en tegen de vangrail geklapt! Hij ligt heel stil!',
+    antw: { adres: 'Op de {detail}, bij {plaats}!', plaats: 'Vlak bij {plaats}.', paal: 'Er staat {nr}.', gebeurd: 'Hij gleed weg en klapte met een klap op de vangrail.', naam: '{naam}.', tel: 'Ja!', waarmee: 'Ik zit naast hem, op de vluchtstrook.', aanspreekbaar: 'Hij doet zijn ogen open, maar hij zegt niets.', ademt: 'Ja, maar heel oppervlakkig.', letsel: 'Zijn been ligt raar en hij heeft pijn aan zijn buik.', leeftijd: 'Veertig, denk ik.', aantal: 'Alleen hij.', rijbaan: 'Zijn motor ligt op de linkerbaan. Iedereen remt!', bekneld: 'Nee, hij ligt los.', gas: 'Er loopt benzine uit de motor.', nietbewegen: 'Ik laat zijn helm op en houd hem stil.', afstand: 'Anderen zetten hun auto dwars.', onderweg: 'Oké. Snel alsjeblieft.' },
+    feit: { gebeurd: 'Motorrijder tegen de vangrail', paal: 'Locatie {nr}', aanspreekbaar: 'Ogen open, reageert niet', ademt: 'Ademt oppervlakkig', letsel: 'Beenbreuk, pijn aan buik', rijbaan: 'Motor op de linkerbaan', gas: 'Er lekt benzine' }, sleutel: ['adres', 'aanspreekbaar', 'ademt', 'rijbaan'], zeg: ['nietbewegen', 'afstand', 'onderweg'],
+    nodig: [n('AMB'), n(['VK', 'NH'])], binnen: 780, eerste: 'Motorrijder met zwaar letsel aan borst en bekken. Wij zijn bezig.', duur: 900, vervoer: true,
+    goed: 'De arts van de helikopter hield hem stabiel. Hij is geopereerd en komt er bovenop.', matig: 'Hij leeft, maar het herstel gaat lang duren.', slecht: 'Hij kwam te laat op de operatiekamer en vecht voor zijn leven.' },
+
+  { id: 'kind', soort: ['kind'], prio: 1, waar: [{ plek: 'nijm-hatert', nr: '422', naam: 'Samira Bouali' }, { plek: 'duiven-rijks', nr: '366', naam: 'Linda Wolters' }], stem: 'v', oud: 33, gemoed: 'paniek', geluid: 'stil',
+    opening: 'Mijn zoontje schokt helemaal! Hij reageert niet op mij!',
+    antw: { adres: '{adres}!', plaats: 'In {plaats}!', gebeurd: 'Hij had koorts en ineens begon hij te schokken!', naam: '{naam}.', tel: 'Ja!', waarmee: 'Naast zijn bedje.', aanspreekbaar: 'Hij kijkt weg. Wacht, het schokken stopt nu.', ademt: 'Ja, hij ademt weer. Hij snurkt een beetje.', letsel: 'Hij heeft niets geraakt.', leeftijd: 'Hij is twee.', klachten: 'Sinds gisteren koorts, bijna veertig graden.', aantal: 'Alleen mijn zoontje.', nietbewegen: 'Ik leg hem op zijn zij.', rustig: 'Oké. Hij wordt rustiger.', onderweg: 'Dank u wel. Dank u.', opvang: 'Mijn dochter doet de deur open.' },
+    feit: { gebeurd: 'Kind met schokken, hoge koorts', aanspreekbaar: 'Schokken gestopt, nog suf', ademt: 'Ademt weer', leeftijd: 'Jongen, 2 jaar', klachten: 'Koorts bijna 40 graden' }, sleutel: ['adres', 'ademt', 'leeftijd', 'klachten'], zeg: ['nietbewegen', 'rustig', 'onderweg'],
+    nodig: [n('AMB')], binnen: 780, eerste: 'Kind is weer bij. Koortsstuip, wij nemen hem mee voor controle.', duur: 420, vervoer: true,
+    goed: 'Het jongetje mocht de volgende ochtend alweer naar huis.', matig: 'Het jongetje is in orde, maar zijn moeder zat lang in angst.', slecht: 'Het schokken begon opnieuw voordat er hulp was.' },
+
+  { id: 'bus', soort: ['meer', 'verkeer'], prio: 1, waar: [{ plek: 'arnhem-huis', nr: 'bij de halte', naam: 'Ingrid Mulder' }, { plek: 'nijm-weurt', nr: 'bij het stoplicht', naam: 'Paul Reijnders', stem: 'm' }], stem: 'v', oud: 47, gemoed: 'gehaast', geluid: 'straat',
+    opening: 'Een stadsbus is tegen een boom gereden. Er zitten mensen in met bloed op hun gezicht.',
+    antw: { adres: 'Op de {straat}, {nr}.', plaats: '{plaats}.', gebeurd: 'De bus week uit voor een fietser en reed vol tegen een boom.', naam: '{naam}.', tel: 'Ja hoor.', waarmee: 'Ik sta bij de voordeur van de bus.', aantal: 'Ik tel er drie die iets hebben. De rest loopt al buiten.', aanspreekbaar: 'Ja, iedereen praat.', ademt: 'Ja, allemaal.', letsel: 'Een man houdt zijn pols vast. Een vrouw heeft pijn in haar nek.', bekneld: 'Nee, de deuren gaan open.', leeftijd: 'Van alles door elkaar.', gas: 'Ik ruik niets. De motor is uit.', rijbaan: 'De bus staat half op de weg.', nietbewegen: 'Ik zeg tegen die mevrouw dat ze stil moet zitten.', opvang: 'Ik ga op de weg staan zwaaien.', onderweg: 'Mooi. Ik blijf hier.' },
+    feit: { gebeurd: 'Stadsbus tegen boom', aantal: 'Drie gewonden', aanspreekbaar: 'Allen aanspreekbaar', letsel: 'Polsletsel en nekpijn', bekneld: 'Niemand bekneld', rijbaan: 'Bus staat half op de weg' }, sleutel: ['adres', 'aantal', 'bekneld', 'aanspreekbaar'], zeg: ['nietbewegen', 'opvang', 'onderweg'],
+    nodig: [n('AMB', 2), n('TS'), n(['NH', 'VK'])], binnen: 840, eerste: 'Drie gewonden in de bus, wij verdelen ze op urgentie.', duur: 1000, vervoer: true,
+    goed: 'Alle passagiers zijn geholpen. De twee gewonden mochten dezelfde avond naar huis.', matig: 'Iedereen is geholpen, al moesten gewonden lang wachten.', slecht: 'Gewonden zaten lang in de kou te wachten op een ambulance.' },
+
+  { id: 'steek', soort: ['steek', 'vechten'], prio: 1, waar: [{ plek: 'arnhem-steen', nr: 'voor de snackbar', naam: 'Kevin Smit' }, { plek: 'nijm-molen', nr: 'voor een kroeg', naam: 'Naomi Bakx', stem: 'v' }], stem: 'm', oud: 24, gemoed: 'paniek', geluid: 'straat',
+    opening: 'Er is iemand gestoken! Hij ligt hier op de stoep en hij bloedt!',
+    antw: { adres: '{straat}, {nr}!', plaats: '{plaats}!', gebeurd: 'Twee gasten kregen ruzie en toen trok er één een mes!', naam: '{naam}.', tel: 'Ja man!', waarmee: 'Ik zit naast hem.', dader: 'Weg! Hij rende richting het station.', wapens: 'Een mes. Hij heeft het nog bij zich!', signalement: 'Zwarte jas, wit petje, lichte broek. Lang.', vlucht: 'Naar het station.', veilig: 'Ja, er staan veel mensen om ons heen.', aantal: 'Eén.', aanspreekbaar: 'Ja, maar hij wordt slap.', ademt: 'Ja, snel.', letsel: 'Links in zijn buik. Het bloedt hard.', leeftijd: 'Begin twintig.', druk: 'Ik druk mijn trui erop!', afstand: 'Ik laat hem niet alleen!', onderweg: 'Schiet op, alsjeblieft!' },
+    feit: { gebeurd: 'Steekpartij na ruzie op straat', dader: 'Verdachte te voet weg', wapens: 'Verdachte heeft mes bij zich', signalement: 'Zwarte jas, wit petje, lichte broek, lang', vlucht: 'Richting station', letsel: 'Steekwond in buik, veel bloed', aanspreekbaar: 'Bij kennis, wordt zwakker' }, sleutel: ['adres', 'wapens', 'dader', 'signalement', 'letsel'], zeg: ['druk', 'onderweg'],
+    nodig: [n(['NH', 'HG', 'VK'], 2), n('AMB')], binnen: 600, eerste: 'Slachtoffer met steekwond in de buik. De omgeving is veilig, wij zoeken naar de verdachte.', duur: 900, vervoer: true,
+    goed: 'Het slachtoffer is geopereerd en stabiel. De verdachte is twee straten verder aangehouden.', matig: 'Het slachtoffer leeft. De verdachte is nog niet gevonden.', slecht: 'Het slachtoffer verloor te veel bloed en is er heel slecht aan toe.' },
+
+  { id: 'verward', soort: ['verward', 'ruzie'], prio: 2, waar: [{ plek: 'elst-zuid', nr: 'bij de supermarkt', naam: 'Wendy Arts' }, { plek: 'wijchen-oost', nr: 'bij het bushokje', naam: 'Ben Thijssen', stem: 'm' }], stem: 'v', oud: 42, gemoed: 'kalm', geluid: 'straat',
+    opening: 'Er loopt een man op blote voeten over straat. Hij praat hardop en lijkt in de war.',
+    antw: { adres: '{straat}, {nr}.', plaats: 'In {plaats}.', gebeurd: 'Hij loopt heen en weer over de weg en praat tegen niemand.', naam: '{naam}.', tel: 'Prima.', waarmee: 'Ik zit in mijn auto.', wapens: 'Nee, hij heeft alleen een plastic tas.', dader: 'Hij is er nog, ja.', signalement: 'Man van een jaar of vijftig, joggingbroek, geen schoenen.', veilig: 'Ja, ik zit binnen. Hij doet niemand iets.', aantal: 'Alleen deze man.', letsel: 'Zijn voeten bloeden een beetje.', aanspreekbaar: 'Hij geeft geen antwoord als je iets vraagt.', rijbaan: 'Auto’s moeten om hem heen rijden.', leeftijd: 'Vijftig, ongeveer.', afstand: 'Ik blijf in de auto.', onderweg: 'Fijn, ik houd hem in de gaten.', blijf: 'Ja hoor, ik wacht.' },
+    feit: { gebeurd: 'Verwarde man op straat', wapens: 'Geen wapens gezien', signalement: 'Man, rond de 50, joggingbroek, blote voeten', letsel: 'Schaafwonden aan voeten', rijbaan: 'Loopt op de rijbaan', veilig: 'Niet dreigend' }, sleutel: ['adres', 'wapens', 'signalement'], zeg: ['afstand', 'blijf', 'onderweg'],
+    nodig: [n('NH')], binnen: 1200, eerste: 'Contact met meneer. Hij is rustig, maar kan hier niet blijven.', duur: 500,
+    goed: 'Meneer is rustig meegegaan. De crisisdienst zorgt voor opvang.', matig: 'Meneer is opgevangen, na lang wachten in de kou.', slecht: 'Meneer liep de drukke weg op voordat er iemand was.' },
+
+  { id: 'burenruzie', soort: ['ruzie', 'vechten'], prio: 2, waar: [{ plek: 'arnhem-witt', nr: '388', naam: 'Miranda Evers' }, { plek: 'heteren-dorp', nr: '334', naam: 'Gerrit Vonk', stem: 'm' }], stem: 'v', oud: 51, gemoed: 'boos', geluid: 'straat',
+    opening: 'Mijn buurman staat op mijn deur te bonken en hij gooit met spullen. Ik ben het zat!',
+    antw: { adres: '{adres}.', plaats: '{plaats}, waar anders.', gebeurd: 'Hij is kwaad over de schutting. Nu schopt hij mijn plantenbakken kapot.', naam: '{naam}.', tel: 'Ja.', waarmee: 'Binnen, achter de voordeur.', dader: 'Hij staat er nog. Hoor je hem?', wapens: 'Nee, alleen een hark. Die ligt nu op de grond.', signalement: 'Kale man in een blauwe overall.', veilig: 'De deur zit op slot.', aantal: 'Niemand is gewond. Nog niet.', letsel: 'Nee, niets.', afstand: 'Ik doe echt niet open.', buiten: 'Naar buiten? Echt niet.', rustig: 'Dat is makkelijk gezegd.', onderweg: 'Dat werd tijd.', blijf: 'Schiet dan wel op.' },
+    feit: { gebeurd: 'Ruzie over schutting, buurman vernielt spullen', dader: 'Buurman nog ter plaatse', wapens: 'Geen wapens, wel een hark', signalement: 'Kale man, blauwe overall', veilig: 'Melder binnen, deur op slot' }, sleutel: ['adres', 'dader', 'wapens', 'veilig'], zeg: ['afstand', 'rustig', 'onderweg'],
+    nodig: [n('NH')], binnen: 1200, eerste: 'Partijen uit elkaar gehaald. Wij praten met beide buren.', duur: 500,
+    goed: 'De buren hebben beloofd om met buurtbemiddeling te praten.', matig: 'Het is rustig, maar de voordeur is beschadigd.', slecht: 'De ruit ging eruit voordat er politie was.' },
+
+  { id: 'spookrijder', soort: ['spook'], prio: 1, waar: [{ plek: 'a50-heteren', nr: 'links 158,3', naam: 'Anja Vermeer', detail: 'A50' }, { plek: 'a15-elst', nr: 'rechts 160,1', naam: 'Harm Kuiper', stem: 'm', detail: 'A15' }], terrein: 'snelweg', stem: 'v', oud: 45, gemoed: 'bang', geluid: 'verkeer',
+    opening: 'Er kwam net een auto recht op mij af! Hij rijdt tegen het verkeer in!',
+    antw: { adres: 'Op de {detail}, bij {plaats}.', plaats: 'Ik reed net langs {plaats}.', paal: 'Ik zag {nr} staan, net daarvoor.', gebeurd: 'Hij reed op mijn rijstrook, de verkeerde kant op. Ik kon net uitwijken.', naam: '{naam}.', tel: 'Ja, ik bel handsfree.', waarmee: 'Ik sta nu op een parkeerplaats. Ik tril helemaal.', voertuig: 'Een kleine grijze auto. Een oudere man achter het stuur, dacht ik.', vlucht: 'Hij reed richting de volgende afrit.', aantal: 'Ik heb niets geraakt.', letsel: 'Nee, ik ben alleen geschrokken.', rijbaan: 'Er rijdt nog van alles.', veilig: 'Ja, ik sta stil.', signalement: 'Meer dan een oudere man zag ik niet.', rustig: 'Ja. Het gaat wel weer.', onderweg: 'Gelukkig.', afstand: 'Ik blijf hier staan.' },
+    feit: { gebeurd: 'Auto rijdt tegen het verkeer in', paal: 'Laatst gezien bij {nr}', voertuig: 'Kleine grijze auto, oudere man', vlucht: 'Richting volgende afrit' }, sleutel: ['paal', 'voertuig', 'vlucht'], zeg: ['afstand', 'rustig'],
+    nodig: [n('VK'), n(['NH', 'OVDP'])], binnen: 600, eerste: 'Voertuig staat stil op de vluchtstrook. Bestuurder is in de war, wij sluiten de rijbaan af.', duur: 600,
+    goed: 'De auto is veilig aan de kant gezet. Niemand raakte gewond.', matig: 'De auto stopte na een lichte aanrijding met de vangrail.', slecht: 'De auto botste op een tegenligger voordat iemand hem kon stoppen.' },
+
+  { id: 'schuur', soort: ['schuur', 'brandbuiten'], prio: 1, waar: [{ plek: 'huissen-kar', nr: '398', naam: 'Johan Derksen' }, { plek: 'heteren-dorp', nr: '372', naam: 'Gea van Dam', stem: 'v' }], stem: 'm', oud: 54, gemoed: 'gehaast', geluid: 'vuur',
+    opening: 'Mijn schuur staat in brand, en de paarden staan ernaast in de stal!',
+    antw: { adres: '{adres}.', plaats: '{plaats}, buiten het dorp.', gebeurd: 'Er sloeg vuur uit de accu van de trekker. Nu brandt de hele schuur.', naam: '{naam}.', tel: 'Ja.', waarmee: 'Op het erf.', binnen: 'Geen mensen. Mijn zoon haalt de paarden eruit.', vuur: 'De schuur, en het waait naar de stal toe.', rook: 'Donkere rook, het hooi brandt ook.', gebouw: 'Een houten schuur met een golfplaten dak. Oud dak.', gas: 'Er staan twee gasflessen in de schuur!', zon: 'Nee, geen panelen.', aantal: 'Niemand gewond.', letsel: 'Nee.', nietterug: 'Ik roep mijn zoon naar buiten!', buiten: 'We staan allemaal buiten.', opvang: 'Ik zet mijn auto met lichten bij de weg.', onderweg: 'Goed. Schiet op!', afstand: 'Ja, we gaan achteruit.' },
+    feit: { gebeurd: 'Schuurbrand, begonnen bij accu trekker', binnen: 'Geen mensen binnen, paarden in stal ernaast', vuur: 'Wind staat naar de stal', gebouw: 'Houten schuur, oud golfplaten dak', gas: 'Twee gasflessen in de schuur', rook: 'Donkere rook, hooi brandt' }, sleutel: ['adres', 'binnen', 'gebouw', 'gas'], zeg: ['nietterug', 'afstand', 'onderweg'],
+    nodig: [n('TS', 2), n('NH')], binnen: 960, eerste: 'Schuur staat volledig in brand. Wij beschermen de stal.', later: { tekst: 'Mogelijk asbest in het dak. Graag een officier van dienst.', nodig: [n('OVD')] }, duur: 1200,
+    goed: 'De schuur is weg, maar de stal en alle paarden zijn gered.', matig: 'De paarden leven. De stal heeft veel schade.', slecht: 'Het vuur sloeg over op de stal.' },
+
+  { id: 'omsvals', lijn: 'oms', soort: ['oms'], prio: 1, waar: [{ plek: 'arnhem-apeld', nr: '418', naam: 'Receptie De Linde', detail: 'Woonzorgcentrum De Linde' }, { plek: 'nijm-hatert', nr: '390', naam: 'Receptie Het Baken', detail: 'Studentenflat Het Baken' }], terrein: 'vast', stem: 'v', oud: 35, gemoed: 'kalm', geluid: 'stil',
+    opening: '{detail}, met de receptie.',
+    antw: { adres: '{adres} in {plaats}.', plaats: '{plaats}.', gebeurd: 'Ons brandalarm gaat af. Het komt uit een keuken op de tweede verdieping. Iemand had brood laten verbranden.', naam: '{naam}.', tel: 'Dit nummer is altijd bezet.', waarmee: 'Achter de balie.', binnen: 'Iedereen blijft op zijn kamer, dat is ons plan.', vuur: 'Nee, er is geen vuur. Alleen rook uit een broodrooster.', rook: 'Een beetje, in de keuken. Het raam staat al open.', gebouw: 'Een gebouw van vier verdiepingen.', aantal: 'Niemand heeft iets.', onderweg: 'Goed, ik wacht ze op.', opvang: 'Ik ga bij de ingang staan.' },
+    feit: { gebeurd: 'Verbrand brood in keuken, tweede verdieping', vuur: 'Geen vuur volgens receptie', rook: 'Lichte rook in keuken', gebouw: 'Vier verdiepingen' }, sleutel: [], zeg: ['opvang'],
+    nodig: [n('TS')], binnen: 780, eerste: 'Loos alarm, verbrand eten. Wij zetten de installatie terug.', duur: 240,
+    goed: 'Loos alarm. De bewoners kregen nieuw brood.', matig: 'Loos alarm, maar de bewoners stonden lang op de gang.', slecht: 'De brandweer kwam laat. Gelukkig was het loos alarm.' },
+
+  { id: 'omsecht', lijn: 'oms', soort: ['oms', 'brandwoning'], prio: 1, waar: [{ plek: 'bemmel-kink', nr: '364', naam: 'Receptie Lingehof', detail: 'Woonzorgcentrum Lingehof' }, { plek: 'arnhem-velper', nr: '476', naam: 'Receptie Parkzicht', detail: 'Woonzorgcentrum Parkzicht' }], terrein: 'vast', stem: 'm', oud: 48, gemoed: 'gehaast', geluid: 'vuur',
+    opening: '{detail}! Goed dat u belt!',
+    antw: { adres: '{adres} in {plaats}.', plaats: '{plaats}.', gebeurd: 'Er is echt brand! Een kamer op de eerste verdieping, de gang staat vol rook!', naam: '{naam}.', tel: 'Ja, dit nummer.', waarmee: 'Bij de ingang.', binnen: 'Zestig bewoners. We brengen iedereen naar de andere vleugel.', vuur: 'In één kamer, een kussen op de kachel.', rook: 'Grijze rook, tot in de gang.', gebouw: 'Drie verdiepingen, met een lift.', aantal: 'Eén bewoonster hoest heel erg.', letsel: 'Ze heeft rook ingeademd.', nietterug: 'We houden de deur dicht.', onderweg: 'Goddank.', opvang: 'Ik vang ze op.' },
+    feit: { gebeurd: 'Brand in kamer eerste verdieping', binnen: 'Zestig bewoners, ontruiming loopt', vuur: 'Brand in één kamer', rook: 'Rook in de gang', aantal: 'Eén bewoonster met rook ingeademd' }, sleutel: [], zeg: ['nietterug', 'opvang'],
+    nodig: [n('TS')], binnen: 780, eerste: 'Rook op de eerste verdieping, dit is echt.', later: { tekst: 'Brand in een kamer. Graag een tweede tankautospuit, een ambulance en een officier van dienst.', nodig: [n('TS', 2), n('AMB'), n('OVD')] }, duur: 900, vervoer: true,
+    goed: 'De brand bleef bij één kamer. Alle bewoners zijn veilig.', matig: 'De brand is uit. Een vleugel is voorlopig onbewoonbaar.', slecht: 'De rook trok door de hele vleugel voordat er genoeg hulp was.' },
+
+  { id: 'huisarts', lijn: 'zorg', soort: ['huisarts', 'hart'], prio: 1, waar: [{ plek: 'elst-zuid', nr: '410', naam: 'Dokter Bruins' }, { plek: 'velp-hoofd', nr: '472', naam: 'Dokter Aalbers', stem: 'v' }], stem: 'm', oud: 52, gemoed: 'kalm', geluid: 'stil',
+    opening: 'U spreekt met de huisarts. Ik heb hier een patiënt die met spoed naar het ziekenhuis moet.',
+    antw: { adres: '{adres} in {plaats}, dat is mijn praktijk.', plaats: '{plaats}.', gebeurd: 'Plotseling erg benauwd, met pijn bij het ademen. Ik denk aan een longembolie.', naam: '{naam}.', tel: 'U kunt mij hier bereiken.', waarmee: 'In de behandelkamer, naast de patiënt.', aanspreekbaar: 'Ja, maar hij is erg angstig.', ademt: 'Snel, dertig keer per minuut.', letsel: 'Geen letsel.', leeftijd: 'Een man van zesenvijftig.', klachten: 'Vorige week geopereerd aan zijn knie.', waarheen: 'Het dichtstbijzijnde ziekenhuis met een spoedeisende hulp.', hoelaat: 'Nu meteen, graag.', liggend: 'Half zittend, anders krijgt hij geen lucht.', zuurstof: 'Hij heeft nu zuurstof van mij.', begeleid: 'Zijn vrouw rijdt achter u aan.', spoed: 'Met zwaailicht. Dit kan niet wachten.', aantal: 'Eén patiënt.', onderweg: 'Dank u, de deur staat open.' },
+    feit: { gebeurd: 'Huisarts denkt aan longembolie', ademt: 'Ademt snel, 30 per minuut', leeftijd: 'Man, 56 jaar', klachten: 'Vorige week knie-operatie', zuurstof: 'Krijgt zuurstof', spoed: 'Spoed, met zwaailicht' }, sleutel: ['adres', 'spoed', 'zuurstof'], zeg: ['onderweg'],
+    nodig: [n('AMB')], binnen: 840, eerste: 'Overdracht van de huisarts gehad. Wij gaan snel rijden.', duur: 300, vervoer: true,
+    goed: 'Het stolsel is op tijd opgelost.', matig: 'De patiënt ligt aan de bewaking en knapt op.', slecht: 'De patiënt ging onderuit voordat de ambulance er was.' },
+
+  { id: 'overplaatsing', lijn: 'zorg', rit: { over: 1500 }, soort: ['vervoer'], prio: 3, waar: [{ plek: 'rijnstate', nr: 'afdeling B3', naam: 'Zuster Loes', naar: 'radboud' }, { plek: 'cwz', nr: 'afdeling C12', naam: 'Broeder Mark', stem: 'm', naar: 'rijnstate' }], terrein: 'vast', stem: 'v', oud: 38, gemoed: 'kalm', geluid: 'stil',
+    opening: 'Hallo, met de verpleegafdeling. Ik wil graag vervoer regelen voor een overplaatsing.',
+    antw: { adres: 'Bij ons, {adres}. Meldt u zich bij de balie van de afdeling.', plaats: '{plaats}.', gebeurd: 'Meneer is geopereerd en gaat naar een ander ziekenhuis voor zijn herstel.', naam: '{naam}.', tel: 'Dit nummer is van de afdeling.', waarmee: 'Op de afdeling.', waarheen: 'Naar {naar}.', hoelaat: 'Over een klein half uur is hij klaar.', liggend: 'Liggend, hij mag nog niet zitten.', zuurstof: 'Alleen een infuus, geen zuurstof.', begeleid: 'Nee, dat is niet nodig.', spoed: 'Geen haast, als het maar vandaag lukt.', aanspreekbaar: 'Ja, helemaal.', ademt: 'Ja hoor.', leeftijd: 'Zevenenzestig.', klachten: 'Hij is stabiel.', aantal: 'Eén patiënt.', onderweg: 'Fijn, dan maak ik hem klaar.' },
+    feit: { gebeurd: 'Overplaatsing na operatie', waarheen: 'Bestemming {naar}', liggend: 'Liggend vervoer', zuurstof: 'Infuus, geen zuurstof', spoed: 'Geen spoed' }, sleutel: ['adres', 'waarheen', 'hoelaat', 'liggend'], nodig: [n(['ZA', 'AMB'])], binnen: 1800, eerste: 'Wij zijn op de afdeling.', duur: 300, vervoer: true,
+    goed: 'De patiënt ligt op tijd in zijn nieuwe bed.', matig: 'De patiënt is overgebracht, later dan afgesproken.', slecht: 'De patiënt moest een dag wachten op ander vervoer.' },
+
+  { id: 'ontslag', lijn: 'zorg', rit: { over: 1200 }, soort: ['vervoer'], prio: 3, waar: [{ plek: 'radboud', nr: 'afdeling E10', naam: 'Zuster Fenna', naar: 'elst-dorp' }, { plek: 'rijnstate', nr: 'afdeling A4', naam: 'Zuster Marloes', naar: 'zetten-hoofd' }], terrein: 'vast', stem: 'v', oud: 29, gemoed: 'kalm', geluid: 'stil',
+    opening: 'Hallo, met de afdeling. Een mevrouw mag naar huis, maar ze moet liggend vervoerd worden.',
+    antw: { adres: '{adres}, bij ons in het ziekenhuis.', plaats: '{plaats}.', gebeurd: 'Ze is hersteld van een heupoperatie en mag thuis verder opknappen.', naam: '{naam}.', tel: 'Ja, dit nummer.', waarmee: 'Bij de balie.', waarheen: 'Naar huis, {naar}.', hoelaat: 'Over twintig minuten is haar tas ingepakt.', liggend: 'Liggend, ze kan nog niet zitten.', zuurstof: 'Nee, niets.', begeleid: 'Haar dochter wacht thuis.', spoed: 'Nee, geen haast.', aanspreekbaar: 'Ja, ze heeft er zin in.', leeftijd: 'Tweeëntachtig.', aantal: 'Alleen mevrouw.', klachten: 'Nee, verder gaat het goed.', onderweg: 'Dank je, tot zo.' },
+    feit: { gebeurd: 'Ontslag na heupoperatie', waarheen: 'Bestemming {naar}', liggend: 'Liggend vervoer', begeleid: 'Dochter is thuis', spoed: 'Geen spoed' }, sleutel: ['adres', 'waarheen', 'hoelaat', 'liggend'], nodig: [n(['ZA', 'AMB'])], binnen: 1800, eerste: 'Wij halen mevrouw op.', duur: 300, vervoer: true,
+    goed: 'Mevrouw zit weer in haar eigen stoel bij het raam.', matig: 'Mevrouw is thuis, later dan beloofd.', slecht: 'Mevrouw moest nog een nacht in het ziekenhuis blijven.' },
+
+  { id: 'opname', lijn: 'zorg', rit: { over: 900 }, soort: ['vervoer', 'huisarts'], prio: 2, waar: [{ plek: 'arnhem-apeld', nr: '452', naam: 'Dokter Van Rijn', naar: 'rijnstate' }, { plek: 'nijm-graaf', nr: '436', naam: 'Dokter Peeters', stem: 'm', naar: 'cwz' }], stem: 'v', oud: 44, gemoed: 'kalm', geluid: 'stil',
+    opening: 'Met de huisarts. Ik ben bij een mevrouw thuis, zij moet worden opgenomen. Kunt u vervoer sturen?',
+    antw: { adres: '{adres} in {plaats}.', plaats: '{plaats}.', gebeurd: 'Longontsteking. Ze is te zwak om thuis te blijven.', naam: '{naam}.', tel: 'U kunt mijn mobiel bellen.', waarmee: 'Bij mevrouw aan bed.', waarheen: 'Naar {naar}, ze is daar aangemeld.', hoelaat: 'Binnen het uur. Over een kwartier is ze klaar.', liggend: 'Liggend.', zuurstof: 'Ja, twee liter zuurstof graag.', begeleid: 'Haar buurvrouw gaat mee.', spoed: 'Geen zwaailicht, maar wacht niet te lang.', aanspreekbaar: 'Ja, een beetje suf.', ademt: 'Wat snel, maar rustig.', leeftijd: 'Zesentachtig.', klachten: 'Koorts en hoesten, al vijf dagen.', aantal: 'Eén.', onderweg: 'Prima, ik wacht zolang.' },
+    feit: { gebeurd: 'Longontsteking, opname nodig', waarheen: 'Bestemming {naar}, aangemeld', liggend: 'Liggend vervoer', zuurstof: 'Twee liter zuurstof', spoed: 'Binnen het uur, geen zwaailicht' }, sleutel: ['adres', 'waarheen', 'hoelaat', 'zuurstof'], nodig: [n(['AMB', 'ZA'])], binnen: 1800, eerste: 'Wij zijn bij mevrouw.', duur: 300, vervoer: true,
+    goed: 'Mevrouw kreeg op tijd antibiotica en knapt al op.', matig: 'Mevrouw is opgenomen, maar moest lang wachten.', slecht: 'Mevrouw werd zieker terwijl zij op vervoer wachtte.' },
+
+  { id: 'dialyse', lijn: 'zorg', rit: { over: 1800 }, soort: ['vervoer'], prio: 3, waar: [{ plek: 'duiven-rijks', nr: '392', naam: 'Harrie Beumer', naar: 'rijnstate' }, { plek: 'wijchen-oost', nr: '318', naam: 'Toon Janssen', naar: 'cwz' }], stem: 'm', oud: 68, gemoed: 'kalm', geluid: 'stil',
+    opening: 'Hallo, ik moet straks naar de dialyse en mijn taxi komt niet. De planning zei dat ik u kon bellen.',
+    antw: { adres: '{adres}, in {plaats}.', plaats: '{plaats}.', gebeurd: 'Mijn nieren werken niet meer. Drie keer per week ga ik spoelen.', naam: '{naam}.', tel: 'Ja, dit is mijn nummer.', waarmee: 'Thuis, in de gang. Mijn jas is al aan.', waarheen: 'Naar {naar}.', hoelaat: 'Over een half uur, dan ben ik mooi op tijd.', liggend: 'Ik heb een been in het gips, dus liggend.', zuurstof: 'Nee hoor.', begeleid: 'Nee, ik ga alleen.', spoed: 'Als ik er maar op tijd ben.', aanspreekbaar: 'Ja, dat hoort u toch?', ademt: 'Prima.', leeftijd: 'Achtenzestig.', klachten: 'Behalve die nieren niets.', aantal: 'Alleen ik.', onderweg: 'Dank u wel, ik wacht op u.' },
+    feit: { gebeurd: 'Naar de nierdialyse', waarheen: 'Bestemming {naar}', liggend: 'Liggend, been in het gips', spoed: 'Moet op tijd zijn' }, sleutel: ['adres', 'waarheen', 'hoelaat', 'liggend'], nodig: [n(['ZA', 'AMB'])], binnen: 2100, eerste: 'Wij halen meneer op.', duur: 300, vervoer: true,
+    goed: 'Meneer zat precies op tijd aan het apparaat.', matig: 'Meneer was iets te laat, maar kon nog geholpen worden.', slecht: 'Meneer miste zijn behandeling en moet morgen terug.' },
 ];
 const OP_ID = new Map(MELDINGEN.map((m) => [m.id, m]));
 export const melding = (id: string): Melding => { const m = OP_ID.get(id); if (!m) throw new Error(`Onbekende melding ${id}`); return m; };
@@ -197,7 +332,7 @@ export const melding = (id: string): Melding => { const m = OP_ID.get(id); if (!
 /** Adres zoals mensen het zeggen: straat met nummer, of straat met een aanwijzing. */
 export const adresTekst = (plekId: string, nr?: string): string => { const p = plek(plekId); return nr ? (/^\d/.test(nr) ? `${p.straat} ${nr}` : `${p.straat}, ${nr}`) : p.straat; };
 export function vul(tekst: string, w: Waar, naam = w.naam): string {
-  const p = plek(w.plek); return tekst.replace(/\{(\w+)\}/g, (_, k: string) => ({ adres: adresTekst(w.plek, w.nr), straat: p.straat, plaats: p.plaats, nr: w.nr ?? '', naam, detail: w.detail ?? p.straat })[k] ?? '');
+  const p = plek(w.plek); return tekst.replace(/\{(\w+)\}/g, (_, k: string) => ({ adres: p.soort === 'ziekenhuis' ? `${plekNaam(p.id)}, ${w.nr ?? ''}` : adresTekst(w.plek, w.nr), straat: p.straat, plaats: p.plaats, nr: w.nr ?? '', naam, detail: w.detail ?? p.straat, naar: w.naar ? (plek(w.naar).soort === 'ziekenhuis' ? plekNaam(w.naar) : adresTekst(w.naar, '3' + String(10 + (w.naam.length * 7) % 80))) : '' })[k] ?? '');
 }
 /** Antwoorden als de beller iets niet weet, per gemoed. */
 export const WEETNIET: Record<Gemoed, string[]> = {
@@ -207,3 +342,25 @@ export const WEETNIET: Record<Gemoed, string[]> = {
 export const JA: Record<Gemoed, string[]> = {
   paniek: ['Ja, maar schiet op!', 'Oké, oké!'], bang: ['Ja, goed.', 'Oké.'], boos: ['Ja, ja.', 'Als het maar snel gaat.'], kalm: ['Is goed.', 'Doe ik.'], fluister: ['Ja.', 'Oké.'], verward: ['O. Nou, goed.', 'Ja, dat is goed.'], gehaast: ['Ja, is goed.', 'Oké.'],
 };
+
+export type Cat = 'am' | 'br' | 'po' | 'vervoer' | 'oms' | 'overig';
+export const CAT: Record<Cat, string> = { am: 'Ambulance, spoed', vervoer: 'Gepland vervoer', br: 'Brandweer', oms: 'Automatische brandmelding', po: 'Politie', overig: 'Geen spoed' };
+export const CATS = Object.keys(CAT) as Cat[];
+export const catVan = (m: Melding): Cat => (m.rit ? 'vervoer' : m.lijn === 'oms' ? 'oms' : m.geen ? 'overig' : SOORTEN[m.soort[0]].dienst);
+
+const VOOR = { v: ['Sanne', 'Joke', 'Esther', 'Hanneke', 'Yasmina', 'Truus', 'Iris', 'Manon', 'Willy', 'Demi'], m: ['Bas', 'Henk', 'Rachid', 'Wessel', 'Frans', 'Tom', 'Ali', 'Gijs', 'Rob', 'Jurre'] };
+const ACHTER = ['de Wit', 'Brouwers', 'Yilmaz', 'van Doorn', 'Hendrikse', 'Meijer', 'Groen', 'Postma', 'van Beek', 'Teunissen', 'El Idrissi', 'Rutten', 'Vink', 'Sanders', 'Kuijpers'];
+const snelweg = (straat: string): boolean => /^[AN]\d+/.test(straat);
+/** Kan deze melding in deze meldkamer? Een eigen meldkamer heeft andere plaatsen. */
+export const vastePlek = (m: Melding, w: number): boolean => { const x = m.waar[w]; if (!x) return false; try { plek(x.plek); if (x.naar) plek(x.naar); return true; } catch { return false; } };
+/** Plek, nummer en beller bij een nummer. De eerste twee zijn vast, daarna volgen plaatsen uit het gebied. Zelfde nummer, zelfde uitkomst, ook op de server. */
+export function waarVan(m: Melding, w: number): Waar {
+  if (vastePlek(m, w)) return m.waar[w]; const basis = m.waar[w % m.waar.length], k = [...m.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0, zh = ziekenhuizen(), adr = adressen();
+  const ritUit = !!m.rit && m.id !== 'opname' && m.id !== 'dialyse' && zh.length > 0, lijst = ritUit ? zh : m.terrein === 'snelweg' ? adr.filter((x) => snelweg(x.straat)) : adr.filter((x) => !snelweg(x.straat)), bron = lijst.length ? lijst : adr, p = bron[(k + w * 7) % bron.length], stem = basis.stem ?? m.stem;
+  const getal = /^\d/.test(basis.nr ?? ''), nr = m.terrein === 'snelweg' && snelweg(p.straat) ? `${w % 2 ? 'links' : 'rechts'} ${100 + ((k + w * 13) % 90)},${w % 10}` : getal ? String(301 + ((k + w * 37) % 190)) : basis.nr;
+  const naam = /^(Dokter|Zuster|Broeder|Receptie)/.test(basis.naam) ? basis.naam : `${VOOR[stem][(k + w) % 10]} ${ACHTER[(k + w * 4) % ACHTER.length]}`;
+  const naar = m.rit ? (m.id === 'ontslag' ? adr.filter((x) => !snelweg(x.straat))[(k + w * 3) % Math.max(1, adr.filter((x) => !snelweg(x.straat)).length)] : zh.filter((x) => x.id !== p.id)[(k + w) % Math.max(1, zh.filter((x) => x.id !== p.id).length)] ?? zh[0])?.id : undefined;
+  return { plek: p.id, nr, naam, detail: m.terrein === 'snelweg' ? p.straat : basis.detail, stem, ...(naar ? { naar } : {}) };
+}
+/** Aantal plekken waar een melding vandaan kan komen. */
+export const WAREN = 40;

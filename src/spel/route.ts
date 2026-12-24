@@ -21,7 +21,9 @@ export function schat(van: string, naar: string): Route {
 export const schatSec = (a: LL, b: LL): number => { const m = afstandM(a, b) * 1.35; return m < 5 ? 0 : 25 + m / (m > 6000 ? 17 : 12); };
 
 export type Routes = (van: string, naar: string) => Route | null;
-const pak = (r: Routes, d: { van: string; naar: string }): Route => (d.van === d.naar ? bouw([plek(d.van).ll, plek(d.van).ll], 0) : r(d.van, d.naar) ?? schat(d.van, d.naar));
+/** Een helikopter vliegt ongeveer 220 kilometer per uur, in een rechte lijn. */
+const vlieg = (a: LL, b: LL): Route => bouw([a, b], afstandM(a, b) / 61);
+const pak = (r: Routes, d: Deel): Route => d.los ? vlieg(d.los, plek(d.naar).ll) : (d.van === d.naar ? bouw([plek(d.van).ll, plek(d.van).ll], 0) : r(d.van, d.naar) ?? schat(d.van, d.naar));
 export const SPOED = 0.72;
 export const duur = (r: Routes, delen: Deel[], spoed: boolean): number => delen.reduce((s, d) => s + pak(r, d).sec * Math.abs(d.b - d.a), 0) * (spoed ? SPOED : 1);
 

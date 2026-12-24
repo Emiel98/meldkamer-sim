@@ -1,8 +1,8 @@
 import { beller as _b } from './wie';
-import { melding, vul, type Gemoed, type Melding } from '../spel/meldingen';
+import { melding, vul, WAREN, waarVan, type Gemoed, type Melding } from '../spel/meldingen';
 import { herken, vraag, VRAGEN } from '../spel/vragen';
 
-export interface BelVraag { m: string; w: number; dubbel: boolean; regels: { w: 'j' | 'b'; t: string }[]; tekst: string }
+export interface BelVraag { m: string; w: number; /** eigen meldkamer, voor de plaatsen */ kamer?: string; dubbel: boolean; regels: { w: 'j' | 'b'; t: string }[]; tekst: string }
 export interface BelAntwoord { tekst: string; vragen: string[] }
 
 const TOON: Record<Gemoed, string> = {
@@ -13,15 +13,15 @@ const TOON: Record<Gemoed, string> = {
 export function leesVraag(x: unknown): BelVraag | null {
   const o = x as Partial<BelVraag> | null; if (!o || typeof o.m !== 'string' || typeof o.w !== 'number' || typeof o.tekst !== 'string' || !Array.isArray(o.regels)) return null;
   let m: Melding; try { m = melding(o.m); } catch { return null; }
-  if (!m.waar[o.w] || !o.tekst.trim()) return null;
-  return { m: o.m, w: o.w, dubbel: !!o.dubbel && !!m.dubbel, tekst: o.tekst.trim().slice(0, 300), regels: o.regels.filter((r) => (r?.w === 'j' || r?.w === 'b') && typeof r.t === 'string').slice(-12).map((r) => ({ w: r.w, t: r.t.slice(0, 300) })) };
+  if (!Number.isInteger(o.w) || o.w < 0 || o.w >= WAREN || !o.tekst.trim()) return null;
+  return { m: o.m, w: o.w, ...(typeof o.kamer === 'string' && /^[\w-]{4,40}$/.test(o.kamer) ? { kamer: o.kamer } : {}), dubbel: !!o.dubbel && !!m.dubbel, tekst: o.tekst.trim().slice(0, 300), regels: o.regels.filter((r) => (r?.w === 'j' || r?.w === 'b') && typeof r.t === 'string').slice(-12).map((r) => ({ w: r.w, t: r.t.slice(0, 300) })) };
 }
 
 export function opdracht(q: BelVraag): { role: 'system' | 'user' | 'assistant'; content: string }[] {
-  const m = melding(q.m), w = m.waar[q.w], b = _b(m, q.w, q.dubbel), antw = q.dubbel ? m.dubbel!.antw : m.antw;
+  const m = melding(q.m), w = waarVan(m, q.w), b = _b(m, q.w, q.dubbel), antw = q.dubbel ? m.dubbel!.antw : m.antw;
   const weet = Object.entries(antw).map(([k, t]) => `- ${k} (${vraag(k)?.kort}): ${vul(t, w, b.naam)}`).join('\n');
   const rest = VRAGEN.filter((v) => !antw[v.id]).map((v) => v.id).join(', ');
-  const systeem = `Dit is een spel over een Nederlandse 112-meldkamer. Jij speelt de beller. De ander is de centralist.
+  const systeem = `Dit is een spel over een Nederlandse 112-meldkamer. Jij speelt de beller. De ander is de centralist.${m.lijn === 'zorg' ? ' Je belt op de zorglijn, niet op 112, om vervoer te regelen.' : m.lijn === 'oms' ? ' De centralist belt jou, omdat je brandmelder afgaat.' : ''}
 Je bent ${b.naam}, ${b.stem === 'v' ? 'een vrouw' : 'een man'} van ongeveer ${m.oud} jaar. ${TOON[m.gemoed]}
 Je belde met: "${vul(q.dubbel ? m.dubbel!.opening : m.opening, w, b.naam)}"
 

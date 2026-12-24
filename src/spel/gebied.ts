@@ -1,8 +1,8 @@
 /** Vaste plaatsen in het spel. Straten en liggingen zijn echt (PDOK Locatieserver), de huisnummers bestaan niet. */
 export type LL = [lon: number, lat: number];
-export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis' }
+export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis'; /** naam van een ziekenhuis of post */ naam?: string }
 
-const p = (id: string, straat: string, plaats: string, lon: number, lat: number, soort: Plek['soort'] = 'adres'): Plek => ({ id, straat, plaats, ll: [lon, lat], soort });
+const p = (id: string, straat: string, plaats: string, lon: number, lat: number, soort: Plek['soort'] = 'adres', naam?: string): Plek => ({ id, straat, plaats, ll: [lon, lat], soort, ...(naam ? { naam } : {}) });
 
 export const PLEKKEN: Plek[] = [
   p('elst-dorp', 'Dorpsstraat', 'Elst', 5.84635, 51.91867), p('elst-valburg', 'Valburgseweg', 'Elst', 5.81885, 51.91812), p('elst-aam', 'Nieuwe Aamsestraat', 'Elst', 5.86662, 51.91531),
@@ -11,15 +11,22 @@ export const PLEKKEN: Plek[] = [
   p('nijm-markt', 'Grote Markt', 'Nijmegen', 5.86388, 51.84738), p('nijm-molen', 'Molenstraat', 'Nijmegen', 5.86241, 51.84438), p('nijm-waalkade', 'Waalkade', 'Nijmegen', 5.86518, 51.84969), p('lent-laauwik', 'Laauwikstraat', 'Lent', 5.86882, 51.86505), p('nijm-singel', 'Prins Mauritssingel', 'Nijmegen', 5.85902, 51.88317),
   p('velp-hoofd', 'Hoofdstraat', 'Velp', 5.97398, 51.99601), p('oosterbeek-utr', 'Utrechtseweg', 'Oosterbeek', 5.83454, 51.98785), p('zevenaar-markt', 'Markt', 'Zevenaar', 6.07541, 51.92633),
   p('a15-elst', 'A15', 'Elst', 5.82372, 51.89422), p('a15-valburg', 'A15', 'Valburg', 5.79272, 51.89965), p('a325-elst', 'A325', 'Elst', 5.8744, 51.91855), p('a50-heteren', 'A50', 'Heteren', 5.77011, 51.92684),
-  p('post-elst', 'Industrieweg Oost', 'Elst', 5.8604, 51.91158, 'post'), p('post-bemmel', 'Dorpsstraat', 'Bemmel', 5.8991, 51.8918, 'post'), p('post-zetten', 'Hoofdstraat', 'Zetten', 5.7132, 51.9309, 'post'), p('post-arnhem', 'Beekstraat', 'Arnhem', 5.91199, 51.98037, 'post'), p('post-nijmegen', 'Stieltjesstraat', 'Nijmegen', 5.85496, 51.84504, 'post'), p('post-velp', 'Hoofdstraat', 'Velp', 5.9715, 51.9954, 'post'), p('post-zevenaar', 'Markt', 'Zevenaar', 6.0741, 51.9268, 'post'),
-  p('rijnstate', 'Wagnerlaan', 'Arnhem', 5.90933, 51.99896, 'ziekenhuis'), p('radboud', 'Geert Grooteplein Zuid', 'Nijmegen', 5.86321, 51.82366, 'ziekenhuis'), p('cwz', 'Weg door Jonkerbos', 'Nijmegen', 5.82885, 51.81746, 'ziekenhuis'),
+  p('arnhem-velper', 'Velperweg', 'Arnhem', 5.93627, 51.98933), p('arnhem-apeld', 'Apeldoornseweg', 'Arnhem', 5.92721, 52.02603), p('arnhem-huis', 'Huissensestraat', 'Arnhem', 5.91819, 51.96327), p('arnhem-witt', 'Johan de Wittlaan', 'Arnhem', 5.92963, 51.97921),
+  p('nijm-graaf', 'Graafseweg', 'Nijmegen', 5.83418, 51.8324), p('nijm-hatert', 'Hatertseweg', 'Nijmegen', 5.83771, 51.8148), p('nijm-weurt', 'Weurtseweg', 'Nijmegen', 5.84096, 51.85311),
+  p('elst-zuid', 'Rijksweg-Zuid', 'Elst', 5.84014, 51.90769), p('huissen-kar', 'Karstraat', 'Huissen', 5.92713, 51.91777), p('bemmel-kink', 'Kinkelenburglaan', 'Bemmel', 5.89628, 51.88995), p('duiven-rijks', 'Rijksweg', 'Duiven', 6.01111, 51.95325), p('westerv-dorp', 'Dorpstraat', 'Westervoort', 5.96683, 51.96351), p('heteren-dorp', 'Dorpsstraat', 'Heteren', 5.76069, 51.96045), p('wijchen-oost', 'Oosterweg', 'Wijchen', 5.74168, 51.80049),
+  p('post-volkel', 'Zeelandsedijk', 'Volkel', 5.67317, 51.65119, 'post', 'Post Volkel'),
+  p('post-elst', 'Industrieweg Oost', 'Elst', 5.8604, 51.91158, 'post', 'Post Elst'), p('post-bemmel', 'Dorpsstraat', 'Bemmel', 5.8991, 51.8918, 'post', 'Post Bemmel'), p('post-zetten', 'Hoofdstraat', 'Zetten', 5.7132, 51.9309, 'post', 'Post Zetten'), p('post-arnhem', 'Beekstraat', 'Arnhem', 5.91199, 51.98037, 'post', 'Post Arnhem'), p('post-nijmegen', 'Stieltjesstraat', 'Nijmegen', 5.85496, 51.84504, 'post', 'Post Nijmegen'), p('post-velp', 'Hoofdstraat', 'Velp', 5.9715, 51.9954, 'post', 'Post Velp'), p('post-zevenaar', 'Markt', 'Zevenaar', 6.0741, 51.9268, 'post', 'Post Zevenaar'),
+  p('rijnstate', 'Wagnerlaan', 'Arnhem', 5.90933, 51.99896, 'ziekenhuis', 'Rijnstate'), p('radboud', 'Geert Grooteplein Zuid', 'Nijmegen', 5.86321, 51.82366, 'ziekenhuis', 'Radboudumc'), p('cwz', 'Weg door Jonkerbos', 'Nijmegen', 5.82885, 51.81746, 'ziekenhuis', 'CWZ'),
 ];
-const OP_ID = new Map(PLEKKEN.map((x) => [x.id, x]));
-export const plek = (id: string): Plek => { const x = OP_ID.get(id); if (!x) throw new Error(`Onbekende plek ${id}`); return x; };
-export const kentPlek = (id: string | null): id is string => id !== null && OP_ID.has(id);
-export const ADRESSEN = PLEKKEN.filter((x) => x.soort === 'adres');
-export const ZIEKENHUIZEN = PLEKKEN.filter((x) => x.soort === 'ziekenhuis');
-export const ZIEKENHUISNAAM: Record<string, string> = { rijnstate: 'Rijnstate', radboud: 'Radboudumc', cwz: 'CWZ' };
+/** Plaatsen van de meldkamer waarin je nu speelt. Een eigen meldkamer brengt zijn eigen plaatsen mee. */
+let nu: Plek[] = PLEKKEN, opId = new Map(PLEKKEN.map((x) => [x.id, x]));
+export const zetPlekken = (l: Plek[] | undefined): void => { nu = l?.length ? l : PLEKKEN; opId = new Map(nu.map((x) => [x.id, x])); };
+export const plekken = (): Plek[] => nu;
+export const plek = (id: string): Plek => { const x = opId.get(id); if (!x) throw new Error(`Onbekende plek ${id}`); return x; };
+export const kentPlek = (id: string | null): id is string => id !== null && opId.has(id);
+export const adressen = (): Plek[] => nu.filter((x) => x.soort === 'adres');
+export const ziekenhuizen = (): Plek[] => nu.filter((x) => x.soort === 'ziekenhuis');
+export const plekNaam = (id: string): string => { const x = plek(id); return x.naam ?? `${x.straat}, ${x.plaats}`; };
 
 export function afstandM(a: LL, b: LL): number {
   const k = Math.cos(((a[1] + b[1]) * Math.PI) / 360);

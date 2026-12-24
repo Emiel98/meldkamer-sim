@@ -1,11 +1,11 @@
-import { JA, melding, vul, WEETNIET, type Gemoed, type Melding } from '../spel/meldingen';
+import { JA, melding, vul, WAREN, waarVan, WEETNIET, type Gemoed, type Melding } from '../spel/meldingen';
 
-export const beller = (m: Melding, w: number, dubbel: boolean): { naam: string; stem: 'v' | 'm' } => (dubbel && m.dubbel ? m.dubbel : { naam: m.waar[w].naam, stem: m.waar[w].stem ?? m.stem });
+export const beller = (m: Melding, w: number, dubbel: boolean): { naam: string; stem: 'v' | 'm' } => { if (dubbel && m.dubbel) return m.dubbel; const x = waarVan(m, w); return { naam: x.naam, stem: x.stem ?? m.stem }; };
 
 /** Zoekt een vaste zin op bij zijn sleutel, bijvoorbeeld `woningbrand.0.e.binnen`. */
 export function zin(sleutel: string): { tekst: string; m: Melding; w: number; dubbel: boolean } | null {
   const [mid, ws, soort, v] = sleutel.split('.'); let m: Melding; try { m = melding(mid); } catch { return null; }
-  const w = Number(ws), plek = m.waar[w], dubbel = soort === 'd'; if (!plek || (dubbel && !m.dubbel) || !v) return null;
+  const w = Number(ws), dubbel = soort === 'd'; if (!Number.isInteger(w) || w < 0 || w >= WAREN) return null; const plek = waarVan(m, w); if ( (dubbel && !m.dubbel) || !v) return null;
   const antw = dubbel ? m.dubbel!.antw : m.antw, los = /^(ja|nee)(\d)$/.exec(v);
   const ruw = v === 'opening' ? (dubbel ? m.dubbel!.opening : m.opening) : los ? (los[1] === 'ja' ? JA : WEETNIET)[m.gemoed][Number(los[2])] : Object.hasOwn(antw, v) ? antw[v] : undefined;
   return ruw ? { tekst: vul(ruw, plek, beller(m, w, dubbel).naam), m, w, dubbel } : null;

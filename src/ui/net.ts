@@ -2,13 +2,16 @@ import { bouw, decodeer, type Route, type RouteData, type Routes } from '../spel
 
 /** Routes over echte wegen, van de server. Zolang een route er nog niet is, rekent het spel met een schatting. */
 const klaar = new Map<string, Route>(), bezig = new Set<string>(), mislukt = new Map<string, number>();
-let bijNieuw: () => void = () => {};
+let bijNieuw: () => void = () => {}, kamer = '';
+/** Een eigen meldkamer heeft eigen plaatsen, dus ook eigen routes. */
+export const routesVoor = (id: string): void => { if (id !== kamer) { kamer = id; klaar.clear(); mislukt.clear(); } };
 export const opRoute = (f: () => void): void => { bijNieuw = f; };
 export const routes: Routes = (van, naar) => {
   const k = `${van}>${naar}`, r = klaar.get(k); if (r) return r;
-  if (!bezig.has(k) && (mislukt.get(k) ?? 0) < Date.now()) {
+  // Niet te veel tegelijk, de routedienst is openbaar.
+  if (bezig.size < 6 && !bezig.has(k) && (mislukt.get(k) ?? 0) < Date.now()) {
     bezig.add(k);
-    fetch(`/api/route?van=${van}&naar=${naar}`).then(async (x) => { if (!x.ok) throw new Error(String(x.status)); const d = await x.json() as RouteData; klaar.set(k, bouw(decodeer(d.lijn), d.sec)); bijNieuw(); }).catch(() => { mislukt.set(k, Date.now() + 60000); }).finally(() => bezig.delete(k));
+    const hier = kamer; fetch(`/api/route?van=${encodeURIComponent(van)}&naar=${encodeURIComponent(naar)}${kamer ? `&kamer=${encodeURIComponent(kamer)}` : ''}`).then(async (x) => { if (!x.ok) throw new Error(String(x.status)); const d = await x.json() as RouteData; if (hier !== kamer) return; klaar.set(k, bouw(decodeer(d.lijn), d.sec)); bijNieuw(); }).catch(() => { mislukt.set(k, Date.now() + 60000); }).finally(() => bezig.delete(k));
   }
   return null;
 };
@@ -36,4 +39,9 @@ export class Opname {
     const b = new Blob(this.delen, { type: rec.mimeType }); if (b.size < 800) return '';
     const r = await fetch('/api/hoor', { method: 'POST', headers: { 'content-type': rec.mimeType || 'audio/webm' }, body: b, signal: AbortSignal.timeout(20000) }), d = await r.json() as { fout?: string; tekst?: string }; if (!r.ok) throw new Error(d.fout ?? 'Ik kon je niet verstaan.'); return d.tekst ?? '';
   }
+}
+
+/** Vraagt de server iets en geeft een nette fout terug als het misgaat. */
+export async function vraagServer<T>(pad: string, body?: unknown): Promise<T> {
+  const r = await fetch(pad, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null), d = (await r?.json().catch(() => null)) as (T & { fout?: string }) | null; if (!r?.ok || !d) throw new Error(d?.fout ?? 'Dit lukt nu even niet. Probeer het zo nog eens.'); return d;
 }

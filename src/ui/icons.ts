@@ -15,5 +15,12 @@ export const ic = {
   plus: i(svg`<path d="M12 5v14M5 12h14"/>`),
   oog: i(svg`<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>`),
   terug: i(svg`<path d="M20 12H5M11 6l-6 6 6 6"/>`),
+  belbel: i(svg`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>`),
+  wagen: i(svg`<path d="M3 16V8h11v8M14 11h4l3 3v2h-7M3 16h2M9 16h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>`),
+  zorg: i(svg`<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>`),
+  mensen: i(svg`<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3.500 5.500"/>`),
+  uitleg: i(svg`<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>`),
+  druk: i(svg`<path d="M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>`),
+  weg: i(svg`<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>`),
   ok: i(svg`<path d="m5 12 5 5 9-10"/>`),
 };

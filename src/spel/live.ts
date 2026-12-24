@@ -1,10 +1,22 @@
-import type { Cijfer, Spel } from './sim';
+import type { Actie, Cijfer } from './sim';
+import type { Lap } from './sync';
 /** Berichten tussen speler, server en beheer. */
-export interface Kort { klok: string; tempo: number; pauze: boolean; open: number; wacht: number; gesprek: string; gem: number; klaar: number }
+export interface Kort { klok: string; tempo: number; pauze: boolean; open: number; wacht: number; gesprek: string; gem: number; klaar: number; samen: number; kamer: string }
 export interface Aanwezig { id: string; naam: string; sinds: number; kort?: Kort; kijkers: number }
 export interface Dienst { op: number; naam: string; gem: number; duur: number; drukte: string; lijst: { titel: string; cijfer: number }[] }
-export type VanSpeler = { t: 'ik'; id: string; naam: string } | { t: 'kort'; kort: Kort } | { t: 'stand'; s: Spel } | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
+export type VanSpeler = { t: 'ik'; id: string; naam: string } | { t: 'kort'; kort: Kort } | { t: 'stand'; p: Lap } | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
 export type NaarSpeler = { t: 'kijkers'; n: number } | { t: 'bericht'; tekst: string } | { t: 'melding'; m: string; w: number };
 export type VanBeheer = { t: 'kijk'; id: string | null } | { t: 'bericht'; id: string; tekst: string } | { t: 'melding'; id: string; m: string; w: number };
-export type NaarBeheer = { t: 'lijst'; spelers: Aanwezig[] } | { t: 'stand'; id: string; s: Spel } | { t: 'weg'; id: string } | { t: 'diensten'; lijst: Dienst[] };
+export type NaarBeheer = { t: 'lijst'; spelers: Aanwezig[] } | { t: 'stand'; id: string; p: Lap } | { t: 'weg'; id: string } | { t: 'diensten'; lijst: Dienst[] };
 export const vat = (c: Cijfer[]): { titel: string; cijfer: number }[] => c.slice(-60).map((x) => ({ titel: x.titel, cijfer: x.cijfer }));
+
+/** Samen spelen. Eén speler rekent, de anderen krijgen de stand en sturen hun acties. */
+export interface Lid { wie: string; naam: string; rol: string; leider: boolean }
+export interface Praatje { t: number; naam: string; tekst: string; systeem?: boolean; wie?: string }
+export interface Openbaar { code: string; titel: string; leden: number; kamer: string }
+export type VanLid = { t: 'hoi'; id: string; naam: string; maak?: { titel: string; openbaar: boolean; kamer: string } } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie } | { t: 'chat'; tekst: string } | { t: 'rol'; rol: string } | { t: 'openbaar'; aan: boolean } | { t: 'vol' } | { t: 'eruit'; wie: string };
+export type NaarLid = { t: 'welkom'; ik: string; leider: boolean; code: string; titel: string; openbaar: boolean; leden: Lid[] } | { t: 'leden'; leden: Lid[]; openbaar: boolean } | { t: 'vol' } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie; wie: string } | { t: 'chat'; p: Praatje } | { t: 'leider' } | { t: 'fout'; tekst: string };
+export const WERKPLEKKEN = ['Alles', 'Aanname', 'Uitgifte politie', 'Uitgifte brandweer', 'Uitgifte ambulance'];
+export const MAXLEDEN = 6;
+/** Alleen wie de dienst leidt, mag dit. */
+export const LEIDERACTIES: Actie['d'][] = ['tempo', 'pauze', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'antwoord'];

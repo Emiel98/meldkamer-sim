@@ -1,131 +1,280 @@
-import { adresTekst, JA, melding, MELDINGEN, soort, vul, WEETNIET, type Melding, type Nodig, type SoortId, type Waar } from './meldingen';
-import { DIENST, VLOOT, vast, type Dienst, type Eenheid, type Rol } from './eenheden';
-import { ADRESSEN, afstandM, plek, ZIEKENHUISNAAM, ZIEKENHUIZEN, type LL } from './gebied';
-import { duur as ritDuur, omleiden, opRit, schatSec, type Routes } from './route';
+import { adresTekst, CATS, catVan, JA, melding, MELDINGEN, soort, vul, WAREN, waarVan, vastePlek, WEETNIET, type Cat, type Melding, type Nodig, type SoortId, type Waar } from './meldingen';
+import { DIENST, DIENSTEN, heeftDienst, LEIDING, ROLVRAAG, STATUS, vast, vloot, type Dienst, type Eenheid, type Rol, type Spraak, type Vast } from './eenheden';
+import { afstandM, plek, plekken, plekNaam, ziekenhuizen, type Plek } from './gebied';
+import { duur as ritDuur, omleiden, opRit, schatSec, SPOED, type Routes } from './route';
 import { vraag } from './vragen';
+import { drukteNaar, gebruik, OPTIES, perUur, STANDAARD, type Belasting, type Kamer, type Opties } from './kamer';
+import { AFD, BEZET, EXTERN, EXTERNBIJ, PATIENTEN, type Afd, type ExternId, type Patient } from './zorg';
 
 /** Een echte gebeurtenis in de wereld. De speler ziet hem alleen via bellers en eenheden. */
-export interface Zaak { id: string; m: string; w: number; begon: number; dubbelOp?: number; terugOp?: number; /** aantal keer opgehangen zonder hulp */ gemist: number; laterGemeld?: number; klaar?: boolean }
+export interface Zaak { id: string; m: string; w: number; begon: number; dubbelOp?: number; terugOp?: number; /** aantal keer opgehangen zonder hulp */ gemist: number; laterGemeld?: number; klaar?: boolean;
+  /** hulp die pas ter plaatse bleek */ extra: Nodig[]; extern: Partial<Record<ExternId, { gevraagd?: number; keer: number; gebeld?: number; komt?: number; er?: number; op?: boolean }>>; /** eenheden die hun werk hebben gedaan en weer weg zijn */ geweest: string[]; /** afgesproken ophaaltijd */ op?: number; fout?: string }
 export interface Regel { id: number; w: 'j' | 'b' | 's'; t: string; /** sleutel waarmee de server de zin kan uitspreken */ stem?: string }
-export interface Gesprek { id: string; zaak: string; soort: 'eerste' | 'dubbel' | 'terug'; begon: number; status: 'belt' | 'gesprek' | 'wacht' | 'klaar' | 'gemist'; /** sinds wanneer de beller in de wacht staat */ wachtOp?: number; opgenomen?: number; einde?: number; regels: Regel[]; gevraagd: string[]; bezig: boolean; incident?: string; /** wat al is ingevuld voordat er een incident is */ voor: Voor }
-export type Voor = Partial<Pick<Incident, 'soort' | 'prio' | 'plek' | 'nr'>>;
+export type Lijn = '112' | 'zorg' | 'oms' | 'uit';
+export interface Gesprek { id: string; zaak: string; lijn: Lijn; soort: 'eerste' | 'dubbel' | 'terug' | 'terugbel' | 'extern'; extern?: ExternId; begon: number; status: 'belt' | 'gesprek' | 'wacht' | 'klaar' | 'gemist'; /** werkplek die het gesprek voert */ door?: string; /** sinds wanneer de beller in de wacht staat */ wachtOp?: number; opgenomen?: number; einde?: number; regels: Regel[]; gevraagd: string[]; bezig: boolean; incident?: string; /** wat al is ingevuld voordat er een incident is */ voor: Voor }
+export interface Rijd { op?: number; naar?: string }
+export type Voor = Partial<Pick<Incident, 'soort' | 'prio' | 'plek' | 'nr' | 'rit'>>;
 export interface Notitie { t: number; wie: string; tekst: string }
-export interface Incident { id: string; zaak: string; gemaakt: number; soort?: SoortId; prio?: 1 | 2 | 3; plek?: string; nr?: string; melder: string; kladblok: Notitie[]; keuze: string[]; eenheden: string[]; alarm?: number; alarmPrio?: number; terplaatse: Record<string, number>; compleet?: number; klaarOp?: number; status: 'open' | 'afgehandeld' | 'gesloten'; laatsteVraag?: number; overbodig: number; ingezet: string[] }
-export interface Porto { id: string; eenheid: string; dienst: Dienst; t: number; tekst: string; /** wacht op antwoord van de centralist */ vraag: boolean; incident?: string; antwoord?: number }
+export interface Run { t: number; op: number; wie: string; hoe: 'auto' | 'hand'; goed: boolean; uit?: 'ok' | 'mis' }
+/** Eén alarmering van één eenheid. */
+export interface Taak { id: string; alarm: number; eenheid: string; runs: Run[]; weg?: boolean }
+export interface Incident { id: string; zaak: string; gemaakt: number; door: string; soort?: SoortId; prio?: 1 | 2 | 3; plek?: string; nr?: string; rit?: Rijd; melder: string; gevaren: string[]; kladblok: Notitie[]; keuze: string[]; eenheden: string[]; alarm?: number; alarmPrio?: number; alarmen: { nr: number; t: number; wie: string; eenheden: string[] }[]; taken: Taak[]; terplaatse: Record<string, number>; compleet?: number; klaarOp?: number; status: 'open' | 'afgehandeld' | 'gesloten'; gesloten?: number; laatsteVraag?: number; /** aantal keer om hulp gevraagd */ keer?: number; /** eenheden gaan zonder de rest verder */ zonder?: boolean; overbodig: number; ingezet: string[] }
+export interface Porto { id: string; eenheid: string; dienst: Dienst; van: 'e' | 'm'; door?: string; t: number; tekst: string; /** wacht op antwoord van de centralist */ vraag: boolean; incident?: string; antwoord?: number; pat?: string; soort?: Spraak['soort']; rol?: Rol[]; extern?: string }
 export interface Cijfer { zaak: string; titel: string; plaats: string; cijfer: number; verhaal: string; goed: string[]; beter: string[]; aanrij?: number }
-export interface Instelling { duur: number; drukte: 'rustig' | 'normaal' | 'druk' }
+export interface Bed { id: string; plek: string; afd: Afd; naam: string; van: number; tot: number; pat?: string }
+export interface Logregel { id: number; t: number; wie: string; tekst: string; incident?: string; eenheid?: string }
+export interface Instelling { duur: number; drukte: 'rustig' | 'normaal' | 'druk'; /** begintijd in seconden na middernacht */ begin?: number; /** jjjj-mm-dd */ datum?: string; belasting?: Belasting; opties?: Partial<Opties>; kamer?: Kamer }
+export interface Werkplek { naam: string; rol: string }
 export interface Spel {
-  versie: 1; tijd: number; begin: number; inst: Instelling; tempo: number; pauze: boolean; zaad: number; volg: number; afgelopen?: boolean;
-  zaken: Record<string, Zaak>; rooster: { t: number; m: string; w: number }[]; gesprekken: Gesprek[]; incidenten: Incident[]; eenheden: Eenheid[]; porto: Porto[]; cijfers: Cijfer[]; actief?: string;
+  versie: 2; tijd: number; begin: number; datum: string; inst: Omit<Instelling, 'kamer'>; tempo: number; pauze: boolean; zaad: number; volg: number; afgelopen?: boolean; kamer?: Kamer; opties: Opties; belasting: Belasting; gepland: number; recent: string[];
+  zaken: Record<string, Zaak>; rooster: { t: number; m: string; w: number }[]; gesprekken: Gesprek[]; incidenten: Incident[]; eenheden: Eenheid[]; patienten: Patient[]; bedden: Bed[]; porto: Porto[]; straks: (Omit<Porto, 'id' | 'dienst'>)[]; kanaal: Record<Dienst, number>; cijfers: Cijfer[]; log: Logregel[]; actief: Record<string, string | undefined>; plekken: Record<string, Werkplek>;
 }
+/** Vaste vragen en opdrachten over de porto. */
+export type Opdracht = 'sitrep' | 'positie' | 'code' | 'arts' | 'volgrit' | 'post' | 'terugzet' | 'uit' | 'in';
 export type Actie =
   | { d: 'tempo'; x: number } | { d: 'pauze'; aan: boolean } | { d: 'neemop'; id: string } | { d: 'ophangen' } | { d: 'vraag'; id: string } | { d: 'zeg'; tekst: string } | { d: 'antwoord'; gesprek: string; tekst: string; vragen: string[]; stem?: string }
-  | { d: 'voor'; veld: Voor } | { d: 'maak' } | { d: 'koppel'; incident: string } | { d: 'kies'; incident: string } | { d: 'form'; incident: string; veld: Voor } | { d: 'notitie'; incident: string; tekst: string }
-  | { d: 'keuze'; incident: string; eenheid: string } | { d: 'voorstel'; incident: string } | { d: 'leeg'; incident: string } | { d: 'alarmeer'; incident: string } | { d: 'terugroep'; incident: string; eenheid: string } | { d: 'sluit'; incident: string } | { d: 'porto'; id: string } | { d: 'extra'; m: string; w: number } | { d: 'stop' };
+  | { d: 'voor'; veld: Voor } | { d: 'maak' } | { d: 'koppel'; incident: string } | { d: 'kies'; incident: string } | { d: 'form'; incident: string; veld: Voor } | { d: 'gevaar'; incident: string; wat: string } | { d: 'notitie'; incident: string; tekst: string }
+  | { d: 'keuze'; incident: string; eenheid: string } | { d: 'voorstel'; incident: string; rol?: Rol[] } | { d: 'leeg'; incident: string } | { d: 'alarmeer'; incident: string } | { d: 'opnieuw'; incident: string; eenheid: string } | { d: 'terugroep'; incident: string; eenheid: string } | { d: 'sluit'; incident: string }
+  | { d: 'kom'; eenheid: string } | { d: 'porto'; id: string } | { d: 'opdracht'; eenheid: string; wat: Opdracht } | { d: 'vrijuit'; eenheid: string; tekst: string } | { d: 'voorpost'; eenheid: string; plek: string }
+  | { d: 'bestemming'; pat: string; plek: string; afd?: Afd; toch?: boolean } | { d: 'bedweg'; bed: string }
+  | { d: 'bel'; wie: ExternId; incident: string } | { d: 'geefdoor' } | { d: 'terugbel'; incident: string }
+  | { d: 'belasting'; b: Belasting } | { d: 'optie'; o: Partial<Opties> } | { d: 'werkplek'; wie: string; plek?: Werkplek } | { d: 'extra'; m: string; w: number } | { d: 'stop' };
 
 export const START = 20 * 3600 + 30 * 60;
-export const klok = (s: Spel, t = s.tijd, sec = true): string => { const x = Math.floor(s.begin + t) % 86400, f = (n: number) => String(n).padStart(2, '0'); return `${f(Math.floor(x / 3600))}:${f(Math.floor(x / 60) % 60)}${sec ? `:${f(x % 60)}` : ''}`; };
+const twee = (n: number): string => String(n).padStart(2, '0');
+export const klok = (s: Spel, t = s.tijd, sec = true): string => { const x = ((Math.floor(s.begin + t) % 86400) + 86400) % 86400; return `${twee(Math.floor(x / 3600))}:${twee(Math.floor(x / 60) % 60)}${sec ? `:${twee(x % 60)}` : ''}`; };
+export const uurNu = (s: Spel, t = s.tijd): number => (((s.begin + t) / 3600) % 24 + 24) % 24;
+export const dagNu = (s: Spel, t = s.tijd): Date => new Date(Date.parse(`${s.datum}T00:00:00Z`) + (s.begin + t) * 1000);
+const groet = (s: Spel): string => { const u = uurNu(s); return u < 6 ? 'Goedenacht' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond'; };
 const kans = (s: Spel): number => { s.zaad = (Math.imul(s.zaad, 1103515245) + 12345) & 0x7fffffff; return s.zaad / 0x7fffffff; };
+const tussen = (s: Spel, a: number, b: number): number => a + kans(s) * (b - a);
 const id = (s: Spel, v: string): string => `${v}${++s.volg}`;
-const TUSSEN = { rustig: 330, normaal: 220, druk: 130 };
+const EERST = '1';
+const logt = (s: Spel, wie: string, tekst: string, x: { incident?: string; eenheid?: string } = {}): void => { s.log.push({ id: ++s.volg, t: s.tijd, wie, tekst, ...x }); if (s.log.length > 400) s.log.splice(0, s.log.length - 400); };
+const wieNr = (wie: string): string => wie.padStart(2, '0');
 
 export function nieuwSpel(inst: Instelling, zaad: number): Spel {
-  const s: Spel = { versie: 1, tijd: 0, begin: START, inst, tempo: 2, pauze: false, zaad: (zaad & 0x7fffffff) || 1, volg: 1000, zaken: {}, rooster: [], gesprekken: [], incidenten: [], porto: [], cijfers: [], eenheden: VLOOT.map((v): Eenheid => ({ id: v.id, status: v.dienst === 'po' ? 'VR' : 'OP', ll: plek(v.thuis).ll, hoek: 0, plek: v.thuis })) };
-  const stapel: string[] = []; let t = 6, eerste = true, vorige = '';
-  while (t < inst.duur - 240) {
-    if (!stapel.length) { stapel.push(...MELDINGEN.map((m) => m.id)); for (let i = stapel.length - 1; i > 0; i--) { const j = Math.floor(kans(s) * (i + 1)); [stapel[i], stapel[j]] = [stapel[j], stapel[i]]; } }
-    // De eerste melding is rustig, zodat je kunt wennen.
-    let k = stapel.length - 1; if (eerste) k = stapel.findIndex((x) => x === 'valtrap'); else if (stapel[k] === vorige && k) k--;
-    const m = stapel.splice(k, 1)[0]; vorige = m;
-    s.rooster.push({ t, m, w: Math.floor(kans(s) * melding(m).waar.length) });
-    t += TUSSEN[inst.drukte] * (0.55 + kans(s) * 0.9) * (eerste ? 1.2 : 1); eerste = false;
-  }
+  const { kamer, ...rest } = inst, k = kamer ?? STANDAARD; gebruik(kamer);
+  const vandaag = new Date(), s: Spel = {
+    versie: 2, tijd: 0, begin: inst.begin ?? START, datum: inst.datum ?? `${vandaag.getFullYear()}-${twee(vandaag.getMonth() + 1)}-${twee(vandaag.getDate())}`, inst: rest, tempo: 2, pauze: false, zaad: (zaad & 0x7fffffff) || 1, volg: 1000, ...(kamer ? { kamer } : {}), opties: { ...OPTIES, ...k.opties, ...inst.opties }, belasting: inst.belasting ?? (kamer ? kamer.belasting : drukteNaar(inst.drukte)), gepland: 0, recent: [],
+    zaken: {}, rooster: [], gesprekken: [], incidenten: [], patienten: [], bedden: [], porto: [], straks: [], kanaal: { po: 0, br: 0, am: 0 }, cijfers: [], log: [], actief: {}, plekken: { [EERST]: { naam: '', rol: 'Alles' } }, eenheden: [],
+  };
+  for (const v of vloot()) s.eenheden.push({ id: v.id, status: heeftDienst(v, uurNu(s)) ? rust(v) : 'BD', ll: plek(v.thuis).ll, hoek: 0, plek: v.thuis });
+  if (s.opties.vol) { const deel = uurNu(s) > 7 && uurNu(s) < 20 ? 0.62 : 0.45; for (const z of ziekenhuizen()) for (const [a, n] of Object.entries(k.bedden[z.id] ?? {}) as [Afd, number][]) for (let j = 0; j < n; j++) if (kans(s) < deel) s.bedden.push({ id: id(s, 'b'), plek: z.id, afd: a, naam: 'Eigen patiënt', van: 0, tot: tussen(s, 900, a === 'AFD' ? 40000 : 11000) }); }
+  // De eerste melding is rustig, zodat je kunt wennen.
+  s.rooster.push({ t: 6, m: 'valtrap', w: Math.floor(kans(s) * (kamer ? WAREN : 8)) }); s.recent.push('valtrap'); plan(s, 150);
   return s;
 }
+const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
+/** Alleen wat deze meldkamer kan sturen, telt als nodig. */
+export const kanRol = (l: Rol[]): boolean => vloot().some((v) => l.includes(v.rol));
+const past = (m: Melding): boolean => (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || ziekenhuizen().length > 1);
 
-export const zaakVan = (s: Spel, zid: string): { z: Zaak; m: Melding; w: Waar } => { const z = s.zaken[zid], m = melding(z.m); return { z, m, w: m.waar[z.w] }; };
-export const gesprekNu = (s: Spel): Gesprek | undefined => s.gesprekken.find((g) => g.status === 'gesprek');
-/** Zodra je iemand aan de lijn hebt, ook in de wacht, loopt de tijd gewoon. */
+/** Vult het rooster tot een uur vooruit, volgens de ingestelde drukte. */
+function plan(s: Spel, vanaf = s.gepland): void {
+  const eind = Math.min(s.inst.duur - 240, s.tijd + 3600), weekend = [0, 6].includes(dagNu(s).getUTCDay()) ? s.opties.weekend / 100 : 1; if (vanaf >= eind) { s.gepland = Math.max(s.gepland, vanaf); return; }
+  for (const cat of CATS) { const n = perUur(s.belasting, cat, uurNu(s, vanaf)) * weekend * ((eind - vanaf) / 3600), heel = Math.floor(n) + (kans(s) < n % 1 ? 1 : 0); for (let i = 0; i < heel; i++) kies(s, cat, tussen(s, vanaf, eind)); }
+  s.gepland = eind; s.rooster.sort((a, b) => a.t - b.t);
+}
+function kies(s: Spel, cat: Cat, t: number): void {
+  const pot = MELDINGEN.filter((m) => catVan(m) === cat && past(m)); if (!pot.length) return; const vers = pot.filter((m) => !s.recent.includes(m.id)), lijst = vers.length ? vers : pot, m = lijst[Math.floor(kans(s) * lijst.length)];
+  const vastW = m.terrein === 'vast' ? m.waar.map((_, w) => w).filter((w) => vastePlek(m, w)) : null, w = vastW ? vastW[Math.floor(kans(s) * vastW.length)] : Math.floor(kans(s) * WAREN); s.rooster.push({ t, m: m.id, w }); s.recent.push(m.id); if (s.recent.length > 14) s.recent.shift();
+}
+
+export const zaakVan = (s: Spel, zid: string): { z: Zaak; m: Melding; w: Waar } => { const z = s.zaken[zid], m = melding(z.m); return { z, m, w: waarVan(m, z.w) }; };
+export const gesprekNu = (s: Spel, wie = EERST): Gesprek | undefined => s.gesprekken.find((g) => g.status === 'gesprek' && (g.door ?? EERST) === wie);
+/** Zodra er iemand aan de lijn is, ook in de wacht, loopt de tijd gewoon. */
 export const aanDeLijn = (s: Spel): boolean => s.gesprekken.some((g) => g.status === 'gesprek' || g.status === 'wacht');
-export const incidentNu = (s: Spel): Incident | undefined => s.incidenten.find((i) => i.id === s.actief);
+export const incidentNu = (s: Spel, wie = EERST): Incident | undefined => { const a = s.actief[wie]; return a ? s.incidenten.find((i) => i.id === a) : undefined; };
 export const eenheid = (s: Spel, eid: string): Eenheid => s.eenheden.find((e) => e.id === eid)!;
-export const beller = (s: Spel, g: Gesprek): { naam: string; stem: 'v' | 'm' } => { const { m, w } = zaakVan(s, g.zaak); return g.soort === 'dubbel' && m.dubbel ? m.dubbel : { naam: w.naam, stem: w.stem ?? m.stem }; };
+export const beller = (s: Spel, g: Gesprek): { naam: string; stem: 'v' | 'm' } => { if (g.extern) return { naam: EXTERN[g.extern].naam, stem: 'v' }; const { m, w } = zaakVan(s, g.zaak); return g.soort === 'dubbel' && m.dubbel ? m.dubbel : { naam: w.naam, stem: w.stem ?? m.stem }; };
 /** Waar de telefoon ongeveer is. */
-export const gebied = (s: Spel, g: Gesprek): string => { const { m, w } = zaakVan(s, g.zaak); return m.id === 'aanrijding' ? `${w.detail} bij ${plek(w.plek).plaats}` : plek(w.plek).plaats; };
-const noteer = (s: Spel, i: Incident, wie: string, tekst: string): void => { if (!i.kladblok.some((n) => n.tekst === tekst && wie !== 'SYS' && n.wie === wie)) i.kladblok.push({ t: s.tijd, wie, tekst }); };
+export const gebied = (s: Spel, g: Gesprek): string => { if (g.extern) return EXTERN[g.extern].naam; const { m, w } = zaakVan(s, g.zaak); return m.terrein === 'snelweg' ? `${w.detail} bij ${plek(w.plek).plaats}` : m.lijn === 'oms' ? `${w.detail}, ${plek(w.plek).plaats}` : plek(w.plek).plaats; };
+/** Volgorde waarin je opneemt: 112 en brandmelders eerst, daarna de zorglijn, en dan wie het langst wacht. */
+export const wachtrij = (s: Spel): Gesprek[] => s.gesprekken.filter((g) => g.status === 'belt').sort((a, b) => Number(a.lijn === 'zorg') - Number(b.lijn === 'zorg') || a.begon - b.begon);
+const noteer = (s: Spel, i: Incident, wie: string, tekst: string): void => { if (!i.kladblok.some((n) => n.tekst === tekst && wie !== 'SYS' && n.wie === wie)) i.kladblok.push({ t: s.tijd, wie, tekst }); logt(s, wie, tekst, { incident: i.id }); };
 const zegt = (s: Spel, g: Gesprek, w: Regel['w'], t: string, stem?: string): void => { g.regels.push({ id: ++s.volg, w, t, ...(stem ? { stem } : {}) }); };
-const praat = (s: Spel, e: Eenheid, tekst: string, vr: boolean, incident?: string): void => { s.porto.push({ id: id(s, 'p'), eenheid: e.id, dienst: vast(e.id).dienst, t: s.tijd, tekst, vraag: vr, incident }); const i = s.incidenten.find((x) => x.id === incident); if (i) noteer(s, i, e.id, tekst); if (s.porto.length > 60) s.porto.splice(0, s.porto.length - 60); };
 
-export const vrij = (e: Eenheid): boolean => ['VR', 'OP', 'TR'].includes(e.status);
-/** Geschatte tijd tot aankomst, inclusief uitrukken. */
-export const schatting = (e: Eenheid, naar: string): number => { const ll = plek(naar).ll; return (e.status === 'OP' ? vast(e.id).uitruk : 10) + schatSec(e.ll, ll) * 0.72; };
-export function voorstel(s: Spel, i: Incident): string[] {
-  if (!i.soort || !i.plek) return [];
-  const uit: string[] = [], waar = i.plek;
-  for (const [rol, n] of soort(i.soort).inzet) {
-    let over = n - i.eenheden.filter((x) => vast(x).rol === rol).length;
-    for (const e of s.eenheden.filter((x) => vrij(x) && vast(x.id).rol === rol && !uit.includes(x.id)).sort((a, b) => schatting(a, waar) - schatting(b, waar))) { if (over-- <= 0) break; uit.push(e.id); }
+/* ---------- Porto ---------- */
+type Zeg = Partial<Pick<Spraak, 'vraag' | 'incident' | 'urgent' | 'pat' | 'soort' | 'rol' | 'extern'>>;
+/** Een eenheid wil iets melden. Met spraakaanvragen wacht hij tot je hem oproept. */
+function praat(s: Spel, e: Eenheid, tekst: string, x: Zeg = {}): void {
+  if (!x.vraag && !x.urgent && s.opties.meldt < 100 && kans(s) * 100 > s.opties.meldt) return;
+  if (e.sa?.some((q) => q.tekst === tekst)) return; const q: Spraak = { t: s.tijd, urgent: false, vraag: false, ...x, tekst }; if (s.opties.spraak) { (e.sa ??= []).push(q); logt(s, e.id, x.urgent ? 'Spraakaanvraag, dringend' : 'Spraakaanvraag', { eenheid: e.id, incident: x.incident }); } else zend(s, e, q);
+}
+/** Op een kanaal praat er maar één tegelijk, dus berichten wachten op elkaar. */
+function zend(s: Spel, e: Eenheid, q: Zeg & { tekst: string }, na = 0): void {
+  const d = vast(e.id).dienst, t = s.opties.spraak || na ? Math.max(s.tijd + na, s.kanaal[d]) : s.tijd; s.kanaal[d] = t + 2.5;
+  s.straks.push({ eenheid: e.id, van: 'e', t, tekst: q.tekst, vraag: !!q.vraag, incident: q.incident ?? e.incident, pat: q.pat, soort: q.soort, rol: q.rol, extern: q.extern });
+}
+const roep = (s: Spel, e: Eenheid, wie: string, tekst: string): void => { s.porto.push({ id: id(s, 'p'), eenheid: e.id, dienst: vast(e.id).dienst, van: 'm', door: wie, t: s.tijd, tekst, vraag: false, incident: e.incident }); logt(s, wieNr(wie), `${e.id}: ${tekst}`, { eenheid: e.id, incident: e.incident }); };
+function bezorg(s: Spel): void {
+  const klaar = s.straks.filter((p) => p.t <= s.tijd); if (!klaar.length) return; s.straks = s.straks.filter((p) => p.t > s.tijd);
+  for (const p of klaar) { s.porto.push({ ...p, id: id(s, 'p'), dienst: vast(p.eenheid).dienst }); const i = s.incidenten.find((x) => x.id === p.incident); if (i) noteer(s, i, p.eenheid, p.tekst); else logt(s, p.eenheid, p.tekst, { eenheid: p.eenheid }); }
+  if (s.porto.length > 90) s.porto.splice(0, s.porto.length - 90);
+}
+
+/* ---------- Eenheden kiezen ---------- */
+export const vrij = (e: Eenheid): boolean => ['VR', 'OP', 'TR', 'SB'].includes(e.status);
+const mag = (s: Spel, e: Eenheid): boolean => vrij(e) || (s.opties.azMee && e.status === 'AZ') || (s.opties.buitenMee && e.status === 'BD');
+/** Geschatte tijd tot aankomst, inclusief uitrukken. Met een echte route als die er is. */
+export function schatting(e: Eenheid, naar: string, r?: Routes): number {
+  const v = vast(e.id), op = e.status === 'OP' || e.status === 'BD' ? v.uitruk : 10, ll = plek(naar).ll; if (v.rol === 'MMT') return op + afstandM(e.ll, ll) / 61;
+  const rt = r && !e.rit && e.plek !== naar ? r(e.plek, naar) : null; return op + (rt ? rt.sec : schatSec(e.ll, ll)) * SPOED;
+}
+export interface Keus { rol: Rol; eenheid?: string; tijd?: number; uitruk?: number; echt?: boolean; anders: { id: string; tijd: number }[] }
+/** Het voorstel, met uitleg per regel: wie, hoe snel, en wie de volgende keuze was. */
+export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[] {
+  if ((!i.soort && !rollen) || !i.plek) return []; const uit: Keus[] = [], waar = i.plek, op = new Set<string>();
+  const lijst: [Rol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
+  for (const [rol, n] of lijst) {
+    const over = rollen ? 1 : n - i.eenheden.filter((x) => vast(x).rol === rol).length;
+    const goed = (x: Vast) => (rollen ? rollen.includes(x.rol) : x.rol === rol), kand = s.eenheden.filter((x) => mag(s, x) && goed(vast(x.id)) && !op.has(x.id)).map((x) => ({ x, grof: schatting(x, waar) })).sort((a, b) => a.grof - b.grof).slice(0, 6).map(({ x }) => ({ id: x.id, tijd: schatting(x, waar, r), echt: !!r && !x.rit && !!r(x.plek, waar), uitruk: x.status === 'OP' || x.status === 'BD' ? vast(x.id).uitruk : 10 })).sort((a, b) => a.tijd - b.tijd);
+    for (let k = 0; k < over; k++) { const c = kand[k]; if (c) op.add(c.id); uit.push({ rol, eenheid: c?.id, tijd: c?.tijd, uitruk: c?.uitruk, echt: c?.echt, anders: kand.slice(over, over + 3).map(({ id: q, tijd }) => ({ id: q, tijd })) }); }
   }
   return uit;
 }
+export const voorstel = (s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): string[] => uitleg(s, i, r, rollen).flatMap((x) => (x.eenheid ? [x.eenheid] : []));
 
-/** Hoeveel van wat nodig is, er al staat. */
+/** Hoeveel van wat nodig is, er nog niet is. */
 export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
   const over = [...rollen], uit: Nodig[] = [];
   for (const x of [...nodig].sort((a, b) => a.rol.length - b.rol.length)) { let k = x.n; for (const rol of x.rol) while (k > 0) { const j = over.indexOf(rol); if (j < 0) break; over.splice(j, 1); k--; } if (k > 0) uit.push({ rol: x.rol, n: k }); }
   return uit;
 }
-export const nodigNu = (z: Zaak): Nodig[] => { const m = melding(z.m); return [...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : [])]; };
+/** Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. */
+const samen = (l: Nodig[]): Nodig[] => { const m = new Map<string, Nodig>(); for (const x of l) { const k = [...x.rol].sort().join(), o = m.get(k); if (!o || o.n < x.n) m.set(k, x); } return [...m.values()].filter((x) => kanRol(x.rol)); };
+export const nodigNu = (z: Zaak): Nodig[] => { const m = melding(z.m); return samen([...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : []), ...z.extra]); };
 const goedePlek = (i: Incident, w: Waar): boolean => i.plek === w.plek;
 
+/* ---------- Rijden ---------- */
 function vertrek(s: Spel, r: Routes, e: Eenheid, naar: string, spoed: boolean): void {
-  const delen = e.rit ? omleiden(r, e.rit, s.tijd, naar) : [{ van: e.plek, naar, a: 0, b: 1 }];
-  e.rit = { delen, naar, begon: s.tijd, duur: ritDuur(r, delen, spoed), spoed }; e.tot = undefined;
+  const heli = vast(e.id).rol === 'MMT', delen = heli ? [{ van: e.plek, naar, a: 0, b: 1, los: e.ll }] : e.rit ? omleiden(r, e.rit, s.tijd, naar) : [{ van: e.plek, naar, a: 0, b: 1 }], f = heli ? 1 : s.opties.rijtijd / 100;
+  e.rit = { delen, naar, begon: s.tijd, duur: ritDuur(r, delen, spoed && !heli) * f, spoed }; e.tot = undefined;
 }
-function naarHuis(s: Spel, r: Routes, e: Eenheid): void { e.incident = undefined; e.tot = undefined; const t = vast(e.id).thuis; if (!e.rit && e.plek === t) { e.status = vast(e.id).dienst === 'po' ? 'VR' : 'OP'; return; } e.status = vast(e.id).dienst === 'po' ? 'VR' : 'TR'; vertrek(s, r, e, t, false); }
-function los(s: Spel, r: Routes, i: Incident, e: Eenheid): void { i.eenheden = i.eenheden.filter((x) => x !== e.id); naarHuis(s, r, e); }
+function naarHuis(s: Spel, r: Routes, e: Eenheid): void {
+  e.incident = undefined; e.tot = undefined; e.pat = undefined; e.volgrit = undefined; e.mislukt = undefined; if (e.sa) e.sa = e.sa.filter((q) => q.soort === 'uitmelden'); const v = vast(e.id), t = e.voorpost ?? v.thuis; if (!e.rit && e.plek === t) { e.status = e.voorpost ? 'SB' : rust(v); return; }
+  e.status = e.voorpost ? 'SB' : v.dienst === 'po' ? 'VR' : 'TR'; vertrek(s, r, e, t, false);
+}
+function los(s: Spel, r: Routes, i: Incident, e: Eenheid): void { i.eenheden = i.eenheden.filter((x) => x !== e.id); for (const t of i.taken) if (t.eenheid === e.id) t.weg = true; for (const p of s.patienten) if (p.eenheid === e.id && p.status === 'plaats') { p.eenheid = undefined; p.sinds = undefined; } naarHuis(s, r, e); }
 
+/* ---------- Patiënten en ziekenhuizen ---------- */
+const bedden = (s: Spel) => (s.kamer ?? STANDAARD).bedden;
+export const patienten = (s: Spel, zid: string): Patient[] => s.patienten.filter((p) => p.zaak === zid);
+export const patCode = (p: Patient): string => `${p.code}-${p.oud}-T${p.kleur}`;
+export const capaciteit = (s: Spel, zh: string, afd: Afd): number => bedden(s)[zh]?.[afd] ?? 0;
+export const bezet = (s: Spel, zh: string, afd: Afd, t = s.tijd): number => s.bedden.filter((b) => b.plek === zh && b.afd === afd && b.van <= t && b.tot > t).length;
+/** Is er de hele behandeling lang plek? */
+const plekVrij = (s: Spel, zh: string, afd: Afd, van: number, tot: number, zonder?: string): boolean => { const l = s.bedden.filter((b) => b.plek === zh && b.afd === afd && b.id !== zonder && b.van < tot && b.tot > van); const n = capaciteit(s, zh, afd); return [van, ...l.map((b) => b.van)].filter((t) => t >= van && t < tot).every((t) => l.filter((b) => b.van <= t && b.tot > t).length < n); };
+const aankomstOp = (s: Spel, p: Patient, zh: string): number => { const e = p.eenheid ? eenheid(s, p.eenheid) : undefined; return e?.rit && e.status === 'NZ' && e.rit.naar === zh ? e.rit.begon + e.rit.duur : s.tijd + 120 + (e ? schatSec(e.ll, plek(zh).ll) * SPOED : 900); };
+export interface Ziekenhuiskeus { plek: Plek; afd?: Afd; kan: boolean; vrij: number; van: number; tijd: number }
+/** Ziekenhuizen voor een patiënt, het beste bovenaan. */
+export function ziekenhuisKeuzes(s: Spel, p: Patient): Ziekenhuiskeus[] {
+  const e = p.eenheid ? eenheid(s, p.eenheid) : undefined, ll = e?.ll ?? plek(zaakVan(s, p.zaak).w.plek).ll;
+  return ziekenhuizen().map((z) => { const cap = capaciteit(s, z.id, p.afd), van = aankomstOp(s, p, z.id); return { plek: z, afd: cap ? p.afd : undefined, kan: cap > 0 && plekVrij(s, z.id, p.afd, van, van + BEZET[p.kleur], p.bed), vrij: Math.max(0, cap - bezet(s, z.id, p.afd)), van: cap, tijd: schatSec(ll, z.ll) * (p.kleur === 1 ? SPOED : 1) }; }).sort((a, b) => Number(b.van > 0) - Number(a.van > 0) || a.tijd - b.tijd);
+}
+function boek(s: Spel, p: Patient, zh: string, afd: Afd, van: number): void { s.bedden = s.bedden.filter((b) => b.id !== p.bed); const b: Bed = { id: id(s, 'b'), plek: zh, afd, naam: patCode(p), van, tot: van + BEZET[p.kleur], pat: p.id }; s.bedden.push(b); p.bed = b.id; }
+const isRit = (s: Spel, p: Patient): boolean => !!melding(s.zaken[p.zaak].m).rit;
+
+function maakPatienten(s: Spel, z: Zaak): void {
+  for (const t of PATIENTEN[z.m] ?? []) { const [a, b] = t.oud ?? [20, 75], til = t.til && kans(s) < t.til && kanRol(['TS', 'HW']) ? (kans(s) < 0.4 && kanRol(['HW']) ? 'HW' : 'TS') : undefined; s.patienten.push({ id: id(s, 'x'), zaak: z.id, code: t.code, wat: t.wat, oud: Math.round(tussen(s, a, b)), sekse: z.m === 'bevalling' ? 'v' : ['valtrap', 'beroerte', 'motor', 'reanimatie', 'huisarts', 'dialyse'].includes(z.m) ? 'm' : ['woningbrand', 'omsecht', 'ontslag', 'opname'].includes(z.m) ? 'v' : kans(s) < 0.5 ? 'm' : 'v', afd: ziekenhuizen().some((q) => capaciteit(s, q.id, t.afd)) ? t.afd : 'SEH', kleur: t.kleur, mee: t.mee !== false, ...(t.arts && kanRol(['MMT']) ? { arts: true } : {}), ...(til ? { til } : {}), status: 'plaats', toestand: 100 }); }
+}
+const BEHANDEL: Record<1 | 2 | 3, number> = { 1: 480, 2: 540, 3: 420 };
+/** Alles rond de patiënten van één zaak, terwijl de ambulance ter plaatse is. */
+function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
+  const daar = incs.flatMap((i) => i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP')), rit = !!m.rit;
+  for (const p of patienten(s, z.id).filter((x) => x.status === 'plaats').sort((a, b) => a.kleur - b.kleur)) {
+    const i = incs.find((x) => x.eenheden.length) ?? incs[0], zorg = daar.some((e) => ['AMB', 'RR', 'MMT', 'ZA'].includes(vast(e.id).rol));
+    if (!rit && !zorg) p.toestand = Math.max(0, p.toestand - dt * (p.kleur === 1 ? 0.028 : p.kleur === 2 ? 0.01 : 0.003));
+    if (!i) continue;
+    if (!p.mee && !rit) {
+      // Lichtgewond: wie er staat, helpt ter plaatse. Dat houdt geen ambulance bezet.
+      if (!daar.length) continue; p.sinds ??= s.tijd; if (p.bekend === undefined && s.tijd - p.sinds > 90) { p.bekend = p.gemeld = s.tijd; noteer(s, i, daar[0].id, `Patiënt: ${p.sekse === 'm' ? 'man' : 'vrouw'}, ${p.oud} jaar. ${p.wat}. Hoeft niet mee`); } if (s.tijd - p.sinds > 90 + BEHANDEL[p.kleur]) p.status = 'behandeld'; continue;
+    }
+    if (!p.eenheid) { const amb = daar.find((e) => (vast(e.id).rol === 'AMB' || (rit && vast(e.id).rol === 'ZA')) && !e.pat); if (!amb) { if (daar.length && !rit && s.tijd - (p.gevraagd ?? 0) > 300 && !incs.some((x) => x.eenheden.some((q) => vast(q).rol === 'AMB' && eenheid(s, q).status !== 'TP')) && daar.every((x) => vast(x.id).rol !== 'AMB' || x.pat)) { p.gevraagd = s.tijd; praat(s, daar[0], 'Er ligt hier nog een patiënt die mee moet. Graag een ambulance.', { vraag: true, incident: i.id, rol: ['AMB'], pat: p.id }); } continue; } p.gevraagd = undefined; p.eenheid = amb.id; p.sinds = s.tijd; amb.pat = p.id; }
+    const e = eenheid(s, p.eenheid), sinds = s.tijd - p.sinds!, snel = daar.some((x) => vast(x.id).rol === 'RR') ? 0.75 : 1;
+    if (e.status !== 'TP') continue;
+    if (rit) {
+      const op = Math.max(p.sinds! + 180, (i.rit?.op ?? z.op ?? 0) - 60, (z.op ?? 0) - 60); if (s.tijd < op) continue;
+      if (i.rit?.naar && i.rit.naar !== w.naar && !z.fout) { z.fout = i.rit.naar; praat(s, e, `De patiënt moet volgens de papieren naar ${plekNaam(w.naar!)}. Wij rijden daarheen.`, { incident: i.id }); }
+      p.bekend = p.gemeld = s.tijd; p.naar = { plek: w.naar!, door: 'jij' }; rijdMet(s, r, i, e, p, w.naar!, false); continue;
+    }
+    if (p.toestand <= 0 && p.status === 'plaats') { p.status = 'overleden'; p.eenheid = undefined; e.pat = undefined; praat(s, e, 'Wij konden de patiënt helaas niet meer helpen.', { incident: i.id }); continue; }
+    if (p.bekend === undefined) { if (sinds < 50 * snel) continue; p.bekend = s.tijd; p.klaar = s.tijd + BEHANDEL[p.kleur] * snel; noteer(s, i, e.id, `Patiënt: ${p.sekse === 'm' ? 'man' : 'vrouw'}, ${p.oud} jaar. ${p.wat}. Urgentie ${p.kleur}`); }
+    if (p.gemeld === undefined && s.tijd - p.bekend > 14) { p.gemeld = s.tijd; noteer(s, i, e.id, `Patiëntcode ${patCode(p)}, ${AFD[p.afd].toLowerCase()}`); }
+    if (p.arts && p.artsOp === undefined) { p.artsOp = s.tijd; z.extra.push({ rol: ['MMT'], n: 1 }); if (!incs.some((x) => x.eenheden.some((q) => vast(q).rol === 'MMT')) && !z.geweest.some((q) => vast(q).rol === 'MMT')) praat(s, e, 'De patiënt is er slecht aan toe. Graag de traumahelikopter erbij.', { vraag: true, urgent: true, incident: i.id, rol: ['MMT'], pat: p.id }); }
+    if (p.til && p.tilOp === undefined && s.tijd - p.bekend > 60) { p.tilOp = s.tijd; z.extra.push({ rol: p.til === 'TS' ? ['TS', 'HW'] : ['HW'], n: 1 }); if (tekort([{ rol: p.til === 'TS' ? ['TS', 'HW'] : ['HW'], n: 1 }], incs.flatMap((x) => x.eenheden.map((q) => vast(q).rol))).length) praat(s, e, p.til === 'HW' ? 'De patiënt kan niet over de trap. Graag een hoogwerker om hem via het raam te halen.' : 'Wij krijgen de patiënt niet alleen buiten. Graag de brandweer om te tillen.', { vraag: true, incident: i.id, rol: p.til === 'TS' ? ['TS', 'HW'] : ['HW'], pat: p.id }); }
+    // Wachten op de arts of op tilhulp, maar niet eindeloos.
+    const heli = daar.find((x) => vast(x.id).rol === 'MMT'), wachtArts = p.arts && !heli && s.tijd - p.artsOp! < 1300, wachtTil = p.til && p.tilOp === undefined || (p.tilOp !== undefined && !daar.some((x) => (p.til === 'TS' ? ['TS', 'HW'] : ['HW']).includes(vast(x.id).rol)) && s.tijd - p.tilOp < 1500);
+    if (heli && p.arts && heli.pat === undefined) { heli.pat = p.id; p.klaar = Math.max(p.klaar!, s.tijd + 300); }
+    if (s.tijd < p.klaar! || wachtArts || wachtTil) continue;
+    if (!p.naar) {
+      if (s.opties.zorg === 'zelf') { if (p.gevraagd === undefined || s.tijd - p.gevraagd > 300) { p.gevraagd = s.tijd; praat(s, e, `Klaar om te rijden met ${patCode(p)}. Naar welk ziekenhuis?`, { vraag: true, incident: i.id, pat: p.id, soort: 'bestemming' }); } continue; }
+      const k = ziekenhuisKeuzes(s, p), z1 = k.find((x) => x.kan) ?? k[0]; p.naar = { plek: z1.plek.id, afd: z1.afd, door: 'eenheid' }; if (s.opties.zorg === 'auto' && z1.kan) boek(s, p, z1.plek.id, p.afd, aankomstOp(s, p, z1.plek.id));
+    }
+    rijdMet(s, r, i, e, p, p.naar.plek, p.kleur < 3);
+    if (heli) { heli.status = 'NZ'; i.eenheden = i.eenheden.filter((x) => x !== heli.id); z.geweest.push(heli.id); heli.incident = undefined; vertrek(s, r, heli, p.naar.plek, true); }
+  }
+}
+function rijdMet(s: Spel, r: Routes, i: Incident, e: Eenheid, p: Patient, naar: string, spoed: boolean): void {
+  p.status = 'onderweg'; p.vertrok = s.tijd; s.zaken[p.zaak].geweest.push(e.id); i.eenheden = i.eenheden.filter((x) => x !== e.id); for (const t of i.taken) if (t.eenheid === e.id) t.weg = true; e.incident = undefined; e.status = 'NZ'; e.sa = undefined; for (const q of s.porto) if (q.eenheid === e.id && q.vraag && q.antwoord === undefined) q.antwoord = s.tijd;
+  vertrek(s, r, e, naar, spoed); if (e.rit!.duur < 5) e.rit!.duur = 5; noteer(s, i, 'SYS', `${e.id} rijdt met ${isRit(s, p) ? 'de patiënt' : patCode(p)} naar ${plekNaam(naar)}`);
+}
+
+/* ---------- Beoordelen ---------- */
 function beoordeel(s: Spel, zid: string): void {
   const { z, m, w } = zaakVan(s, zid); if (z.klaar) return; z.klaar = true;
-  const g = s.gesprekken.find((x) => x.zaak === zid && x.opgenomen !== undefined), alle = s.gesprekken.filter((x) => x.zaak === zid && x.opgenomen !== undefined), i = s.incidenten.filter((x) => x.zaak === zid).sort((a, b) => b.ingezet.length - a.ingezet.length)[0];
+  const g = s.gesprekken.find((x) => x.zaak === zid && x.opgenomen !== undefined && !x.extern), alle = s.gesprekken.filter((x) => x.zaak === zid && x.opgenomen !== undefined && !x.extern), i = s.incidenten.filter((x) => x.zaak === zid).sort((a, b) => b.ingezet.length - a.ingezet.length)[0], pat = patienten(s, zid);
   const goed: string[] = [], beter: string[] = []; let som = 0, gewicht = 0; const punt = (c: number, k: number) => { som += c * k; gewicht += k; };
-  const min = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`;
+  const min = (x: number) => `${Math.floor(x / 60)}:${twee(Math.round(x % 60))}`;
   const wacht = g ? g.opgenomen! - g.begon : 99; punt(wacht <= 12 ? 10 : wacht <= 25 ? 8 : wacht <= 45 ? 5 : 2, 1); if (wacht <= 12) goed.push(`Snel opgenomen, na ${Math.round(wacht)} seconden`); else beter.push(g ? `De beller wachtte ${Math.round(wacht)} seconden` : 'Je hebt niet opgenomen');
-  const gevraagd = new Set(alle.flatMap((x) => x.gevraagd)), mis = m.sleutel.filter((x) => !gevraagd.has(x)); punt(10 - (8 * mis.length) / Math.max(1, m.sleutel.length), 2);
-  if (!mis.length) goed.push('Alle belangrijke vragen gesteld'); else beter.push(`Niet gevraagd: ${mis.map((x) => vraag(x)?.kort.replace('?', '').toLowerCase()).join(', ')}`);
-  const zeg = (m.zeg ?? []).filter((x) => x !== 'onderweg'), hielp = zeg.filter((x) => gevraagd.has(x)); if (zeg.length) { punt(hielp.length ? 10 : 4, m.id === 'reanimatie' ? 3 : 1); if (hielp.length) goed.push(`Goede aanwijzing: ${vraag(hielp[0])?.kort.toLowerCase()}`); else beter.push(`Geef de beller een aanwijzing: ${vraag(zeg[0])?.kort.toLowerCase()}`); }
+  const gevraagd = new Set(alle.flatMap((x) => x.gevraagd)), mis = m.sleutel.filter((x) => !gevraagd.has(x)); if (m.sleutel.length) punt(10 - (8 * mis.length) / m.sleutel.length, 2);
+  if (m.sleutel.length && !mis.length) goed.push('Alle belangrijke vragen gesteld'); else if (mis.length) beter.push(`Niet gevraagd: ${mis.map((x) => vraag(x)?.kort.replace('?', '').toLowerCase()).join(', ')}`);
+  const zeg = m.lijn ? [] : (m.zeg ?? []).filter((x) => x !== 'onderweg'), hielp = zeg.filter((x) => gevraagd.has(x)); if (zeg.length) { punt(hielp.length ? 10 : 4, m.id === 'reanimatie' ? 3 : 1); if (hielp.length) goed.push(`Goede aanwijzing: ${vraag(hielp[0])?.kort.toLowerCase()}`); else beter.push(`Geef de beller een aanwijzing: ${vraag(zeg[0])?.kort.toLowerCase()}`); }
   let afloop: 'goed' | 'matig' | 'slecht' = 'goed', aanrij: number | undefined;
+  const eerste = i ? Object.entries(i.terplaatse).filter(([e]) => m.nodig.some((x) => x.rol.includes(vast(e).rol))).map(([, t]) => t).sort((a, b) => a - b)[0] : undefined;
   if (m.geen) {
     const reed = !!i?.ingezet.length, verwezen = gevraagd.has(m.geen) || gevraagd.has('verwijs') || gevraagd.has('huisarts'); punt(reed ? 1 : verwezen ? 10 : 6, 4);
     if (reed) { beter.push('Hier was geen eenheid nodig'); afloop = 'slecht'; } else if (verwezen) goed.push('Goed doorverwezen'); else { beter.push(`Verwijs door: ${vraag(m.geen)?.kort.toLowerCase()}`); afloop = 'matig'; }
+  } else if (m.rit) {
+    const p = pat[0], op = z.op!, laat = eerste !== undefined ? eerste - op : undefined; aanrij = eerste !== undefined && g ? eerste - g.opgenomen! : undefined;
+    if (laat === undefined || !p || p.status === 'plaats') { punt(1, 5); afloop = 'slecht'; beter.push('De patiënt is niet opgehaald'); } else { punt(laat <= 600 ? 10 : laat <= 1200 ? 7 : 4, 4); afloop = laat <= 900 ? 'goed' : laat <= 2400 ? 'matig' : 'slecht'; if (laat <= 600) goed.push(`Op tijd opgehaald, afgesproken was ${klok(s, op, false)}`); else beter.push(`Opgehaald om ${klok(s, eerste!, false)}, afgesproken was ${klok(s, op, false)}`); }
+    if (z.fout) { punt(4, 1); beter.push('Je gaf een verkeerde bestemming door'); } else punt(10, 1);
+    const za = i?.ingezet.some((x) => vast(x).rol === 'ZA'); if (i?.ingezet.length && kanRol(['ZA'])) { punt(za || m.prio < 3 ? 10 : 6, 1); if (!za && m.prio === 3) beter.push('Een zorgambulance was genoeg, dan blijft de spoedambulance vrij'); }
   } else {
-    const alarm = i?.alarm !== undefined && g ? i.alarm - g.opgenomen! : undefined;
+    const alarm = i?.alarm !== undefined && g ? i.alarm - g.opgenomen! : i?.alarm !== undefined ? i.alarm - z.begon : undefined, start = g ? g.opgenomen! : z.begon;
     if (i?.soort) { const k = m.soort.indexOf(i.soort); punt(k === 0 ? 10 : k > 0 ? 8 : 3, 1); if (k < 0) beter.push(`De juiste soort was ${soort(m.soort[0]).naam}`); } else punt(2, 1);
     if (i?.prio) { punt(i.prio === m.prio ? 10 : Math.abs(i.prio - m.prio) === 1 ? 6 : 2, 1); if (i.prio !== m.prio) beter.push(`Dit was prioriteit ${m.prio}`); } else punt(2, 1);
-    if (alarm === undefined) { punt(1, 2); beter.push('Er is geen eenheid gestuurd'); } else { const grens = m.prio === 1 ? 75 : 150; punt(alarm <= grens ? 10 : alarm <= grens * 1.6 ? 8 : alarm <= grens * 3 ? 5 : 3, 2); if (alarm <= grens) goed.push(`Gealarmeerd binnen ${min(alarm)}`); else beter.push(`Alarmeren duurde ${min(alarm)}, stuur al tijdens het gesprek`); }
-    const eerste = i ? Object.entries(i.terplaatse).filter(([e]) => m.nodig.some((x) => x.rol.includes(vast(e).rol))).map(([, t]) => t).sort((a, b) => a - b)[0] : undefined; aanrij = eerste !== undefined && g ? eerste - g.opgenomen! : undefined;
-    const compleet = i?.compleet !== undefined;
+    if (alarm === undefined) { punt(1, 2); beter.push('Er is geen eenheid gestuurd'); } else { const grens = m.prio === 1 ? 75 : 150; punt(alarm <= grens ? 10 : alarm <= grens * 1.6 ? 8 : alarm <= grens * 3 ? 5 : 3, 2); if (alarm <= grens) goed.push(`Gealarmeerd binnen ${min(Math.max(1, alarm))}`); else beter.push(`Alarmeren duurde ${min(alarm)}, stuur al tijdens het gesprek`); }
+    aanrij = eerste !== undefined ? eerste - start : undefined; const compleet = i?.compleet !== undefined;
     if (!compleet || aanrij === undefined) { afloop = 'slecht'; punt(aanrij === undefined ? 1 : 3, 4); if (i?.ingezet.length) beter.push('Niet alles wat nodig was, is gekomen'); }
-    else { const f = aanrij / m.binnen, c = i!.compleet! - (z.laterGemeld ?? g!.opgenomen!); punt(f <= 1 ? 10 : f <= 1.3 ? 7 : 4, 3); punt(c <= (z.laterGemeld !== undefined ? 900 : m.binnen * 1.5) ? 10 : 6, 1); if (f <= 1) goed.push(`Eerste eenheid ter plaatse na ${min(aanrij)}`); else beter.push(`De eerste eenheid kwam na ${min(aanrij)}, streeftijd is ${min(m.binnen)}`); afloop = f <= 1 && c <= 1500 ? 'goed' : f <= 1.7 ? 'matig' : 'slecht'; }
+    else { const f = aanrij / m.binnen, extra = z.extra.length ? 900 : 0, c = i!.compleet! - (z.laterGemeld ?? start); punt(f <= 1 ? 10 : f <= 1.3 ? 7 : 4, 3); punt(c <= (z.laterGemeld !== undefined ? 1000 : m.binnen * 1.5) + extra ? 10 : 6, 1); if (f <= 1) goed.push(`Eerste eenheid ter plaatse na ${min(aanrij)}`); else beter.push(`De eerste eenheid kwam na ${min(aanrij)}, streeftijd is ${min(m.binnen)}`); afloop = f <= 1.05 && c <= 1700 + extra ? 'goed' : f <= 1.7 ? 'matig' : 'slecht'; }
     if (i && i.overbodig > 0) { punt(Math.max(3, 9 - i.overbodig * 2), 1); beter.push(i.overbodig === 1 ? 'Eén eenheid was niet nodig' : `${i.overbodig} eenheden waren niet nodig`); }
     if (s.incidenten.filter((x) => x.zaak === zid && x.ingezet.length).length > 1) { punt(4, 1); beter.push('Koppel een tweede melder aan het incident dat er al is'); }
     if (z.gemist) { punt(3, 1); beter.push('De beller moest nog een keer bellen'); }
+    for (const p of pat.filter((x) => x.mee && x.naar)) { const ok = capaciteit(s, p.naar!.plek, p.afd) > 0; punt(ok ? 10 : 4, 1); if (!ok) beter.push(`${plekNaam(p.naar!.plek)} heeft geen ${AFD[p.afd].toLowerCase()}`); else if (p.bed && p.naar!.door === 'jij') goed.push(`Patiënt aangemeld bij ${plekNaam(p.naar!.plek)}`); }
+    if (pat.some((x) => x.status === 'overleden')) { punt(1, 3); afloop = 'slecht'; }
+    const ext = Object.values(z.extern).filter((x) => x!.gevraagd !== undefined); if (ext.length) { const zelf = ext.filter((x) => x!.op).length; punt(zelf ? 4 : 10, 1); if (zelf) beter.push('Een eenheid moest zelf hulp van buiten regelen'); else goed.push('Hulp van buiten gebeld'); }
   }
-  s.cijfers.push({ zaak: zid, titel: m.geen ? 'Geen spoed' : soort(m.soort[0]).naam, plaats: `${adresTekst(w.plek, w.nr)}, ${plek(w.plek).plaats}`, cijfer: Math.round(Math.max(1, Math.min(10, som / gewicht)) * 10) / 10, verhaal: g ? m[afloop] : 'Niemand nam de telefoon op. Een andere meldkamer heeft de beller geholpen.', goed, beter, aanrij });
+  s.cijfers.push({ zaak: zid, titel: m.geen ? 'Geen spoed' : soort(m.soort[0]).naam, plaats: `${adresTekst(w.plek, w.nr)}, ${plek(w.plek).plaats}`, cijfer: Math.round(Math.max(1, Math.min(10, som / Math.max(1, gewicht))) * 10) / 10, verhaal: g || (m.lijn === 'oms' && i) ? m[afloop] : 'Niemand nam de telefoon op. Een andere meldkamer heeft de beller geholpen.', goed, beter, aanrij });
 }
 
+/* ---------- Bellen ---------- */
 function ophangen(s: Spel, g: Gesprek): void {
-  g.status = 'klaar'; g.einde = s.tijd; g.bezig = false; const { z, m } = zaakVan(s, g.zaak), i = s.incidenten.find((x) => x.zaak === g.zaak);
+  g.status = 'klaar'; g.einde = s.tijd; g.bezig = false; if (g.extern || g.soort === 'terugbel') return; const { z, m } = zaakVan(s, g.zaak), i = s.incidenten.find((x) => x.zaak === g.zaak);
   if (m.geen) { if (!i?.ingezet.length) beoordeel(s, g.zaak); } else if (!i && g.soort !== 'dubbel') { z.gemist++; if (z.gemist === 1) z.terugOp = s.tijd + 35; else beoordeel(s, g.zaak); }
 }
-function bel(s: Spel, zid: string, sm: Gesprek['soort']): void { s.gesprekken.push({ id: id(s, 'g'), zaak: zid, soort: sm, begon: s.tijd, status: 'belt', regels: [], gevraagd: [], bezig: false, voor: {} }); }
+const lijnVan = (m: Melding): Lijn => m.lijn ?? '112';
+function bel(s: Spel, zid: string, sm: Gesprek['soort']): void { s.gesprekken.push({ id: id(s, 'g'), zaak: zid, lijn: lijnVan(melding(s.zaken[zid].m)), soort: sm, begon: s.tijd, status: 'belt', regels: [], gevraagd: [], bezig: false, voor: {} }); if (s.gesprekken.length > 80) { const k = s.gesprekken.findIndex((g) => (g.status === 'klaar' || g.status === 'gemist') && s.zaken[g.zaak].klaar); if (k >= 0) s.gesprekken.splice(k, 1); } }
 
 /** Plaatsen die passen bij wat de beller tot nu toe zei. Een straatnaam kan in meer plaatsen bestaan. */
 export function adresKeuzes(s: Spel, g: Gesprek): { plek: string; nr?: string; tekst: string }[] {
-  if (!g.gevraagd.includes('adres') && !g.gevraagd.includes('paal')) return [];
-  const { m, w } = zaakVan(s, g.zaak), p = plek(w.plek), zeker = g.gevraagd.includes('plaats') || /\{plaats\}/.test(m.antw.adres ?? ''), nr = m.antw.paal && m.id === 'aanrijding' && !g.gevraagd.includes('paal') ? undefined : w.nr;
-  return ADRESSEN.filter((x) => (zeker ? x.id === p.id : x.straat === p.straat)).map((x) => ({ plek: x.id, nr, tekst: `${adresTekst(x.id, nr)}, ${x.plaats}` }));
+  if (g.extern || (!g.gevraagd.includes('adres') && !g.gevraagd.includes('paal'))) return [];
+  const { m, w } = zaakVan(s, g.zaak), p = plek(w.plek), zeker = p.soort === 'ziekenhuis' || g.gevraagd.includes('plaats') || /\{plaats\}/.test(m.antw.adres ?? ''), nr = m.antw.paal && m.terrein === 'snelweg' && !g.gevraagd.includes('paal') ? undefined : w.nr;
+  return plekken().filter((x) => x.soort !== 'post' && (zeker ? x.id === p.id : x.straat === p.straat)).map((x) => ({ plek: x.id, nr, tekst: x.soort === 'ziekenhuis' ? `${plekNaam(x.id)}, ${nr ?? ''}` : `${adresTekst(x.id, nr)}, ${x.plaats}` }));
 }
+/** Wat de beller vertelde over een rit: bestemming en tijd. */
+export function ritKeuze(s: Spel, g: Gesprek): Rijd | null { if (g.extern) return null; const { z, m, w } = zaakVan(s, g.zaak); if (!m.rit) return null; const x: Rijd = { ...(g.gevraagd.includes('waarheen') ? { naar: w.naar } : {}), ...(g.gevraagd.includes('hoelaat') ? { op: z.op } : {}) }; return x.naar || x.op !== undefined ? x : null; }
 
 /** Wat de beller zegt op een vaste vraag. */
 export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; stem?: string } {
@@ -134,134 +283,243 @@ export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; ste
   const lijst = vraag(v)?.groep === 'zeg' ? JA[m.gemoed] : WEETNIET[m.gemoed], k = Math.floor(kans(s) * lijst.length);
   return { tekst: lijst[k], stem: `${m.id}.${z.w}.${dub ? 'd' : 'e'}.${vraag(v)?.groep === 'zeg' ? 'ja' : 'nee'}${k}` };
 }
+const feiten = (s: Spel, g: Gesprek, v: string): string | null => { const { z, m, w } = zaakVan(s, g.zaak); return v === 'hoelaat' && m.rit ? `Ophalen om ${klok(s, z.op, false)}` : m.feit[v] ? vul(m.feit[v], w) : null; };
 function bekend(s: Spel, g: Gesprek, vs: string[]): void {
-  const { m, w } = zaakVan(s, g.zaak), i = s.incidenten.find((x) => x.id === g.incident);
+  const i = s.incidenten.find((x) => x.id === g.incident);
   if (i && vs.includes('naam') && i.melder === 'Melder onbekend') i.melder = beller(s, g).naam;
-  for (const v of vs) { if (!vraag(v)) continue; if (!g.gevraagd.includes(v)) g.gevraagd.push(v); if (i && m.feit[v] && g.soort !== 'dubbel') noteer(s, i, '07', vul(m.feit[v], w)); }
+  for (const v of vs) { if (!vraag(v)) continue; if (!g.gevraagd.includes(v)) g.gevraagd.push(v); const f = feiten(s, g, v); if (i && f && g.soort !== 'dubbel') noteer(s, i, wieNr(g.door ?? EERST), f); }
+}
+function nieuwIncident(s: Spel, zid: string, wie: string, melder: string, veld: Voor): Incident {
+  const n: Incident = { id: id(s, 'i').replace('i', '14-'), zaak: zid, gemaakt: s.tijd, door: wie, melder, gevaren: [], kladblok: [], keuze: [], eenheden: [], alarmen: [], taken: [], terplaatse: {}, status: 'open', overbodig: 0, ingezet: [], ...veld };
+  s.incidenten.push(n); s.actief[wie] = n.id; if (s.incidenten.length > 70) { const k = s.incidenten.findIndex((x) => x.status === 'gesloten' && s.zaken[x.zaak].klaar && !Object.values(s.actief).includes(x.id)); if (k >= 0) s.incidenten.splice(k, 1); } return n;
+}
+/** Wat een instantie kan doen na jouw telefoontje. */
+function geefDoor(s: Spel, g: Gesprek, wie: string): void {
+  const x = g.extern!, i = s.incidenten.find((q) => q.id === g.incident); if (!i || g.gevraagd.includes('geefdoor')) return; g.gevraagd.push('geefdoor');
+  const { z, m } = zaakVan(s, i.zaak), waar = i.plek ? `${adresTekst(i.plek, i.nr)} in ${plek(i.plek).plaats}` : 'een plek die ik nog niet weet'; zegt(s, g, 'j', `Ik heb een incident voor u: ${i.soort ? soort(i.soort).naam.toLowerCase() : 'nog onbekend'}, ${waar}. Kunt u komen?`);
+  if (!i.plek) { zegt(s, g, 'b', 'Zonder adres kan ik niemand sturen. Belt u straks terug?'); return; }
+  if (!(EXTERNBIJ[m.id] ?? []).includes(x)) { zegt(s, g, 'b', 'Dit klinkt niet als iets voor ons. Bel gerust als het verandert.'); return; }
+  const e = (z.extern[x] ??= { keer: 0 }); if (e.gebeld !== undefined) { zegt(s, g, 'b', 'Wij zijn al onderweg, het is bekend.'); return; }
+  const n = Math.round(tussen(s, ...EXTERN[x].min)); e.gebeld = s.tijd; e.komt = s.tijd + n * 60; zegt(s, g, 'b', `${EXTERN[x].komt} Reken op ongeveer ${n} minuten.`); noteer(s, i, wieNr(wie), `${EXTERN[x].naam} gebeld, komt over ${n} minuten`);
 }
 
-export function doe(s: Spel, a: Actie, r: Routes): void {
+/* ---------- Wat de speler doet ---------- */
+export function doe(s: Spel, a: Actie, r: Routes, wie = EERST): void {
   if (s.afgelopen) return;
-  const i = 'incident' in a ? s.incidenten.find((x) => x.id === a.incident) : undefined, g = gesprekNu(s);
+  const i = 'incident' in a ? s.incidenten.find((x) => x.id === a.incident) : undefined, g = gesprekNu(s, wie), nr = wieNr(wie);
   switch (a.d) {
     case 'tempo': s.tempo = Math.max(1, Math.min(8, a.x)); s.pauze = false; break;
     case 'pauze': s.pauze = a.aan; break;
     case 'neemop': { const n = s.gesprekken.find((x) => x.id === a.id); if (!n || (n.status !== 'belt' && n.status !== 'wacht')) break;
+      if (n.lijn === 'oms') { const { m, w } = zaakVan(s, n.zaak); n.status = 'klaar'; n.opgenomen = n.einde = s.tijd; n.door = wie; const x = nieuwIncident(s, n.zaak, wie, w.detail ?? 'Brandmelder', { plek: w.plek, nr: w.nr, soort: m.soort[0], prio: m.prio }); n.incident = x.id; noteer(s, x, 'SYS', `Brandmelder van ${w.detail} gaat af`); break; }
       // Wie je al sprak, gaat in de wacht en blijft aan de lijn.
       if (g) { g.status = 'wacht'; g.wachtOp = s.tijd; zegt(s, g, 'j', 'Blijf aan de lijn, ik kom zo bij u terug.'); }
-      if (n.status === 'wacht') { n.status = 'gesprek'; n.wachtOp = undefined; zegt(s, n, 'j', 'Daar ben ik weer.'); if (n.incident) s.actief = n.incident; break; }
+      n.door = wie; if (n.status === 'wacht') { n.status = 'gesprek'; n.wachtOp = undefined; zegt(s, n, 'j', 'Daar ben ik weer.'); if (n.incident) s.actief[wie] = n.incident; break; }
       n.status = 'gesprek'; n.opgenomen = s.tijd; const { z, m, w } = zaakVan(s, n.zaak), dub = n.soort === 'dubbel' && m.dubbel;
-      zegt(s, n, 'j', '112 meldkamer, waarmee kan ik u helpen?'); zegt(s, n, 'b', n.soort === 'terug' ? `Ik belde net ook al. Er is nog niemand! ${vul(m.opening, w)}` : vul(dub ? dub.opening : m.opening, w), n.soort === 'terug' ? undefined : `${m.id}.${z.w}.${dub ? 'd' : 'e'}.opening`); bekend(s, n, []); break; }
+      zegt(s, n, 'j', n.lijn === 'zorg' ? `Meldkamer ambulancezorg, ${groet(s).toLowerCase()}.` : '112 meldkamer, waarmee kan ik u helpen?'); zegt(s, n, 'b', n.soort === 'terug' ? `Ik belde net ook al. Er is nog niemand! ${vul(m.opening, w)}` : vul(dub ? dub.opening : m.opening, w), n.soort === 'terug' ? undefined : `${m.id}.${z.w}.${dub ? 'd' : 'e'}.opening`); logt(s, nr, `Oproep aangenomen, ${gebied(s, n)}`); break; }
     case 'ophangen': if (g) { zegt(s, g, 's', 'Gesprek beëindigd'); ophangen(s, g); } break;
-    case 'vraag': { const v = vraag(a.id); if (!g || g.bezig || !v) break; zegt(s, g, 'j', v.zin); const x = antwoordOp(s, g, v.id); zegt(s, g, 'b', x.tekst, x.stem); bekend(s, g, [v.id]); break; }
-    case 'zeg': if (g && !g.bezig && a.tekst.trim()) { zegt(s, g, 'j', a.tekst.trim().slice(0, 300)); g.bezig = true; } break;
+    case 'vraag': { const v = vraag(a.id); if (!g || g.bezig || !v || g.extern) break; zegt(s, g, 'j', v.zin); const x = antwoordOp(s, g, v.id); zegt(s, g, 'b', x.tekst, x.stem); bekend(s, g, [v.id]); break; }
+    case 'zeg': if (g && !g.bezig && a.tekst.trim()) { zegt(s, g, 'j', a.tekst.trim().slice(0, 300)); if (g.extern) zegt(s, g, 'b', 'Geeft u het incident maar door, dan kijk ik of er iemand kan komen.'); else g.bezig = true; } break;
     case 'antwoord': { const n = s.gesprekken.find((x) => x.id === a.gesprek); if (!n || !n.bezig) break; n.bezig = false; if (n.status !== 'gesprek' && n.status !== 'wacht') break; zegt(s, n, 'b', a.tekst, a.stem); bekend(s, n, a.vragen); break; }
     case 'voor': if (g && !g.incident) { g.voor = { ...g.voor, ...a.veld }; if (a.veld.soort && !g.voor.prio) g.voor.prio = soort(a.veld.soort).prio; } break;
-    case 'maak': { if (!g || g.incident) break; const { m, w } = zaakVan(s, g.zaak), n: Incident = { id: id(s, 'i').replace('i', '14-'), zaak: g.zaak, gemaakt: s.tijd, melder: g.gevraagd.includes('naam') ? beller(s, g).naam : 'Melder onbekend', kladblok: [], keuze: [], eenheden: [], terplaatse: {}, status: 'open', overbodig: 0, ingezet: [], ...g.voor };
-      s.incidenten.push(n); g.incident = n.id; s.actief = n.id; noteer(s, n, '07', `${n.melder}, ${gebied(s, g)}`); for (const v of g.gevraagd) if (m.feit[v] && g.soort !== 'dubbel') noteer(s, n, '07', vul(m.feit[v], w)); break; }
-    case 'koppel': if (g && i && !g.incident) { g.incident = i.id; s.actief = i.id; noteer(s, i, '07', `${i.zaak === g.zaak ? 'Tweede melder, zelfde incident' : 'Melding gekoppeld'}: ${g.gevraagd.includes('naam') ? beller(s, g).naam : 'naam onbekend'}`); zegt(s, g, 's', `Gekoppeld aan ${i.id}`); } break;
-    case 'kies': if (i) s.actief = i.id; break;
-    case 'form': { if (!i || i.status === 'gesloten') break; const oud = i.plek; Object.assign(i, a.veld); if (a.veld.soort && !i.prio) i.prio = soort(a.veld.soort).prio; if (a.veld.plek && oud && oud !== a.veld.plek) for (const e of i.eenheden.map((x) => eenheid(s, x))) if (e.status === 'AR' || e.status === 'TP') { delete i.terplaatse[e.id]; e.status = 'AR'; vertrek(s, r, e, a.veld.plek, (i.prio ?? 2) < 3); } break; }
-    case 'notitie': if (i && a.tekst.trim()) noteer(s, i, '07', a.tekst.trim().slice(0, 200)); break;
-    case 'keuze': if (i && i.status === 'open') i.keuze = i.keuze.includes(a.eenheid) ? i.keuze.filter((x) => x !== a.eenheid) : vrij(eenheid(s, a.eenheid)) ? [...i.keuze, a.eenheid] : i.keuze; break;
-    case 'voorstel': if (i) i.keuze = voorstel(s, i); break;
+    case 'maak': { if (!g || g.incident || g.extern) break; const n = nieuwIncident(s, g.zaak, wie, g.gevraagd.includes('naam') ? beller(s, g).naam : 'Melder onbekend', g.voor); g.incident = n.id; noteer(s, n, nr, `${n.melder}, ${gebied(s, g)}`); if (g.soort !== 'dubbel') for (const v of g.gevraagd) { const f = feiten(s, g, v); if (f) noteer(s, n, nr, f); } break; }
+    case 'koppel': if (g && i && !g.incident) { g.incident = i.id; s.actief[wie] = i.id; noteer(s, i, nr, `${i.zaak === g.zaak ? 'Tweede melder, zelfde incident' : 'Melding gekoppeld'}: ${g.gevraagd.includes('naam') ? beller(s, g).naam : 'naam onbekend'}`); zegt(s, g, 's', `Gekoppeld aan ${i.id}`); } break;
+    case 'kies': if (i) s.actief[wie] = i.id; break;
+    case 'form': { if (!i || i.status === 'gesloten') break; const oud = i.plek; Object.assign(i, a.veld); if (a.veld.soort && !i.prio) i.prio = soort(a.veld.soort).prio; if (a.veld.plek && oud && oud !== a.veld.plek) { noteer(s, i, nr, `Adres gewijzigd in ${adresTekst(a.veld.plek, i.nr)}, ${plek(a.veld.plek).plaats}`); for (const e of i.eenheden.map((x) => eenheid(s, x))) if (e.status === 'AR' || e.status === 'TP') { delete i.terplaatse[e.id]; e.status = 'AR'; vertrek(s, r, e, a.veld.plek, (i.prio ?? 2) < 3); } } break; }
+    case 'gevaar': if (i) i.gevaren = i.gevaren.includes(a.wat) ? i.gevaren.filter((x) => x !== a.wat) : [...i.gevaren, a.wat.slice(0, 12)]; break;
+    case 'notitie': if (i && a.tekst.trim()) noteer(s, i, nr, a.tekst.trim().slice(0, 200)); break;
+    case 'keuze': if (i && i.status === 'open') i.keuze = i.keuze.includes(a.eenheid) ? i.keuze.filter((x) => x !== a.eenheid) : mag(s, eenheid(s, a.eenheid)) ? [...i.keuze, a.eenheid] : i.keuze; break;
+    case 'voorstel': if (i) { s.actief[wie] = i.id; i.keuze = a.rol ? [...new Set([...i.keuze, ...voorstel(s, i, r, a.rol)])] : voorstel(s, i, r); } break;
     case 'leeg': if (i) i.keuze = []; break;
-    case 'alarmeer': { if (!i || !i.plek || i.status !== 'open') break; const mee = i.keuze.map((x) => eenheid(s, x)).filter(vrij); i.keuze = []; if (!mee.length) break; i.alarm ??= s.tijd; i.alarmPrio ??= i.prio;
-      for (const e of mee) { const opPost = e.status === 'OP' || !e.rit; e.incident = i.id; e.status = 'AL'; e.tot = s.tijd + (opPost ? vast(e.id).uitruk : 6); i.eenheden.push(e.id); if (!i.ingezet.includes(e.id)) i.ingezet.push(e.id); if (e.plek !== i.plek || e.rit) r(e.rit ? e.rit.delen[e.rit.delen.length - 1].van : e.plek, i.plek); }
-      const per = (['br', 'am', 'po'] as Dienst[]).map((d) => [d, mee.filter((e) => vast(e.id).dienst === d).map((e) => e.id)] as const).filter(([, l]) => l.length); for (const [d, l] of per) noteer(s, i, 'SYS', `${DIENST[d]} gealarmeerd: ${l.join(', ')}`); break; }
-    case 'terugroep': if (i) { const e = eenheid(s, a.eenheid); if (e.incident === i.id && ['AL', 'AR', 'TP'].includes(e.status)) { noteer(s, i, 'SYS', `${e.id} teruggeroepen`); los(s, r, i, e); } } break;
-    case 'sluit': if (i && i.status !== 'gesloten') { for (const e of i.eenheden.map((x) => eenheid(s, x))) if (['AL', 'AR', 'TP'].includes(e.status)) los(s, r, i, e); i.status = 'gesloten'; i.keuze = []; noteer(s, i, 'SYS', 'Incident gesloten'); if (!s.incidenten.some((x) => x.zaak === i.zaak && x.status !== 'gesloten')) beoordeel(s, i.zaak); if (s.actief === i.id) s.actief = s.incidenten.find((x) => x.status !== 'gesloten')?.id; } break;
-    case 'porto': { const p = s.porto.find((x) => x.id === a.id); if (p) p.antwoord = s.tijd; break; }
-    case 'extra': if (MELDINGEN.find((x) => x.id === a.m)?.waar[a.w]) s.rooster.unshift({ t: s.tijd, m: a.m, w: a.w }); break;
+    case 'alarmeer': alarmeer(s, r, i, wie); break;
+    case 'opnieuw': { const t = i?.taken.findLast((x) => x.eenheid === a.eenheid && !x.weg); if (i && t && t.runs[t.runs.length - 1].uit === 'mis') run(s, t, wie, 'hand', true); break; }
+    case 'terugroep': if (i) { const e = eenheid(s, a.eenheid); if (e.incident === i.id && ['AL', 'AR', 'TP'].includes(e.status)) { noteer(s, i, nr, `${e.id} teruggeroepen`); los(s, r, i, e); } } break;
+    case 'sluit': if (i && i.status !== 'gesloten') { for (const e of i.eenheden.map((x) => eenheid(s, x))) if (['AL', 'AR', 'TP'].includes(e.status)) los(s, r, i, e); i.status = 'gesloten'; i.gesloten = s.tijd; i.keuze = []; noteer(s, i, 'SYS', 'Incident gesloten'); for (const p of s.porto) if (p.incident === i.id && p.vraag && p.antwoord === undefined) p.antwoord = s.tijd; if (!s.incidenten.some((x) => x.zaak === i.zaak && x.status !== 'gesloten')) beoordeel(s, i.zaak); for (const k of Object.keys(s.actief)) if (s.actief[k] === i.id) s.actief[k] = s.incidenten.find((x) => x.status !== 'gesloten')?.id; } break;
+    case 'kom': { const e = eenheid(s, a.eenheid), q = e?.sa?.find((x) => x.urgent) ?? e?.sa?.[0]; if (!q) break; e.sa = e.sa!.filter((x) => x !== q); if (!e.sa.length) e.sa = undefined; roep(s, e, wie, `${e.id}, zegt u het maar.`); zend(s, e, q, 2); break; }
+    case 'porto': { const p = s.porto.find((x) => x.id === a.id); if (!p || p.antwoord !== undefined) break; p.antwoord = s.tijd; const e = eenheid(s, p.eenheid); roep(s, e, wie, p.soort === 'uitmelden' ? 'Akkoord, tot de volgende keer.' : 'Begrepen.'); if (p.soort === 'uitmelden' && vrij(e)) buiten(s, e); break; }
+    case 'opdracht': opdracht(s, r, eenheid(s, a.eenheid), a.wat, wie); break;
+    case 'vrijuit': { const e = eenheid(s, a.eenheid), t = a.tekst.trim().slice(0, 160); if (!e || !t || e.status === 'BD') break; roep(s, e, wie, t); zend(s, e, { tekst: ['Begrepen.', 'Dat is duidelijk.', 'Wij nemen het mee.'][Math.floor(kans(s) * 3)] }, 3); break; }
+    case 'voorpost': { const e = eenheid(s, a.eenheid); if (!e || !vrij(e)) break; const thuis = vast(e.id).thuis === a.plek; e.voorpost = thuis ? undefined : a.plek; roep(s, e, wie, thuis ? 'Ga maar terug naar je post.' : `Rijd naar voorpost ${plekNaam(a.plek)}.`); naarHuis(s, r, e); zend(s, e, { tekst: 'Wij gaan die kant op.' }, 3); break; }
+    case 'bestemming': bestemming(s, r, a, wie); break;
+    case 'bedweg': { const b = s.bedden.find((x) => x.id === a.bed && x.pat); if (!b) break; s.bedden = s.bedden.filter((x) => x !== b); const p = s.patienten.find((x) => x.bed === b.id); if (p) p.bed = undefined; logt(s, nr, `Aanmelding ${b.naam} bij ${plekNaam(b.plek)} ingetrokken`); break; }
+    case 'bel': { if (!i || g) break; const n: Gesprek = { id: id(s, 'g'), zaak: i.zaak, lijn: 'uit', soort: 'extern', extern: a.wie, begon: s.tijd, opgenomen: s.tijd, status: 'gesprek', door: wie, regels: [], gevraagd: [], bezig: false, incident: i.id, voor: {} }; s.gesprekken.push(n); zegt(s, n, 's', `Je belt ${EXTERN[a.wie].bel}`); zegt(s, n, 'b', EXTERN[a.wie].groet); logt(s, nr, `Belt ${EXTERN[a.wie].naam}`, { incident: i.id }); break; }
+    case 'geefdoor': if (g?.extern) geefDoor(s, g, wie); break;
+    case 'terugbel': { if (!i || g) break; const { z, m, w } = zaakVan(s, i.zaak), n: Gesprek = { id: id(s, 'g'), zaak: i.zaak, lijn: 'uit', soort: 'terugbel', begon: s.tijd, opgenomen: s.tijd, status: 'gesprek', door: wie, regels: [], gevraagd: s.gesprekken.filter((x) => x.zaak === i.zaak && !x.extern && x.soort !== 'dubbel').flatMap((x) => x.gevraagd), bezig: false, incident: i.id, voor: {} }; s.gesprekken.push(n); zegt(s, n, 's', `Je belt ${m.lijn === 'oms' ? w.detail : 'de melder'} terug`);
+      if (z.klaar || i.status !== 'open') { zegt(s, n, 's', 'Er wordt niet opgenomen'); n.status = 'klaar'; n.einde = s.tijd; } else { zegt(s, n, 'j', 'Hallo, met de meldkamer. Ik bel u nog even terug.'); zegt(s, n, 'b', m.lijn === 'oms' ? vul(m.opening, w) : 'Ja, hallo? Komen jullie eraan?', m.lijn === 'oms' ? `${m.id}.${z.w}.e.opening` : undefined); } break; }
+    case 'belasting': s.belasting = a.b.slice(0, 150); s.inst.belasting = s.belasting; s.rooster = s.rooster.filter((x) => x.t <= s.tijd + 1); s.gepland = s.tijd; plan(s, s.tijd + 20); break;
+    case 'optie': Object.assign(s.opties, a.o); if (!s.opties.spraak) for (const e of s.eenheden) { for (const q of e.sa ?? []) zend(s, e, q); e.sa = undefined; } break;
+    case 'werkplek': if (a.plek) s.plekken[a.wie] = { naam: a.plek.naam.slice(0, 24), rol: a.plek.rol.slice(0, 30) }; else { delete s.plekken[a.wie]; delete s.actief[a.wie]; for (const q of s.gesprekken) if (q.door === a.wie && q.status === 'gesprek') { q.status = 'wacht'; q.wachtOp = s.tijd; q.door = undefined; } } break;
+    case 'extra': if (MELDINGEN.some((x) => x.id === a.m) && a.w >= 0 && a.w < WAREN) s.rooster.unshift({ t: s.tijd, m: a.m, w: a.w }); break;
     case 'stop': for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; break;
   }
 }
+const buiten = (s: Spel, e: Eenheid): void => { e.status = 'BD'; e.rit = undefined; e.voorpost = undefined; e.sa = undefined; e.plek = vast(e.id).thuis; e.ll = plek(e.plek).ll; logt(s, e.id, 'Buiten dienst', { eenheid: e.id }); };
 
-const dichtstbij = (ll: LL): string => [...ZIEKENHUIZEN].sort((a, b) => afstandM(ll, a.ll) - afstandM(ll, b.ll))[0].id;
+function run(s: Spel, t: Taak, wie: string, hoe: Run['hoe'], goed: boolean): void { t.runs.push({ t: s.tijd, op: s.tijd + tussen(s, 2, 7), wie: wieNr(wie), hoe, goed }); }
+function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: string): void {
+  if (!i || !i.plek || i.status !== 'open') return; const mee = i.keuze.map((x) => eenheid(s, x)).filter((e) => mag(s, e)); i.keuze = []; if (!mee.length) return; i.alarm ??= s.tijd; i.alarmPrio ??= i.prio; const nr = i.alarmen.length + 1; i.alarmen.push({ nr, t: s.tijd, wie: wieNr(wie), eenheden: mee.map((e) => e.id) });
+  for (const e of mee) {
+    if (e.status === 'AZ') e.pat = undefined; e.incident = i.id; e.status = 'AL'; e.tot = undefined; e.volgrit = undefined; i.eenheden.push(e.id); if (!i.ingezet.includes(e.id)) i.ingezet.push(e.id); if (vast(e.id).rol !== 'MMT' && (e.plek !== i.plek || e.rit)) r(e.rit ? e.rit.delen[e.rit.delen.length - 1].van : e.plek, i.plek);
+    const t: Taak = { id: id(s, 't'), alarm: nr, eenheid: e.id, runs: [] }; i.taken.push(t); run(s, t, wie, 'auto', !s.opties.pager || s.incidenten.length < 3 || kans(s) > 0.05);
+  }
+  for (const d of DIENSTEN) { const l = mee.filter((e) => vast(e.id).dienst === d).map((e) => e.id); if (l.length) noteer(s, i, 'SYS', `Alarm ${nr}, ${DIENST[d].toLowerCase()}: ${l.join(', ')}`); }
+  for (const p of s.porto) if (p.incident === i.id && p.rol && p.antwoord === undefined && mee.some((e) => p.rol!.includes(vast(e.id).rol))) p.antwoord = s.tijd;
+}
+function bestemming(s: Spel, r: Routes, a: Extract<Actie, { d: 'bestemming' }>, wie: string): void {
+  const p = s.patienten.find((x) => x.id === a.pat); if (!p || !['plaats', 'onderweg'].includes(p.status) || isRit(s, p)) return; const afd = a.afd ?? p.afd, van = aankomstOp(s, p, a.plek), naam = plekNaam(a.plek);
+  if (!a.toch && !capaciteit(s, a.plek, afd)) { p.weiger = { plek: a.plek, tekst: `${naam} heeft geen ${AFD[afd].toLowerCase()}`, t: s.tijd }; return; }
+  if (!a.toch && !plekVrij(s, a.plek, afd, van, van + BEZET[p.kleur], p.bed)) { p.weiger = { plek: a.plek, tekst: `${naam} heeft geen plek op de ${AFD[afd].toLowerCase()}`, t: s.tijd }; return; }
+  p.weiger = undefined; p.naar = { plek: a.plek, afd, door: 'jij' }; if (!a.toch) boek(s, p, a.plek, afd, van); else if (p.bed) { s.bedden = s.bedden.filter((b) => b.id !== p.bed); p.bed = undefined; }
+  const e = p.eenheid ? eenheid(s, p.eenheid) : undefined; for (const q of s.porto) if (q.pat === p.id && q.soort === 'bestemming') q.antwoord ??= s.tijd; if (e?.sa) { e.sa = e.sa.filter((q) => q.soort !== 'bestemming'); if (!e.sa.length) e.sa = undefined; }
+  logt(s, wieNr(wie), `${patCode(p)} aangemeld bij ${naam}`, { eenheid: p.eenheid }); if (e) { roep(s, e, wie, `Jullie bestemming is ${naam}, ${AFD[afd].toLowerCase()}.`); zend(s, e, { tekst: `Begrepen, ${naam}.` }, 3); if (e.status === 'NZ' && e.rit?.naar !== a.plek) vertrek(s, r, e, a.plek, p.kleur < 3); }
+}
+const over = (s: Spel, e: Eenheid): number => (e.rit ? Math.max(1, Math.round((e.rit.begon + e.rit.duur - s.tijd) / 60)) : 0);
+const minuten = (n: number): string => (n === 1 ? 'één minuut' : `${n} minuten`);
+function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdracht, wie: string): void {
+  if (!e) return; const v = vast(e.id), i = s.incidenten.find((x) => x.id === e.incident), p = s.patienten.find((x) => x.id === e.pat); const zeg = (t: string) => zend(s, e, { tekst: t }, 3);
+  if (wat === 'terugzet') { if (i) i.eenheden = i.eenheden.filter((x) => x !== e.id); if (p && ['plaats', 'onderweg'].includes(p.status)) { if (p.status === 'onderweg') p.status = 'over'; else p.eenheid = undefined; } e.voorpost = undefined; naarHuis(s, r, e); logt(s, wieNr(wie), `${e.id} met de hand teruggezet`, { eenheid: e.id }); return; }
+  if (e.status === 'BD') { if (wat === 'in') { e.status = rust(v); e.plek = v.thuis; roep(s, e, wie, 'Kunnen jullie eerder beginnen?'); zeg('Wij zijn in dienst.'); } return; }
+  switch (wat) {
+    case 'positie': roep(s, e, wie, 'Waar zijn jullie nu?'); zeg(e.status === 'TP' ? `Wij zijn ter plaatse, ${plek(e.plek).straat}.` : e.rit ? `Wij rijden nog, over ${minuten(over(s, e))} zijn we bij ${plek(e.rit.naar).straat}.` : e.status === 'AL' ? 'Wij stappen nu in.' : `Wij staan bij ${plekNaam(e.plek)}.`); break;
+    case 'sitrep': { roep(s, e, wie, 'Hoe is het bij jullie?'); if (e.sa?.length) { const q = e.sa.shift()!; if (!e.sa.length) e.sa = undefined; zend(s, e, q, 3); break; }
+      if (e.status === 'TP' && i) { const { z, m, w } = zaakVan(s, i.zaak); if (m.geen || !goedePlek(i, w)) { zeg('Wij zien hier nog steeds niets.'); break; } const mist = tekort(nodigNu(z), aanwezig(s, z)); zeg(p?.status === 'plaats' ? (p.bekend === undefined ? 'Wij onderzoeken de patiënt nog.' : `Patiënt is ${p.kleur === 1 ? 'zwaargewond of ernstig ziek' : 'stabiel'}. Nog ${minuten(Math.max(1, Math.round(((p.klaar ?? s.tijd) - s.tijd) / 60)))}, dan kunnen wij rijden.`) : mist.length ? `Wij wachten nog op ${mist.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.` : i.klaarOp ? `Alles onder controle. Nog ongeveer ${minuten(Math.max(1, Math.round((i.klaarOp - s.tijd) / 60)))}.` : 'Wij zijn nog bezig.'); }
+      else zeg(e.status === 'NZ' ? `De patiënt is stabiel. Over ${minuten(over(s, e))} zijn wij er.` : e.status === 'AZ' ? 'Wij dragen de patiënt nu over.' : e.status === 'AR' ? `Nog onderweg, ongeveer ${minuten(over(s, e))}.` : e.status === 'AL' ? 'Wij stappen nu in.' : 'Rustig hier, wij zijn vrij.'); break; }
+    case 'code': roep(s, e, wie, 'Mag ik jullie patiëntcode?'); if (!p) zeg('Wij hebben geen patiënt.'); else if (p.bekend === undefined) zeg('Nog niet, wij zijn net begonnen.'); else { p.gemeld ??= s.tijd; const k = ziekenhuisKeuzes(s, p)[0]; zeg(`Dat is ${patCode(p)}, voor de ${AFD[p.afd].toLowerCase()}. Het liefst naar ${plekNaam(k.plek.id)}.`); } break;
+    case 'arts': { roep(s, e, wie, 'Is de arts vrij voor een volgende melding?'); if (v.rol !== 'MMT') { zeg('Wij hebben geen arts bij ons.'); break; } zeg(vrij(e) ? 'De arts is vrij.' : e.status === 'AZ' ? 'Over een paar minuten is de arts vrij.' : p && s.zaad % 3 ? 'De arts blijft bij de patiënt tot het ziekenhuis.' : 'Ja, de ambulance redt het alleen. Geef maar een volgrit.'); break; }
+    case 'volgrit': roep(s, e, wie, 'Er wacht een volgende melding op jullie.'); if (e.status === 'NZ' && v.rol === 'MMT' && !(s.zaad % 3)) { zeg('Begrepen, wij zijn nu vrij.'); naarHuis(s, r, e); } else if (['NZ', 'AZ', 'TP'].includes(e.status)) { e.volgrit = true; if (e.status === 'AZ' && e.tot) e.tot = Math.min(e.tot, s.tijd + 100); zeg('Begrepen, wij maken het kort.'); } else zeg('Wij zijn al vrij.'); break;
+    case 'post': if (!vrij(e)) break; roep(s, e, wie, 'Ga maar terug naar je post.'); e.voorpost = undefined; naarHuis(s, r, e); zeg('Begrepen, wij rijden terug.'); break;
+    case 'uit': if (!vrij(e)) break; roep(s, e, wie, 'Jullie mogen uit dienst.'); buiten(s, e); break;
+    case 'in': break;
+  }
+}
+
+/* ---------- De wereld ---------- */
+/** Wie er is geweest of er nu staat. Een ambulance die met een patiënt vertrok, telt mee. */
+const aanwezig = (s: Spel, z: Zaak): Rol[] => [...new Set([...s.incidenten.filter((x) => x.zaak === z.id && goedePlek(x, zaakVan(s, z.id).w)).flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'), ...z.geweest])].map((x) => vast(x).rol);
 
 /** Eén stap van de wereld. `dt` in spelseconden. */
 export function stap(s: Spel, dt: number, r: Routes): void {
-  if (s.afgelopen) return; s.tijd += dt;
-  while (s.rooster.length && s.rooster[0].t <= s.tijd) { const x = s.rooster.shift()!, zid = id(s, 'z'); s.zaken[zid] = { id: zid, m: x.m, w: x.w, begon: s.tijd, gemist: 0, ...(melding(x.m).dubbel ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}) }; bel(s, zid, 'eerste'); }
+  if (s.afgelopen) return; s.tijd += dt; if (s.gepland < s.inst.duur - 240 && s.tijd > s.gepland - 1800) plan(s);
+  while (s.rooster.length && s.rooster[0].t <= s.tijd) { const x = s.rooster.shift()!, zid = id(s, 'z'), m = melding(x.m); s.zaken[zid] = { id: zid, m: x.m, w: x.w, begon: s.tijd, gemist: 0, extra: [], extern: {}, geweest: [], ...(m.dubbel ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}), ...(m.rit ? { op: Math.ceil((s.begin + s.tijd + m.rit.over) / 300) * 300 - s.begin } : {}) }; maakPatienten(s, s.zaken[zid]); bel(s, zid, 'eerste'); }
+  bezorg(s);
   for (const z of Object.values(s.zaken)) {
     if (z.klaar) continue;
     if (z.terugOp !== undefined && s.tijd >= z.terugOp) { z.terugOp = undefined; if (!s.incidenten.some((i) => i.zaak === z.id)) bel(s, z.id, 'terug'); }
     if (z.dubbelOp !== undefined && s.tijd >= z.dubbelOp) { z.dubbelOp = undefined; if (s.incidenten.some((i) => i.zaak === z.id && i.status === 'open')) bel(s, z.id, 'dubbel'); }
+    for (const [x, e] of Object.entries(z.extern) as [ExternId, NonNullable<Zaak['extern'][ExternId]>][]) if (e.komt !== undefined && e.er === undefined && s.tijd >= e.komt) { e.er = s.tijd; const i = s.incidenten.find((q) => q.zaak === z.id && q.status !== 'gesloten'); if (i) noteer(s, i, 'SYS', `${EXTERN[x].naam} is ter plaatse`); }
   }
   for (const g of s.gesprekken) if (g.status === 'belt' && s.tijd - g.begon > (g.soort === 'dubbel' ? 80 : 110)) { g.status = 'gemist'; g.einde = s.tijd; if (g.soort !== 'dubbel') { const z = s.zaken[g.zaak]; z.gemist++; if (z.gemist === 1) z.terugOp = s.tijd + 30; else beoordeel(s, g.zaak); } }
   for (const g of s.gesprekken) if (g.status === 'wacht' && s.tijd - g.wachtOp! > 180) { zegt(s, g, 's', 'De beller heeft opgehangen'); ophangen(s, g); }
 
+  const uur = uurNu(s);
   for (const e of s.eenheden) {
-    const i = s.incidenten.find((x) => x.id === e.incident);
+    const i = s.incidenten.find((x) => x.id === e.incident), v = vast(e.id);
     if (e.rit) {
       const p = opRit(r, e.rit, s.tijd); e.ll = p.ll; e.hoek = p.hoek;
       if (s.tijd >= e.rit.begon + e.rit.duur) {
         e.plek = e.rit.naar; e.ll = plek(e.plek).ll; e.rit = undefined;
         if (e.status === 'AR' && i) { e.status = 'TP'; aankomst(s, i, e); }
-        else if (e.status === 'NZ') { e.status = 'AZ'; e.tot = s.tijd + 480; }
+        else if (e.status === 'NZ') overdracht(s, e);
         else if (e.status === 'TR') e.status = 'OP';
       }
     }
-    if (e.status === 'AL' && i?.plek && e.tot !== undefined && s.tijd >= e.tot) { e.status = 'AR'; vertrek(s, r, e, i.plek, (i.prio ?? 2) < 3); if (e.rit!.duur < 1) e.rit!.duur = 5; }
-    if (e.status === 'AZ' && e.tot !== undefined && s.tijd >= e.tot) { praat(s, e, 'Patiënt overgedragen. Wij zijn weer vrij.', false); naarHuis(s, r, e); }
+    if (e.status === 'AL' && i) {
+      const t = i.taken.findLast((x) => x.eenheid === e.id && !x.weg), q = t?.runs[t.runs.length - 1];
+      if (q && !q.uit && s.tijd >= q.op) { q.uit = q.goed ? 'ok' : 'mis'; e.mislukt = !q.goed; if (q.goed) e.tot = s.tijd + (e.rit || e.plek !== v.thuis ? 6 : v.uitruk); else noteer(s, i, 'SYS', `Alarmering van ${e.id} is mislukt`); }
+      if (i.plek && e.tot !== undefined && s.tijd >= e.tot) { e.status = 'AR'; vertrek(s, r, e, i.plek, (i.prio ?? 2) < 3); if (e.rit!.duur < 1) e.rit!.duur = 5; }
+    }
+    if (e.status === 'TP' && i && e.tot !== undefined && s.tijd >= e.tot) { noteer(s, i, 'SYS', `${e.id} was niet nodig en is weer vrij`); los(s, r, i, e); }
+    if (e.status === 'AZ' && e.tot !== undefined && s.tijd >= e.tot) { const p = s.patienten.find((x) => x.id === e.pat); if (p?.status === 'onderweg' && p.eenheid === e.id) p.status = 'over'; logt(s, e.id, 'Patiënt overgedragen, weer vrij', { eenheid: e.id }); naarHuis(s, r, e); }
+    for (const q of e.sa ?? []) if (q.vraag && !q.urgent && q.soort !== 'uitmelden' && s.tijd - q.t > 180) q.urgent = true;
+    if (v.uren) {
+      const dienst = heeftDienst(v, uur); if (dienst && e.status === 'BD' && s.tijd % 60 < dt) { e.status = rust(v); e.ll = plek(v.thuis).ll; e.plek = v.thuis; praat(s, e, `${groet(s)}, wij zijn in dienst tot ${twee(v.uren[1] % 24)}:00.`); }
+      if (!dienst && vrij(e)) { if (!s.opties.uitmelden) buiten(s, e); else if (!e.sa?.some((q) => q.soort === 'uitmelden') && !s.straks.some((q) => q.eenheid === e.id) && !s.porto.some((q) => q.eenheid === e.id && q.soort === 'uitmelden' && s.tijd - q.t < 900)) praat(s, e, 'Onze dienst zit erop. Mogen wij naar huis?', { vraag: true, soort: 'uitmelden' }); }
+    }
   }
 
+  const gezien = new Set<string>();
   for (const i of s.incidenten) {
     if (i.status !== 'open') continue; const { z, m, w } = zaakVan(s, i.zaak); if (m.geen || !goedePlek(i, w)) continue;
-    const ter = s.incidenten.filter((x) => x.zaak === i.zaak && x.plek === w.plek).flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'), eerste = ter.length ? eenheid(s, ter[0]) : undefined;
+    const incs = s.incidenten.filter((x) => x.zaak === i.zaak && x.plek === w.plek && x.status === 'open'); if (!gezien.has(z.id)) { gezien.add(z.id); verzorg(s, dt, r, z, m, w, incs); }
+    const ter = incs.flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'), eerste = ter.length ? eenheid(s, ter[0]) : undefined;
     const sinds = Object.values(i.terplaatse).sort((a, b) => a - b)[0];
-    if (m.later && z.laterGemeld === undefined && eerste && sinds !== undefined && s.tijd - sinds > 70) { z.laterGemeld = s.tijd; const mist = tekort(nodigNu(z), i.eenheden.map((x) => vast(x).rol)); praat(s, eerste, m.later.tekst, mist.length > 0, i.id); i.laatsteVraag = s.tijd; }
+    if (m.later && z.laterGemeld === undefined && eerste && sinds !== undefined && s.tijd - sinds > 70) { z.laterGemeld = s.tijd; const mist = tekort(nodigNu(z), i.eenheden.map((x) => vast(x).rol)); praat(s, eerste, m.later.tekst, { vraag: mist.length > 0, incident: i.id, rol: mist[0]?.rol }); i.laatsteVraag = s.tijd; }
     if (m.later && z.laterGemeld === undefined) continue;
-    const mist = tekort(nodigNu(z), ter.map((x) => vast(x).rol));
-    if (!mist.length) { if (i.compleet === undefined) { i.compleet = s.tijd; i.klaarOp = s.tijd + m.duur; } }
-    else if (eerste && i.compleet === undefined && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
-      const komt = tekort(nodigNu(z), i.eenheden.map((x) => vast(x).rol)); i.laatsteVraag = s.tijd;
-      if (komt.length) praat(s, eerste, `Wij hebben hier nog ${komt.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')} nodig.`, true, i.id);
+    const externen = (EXTERNBIJ[m.id] ?? []) as ExternId[];
+    if (eerste && sinds !== undefined && s.tijd - sinds > 200) for (const [n, x] of externen.entries()) {
+      const e = (z.extern[x] ??= { keer: 0 }); if (e.gebeld !== undefined || e.op) continue; const wacht = e.gevraagd === undefined ? sinds + 200 + n * 120 : e.gevraagd + 600; if (s.tijd < wacht) continue;
+      if (e.keer >= 2) { e.op = true; e.er = s.tijd; praat(s, eerste, `Wij hebben zelf ${EXTERN[x].bel} gebeld.`, { incident: i.id }); } else { e.keer++; e.gevraagd = s.tijd; praat(s, eerste, EXTERN[x].vraag, { vraag: true, incident: i.id, extern: x }); }
     }
-    if (i.klaarOp !== undefined && s.tijd >= i.klaarOp) klaar(s, r, i, m);
+    const mist = tekort(nodigNu(z), aanwezig(s, z)), alleenZorg = m.nodig.every((x) => ['AMB', 'ZA'].includes(x.rol[0]));
+    if (!mist.length && i.compleet === undefined) { i.compleet = s.tijd; i.klaarOp = s.tijd + (alleenZorg ? 0 : m.duur); }
+    else if (mist.length && eerste && !i.zonder && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
+      const komt = tekort(nodigNu(z), [...i.eenheden.map((x) => vast(x).rol), ...z.geweest.map((x) => vast(x).rol)]); i.laatsteVraag = s.tijd;
+      if (komt.length && (i.keer = (i.keer ?? 0) + 1) > 6) { i.zonder = true; i.klaarOp = s.tijd + 200; praat(s, eerste, 'Er komt niemand meer bij. Wij lossen het zelf zo goed mogelijk op.', { incident: i.id }); }
+      else if (komt.length) praat(s, eerste, `Wij hebben hier nog ${komt.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + ROLVRAAG[x.rol[0]]).join(' en ')} nodig.`, { vraag: true, incident: i.id, rol: komt[0].rol });
+    }
+    const wachtPat = patienten(s, z.id).some((p) => p.status === 'plaats'), wachtExt = externen.some((x) => z.extern[x]?.er === undefined);
+    if (i.klaarOp !== undefined && s.tijd >= i.klaarOp && (!mist.length || i.zonder) && !wachtPat && (!wachtExt || i.zonder)) { klaar(s, r, i, m); continue; }
+    // Iedereen is weg terwijl er nog iets ontbrak: na een tijdje sluit het vanzelf af, met een lager cijfer.
+    if (i.ingezet.length && !incs.some((x) => x.eenheden.length) && !wachtPat && s.tijd - (i.laatsteVraag ?? i.gemaakt) > 500) klaar(s, r, i, m);
   }
   if (s.tijd > s.inst.duur && !s.rooster.length && !s.gesprekken.some((g) => ['belt', 'gesprek', 'wacht'].includes(g.status)) && s.incidenten.every((i) => i.status === 'gesloten') && !Object.values(s.zaken).some((z) => !z.klaar && z.terugOp !== undefined)) { for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; }
 }
-const ROLVRAAG: Record<Rol, string> = { NH: 'politie', VK: 'een verkeerseenheid', HG: 'een hondengeleider', TS: 'een tankautospuit', HW: 'een hoogwerker', HV: 'een hulpverleningsvoertuig', WO: 'een duikteam', OVD: 'een officier van dienst', AMB: 'een ambulance' };
 
+function overdracht(s: Spel, e: Eenheid): void {
+  const p = s.patienten.find((x) => x.id === e.pat); e.status = 'AZ'; if (!p || p.eenheid !== e.id) { e.tot = s.tijd + (e.volgrit ? 60 : 240); return; }
+  p.aan = s.tijd; if (isRit(s, p)) { e.tot = s.tijd + 300; return; } const zh = p.naar!.plek, afd = p.naar!.afd ?? p.afd;
+  let tijd = p.kleur === 1 ? 420 : 540; if (!p.bed) { if (capaciteit(s, zh, afd) && plekVrij(s, zh, afd, s.tijd, s.tijd + BEZET[p.kleur])) { boek(s, p, zh, afd, s.tijd); tijd += 120; } else { tijd = 1300; praat(s, e, `Er is geen plek bij ${plekNaam(zh)}. Wij staan te wachten in de gang.`); } }
+  e.tot = s.tijd + (e.volgrit ? tijd * 0.6 : tijd);
+}
 function aankomst(s: Spel, i: Incident, e: Eenheid): void {
-  const { z, m, w } = zaakVan(s, i.zaak);
-  if (m.geen) { i.overbodig++; praat(s, e, 'Hier is geen hulp nodig. Klopt deze melding?', true, i.id); return; }
-  if (!goedePlek(i, w)) { praat(s, e, 'Wij zijn ter plaatse, maar zien hier niets. Klopt het adres?', true, i.id); return; }
-  const al = Object.keys(i.terplaatse).map((x) => vast(x).rol), nodig = [...m.nodig, ...(m.later?.nodig ?? [])], past = tekort(nodig, al), rol = vast(e.id).rol;
+  const { z, m, w } = zaakVan(s, i.zaak); logt(s, e.id, STATUS.TP.naam, { incident: i.id, eenheid: e.id });
+  if (m.geen) { i.overbodig++; praat(s, e, 'Hier is geen hulp nodig. Klopt deze melding?', { vraag: true, incident: i.id }); return; }
+  if (!goedePlek(i, w)) { praat(s, e, 'Wij zijn ter plaatse, maar zien hier niets. Klopt het adres?', { vraag: true, urgent: true, incident: i.id }); return; }
+  const al = Object.keys(i.terplaatse).map((x) => vast(x).rol), pat = patienten(s, z.id), nodig = [...samen([...m.nodig, ...(m.later?.nodig ?? []), ...z.extra]), ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []), ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : [])], open = tekort(nodig, al), rol = vast(e.id).rol;
   i.terplaatse[e.id] ??= s.tijd;
-  if (!past.some((x) => x.rol.includes(rol))) { if (rol !== 'OVD') i.overbodig++; praat(s, e, 'Ter plaatse. Er zijn hier al genoeg eenheden.', false, i.id); }
-  else if (!al.length) praat(s, e, `Ter plaatse. ${m.eerste}`, false, i.id); else praat(s, e, 'Ter plaatse.', false, i.id);
+  if (!open.some((x) => x.rol.includes(rol))) { if (!LEIDING.includes(rol) && rol !== 'RR') { i.overbodig++; e.tot = s.tijd + 300; praat(s, e, 'Er zijn hier al genoeg eenheden. Wij gaan zo weer terug.', { incident: i.id }); } }
+  else if (!al.length) praat(s, e, m.eerste, { incident: i.id });
   if (al.length === 0 && z.laterGemeld === undefined && !m.later) i.laatsteVraag = s.tijd;
 }
 function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
-  const mee = s.incidenten.filter((x) => x.zaak === i.zaak && x.status === 'open'); let vervoerd = !m.vervoer;
-  for (const x of mee) for (const e of x.eenheden.map((q) => eenheid(s, q))) {
-    if (!vervoerd && vast(e.id).rol === 'AMB' && e.status === 'TP') { vervoerd = true; const zh = dichtstbij(e.ll); praat(s, e, `Wij vertrekken met de patiënt naar ${ZIEKENHUISNAAM[zh]}.`, false, x.id); x.eenheden = x.eenheden.filter((q) => q !== e.id); e.incident = undefined; e.status = 'NZ'; vertrek(s, r, e, zh, true); }
-    else los(s, r, x, e);
-  }
-  const wie = mee.flatMap((x) => Object.keys(x.terplaatse)).find((x) => vast(x).dienst !== 'am') ?? Object.keys(i.terplaatse)[0]; if (wie) praat(s, eenheid(s, wie), 'Wij zijn hier klaar en gaan terug. Incident kan dicht.', false, i.id);
-  for (const x of mee) { x.status = 'afgehandeld'; noteer(s, x, 'SYS', 'Afgehandeld, klaar om te sluiten'); }
+  const mee = s.incidenten.filter((x) => x.zaak === i.zaak && x.status === 'open'), wie = mee.flatMap((x) => x.eenheden).find((x) => eenheid(s, x).status === 'TP');
+  if (wie && !m.rit) { const e = eenheid(s, wie); if (e.sa) e.sa = undefined; zend(s, e, { tekst: 'Wij zijn hier klaar en gaan terug. Het incident kan dicht.', incident: i.id }, 1); }
+  for (const x of mee) { for (const e of x.eenheden.map((q) => eenheid(s, q))) los(s, r, x, e); x.status = 'afgehandeld'; noteer(s, x, 'SYS', 'Afgehandeld, klaar om te sluiten'); for (const p of s.porto) if (p.incident === x.id && p.vraag) p.antwoord ??= s.tijd; }
 }
 
 /** Wat een nieuwe speler nu het beste kan doen. */
-export function hint(s: Spel): { scherm: 1 | 2 | 3; tekst: string } | null {
-  const g = gesprekNu(s), i = incidentNu(s);
-  const ander = s.gesprekken.find((x) => x.status === 'belt');
+export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | null {
+  const g = gesprekNu(s, wie), i = incidentNu(s, wie), ander = wachtrij(s)[0];
+  if (g?.extern) return { scherm: 1, tekst: g.gevraagd.includes('geefdoor') ? 'Je kunt ophangen.' : 'Druk op Geef incident door.' };
   if (g && g.incident && ander) return { scherm: 1, tekst: 'Er belt nog iemand. Neem op, dan gaat je beller even in de wacht.' };
   if (g) {
-    const dub = g.soort === 'dubbel', { m } = zaakVan(s, g.zaak);
-    if (dub && !g.incident) return { scherm: 1, tekst: 'Dit lijkt op een melding die je al hebt. Koppel het gesprek aan dat incident.' };
+    const { m } = zaakVan(s, g.zaak);
+    if (g.soort === 'dubbel' && !g.incident) return { scherm: 1, tekst: 'Dit lijkt op een melding die je al hebt. Koppel het gesprek aan dat incident.' };
     if (!g.gevraagd.includes('adres') && !g.incident) return { scherm: 1, tekst: 'Vraag eerst het adres.' };
     if (!g.gevraagd.includes('gebeurd') && g.gevraagd.length < 2) return { scherm: 1, tekst: 'Vraag wat er is gebeurd.' };
     if (m.geen && g.gevraagd.includes('gebeurd')) return { scherm: 1, tekst: 'Klinkt dit als spoed? Zo niet, verwijs de beller door en hang op.' };
+    if (m.rit && (!g.gevraagd.includes('waarheen') || !g.gevraagd.includes('hoelaat'))) return { scherm: 1, tekst: 'Vraag waar de patiënt heen moet en hoe laat.' };
     if (!g.incident) return { scherm: 1, tekst: 'Je weet genoeg om te beginnen. Kies plaats, soort en prioriteit en maak een incident.' };
   }
   if (i && i.status === 'open' && !i.ingezet.length) return !i.plek || !i.soort || !i.prio ? { scherm: 2, tekst: 'Vul plaats, soort en prioriteit in.' } : i.keuze.length ? { scherm: 2, tekst: 'Controleer je keuze en druk op Alarmeer.' } : { scherm: 2, tekst: 'Druk op Voorstel, of kies zelf eenheden.' };
   if (g) return { scherm: 1, tekst: 'Hulp rijdt al. Stel nog wat vragen en help de beller. Daarna kun je ophangen.' };
-  if (ander) return { scherm: 1, tekst: 'De telefoon gaat. Neem op.' };
+  if (ander) return { scherm: 1, tekst: ander.lijn === 'oms' ? 'Een brandmelder gaat af. Neem de melding aan.' : 'De telefoon gaat. Neem op.' };
   if (s.gesprekken.some((x) => x.status === 'wacht')) return { scherm: 1, tekst: 'Er staat nog iemand in de wacht. Haal de beller terug.' };
-  const p = s.porto.find((x) => x.vraag && x.antwoord === undefined); if (p) return { scherm: 1, tekst: `${p.eenheid} vraagt iets over de porto.` };
+  const sa = s.eenheden.find((e) => e.sa?.length); if (sa) return { scherm: 1, tekst: `${sa.id} wil iets zeggen. Druk op Kom maar.` };
+  const p = s.porto.find((x) => x.vraag && x.antwoord === undefined); if (p) return { scherm: 1, tekst: p.soort === 'bestemming' ? `${p.eenheid} wil weten naar welk ziekenhuis.` : `${p.eenheid} wacht op je antwoord.` };
   if (s.incidenten.some((x) => x.status === 'afgehandeld')) return { scherm: 2, tekst: 'Een incident is afgehandeld. Sluit het om je cijfer te zien.' };
   return null;
+}
+
+/** Alles wat nog aandacht vraagt, het dringendste eerst. */
+export interface Punt { id: string; tekst: string; sub: string; ernst: 1 | 2 | 3; t: number; incident?: string; eenheid?: string; pat?: string; soort: 'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg' }
+export function punten(s: Spel): Punt[] {
+  const uit: Punt[] = [];
+  for (const e of s.eenheden) { const q = e.sa?.find((x) => x.urgent) ?? e.sa?.[0]; if (q) uit.push({ id: `sa${e.id}`, tekst: `${e.id} wil iets zeggen`, sub: q.urgent ? 'Dringend' : vast(e.id).naam, ernst: q.urgent ? 1 : 2, t: q.t, eenheid: e.id, incident: q.incident, soort: 'spraak' }); if (e.mislukt && e.incident) uit.push({ id: `al${e.id}`, tekst: `Alarmering ${e.id} mislukt`, sub: 'Alarmeer opnieuw of kies een andere eenheid', ernst: 1, t: s.tijd, eenheid: e.id, incident: e.incident, soort: 'alarm' }); }
+  for (const p of s.porto) if (p.vraag && p.antwoord === undefined && p.soort !== 'bestemming') uit.push({ id: p.id, tekst: `${p.eenheid} wacht op antwoord`, sub: p.tekst, ernst: 2, t: p.t, eenheid: p.eenheid, incident: p.incident, soort: 'vraag' });
+  for (const p of s.patienten) if (p.status === 'plaats' && p.mee && p.gemeld !== undefined && !p.naar && !isRit(s, p) && s.opties.zorg !== 'auto') uit.push({ id: `zh${p.id}`, tekst: `Kies een ziekenhuis voor ${patCode(p)}`, sub: s.opties.zorg === 'zelf' ? `${p.eenheid ?? 'De ambulance'} wacht hierop` : 'Anders kiest de ambulance zelf', ernst: s.opties.zorg === 'zelf' ? 1 : 3, t: p.gemeld, pat: p.id, eenheid: p.eenheid, soort: 'ziekenhuis' });
+  for (const i of s.incidenten) { if (i.status === 'afgehandeld') uit.push({ id: `di${i.id}`, tekst: `Incident ${i.id} kan dicht`, sub: i.soort ? soort(i.soort).naam : '', ernst: 3, t: i.klaarOp ?? s.tijd, incident: i.id, soort: 'dicht' }); if (i.status !== 'open' || i.eenheden.length) continue;
+    if (i.ingezet.length && s.patienten.some((p) => p.zaak === i.zaak && p.status === 'plaats' && p.mee)) { uit.push({ id: `pa${i.id}`, tekst: `Er wacht nog een patiënt bij ${i.id}`, sub: 'Stuur een ambulance', ernst: 1, t: i.gemaakt, incident: i.id, soort: 'leeg' }); continue; }
+    if (i.rit?.op !== undefined && !i.ingezet.length && i.rit.op - s.tijd < 1200) uit.push({ id: `ri${i.id}`, tekst: `Rit ${i.id} vertrekt om ${klok(s, i.rit.op, false)}`, sub: 'Er is nog geen ambulance ingedeeld', ernst: i.rit.op - s.tijd < 420 ? 1 : 2, t: i.gemaakt, incident: i.id, soort: 'rit' }); else if (i.rit?.op === undefined && !i.ingezet.length && s.tijd - i.gemaakt > 60) uit.push({ id: `le${i.id}`, tekst: `Incident ${i.id} heeft nog geen eenheid`, sub: i.soort ? soort(i.soort).naam : 'Soort nog niet gekozen', ernst: 2, t: i.gemaakt, incident: i.id, soort: 'leeg' }); }
+  return uit.sort((a, b) => a.ernst - b.ernst || a.t - b.t);
 }

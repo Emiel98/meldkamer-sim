@@ -1,0 +1,62 @@
+import { html, nothing, type TemplateResult } from 'lit-html';
+import { adressen, plek, plekken, plekNaam, ziekenhuizen } from '../spel/gebied';
+import { DIENST, DIENSTEN, STATUS, vast, type Dienst, type Status } from '../spel/eenheden';
+import { adresTekst, SOORTEN, type Belastingen, type SoortId } from './soorten';
+import { eenheid, klok, type Actie, type Cijfer, type Incident, type Instelling, type Spel } from '../spel/sim';
+import type { Opties } from '../spel/kamer';
+import type { Groep } from '../spel/vragen';
+import type { Lid, Praatje } from '../spel/live';
+import { ic } from './icons';
+
+export type Scherm = 1 | 2 | 3 | 4 | 5;
+export const SCHERMEN: Record<Scherm, string> = { 1: 'Telefoon', 2: 'Incidenten', 3: 'Kaart', 4: 'Eenheden', 5: 'Zorg' };
+const q = new URLSearchParams(location.search), pad = location.pathname.replace(/\/$/, '');
+/** Leider rekent, gast speelt mee op afstand, venster hangt aan een hoofdvenster, beheer kijkt mee. */
+export type RolHier = 'leider' | 'gast' | 'venster' | 'beheer';
+export const VENSTER = (Number(q.get('scherm')) || 0) as Scherm | 0, BEHEER = pad === '/beheer', EDITOR = pad === '/meldkamers', HOOFD = !VENSTER && !BEHEER && !EDITOR;
+export const st: { s: Spel | null; rol: RolHier; /** nummer van jouw werkplek */ ik: string; stem: boolean } = { s: null, rol: BEHEER ? 'beheer' : VENSTER ? 'venster' : 'leider', ik: '1', stem: false };
+
+export const lees = <T>(k: string, d: T): T => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) ?? '{}') as T }; } catch { return d; } };
+export const schrijf = (k: string, v: unknown): void => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* geen opslag */ } };
+export const BEWAAR = 'meldkamer-spel2', KEUR = 'meldkamer-keuzes', BOEK = 'meldkamer-diensten';
+export interface Plaatsing { x: number; y: number; w: number; h: number }
+export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, duur: 3600, drukte: 'rustig' as Instelling['drukte'] | 'eigen', belasting: null as Belastingen | null, begin: 'nu' as 'nu' | string, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
+if (!keur.id) keur.id = crypto.randomUUID(); if (!keur.sleutel) keur.sleutel = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, ''); schrijf(KEUR, keur); try { localStorage.removeItem('meldkamer-spel'); } catch { /* oude stand, niet nodig */ }
+export const bewaarKeur = (): void => schrijf(KEUR, keur);
+
+export const ui = {
+  scherm: (VENSTER || 1) as Scherm, vraaggroep: 'begin' as Groep, porto: '' as Dienst | '', tekst: '', notitie: '', fout: '', neemt: false, hoort: false, venster: '' as '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen', instelTab: 'jij' as 'jij' | 'spel' | 'drukte', eenheid: '', portotekst: '', oordeel: null as Cijfer | null, toast: null as Cijfer | null, filter: new Set<string>(), los: 0, geenHoofd: false, kijkers: 0, leiding: '',
+  incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', menu: false,
+};
+/** Samen spelen. */
+export const samen = { code: '', titel: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', stil: false, bezig: false };
+export const smal = matchMedia('(max-width: 920px)');
+
+let teken = 0, tekenaar: () => void = () => {}; export const opTeken = (f: () => void): void => { tekenaar = f; };
+export const ververs = (): void => { if (!teken) teken = requestAnimationFrame(() => { teken = 0; tekenaar(); }); };
+let doorgeef: (a: Actie) => void = () => {}; export const opActie = (f: (a: Actie) => void): void => { doorgeef = f; };
+export const stuur = (a: Actie): void => { if (!BEHEER) doorgeef(a); };
+export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; ui.menu = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
+/** Mag deze speler de klok en de drukte bedienen? */
+export const leidt = (): boolean => (st.rol === 'venster' ? !samen.code || samen.leden.find((l) => l.wie === st.ik)?.leider !== false : st.rol === 'leider');
+
+/* ---------- Tekst en kleine onderdelen ---------- */
+export const duurTekst = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+export const minuten = (t: number): string => (t < 60 ? '1 min' : `${Math.round(t / 60)} min`);
+export const getal = (c: number): string => c.toFixed(1).replace('.', ','), cijferKlas = (c: number): string => (c >= 7.5 ? 'g' : c >= 5.5 ? 'm' : 's');
+export const gemiddeld = (x: Spel): number => Math.round((x.cijfers.reduce((a, c) => a + c.cijfer, 0) / Math.max(1, x.cijfers.length)) * 10) / 10;
+export const waarTekst = (i: { plek?: string; nr?: string }): string => { if (!i.plek) return 'Plaats nog niet ingevuld'; const p = plek(i.plek); return p.soort === 'ziekenhuis' ? `${plekNaam(p.id)}${i.nr ? `, ${i.nr}` : ''}` : `${adresTekst(i.plek, i.nr)}, ${p.plaats}`; };
+export const diensten = (i: Incident): Dienst[] => [...new Set(i.ingezet.map((x) => vast(x).dienst))];
+export const statusKleur = (s: Status): string => keur.kleuren[s] ?? STATUS[s].kleur;
+export const vak = (naam: string, titel: unknown, inhoud: unknown, extra: unknown = nothing): TemplateResult => html`<section class="vak ${naam}"><h2>${titel}${extra === nothing ? nothing : html`<span>${extra}</span>`}</h2>${inhoud}</section>`;
+export const venster = (titel: string, dicht: () => void, inhoud: unknown, breed = false): TemplateResult => html`<dialog class=${breed ? 'breed' : ''} @cancel=${(e: Event) => { e.preventDefault(); dicht(); ververs(); }} aria-label=${titel}><div class="kop"><b>${titel}</b><button class="knop" aria-label="Sluit" @click=${() => { dicht(); ververs(); }}>${ic.sluit}</button></div><div class="in">${inhoud}</div></dialog>`;
+export const segment = <T extends string | number>(naam: string, opties: [T, string][], nu: T, zet: (x: T) => void, stil = false): TemplateResult => html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment">${opties.map(([w, t]) => html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => { zet(w); ververs(); }}>${t}</button>`)}</div></fieldset>`;
+export const soortKeuze = (nu: SoortId | undefined, kies: (x: SoortId) => void): TemplateResult => html`<select @change=${(e: Event) => { const v = (e.target as HTMLSelectElement).value as SoortId; if (v) kies(v); }} aria-label="Soort melding"><option value="" ?selected=${!nu}>Kies soort</option>${(['br', 'am', 'po'] as Dienst[]).map((d) => html`<optgroup label=${DIENST[d]}>${(Object.entries(SOORTEN) as [SoortId, (typeof SOORTEN)[SoortId]][]).filter(([, x]) => x.dienst === d).map(([k, x]) => html`<option value=${k} ?selected=${nu === k}>${x.naam}</option>`)}</optgroup>`)}</select>`;
+export const prioKeuze = (nu: number | undefined, kies: (x: 1 | 2 | 3) => void): TemplateResult => html`<div class="prio" role="group" aria-label="Prioriteit">${([1, 2, 3] as const).map((p) => html`<button type="button" class="p${p}" aria-pressed=${nu === p} @click=${() => kies(p)}>${p}</button>`)}</div>`;
+export const plekKeuze = (nu: string | undefined, kies: (x: string) => void, naam = 'Straat en plaats', leeg = 'Kies plaats', posten = false): TemplateResult => { const l = adressen(), pl = [...new Set(l.map((a) => a.plaats))].sort(); return html`<select @change=${(e: Event) => { const v = (e.target as HTMLSelectElement).value; if (v) kies(v); }} aria-label=${naam}><option value="" ?selected=${!nu}>${leeg}</option>${pl.map((p) => html`<optgroup label=${p}>${l.filter((a) => a.plaats === p).map((a) => html`<option value=${a.id} ?selected=${nu === a.id}>${a.straat}, ${a.plaats}</option>`)}</optgroup>`)}<optgroup label="Ziekenhuizen">${ziekenhuizen().map((z) => html`<option value=${z.id} ?selected=${nu === z.id}>${plekNaam(z.id)}</option>`)}</optgroup>${posten ? html`<optgroup label="Posten">${plekken().filter((p) => p.soort === 'post').map((p) => html`<option value=${p.id} ?selected=${nu === p.id}>${plekNaam(p.id)}</option>`)}</optgroup>` : nothing}</select>`; };
+export const statusVlak = (s: Status): TemplateResult => html`<span class="st" style="background:${statusKleur(s)}" title=${STATUS[s].naam}>${s}</span>`;
+/** Waar een eenheid mee bezig is, kort. */
+export const over = (x: Spel, id: string): string => { const e = eenheid(x, id); return e.mislukt ? 'mislukt' : (e.status === 'AR' || e.status === 'NZ') && e.rit ? minuten(Math.max(0, e.rit.begon + e.rit.duur - x.tijd)) : e.status === 'AL' ? 'rukt uit' : e.status === 'TP' ? 'ter plaatse' : ''; };
+export const openEenheid = (id: string): void => { ui.venster = 'eenheid'; ui.eenheid = id; ui.portotekst = ''; ververs(); };
+export const toestand = (x: Spel, i: Incident): string => { if (i.status === 'afgehandeld') return 'Afgehandeld, sluiten'; const e = i.eenheden.map((k) => eenheid(x, k)); if (e.some((k) => k.mislukt)) return 'Alarmering mislukt'; if (i.rit?.op !== undefined && !e.length && !i.ingezet.length) return `Rijdt om ${klok(x, i.rit.op, false)}`; return !i.ingezet.length ? 'Nog geen eenheid' : e.some((k) => k.status === 'TP') ? 'Ter plaatse' : e.some((k) => k.status === 'AR') ? 'Aanrijdend' : e.length ? 'Gealarmeerd' : 'Wacht op eenheid'; };
+export { DIENST, DIENSTEN, plekNaam };
