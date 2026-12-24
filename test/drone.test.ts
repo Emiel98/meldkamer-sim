@@ -67,13 +67,14 @@ describe('overzicht voor het beheer', () => {
 });
 
 import { naarRD } from '../src/spel/rd';
-import { haalPlek, uitBgt, uitBag3d, uitNwb } from '../src/worker/drone';
+import { haalPlek, uitBgt, uitBag3d, uitBomen, uitNwb } from '../src/worker/drone';
 describe('de plek onder de drone', () => {
   it('rekent om naar meters', () => { for (const [ll, x, y] of [[[5.98948733, 52.34158367], 196044.147, 483911.207], [[6.84880068, 53.31818652], 252400.877, 593403.639], [[4.36583004, 52.01226884], 84881.075, 447593.609], [[5.25576751, 51.74509377], 145922.857, 417384.096]] as const) { const [a, b] = naarRD(ll as [number, number]); expect(Math.abs(a - x)).toBeLessThan(0.6); expect(Math.abs(b - y)).toBeLessThan(0.6); } });
   const dak = (g: string, y: number[], az: number, id = 'a') => ({ geometry: { type: g, coordinates: g === 'Polygon' ? [[[0, y[0]], [10, y[0]], [10, y[1]], [0, y[1]], [0, y[0]]]] : [[[[0, y[0]], [10, y[0]], [10, y[1]], [0, y[1]], [0, y[0]]]]] }, properties: { b3_azimut: az, b3_h_max: 18, b3_h_min: 15, b3_h_maaiveld: 10, identificatie: id } });
   it('maakt van twee dakvlakken een zadeldak', () => { const [n, z] = uitBag3d([dak('Polygon', [0, 4], 0), dak('MultiPolygon', [-4, 0], 180)], 0, 0); expect(n.p).toEqual([0, 0, 10, 0, 10, -4, 0, -4]); expect(n.h).toEqual([8, 8, 5, 5]); expect(z.h).toEqual([5, 5, 8, 8]); expect(n.g).toBe(z.g); });
   it('slaat kapotte vormen over', () => { expect(uitBag3d([{ geometry: null, properties: {} }, { ...dak('Polygon', [0, 4], 0), properties: {} }, { geometry: { type: 'Polygon', coordinates: [[['x', 1]]] }, properties: { b3_h_max: 1, b3_h_min: 1, b3_h_maaiveld: 0 } }], 0, 0)).toEqual([]); expect(uitNwb([{ geometry: { type: 'MultiLineString', coordinates: [[[0, 0], [5, 0]]] }, properties: { sttNaam: 'Hop<b>straat', bstCode: 'RB' } }], 0, 0)).toEqual([{ n: 'Hopbstraat', s: 'r', p: [0, 0, 5, 0] }]); });
   it('maakt water minder fijn', () => { const r = Array.from({ length: 200 }, (_, i) => [Math.cos(i / 32) * 9, Math.sin(i / 32) * 9]); expect(uitBgt([{ geometry: { type: 'Polygon', coordinates: [r] }, properties: {} }], 0, 0)[0].length).toBeLessThan(120); });
+  it('neemt alleen echte bomen over', () => { const b = (x: unknown, plus_type = 'boom', type = 'Point') => ({ geometry: { type, coordinates: x }, properties: { plus_type } }); expect(uitBomen([b([12.34, 5]), b([1, 2], 'haag'), b(['x', 2]), b([[1, 2]], 'boom', 'LineString'), { geometry: null, properties: {} }], 10, 20)).toEqual([2.3, 15]); });
   it('zonder 3DBAG komen de omtrekken uit de BAG, en zonder alles komt er een lege plek', async () => {
     const echt = globalThis.fetch, doet = (f: (u: string) => Response) => { globalThis.fetch = (async (u: string) => f(String(u))) as never; }, js = (d: unknown) => new Response(JSON.stringify(d)); try {
       doet((u) => (u.includes('3dbag') ? new Response('stuk', { status: 500 }) : js({ features: u.includes('bag/wfs') ? [dak('Polygon', [0, 4], 0)] : [] }))); const a = await haalPlek({} as never, [5.9, 52]); expect(a.plek.bron).toBe('geschat'); expect(a.plek.huizen).toHaveLength(1); expect(a.heel).toBe(false);

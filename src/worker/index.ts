@@ -49,9 +49,9 @@ export class Teller extends DurableObject<Env> {
   }
   /** Stukjes straat voor wie meerijdt, een kwartaal bewaard in de opslag van deze `Teller`. */
   private vakken = new Map<string, Promise<{ t: string; heel: boolean }>>();
-  async vakKlaar(x: number, y: number): Promise<string | null> { const v = await this.ctx.storage.get<{ op: number; t: string }>(`vak1:${x}:${y}`); return v && Date.now() - v.op < 90 * 86400_000 ? v.t : null; }
+  async vakKlaar(x: number, y: number): Promise<string | null> { const v = await this.ctx.storage.get<{ op: number; t: string }>(`vak2:${x}:${y}`); return v && Date.now() - v.op < 90 * 86400_000 ? v.t : null; }
   async vak(x: number, y: number): Promise<{ t: string; heel: boolean }> {
-    const k = `vak1:${x}:${y}`, bezig = this.vakken.get(k); if (bezig) return bezig;
+    const k = `vak2:${x}:${y}`, bezig = this.vakken.get(k); if (bezig) return bezig;
     const nieuw = haalVak(this.env, x, y).then(async ({ vak, heel }) => { const t = JSON.stringify(vak); if (heel && t.length < 1_500_000) await this.ctx.storage.put(k, { op: Date.now(), t }).catch((e: unknown) => console.warn('Vak bewaren', String(e))); return { t, heel }; }); this.vakken.set(k, nieuw); void nieuw.catch(() => {}).finally(() => this.vakken.delete(k)); return nieuw;
   }
   private minuten = new Map<string, { m: number; n: number }>(); private vandaag = { dag: '', per: new Map<string, number>() };

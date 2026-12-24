@@ -2,7 +2,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { plek, plekken, plekNaam } from '../spel/gebied';
 import { kamerNu } from '../spel/kamer';
-import { vast } from '../spel/eenheden';
+import { vast, type Rol } from '../spel/eenheden';
 import { incidentNu, type Actie, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { jaagt } from '../spel/bijzonder';
@@ -13,16 +13,22 @@ import { openEenheid, st, statusKleur } from './staat';
 const esc = (t: string): string => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const KLEUR = { po: '#2670d8', br: '#e0301e', am: '#e0a800' };
-const achtergrond = (): L.TileLayer => L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
+const achtergrond = (lucht: boolean): L.TileLayer => lucht ? L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', { maxZoom: 19, attribution: 'Luchtfoto: <a href="https://www.beeldmateriaal.nl">Beeldmateriaal.nl</a>, CC BY 4.0' }) : L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
+/** Een voertuig van boven, met de neus omhoog. */
+const LIJF: Record<string, [kleur: string, streep: string]> = { po: ['#f4f6f7', '#1d55b8'], br: ['#d3202a', '#ffffff'], am: ['#f6cc1b', '#1d55b8'] };
+const vanBoven = (rol: Rol, d: string, hoek: number, spoed: boolean): string => {
+  const [k, s] = LIJF[d] ?? LIJF.po, g = Math.round(hoek / 4) * 4; if (rol === 'MMT') return `<svg class="kv" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><path d="M-17-14 17 10M17-14-17 10" stroke="#14212b" stroke-width="2.4"/><path d="M0-14c5 0 6 5 6 10s-3 9-4 10L1 17h-2L-2 6C-3 5-6 1-6-4s1-10 6-10z" fill="${k}" stroke="#14212b" stroke-width="1.6"/><path d="M-4-8a8 6 0 0 1 8 0l-1 4h-6z" fill="#22303b"/><path d="M-5 15h10" stroke="#c9301c" stroke-width="2.6"/></svg>`;
+  const lang = ['TS', 'HW', 'HV', 'WO'].includes(rol) ? 17 : ['AMB', 'ZA', 'HG'].includes(rol) ? 15 : rol === 'RR' ? 9 : 12.5, b = rol === 'RR' ? 3.4 : lang > 16 ? 7 : 6.4; return `<svg class="kv ${spoed ? 'spoed' : ''}" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><rect x="${-b}" y="${-lang}" width="${b * 2}" height="${lang * 2}" rx="${rol === 'RR' ? 3 : 3.6}" fill="${k}" stroke="#14212b" stroke-width="1.6"/>${rol === 'RR' ? '<circle r="3" cy="1" fill="#14212b"/>' : `<path d="M${-b + 1.4} ${-lang + 6.4}q${b - 1.4}-3 ${b * 2 - 2.8} 0l-1 ${4}h${-(b * 2 - 4.8)}z" fill="#22303b"/><path d="M${-b + 1.2} 2v${lang - 5}M${b - 1.2} 2v${lang - 5}" stroke="${s}" stroke-width="1.8"/>`}<g class="zw"><rect x="${-b + 1.6}" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/><rect x="0.2" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/></g></svg>`;
+};
 
 export class Kaart {
   readonly el = document.createElement('div');
-  private map?: L.Map; private een = new Map<string, L.Marker>(); private inc = new Map<string, L.Marker>(); private jacht = new Map<string, L.Marker>(); private lijnen = new Map<string, L.Polyline>(); private wacht?: ResizeObserver; private vast?: L.LayerGroup; private kamer = ''; private laatst = '';
-  constructor(private klein: boolean, private stuur: (a: Actie) => void, private nacht: () => boolean) { this.el.className = 'leaflet-doek'; }
+  private map?: L.Map; private een = new Map<string, L.Marker>(); private inc = new Map<string, L.Marker>(); private jacht = new Map<string, L.Marker>(); private lijnen = new Map<string, L.Polyline>(); private randen = new Map<string, L.Polyline>(); private wacht?: ResizeObserver; private vast?: L.LayerGroup; private onder?: L.TileLayer; private onderLucht = false; private kamer = ''; private laatst = '';
+  constructor(private klein: boolean, private stuur: (a: Actie) => void, private nacht: () => boolean, private lucht: () => boolean = () => false) { this.el.className = 'leaflet-doek'; }
   private maak(): void {
     const m = this.map = L.map(this.el, { center: this.midden(), zoom: this.klein ? 10 : 12, minZoom: 9, maxZoom: 18, zoomControl: false, attributionControl: !this.klein, ...(this.klein ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false } : {}) });
     if (!this.klein) { L.control.zoom({ position: 'topright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(m); m.attributionControl.setPrefix(false); }
-    achtergrond().addTo(m); this.vast = L.layerGroup().addTo(m);
+    this.onder = achtergrond(this.onderLucht = this.lucht()).addTo(m); this.vast = L.layerGroup().addTo(m);
     this.wacht = new ResizeObserver(() => { if (!this.el.clientWidth) return; const c = this.vorig; m.invalidateSize({ pan: false }); if (c) m.setView(c.m, c.z, { animate: false }); }); m.on('moveend', () => { if (this.el.clientWidth) this.vorig = { m: m.getCenter(), z: m.getZoom() }; }); this.wacht.observe(this.el);
   }
   private wil: { plek: string; zoom: number } | null = null; private flits?: L.Marker; private flitsWeg = 0;
@@ -42,7 +48,7 @@ export class Kaart {
     for (const e of s.eenheden) {
       const v = vast(e.id), dienst = Object.hasOwn(KLEUR, v.dienst) ? v.dienst : 'po', zie = !filter.has(v.dienst) && (!this.klein || !['OP', 'BD'].includes(e.status)) && e.status !== 'BD'; let k = this.een.get(e.id);
       if (!zie) { k?.remove(); this.een.delete(e.id); continue; }
-      const gekozen = nu?.keuze.includes(e.id) ?? false, html = this.klein ? `<i class="${dienst}"></i>` : `<i class="${dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
+      const gekozen = nu?.keuze.includes(e.id) ?? false, html = this.klein ? `<i class="${dienst}"></i>` : `${e.status === 'OP' ? `<i class="${dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
       if (!k) { k = L.marker([e.ll[1], e.ll[0]], { icon: L.divIcon({ className: 'k-een', html, iconSize: [0, 0] }), title: `${e.id}, ${v.naam}`, interactive: !this.klein, keyboard: !this.klein }).addTo(m); k.on('click', () => { const i = this.actief; if (i && this.kiest) this.stuur({ d: 'keuze', incident: i, eenheid: e.id }); else openEenheid(e.id); }); this.een.set(e.id, k); }
       else { k.setLatLng([e.ll[1], e.ll[0]]); const el = k.getElement(); if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } }
       const el = k.getElement(); if (el) { el.classList.toggle('post', e.status === 'OP'); el.style.zIndex = String(e.incident ? 700 : e.status === 'OP' ? 300 : 500); }
@@ -62,13 +68,13 @@ export class Kaart {
       if (!this.klein && nu?.id === j.incident && !m.getBounds().pad(-0.18).contains([j.ll[1], j.ll[0]])) m.panTo([j.ll[1], j.ll[0]], { animate: true });
     }
     this.actief = nu?.id; this.kiest = nu?.status === 'open' && !nu.ingezet.length;
-    this.el.classList.toggle('donker', this.nacht());
-    const rijdt = this.klein ? [] : s.eenheden.filter((e) => e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(vast(e.id).dienst)); for (const [id, l] of this.lijnen) if (!rijdt.some((e) => e.id === id)) { l.remove(); this.lijnen.delete(id); }
+    this.el.classList.toggle('donker', this.nacht()); this.el.classList.toggle('luchtfoto', this.lucht()); if (this.lucht() !== this.onderLucht) { this.onder?.remove(); this.onder = achtergrond(this.onderLucht = this.lucht()).addTo(m); this.onder.bringToBack(); }
+    const rijdt = this.klein ? [] : s.eenheden.filter((e) => e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(vast(e.id).dienst)); for (const [id, l] of this.lijnen) if (!rijdt.some((e) => e.id === id)) { l.remove(); this.lijnen.delete(id); this.randen.get(id)?.remove(); this.randen.delete(id); }
     for (const e of rijdt) {
       const d = e.rit!.delen[e.rit!.delen.length - 1]; if (d.los) { const pt: [number, number][] = [[e.ll[1], e.ll[0]], [plek(d.naar).ll[1], plek(d.naar).ll[0]]], o = this.lijnen.get(e.id); if (o) o.setLatLngs(pt); else this.lijnen.set(e.id, L.polyline(pt, { color: KLEUR.am, weight: 3, dashArray: '8 8', interactive: false }).addTo(m)); continue; }
       const r = d.van === d.naar ? null : routes(d.van, d.naar); if (!r) continue;
       const na = r.punten.map(([x, y]) => [y, x] as [number, number]), pts = d.b < d.a ? [...na].reverse() : na; let i0 = 0, best = Infinity; pts.forEach(([y, x], j) => { const q = (x - e.ll[0]) ** 2 + (y - e.ll[1]) ** 2; if (q < best) { best = q; i0 = j; } });
-      const rest: [number, number][] = [[e.ll[1], e.ll[0]], ...pts.slice(i0 + 1)]; let l = this.lijnen.get(e.id); if (!l) { l = L.polyline(rest, { color: KLEUR[vast(e.id).dienst], weight: 5, opacity: 0.85, interactive: false }).addTo(m); this.lijnen.set(e.id, l); } else l.setLatLngs(rest);
+      const rest: [number, number][] = [[e.ll[1], e.ll[0]], ...pts.slice(i0 + 1)]; let l = this.lijnen.get(e.id); if (!l) { this.randen.set(e.id, L.polyline(rest, { color: '#ffffff', weight: 9, opacity: 0.9, interactive: false }).addTo(m)); l = L.polyline(rest, { color: KLEUR[vast(e.id).dienst], weight: 5, interactive: false }).addTo(m); this.lijnen.set(e.id, l); } else { l.setLatLngs(rest); this.randen.get(e.id)?.setLatLngs(rest); }
     }
     const sleutel = nu?.plek && !jaagt(s, nu) ? `${nu.id}${nu.plek}` : nu ? this.laatst : ''; if (!this.klein && sleutel && sleutel !== this.laatst) this.naar(nu!.plek!); this.laatst = sleutel; if (this.wil) this.wijsNu(m); this.vorig = { m: m.getCenter(), z: m.getZoom() };
   }

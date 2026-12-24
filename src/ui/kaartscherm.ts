@@ -4,7 +4,7 @@ import { incidentNu, vrij, type Spel } from '../spel/sim';
 import { Kaart } from './kaart';
 import { aanDeWand, bewaarKeur, keur, naarScherm, openEenheid, over, smal, st, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
 
-const grote = new Kaart(false, stuur, () => keur.donker), kleine = new Kaart(true, stuur, () => keur.donker);
+const lucht = (): boolean => keur.kaart === 'lucht', grote = new Kaart(false, stuur, () => keur.donker, lucht), kleine = new Kaart(true, stuur, () => keur.donker);
 let naarVenster: (plek: string) => void = () => {};
 export const opKaartVenster = (f: (plek: string) => void): void => { naarVenster = f; };
 export const wijsOpKaart = (plek: string): void => { grote.wijs(plek); ververs(); };
@@ -15,7 +15,7 @@ export function toonOpKaart(plek: string): void {
 export function tekenKaart(x: Spel): void { grote.teken(x, ui.filter); if (!smal.matches) kleine.teken(x, ui.filter); }
 const volg: Record<Status, number> = { AV: 0, AR: 0, AL: 1, UG: 2, TP: 2, NZ: 3, VV: 3, AZ: 4, OV: 4, SB: 5, VR: 6, TR: 7, OP: 8, BD: 9 };
 
-export const kaartvlak = (): TemplateResult => html`<div class="kaartvlak">${grote.el}<div class="kaartknoppen">${DIENSTEN.map((d) => html`<button class="knop ${ui.filter.has(d) ? '' : 'aan'}" aria-pressed=${!ui.filter.has(d)} @click=${() => { if (ui.filter.has(d)) ui.filter.delete(d); else ui.filter.add(d); ververs(); }}>${DIENST[d]}</button>`)}<button class="knop" @click=${() => grote.alles()}>Hele regio</button><button class="knop ${keur.donker ? 'aan' : ''}" aria-pressed=${keur.donker} @click=${() => { keur.donker = !keur.donker; bewaarKeur(); ververs(); }}>Donker</button></div></div>`;
+export const kaartvlak = (): TemplateResult => html`<div class="kaartvlak">${grote.el}<div class="kaartknoppen">${DIENSTEN.map((d) => html`<button class="knop ${ui.filter.has(d) ? '' : 'aan'}" aria-pressed=${!ui.filter.has(d)} @click=${() => { if (ui.filter.has(d)) ui.filter.delete(d); else ui.filter.add(d); ververs(); }}>${DIENST[d]}</button>`)}<button class="knop" @click=${() => grote.alles()}>Hele regio</button><button class="knop ${lucht() ? 'aan' : ''}" aria-pressed=${lucht()} @click=${() => { keur.kaart = lucht() ? '' : 'lucht'; bewaarKeur(); ververs(); }}>Luchtfoto</button><button class="knop ${keur.donker ? 'aan' : ''}" aria-pressed=${keur.donker} @click=${() => { keur.donker = !keur.donker; bewaarKeur(); ververs(); }}>Donker</button></div></div>`;
 export function kaart(x: Spel): TemplateResult {
   const i = incidentNu(x, st.ik), lijst = x.eenheden.filter((e) => e.status !== 'BD' && !ui.filter.has(vast(e.id).dienst)).sort((a, b) => volg[a.status] - volg[b.status] || a.id.localeCompare(b.id)), kiest = i?.status === 'open';
   return html`<main class="rooster r3">

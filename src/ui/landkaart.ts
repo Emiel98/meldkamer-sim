@@ -11,7 +11,7 @@ export class Landkaart {
   constructor() { this.el.className = 'leaflet-doek'; }
   private maak(): L.Map {
     if (this.map) return this.map; if (!this.wens) this.heelNederland(); const m = this.map = L.map(this.el, { center: [52.15, 5.4], zoom: 7, zoomSnap: 0.5, minZoom: 6.5, maxZoom: 17, zoomControl: false, maxBounds: [[49.6, 1.6], [54.8, 9]], maxBoundsViscosity: 0.6 }); L.control.zoom({ position: 'topright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(m); m.attributionControl.setPrefix(false);
-    L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { minZoom: 6, maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>. Posten: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>' }).addTo(m);
+    L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', { minZoom: 6, maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>. Posten: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>' }).addTo(m);
     this.doek = L.canvas({ padding: 0.3, tolerance: matchMedia('(pointer: coarse)').matches ? 12 : 3 }); this.punten = L.featureGroup().addTo(m); this.merken = L.layerGroup().addTo(m); new ResizeObserver(() => m.invalidateSize({ pan: false })).observe(this.el);
     m.on('zoomend', () => this.maat()); m.on('click', (e) => this.opTik?.([e.latlng.lng, e.latlng.lat])); return m;
   }

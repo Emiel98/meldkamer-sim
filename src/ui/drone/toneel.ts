@@ -4,7 +4,7 @@ import type { Rol } from '../../spel/eenheden';
 import { DICHT, type DronePlek } from '../../spel/rd';
 import { binnen, bouwStraat, midden, omvang, vlakHoogte, type Deel, type Plek, type Punt, type Straat } from './plek';
 import { mensenKlaar } from './mens';
-import { dobbel, doek, STIL, type Mens } from './wereld';
+import { bomen, dobbel, doek, STIL, type Mens } from './wereld';
 
 /* Wat er op deze plek gebeurt. Waar alles staat, volgt uit de echte straat en uit `zaad`, dus elke medespeler ziet hetzelfde. */
 export interface Doel { id: VondstId; p: T.Vector3; /** de eenheden doen er iets mee */ doe: () => void }
@@ -108,6 +108,7 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
   /* Straatlantaarns en straatnamen op de echte wegen. */
   if (o.nacht) { const al: Punt[] = []; for (const g of rij) { let l = 0; for (let i = 0; i + 3 < g.p.length; i += 2) l += Math.hypot(g.p[i + 2] - g.p[i], g.p[i + 3] - g.p[i + 1]); const q0: OpWeg = { x: g.p[0], z: g.p[1], hoek: 0, af: 0, weg: g, op: 0 }; for (let m = 8; m < l && al.length < 26; m += 24) { const q = langs(q0, m), [x, z] = naastWeg(q, (al.length % 2 ? 1 : -1) * 3.6); if (!vrij(x, z, 0.4) || al.some((a) => Math.hypot(a[0] - x, a[1] - z) < 16)) continue; al.push([x, z]); w.doos(0.12, 5, 0.12, '#4a5259', x, 0, z, 0.18); w.doos(0.7, 0.12, 0.3, '#d9d2b8', x, 5, z, 0.4, s, { emissive: '#ffdf9a', emissiveIntensity: 2.4 }); w.gloed(x, 0.12, z, 12, '#ffbe74', 0.26); } } }
   const namen: Toneel['namen'] = []; for (const g of wegen) if (g.n) for (let i = 0; i + 3 < g.p.length; i += 2) { const x = (g.p[i] + g.p[i + 2]) / 2, z = (g.p[i + 1] + g.p[i + 3]) / 2; if (Math.max(Math.abs(x), Math.abs(z)) < DICHT / 2 && namen.length < 14 && !namen.some((q) => q.tekst === g.n && Math.hypot(q.p.x - x, q.p.z - z) < 48)) namen.push({ p: V(x, 0.2, z), tekst: g.n }); }
+  if (plek.data.bomen?.length) { const b = dobbel(9), l: [number, number, number][] = []; for (let i = 0; i + 1 < plek.data.bomen.length && l.length < 90; i += 2) { const [x, z] = [plek.data.bomen[i], plek.data.bomen[i + 1]]; if (Math.max(Math.abs(x), Math.abs(z)) < DICHT / 2 && vrij(x, z, 0.8) && Math.hypot(x - hart[0], z - hart[1]) > 5) l.push([x, z, 6 + b() * 5]); } if (l.length) bomen(w, b, l); }
   const lamp = new T.SpotLight('#eaf2ff', 0, 150, 0.17, 0.55, 1.4); s.add(lamp, lamp.target); s.updateMatrixWorld(true);
   const x = (hart[0] * 2 + straat.x) / 3, z = (hart[1] * 2 + straat.z) / 3; return { w, doelen: d.wat.flatMap((id) => doelen.filter((q) => q.id === id)), loos, eigen: ploeg.map((g) => ({ g, tekst: 'Dat zijn je eigen eenheden.' })), lamp, namen, wagens, begin: { x, z, h: d.soort === 'zoek' ? 54 : 46, hoek, kantel: d.soort === 'zoek' ? 0.36 : 0.6 } };
 }
