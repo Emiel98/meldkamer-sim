@@ -23,13 +23,13 @@ export async function sleutel(naam: string, ww: string, waar: 'meldkamer' | 'mel
 }
 
 /* ---------- Gegevens gelijk houden ---------- */
-const DEEL = ['hulp', 'duur', 'drukte', 'belasting', 'zorg', 'kamer', 'donker', 'kleuren'] as const;
+const DEEL = ['hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'kleuren'] as const;
 const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]])), SYNC = 'meldkamer-sync';
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
 function neemOver(a: AccountInfo): void {
   acc.info = a; acc.storing = false; zetRegels(a.regels);
-  if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (k === 'belasting' ? v === null || Array.isArray(v) : v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); }
+  if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); }
   keur.naam = a.naam; keur.sleutel = a.kamersleutel; bewaarKeur(true); schrijf('meldkamer-eigen', { lijst: a.kamers }); schrijf(BOEK, { lijst: voegSamen(a.boek, mijnBoek()) });
 }
 /** Tijdens een dienst speelt de speler gewoon door; bij het volgende bezoek vraagt het spel om opnieuw in te loggen. */

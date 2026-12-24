@@ -1,8 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { adressen, plek, plekken, plekNaam, ziekenhuizen, bureaus, gevangenissen } from '../spel/gebied';
 import { DIENST, DIENSTEN, STATUS, vast, type Dienst, type Status } from '../spel/eenheden';
-import { adresTekst, soort, SOORTEN, type Belastingen, type SoortId } from './soorten';
-import { eenheid, klok, type Actie, type Cijfer, type Incident, type Instelling, type Spel } from '../spel/sim';
+import { adresTekst, soort, SOORTEN, type SoortId } from './soorten';
+import { eenheid, klok, takenVan, type Actie, type Cijfer, type Incident, type Spel } from '../spel/sim';
+import { TAKEN, type Taak } from '../spel/taken';
 import type { Opties } from '../spel/kamer';
 import { RIJWIJZE, type Prio } from '../spel/route';
 import type { Groep } from '../spel/vragen';
@@ -27,7 +28,7 @@ export const lees = <T>(k: string, d: T): T => uitOpslag(k + achter(ACCOUNT), d)
 export const schrijf = (k: string, v: unknown): void => schrijfBij(k, v, ACCOUNT);
 export const BEWAAR = 'meldkamer-spel2', KEUR = 'meldkamer-keuzes', BOEK = 'meldkamer-diensten';
 export interface Plaatsing { x: number; y: number; w: number; h: number }
-export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, duur: 3600, drukte: 'rustig' as Instelling['drukte'] | 'eigen', belasting: null as Belastingen | null, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
+export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, /** seconden, 0 is zonder einde */ lengte: 0, /** hoe snel meldingen komen aan het begin van een dienst */ vaart: 1, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
 if (!keur.id) keur.id = crypto.randomUUID(); if (!keur.sleutel) keur.sleutel = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, ''); schrijf(KEUR, keur); try { localStorage.removeItem('meldkamer-spel'); } catch { /* oude stand, niet nodig */ }
 let naKeur: () => void = () => {}; export const opKeur = (f: () => void): void => { naKeur = f; };
 export const bewaarKeur = (stil = false): void => { schrijf(KEUR, keur); if (!stil) naKeur(); };
@@ -40,7 +41,7 @@ export const ui = {
   incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', /** met wie je chat: een roepnaam, `x:` met een instantie, of `samen` */ chat: '', menu: false, /** het korps staat open terwijl de dienst doorloopt */ korps: false,
 };
 /** Samen spelen. */
-export const samen = { code: '', titel: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', stil: false, bezig: false, verbonden: false, gemist: 0 };
+export const samen = { code: '', titel: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', /** kort bericht, bijvoorbeeld dat de leider jouw taken veranderde */ nieuws: '', stil: false, bezig: false, verbonden: false, gemist: 0 };
 export const smal = matchMedia('(max-width: 920px)');
 
 let teken = 0, tekenaar: () => void = () => {}; export const opTeken = (f: () => void): void => { tekenaar = f; };
@@ -49,6 +50,8 @@ let doorgeef: (a: Actie) => void = () => {}; export const opActie = (f: (a: Acti
 export const stuur = (a: Actie): void => { if (!BEHEER) doorgeef(a); };
 export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; ui.menu = false; ui.korps = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
 /** Mag deze speler de klok en de drukte bedienen? */
+/** Wat jij doet. Wie meekijkt vanuit het beheer, ziet alles. */
+export const mijnTaken = (x: Spel): Taak[] => (BEHEER ? TAKEN : takenVan(x, st.ik));
 export const leidt = (): boolean => (st.rol === 'venster' ? !samen.code || samen.leden.find((l) => l.wie === st.ik)?.leider !== false : st.rol === 'leider');
 
 /* ---------- Tekst en kleine onderdelen ---------- */

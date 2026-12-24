@@ -15,9 +15,10 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
 - **Patiënten:** urgentie, patiëntcode, afdelingen met vrije plekken, aanmelden bij een ziekenhuis en gepland vervoer.
 - **Eenheden:** politie, brandweer en ambulance, traumahelikopter, zorgambulances, diensttijden en een statusoverzicht.
-- **Drukte en spelregels:** per soort instelbaar, ook tijdens een dienst. De klok loopt altijd gelijk met de echte tijd. Alleen de snelheid van nieuwe meldingen kies je zelf, en je kunt ze op pauze zetten.
+- **Drukte:** 1x tot 8x, bovenin en bij de instellingen, of op pauze. De verdeling over de soorten volgt uit je voertuigen. De klok loopt altijd gelijk met de echte tijd.
+- **Lengte van een dienst:** standaard tot je zelf stopt. Kies je een half uur, een uur of twee uur, dan vraagt het spel vier minuten voor het einde of je door wilt.
 - **Prioriteit:** bepaalt hoe snel een eenheid vertrekt en rijdt: met zwaailicht, vlot of rustig. Wijzigen kan ook onderweg.
-- **Samen spelen:** met een code of openbaar, tot zes werkplekken, met chat. Valt de leider weg, dan neemt een ander het over.
+- **Samen spelen:** met een code of openbaar, tot zes spelers, met chat. De leider kiest per persoon wie de aanname doet en wie de uitgifte van politie, brandweer en ambulance. Wat niemand doet, komt bij de leider. Valt de leider weg, dan neemt een ander het over.
 - **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
 - **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
 - **Schermen:** vijf schermen, elk in een eigen venster te zetten, met een indeling die je kunt bewaren.

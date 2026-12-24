@@ -1,9 +1,8 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { CAT, CATS, type Cat } from '../spel/meldingen';
-import { drukteNaar, perUur, type Belasting, type Opties } from '../spel/kamer';
-import { STATUS, vloot, type Status } from '../spel/eenheden';
-import { drukteVoor } from '../spel/korps';
-import { uurNu, type Spel } from '../spel/sim';
+import { CAT, CATS } from '../spel/meldingen';
+import type { Opties } from '../spel/kamer';
+import { STATUS, type Status } from '../spel/eenheden';
+import { EINDELOOS, klok, looptAf, perUurNu, VAART, type Spel } from '../spel/sim';
 import { accountregel } from './account';
 import * as geluid from './geluid';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
@@ -15,9 +14,13 @@ export const vink = (aan: boolean, titel: string, uitleg: string, zet: (x: boole
 const keurVink = (k: 'geluid' | 'voorlezen' | 'hulp', titel: string, uitleg: string): TemplateResult => vink(keur[k], titel, uitleg, (v) => { keur[k] = v; geluid.zet(keur.geluid); if (!keur.geluid) geluid.stil(); bewaarKeur(); });
 export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${keurVink('voorlezen', 'Lees de beller voor', 'Met de Nederlandse stem van dit apparaat')}${keurVink('hulp', 'Geef mij aanwijzingen', 'Een regel bovenin zegt wat je nu kunt doen')}</div>`;
 
-/** Aantal meldingen per uur, per soort. */
-export function drukteVelden(b: Belasting, uur: number, zet: (b: Belasting) => void): TemplateResult {
-  return html`<div class="drukte">${CATS.map((c) => { const n = Math.round(perUur(b, c, uur) * 10) / 10; return html`<label><span>${CAT[c]}</span><input type="range" min="0" max="12" step="0.5" .value=${String(n)} @change=${(e: Event) => zet([...b.filter((x) => x.cat !== c), { cat: c as Cat, uur: 0, aantal: Math.round(Number((e.target as HTMLInputElement).value) * 24) }])} /><b>${n.toLocaleString('nl-NL')}</b></label>`; })}</div><p class="klein">Aantal meldingen per uur, samen ongeveer ${Math.round(CATS.reduce((a, c) => a + perUur(b, c, uur), 0))}.</p>`;
+/** Dezelfde keuze als de knoppen bovenin: hoe snel er meldingen komen. De balken laten zien wat dat betekent. */
+function druktetab(x: Spel): TemplateResult {
+  const v = x.vaart ?? 1, l = CATS.map((c) => ({ c, n: Math.round(perUurNu(x, c) * 10) / 10 })), top = Math.max(1, ...l.map((q) => q.n)), som = Math.round(l.reduce((a, q) => a + q.n, 0));
+  return html`${segment<number>('Hoe snel komen er meldingen?', [[0, 'Pauze'], ...VAART.map((q): [number, string] => [q, `${q}x`])], v, (q) => stuur({ d: 'vaart', x: q }))}<p class="klein">Dit zijn dezelfde knoppen als bovenin. Je keuze geldt meteen.</p>
+    <h3>${looptAf(x) ? 'Je dienst zit er bijna op, er komt niets nieuws meer' : v ? `Nu ongeveer ${som} ${som === 1 ? 'melding' : 'meldingen'} per uur` : 'Er komen nu geen nieuwe meldingen'}</h3><div class="balken">${l.map(({ c, n }) => html`<div><span>${CAT[c]}</span><i><b style="width:${(n / top) * 100}%"></b></i><strong>${n.toLocaleString('nl-NL')}</strong></div>`)}</div>
+    ${segment<number>('Hoe lang duurt je dienst nog?', [[0, 'Tot ik stop'], [1800, 'Half uur erbij'], [3600, 'Uur erbij']], x.inst.duur >= EINDELOOS ? 0 : -1, (q) => stuur({ d: 'langer', x: q }))}${x.inst.duur < EINDELOOS && !looptAf(x) ? html`<p class="klein">Je dienst duurt tot ${klok(x, x.inst.duur, false)}.</p>` : nothing}
+    <p class="klein">${x.loon ? 'Heb je meer voertuigen, dan komen er vanzelf meer meldingen.' : 'De verdeling hoort bij deze meldkamer.'}</p>`;
 }
 export const optieVinken = (o: Opties, zet: (o: Partial<Opties>) => void): TemplateResult => html`${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, o.zorg, (zorg) => zet({ zorg }))}<div class="instel">
   ${vink(o.spraak, 'Eenheden vragen eerst om spraak', 'Uit: berichten komen meteen binnen', (spraak) => zet({ spraak }))}${vink(o.pager, 'Een alarmering kan mislukken', 'Dan moet je de eenheid opnieuw alarmeren', (pager) => zet({ pager }))}${vink(o.uitmelden, 'Eenheden vragen of ze uit dienst mogen', 'Uit: ze stoppen vanzelf aan het eind van hun dienst', (uitmelden) => zet({ uitmelden }))}
@@ -34,9 +37,9 @@ function geluiden(): TemplateResult {
 const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div class="kleuren">${(Object.keys(STATUS) as Status[]).map((k) => html`<label><input type="color" .value=${keur.kleuren[k] ?? STATUS[k].kleur} @change=${(e: Event) => { keur.kleuren = { ...keur.kleuren, [k]: (e.target as HTMLInputElement).value }; bewaarKeur(); ververs(); }} />${STATUS[k].naam}</label>`)}</div>${Object.keys(keur.kleuren).length ? html`<button class="knop" @click=${() => { keur.kleuren = {}; bewaarKeur(); ververs(); }}>Zet de kleuren terug</button>` : nothing}`;
 
 export function instellingen(x: Spel): TemplateResult {
-  const leid = leidt(), uur = uurNu(x), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
+  const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${HOOFD ? accountregel() : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : html`${segment('Hoe druk is het?', [['rustig', 'Rustig'], ['normaal', 'Normaal'], ['druk', 'Druk']], (x.druk ?? '') as string, (d) => stuur({ d: 'belasting', druk: d as 'rustig', b: x.loon ? drukteVoor(vloot(), d as 'rustig') : drukteNaar(d as 'rustig') }))}<p class="klein">Je keuze geldt meteen. Je hoeft niets op te slaan.</p>${drukteVelden(x.belasting, uur, (b) => stuur({ d: 'belasting', b }))}`}
+    ${tab === 'jij' ? html`${HOOFD ? accountregel() : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

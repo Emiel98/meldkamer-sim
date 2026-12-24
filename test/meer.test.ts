@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doe, eenheid, gesprekNu, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, ritKeuze, stap, verteld, weet, zaakVan, type Spel } from '../src/spel/sim';
+import { doe, eenheid, gesprekNu, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, portoVoor, punten, ritKeuze, stap, takenVan, verteld, weet, wieDoet, zaakVan, type Spel } from '../src/spel/sim';
 import { gebruik, STANDAARD } from '../src/spel/kamer';
 import { herkenBuiten, herkenGewoon, herkenInfo, INFOS, isAf, OVER, WIL } from '../src/spel/instantie';
 import { CATS, catVan, melding, MELDINGEN, soort } from '../src/spel/meldingen';
@@ -8,6 +8,7 @@ import { EXTERNBIJ, EXTERNEN } from '../src/spel/zorg';
 import { salaris } from '../src/spel/korps';
 import { vast } from '../src/spel/eenheden';
 import type { Routes } from '../src/spel/route';
+import { keurTaken, oudeWerkplek, SNEL, taakTekst, TAKEN, type Taak } from '../src/spel/taken';
 import { NL } from '../src/spel/nederland';
 import { leesPraat, leesPraatAntwoord, praatOpdracht } from '../src/worker/praat';
 
@@ -96,4 +97,19 @@ describe('server en gegevens', () => {
     const lang = leesPraat({ ...goed, tekst: 'a'.repeat(900), weet: Array(50).fill('b'.repeat(900)) })!; expect(lang.tekst.length).toBe(300); expect(lang.weet).toHaveLength(16); expect(lang.weet[0].length).toBe(200); expect(praatOpdracht(lang).at(-1)!.role).toBe('user');
     expect(leesPraatAntwoord({ response: 'Prima: {"zeg":"\\"Dat is goed.\\"","gaf":["waar","waar","onzin"]}' })).toEqual({ tekst: 'Dat is goed.', vragen: ['waar'] }); expect(leesPraatAntwoord({ response: 'niets' })).toBeNull();
   });
+});
+
+describe('samen spelen: wie doet wat', () => {
+  const verdeel = (s: Spel, a: Taak[], b: Taak[]): void => { doe(s, { d: 'werkplek', wie: '1', plek: { naam: 'Emiel', rol: '', taken: a, leider: true } }, R); doe(s, { d: 'werkplek', wie: '2', plek: { naam: 'Bas', rol: '', taken: b } }, R); };
+  it('alleen spelen is alles doen, en wat niemand doet komt bij de leider', () => { const s = alleen('steek'); expect(takenVan(s)).toEqual(TAKEN); verdeel(s, ['bel'], ['po']); expect(takenVan(s, '1')).toEqual(['bel', 'br', 'am']); expect(takenVan(s, '2')).toEqual(['po']); expect(wieDoet(s, 'am')).toEqual(['Emiel']); verdeel(s, ['bel'], []); expect(takenVan(s, '1')).toEqual(TAKEN); expect(takenVan(s, '2')).toEqual([]); doe(s, { d: 'werkplek', wie: '2' }, R); expect(takenVan(s, '1')).toEqual(TAKEN); });
+  it('ieder stuurt zijn eigen dienst, zonder de keuze van de ander weg te halen', () => {
+    const { s, i } = maak('steek'); verdeel(s, ['bel', 'br', 'am'], ['po']); loop(s, 65); expect(punten(s, '2').some((p) => p.incident === i.id)).toBe(true); doe(s, { d: 'voorstel', incident: i.id }, R, '2'); expect(i.keuze.every((x) => vast(x).dienst === 'po')).toBe(true); const po = i.keuze.length; expect(po).toBe(2);
+    doe(s, { d: 'voorstel', incident: i.id }, R, '1'); expect(i.keuze.length).toBeGreaterThan(po); doe(s, { d: 'alarmeer', incident: i.id }, R, '2'); expect(i.ingezet).toHaveLength(2); expect(i.keuze.length).toBeGreaterThan(0); expect(i.keuze.every((x) => vast(x).dienst === 'am')).toBe(true);
+    expect(punten(s, '1').map((p) => p.tekst).join()).toMatch(/Ambulance nog niet gestuurd/); expect(punten(s, '2').map((p) => p.tekst).join()).not.toMatch(/Ambulance/); doe(s, { d: 'alarmeer', incident: i.id }, R, '1'); expect(i.ingezet.some((x) => vast(x).dienst === 'am')).toBe(true); expect(punten(s, '1').some((p) => /nog niet gestuurd/.test(p.tekst))).toBe(false);
+  });
+  it('de telefoon en de porto gaan naar wie ze doet', () => {
+    const s = alleen('hart'); verdeel(s, ['po', 'br', 'am'], ['bel']); loop(s, 4); expect(hint(s, '2')!.tekst).toMatch(/telefoon gaat/); expect(hint(s, '1')).toBeNull();
+    expect(portoVoor({ dienst: 'po', rol: ['AMB'] }, ['am'])).toBe(true); expect(portoVoor({ dienst: 'po' }, ['am'])).toBe(false); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R, '2'); doe(s, { d: 'voor', veld: { plek: zaakVan(s, s.gesprekken[0].zaak).w.plek, soort: 'hart', prio: 1 } }, R, '2'); doe(s, { d: 'maak' }, R, '2'); doe(s, { d: 'ophangen' }, R, '2'); expect(hint(s, '2')!.tekst).toMatch(/collega/); doe(s, { d: 'voorstel', incident: incidentNu(s, '2')!.id }, R, '2'); expect(incidentNu(s, '2')!.keuze).toEqual([]);
+  });
+  it('taken in woorden, en rommel van buiten telt niet', () => { expect(taakTekst(TAKEN)).toBe('Alles'); expect(taakTekst([])).toBe('Kijkt mee'); expect(taakTekst(['bel', 'po', 'am'])).toBe('Aanname, uitgifte politie en ambulance'); expect(taakTekst(['po', 'br', 'am'])).toBe('Alle uitgiftes'); expect(taakTekst(['bel'])).toBe('Aanname'); for (const [n, l] of SNEL) expect(taakTekst(l)).toBe(n); expect(keurTaken(['am', 'x', 'bel', 'bel', null])).toEqual(['bel', 'am']); expect(keurTaken('bel')).toEqual([]); expect(oudeWerkplek('Aanname')).toEqual(['bel']); expect(oudeWerkplek('constructor')).toBeNull(); });
 });

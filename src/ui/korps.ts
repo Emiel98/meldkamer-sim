@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { afstandM, type LL } from '../spel/gebied';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
+import { VAART } from '../spel/sim';
 import { celVoor, bemanning, euro, GRATISMENSEN, GRATISWAGENS, inruil, inzetbaar, lesDuur, lesPrijs, magOp, mensPrijs, OPLEIDING, postPrijs, POSTSOORT, schoolVoor, SPECS, wagenPrijs, WAGEN, werkBij, type Korps, type KorpsActie, type Mens, type Spec, type Wagen } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import type { Nederland, Plaats, Post, Postsoort, Zorgsoort } from '../spel/nederland';
@@ -179,7 +180,7 @@ export const korpsnaam = (): string => (acc.info?.korps ? `korps ${acc.info.korp
 /** Open het korps tijdens een dienst, meteen bij de voertuigen. */
 export const openWagens = (): void => { st.tab = 'wagens'; st.koop = true; st.fout = st.goed = ''; ui.korps = true; scrollTo({ top: 0 }); ververs(); };
 export const vraagOpnieuw = (): void => { st.zeker = 'opnieuw'; ververs(); };
-/** Drukte van je korps: hoeveel meldingen er komen bij het aantal voertuigen dat je hebt. */
-export const korpsdrukte = (k: Korps): TemplateResult => segment('Hoe druk is het?', [['rustig', 'Rustig'], ['normaal', 'Normaal'], ['druk', 'Druk']], k.drukte, (x) => { if (acc.info?.korps) acc.info.korps.drukte = x; void stuur({ d: 'drukte', x }); });
-export const korpsduur = (): TemplateResult => segment('Hoe lang duurt je dienst?', [[1800, 'Half uur'], [3600, 'Eén uur'], [7200, 'Twee uur']], keur.duur, (x) => { keur.duur = x; bewaarKeur(); });
+/** Hoe snel er meldingen komen. Tijdens de dienst kun je dat bovenin veranderen. */
+export const snelheid = (): TemplateResult => segment<number>('Hoe snel komen er meldingen?', VAART.map((q): [number, string] => [q, `${q}x`]), keur.vaart, (x) => { keur.vaart = x; bewaarKeur(); });
+export const korpsduur = (): TemplateResult => segment('Hoe lang duurt je dienst?', [[0, 'Tot ik stop'], [1800, 'Half uur'], [3600, 'Eén uur'], [7200, 'Twee uur']], keur.lengte, (x) => { keur.lengte = x; bewaarKeur(); });
 setInterval(() => { if (acc.info?.korps?.mensen.some((m) => m.les)) ververs(); }, 15_000);

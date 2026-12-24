@@ -1,9 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
-import { LEIDERACTIES, MAXLEDEN, WERKPLEKKEN, type Lid, type NaarLid, type Praatje, type VanLid } from '../spel/live';
+import { LEIDERACTIES, MAXLEDEN, type Lid, type NaarLid, type Praatje, type VanLid } from '../spel/live';
+import { keurTaken, oudeWerkplek, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import type { Zaal } from './zaal';
 
 /** Eén dienst met meer spelers. De browser van de leider rekent; dit doorgeefluik weet alleen wie er is. */
-interface Wie { id: string; wie: string; naam: string; rol: string; sinds: number }
+interface Wie { id: string; wie: string; naam: string; taken: Taak[]; /** de leider koos deze taken */ vast?: boolean; sinds: number }
 interface Info { titel: string; openbaar: boolean; kamer: string; leider: string }
 const schoon = (v: unknown, n: number, anders = ''): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[^\p{L}\p{N}\p{P}\p{Zs}+=]/gu, '').replace(/[<>]/g, '').trim().slice(0, n) : '') || anders;
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
@@ -14,7 +15,7 @@ export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal> }
   private stuur(ws: WebSocket, d: NaarLid): void { try { ws.send(JSON.stringify(d)); } catch { /* al weg */ } }
   private naarAllen(d: NaarLid, behalve?: WebSocket): void { const t = JSON.stringify(d); for (const [w] of this.alle()) if (w !== behalve) try { w.send(t); } catch { /* al weg */ } }
   private info = (): Promise<Info | undefined> => this.ctx.storage.get<Info>('info');
-  private leden(i: Info): Lid[] { return this.alle().map(([, x]) => ({ wie: x.wie, naam: x.naam, rol: x.rol, leider: x.id === i.leider })).sort((a, b) => a.wie.localeCompare(b.wie)); }
+  private leden(i: Info): Lid[] { return this.alle().map(([, x]) => ({ wie: x.wie, naam: x.naam, rol: taakTekst(x.taken ?? TAKEN), taken: x.taken ?? TAKEN, leider: x.id === i.leider, ...(x.vast && x.id !== i.leider ? { vast: true } : {}) })).sort((a, b) => a.wie.localeCompare(b.wie)); }
   private praat(p: Omit<Praatje, 't'>): void { this.naarAllen({ t: 'chat', p: { ...p, t: Date.now() } }); }
   private async meld(i: Info | undefined): Promise<void> { const n = this.alle().length, code = await this.ctx.storage.get<string>('code'); if (code) await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).sessie(code, i?.openbaar && n ? { code, titel: i.titel, leden: n, kamer: i.kamer } : null); }
 
@@ -30,7 +31,7 @@ export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal> }
       if (!i || (!anderen.length && i.leider !== d.id)) { this.stuur(ws, { t: 'fout', tekst: 'Deze dienst bestaat niet meer. Controleer de code.' }); ws.close(4004, 'Bestaat niet'); return; }
       for (const [w, y] of anderen) if (y.id === d.id) { w.serializeAttachment(null); w.close(4001, 'Ergens anders geopend'); }
       const bezet = new Set(this.alle().map(([, y]) => y.wie)), eigen = await this.ctx.storage.get<string>(`plek:${d.id}`), wie = eigen && !bezet.has(eigen) ? eigen : ['1', '2', '3', '4', '5', '6'].find((n) => !bezet.has(n)); if (!wie) { this.stuur(ws, { t: 'fout', tekst: 'Deze dienst is vol.' }); ws.close(4003, 'Vol'); return; }
-      const terug = anderen.some(([, y]) => y.id === d.id) || eigen === wie; x = { id: d.id, wie, naam: schoon(d.naam, 24, `Speler ${wie}`), rol: WERKPLEKKEN[0], sinds: Date.now() }; ws.serializeAttachment(x); await this.ctx.storage.put(`plek:${d.id}`, wie); if (i.leider === d.id) await this.ctx.storage.deleteAlarm();
+      const terug = anderen.some(([, y]) => y.id === d.id) || eigen === wie; const taak = await this.ctx.storage.get<Pick<Wie, 'taken' | 'vast'>>(`taak:${d.id}`); x = { id: d.id, wie, naam: schoon(d.naam, 24, `Speler ${wie}`), taken: taak?.taken ?? TAKEN, ...(taak?.vast ? { vast: true } : {}), sinds: Date.now() }; ws.serializeAttachment(x); await this.ctx.storage.put(`plek:${d.id}`, wie); if (i.leider === d.id) await this.ctx.storage.deleteAlarm();
       const leden = this.leden(i); this.stuur(ws, { t: 'welkom', ik: wie, leider: i.leider === d.id, code: (await this.ctx.storage.get<string>('code')) ?? '', titel: i.titel, openbaar: i.openbaar, leden }); this.naarAllen({ t: 'leden', leden, openbaar: i.openbaar }, ws); if (!terug && this.alle().length > 1) this.praat({ naam: '', tekst: `${x.naam} doet mee`, systeem: true }); this.vraagVol(i); await this.meld(i); return;
     }
     if (!x || !i) return; const leider = x.id === i.leider;
@@ -38,7 +39,11 @@ export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal> }
     if (d.t === 'actie' && !leider && d.a && typeof d.a === 'object' && !LEIDERACTIES.includes(d.a.d)) { const l = this.leider(i); if (l) this.stuur(l, { t: 'actie', a: d.a, wie: x.wie }); }
     if (d.t === 'vol') this.vraagVol(i);
     if (d.t === 'chat') { const tekst = schoon(d.tekst, 240); if (tekst) this.praat({ naam: x.naam, wie: x.wie, tekst }); }
-    if (d.t === 'rol' && WERKPLEKKEN.includes(d.rol)) { const bezet = d.rol !== WERKPLEKKEN[0] && this.alle().some(([, y]) => y.rol === d.rol && y.id !== x!.id); if (bezet) { this.stuur(ws, { t: 'fout', tekst: 'Die werkplek is al bezet.' }); return; } ws.serializeAttachment({ ...x, rol: d.rol }); this.naarAllen({ t: 'leden', leden: this.leden(i), openbaar: i.openbaar }); }
+    if (d.t === 'rol') {
+      // De leider kiest voor iedereen. Koos hij voor jou, dan kun je het zelf niet meer veranderen.
+      const doel = d.wie === undefined || d.wie === x.wie ? ([ws, x] as [WebSocket, Wie]) : this.alle().find(([, y]) => y.wie === d.wie); if (!doel) return; const ander = doel[1].id !== x.id; if (ander && !leider) return; if (!leider && x.vast) { this.stuur(ws, { t: 'fout', tekst: 'De leider kiest wat jij doet.' }); return; }
+      const taken = Array.isArray(d.taken) ? keurTaken(d.taken) : oudeWerkplek((d as { rol?: unknown }).rol); if (!taken) return; const n: Wie = { ...doel[1], taken: d.vrij ? doel[1].taken : taken, vast: ander ? !d.vrij : false }; doel[0].serializeAttachment(n); await this.ctx.storage.put(`taak:${n.id}`, { taken: n.taken, vast: n.vast }); this.naarAllen({ t: 'leden', leden: this.leden(i), openbaar: i.openbaar }); return;
+    }
     if (d.t === 'openbaar' && leider) { i.openbaar = !!d.aan; await this.ctx.storage.put('info', i); this.naarAllen({ t: 'leden', leden: this.leden(i), openbaar: i.openbaar }); await this.meld(i); }
     if (d.t === 'eruit' && leider) for (const [w, y] of this.alle()) if (y.wie === d.wie && y.id !== x.id) { this.stuur(w, { t: 'fout', tekst: 'De leider heeft je uit de dienst gehaald.' }); w.close(4005, 'Verwijderd'); }
   }

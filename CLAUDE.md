@@ -15,6 +15,9 @@
 - Wat het beheer aan een korps verandert, loopt via `doeBeheer()`: de speler krijgt bericht en het komt in het logboek.
 - Inloggen in het beheer loopt langs `Beheerders` in `src/worker/beheerders.ts`. Er is precies één hoofdbeheerder. De server controleert elk recht zelf met `magDit()`; het scherm verbergt alleen knoppen. Een nieuw onderdeel in het beheer krijgt een recht uit `RECHT`. Het zout `meldkamer-beheer` in `src/ui/beheer-toegang.ts` blijft altijd gelijk.
 - De klok loopt altijd gelijk met de echte tijd. Er komt geen manier om de tijd te versnellen, stil te zetten of een begintijd te kiezen; `vaart` regelt alleen hoe snel nieuwe meldingen komen.
+- Hoe druk het is, komt alleen uit `vaart` (1x tot 8x). De verdeling is altijd `drukteVoor(…, 'normaal')`; er komen geen losse schuiven terug.
+- Een dienst heeft standaard geen einde (`EINDELOOS`). Komen er geen nieuwe meldingen meer, dan moet de speler dat zien en door kunnen spelen (`looptAf()`).
+- Wie wat doet bij samen spelen, staat in `src/spel/taken.ts`. Vraag het altijd via `takenVan()`; wat niemand doet, komt bij de leider. `Sessie` controleert dat alleen de leider voor een ander kiest.
 - Hoe snel een eenheid vertrekt en rijdt per prioriteit staat alleen in `RIJDT` en `VERTREKT` (`src/spel/route.ts`).
 - Een vervolgmelding maakt de eenheid zelf (`maakVervolg()` in `src/spel/sim.ts`), staat niet in `MELDINGEN` en betaalt niets.
 - Een nieuwe instantie krijgt teksten in `src/spel/instantie.ts` en minstens één melding in `EXTERNBIJ`. Bellen en chatten gebruiken dezelfde `geefInfo()`.
