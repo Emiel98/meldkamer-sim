@@ -9,7 +9,7 @@ import { routes } from './net';
 import { openEenheid, st, statusKleur } from './staat';
 
 /** Tekst van spelers komt nooit als opmaak op de kaart. */
-const esc = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const esc = (t: string): string => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const KLEUR = { po: '#2670d8', br: '#e0301e', am: '#e0a800' };
 const achtergrond = (): L.TileLayer => L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
@@ -35,9 +35,9 @@ export class Kaart {
   teken(s: Spel, filter: Set<string>): void {
     if (!this.el.isConnected || !this.el.clientWidth) return; if (!this.map) this.maak(); const m = this.map!, nu = incidentNu(s, st.ik); this.gebouwen();
     for (const e of s.eenheden) {
-      const v = vast(e.id), zie = !filter.has(v.dienst) && (!this.klein || !['OP', 'BD'].includes(e.status)) && e.status !== 'BD'; let k = this.een.get(e.id);
+      const v = vast(e.id), dienst = Object.hasOwn(KLEUR, v.dienst) ? v.dienst : 'po', zie = !filter.has(v.dienst) && (!this.klein || !['OP', 'BD'].includes(e.status)) && e.status !== 'BD'; let k = this.een.get(e.id);
       if (!zie) { k?.remove(); this.een.delete(e.id); continue; }
-      const gekozen = nu?.keuze.includes(e.id) ?? false, html = this.klein ? `<i class="${v.dienst}"></i>` : `<i class="${v.dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${e.status}</em></span>`;
+      const gekozen = nu?.keuze.includes(e.id) ?? false, html = this.klein ? `<i class="${dienst}"></i>` : `<i class="${dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
       if (!k) { k = L.marker([e.ll[1], e.ll[0]], { icon: L.divIcon({ className: 'k-een', html, iconSize: [0, 0] }), title: `${e.id}, ${v.naam}`, interactive: !this.klein, keyboard: !this.klein }).addTo(m); k.on('click', () => { const i = this.actief; if (i && this.kiest) this.stuur({ d: 'keuze', incident: i, eenheid: e.id }); else openEenheid(e.id); }); this.een.set(e.id, k); }
       else { k.setLatLng([e.ll[1], e.ll[0]]); const el = k.getElement(); if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } }
       const el = k.getElement(); if (el) { el.classList.toggle('post', e.status === 'OP'); el.style.zIndex = String(e.incident ? 700 : e.status === 'OP' ? 300 : 500); }

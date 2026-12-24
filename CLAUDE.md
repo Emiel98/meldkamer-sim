@@ -33,5 +33,5 @@
 - De schermen van het beheer staan in `src/ui/beheer-delen.ts` en laden apart, zodat een speler ze niet ophaalt.
 - `src/spel/nederland.json` komt uit `scripts/nederland`. Pas het script aan, niet het bestand. De vermelding van OpenStreetMap op de kaart is verplicht.
 - Van Meldkamerspel is alleen het idee gebruikt. Neem daar geen teksten of beelden van over.
-- Tekst van spelers komt nooit als opmaak op het scherm: lit doet dat vanzelf, op de kaart via `esc()`.
+- Tekst van spelers komt nooit als opmaak op het scherm: lit doet dat vanzelf, op de kaart via `esc()`. Dat geldt ook voor vaste waarden zoals een dienst of status, want een ander toestel kan alles sturen. Elke stand van een ander gaat eerst langs `betrouwbaar()` in `src/spel/sync.ts`.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

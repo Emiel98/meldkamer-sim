@@ -5,6 +5,7 @@ import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
 import { bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, inDienst, kamerVan, nieuweWagens, nieuwePosten, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, zitOp, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
 import { doe, nieuwSpel, ritKeuze, spoedKeuze, stap, voorstel } from '../src/spel/sim';
+import { betrouwbaar } from '../src/spel/sync';
 import { schat, type Routes } from '../src/spel/route';
 
 import { keurStraten } from '../src/worker/straten';
@@ -62,7 +63,7 @@ describe('korps', () => {
   });
   it('overal in Nederland kun je beginnen, met genoeg zorg in de buurt', () => {
     for (const naam of ['Den Helder', 'Maastricht', 'Middelburg', 'Groningen', 'Winterswijk', 'Oost-Vlieland', 'Amsterdam', 'Lelystad', 'Den Haag', 'Eindhoven', 'Hoek van Holland']) {
-      if (!NL.plaats.some((p) => p.naam === naam)) throw new Error(naam); const k = goed(begin(naam), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(`${naam}: ${q.fout}`); expect(q.plekken.filter((p) => p.soort === 'ziekenhuis').length, naam).toBeGreaterThan(3); expect(q.eenheden.length, naam).toBeGreaterThanOrEqual(7); expect(Object.values(q.bedden).some((b) => b.TRAUMA), naam).toBe(true); expect(new Set(q.plekken.map((p) => p.id)).size).toBe(q.plekken.length); expect(werkgebied(k, NL).length, naam).toBeGreaterThan(0);
+      if (!NL.plaats.some((p) => p.naam === naam)) throw new Error(naam); const k = goed(begin(naam), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(`${naam}: ${q.fout}`); expect(betrouwbaar(nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 1)), naam).toBe(true); expect(q.plekken.filter((p) => p.soort === 'ziekenhuis').length, naam).toBeGreaterThan(3); expect(q.eenheden.length, naam).toBeGreaterThanOrEqual(7); expect(Object.values(q.bedden).some((b) => b.TRAUMA), naam).toBe(true); expect(new Set(q.plekken.map((p) => p.id)).size).toBe(q.plekken.length); expect(werkgebied(k, NL).length, naam).toBeGreaterThan(0);
     }
   });
   it('een voertuig dat je tijdens de dienst koopt, doet meteen mee', () => {

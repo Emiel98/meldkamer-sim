@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest';
-import { doe, nieuwSpel, stap } from '../src/spel/sim';
+import { describe, expect, it } from 'vitest';
+import { doe, nieuwSpel, stap, type Spel } from '../src/spel/sim';
+import { STANDAARD } from '../src/spel/kamer';
 import { schat, type Routes } from '../src/spel/route';
 import { Ontvanger, Zender } from '../src/spel/sync';
 const R: Routes = (a, b) => schat(a, b);
@@ -9,3 +10,15 @@ it('de ander krijgt precies dezelfde stand, met weinig gegevens', () => {
   expect(klein / n).toBeLessThan(6000);
 });
 it('zonder begin wacht de ontvanger op een volle stand', () => { const s = nieuwSpel({ duur: 600, drukte: 'rustig' }, 1), z = new Zender(), o = new Ontvanger(); z.maak(s); stap(s, 1, R); expect(o.neem(z.maak(s)!)).toBeNull(); z.leeg(); expect(o.neem(z.maak(s)!)?.tijd).toBe(1); });
+
+describe('een stand van een ander toestel', () => {
+  const stand = (): Spel => { const s = nieuwSpel({ duur: 3600, drukte: 'druk' }, 9); for (let t = 0; t < 300; t++) stap(s, 1, R); return s; }, over = (s: Spel) => new Ontvanger().neem(JSON.parse(JSON.stringify(new Zender().maak(s))) as never);
+  const kamer = () => structuredClone(STANDAARD), KWAAD = 'po"><img src=x onerror="alert(1)">';
+  it('gewone standen komen altijd door, met en zonder eigen meldkamer', () => { const s = stand(); expect(over(s)).not.toBeNull(); s.kamer = kamer(); expect(over(s)).not.toBeNull(); });
+  it('opmaak op een plek waar een vaste waarde hoort, wordt geweigerd', () => {
+    for (const maak of [
+      (s: Spel) => { s.kamer = kamer(); s.kamer.eenheden[0].dienst = KWAAD as never; }, (s: Spel) => { s.kamer = kamer(); s.kamer.eenheden[0].rol = KWAAD as never; }, (s: Spel) => { s.kamer = kamer(); s.kamer.eenheden[0].id = KWAAD; }, (s: Spel) => { s.kamer = kamer(); s.kamer.plekken[0].soort = KWAAD as never; },
+      (s: Spel) => { s.eenheden[0].status = KWAAD as never; }, (s: Spel) => { s.eenheden[0].status = 'constructor' as never; }, (s: Spel) => { s.eenheden[0].id = KWAAD; }, (s: Spel) => { s.eenheden[0].ll = [KWAAD, 1] as never; }, (s: Spel) => { s.incidenten = [{ id: KWAAD, eenheden: [], kladblok: [] }] as never; },
+    ]) { const s = stand(); maak(s); expect(over(s)).toBeNull(); }
+  });
+});

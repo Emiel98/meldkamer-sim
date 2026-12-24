@@ -4,7 +4,7 @@ import { keurBoek, MAXBOEK, MINWACHTWOORD, samenvatting, voegSamen, welkeDienst,
 import { STANDAARD } from '../spel/kamer';
 import { zetRegels, type Regels } from '../spel/regels';
 import { klok, type Spel } from '../spel/sim';
-import { ACCOUNT, BEWAAR, bewaarKeur, BOEK, getal, HOOFD, keur, lees, leesGast, MERK, opKeur, schrijf, schrijfBij, st, venster, ververs, wisGast, wisVan } from './staat';
+import { ACCOUNT, BEWAAR, bewaarKeur, BOEK, getal, HOOFD, keur, lees, leesGast, MERK, opKeur, schrijf, schrijfBij, st, venster, ververs, wisGast, wisVan, zetLayout } from './staat';
 
 /** Je account op de server. Zonder account kun je niet spelen; ermee staat alles op elk toestel gelijk. */
 type Vorm = '' | 'in' | 'maak' | 'herstel' | 'code' | 'ik' | 'wachtwoord' | 'nieuwecode' | 'wis';
@@ -23,13 +23,13 @@ export async function sleutel(naam: string, ww: string, waar: 'meldkamer' | 'mel
 }
 
 /* ---------- Gegevens gelijk houden ---------- */
-const DEEL = ['hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'kleuren'] as const;
+const DEEL = ['layout', 'hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'kleuren'] as const;
 const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]])), SYNC = 'meldkamer-sync';
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
 function neemOver(a: AccountInfo): void {
   acc.info = a; acc.storing = false; zetRegels(a.regels);
-  if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); }
+  if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); } zetLayout();
   keur.naam = a.naam; keur.sleutel = a.kamersleutel; bewaarKeur(true); schrijf('meldkamer-eigen', { lijst: a.kamers }); schrijf(BOEK, { lijst: voegSamen(a.boek, mijnBoek()) });
 }
 /** Tijdens een dienst speelt de speler gewoon door; bij het volgende bezoek vraagt het spel om opnieuw in te loggen. */

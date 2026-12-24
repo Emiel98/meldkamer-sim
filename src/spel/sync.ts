@@ -1,8 +1,23 @@
+import { DIENSTEN, ROL, STATUS } from './eenheden';
 import type { Spel } from './sim';
 /** Verschil tussen twee standen, zodat er weinig over de lijn gaat. `vol` begint opnieuw. */
 export interface Lap { vol?: true; zet: [string, unknown][]; weg: string[]; orde: Record<string, (string | number)[]> }
 const LIJSTEN = ['gesprekken', 'incidenten', 'eenheden', 'patienten', 'bedden', 'porto', 'log'] as const, KAARTEN = ['zaken'] as const;
 type Los = Record<string, unknown>;
+
+/**
+ * Een stand van een ander toestel is nooit te vertrouwen: iemand kan er van alles in zetten.
+ * Klopt iets niet dat het scherm als vaste waarde gebruikt, dan telt de hele stand niet.
+ */
+const naam = (v: unknown): boolean => typeof v === 'string' && /^[\p{L}\p{N} ._:'()-]{1,60}$/u.test(v), rij = (v: unknown): v is Los[] => Array.isArray(v) && v.every((x) => !!x && typeof x === 'object');
+const soms = (v: unknown, goed: (v: unknown) => boolean): boolean => v === undefined || v === null || goed(v), punt = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
+export function betrouwbaar(s: Spel): boolean {
+  const o = s as unknown as Los, k = o.kamer as Los | undefined | null; if (!rij(o.eenheden) || !rij(o.incidenten) || !rij(o.gesprekken) || typeof o.tijd !== 'number') return false;
+  if (!o.eenheden.every((e) => naam(e.id) && typeof e.status === 'string' && Object.hasOwn(STATUS, e.status) && punt(e.ll))) return false;
+  if (!o.incidenten.every((i) => naam(i.id) && soms(i.prio, (p) => p === 1 || p === 2 || p === 3) && Array.isArray(i.eenheden) && Array.isArray(i.kladblok))) return false;
+  if (!k) return true; if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
+  return k.eenheden.every((v) => naam(v.id) && DIENSTEN.includes(v.dienst as never) && typeof v.rol === 'string' && Object.hasOwn(ROL, v.rol) && typeof v.naam === 'string') && k.plekken.every((p) => naam(p.id) && punt(p.ll) && ['adres', 'post', 'ziekenhuis', 'gevangenis'].includes(p.soort as string));
+}
 
 export class Zender {
   private oud = new Map<string, string>(); private orde = new Map<string, string>();
@@ -24,6 +39,6 @@ export class Ontvanger {
   neem(p: Lap): Spel | null {
     if (!p || !Array.isArray(p.zet) || !Array.isArray(p.weg)) return null; if (p.vol) { this.leeg(); this.klaar = true; } if (!this.klaar) return null;
     for (const [k, v] of p.zet) this.delen.set(k, v); for (const k of p.weg) this.delen.delete(k); for (const [k, l] of Object.entries(p.orde ?? {})) this.orde.set(k, l);
-    const uit: Los = {}; for (const [k, v] of this.delen) if (!k.includes('/')) uit[k] = v ?? undefined; for (const k of LIJSTEN) uit[k] = (this.orde.get(k) ?? []).map((i) => this.delen.get(`${k}/${i}`)).filter(Boolean); for (const k of KAARTEN) { const m: Los = {}; for (const [q, v] of this.delen) if (q.startsWith(`${k}/`)) m[q.slice(k.length + 1)] = v; uit[k] = m; } return uit as unknown as Spel;
+    const uit: Los = {}; for (const [k, v] of this.delen) if (!k.includes('/')) uit[k] = v ?? undefined; for (const k of LIJSTEN) uit[k] = (this.orde.get(k) ?? []).map((i) => this.delen.get(`${k}/${i}`)).filter(Boolean); for (const k of KAARTEN) { const m: Los = {}; for (const [q, v] of this.delen) if (q.startsWith(`${k}/`)) m[q.slice(k.length + 1)] = v; uit[k] = m; } const s = uit as unknown as Spel; return betrouwbaar(s) ? s : null;
   }
 }
