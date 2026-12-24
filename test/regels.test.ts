@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { MELDINGEN } from '../src/spel/meldingen';
 import { afstandM } from '../src/spel/gebied';
 import { betaal, cadeaus, doeBeheer, doeKorps, GEWOON, inzetbaar, kortKorps, lesDuur, lesPrijs, mensPrijs, OPLEIDING, postPrijs, salaris, wagenPrijs, WAGEN, type Korps } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
@@ -17,6 +18,12 @@ describe('regels van de beheerder', () => {
     const r = goed(STANDAARDREGELS, { d: 'prijzen', ...prijzen, wagen: { ...GEWOON.wagen, TS: 9000 }, post: { po: 1 }, les: { hv: 0 }, mens: 500, start: 77, loon: 200, lestijd: 50 }); expect(r.wagen).toEqual({ TS: 9000 }); expect(r.post).toEqual({ po: 1 }); expect(r.les).toEqual({ hv: 0 });
     const k = { ...korps(), gratis: { w: 0, po: 0, br: 0, am: 0 } }, loon = salaris('hart', 8, T); zetRegels(r); expect(wagenPrijs(k, 'TS', T)).toBe(9000); expect(wagenPrijs(k, 'NH', T)).toBe(WAGEN.NH.prijs); expect(postPrijs('po', T)).toBe(1); expect(lesPrijs('hv', T)).toBe(0); expect(mensPrijs(k, 'po', { id: 'a', naam: 'b' }, T)).toBe(500); expect(salaris('hart', 8, T)).toBe(loon * 2); expect(lesDuur('hv', T)).toBe(OPLEIDING.hv.duur / 2); expect(korps().geld).toBe(77);
     expect(goed(r, { d: 'prijzen', ...prijzen }).wagen).toEqual({});
+  });
+  it('een verkeerde prioriteit kost het salaris dat het beheer instelt', () => {
+    const loon = (p?: number, m = 'hart') => salaris(m, 7.5, T, p), vol = loon(); expect(loon(1)).toBe(vol); expect(loon(2)).toBe(vol * 0.75); expect(loon(3)).toBe(vol / 2); expect(loon(1, 'kat')).toBe(loon(3, 'kat') / 2);
+    const rit = MELDINGEN.find((x) => x.rit)!.id; expect(loon(1, rit)).toBe(loon(3, rit)); const k = korps(); expect(betaal(k, 'd-prio-1', 0, [{ m: 'hart', c: 7.5, p: 2 }], T).erbij).toBe(vol * 0.75);
+    const r = goed(STANDAARDREGELS, { d: 'prijzen', ...prijzen, mis1: 10, mis2: '100' }); zetRegels(r); expect(loon(2)).toBe(vol * 0.9); expect(loon(3)).toBe(0); expect(goed(r, { d: 'prijzen', ...prijzen, start: 1 }).mis).toEqual([10, 100]); expect(fout({ d: 'prijzen', ...prijzen, mis1: 101 })).toContain('prioriteit');
+    const { mis: _, ...oud } = STANDAARDREGELS; zetRegels(oud); expect(loon(2)).toBe(vol * 0.75); zetRegels(null);
   });
   it('onzin komt er niet door', () => {
     expect(fout({ d: 'prijzen', ...prijzen })).toContain('niets veranderd'); for (const x of [{ mens: -1 }, { mens: 'veel' }, { mens: '' }, { start: 1e12 }, { loon: 0 }, { lestijd: 9999 }, { wagen: { TS: -5 } }, { wagen: { TS: null } }]) expect(fout({ d: 'prijzen', ...prijzen, ...x }), JSON.stringify(x)).toBeTruthy(); expect(fout({ d: 'prijzen', ...prijzen, wagen: { constructor: 5 } })).toContain('niets veranderd');

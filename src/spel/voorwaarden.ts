@@ -4,7 +4,7 @@ import { ROL, type Dienst } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import { MELDINGEN, soort, type Melding, type Nodig } from './meldingen';
-import { droneRegels, DRONESOORT } from './regels';
+import { droneRegels, DRONESOORT, prioKost } from './regels';
 import { vraag } from './vragen';
 import { EXTERN, EXTERNBIJ, PATIENTEN } from './zorg';
 
@@ -19,7 +19,7 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
   if (m.geen) { eis.push(`Verwijs door: ${kort(m.geen)}`, 'Houd het gesprek onder de 3 minuten', 'Stuur geen eenheid'); return { eis, extra }; }
   if (m.buiten) { eis.push(`Kies de soort: ${soort(m.soort[0]).naam}`, `Bel ${EXTERN[m.buiten].bel} binnen 4 minuten`, 'Geef door wat zij willen weten, met het juiste adres', 'Stuur geen eenheid'); return { eis, extra }; }
   if (m.rit) { eis.push(`Stuur ${wie(m.nodig)}`, 'Haal op binnen 10 minuten na de afgesproken tijd', 'Geef de juiste bestemming door'); if (!m.cel && m.prio === 3) eis.push('Kies een zorgambulance in plaats van een spoedambulance'); return { eis, extra }; }
-  eis.push(`Kies de soort: ${soort(m.soort[0]).naam}`, `Kies prioriteit ${m.prio}`, `Alarmeer binnen ${tijd(m.prio === 1 ? 75 : 150)} na het opnemen`, `Stuur ${wie(m.nodig)}`); if (m.later?.nodig.length) eis.push(`Stuur daarna ook ${wie(m.later.nodig)}, als de eenheid erom vraagt`);
+  eis.push(`Kies de soort: ${soort(m.soort[0]).naam}`, `Kies prioriteit ${m.prio}. Eén ernaast kost ${prioKost(1, 2)}% salaris${m.prio === 2 ? '' : `, twee ernaast ${prioKost(1, 3)}%`}`, `Alarmeer binnen ${tijd(m.prio === 1 ? 75 : 150)} na het opnemen`, `Stuur ${wie(m.nodig)}`); if (m.later?.nodig.length) eis.push(`Stuur daarna ook ${wie(m.later.nodig)}, als de eenheid erom vraagt`);
   eis.push(`De eerste juiste eenheid is er binnen ${tijd(m.binnen)}`, `Iedereen die nodig is, is er binnen ${tijd(Math.round(m.binnen * 1.5))}`, 'Stuur niemand die niet nodig is');
   if (EXTERNBIJ[m.id]?.length) eis.push(`Bel ${EN(EXTERNBIJ[m.id].map((x) => EXTERN[x].bel))} als de eenheid erom vraagt`); if (m.groot) { eis.push(`Schaal op tot ${schaalNaam(m.groot.schaal, m.soort[0]).toLowerCase()}`); if (m.groot.grip) eis.push(`Kondig GRIP ${m.groot.grip} af`); if (m.groot.alert) eis.push('Verstuur een NL-Alert'); }
   if (m.id === 'reanimatie') eis.push('Roep burgerhulp met een AED op'); if ((PATIENTEN[m.id] ?? []).length) eis.push('Kies een ziekenhuis met de juiste afdeling voor elke patiënt'); if (m.dubbel) eis.push('Koppel een tweede beller aan hetzelfde incident');

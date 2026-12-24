@@ -50,7 +50,7 @@ export function beginscherm(): TemplateResult {
     <p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112. Prijzen, salarissen en aantallen zijn verzonnen. Een beheerder kan alleen meekijken als jij je service-pin doorgeeft. Speel je samen, dan is de pin van één van jullie genoeg. Je ziet het als er iemand kijkt.</p>`)}${accountvenster()}`;
 }
 export function rapport(x: Spel): TemplateResult {
-  const loon = x.loon && acc.info?.korps ? x.cijfers.map((c, i) => betaaldVoor(x, i) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer)) : null, som = loon?.reduce((a, b) => a + b, 0) ?? 0;
+  const loon = x.loon && acc.info?.korps ? x.cijfers.map((c, i) => betaaldVoor(x, i) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio)) : null, som = loon?.reduce((a, b) => a + b, 0) ?? 0;
   return html`<main class="rapport"><h1>Je dienst zit erop</h1>${x.cijfers.length ? html`<div class="som"><span class="cijfer ${cijferKlas(gemiddeld(x))}">${getal(gemiddeld(x))}</span><p>${samen.leden.length > 1 ? 'Jullie handelden' : 'Je handelde'} ${x.cijfers.length} ${x.cijfers.length === 1 ? 'melding' : 'meldingen'} af tussen ${klok(x, 0, false)} en ${klok(x, x.tijd, false)}.${loon ? html`<br />Je korps verdiende <b>${euro(som)}</b>.` : nothing}</p></div>${x.cijfers.map((c, i) => oordeel(c, loon?.[i]))}` : html`<p>Er zijn geen meldingen afgerond.</p>`}<button class="knop groen" @click=${naarBegin}>${loon ? `Terug naar ${korpsnaam()}` : 'Terug naar het begin'}</button></main>`;
 }
 export const wachtOpSamen = (): TemplateResult => html`<p class="laadt">${st.rol === 'gast' ? 'Je doet zo mee. Even wachten op de stand van de dienst.' : ''}</p>`;

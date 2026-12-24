@@ -5,7 +5,7 @@ import { MELDINGEN } from './meldingen';
 import { JACHT } from './nog';
 import type { Bedden } from './zorg';
 import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
-import { actief, droneRegels, regels, type BeheerActie, type Gewoon } from './regels';
+import { prioKost, actief, droneRegels, regels, type BeheerActie, type Gewoon } from './regels';
 
 /** Je eigen korps: posten, voertuigen, mensen, opleidingen en geld. Alles hier is zuiver rekenwerk; de server voert het uit en bewaart het. */
 export type Spec = 'verkeer' | 'hond' | 'ovdp' | 'hoogte' | 'hv' | 'duik' | 'ovdb' | 'solo' | 'ovdg' | 'mmt' | 'drone';
@@ -85,11 +85,13 @@ export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.r
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School => nl.school.filter((s) => s.d === d).reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
 const PRIO = { 1: 2000, 2: 1200, 3: 700 }, OPID = new Map([...MELDINGEN, JACHT].map((m) => [m.id, m]));
+/** Bij ritten, andere instanties en meldingen zonder spoed telt je prioriteit niet mee. */
+export const metPrio = (m: { geen?: unknown; buiten?: unknown; rit?: unknown; jacht?: unknown }): boolean => !m.geen && !m.buiten && !m.rit && !m.jacht;
 /** Salaris voor één melding. Onder een 3 krijg je niets, een 7,5 levert het volle bedrag op en een 10 anderhalf keer zoveel. */
-export function salaris(melding: string, cijfer: number, nu = Date.now()): number {
+export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?: number): number {
   const m = OPID.get(melding); if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0; const basis = m.geen ? 300 : m.buiten ? 500 : m.cel ? 1200 : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1);
   const extra = Math.max(100, ...actief('salaris', nu).map((a) => a.x), ...regels().acties.filter((a) => a.soort === 'ramp' && a.m === melding && a.van <= nu && a.tot > nu - 2 * UUR * 1000).map((a) => a.x));
-  return Math.round((basis * (0.1 + (cijfer - 3) * 0.2) * (regels().loon / 100) * (extra / 100)) / 10) * 10;
+  return Math.round((basis * (0.1 + (cijfer - 3) * 0.2) * (regels().loon / 100) * (extra / 100) * (1 - (metPrio(m) ? prioKost(m.prio, prio) : 0) / 100)) / 10) * 10;
 }
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
@@ -166,9 +168,9 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
 }
 
 /** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. */
-export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number; /** voertuigen die erheen gingen */ e?: string[] }[], nu: number): { k: Korps; erbij: number; n: number; per: number[] } {
+export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number; /** voertuigen die erheen gingen */ e?: string[]; /** gekozen prioriteit */ p?: number }[], nu: number): { k: Korps; erbij: number; n: number; per: number[] } {
   const k = werkBij(oud, nu); let b = k.betaald.find((x) => x.id === dienst); if (!b) { b = { id: dienst, n: 0 }; k.betaald = [...k.betaald, b].slice(-8); } const h = Math.floor(nu / 3_600_000); if (k.uur.h !== h) k.uur = { h, n: 0 }; let erbij = 0, aantal = 0; const per: number[] = [], bez = bemanning(k);
-  for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c, nu); per[i] = s; if (s) { erbij += s; aantal++; k.missies++; if (x.e?.length) gebruikt(k, x.e, x.c, bez); } }
+  for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c, nu, x.p); per[i] = s; if (s) { erbij += s; aantal++; k.missies++; if (x.e?.length) gebruikt(k, x.e, x.c, bez); } }
   if (erbij) { const v = dezeWeek(k, nu); k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal }; k.verdiend += erbij; const top = k.boek[0]; if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) { k.geld += erbij; k.boek = [{ t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij }, ...k.boek.slice(1)]; } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij); if (k.auto) naarGarage(k, moetNaGarage(k), nu); }
   return { k, erbij, n: b.n, per: Array.from(per, (x) => x ?? -1) };
 }

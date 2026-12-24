@@ -150,8 +150,8 @@ export const eruit = (wie: string): void => sessie?.stuur({ t: 'eruit', wie });
 /** De server telt per dienst hoeveel meldingen al betaald zijn, dus dubbel sturen kan geen kwaad. */
 const LOON = 'meldkamer-loon', loon = { dienst: '', n: 0, bezig: false, na: 0, per: [] as number[] };
 /** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
-export const betaaldVoor = (s: Spel, i: number): number | undefined => (loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined); type Loon = { dienst: string; items: { m: string; c: number; e?: string[] }[] };
-const loonVan = (s: Spel): Loon => ({ dienst: s.nr!, items: s.cijfers.map((c) => ({ m: s.zaken[c.zaak]?.m ?? '', c: c.cijfer, e: [...new Set(s.incidenten.filter((i) => i.zaak === c.zaak).flatMap((i) => i.ingezet))].slice(0, 16) })) });
+export const betaaldVoor = (s: Spel, i: number): number | undefined => (loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined); type Loon = { dienst: string; items: { m: string; c: number; e?: string[]; p?: number }[] };
+const loonVan = (s: Spel): Loon => ({ dienst: s.nr!, items: s.cijfers.map((c) => ({ m: s.zaken[c.zaak]?.m ?? '', c: c.cijfer, ...(c.prio ? { p: c.prio } : {}), e: [...new Set(s.incidenten.filter((i) => i.zaak === c.zaak).flatMap((i) => i.ingezet))].slice(0, 16) })) });
 async function stuurLoon(l: Loon, van: number): Promise<number> { const r = await vraag<{ korps: Korps; n: number; per: number[] }>('/api/account/loon', { dienst: l.dienst, van, items: l.items.slice(van, van + 200) }); zetKorps(r.korps); if (l.dienst === loon.dienst) r.per.forEach((b, i) => { if (b >= 0) loon.per[van + i] = b; }); return r.n; }
 async function haalLoon(): Promise<void> {
   const s = st.s; if (!s?.loon || !s.nr || !ACCOUNT || !acc.info?.korps || loon.bezig) return; if (loon.dienst !== s.nr) { loon.dienst = s.nr; loon.n = 0; loon.na = 0; loon.per = []; } if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;
