@@ -16,15 +16,16 @@ import { accountApi, haalRegels, Speler, spelerVan } from './account';
 import { bezoeker, metKoppen } from './veilig';
 import { naamSleutel } from '../spel/account';
 import { keurWeer, weerUit, type Weer } from '../spel/bijzonder';
-import { haalFoto, haalPlek, plekSleutel } from './drone';
+import { vakGoed } from '../spel/rd';
+import { haalFoto, haalPlek, haalVak, plekSleutel } from './drone';
 import { openbaar, type Regels } from '../spel/regels';
 
 export { Sessie, Speler, Zaal };
 
 interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string; DRONE?: string; /** snelle grens op alle aanvragen van één bezoeker */ RATE?: RateLimit }
-type Soort = 'drone' | 'weer' | 'leen' | 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
+type Soort = 'drone' | 'vak' | 'weer' | 'leen' | 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
 /** Grenzen per dag voor alle spelers samen, en per speler of bezoeker per dag en per minuut. Zo kan één iemand niet het tegoed van iedereen opmaken. Stem telt in letters. */
-const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { /** eigen plek en twee foto's: drie per incident */ drone: { dag: 6000, eigen: 600, minuut: 24 }, weer: { dag: 3000, eigen: 3000, minuut: 60 }, leen: { dag: 600, eigen: 16, minuut: 5 }, bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
+const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { /** eigen plek en twee foto's: drie per incident */ drone: { dag: 6000, eigen: 600, minuut: 24 }, /** een stukje straat voor wie meerijdt; wat al bekend is, telt niet mee */ vak: { dag: 9000, eigen: 3000, minuut: 90 }, weer: { dag: 3000, eigen: 3000, minuut: 60 }, leen: { dag: 600, eigen: 16, minuut: 5 }, bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
 
 export class Teller extends DurableObject<Env> {
   private lucht = new Map<string, { op: number; w: Promise<Weer | null> }>();
@@ -45,6 +46,13 @@ export class Teller extends DurableObject<Env> {
     const ll: [number, number] = [lon, lat], k = plekSleutel(ll), bezig = this.plekken.get(k); if (bezig) return bezig;
     const nieuw = (async (): Promise<string> => { const al = await this.env.OPSLAG.get(k); if (al) return al; const { plek, heel } = await haalPlek(this.env, ll), t = JSON.stringify(plek); if (plek.huizen.length || plek.wegen.length) await this.env.OPSLAG.put(k, t, { expirationTtl: heel ? 180 * 86400 : 3600 }).catch((e: unknown) => console.warn('Drone bewaren', String(e))); return t; })();
     this.plekken.set(k, nieuw); void nieuw.catch(() => {}).finally(() => this.plekken.delete(k)); return nieuw;
+  }
+  /** Stukjes straat voor wie meerijdt, een kwartaal bewaard in de opslag van deze `Teller`. */
+  private vakken = new Map<string, Promise<{ t: string; heel: boolean }>>();
+  async vakKlaar(x: number, y: number): Promise<string | null> { const v = await this.ctx.storage.get<{ op: number; t: string }>(`vak1:${x}:${y}`); return v && Date.now() - v.op < 90 * 86400_000 ? v.t : null; }
+  async vak(x: number, y: number): Promise<{ t: string; heel: boolean }> {
+    const k = `vak1:${x}:${y}`, bezig = this.vakken.get(k); if (bezig) return bezig;
+    const nieuw = haalVak(this.env, x, y).then(async ({ vak, heel }) => { const t = JSON.stringify(vak); if (heel && t.length < 1_500_000) await this.ctx.storage.put(k, { op: Date.now(), t }).catch((e: unknown) => console.warn('Vak bewaren', String(e))); return { t, heel }; }); this.vakken.set(k, nieuw); void nieuw.catch(() => {}).finally(() => this.vakken.delete(k)); return nieuw;
   }
   private minuten = new Map<string, { m: number; n: number }>(); private vandaag = { dag: '', per: new Map<string, number>() };
   /** Boekt verbruik en zegt of het nog mag. */
@@ -123,7 +131,7 @@ async function stem(env: Env, mag: (n: number) => Promise<boolean>, sleutel: str
   await env.OPSLAG.put(`stem1:${sleutel}`, buf, vast ? undefined : { expirationTtl: 900 }); return new Response(buf, { headers: kop });
 }
 
-const MET_LOGIN = /^\/api\/(drone|weer|ranglijst|bijstand|live|sessies?|bel|praat|hoor|stem|kamers?|kamer\/weg)$/;
+const MET_LOGIN = /^\/api\/(drone|vak|weer|ranglijst|bijstand|live|sessies?|bel|praat|hoor|stem|kamers?|kamer\/weg)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => { const r = new Request(adres, req); r.headers.set('x-speler', encodeURIComponent(naam)); return r; };
 async function antwoord(req: Request, env: Env): Promise<Response> {
@@ -142,6 +150,12 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       if (pad === '/api/ranglijst' && req.method === 'GET') return json(await zaal(env).ranglijst(naamSleutel(ik!)));
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
       if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => { const l = kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN; return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const; }; let [a, b] = await zoek(); if (goed && (!a || !b)) [a, b] = await zoek(4000); return a && b && a !== b ? await route(env, ik ? mag('route') : null, a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
+      if (pad === '/api/vak' && req.method === 'GET') {
+        const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!vakGoed(x, y)) return json({ fout: 'Onbekend vak' }, 400);
+        // Een vak is voor iedereen gelijk. Wat al eens is opgehaald, komt uit de opslag en telt niet mee voor de grens.
+        const kast = env.TELLER.get(env.TELLER.idFromName(`vak${(x * 7 + y) % 8}`)), kop = (n: number): Record<string, string> => ({ 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'cache-control': `private, max-age=${n}` }), al = await kast.vakKlaar(x, y); if (al) return new Response(al, { headers: kop(604800) });
+        if (!(await mag('vak')())) return json({ fout: DRUK }, 429); const { t, heel } = await kast.vak(x, y); return new Response(t, { headers: kop(heel ? 604800 : 120) });
+      }
       if (pad === '/api/drone' && req.method === 'GET') {
         const kid = url.searchParams.get('kamer'), id = url.searchParams.get('plek'), wat = url.searchParams.get('wat'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => (kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN).find((p) => p.id === id), p = (await zoek()) ?? (goed ? await zoek(4000) : undefined);
         if (!p || !['plek', 'dicht', 'ver'].includes(wat ?? '')) return json({ fout: 'Onbekende plek' }, 400); if (!(await mag('drone')())) return json({ fout: 'De drone kan nu even niet vliegen.' }, 429); if (wat !== 'plek') return await haalFoto(env, p.ll, wat as 'dicht' | 'ver');

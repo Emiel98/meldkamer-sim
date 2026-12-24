@@ -9,3 +9,11 @@ export function naarRD([lon, lat]: LL): [x: number, y: number] {
 export interface DronePlek { v: 1; /** gebouwdelen: omtrek als x, z, x, z; hoogte per hoek; bij welk pand het hoort */ huizen: { p: number[]; h: number[]; g: number }[]; /** wegen: naam, soort (`a` snelweg, `r` rijbaan, `p` pad) en de lijn */ /** omtrek van sloten, grachten en plassen: daar staat niemand */ water: number[][]; wegen: { n: string; s: 'a' | 'r' | 'p'; p: number[] }[]; /** hoogtes gemeten, geschat, of geen gebouwen gevonden */ bron: 'gemeten' | 'geschat' | '' }
 /** Zijde van de scherpe foto en van de foto daaromheen, in meters. */
 export const DICHT = 160, VER = 520;
+
+/* ---------- Vakken langs de weg, voor wie met een voertuig meerijdt ---------- */
+/** De luchtfoto komt in vaste tegels. Een vak is één tegel van schaal 12, dus foto en gebouwen passen precies. */
+export const VAK = 215.04, VAKX = -285401.92, VAKY = 903401.92;
+export interface WegVak { v: 1; /** gebouwdelen vanaf de hoek linksboven: x naar het oosten, z naar het zuiden */ huizen: DronePlek['huizen']; wegen: DronePlek['wegen'] }
+export const vakVan = (x: number, y: number): [x: number, y: number] => [Math.floor((x - VAKX) / VAK), Math.floor((VAKY - y) / VAK)];
+/** Ligt dit vak in Nederland? */
+export const vakGoed = (x: number, y: number): boolean => Number.isInteger(x) && Number.isInteger(y) && x >= 1360 && x <= 2640 && y >= 1300 && y <= 2820;

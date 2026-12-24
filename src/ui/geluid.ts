@@ -36,6 +36,20 @@ export function achtergrond(naam: Geluid | ''): void {
   const s = bron(4), q = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); s.loop = true; q.type = naam === 'feest' ? 'lowpass' : 'bandpass'; q.frequency.value = k.f; q.Q.value = 0.6; g.gain.value = k.v; l.frequency.value = k.golf; lg.gain.value = k.v * 0.6; l.connect(lg).connect(g.gain); s.connect(q).connect(g).connect(uit); s.start(); l.start();
   const tik = k.tik ? window.setInterval(() => { if (Math.random() < k.tik) if (naam === 'vuurwerk' && Math.random() < 0.3) knal(2.5); else ruis(0.03, 0.05 + Math.random() * 0.06, 1400 + Math.random() * 2500); }, 110) : 0; sfeer = { stop: () => { clearInterval(tik); try { s.stop(); l.stop(); } catch { /* al gestopt */ } } };
 }
+/* ---------- Meerijden: motor en sirene ---------- */
+interface Ritklank { motor: OscillatorNode; laag: OscillatorNode; mv: GainNode; wind: GainNode; s: OscillatorNode; sv: GainNode; dof: BiquadFilterNode; klok: number; hoog: boolean; stop: () => void } let klank: Ritklank | null = null;
+/** Twee tonen om en om, zoals een tweetonige hoorn. Elke dienst heeft een eigen toonhoogte. */
+const HOORN = { po: [435, 580], am: [450, 600], br: [375, 500] };
+export function rit(o: { sirene: boolean; kmu: number; binnen: boolean; soort: 'po' | 'br' | 'am'; zwaar: boolean; heli: boolean } | null): void {
+  if (!o || !ctx || !uit || stom()) { klank?.stop(); klank = null; return; } const t = ctx.currentTime;
+  if (!klank) {
+    const c = ctx, maak = (soort: OscillatorType, f: number): OscillatorNode => { const q = c.createOscillator(); q.type = soort; q.frequency.value = f; q.start(); return q; }, vol = (naar: AudioNode): GainNode => { const g = c.createGain(); g.gain.value = 0; g.connect(naar); return g; }, dof = c.createBiquadFilter(); dof.type = 'lowpass'; dof.frequency.value = 5200; dof.connect(uit); const laag2 = c.createBiquadFilter(); laag2.type = 'lowpass'; laag2.frequency.value = 340; const mv = vol(dof), wind = vol(dof), sv = vol(dof), motor = maak('sawtooth', 42), laag = maak('square', 21), s = maak('square', 435), vorm = c.createBiquadFilter(), lucht = bron(4), wf = c.createBiquadFilter(); vorm.type = 'bandpass'; vorm.frequency.value = 900; vorm.Q.value = 0.7; motor.connect(laag2); laag.connect(laag2); laag2.connect(mv); s.connect(vorm).connect(sv); lucht.loop = true; wf.type = 'bandpass'; wf.frequency.value = 480; wf.Q.value = 0.4; lucht.connect(wf).connect(wind); lucht.start();
+    klank = { motor, laag, mv, wind, s, sv, dof, klok: 0, hoog: false, stop: () => { for (const q of [motor, laag, s, lucht]) try { q.stop(); } catch { /* al gestopt */ } dof.disconnect(); } };
+  }
+  const k = klank, toeren = (o.zwaar ? 30 : 42) + ((o.kmu % (o.zwaar ? 26 : 38)) / (o.zwaar ? 26 : 38)) * (o.zwaar ? 34 : 52) + o.kmu * 0.14, naar = (p: AudioParam, v: number, d = 0.25): void => { p.setTargetAtTime(v, t, d); };
+  naar(k.motor.frequency, o.heli ? 23 : toeren); naar(k.laag.frequency, o.heli ? 11.5 : toeren / 2); naar(k.mv.gain, (o.heli ? 0.3 : 0.1 + Math.min(0.1, o.kmu / 900)) * (o.binnen ? 0.8 : 1)); naar(k.wind.gain, Math.min(0.34, (o.kmu / 130) ** 2 * 0.3)); naar(k.dof.frequency, o.binnen ? 1300 : 5200); naar(k.sv.gain, o.sirene ? (o.binnen ? 0.05 : 0.075) : 0, 0.06);
+  if (o.sirene && t > k.klok) { const [a, b] = HOORN[o.soort]; let q = Math.max(t, k.klok); for (let i = 0; i < 4; i++) { k.hoog = !k.hoog; k.s.frequency.setValueAtTime(k.hoog ? b : a, q); q += 0.52; } k.klok = q - 0.4; }
+}
 /** Speelt een zin van de beller af, met de klank van een telefoon. */
 let speler: AudioBufferSourceNode | null = null;
 export async function zinAf(url: string): Promise<void> {

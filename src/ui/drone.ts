@@ -10,7 +10,7 @@ import { BEHEER, duurTekst, mijnTaken, naarScherm, st, stuur, ui, ververs } from
 /* De drone in het spel: de knop, de balk met de minuut, en het beeld over het hele scherm. Het 3D-deel laadt pas als iemand kijkt. */
 let open: { zaak: string; incident: string; el: HTMLElement; beeld: Beeld | null } | null = null, neem: (id: string) => void = () => {};
 /** Hoe een telefoontje wordt opgenomen, vanuit de regie. */
-export const opNeem = (f: (id: string) => void): void => { neem = f; };
+export const opNeem = (f: (id: string) => void): void => { neem = f; }, opNeemNu = (id: string): void => neem(id);
 export const droneOpen = (): boolean => !!open;
 export function sluitDrone(): void { if (!open) return; const o = open; open = null; o.beeld?.stop(); o.el.remove(); document.documentElement.classList.remove('metdrone'); ververs(); }
 export function openDrone(i: Incident): void {

@@ -28,6 +28,7 @@ import { openChat } from './chat';
 import { stopBewerken, toestelvenster } from './toestel';
 import { portoNu, telefoon } from './telefoon';
 import { dronebalk, droneOpen, opNeem, werkDroneBij } from './drone';
+import { openRit, ritOpen, werkRitBij } from './rit';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
 
@@ -69,6 +70,7 @@ function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing { co
 const toast = (x: Spel): TemplateResult | typeof nothing => ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => { ui.oordeel = ui.toast; ui.toast = null; ververs(); }}>Bekijk waarom</button></div></div>` : nothing;
 opNeem(neemOp); let regelTel = '', kladTel = '', chatTel = 0; let praatTel = '';
 function toon(): void {
+  if (ritOpen()) { werkRitBij(st.s); if (ritOpen()) return; }
   if (droneOpen()) { werkDroneBij(st.s); if (droneOpen()) return; }
   if (EDITOR) { render(ACCOUNT ? editor() : html`<main class="korpsin smalvak"><h2>Eigen meldkamers</h2><p>Log eerst in, dan staan je meldkamers op elk toestel.</p><a class="knop groen" href="/">Naar het beginscherm</a></main>`, app); modaal(); return; }
   if (BEHEER && (!st.s || !beheer.kijkt)) { render(beheerscherm(), app); modaal(); return; }
@@ -91,4 +93,4 @@ function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.ope
 app.textContent = ''; opTeken(toon); opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
 zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); volgVersie(); alsWeg(() => void kijkVersie());
 if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) beginStemmen(); start(gaVerder); void haalStatus().then((s) => { st.stem = s.stem; }); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
-if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, samen, spraak: { stemmen, proefzin }, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), waar: (s: Spel, z: { id: string }) => { const { m, w } = zaakVan(s, z.id); return { ...w, soort: m.soort[0], prio: m.prio }; }, versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });
+if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, rit: openRit, samen, spraak: { stemmen, proefzin }, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), waar: (s: Spel, z: { id: string }) => { const { m, w } = zaakVan(s, z.id); return { ...w, soort: m.soort[0], prio: m.prio }; }, versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });

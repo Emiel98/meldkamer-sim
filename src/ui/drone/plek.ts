@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { muurtekening, type Muursoort } from './gevel';
 import { DICHT, VER, type DronePlek } from '../../spel/rd';
 import { dobbel, doek, spikkel, Wereld } from './wereld';
 
@@ -50,17 +51,6 @@ function schoon(d: Uint8ClampedArray, g: Groep[]): void {
   for (let y = 0, i = 0; y < PX; y++) for (let x = 0; x < PX; x++, i++) { const n = v[i]; if (!n || n === 65535) continue; const [a, b] = weg[n - 1]; for (let t = 1; t < 420; t += t < 12 ? 1 : 2) { const px = Math.round(x + a * t), py = Math.round(y + b * t); if (px < 0 || py < 0 || px >= PX || py >= PX) break; const q = py * PX + px; if (v[q]) continue; const sx = Math.round(x + a * 2 * t), sy = Math.round(y + b * 2 * t), s = sx >= 0 && sy >= 0 && sx < PX && sy < PX ? sy * PX + sx : q; uit[i] = bron[v[s] ? q : s]; break; } }
 }
 
-/* ---------- Gevels ---------- */
-const steen = (g: CanvasRenderingContext2D, r: () => number, w: number, h: number): void => { g.fillStyle = '#9a8f84'; g.fillRect(0, 0, w, h); for (let b = 0; b < h / 8; b++) for (let a = -1; a < w / 24; a++) { const l = 168 + r() * 50; g.fillStyle = `rgb(${l},${l * 0.94},${l * 0.9})`; g.fillRect(a * 24 + (b % 2) * 12, b * 8, 23, 7); } };
-const ruit = (g: CanvasRenderingContext2D, e: CanvasRenderingContext2D, r: () => number, x: number, y: number, w: number, h: number, kans: number): void => { g.fillStyle = '#e9e7e0'; g.fillRect(x - 5, y - 5, w + 10, h + 10); g.fillStyle = '#1d2830'; g.fillRect(x, y, w, h); g.fillStyle = '#ffffff16'; g.fillRect(x, y, w, h * 0.45); g.fillStyle = '#e9e7e0'; g.fillRect(x + w * 0.62, y, 5, h); if (r() < kans) { e.fillStyle = '#ffb765'; e.fillRect(x, y, w, h); e.fillStyle = '#000'; e.fillRect(x + w * 0.62, y, 5, h); } };
-interface Gevel { kl: T.CanvasTexture; licht: T.CanvasTexture; cel: number; hoog: number; nb: number; nh: number }
-const gevel = (nb: number, nh: number, px: number, cel: number, hoog: number, teken: (g: CanvasRenderingContext2D, e: CanvasRenderingContext2D, w: number, h: number) => void): Gevel => { let licht!: T.CanvasTexture; const kl = doek(nb * px, nh * px, (g, w, h) => { licht = doek(w, h, (e) => { e.fillStyle = '#000'; e.fillRect(0, 0, w, h); teken(g, e, w, h); }); }); return { kl, licht, cel, hoog, nb, nh }; };
-type Muursoort = 'huis' | 'kaal' | 'flat'; let gevels: Record<Muursoort, Gevel> | null = null;
-const maakGevels = (): Record<Muursoort, Gevel> => { const r = dobbel(7); return {
-  huis: gevel(4, 2, 256, 3.1, 2.88, (g, e, w, h) => { steen(g, r, w, h); for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) ruit(g, e, r, x * 256 + 50, y * 256 + 62, 150, 116, 0.34); }), kaal: gevel(2, 2, 128, 3, 3, (g, _, w, h) => steen(g, r, w, h)),
-  flat: gevel(4, 4, 256, 6, 2.88, (g, e, w, h) => { g.fillStyle = '#bdb6aa'; g.fillRect(0, 0, w, h); spikkel(g, w, h, r, 5000, 0.2, ['#a49c90', '#d3cdc2']); for (let y = 0; y < 4; y++) { g.fillStyle = '#e4e1d9'; g.fillRect(0, y * 256, w, 20); for (let x = 0; x < 4; x++) { ruit(g, e, r, x * 256 + 26, y * 256 + 58, 116, 120, 0.4); ruit(g, e, r, x * 256 + 172, y * 256 + 46, 60, 196, 0.12); g.fillStyle = '#8f5a42'; g.fillRect(x * 256 + 22, y * 256 + 190, 126, 52); } } }),
-}; };
-
 export interface Foto { grond: T.Texture; dak: T.Texture; ver: T.Texture }
 export interface Plek { data: DronePlek; delen: Deel[]; /** hoe ver de foto leunt, per gebouwdeel */ leun: Map<Deel, Punt>; foto: Foto }
 const haal = async (u: string): Promise<ImageBitmap> => { const r = await fetch(u, { signal: AbortSignal.timeout(30_000) }); if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { fout?: string } | null)?.fout ?? 'De luchtfoto kwam niet binnen.'); return createImageBitmap(await r.blob()); };
@@ -77,7 +67,7 @@ export async function laadPlek(adres: (wat: string) => string, bij: Deel[], stap
 /** Alles wat niet beweegt: grond, gebouwen, licht en straatnamen. Het pand `eigen` krijgt een getekend dak, want wat daar gebeurt is verzonnen. */
 export interface Straat extends Wereld { muren: T.Mesh[]; /** kan de camera deze plek zien, of staat er een gebouw voor? */ zie: (cam: T.Vector3, p: T.Vector3) => boolean; /** legt een plaatje op het dak van het eigen pand, rond een punt */ opDak: (m: T.MeshStandardMaterial, x: number, z: number, maat: number) => T.Mesh }
 export function bouwStraat(p: Plek, nacht: boolean, eigen: number): Straat {
-  gevels ??= maakGevels(); const w = new Wereld(nacht) as Straat, s = w.scene, lucht = nacht ? '#04070b' : '#8d9aa6', gv = gevels; s.background = new T.Color(lucht); s.fog = nacht ? new T.Fog(lucht, 80, 230) : new T.Fog(lucht, 130, 330);
+  const w = new Wereld(nacht) as Straat, s = w.scene, lucht = nacht ? '#04070b' : '#8d9aa6', gv = muurtekening(); s.background = new T.Color(lucht); s.fog = nacht ? new T.Fog(lucht, 80, 230) : new T.Fog(lucht, 130, 330);
   s.add(new T.HemisphereLight(nacht ? '#6d8fbb' : '#dfe8f2', nacht ? '#171c1d' : '#8b867c', nacht ? 1.15 : 1.75)); const zon = new T.DirectionalLight(nacht ? '#8fb0dd' : '#fff0dc', nacht ? 0.4 : 3); zon.position.set(25, 42, 54); zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048); Object.assign(zon.shadow.camera, { left: -66, right: 66, top: 66, bottom: -66, near: 1, far: 190 }); zon.shadow.bias = -0.0006; zon.shadow.normalBias = 0.04; s.add(zon, zon.target);
   const vlak = (m: number, map: T.Texture, y: number): void => { const g = new T.Mesh(new T.PlaneGeometry(m, m), new T.MeshStandardMaterial({ map, roughness: 1 })); g.rotation.x = -Math.PI / 2; g.position.y = y; g.receiveShadow = true; w.zet(g, w.warmeGrond(map, nacht ? 0.19 : 0.24, nacht ? 0.18 : 0.42)); }; vlak(DICHT, p.foto.grond, 0); vlak(VER, p.foto.ver, -0.35);
   interface Bak { p: number[]; n: number[]; u: number[]; c: number[] } const bak = (): Bak => ({ p: [], n: [], u: [], c: [] }), daken = [bak(), bak(), bak()], eigenDak = { plat: bak(), schuin: bak() }, muur: Record<Muursoort, Bak> = { huis: bak(), kaal: bak(), flat: bak() }, tint = ['#c2a08f', '#b39482', '#d3c6b2', '#a98f80', '#c7ae99'].map((k) => new T.Color(k)), wit = new T.Color('#ffffff'), pand = new Map<number, Deel[]>(); for (const d of p.delen) pand.set(d.g, [...(pand.get(d.g) ?? []), d]);

@@ -6,6 +6,7 @@ import { soort } from '../spel/meldingen';
 import { SURVROLLEN } from '../spel/bijzonder';
 import { plek } from '../spel/gebied';
 import { hierna, incidentNu, kanHierna, klok, verwacht, vrij, type Opdracht, type Spel } from '../spel/sim';
+import { ritknopEen } from './rit';
 import { patient } from './incident';
 import { acc } from './account';
 import { antwoorden, magAntwoord, openChat, vragenknoppen } from './chat';
@@ -34,6 +35,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
   return html`<div class="eenkop">${statusVlak(e.status)}<div><b>${v.naam}</b><small>${ROL[v.rol]}, standplaats ${plekNaam(v.thuis)}${v.uren ? `. Dienst van ${v.uren[0]}:00 tot ${v.uren[1] % 24}:00` : ''}</small></div></div>
     <p>${e.stuk ? `Staat in de garage, nog ${Math.max(1, Math.round((e.stuk - x.tijd) / 60))} min` : STATUS[e.status].naam}${e.rit ? `, over ${over(x, id) || `${Math.max(1, Math.round((e.rit.begon + e.rit.duur - x.tijd) / 60))} min`} bij ${plekNaam(e.rit.naar)}${e.kmu ? `. Rijdt nu ${e.kmu} km/u${e.rit.prio && v.rol !== 'MMT' ? `, ${RIJWIJZE[e.rit.prio].toLowerCase()}` : ''}` : ''}` : `, ${plekNaam(e.plek)}`}${i ? html`. Incident <button class="koppeling" @click=${() => { stuur({ d: 'kies', incident: i.id }); ui.venster = ''; naarScherm(2); }}>${i.id}, ${i.soort ? soort(i.soort).naam : 'soort onbekend'}</button>` : nothing}</p>
     ${hierna(x, e).length ? html`<p>Daarna: ${hierna(x, e).map((q, n) => html`${n ? ', ' : ''}${q.id}, ${q.soort ? soort(q.soort).naam.toLowerCase() : 'soort onbekend'}${((w) => (w ? `, aankomst rond ${klok(x, x.tijd + w.aan, false)}` : ''))(verwacht(x, e, q))} <button class="koppeling" @click=${() => stuur({ d: 'hierna', incident: q.id, eenheid: id })}>Haal weg</button>`)}</p>` : nothing}
+    ${ritknopEen(e) === nothing ? nothing : html`<div class="opdrachten">${ritknopEen(e)}</div>`}
     ${e.sa ? html`<div class="wil ${e.sa.some((q) => q.urgent) ? 'dringend' : ''}"><div><b>Wil iets zeggen</b><small>${e.sa.length > 1 ? `${e.sa.length} berichten` : 'Eén bericht'}</small></div><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button></div>` : nothing}
     ${berichten.length ? html`<div class="gesprekje">${berichten.map((q) => html`<p class="regel ${q.van === 'm' ? 'j' : 'b'}"><small>${klok(x, q.t, false)}</small>${q.tekst}</p>`)}</div>` : nothing}
     ${uit ? nothing : html`<h3>Over de porto</h3>${antw ? html`<div class="opdrachten">${antwoorden(antw)}</div>` : nothing}${vragenknoppen(e)}

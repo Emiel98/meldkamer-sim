@@ -1,5 +1,5 @@
 import type { LL } from '../spel/gebied';
-import { DICHT, naarRD, VER, type DronePlek } from '../spel/rd';
+import { DICHT, naarRD, VAK, VAKX, VAKY, VER, type DronePlek, type WegVak } from '../spel/rd';
 
 /** De echte plek onder de drone, voor elke straat in Nederland: gebouwen uit 3DBAG (TU Delft en 3DGI) of anders uit de BAG, wegen uit het NWB, water uit de BGT en de luchtfoto van Beeldmateriaal Nederland, via PDOK. */
 export interface DroneEnv { OPSLAG: KVNamespace; /** ander adres, alleen om te testen */ DRONE?: string }
@@ -44,4 +44,13 @@ export const plekSleutel = (ll: LL): string => `drone1:${ll.map((x) => x.toFixed
 export async function haalFoto(env: DroneEnv, ll: LL, soort: 'dicht' | 'ver'): Promise<Response> {
   const [x0, y0] = naarRD(ll), r = (soort === 'ver' ? VER : DICHT) / 2, px = soort === 'ver' ? '900' : '1600', a = await vraag(env, 'foto', { service: 'WMS', version: '1.3.0', request: 'GetMap', layers: 'Actueel_orthoHR', styles: '', crs: 'EPSG:28992', bbox: [x0 - r, y0 - r, x0 + r, y0 + r].map((v) => v.toFixed(2)).join(), width: px, height: px, format: 'image/jpeg' });
   if (!a.ok || !/^image\//.test(a.headers.get('content-type') ?? '')) throw new Error(`Luchtfoto ${a.status}`); return new Response(a.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=604800' } });
+}
+
+/** Gebouwen en wegen in één vak langs een route. Een gebouw op de rand hoort bij het vak waar zijn midden ligt. */
+export async function haalVak(env: DroneEnv, kx: number, ky: number): Promise<{ vak: WegVak; heel: boolean }> {
+  const x0 = VAKX + kx * VAK, y0 = VAKY - ky * VAK, wfs = { service: 'WFS', version: '2.0.0', request: 'GetFeature', outputFormat: 'application/json', srsName: 'EPSG:28992', bbox: [x0, y0 - VAK, x0 + VAK, y0].map((v) => v.toFixed(1)).join() + ',urn:ogc:def:crs:EPSG::28992' };
+  const [g, w] = await Promise.allSettled([vraag(env, 'gebouw', { ...wfs, typeNames: 'BAG3D:lod22', count: '2200', propertyName: 'geom,b3_azimut,b3_h_min,b3_h_max,b3_h_maaiveld,identificatie' }, 12_000).then(vormen), vraag(env, 'weg', { ...wfs, typeNames: 'wegvakken', count: '300' }, 9000).then(vormen)]);
+  if (g.status === 'rejected') console.warn('Vak gebouwen', String(g.reason)); if (w.status === 'rejected') console.warn('Vak wegen', String(w.reason));
+  const erin = (p: number[]): boolean => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } x /= p.length / 2; z /= p.length / 2; return x >= 0 && x < VAK && z >= 0 && z < VAK; }, dicht = (p: number[]): boolean => p.some((v, i) => i % 2 === 0 && v > -20 && v < VAK + 20 && p[i + 1] > -20 && p[i + 1] < VAK + 20);
+  return { vak: { v: 1, huizen: g.status === 'fulfilled' ? uitBag3d(g.value, x0, y0).filter((q) => erin(q.p)) : [], wegen: w.status === 'fulfilled' ? uitNwb(w.value, x0, y0).filter((q) => dicht(q.p)) : [] }, heel: g.status === 'fulfilled' && w.status === 'fulfilled' };
 }
