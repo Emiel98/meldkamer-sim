@@ -11,7 +11,7 @@ export const routes: Routes = (van, naar) => {
   // Niet te veel tegelijk, de routedienst is openbaar.
   if (bezig.size < 6 && !bezig.has(k) && (mislukt.get(k) ?? 0) < Date.now()) {
     bezig.add(k);
-    const hier = kamer; fetch(`/api/route?van=${encodeURIComponent(van)}&naar=${encodeURIComponent(naar)}${kamer ? `&kamer=${encodeURIComponent(kamer)}` : ''}`).then(async (x) => { if (!x.ok) throw new Error(String(x.status)); const d = await x.json() as RouteData; if (hier !== kamer) return; klaar.set(k, bouw(decodeer(d.lijn), d.sec, false, d.s)); bijNieuw(); }).catch(() => { mislukt.set(k, Date.now() + 60000); }).finally(() => bezig.delete(k));
+    const hier = kamer; fetch(`/api/route?van=${encodeURIComponent(van)}&naar=${encodeURIComponent(naar)}&v=2${kamer ? `&kamer=${encodeURIComponent(kamer)}` : ''}`).then(async (x) => { if (!x.ok) throw new Error(String(x.status)); const d = await x.json() as RouteData; if (hier !== kamer) return; klaar.set(k, bouw(decodeer(d.lijn), d.sec, false, d.s, d.l, d.r)); bijNieuw(); }).catch(() => { mislukt.set(k, Date.now() + 60000); }).finally(() => bezig.delete(k));
   }
   return null;
 };

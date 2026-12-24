@@ -5,7 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { PLEKKEN, type Plek } from '../spel/gebied';
 import { gebruik, type Kamer } from '../spel/kamer';
-import type { RouteData } from '../spel/route';
+import { leesLimieten, type RouteData } from '../spel/route';
 import { leesAntwoord, leesVraag, opdracht } from './bel';
 import { leesPraat, leesPraatAntwoord, praatOpdracht } from './praat';
 import { stemVan, TOONTEKEN, zin } from './wie';
@@ -75,16 +75,23 @@ async function haalKamer(env: Env, id: string, vers = 60_000): Promise<Kamer | n
 const zaal = (env: Env) => env.ZAAL.get(env.ZAAL.idFromName('zaal'));
 const punt = (p: Plek): string => p.ll.map((x) => x.toFixed(5)).join();
 
+/** De maximumsnelheid en de verkeerslichten langs een route die al bekend is. */
+async function limieten(lijn: string): Promise<{ l: [number, number][]; r?: number[] } | null> {
+  const x = await fetch('https://valhalla1.openstreetmap.de/trace_attributes', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ encoded_polyline: lijn, costing: 'auto', shape_match: 'edge_walk', filters: { attributes: ['edge.speed_limit', 'edge.speed', 'edge.end_shape_index', 'edge.traffic_signal'], action: 'include' } }) }).catch(() => null);
+  return x?.ok ? leesLimieten(await x.json().catch(() => null)) : null;
+}
 async function route(env: Env, mag: (() => Promise<boolean>) | null, van: Plek, naar: Plek, eigen: boolean): Promise<Response> {
-  const oud = eigen ? `route2:${punt(van)}:${punt(naar)}` : `route1:${van.id}:${naar.id}`, sleutel = oud.replace(/^route(\d)/, 'route$1s'), kop = { 'cache-control': 'public, max-age=604800' }, klaar = await env.OPSLAG.get(sleutel);
+  const oud = eigen ? `route2:${punt(van)}:${punt(naar)}` : `route1:${van.id}:${naar.id}`, vorig = oud.replace(/^route(\d)/, 'route$1s'), sleutel = oud.replace(/^route(\d)/, 'route$1l'), kop = { 'cache-control': 'public, max-age=604800' }, klaar = await env.OPSLAG.get(sleutel);
   if (klaar) return new Response(klaar, { headers: { 'content-type': 'application/json', ...kop } });
-  if (!mag) return json({ fout: 'Log eerst in.' }, 401); if (!(await mag())) return json({ fout: DRUK }, 429);
+  // Een route van voor de limieten: alleen de limieten erbij halen. Lukt dat niet, dan is de oude route beter dan geen route.
+  const vroeger = await env.OPSLAG.get(vorig) ?? await env.OPSLAG.get(oud), nogEven = (t: string): Response => new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
+  if (!mag) return vroeger ? nogEven(vroeger) : json({ fout: 'Log eerst in.' }, 401); if (!(await mag())) return vroeger ? nogEven(vroeger) : json({ fout: DRUK }, 429);
+  const bewaar = async (d: RouteData): Promise<Response> => { const x = await limieten(d.lijn), tekst = JSON.stringify({ ...d, ...x }); if (!x) { await env.OPSLAG.put(vorig, tekst, { expirationTtl: 90 * 86400 }); return nogEven(tekst); } await env.OPSLAG.put(sleutel, tekst, { expirationTtl: 90 * 86400 }); return new Response(tekst, { headers: { 'content-type': 'application/json', ...kop } }); };
+  if (vroeger) { const d = JSON.parse(vroeger) as RouteData; if (d.s) return bewaar(d); }
   const a = van.ll, b = naar.ll;
   const r = await fetch('https://valhalla1.openstreetmap.de/route', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ locations: [a, b].map(([lon, lat]) => ({ lon, lat, radius: 120, minimum_reachability: 50 })), costing: 'auto', units: 'kilometers', directions_type: 'maneuvers' }) }).catch(() => null);
-  // Een route van voor de snelheden per weg is beter dan geen route.
-  if (!r?.ok) { const vorig = await env.OPSLAG.get(oud); if (vorig) return new Response(vorig, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } }); throw new Error(`Routedienst ${r?.status ?? 'reageert niet'}`); }
-  const { trip } = await r.json<{ trip: { legs: { shape: string; summary: { length: number; time: number }; maneuvers?: { time: number; end_shape_index: number }[] }[] } }>(), leg = trip.legs[0], d: RouteData = { lijn: leg.shape, sec: Math.round(leg.summary.time), m: Math.round(leg.summary.length * 1000), ...(leg.maneuvers?.length ? { s: leg.maneuvers.map((q): [number, number] => [q.end_shape_index, Math.round(q.time * 10) / 10]) } : {}) }, tekst = JSON.stringify(d);
-  await env.OPSLAG.put(sleutel, tekst, { expirationTtl: 90 * 86400 }); return new Response(tekst, { headers: { 'content-type': 'application/json', ...kop } });
+  if (!r?.ok) { if (vroeger) return nogEven(vroeger); throw new Error(`Routedienst ${r?.status ?? 'reageert niet'}`); }
+  const { trip } = await r.json<{ trip: { legs: { shape: string; summary: { length: number; time: number }; maneuvers?: { time: number; end_shape_index: number }[] }[] } }>(), leg = trip.legs[0], d: RouteData = { lijn: leg.shape, sec: Math.round(leg.summary.time), m: Math.round(leg.summary.length * 1000), ...(leg.maneuvers?.length ? { s: leg.maneuvers.map((q): [number, number] => [q.end_shape_index, Math.round(q.time * 10) / 10]) } : {}) }; return bewaar(d);
 }
 
 const MODELLEN = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/mistralai/mistral-small-3.1-24b-instruct'] as const;

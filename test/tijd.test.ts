@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { doe, eenheid, klok, looptAf, nieuwSpel, perUurNu, schatting, stap, uurNu, zelfdeTempo, zetKlok, type Spel } from '../src/spel/sim';
 import { drukteNaar } from '../src/spel/kamer';
 import { CATS } from '../src/spel/meldingen';
-import { bouw, duur, opRit, ritSec, schat, snel, type Prio, type Routes } from '../src/spel/route';
+import { bouw, duur, leesLimieten, opRit, ritSec, schat, type Prio, type Route, type Routes, type Wagensoort } from '../src/spel/route';
 
 const R: Routes = (a, b) => schat(a, b), begin = (extra: Partial<Parameters<typeof nieuwSpel>[0]> = {}, zaad = 7): Spel => { const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600, datum: '2026-12-24', ...extra }, zaad); s.opties.pager = false; s.opties.spraak = false; return s; };
 const loop = (s: Spel, sec: number): void => { for (let i = 0; i < sec; i++) stap(s, 1, R); };
@@ -38,15 +38,21 @@ describe('rijden naar prioriteit', () => {
 });
 
 describe('echte snelheden', () => {
-  const kmu = (v: number, prio: Prio, soort: 'licht' | 'zwaar' | 'motor' = 'licht'): number => Math.round(snel(v / 3.6, { prio, soort }) * 3.6);
-  it('blijven binnen wat hulpdiensten mogen, en een zware wagen is langzamer', () => {
-    for (const limiet of [15, 30, 50, 80, 100]) { expect(kmu(limiet, 1)).toBeLessThanOrEqual(limiet + 40); expect(kmu(limiet, 1, 'zwaar')).toBeLessThanOrEqual(limiet + 20); expect(kmu(limiet, 2)).toBe(limiet); expect(kmu(limiet, 3)).toBeLessThan(limiet); expect(kmu(limiet, 1, 'zwaar')).toBeLessThan(kmu(limiet, 1)); expect(kmu(limiet, 1, 'motor')).toBeGreaterThan(kmu(limiet, 1)); }
-    expect(kmu(100, 1)).toBe(130); expect(kmu(100, 1, 'zwaar')).toBe(100); expect(kmu(100, 2, 'zwaar')).toBe(85); expect(kmu(130, 1)).toBe(140);
+  const recht = (m: number, limiet: number, licht: number[] = [], n = 200): Route => { const p = Array.from({ length: n + 1 }, (_, i): [number, number] => [5.8 + (i * m) / n / 68800, 51.9]); return bouw(p, m / ((limiet * 0.7) / 3.6), false, [[n, m / ((limiet * 0.7) / 3.6)]], [[n, limiet]], licht); };
+  const rijdt = (rt: Route, prio: Prio, soort: Wagensoort = 'licht') => { const W: Routes = () => rt, delen = [{ van: 'a', naar: 'b', a: 0, b: 1 }], t = duur(W, delen, 1, { prio, soort }), rit = { delen, naar: 'b', begon: 0, duur: t, prio, soort }, l: number[] = []; for (let q = 1; q < t; q++) l.push(opRit(W, rit, q).kmu); return { t, top: Math.max(...l), laag: Math.min(...l.slice(12, -12)), l }; };
+  it('met zwaailicht hard, maar nooit harder dan een hulpdienst mag', () => {
+    for (const limiet of [15, 30, 50, 60, 80, 100, 130]) { const l = rijdt(recht(6000, limiet), 1).top, z = rijdt(recht(6000, limiet), 1, 'zwaar').top; expect(l, `licht ${limiet}`).toBeLessThanOrEqual(Math.min(limiet + 40, 143)); expect(z, `zwaar ${limiet}`).toBeLessThanOrEqual(Math.min(limiet + 21, 103)); expect(z).toBeLessThanOrEqual(l); }
+    expect(rijdt(recht(6000, 50), 1).top).toBeGreaterThan(84); expect(rijdt(recht(6000, 80), 1).top).toBeGreaterThan(112); expect(rijdt(recht(6000, 50), 1, 'zwaar').top).toBeGreaterThan(65);
   });
-  it('op de snelweg gaat het harder dan in de wijk, en alles telt op tot de rijtijd', () => {
-    const p: [number, number][] = [[5.8, 51.9], [5.81, 51.9], [5.82, 51.9], [5.9, 51.9]], kaal = bouw(p, 400), d1 = kaal.cum[1] / (30 / 3.6), d3 = (kaal.cum[3] - kaal.cum[1]) / (100 / 3.6), rt = bouw(p, d1 + d3, false, [[1, d1], [3, d3]]), W: Routes = () => rt, delen = [{ van: 'a', naar: 'b', a: 0, b: 1 }];
-    expect(ritSec(rt, {})).toBeCloseTo(d1 + d3, 3); const t = duur(W, delen, 1, { prio: 1 }), rit = { delen, naar: 'b', begon: 0, duur: t, prio: 1 as const }; expect(t).toBeLessThan(d1 + d3); expect(t).toBeLessThan(duur(W, delen, 1, { prio: 1, soort: 'zwaar' }));
-    expect(opRit(W, rit, 10).kmu).toBeCloseTo(45, 0); expect(opRit(W, rit, t - 5).kmu).toBeCloseTo(130, 0); expect(opRit(W, rit, t).kmu).toBe(0); expect(opRit(W, rit, t).ll[0]).toBeCloseTo(5.9, 5);
-    const terug = [{ van: 'a', naar: 'b', a: 0.5, b: 0 }], tt = duur(W, terug, 1, { prio: 2 }), q = opRit(W, { delen: terug, naar: 'a', begon: 0, duur: tt, prio: 2 }, tt - 1); expect(q.kmu).toBeCloseTo(30, 0); expect(q.ll[0]).toBeLessThan(5.801);
+  it('zonder zwaailicht nooit boven de limiet, en prio 3 is het rustigst', () => { for (const limiet of [30, 50, 80, 100]) for (const soort of ['licht', 'zwaar', 'motor'] as const) { const [a, b, c] = ([1, 2, 3] as Prio[]).map((p) => rijdt(recht(6000, limiet), p, soort)); expect(b.top).toBeLessThanOrEqual(limiet + 0.1); expect(c.top).toBeLessThan(b.top + 0.1); expect(a.t).toBeLessThan(b.t); expect(b.t).toBeLessThan(c.t); } });
+  it('voor rood: met zwaailicht hooguit 20, anders stoppen en wachten', () => {
+    const licht = [30, 60, 90, 120, 150, 180], rt = recht(6000, 80, licht), kaal = recht(6000, 80); const a = rijdt(rt, 1), b = rijdt(rt, 2); expect(a.laag).toBeGreaterThan(8); expect(a.laag).toBeLessThan(23); expect(b.laag).toBe(0); expect(b.t).toBeGreaterThan(rijdt(kaal, 2).t + 25); expect(b.t / a.t).toBeGreaterThan(1.4);
   });
+  it('in een scherpe bocht gaat het langzaam', () => { const p: [number, number][] = [[5.8, 51.9], [5.81, 51.9], [5.81, 51.906]], rt = bouw(p, 200, false, [[2, 200]], [[2, 50]]), W: Routes = () => rt, delen = [{ van: 'a', naar: 'b', a: 0, b: 1 }], t = duur(W, delen, 1, { prio: 1 }), rit = { delen, naar: 'b', begon: 0, duur: t, prio: 1 as const }; let bij = 99; for (let q = 0; q < t; q += 0.5) { const x = opRit(W, rit, q); if (Math.hypot((x.ll[0] - 5.81) * 68800, (x.ll[1] - 51.9) * 111320) < 8) bij = Math.min(bij, x.kmu); } expect(bij).toBeLessThan(32); expect(bij).toBeGreaterThan(10); });
+  it('de rit begint en eindigt goed, ook terug en vanaf halverwege', () => {
+    const rt = recht(4000, 50), W: Routes = () => rt, heen = [{ van: 'a', naar: 'b', a: 0, b: 1 }], t = duur(W, heen, 1, { prio: 1 }), rit = { delen: heen, naar: 'b', begon: 0, duur: t, prio: 1 as const }; expect(ritSec(rt, { prio: 1 })).toBeCloseTo(t, 6); expect(opRit(W, rit, t).kmu).toBe(0); expect(opRit(W, rit, t).ll[0]).toBeCloseTo(rt.punten.at(-1)![0], 5); expect(opRit(W, rit, t / 2).limiet).toBe(50); let vorig = -1; for (let q = 0; q <= t; q += 2) { const f = opRit(W, rit, q).f; expect(f).toBeGreaterThan(vorig); vorig = f; }
+    const terug = [{ van: 'a', naar: 'b', a: 0.5, b: 0 }], tt = duur(W, terug, 1, { prio: 2 }), q = opRit(W, { delen: terug, naar: 'a', begon: 0, duur: tt, prio: 2 }, tt - 0.5); expect(q.ll[0]).toBeLessThan(5.8005); expect(opRit(W, { delen: terug, naar: 'a', begon: 0, duur: tt, prio: 2 }, 0).f).toBeCloseTo(0.5, 2);
+  });
+  it('een route van voor de limieten werkt nog, en zonder prioriteit telt het gewone verkeer', () => { const p: [number, number][] = [[5.8, 51.9], [5.82, 51.9]], oud = bouw(p, 140, false, [[1, 140]]); expect(oud.lim![1]).toBe(50); expect(ritSec(oud, {})).toBeCloseTo(140, 3); expect(ritSec(oud, { prio: 1 })).toBeLessThan(110); expect(ritSec(schat('nijm-markt', 'elst-dorp'), { prio: 1 })).toBeGreaterThan(60); });
+  it('leest limieten en verkeerslichten uit het antwoord van de routedienst', () => { expect(leesLimieten({ edges: [{ speed_limit: 50, speed: 35, end_shape_index: 4, traffic_signal: true }, { speed_limit: 50, speed: 35, end_shape_index: 9, traffic_signal: false }, { speed: 17, end_shape_index: 12 }] })).toEqual({ l: [[9, 50], [12, 30]], r: [4] }); for (const x of [null, {}, { edges: [] }, { edges: [{ speed_limit: 50 }] }]) expect(leesLimieten(x)).toBeNull(); });
 });

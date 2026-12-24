@@ -8,14 +8,14 @@ export type Nul = [x: number, y: number];
 export const lokaal = (ll: LL, n: Nul): [number, number] => { const [x, y] = naarRD(ll); return [x - n[0], n[1] - y]; };
 const STAP = 2;
 /** De hele rit als één vloeiende lijn, met elke twee meter een punt. */
-export interface Baan { x: Float32Array; z: Float32Array; /** gewone snelheid, m/s */ v: Float32Array; lang: number; /** de route over echte wegen is nog niet bekend */ nep: boolean; /** meters langs de lijn op dit moment */ op: (tijd: number) => number }
+export interface Baan { x: Float32Array; z: Float32Array; /** maximumsnelheid, m/s */ v: Float32Array; lang: number; /** de route over echte wegen is nog niet bekend */ nep: boolean; /** meters langs de lijn op dit moment */ op: (tijd: number) => number }
 export function maakBaan(r: Routes, rit: Rit, nul: Nul): Baan {
   const pts: [number, number, number][] = [], start: number[] = []; let lang = 0, nep = false;
   for (const d of rit.delen) {
     const echt = d.los || d.van === d.naar ? null : r(d.van, d.naar), rt = echt ?? (d.los ? null : schat(d.van, d.naar)); if (!echt && !d.los && d.van !== d.naar) nep = true; start.push(lang);
-    const p = d.los ? [d.los, plek(d.naar).ll] : rt!.punten, q = p.map((ll) => lokaal(ll, nul)), cum = [0]; for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1])); const m = cum[cum.length - 1], a = Math.min(d.a, d.b) * m, b = Math.max(d.a, d.b) * m, gem = rt ? rt.m / (rt.sec || 1) : 60;
-    const bij = (s: number): [number, number, number] => { let j = 1; while (j < cum.length - 1 && cum[j] < s) j++; const L = cum[j] - cum[j - 1], t = L ? (s - cum[j - 1]) / L : 0; return [q[j - 1][0] + (q[j][0] - q[j - 1][0]) * t, q[j - 1][1] + (q[j][1] - q[j - 1][1]) * t, rt?.v?.[j] ?? gem]; };
-    const l: [number, number, number][] = [bij(a), ...q.flatMap((c, i): [number, number, number][] => (cum[i] > a + 0.01 && cum[i] < b - 0.01 ? [[c[0], c[1], rt?.v?.[i] ?? gem]] : [])), bij(b)]; if (d.b < d.a) l.reverse(); pts.push(...l); lang += b - a;
+    const p = d.los ? [d.los, plek(d.naar).ll] : rt!.punten, q = p.map((ll) => lokaal(ll, nul)), cum = [0]; for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1])); const m = cum[cum.length - 1], a = Math.min(d.a, d.b) * m, b = Math.max(d.a, d.b) * m, gem = rt ? rt.m / (rt.sec || 1) : 60, snelh = (i: number): number => (rt?.lim?.[i] ?? 0) / 3.6 || (rt?.v?.[i] ?? gem);
+    const bij = (s: number): [number, number, number] => { let j = 1; while (j < cum.length - 1 && cum[j] < s) j++; const L = cum[j] - cum[j - 1], t = L ? (s - cum[j - 1]) / L : 0; return [q[j - 1][0] + (q[j][0] - q[j - 1][0]) * t, q[j - 1][1] + (q[j][1] - q[j - 1][1]) * t, snelh(j)]; };
+    const l: [number, number, number][] = [bij(a), ...q.flatMap((c, i): [number, number, number][] => (cum[i] > a + 0.01 && cum[i] < b - 0.01 ? [[c[0], c[1], snelh(i)]] : [])), bij(b)]; if (d.b < d.a) l.reverse(); pts.push(...l); lang += b - a;
   }
   // Hoeken worden bochten: elke hoek wordt een paar keer afgesneden, hooguit zes meter.
   let l = pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.05); if (l.length < 2) l = [l[0] ?? [0, 0, 8], [(l[0]?.[0] ?? 0) + 0.1, l[0]?.[1] ?? 0, 8]];
@@ -28,4 +28,4 @@ export interface Punt3 { x: number; z: number; dx: number; dz: number; v: number
 /** Plek en richting op een afstand langs de baan. Voorbij de uiteinden loopt hij rechtdoor. */
 export function bijBaan(b: Baan, s: number): Punt3 { const n = b.x.length, f = Math.max(0, Math.min(n - 1.001, s / STAP)), i = Math.floor(f), t = f - i, a = Math.max(0, i - 1), c = Math.min(n - 1, i + 2), L = Math.hypot(b.x[c] - b.x[a], b.z[c] - b.z[a]) || 1, dx = (b.x[c] - b.x[a]) / L, dz = (b.z[c] - b.z[a]) / L, over = s < 0 ? s : s > b.lang ? s - b.lang : 0; return { x: b.x[i] + (b.x[i + 1] - b.x[i]) * t + dx * over, z: b.z[i] + (b.z[i + 1] - b.z[i]) * t + dz * over, dx, dz, v: b.v[i] }; }
 /** Rijstroken: hoe breed de weg is en waar je rijdt, naar rechts gemeten. */
-export const wegsoort = (v: number): { b: number; rij: number; tegen: number; soort: 0 | 1 | 2 | 3 } => (v > 21 ? { b: 11, rij: 2.6, tegen: NaN, soort: 2 } : v > 11.5 ? { b: 7, rij: 1.75, tegen: -1.75, soort: v > 14.6 ? 1 : 3 } : { b: 5.8, rij: 1.4, tegen: -1.45, soort: 0 });
+export const wegsoort = (v: number): { b: number; rij: number; tegen: number; soort: 0 | 1 | 2 | 3 } => (v > 24 ? { b: 11, rij: 2.6, tegen: NaN, soort: 2 } : v > 11.5 ? { b: 7, rij: 1.75, tegen: -1.75, soort: v > 14.6 ? 1 : 3 } : { b: 5.8, rij: 1.4, tegen: -1.45, soort: 0 });
