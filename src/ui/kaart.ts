@@ -29,7 +29,7 @@ export class Kaart {
   alles(): void { this.map?.setView(this.midden(), this.klein ? 10 : 12); }
   /** Posten en ziekenhuizen van de meldkamer waarin je speelt. */
   private gebouwen(): void {
-    const k = kamerNu(); if (this.kamer === k.id) return; const eerst = !this.kamer; this.kamer = k.id; this.vast!.clearLayers(); if (!eerst) this.alles();
+    const k = kamerNu(), sl = `${k.id}|${k.plekken.length}`; if (this.kamer === sl) return; const ander = !!this.kamer && this.kamer.split('|')[0] !== k.id; this.kamer = sl; this.vast!.clearLayers(); if (ander) this.alles();
     for (const z of plekken()) if (z.soort !== 'adres') L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: z.soort === 'post' ? 'k-post' : 'k-zh', html: this.klein ? '<b></b>' : `<b>${z.soort === 'post' ? '' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.vast!);
   }
   teken(s: Spel, filter: Set<string>): void {

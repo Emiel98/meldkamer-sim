@@ -4,6 +4,7 @@ import { DIENST, DIENSTEN, STATUS, vast, type Dienst, type Status } from '../spe
 import { adresTekst, SOORTEN, type Belastingen, type SoortId } from './soorten';
 import { eenheid, klok, type Actie, type Cijfer, type Incident, type Instelling, type Spel } from '../spel/sim';
 import type { Opties } from '../spel/kamer';
+import { RIJWIJZE, type Prio } from '../spel/route';
 import type { Groep } from '../spel/vragen';
 import type { Lid, Praatje } from '../spel/live';
 import { ic } from './icons';
@@ -26,7 +27,7 @@ export const lees = <T>(k: string, d: T): T => uitOpslag(k + achter(ACCOUNT), d)
 export const schrijf = (k: string, v: unknown): void => schrijfBij(k, v, ACCOUNT);
 export const BEWAAR = 'meldkamer-spel2', KEUR = 'meldkamer-keuzes', BOEK = 'meldkamer-diensten';
 export interface Plaatsing { x: number; y: number; w: number; h: number }
-export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, duur: 3600, drukte: 'rustig' as Instelling['drukte'] | 'eigen', belasting: null as Belastingen | null, begin: 'nu' as 'nu' | string, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
+export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, duur: 3600, drukte: 'rustig' as Instelling['drukte'] | 'eigen', belasting: null as Belastingen | null, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
 if (!keur.id) keur.id = crypto.randomUUID(); if (!keur.sleutel) keur.sleutel = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, ''); schrijf(KEUR, keur); try { localStorage.removeItem('meldkamer-spel'); } catch { /* oude stand, niet nodig */ }
 let naKeur: () => void = () => {}; export const opKeur = (f: () => void): void => { naKeur = f; };
 export const bewaarKeur = (stil = false): void => { schrijf(KEUR, keur); if (!stil) naKeur(); };
@@ -36,7 +37,7 @@ export const wisGast = (houdDienst: boolean): void => { try { for (const k of [.
 
 export const ui = {
   scherm: (VENSTER || 1) as Scherm, vraaggroep: 'begin' as Groep, porto: '' as Dienst | '', tekst: '', notitie: '', fout: '', neemt: false, hoort: false, venster: '' as '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen', instelTab: 'jij' as 'jij' | 'spel' | 'drukte', eenheid: '', portotekst: '', oordeel: null as Cijfer | null, toast: null as Cijfer | null, filter: new Set<string>(), los: 0, geenHoofd: false, kijkers: 0, leiding: '',
-  incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', menu: false,
+  incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', menu: false, /** het korps staat open terwijl de dienst doorloopt */ korps: false,
 };
 /** Samen spelen. */
 export const samen = { code: '', titel: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', stil: false, bezig: false, verbonden: false, gemist: 0 };
@@ -46,7 +47,7 @@ let teken = 0, tekenaar: () => void = () => {}; export const opTeken = (f: () =>
 export const ververs = (): void => { if (!teken) teken = requestAnimationFrame(() => { teken = 0; tekenaar(); }); };
 let doorgeef: (a: Actie) => void = () => {}; export const opActie = (f: (a: Actie) => void): void => { doorgeef = f; };
 export const stuur = (a: Actie): void => { if (!BEHEER) doorgeef(a); };
-export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; ui.menu = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
+export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; ui.menu = false; ui.korps = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
 /** Mag deze speler de klok en de drukte bedienen? */
 export const leidt = (): boolean => (st.rol === 'venster' ? !samen.code || samen.leden.find((l) => l.wie === st.ik)?.leider !== false : st.rol === 'leider');
 
@@ -62,7 +63,7 @@ export const vak = (naam: string, titel: unknown, inhoud: unknown, extra: unknow
 export const venster = (titel: string, dicht: () => void, inhoud: unknown, breed = false): TemplateResult => html`<dialog class=${breed ? 'breed' : ''} @cancel=${(e: Event) => { e.preventDefault(); dicht(); ververs(); }} aria-label=${titel}><div class="kop"><b>${titel}</b><button class="knop" aria-label="Sluit" @click=${() => { dicht(); ververs(); }}>${ic.sluit}</button></div><div class="in">${inhoud}</div></dialog>`;
 export const segment = <T extends string | number>(naam: string, opties: [T, string][], nu: T, zet: (x: T) => void, stil = false): TemplateResult => html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment">${opties.map(([w, t]) => html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => { zet(w); ververs(); }}>${t}</button>`)}</div></fieldset>`;
 export const soortKeuze = (nu: SoortId | undefined, kies: (x: SoortId) => void): TemplateResult => html`<select @change=${(e: Event) => { const v = (e.target as HTMLSelectElement).value as SoortId; if (v) kies(v); }} aria-label="Soort melding"><option value="" ?selected=${!nu}>Kies soort</option>${(['br', 'am', 'po'] as Dienst[]).map((d) => html`<optgroup label=${DIENST[d]}>${(Object.entries(SOORTEN) as [SoortId, (typeof SOORTEN)[SoortId]][]).filter(([, x]) => x.dienst === d).map(([k, x]) => html`<option value=${k} ?selected=${nu === k}>${x.naam}</option>`)}</optgroup>`)}</select>`;
-export const prioKeuze = (nu: number | undefined, kies: (x: 1 | 2 | 3) => void): TemplateResult => html`<div class="prio" role="group" aria-label="Prioriteit">${([1, 2, 3] as const).map((p) => html`<button type="button" class="p${p}" aria-pressed=${nu === p} @click=${() => kies(p)}>${p}</button>`)}</div>`;
+export const prioKeuze = (nu: number | undefined, kies: (x: 1 | 2 | 3) => void): TemplateResult => html`<div class="prio" role="group" aria-label="Prioriteit">${([1, 2, 3] as const).map((p) => html`<button type="button" class="p${p}" aria-pressed=${nu === p} title=${RIJWIJZE[p]} @click=${() => kies(p)}>${p}</button>`)}</div>${nu ? html`<small class="rijwijze">${RIJWIJZE[nu as Prio]}</small>` : nothing}`;
 export const plekKeuze = (nu: string | undefined, kies: (x: string) => void, naam = 'Straat en plaats', leeg = 'Kies plaats', posten = false): TemplateResult => { const l = adressen(), pl = [...new Set(l.map((a) => a.plaats))].sort(); return html`<select @change=${(e: Event) => { const v = (e.target as HTMLSelectElement).value; if (v) kies(v); }} aria-label=${naam}><option value="" ?selected=${!nu}>${leeg}</option>${pl.map((p) => html`<optgroup label=${p}>${l.filter((a) => a.plaats === p).map((a) => html`<option value=${a.id} ?selected=${nu === a.id}>${a.straat}, ${a.plaats}</option>`)}</optgroup>`)}<optgroup label="Ziekenhuizen">${ziekenhuizen().map((z) => html`<option value=${z.id} ?selected=${nu === z.id}>${plekNaam(z.id)}</option>`)}</optgroup>${posten ? html`<optgroup label="Posten">${plekken().filter((p) => p.soort === 'post').map((p) => html`<option value=${p.id} ?selected=${nu === p.id}>${plekNaam(p.id)}</option>`)}</optgroup>` : nothing}</select>`; };
 export const statusVlak = (s: Status): TemplateResult => html`<span class="st" style="background:${statusKleur(s)}" title=${STATUS[s].naam}>${s}</span>`;
 /** Waar een eenheid mee bezig is, kort. */

@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { keurBoek, keurNaam, naamSleutel, samenvatting, voegSamen, type AccountInfo, type Dienstcijfer, type Dienstkop } from '../spel/account';
-import { betaal, cadeaus, doeBeheer, doeKorps, kamerVan, kortKorps, werkBij, werkgebied, type Korps, type KorpsActie, type Korpskort } from '../spel/korps';
+import { betaal, cadeaus, doeBeheer, doeKorps, kamerVan, kortKorps, nieuwePosten, werkBij, werkgebied, type Korps, type KorpsActie, type Korpskort } from '../spel/korps';
+import type { Kamer } from '../spel/kamer';
 import { NL, type Nederland } from '../spel/nederland';
 import { metPosten, openbaar, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
 import { stratenVoor, type StratenEnv } from './straten';
@@ -111,15 +112,15 @@ function leesKoek(req: Request): { naam: string; token: string } | null { const 
 const isSleutel = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{43}$/.test(v);
 const VREEMD = 'Ongeldige aanvraag.', DRUK = 'Te veel pogingen. Wacht een minuut en probeer het opnieuw.';
 
-/** De regels van de beheerder veranderen zelden. Een kwartminuut oud mag, dan hoeft niet elk verzoek langs de zaal. */
-let bewaard = { tekst: '', op: 0 };
-export async function haalRegels(env: AccountEnv): Promise<string> { if (!bewaard.tekst || Date.now() - bewaard.op > 15_000) bewaard = { tekst: await env.ZAAL.get(env.ZAAL.idFromName('zaal')).regelTekst(), op: Date.now() }; return bewaard.tekst; }
+/** De regels van de beheerder veranderen zelden. Een kwartminuut oud mag, dan hoeft niet elk verzoek langs de zaal. Weet de speler al van een nieuwere versie, dan wordt die meteen opgehaald. */
+let bewaard = { tekst: '', op: 0, v: 0 };
+export async function haalRegels(env: AccountEnv, minstens = 0): Promise<string> { if (!bewaard.tekst || bewaard.v < minstens || Date.now() - bewaard.op > 15_000) { const tekst = await env.ZAAL.get(env.ZAAL.idFromName('zaal')).regelTekst(); bewaard = { tekst, op: Date.now(), v: (JSON.parse(tekst) as Regels).v }; } return bewaard.tekst; }
 const kort = (k: string | null): Korpskort | null => (k ? kortKorps(JSON.parse(k) as Korps) : null);
 
 export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: Mag): Promise<Response> {
   const pad = url.pathname, speler = (naam: string) => env.SPELER.get(env.SPELER.idFromName(naamSleutel(naam))), zaal = env.ZAAL.get(env.ZAAL.idFromName('zaal')), uit = (f: Nee): Response => json({ fout: f.fout }, f.status, f.status === 401 && k ? koek('', '', 0) : {}), k = leesKoek(req);
   if (req.method === 'GET' && pad === '/api/account') {
-    if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401); const regels = await haalRegels(env), a = await speler(k.naam).haal(k.token, regels); if ('fout' in a) return uit(a); const s = samenvatting(a.boek); await zaal.accountGezien(naamSleutel(k.naam), { naam: a.naam, n: s.diensten, gem: s.gem, korps: kort(a.korps) });
+    if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401); const regels = await haalRegels(env, Number(url.searchParams.get('v')) || 0), a = await speler(k.naam).haal(k.token, regels); if ('fout' in a) return uit(a); const s = samenvatting(a.boek); await zaal.accountGezien(naamSleutel(k.naam), { naam: a.naam, n: s.diensten, gem: s.gem, korps: kort(a.korps) });
     return json({ ...a, keur: a.keur ? JSON.parse(a.keur) as Record<string, unknown> : null, korps: a.korps ? JSON.parse(a.korps) as Korps : null, kamers: await zaal.mijnKamers(a.kamersleutel), regels: openbaar(JSON.parse(regels) as Regels, Date.now()) } as AccountInfo);
   }
   if (req.method !== 'POST') return json({ fout: 'Niet gevonden' }, 404); if (req.headers.get('origin') !== url.origin) return json({ fout: 'Niet toegestaan' }, 403);
@@ -157,6 +158,8 @@ export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: M
       const nr = ko.kamernr + 1, id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`, nl = metPosten(NL, JSON.parse(regels) as Regels), straten = await stratenVoor(env, werkgebied(ko, nl), (ko.zaad + Math.floor(nr / 6)) >>> 0, mag('straten')), kamer = kamerVan(ko, nl, straten, id); if ('fout' in kamer) return json(kamer, 400);
       await zaal.zetKorpsKamer(kamer, nr > 3 ? id.replace(/_\d+$/, `_${nr - 3}`) : ''); const r = await speler(k.naam).kamerKlaar(k.token, id, nr); return 'fout' in r ? uit(r) : json({ kamer, korps: JSON.parse(r.korps) as Korps });
     }
+    // Een post die tijdens de dienst is geopend, komt ook in de bewaarde meldkamer. Anders kent de route hem niet.
+    case '/api/account/erbij': { const regels = await haalRegels(env), q = await speler(k.naam).haal(k.token, regels); if ('fout' in q) return uit(q); const ko = q.korps ? JSON.parse(q.korps) as Korps : null, kamer = ko?.kamer ? await zaal.kamer(ko.kamer) as Kamer | null : null; if (!ko || !kamer) return json({ fout: 'Deze dienst bestaat niet meer.' }, 400); const p = nieuwePosten(ko, metPosten(NL, JSON.parse(regels) as Regels), kamer); if (p.length) await zaal.zetKorpsKamer({ ...kamer, plekken: [...kamer.plekken, ...p] }, ''); return json({ plekken: p }); }
     default: return json({ fout: 'Niet gevonden' }, 404);
   }
 }

@@ -5,14 +5,16 @@ import { soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
 import { incidentNu, klok, vrij, type Opdracht, type Spel } from '../spel/sim';
 import { patient } from './incident';
+import { acc } from './account';
 import { ic } from './icons';
-import { naarScherm, openEenheid, over, plekKeuze, plekNaam, segment, st, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
+import { openWagens } from './korps';
+import { HOOFD, naarScherm, openEenheid, over, plekKeuze, plekNaam, segment, st, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
 
 const past = (e: Eenheid): boolean => ui.stand === 'alle' || (ui.stand === 'vrij' ? vrij(e) : ui.stand === 'sa' ? !!e.sa || !!e.mislukt : !vrij(e) && e.status !== 'BD');
 /** Statusoverzicht: alle eenheden per dienst en per post. */
 export function overzicht(x: Spel): TemplateResult {
   const tel = { alle: x.eenheden.length, bezig: x.eenheden.filter((e) => !vrij(e) && e.status !== 'BD').length, vrij: x.eenheden.filter(vrij).length, sa: x.eenheden.filter((e) => e.sa || e.mislukt).length };
-  return html`<main class="rooster r4"><div class="kiesrij">${segment('Toon eenheden', [['alle', `Alle (${tel.alle})`], ['bezig', `Bezig (${tel.bezig})`], ['vrij', `Vrij (${tel.vrij})`], ['sa', `Vraagt aandacht (${tel.sa})`]], ui.stand, (v) => { ui.stand = v; }, true)}</div>
+  return html`<main class="rooster r4"><div class="kiesrij">${segment('Toon eenheden', [['alle', `Alle (${tel.alle})`], ['bezig', `Bezig (${tel.bezig})`], ['vrij', `Vrij (${tel.vrij})`], ['sa', `Vraagt aandacht (${tel.sa})`]], ui.stand, (v) => { ui.stand = v; }, true)}${HOOFD && x.loon && acc.info?.korps ? html`<button class="knop groen" @click=${openWagens}>${ic.plus} Koop voertuigen</button>` : nothing}</div>
     ${DIENSTEN.map((d) => { const l = x.eenheden.filter((e) => vast(e.id).dienst === d && past(e)), posten = [...new Set(l.map((e) => vast(e.id).thuis))]; return vak(`kolom ${d}`, DIENST[d], html`<div class="rol">${posten.map((p) => html`<h3 class="post">${plek(p).soort === 'adres' ? `${plek(p).plaats}, ${plek(p).straat}` : plekNaam(p)}</h3><div class="tegels">${l.filter((e) => vast(e.id).thuis === p).map((e) => tegel(x, e))}</div>`)}${l.length ? nothing : html`<p class="leeg">Geen eenheden in deze lijst.</p>`}</div>`, `${l.filter(vrij).length} vrij`); })}</main>`;
 }
 function tegel(x: Spel, e: Eenheid): TemplateResult {

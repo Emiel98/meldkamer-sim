@@ -83,8 +83,8 @@ describe('fouten van de speler', () => {
 });
 
 describe('rijden', () => {
-  it('rit begint en eindigt op de juiste plek', () => { const d = [{ van: 'post-elst', naar: 'elst-dorp', a: 0, b: 1 }], t = duur(R, d, false), rit = { delen: d, naar: 'elst-dorp', begon: 0, duur: t, spoed: false }; expect(afstandM(opRit(R, rit, 0).ll, plek('post-elst').ll)).toBeLessThan(2); expect(afstandM(opRit(R, rit, t).ll, plek('elst-dorp').ll)).toBeLessThan(2); });
-  it('omleiden springt niet', () => { const d = [{ van: 'post-elst', naar: 'nijm-markt', a: 0, b: 1 }], t = duur(R, d, false), rit = { delen: d, naar: 'nijm-markt', begon: 0, duur: t, spoed: false }; for (const f of [0.1, 0.5, 0.9]) { const hier = opRit(R, rit, t * f).ll, n = omleiden(R, rit, t * f, 'arnhem-koren'), t2 = duur(R, n, false), r2 = { delen: n, naar: 'arnhem-koren', begon: 0, duur: t2, spoed: false }; expect(afstandM(opRit(R, r2, 0).ll, hier)).toBeLessThan(5); expect(afstandM(opRit(R, r2, t2).ll, plek('arnhem-koren').ll)).toBeLessThan(5); } });
+  it('rit begint en eindigt op de juiste plek', () => { const d = [{ van: 'post-elst', naar: 'elst-dorp', a: 0, b: 1 }], t = duur(R, d), rit = { delen: d, naar: 'elst-dorp', begon: 0, duur: t }; expect(afstandM(opRit(R, rit, 0).ll, plek('post-elst').ll)).toBeLessThan(2); expect(afstandM(opRit(R, rit, t).ll, plek('elst-dorp').ll)).toBeLessThan(2); });
+  it('omleiden springt niet', () => { const d = [{ van: 'post-elst', naar: 'nijm-markt', a: 0, b: 1 }], t = duur(R, d), rit = { delen: d, naar: 'nijm-markt', begon: 0, duur: t }; for (const f of [0.1, 0.5, 0.9]) { const hier = opRit(R, rit, t * f).ll, n = omleiden(R, rit, t * f, 'arnhem-koren'), t2 = duur(R, n), r2 = { delen: n, naar: 'arnhem-koren', begon: 0, duur: t2 }; expect(afstandM(opRit(R, r2, 0).ll, hier)).toBeLessThan(5); expect(afstandM(opRit(R, r2, t2).ll, plek('arnhem-koren').ll)).toBeLessThan(5); } });
   it('polyline lezen', () => expect(decodeer('_izlhA~rlgdF').length).toBe(1));
 });
 

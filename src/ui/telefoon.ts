@@ -4,7 +4,7 @@ import { DIENST, DIENSTEN, ROLVRAAG, vast, type Rol } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
 import { GROEPEN, VRAGEN } from '../spel/vragen';
 import { EXTERN, EXTERNEN, type ExternId } from '../spel/zorg';
-import { adresKeuzes, beller, gebied, gesprekNu, incidentNu, klok, ritKeuze, wachtrij, type Gesprek, type Porto, type Spel, type Voor } from '../spel/sim';
+import { adresKeuzes, beller, gebied, gesprekNu, incidentNu, klok, ritKeuze, spoedKeuze, uurNu, wachtrij, type Gesprek, type Porto, type Spel, type Voor } from '../spel/sim';
 import { ic } from './icons';
 import { neemOp, praatAan, praatUit } from './regie';
 import { BEHEER, duurTekst, naarScherm, openEenheid, plekKeuze, prioKeuze, plekNaam, smal, soortKeuze, st, stuur, ui, vak, ververs, waarTekst } from './staat';
@@ -14,7 +14,7 @@ const naam = (x: Spel, g: Gesprek): string => (g.extern ? EXTERN[g.extern].naam 
 const op = (id: string): void => { neemOp(id); if (smal.matches) scrollTo({ top: 0 }); ververs(); };
 /** Tijd voor een invoerveld, en terug naar spelseconden. */
 export const tijdVeld = (x: Spel, t?: number): string => (t === undefined ? '' : klok(x, t, false));
-export const vanTijd = (x: Spel, v: string): number | undefined => { const m = /^(\d{1,2}):(\d{2})$/.exec(v); if (!m) return undefined; let t = Number(m[1]) * 3600 + Number(m[2]) * 60 - x.begin; while (t < x.tijd - 3600) t += 86400; return t; };
+export const vanTijd = (x: Spel, v: string): number | undefined => { const m = /^(\d{1,2}):(\d{2})$/.exec(v); if (!m) return undefined; let t = x.tijd + Number(m[1]) * 3600 + Number(m[2]) * 60 - uurNu(x) * 3600; while (t < x.tijd - 3600) t += 86400; return Math.round(t); };
 export const ritVelden = (x: Spel, veld: Voor, zet: (v: Voor) => void): TemplateResult => html`<label>Bestemming${plekKeuze(veld.rit?.naar, (p) => zet({ rit: { ...veld.rit, naar: p } }), 'Bestemming', 'Kies bestemming')}</label><label>Ophalen om<input type="time" .value=${live(tijdVeld(x, veld.rit?.op))} @change=${(e: Event) => zet({ rit: { ...veld.rit, op: vanTijd(x, (e.target as HTMLInputElement).value) } })} /></label>`;
 
 export function telefoon(x: Spel): TemplateResult {
@@ -54,6 +54,7 @@ function gesprek(x: Spel, g: Gesprek): TemplateResult {
     ${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}
     ${g.extern ? html`<div class="meld"><div class="heel doe"><button class="knop groen" ?disabled=${g.gevraagd.includes('geefdoor')} @click=${() => stuur({ d: 'geefdoor' })}>Geef incident door${inc ? `: ${inc.soort ? soort(inc.soort).naam : inc.id}, ${waarTekst(inc)}` : ''}</button></div></div>` : html`<div class="meld">
       ${keuzes.length && (!veld.plek || !veld.nr) ? html`<div class="heel">Neem over: ${keuzes.map((k) => html`<button class="chip ${veld.plek === k.plek ? 'gekozen' : ''}" @click=${() => zet({ plek: k.plek, nr: k.nr })}>${k.tekst}</button>`)}</div>` : nothing}
+      ${spoedKeuze(x, g) && veld.soort !== 'huisarts' ? html`<div class="heel">Neem over: <button class="chip" @click=${() => zet({ soort: 'huisarts', prio: 1 })}>${soort('huisarts').naam}, prioriteit 1</button></div>` : nothing}
       ${ritOver ? html`<div class="heel">Neem over: <button class="chip" @click=${() => zet({ rit: { ...veld.rit, ...rit }, ...(veld.soort ? {} : { soort: 'vervoer' }) })}>${[rit!.naar ? `naar ${plekNaam(rit!.naar)}` : '', rit!.op !== undefined ? `om ${klok(x, rit!.op, false)}` : ''].filter(Boolean).join(', ')}</button></div>` : nothing}
       <label>Plaats${plekKeuze(veld.plek, (p) => zet({ plek: p }))}</label><label>Soort${soortKeuze(veld.soort, (k) => zet({ soort: k }))}</label><div class="veld">Prioriteit${prioKeuze(veld.prio, (p) => zet({ prio: p }))}</div>${isRit ? ritVelden(x, veld, zet) : nothing}
       <div class="heel doe">${inc ? html`<button class="knop aan" @click=${() => { stuur({ d: 'kies', incident: inc.id }); naarScherm(2); }}>${inc.ingezet.length ? 'Bekijk de inzet' : 'Kies eenheden'}</button>` : html`<button class="knop groen" ?disabled=${!veld.plek || !veld.soort} @click=${() => { stuur({ d: 'maak' }); naarScherm(2); }}>${ic.plus} Maak incident</button>${open.slice(-6).map((i) => html`<button class="knop" @click=${() => stuur({ d: 'koppel', incident: i.id })}>Koppel aan ${i.id}, ${i.soort ? soort(i.soort).naam : 'incident'}</button>`)}`}</div></div>`}

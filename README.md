@@ -5,14 +5,15 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 ## Wat kan het
 
 - **Je korps:** kies een van de tien meldkamers en een stad of dorp als basis. Op de kaart staan echte kazernes, politiebureaus, ambulanceposten en traumahelikopters van heel Nederland, met ziekenhuizen, revalidatiecentra, huisartsenposten, reddingsstations en opleidingscentra.
-- **Voertuigen en mensen:** een post is leeg. De eerste tien voertuigen en zes mensen per dienst zijn gratis, daarna betaal je. Voor bijzondere voertuigen stuur je mensen naar een opleiding, die in echte tijd doorloopt.
+- **Voertuigen en mensen:** een post is leeg. De eerste tien voertuigen en zes mensen per dienst zijn gratis, daarna betaal je. Ook tijdens een dienst kun je bijkopen, en dan doet het voertuig meteen mee. Voor bijzondere voertuigen stuur je mensen naar een opleiding, die in echte tijd doorloopt.
 - **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets.
 - **Bellen:** aparte lijnen voor 112, zorg en automatische brandmelders, meer bellers tegelijk, de melder terugbellen en zelf instanties bellen.
 - **Porto:** eenheden doen een spraakaanvraag, jij roept ze op. Vaste vragen, eigen berichten, volgritten en voorposten.
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
 - **Patiënten:** urgentie, patiëntcode, afdelingen met vrije plekken, aanmelden bij een ziekenhuis en gepland vervoer.
 - **Eenheden:** politie, brandweer en ambulance, traumahelikopter, zorgambulances, diensttijden en een statusoverzicht.
-- **Drukte en spelregels:** per soort instelbaar, ook tijdens een dienst.
+- **Drukte en spelregels:** per soort instelbaar, ook tijdens een dienst. De klok loopt altijd gelijk met de echte tijd. Alleen de snelheid van nieuwe meldingen kies je zelf, en je kunt ze op pauze zetten.
+- **Prioriteit:** bepaalt hoe snel een eenheid vertrekt en rijdt: met zwaailicht, vlot of rustig. Wijzigen kan ook onderweg.
 - **Samen spelen:** met een code of openbaar, tot zes werkplekken, met chat. Valt de leider weg, dan neemt een ander het over.
 - **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
 - **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
@@ -22,7 +23,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 - `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` bevat de bellers, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
 - `src/ui`: de schermen. `regie.ts` laat de klok lopen en praat met losse vensters, medespelers en beheer.
-- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `straten.ts` voor de straten rond je posten.
+- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `beheerders.ts` voor inloggen in het beheer, `straten.ts` voor de straten rond je posten.
 - `scripts/nederland`: maakt `src/spel/nederland.json` uit gegevens van OpenStreetMap en de grenzen van de veiligheidsregio's.
 
 ## Draaien
@@ -37,7 +38,7 @@ Elke push naar `main` gaat direct online.
 
 ## Beheer
 
-Op `/beheer` staan negen onderdelen:
+Op `/beheer` staan tien onderdelen:
 
 - **Overzicht:** wie er nu speelt, met live meekijken op alle schermen, en de laatste diensten.
 - **Spelers:** per speler het hele korps. Je geeft of neemt geld, voertuigen, mensen en posten, rondt opleidingen af, blokkeert of verwijdert een account.
@@ -47,11 +48,14 @@ Op `/beheer` staan negen onderdelen:
 - **Acties:** meer salaris, korting, snellere opleidingen, geld voor iedereen of een grote melding, met begin en einde.
 - **Berichten:** een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
 - **Meldkamers:** eigen meldkamers van spelers.
-- **Logboek:** wat er in het beheer is gedaan, en een code voor een ander toestel.
+- **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Alleen voor de hoofdbeheerder.
+- **Beheerders:** accounts, uitnodigingen en rechten.
 
 De speler ziet altijd dat je meekijkt en krijgt bericht als je iets aan zijn korps verandert. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
 
-Je logt in met een code die één keer werkt. Een nieuwe code maak je in het beheer zelf. Ben je alle toestellen kwijt, zet dan in KV `OPSLAG` de sleutel `beheercode:<sha256 van de code, base64url>` klaar, met een verlooptijd.
+Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, spelers, spelregels en verwijderen.
+
+Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al was ingelogd. Zo'n code zet de eigenaar klaar in KV `OPSLAG`: sleutel `beheercode:<sha256 van de code in hoofdletters zonder streepjes, base64url>`, met een verlooptijd. Is het wachtwoord én de herstelcode van de hoofdbeheerder kwijt, dan werkt zo'n code ook als herstelcode.
 
 ## De stem van de bellers
 

@@ -24,8 +24,11 @@ export type Routes = (van: string, naar: string) => Route | null;
 /** Een helikopter vliegt ongeveer 220 kilometer per uur, in een rechte lijn. */
 const vlieg = (a: LL, b: LL): Route => bouw([a, b], afstandM(a, b) / 61);
 const pak = (r: Routes, d: Deel): Route => d.los ? vlieg(d.los, plek(d.naar).ll) : (d.van === d.naar ? bouw([plek(d.van).ll, plek(d.van).ll], 0) : r(d.van, d.naar) ?? schat(d.van, d.naar));
-export const SPOED = 0.72;
-export const duur = (r: Routes, delen: Deel[], spoed: boolean): number => delen.reduce((s, d) => s + pak(r, d).sec * Math.abs(d.b - d.a), 0) * (spoed ? SPOED : 1);
+/** Hoe snel een eenheid rijdt, per prioriteit, vergeleken met gewoon verkeer: met zwaailicht, vlot zonder zwaailicht, of rustig. */
+export type Prio = 1 | 2 | 3;
+export const RIJDT: Record<Prio, number> = { 1: 0.72, 2: 1, 3: 1.15 }, VERTREKT: Record<Prio, number> = { 1: 1, 2: 1.4, 3: 2 };
+export const RIJWIJZE: Record<Prio, string> = { 1: 'Met zwaailicht en sirene', 2: 'Vlot, zonder zwaailicht', 3: 'Rustig, geen haast' };
+export const duur = (r: Routes, delen: Deel[], maal = 1): number => delen.reduce((s, d) => s + pak(r, d).sec * Math.abs(d.b - d.a), 0) * maal;
 
 /** Plaats en rijrichting op een moment van de rit. */
 export function opRit(r: Routes, rit: Rit, tijd: number): { ll: LL; hoek: number; deel: number; f: number } {
@@ -47,5 +50,5 @@ export function omleiden(r: Routes, rit: Rit, tijd: number, naar: string): Deel[
   const n = opRit(r, rit, tijd), d = rit.delen[n.deel];
   if (!d) return [{ van: rit.naar, naar, a: 0, b: 1 }];
   const terug: Deel[] = [{ ...d, a: n.f, b: 0 }, { van: d.van, naar, a: 0, b: 1 }], door: Deel[] = [{ ...d, a: n.f, b: 1 }, { van: d.naar, naar, a: 0, b: 1 }];
-  return duur(r, terug, false) < duur(r, door, false) ? terug : door;
+  return duur(r, terug) < duur(r, door) ? terug : door;
 }

@@ -9,7 +9,7 @@ import { loopt, metPosten, regels, type Actie } from '../spel/regels';
 import { acc, mijnBoek, open, uitgezet, vraag } from './account';
 import { ic } from './icons';
 import { Landkaart, type Merk, type Punt } from './landkaart';
-import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, venster, ververs } from './staat';
+import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs } from './staat';
 import { tekening } from './voertuig';
 
 /* ---------- Gegevens ---------- */
@@ -31,8 +31,11 @@ export function laadNL(): Nederland | null { if (vast && posten !== regels().v) 
 /** Het korps zoals het nu is, met opleidingen die intussen klaar zijn. */
 export const korpsNu = (): Korps | null => (acc.info?.korps ? werkBij(acc.info.korps, Date.now()) : null);
 export const zetKorps = (k: Korps | null): void => { if (acc.info) acc.info.korps = k; };
+let naWijziging: () => void = () => {}; export const opKorps = (f: () => void): void => { naWijziging = f; };
+/** Aanvulling op de laatste melding, bijvoorbeeld dat een nieuw voertuig meteen meerijdt. */
+export const meldKorps = (t: string): void => { st.goed = st.goed ? `${st.goed} ${t}` : t; ververs(); };
 async function stuur(a: KorpsActie, goed = ''): Promise<boolean> {
-  if (st.bezig) return false; st.bezig = true; st.fout = ''; st.goed = ''; ververs(); let ok = false; try { const r = await vraag<{ korps: Korps | null }>('/api/account/korps', { actie: a }); zetKorps(r.korps); st.goed = goed; ok = true; } catch (e) { if (!uitgezet(e)) st.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.'; } st.bezig = false; ververs(); return ok;
+  if (st.bezig) return false; st.bezig = true; st.fout = ''; st.goed = ''; ververs(); let ok = false; try { const r = await vraag<{ korps: Korps | null }>('/api/account/korps', { actie: a }); zetKorps(r.korps); st.goed = goed; ok = true; } catch (e) { if (!uitgezet(e)) st.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.'; } st.bezig = false; ververs(); if (ok) naWijziging(); return ok;
 }
 export async function kamerVoorDienst(): Promise<Kamer> { const r = await vraag<{ kamer: Kamer; korps: Korps }>('/api/account/start', {}); zetKorps(r.korps); return r.kamer; }
 
@@ -83,9 +86,9 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
 /* ---------- Je korps ---------- */
 const naarTab = (t: Tab): void => { st.tab = t; st.fout = st.goed = ''; st.koop = false; if (t === 'kaart' && nl) { const k = korpsNu(); if (k) kaart.pas([k.basis.ll, ...k.posten.map((id) => nl!.opPost.get(id)!.ll)], 13); } scrollTo({ top: 0 }); ververs(); };
 const postNaam = (id: string): string => { const p = nl!.opPost.get(id)!; return p.naam; };
-export function korpsscherm(k: Korps, begin: TemplateResult, mee: TemplateResult, onder: TemplateResult): TemplateResult {
+export function korpsscherm(k: Korps, begin: TemplateResult, mee: TemplateResult | typeof nothing, onder: TemplateResult | typeof nothing, terug?: () => void): TemplateResult {
   const n = laadNL(); if (!n) return html`<p class="laadt">${laadFout || 'De kaart van Nederland wordt geladen'}</p>`; const aandacht: Partial<Record<Tab, number>> = { wagens: k.gratis.w, mensen: k.gratis.po + k.gratis.br + k.gratis.am };
-  return html`<div class="korps"><header class="balk"><h1>Meldkamer</h1><div class="tabs" role="tablist">${TABS.map(([t, naam, i]) => html`<button role="tab" aria-selected=${st.tab === t} @click=${() => naarTab(t)}>${i}<span class="naamtab">${naam}</span>${aandacht[t] ? html`<span class="tel gratis" title="Nog gratis te kiezen">${aandacht[t]}</span>` : nothing}</button>`)}</div><span class="ruimte"></span><span class="geld" title="Wat je korps te besteden heeft">${ic.geld}<b>${euro(k.geld)}</b></span><button class="knop" aria-label="Account van ${ACCOUNT}" @click=${() => open('ik')}>${ic.mens}<span class="tekst">${ACCOUNT}</span></button></header>
+  return html`<div class="korps ${terug ? 'indienst' : ''}"><header class="balk">${terug ? html`<button class="knop terugknop" @click=${terug}>${ic.terug} Terug naar je dienst</button>` : html`<h1>Meldkamer</h1>`}<div class="tabs" role="tablist">${TABS.map(([t, naam, i]) => html`<button role="tab" aria-selected=${st.tab === t} @click=${() => naarTab(t)}>${i}<span class="naamtab">${naam}</span>${aandacht[t] ? html`<span class="tel gratis" title="Nog gratis te kiezen">${aandacht[t]}</span>` : nothing}</button>`)}</div><span class="ruimte"></span><span class="geld" title="Wat je korps te besteden heeft">${ic.geld}<b>${euro(k.geld)}</b></span>${terug ? nothing : html`<button class="knop" aria-label="Account van ${ACCOUNT}" @click=${() => open('ik')}>${ic.mens}<span class="tekst">${ACCOUNT}</span></button>`}</header>
     ${st.tab === 'kaart' ? kaarttab(k, n) : html`<main class="korpsin">${melding()}${st.tab === 'start' ? overzicht(k, n, begin, mee, onder) : st.tab === 'wagens' ? wagentab(k, n) : st.tab === 'mensen' ? menstab(k, n) : lestab(k, n)}</main>`}</div>${dialoog(k, n)}`;
 }
 const totTekst = (t: number): string => { const d = new Date(t), v = new Date(), uur = d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === v.toDateString() ? `vandaag ${uur}` : `${d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })} ${uur}`; };
@@ -96,7 +99,7 @@ function berichten(k: Korps): TemplateResult {
   return html`${b ? html`<p class="mededeling" role="status">${b.tekst}</p>` : nothing}${r.acties.filter((a) => loopt(a, nu) && !(a.soort === 'cadeau' && k.gehad?.includes(a.id))).map((a) => html`<p class="actiestrook"><b>${a.naam}</b><span>${actieTekst(a)}, tot ${totTekst(a.tot)}.</span></p>`)}
     ${k.nieuws?.length ? html`<section class="vak los2 nieuws"><h2>Van de beheerder</h2>${k.nieuws.map((n) => html`<div class="doerij"><span>${n.tekst}</span></div>`)}<div class="actierij"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'gelezen' })}>Gelezen</button></div></section>` : nothing}`;
 }
-function overzicht(k: Korps, n: Nederland, begin: TemplateResult, mee: TemplateResult, onder: TemplateResult): TemplateResult {
+function overzicht(k: Korps, n: Nederland, begin: TemplateResult, mee: TemplateResult | typeof nothing, onder: TemplateResult | typeof nothing): TemplateResult {
   const rijdt = inzetbaar(k).length, les = k.mensen.filter((m) => m.les), leeg = k.gratis.w === GRATISWAGENS && DIENSTEN.every((d) => k.gratis[d] === GRATISMENSEN), stil = k.wagens.filter((w) => !w.uit).length - rijdt, b = mijnBoek();
   const doen: [string, () => void][] = [...(k.gratis.w ? [[`Kies nog ${k.gratis.w} gratis ${k.gratis.w === 1 ? 'voertuig' : 'voertuigen'}`, () => { naarTab('wagens'); st.koop = true; }] as [string, () => void]] : []), ...DIENSTEN.filter((d) => k.gratis[d]).map((d) => [`Neem nog ${mensen(k.gratis[d])} gratis aan bij ${DIENST[d].toLowerCase()}`, () => { st.d = d; naarTab('mensen'); }] as [string, () => void]), ...(stil > 0 && !leeg ? [[`${stil} ${stil === 1 ? 'voertuig heeft' : 'voertuigen hebben'} niet genoeg bemanning`, () => naarTab('wagens')] as [string, () => void]] : [])];
   return html`<div class="korpskop"><div><h2>Korps ${k.basis.naam}</h2><p>Meldkamer ${n.mk[k.mk].naam}</p></div></div>
@@ -171,6 +174,8 @@ function mensvenster(k: Korps, n: Nederland, m: Mens): TemplateResult {
     ${!m.les && kan.length ? html`<h3>Stuur naar een opleiding</h3><div class="lijstknoppen">${kan.map((s) => html`<button class="knop tussen" ?disabled=${st.bezig || k.geld < lesPrijs(s)} @click=${() => stuur({ d: 'les', ids: [m.id], spec: s }, `${m.naam} is op weg naar de opleiding.`)}><span>${OPLEIDING[s].naam}<small>${duur(lesDuur(s))}</small></span><b>${euro(lesPrijs(s))}</b></button>`)}</div>` : nothing}<div class="opdrachten"><button class="knop" @click=${klik(() => { st.zeker = 'ontsla'; })}>Neem afscheid</button></div>`;
 }
 export const korpsnaam = (): string => (acc.info?.korps ? `korps ${acc.info.korps.basis.naam}` : 'het begin');
+/** Open het korps tijdens een dienst, meteen bij de voertuigen. */
+export const openWagens = (): void => { st.tab = 'wagens'; st.koop = true; st.fout = st.goed = ''; ui.korps = true; scrollTo({ top: 0 }); ververs(); };
 export const vraagOpnieuw = (): void => { st.zeker = 'opnieuw'; ververs(); };
 /** Drukte van je korps: hoeveel meldingen er komen bij het aantal voertuigen dat je hebt. */
 export const korpsdrukte = (k: Korps): TemplateResult => segment('Hoe druk is het?', [['rustig', 'Rustig'], ['normaal', 'Normaal'], ['druk', 'Druk']], k.drukte, (x) => { if (acc.info?.korps) acc.info.korps.drukte = x; void stuur({ d: 'drukte', x }); });

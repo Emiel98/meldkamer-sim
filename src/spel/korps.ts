@@ -51,12 +51,12 @@ export function werkBij(k: Korps, nu: number): Korps {
 /* ---------- Bemanning ---------- */
 export interface Bezet { mensen: Mens[]; /** leeg als het voertuig kan rijden */ mist: string }
 const SOLO = (r: Rol): boolean => WAGEN[r].bemand === WAGEN[r].met, volgorde = (r: Rol): number => (SOLO(r) ? 0 : !WAGEN[r].spec && r !== 'ZA' ? 1 : r === 'ZA' ? 3 : 2);
-/** Verdeelt de mensen per post over de voertuigen. Wie iets bijzonders kan, gaat eerst op zijn eigen voertuig. */
-export function bemanning(k: Korps): Map<string, Bezet> {
+/** Verdeelt de mensen per post over de voertuigen. Wie iets bijzonders kan, gaat eerst op zijn eigen voertuig. Wat in `eerst` staat, rijdt al en houdt zijn mensen. */
+export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
   const uit = new Map<string, Bezet>();
   for (const post of k.posten) {
     const vrij = new Set(k.mensen.filter((m) => m.post === post && !m.les)), pak = (n: number, mag: (m: Mens) => boolean): Mens[] => [...vrij].filter(mag).sort((a, b) => a.spec.length - b.spec.length).slice(0, n);
-    for (const w of k.wagens.filter((x) => x.post === post).sort((a, b) => volgorde(a.rol) - volgorde(b.rol))) {
+    for (const w of k.wagens.filter((x) => x.post === post).sort((a, b) => Number(eerst?.has(b.id) ?? false) - Number(eerst?.has(a.id) ?? false) || volgorde(a.rol) - volgorde(b.rol))) {
       if (w.uit) { uit.set(w.id, { mensen: [], mist: 'Uit dienst' }); continue; } const x = WAGEN[w.rol], sp = x.spec ? pak(x.met, (m) => m.spec.includes(x.spec!)) : [], rest = pak(x.bemand - x.met, (m) => !sp.includes(m));
       if (sp.length < x.met) { const n = x.met - sp.length; uit.set(w.id, { mensen: [], mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} met de opleiding ${OPLEIDING[x.spec!].naam.toLowerCase()} nodig` }); continue; }
       if (rest.length < x.bemand - x.met) { const n = x.bemand - x.met - rest.length; uit.set(w.id, { mensen: [], mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} nodig` }); continue; }
@@ -169,10 +169,16 @@ export function drukteVoor(l: { rol: Rol }[], x: Korps['drukte']): Belasting {
 const dichtst = <T extends { ll: LL }>(l: T[], ll: LL, n: number): T[] => l.map((x) => ({ x, d: afstandM(x.ll, ll) })).sort((a, b) => a.d - b.d).slice(0, n).map((q) => q.x);
 /** Plaatsen waar je meldingen krijgt: rond elke post, de grootste eerst. */
 export function werkgebied(k: Korps, nl: Nederland): Nederland['plaats'] { const p = k.posten.map((id) => nl.opPost.get(id)!).filter((x) => x.soort !== 'he'), regios = nl.mk[k.mk].regios, l = nl.plaats.filter((x) => regios.includes(x.regio) && (x.naam === k.basis.naam && afstandM(x.ll, k.basis.ll) < 500 || p.some((q) => afstandM(q.ll, x.ll) < 7500))); return l.sort((a, b) => b.inwoners - a.inwoners).slice(0, 18); }
+const postPlek = (p: Post): Plek => ({ id: p.id, straat: p.straat || p.plaats, plaats: p.plaats, ll: p.ll, soort: 'post', naam: p.naam }), vastVan = (w: Wagen, nl: Nederland): Vast => ({ id: w.id, rol: w.rol, dienst: ROLDIENST[w.rol], naam: `${ROL[w.rol]} ${nl.opPost.get(w.post)!.plaats}`, thuis: w.post, uitruk: WAGEN[w.rol].uitruk });
+/** Eigen posten die nog niet in de lopende meldkamer staan. */
+export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => k.posten.filter((id) => !kamer.plekken.some((p) => p.id === id)).map((id) => postPlek(nl.opPost.get(id)!));
+/** Voertuigen die er tijdens de dienst bij kwamen en genoeg mensen hebben. Wat al rijdt, houdt zijn bemanning. */
+export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] { const rijdt = new Set(kamer.eenheden.map((e) => e.id)); if (k.wagens.every((w) => rijdt.has(w.id))) return []; const b = bemanning(k, rijdt); return k.wagens.filter((w) => !rijdt.has(w.id) && b.get(w.id)?.mist === ''); }
+export const inDienst = (l: Wagen[], nl: Nederland): Vast[] => l.map((w) => vastVan(w, nl));
 export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string): Kamer | { fout: string } {
   const rijdt = inzetbaar(k); if (!rijdt.length) return { fout: 'Geen enkel voertuig heeft genoeg mensen. Neem eerst personeel aan.' }; if (straten.length < 8) return { fout: 'De straten in je gebied konden niet worden opgehaald. Probeer het zo nog eens.' };
   const posten = k.posten.map((x) => nl.opPost.get(x)!), grond = posten.filter((p) => p.soort !== 'he'), mid = k.basis.ll, zorg = [...new Set([...dichtst(nl.zorg.filter((z) => z.soort === 'zu'), mid, 1), ...dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), mid, 4), ...grond.flatMap((p) => dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), p.ll, 2)), ...dichtst(nl.zorg.filter((z) => z.soort === 'zp'), mid, 2), ...dichtst(nl.zorg.filter((z) => z.soort === 'rv'), mid, 2)])].slice(0, 16);
-  const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14), plekken: Plek[] = [...posten.map((p): Plek => ({ id: p.id, straat: p.straat || p.plaats, plaats: p.plaats, ll: p.ll, soort: 'post', naam: p.naam })), ...zorg.map((z): Plek => ({ id: z.id, straat: z.straat || z.plaats, plaats: z.plaats, ll: z.ll, soort: 'ziekenhuis', naam: z.naam })), ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })), ...straten.map((s, i): Plek => ({ id: `s${i}`, straat: s.straat, plaats: s.plaats, ll: s.ll, soort: 'adres' }))];
-  const eenheden: Vast[] = rijdt.map((w) => ({ id: w.id, rol: w.rol, dienst: ROLDIENST[w.rol], naam: `${ROL[w.rol]} ${nl.opPost.get(w.post)!.plaats}`, thuis: w.post, uitruk: WAGEN[w.rol].uitruk })), bedden: Bedden = {}; for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
+  const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14), plekken: Plek[] = [...posten.map(postPlek), ...zorg.map((z): Plek => ({ id: z.id, straat: z.straat || z.plaats, plaats: z.plaats, ll: z.ll, soort: 'ziekenhuis', naam: z.naam })), ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })), ...straten.map((s, i): Plek => ({ id: `s${i}`, straat: s.straat, plaats: s.plaats, ll: s.ll, soort: 'adres' }))];
+  const eenheden = inDienst(rijdt, nl), bedden: Bedden = {}; for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
   return { id, naam: `Korps ${k.basis.naam}`, uitleg: '', midden: mid, plekken, eenheden, inzet: {}, bedden, belasting: drukteVoor(rijdt, k.drukte), opties: {} };
 }

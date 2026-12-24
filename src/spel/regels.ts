@@ -61,4 +61,4 @@ export const bedrag = euro;
 
 /* ---------- Het korps van een speler aanpassen ---------- */
 export type BeheerActie = { d: 'geld'; b: number; reden: string } | { d: 'wagen'; rol: Rol; post: string } | { d: 'wagenweg'; id: string } | { d: 'mens'; dienst: Dienst; spec?: Spec; post: string } | { d: 'mensweg'; id: string } | { d: 'post'; id: string } | { d: 'postweg'; id: string } | { d: 'lesklaar' } | { d: 'opnieuw' };
-export interface Logregel { t: number; wat: string; toestel: string }
+export interface Logregel { t: number; wat: string; toestel: string; /** welke beheerder het deed */ wie?: string }

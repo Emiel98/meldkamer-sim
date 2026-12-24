@@ -33,7 +33,7 @@ export const heeftDienst = (x: Vast, uur: number): boolean => !x.uren || (x.uren
 
 /** Een stuk van een vaste route: van fractie `a` naar fractie `b`. Bij b < a rijdt de eenheid terug. Een helikopter vliegt recht vanaf `los`. */
 export interface Deel { van: string; naar: string; a: number; b: number; los?: LL }
-export interface Rit { delen: Deel[]; naar: string; begon: number; duur: number; spoed: boolean }
+export interface Rit { delen: Deel[]; naar: string; begon: number; duur: number; /** rijwijze; ontbreekt bij ritten van voor deze keuze */ prio?: 1 | 2 | 3 }
 /** De eenheid wil iets zeggen en wacht tot je hem oproept. */
 export interface Spraak { t: number; urgent: boolean; tekst: string; vraag: boolean; incident?: string; pat?: string; soort?: 'bestemming' | 'uitmelden'; /** gevraagde eenheden */ rol?: Rol[]; /** gevraagde instantie */ extern?: string }
 export interface Eenheid { id: string; status: Status; ll: LL; hoek: number; /** laatste vaste plek waar hij stond */ plek: string; rit?: Rit; incident?: string; /** tijd waarop de huidige stap klaar is */ tot?: number; /** wachtende spraakaanvragen, de oudste eerst */ sa?: Spraak[]; /** patiënt aan boord, of bij wie de arts meerijdt */ pat?: string; /** voorpost waar hij heen moet */ voorpost?: string; mislukt?: boolean; /** melding die hij hierna moet doen */ volgrit?: boolean }

@@ -13,6 +13,10 @@
 - Het korps (`src/spel/korps.ts`) rekent de server uit in `Speler`; het scherm stuurt alleen een `KorpsActie`. Nieuwe posten zijn altijd leeg. Verander nooit de id's van posten in `nederland.json`, want korpsen verwijzen ernaar. Elke melding betaalt één keer, op nummer van de dienst.
 - Prijzen, salaris, acties en extra posten van de beheerder staan in `Regels` (`src/spel/regels.ts`), bewaard in `Zaal`. Vraag een prijs altijd via `wagenPrijs()`, `postPrijs()`, `lesPrijs()` of `mensPrijs()`, nooit rechtstreeks uit de tabel. Op de server zet `metRegels()` ze klaar, vlak voor de berekening en zonder `await` ertussen.
 - Wat het beheer aan een korps verandert, loopt via `doeBeheer()`: de speler krijgt bericht en het komt in het logboek.
+- Inloggen in het beheer loopt langs `Beheerders` in `src/worker/beheerders.ts`. Er is precies één hoofdbeheerder. De server controleert elk recht zelf met `magDit()`; het scherm verbergt alleen knoppen. Een nieuw onderdeel in het beheer krijgt een recht uit `RECHT`. Het zout `meldkamer-beheer` in `src/ui/beheer-toegang.ts` blijft altijd gelijk.
+- De klok loopt altijd gelijk met de echte tijd. Er komt geen manier om de tijd te versnellen, stil te zetten of een begintijd te kiezen; `vaart` regelt alleen hoe snel nieuwe meldingen komen.
+- Hoe snel een eenheid vertrekt en rijdt per prioriteit staat alleen in `RIJDT` en `VERTREKT` (`src/spel/route.ts`).
+- Nieuwe voertuigen tijdens een dienst komen erbij via de actie `erbij`. Wat een speler verkoopt of verplaatst, rijdt die dienst nog mee.
 - De schermen van het beheer staan in `src/ui/beheer-delen.ts` en laden apart, zodat een speler ze niet ophaalt.
 - `src/spel/nederland.json` komt uit `scripts/nederland`. Pas het script aan, niet het bestand. De vermelding van OpenStreetMap op de kaart is verplicht.
 - Van Meldkamerspel is alleen het idee gebruikt. Neem daar geen teksten of beelden van over.

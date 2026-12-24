@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { afstandM } from '../src/spel/gebied';
 import { gebruik } from '../src/spel/kamer';
-import { MELDINGEN } from '../src/spel/meldingen';
+import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
-import { bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, kamerVan, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
-import { doe, nieuwSpel, stap } from '../src/spel/sim';
+import { bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, inDienst, kamerVan, nieuweWagens, nieuwePosten, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
+import { doe, nieuwSpel, ritKeuze, spoedKeuze, stap, voorstel } from '../src/spel/sim';
 import { schat, type Routes } from '../src/spel/route';
 
 import { keurStraten } from '../src/worker/straten';
@@ -52,6 +52,17 @@ describe('korps', () => {
     for (const naam of ['Den Helder', 'Maastricht', 'Middelburg', 'Groningen', 'Winterswijk', 'Oost-Vlieland', 'Amsterdam', 'Lelystad', 'Den Haag', 'Eindhoven', 'Hoek van Holland']) {
       if (!NL.plaats.some((p) => p.naam === naam)) throw new Error(naam); const k = goed(begin(naam), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(`${naam}: ${q.fout}`); expect(q.plekken.filter((p) => p.soort === 'ziekenhuis').length, naam).toBeGreaterThan(3); expect(q.eenheden.length, naam).toBeGreaterThanOrEqual(7); expect(Object.values(q.bedden).some((b) => b.TRAUMA), naam).toBe(true); expect(new Set(q.plekken.map((p) => p.id)).size).toBe(q.plekken.length); expect(werkgebied(k, NL).length, naam).toBeGreaterThan(0);
     }
+  });
+  it('een voertuig dat je tijdens de dienst koopt, doet meteen mee', () => {
+    let k = goed(begin('Elst', 7), { d: 'snel' }); const q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout); const s = nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 5); for (let t = 0; t < 60; t++) stap(s, 1, R); expect(nieuweWagens(k, s.kamer!)).toEqual([]);
+    k = { ...k, geld: 90_000 }; const po = k.posten.find((x) => x.startsWith('p'))!; k = goed(k, { d: 'wagen', rol: 'NH', post: po }); expect(nieuweWagens(k, s.kamer!), 'zonder mensen').toEqual([]); for (let i = 0; i < 2; i++) k = goed(k, { d: 'aanname', dienst: 'po', id: k.soll.po.find((x) => !x.spec)!.id, post: po });
+    const nieuw = NL.post.find((p) => p.soort === 'am' && p.regio === 7 && !k.posten.includes(p.id))!; k = goed(k, { d: 'post', id: nieuw.id }); k = goed(k, { d: 'wagen', rol: 'AMB', post: nieuw.id }); for (let i = 0; i < 2; i++) k = goed(k, { d: 'aanname', dienst: 'am', id: k.soll.am.find((x) => !x.spec)!.id, post: nieuw.id });
+    const w = nieuweWagens(k, s.kamer!); expect(w.map((x) => x.rol).sort()).toEqual(['AMB', 'NH']); const n = s.eenheden.length; doe(s, { d: 'erbij', eenheden: inDienst(w, NL), plekken: nieuwePosten(k, NL, s.kamer!) }, R); expect(s.eenheden).toHaveLength(n + 2); expect(s.eenheden.at(-1)!.status).toMatch(/OP|VR/); expect(nieuweWagens(k, s.kamer!)).toEqual([]); doe(s, { d: 'erbij', eenheden: inDienst(w, NL), plekken: [] }, R); expect(s.eenheden).toHaveLength(n + 2); for (let t = 0; t < 600; t++) stap(s, 1, R); gebruik();
+  });
+  it('het voorstel kiest een voertuig dat je wel hebt', () => {
+    const k = goed(begin('Elst', 7), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout); expect(q.eenheden.some((e) => e.rol === 'ZA')).toBe(false); const s = nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 5); s.rooster = [{ t: 0, m: 'huisarts', w: 3 }]; stap(s, 1, R); stap(s, 1, R); const g = s.gesprekken.find((x) => x.status === 'belt')!; doe(s, { d: 'neemop', id: g.id }, R);
+    const w = waarVan(melding('huisarts'), 3); doe(s, { d: 'voor', veld: { soort: 'vervoer', plek: w.plek, prio: 1 } }, R); expect(ritKeuze(s, g)).toBeNull(); for (const v of ['waarheen', 'hoelaat']) doe(s, { d: 'vraag', id: v }, R); for (let t = 0; t < 30; t++) stap(s, 1, R); const r = ritKeuze(s, g)!; expect(q.bedden[r.naar!].SEH).toBeGreaterThan(0); expect(r.op).toBeLessThan(60); expect(spoedKeuze(s, g)).toBe(true);
+    doe(s, { d: 'maak' }, R); const i = s.incidenten[0]; for (const [so, rol] of [['vervoer', 'AMB'], ['huisarts', 'AMB'], ['verkeer', 'NH']] as const) { doe(s, { d: 'form', incident: i.id, veld: { soort: so } }, R); const l = voorstel(s, i, R); expect(l.length, so).toBeGreaterThan(0); expect(l.map((e) => q.eenheden.find((x) => x.id === e)!.rol), so).toContain(rol); } gebruik();
   });
   it('wie de telefoon laat gaan, verdient niets', () => {
     const k = goed(begin('Elst', 7), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout);

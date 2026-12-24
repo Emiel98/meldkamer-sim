@@ -16,14 +16,14 @@ export async function vraag<T>(pad: string, body?: unknown): Promise<T> {
   const r = await fetch(pad, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null); if (!r) throw new Fout(0, 'Geen verbinding met de server.');
   const d = await r.json().catch(() => null) as (T & { fout?: string }) | null; if (!r.ok || !d) throw new Fout(r.status, d?.fout ?? 'Dit lukt nu even niet. Probeer het zo nog eens.'); return d;
 }
-/** Het wachtwoord gaat nooit naar de server, alleen deze sleutel. */
-async function sleutel(naam: string, ww: string): Promise<string> {
-  const te = new TextEncoder(), k = await crypto.subtle.importKey('raw', te.encode(ww.normalize('NFC')), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: te.encode(`meldkamer:${naam.trim().normalize('NFC').toLowerCase()}`) }, k, 256);
+/** Het wachtwoord gaat nooit naar de server, alleen deze sleutel. Het beheer heeft een eigen voorvoegsel, zodat hetzelfde wachtwoord daar een andere sleutel geeft. */
+export async function sleutel(naam: string, ww: string, waar: 'meldkamer' | 'meldkamer-beheer' = 'meldkamer'): Promise<string> {
+  const te = new TextEncoder(), k = await crypto.subtle.importKey('raw', te.encode(ww.normalize('NFC')), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: te.encode(`${waar}:${naam.trim().normalize('NFC').toLowerCase()}`) }, k, 256);
   return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 /* ---------- Gegevens gelijk houden ---------- */
-const DEEL = ['hulp', 'duur', 'drukte', 'belasting', 'begin', 'zorg', 'kamer', 'donker', 'kleuren'] as const;
+const DEEL = ['hulp', 'duur', 'drukte', 'belasting', 'zorg', 'kamer', 'donker', 'kleuren'] as const;
 const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]])), SYNC = 'meldkamer-sync';
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
@@ -42,7 +42,7 @@ export async function haalAccount(): Promise<void> {
   ververs();
 }
 /** Prijzen, acties en mededelingen van de beheerder. Tijdens een dienst haalt het spel ze af en toe op. */
-export async function ververRegels(ookKorps = false): Promise<void> { if (!ACCOUNT) return; try { if (ookKorps) { const a = await vraag<AccountInfo>('/api/account'); if (acc.info) { acc.info.korps = a.korps; acc.info.regels = a.regels; } zetRegels(a.regels); } else { const { regels } = await vraag<{ regels: Regels }>('/api/regels'); if (acc.info) acc.info.regels = regels; zetRegels(regels); } ververs(); } catch { /* volgende keer beter */ } }
+export async function ververRegels(ookKorps = false, v = 0): Promise<void> { if (!ACCOUNT) return; try { if (ookKorps) { const a = await vraag<AccountInfo>(`/api/account?v=${v}`); if (acc.info) { acc.info.korps = a.korps; acc.info.regels = a.regels; } zetRegels(a.regels); } else { const { regels } = await vraag<{ regels: Regels }>('/api/regels'); if (acc.info) acc.info.regels = regels; zetRegels(regels); } ververs(); } catch { /* volgende keer beter */ } }
 let keurKlok = 0;
 async function stuurKeur(): Promise<void> { clearTimeout(keurKlok); if (!ACCOUNT) return; const stand = JSON.stringify(deelVan()); try { await vraag('/api/account/bewaar', { keur: JSON.parse(stand), boek: mijnBoek() }); if (stand === JSON.stringify(deelVan())) schrijf(SYNC, { keur: false }); acc.storing = false; } catch (e) { if (e instanceof Fout && e.status === 401) uitgelogd(); acc.storing = true; } }
 opKeur(() => { if (!ACCOUNT) return; schrijf(SYNC, { keur: true }); clearTimeout(keurKlok); keurKlok = window.setTimeout(() => void stuurKeur(), 1500); });

@@ -38,7 +38,7 @@ const DRUK = 'Het is nu te druk. Gebruik de vaste vragen, die werken altijd.';
 
 /** Plaatsen waar routes tussen mogen: die van het spel zelf, of die van een bewaarde meldkamer. */
 const kamers = new Map<string, { k: Kamer; op: number }>();
-async function haalKamer(env: Env, id: string): Promise<Kamer | null> { const x = kamers.get(id); if (x && Date.now() - x.op < 60_000) return x.k; const k = await zaal(env).kamer(id) as Kamer | null; if (k) { if (kamers.size > 40) kamers.clear(); kamers.set(id, { k, op: Date.now() }); } return k; }
+async function haalKamer(env: Env, id: string, vers = 60_000): Promise<Kamer | null> { const x = kamers.get(id); if (x && Date.now() - x.op < vers) return x.k; const k = await zaal(env).kamer(id) as Kamer | null; if (k) { if (kamers.size > 40) kamers.clear(); kamers.set(id, { k, op: Date.now() }); } return k; }
 const zaal = (env: Env) => env.ZAAL.get(env.ZAAL.idFromName('zaal'));
 const punt = (p: Plek): string => p.ll.map((x) => x.toFixed(5)).join();
 
@@ -100,7 +100,7 @@ export default {
       if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag);
       if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
-      if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), k = kid && /^[\w-]{4,40}$/.test(kid) ? await haalKamer(env, kid) : null, l = kid ? k?.plekken ?? [] : PLEKKEN, a = l.find((p) => p.id === van), b = l.find((p) => p.id === naar); return a && b && a !== b ? await route(env, mag('route'), a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
+      if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => { const l = kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN; return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const; }; let [a, b] = await zoek(); if (goed && (!a || !b)) [a, b] = await zoek(4000); return a && b && a !== b ? await route(env, mag('route'), a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
       if (url.pathname === '/api/sessies' && req.method === 'GET') return json({ sessies: await zaal(env).sessies() });
       if (url.pathname === '/api/sessie') { const code = (url.searchParams.get('code') ?? '').toUpperCase(), o = req.headers.get('origin'); if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json({ fout: 'Deze code klopt niet.' }, 400); if (o && o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (!(await mag('samen')())) return json({ fout: 'Te veel pogingen. Wacht een minuut.' }, 429); return await env.SESSIE.get(env.SESSIE.idFromName(code)).fetch(new Request(`${url.origin}/api/sessie?code=${code}`, req)); }
       if (url.pathname === '/api/kamers' && req.method === 'GET') return json({ kamers: await zaal(env).lijstKamers() });
