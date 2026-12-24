@@ -2,10 +2,16 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { DIENST, DIENSTEN, vast, type Status } from '../spel/eenheden';
 import { incidentNu, vrij, type Spel } from '../spel/sim';
 import { Kaart } from './kaart';
-import { bewaarKeur, keur, openEenheid, over, smal, st, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
+import { aanDeWand, bewaarKeur, keur, naarScherm, openEenheid, over, smal, st, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
 
 const grote = new Kaart(false, stuur, () => keur.donker), kleine = new Kaart(true, stuur, () => keur.donker);
-export const toonOpKaart = (plek: string): void => grote.naar(plek);
+let naarVenster: (plek: string) => void = () => {};
+export const opKaartVenster = (f: (plek: string) => void): void => { naarVenster = f; };
+export const wijsOpKaart = (plek: string): void => { grote.wijs(plek); ververs(); };
+/** Laat een plek zien, op de kaart die je nu hebt: in een eigen venster, op de werkplek, of op het tabblad. */
+export function toonOpKaart(plek: string): void {
+  if (ui.los & (1 << 3)) { naarVenster(plek); return; } if (!aanDeWand() || !grote.el.clientWidth) { if (aanDeWand()) ui.groot = true; naarScherm(3); } wijsOpKaart(plek); requestAnimationFrame(() => { if (grote.el.isConnected) grote.el.scrollIntoView({ block: 'nearest' }); });
+}
 export function tekenKaart(x: Spel): void { grote.teken(x, ui.filter); if (!smal.matches) kleine.teken(x, ui.filter); }
 const volg: Record<Status, number> = { AV: 0, AR: 0, AL: 1, UG: 2, TP: 2, NZ: 3, VV: 3, AZ: 4, OV: 4, SB: 5, VR: 6, TR: 7, OP: 8, BD: 9 };
 

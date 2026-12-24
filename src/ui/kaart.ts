@@ -23,8 +23,12 @@ export class Kaart {
     const m = this.map = L.map(this.el, { center: this.midden(), zoom: this.klein ? 10 : 12, minZoom: 9, maxZoom: 18, zoomControl: false, attributionControl: !this.klein, ...(this.klein ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false } : {}) });
     if (!this.klein) { L.control.zoom({ position: 'topright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(m); m.attributionControl.setPrefix(false); }
     achtergrond().addTo(m); this.vast = L.layerGroup().addTo(m);
-    this.wacht = new ResizeObserver(() => m.invalidateSize({ pan: false })); this.wacht.observe(this.el);
+    this.wacht = new ResizeObserver(() => { if (!this.el.clientWidth) return; const c = this.vorig; m.invalidateSize({ pan: false }); if (c) m.setView(c.m, c.z, { animate: false }); }); m.on('moveend', () => { if (this.el.clientWidth) this.vorig = { m: m.getCenter(), z: m.getZoom() }; }); this.wacht.observe(this.el);
   }
+  private wil: { plek: string; zoom: number } | null = null; private flits?: L.Marker; private flitsWeg = 0;
+  /** Wijs een plek aan. Is de kaart nog niet in beeld, dan gebeurt het zodra hij er is. */
+  wijs(plekId: string): void { this.wil = { plek: plekId, zoom: 16 }; }
+  private wijsNu(m: L.Map): void { const w = this.wil!, p = plek(w.plek).ll; this.wil = null; m.setView([p[1], p[0]], w.zoom, { animate: false }); this.flits?.remove(); clearTimeout(this.flitsWeg); const f = this.flits = L.marker([p[1], p[0]], { icon: L.divIcon({ className: 'k-flits', html: '<i></i>', iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: 900 }).addTo(m); this.flitsWeg = window.setTimeout(() => f.remove(), 5000); }
   naar(plekId: string, zoom = 14): void { const p = plek(plekId).ll; this.map?.setView([p[1], p[0]], zoom, { animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); }
   private midden(): [number, number] { const k = kamerNu(); return [k.midden[1], k.midden[0]]; }
   alles(): void { this.map?.setView(this.midden(), this.klein ? 10 : 12); }
@@ -34,7 +38,7 @@ export class Kaart {
     for (const z of plekken()) if (z.soort !== 'adres' && !z.id.startsWith('buur-')) L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh', html: this.klein ? '<b></b>' : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.vast!);
   }
   teken(s: Spel, filter: Set<string>): void {
-    if (!this.el.isConnected || !this.el.clientWidth) return; if (!this.map) this.maak(); const m = this.map!, nu = incidentNu(s, st.ik); this.gebouwen();
+    if (!this.el.isConnected || !this.el.clientWidth) return; if (!this.map) this.maak(); const m = this.map!, nu = incidentNu(s, st.ik), maat = m.getSize(); if (maat.x !== this.el.clientWidth || maat.y !== this.el.clientHeight) { const c = this.vorig; m.invalidateSize({ pan: false }); if (c) m.setView(c.m, c.z, { animate: false }); } this.gebouwen();
     for (const e of s.eenheden) {
       const v = vast(e.id), dienst = Object.hasOwn(KLEUR, v.dienst) ? v.dienst : 'po', zie = !filter.has(v.dienst) && (!this.klein || !['OP', 'BD'].includes(e.status)) && e.status !== 'BD'; let k = this.een.get(e.id);
       if (!zie) { k?.remove(); this.een.delete(e.id); continue; }
@@ -66,7 +70,9 @@ export class Kaart {
       const na = r.punten.map(([x, y]) => [y, x] as [number, number]), pts = d.b < d.a ? [...na].reverse() : na; let i0 = 0, best = Infinity; pts.forEach(([y, x], j) => { const q = (x - e.ll[0]) ** 2 + (y - e.ll[1]) ** 2; if (q < best) { best = q; i0 = j; } });
       const rest: [number, number][] = [[e.ll[1], e.ll[0]], ...pts.slice(i0 + 1)]; let l = this.lijnen.get(e.id); if (!l) { l = L.polyline(rest, { color: KLEUR[vast(e.id).dienst], weight: 5, opacity: 0.85, interactive: false }).addTo(m); this.lijnen.set(e.id, l); } else l.setLatLngs(rest);
     }
-    const sleutel = nu?.plek && !jaagt(s, nu) ? `${nu.id}${nu.plek}` : nu ? this.laatst : ''; if (!this.klein && sleutel && sleutel !== this.laatst) this.naar(nu!.plek!); this.laatst = sleutel;
+    const sleutel = nu?.plek && !jaagt(s, nu) ? `${nu.id}${nu.plek}` : nu ? this.laatst : ''; if (!this.klein && sleutel && sleutel !== this.laatst) this.naar(nu!.plek!); this.laatst = sleutel; if (this.wil) this.wijsNu(m); this.vorig = { m: m.getCenter(), z: m.getZoom() };
   }
+  /** midden en schaal van zojuist, want bij een andere maat schuift de kaart anders weg */
+  private vorig?: { m: L.LatLng; z: number };
   private actief?: string; private kiest = false;
 }

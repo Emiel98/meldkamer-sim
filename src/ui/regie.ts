@@ -17,6 +17,7 @@ import * as spraak from './spraak';
 import { korpsNu, laadNL, meldKorps, opKorps, zetKorps } from './korps';
 import { Lijn } from './live';
 import { Opname, routes, routesVoor, vraagBeller, vraagPraat, vraagServer } from './net';
+import { opKaartVenster, wijsOpKaart } from './kaartscherm';
 import { ACCOUNT, BEHEER, BEWAAR, bewaarKeur, gemiddeld, HOOFD, keur, lees, mijnTaken, opActie, samen, schrijf, st, stuur, ui, VENSTER, ververs, type Plaatsing, type Scherm } from './staat';
 
 /** Elk hoofdvenster heeft een eigen kanaal met zijn losse schermen, zodat twee tabbladen elkaar niet storen. */
@@ -80,11 +81,13 @@ function spreek(voor: number): void {
 /* ---------- Losse vensters ---------- */
 const deel = (nu = false): void => { if (!HOOFD || !st.s || (!ui.los && !nu)) return; kanaal.postMessage({ t: 'stand', s: st.s, stem: st.stem, kijkers: ui.kijkers, ik: st.ik, samen: { code: samen.code, titel: samen.titel, baas: samen.baas, van: samen.van, openbaar: samen.openbaar, leden: samen.leden, stil: samen.stil, verbonden: samen.verbonden, gemist: samen.gemist } }); };
 kanaal.onmessage = (e: MessageEvent): void => {
-  const d = e.data as { t: string; s?: Spel; a?: Actie; stem?: boolean; n?: Scherm; kijkers?: number; ik?: string; plek?: Plaatsing; samen?: Partial<typeof samen> }; if (BEHEER) return;
+  const d = e.data as { t: string; s?: Spel; a?: Actie; stem?: boolean; n?: Scherm; kijkers?: number; ik?: string; plek?: Plaatsing; wijs?: string; samen?: Partial<typeof samen> }; if (BEHEER) return;
   if (HOOFD) { if (d.t === 'actie' && d.a) stuur(d.a); if (d.t === 'hallo' && d.n) { ui.los |= 1 << d.n; if (d.plek) plaatsing[d.n] = d.plek; if (ui.scherm === d.n) ui.scherm = ([1, 2, 3, 4, 5] as Scherm[]).find((n) => !(ui.los & (1 << n))) ?? 1; deel(true); ververs(); } if (d.t === 'dag' && d.n) { ui.los &= ~(1 << d.n); delete plaatsing[d.n]; ververs(); } }
   else if (d.t === 'stand' && d.s) { opnieuw(d.s); st.stem = !!d.stem; ui.kijkers = d.kijkers ?? 0; st.ik = d.ik ?? '1'; Object.assign(samen, d.samen); ui.geenHoofd = false; laatst = performance.now(); ververs(); }
+  else if (d.t === 'wijs' && d.wijs && VENSTER === 3) wijsOpKaart(d.wijs);
   else if (d.t === 'leeg') { st.s = null; ui.geenHoofd = true; ververs(); }
 };
+opKaartVenster((plek) => { if (HOOFD) kanaal.postMessage({ t: 'wijs', wijs: plek }); });
 const plaatsing: Partial<Record<Scherm, Plaatsing>> = {};
 const opent = (n: Scherm, p: string): boolean => !!window.open(`/?scherm=${n}&bij=${TAB}`, `meldkamer${TAB}${n}`, `popup,${p}`);
 const TEGEN = 'Je browser hield een venster tegen. Sta pop-ups toe voor deze site en probeer het nog eens.';

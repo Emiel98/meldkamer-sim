@@ -12,7 +12,7 @@ import { openChat } from './chat';
 import { ic } from './icons';
 import { toonOpKaart } from './kaartscherm';
 import { routes } from './net';
-import { celKeuze, cijferKlas, diensten, duurTekst, getal, mijnTaken, minuten, naarScherm, openEenheid, opWerkplek, over, plekKeuze, plekNaam, prioKeuze, soortKeuze, st, statusVlak, stuur, toestand, ui, vak, ververs, waarTekst } from './staat';
+import { celKeuze, cijferKlas, diensten, duurTekst, getal, mijnTaken, minuten, openEenheid, opWerkplek, over, plekKeuze, plekNaam, prioKeuze, soortKeuze, st, statusVlak, stuur, toestand, ui, vak, ververs, waarTekst } from './staat';
 import { kanGroot, opschalen, vraagtGroot } from './opschaal';
 import { ritVelden } from './telefoon';
 import { jaagt } from '../spel/bijzonder';
@@ -44,7 +44,7 @@ export function gegevens(x: Spel, i: Incident): TemplateResult {
         <div class="heel veld">Bijzonderheden<div class="chips">${GEVAREN.map(([k, n]) => html`<button class="chip ${i.gevaren.includes(k) ? 'gevaar' : ''}" aria-pressed=${i.gevaren.includes(k)} @click=${() => stuur({ d: 'gevaar', incident: i.id, wat: k })}>${n}</button>`)}</div></div>
         ${externen(x, i)}</div>`;
 }
-export const incidentknoppen = (x: Spel, i: Incident): TemplateResult => html`${droneknop(x, i)}<button class="knop" ?disabled=${!i.plek} @click=${() => { naarScherm(3); if (i.plek) toonOpKaart(i.plek); }}>Op kaart</button><button class="knop" ?disabled=${i.status !== 'open' || !!gesprekNu(x, st.ik)} @click=${() => { ui.venster = 'bellen'; ververs(); }}>${ic.bel} Bellen</button><button class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" @click=${() => stuur({ d: 'sluit', incident: i.id })}>Sluit incident</button>`;
+export const incidentknoppen = (x: Spel, i: Incident): TemplateResult => html`${droneknop(x, i)}<button class="knop" ?disabled=${!i.plek} @click=${() => { if (i.plek) toonOpKaart(i.plek); }}>Op kaart</button><button class="knop" ?disabled=${i.status !== 'open' || !!gesprekNu(x, st.ik)} @click=${() => { ui.venster = 'bellen'; ververs(); }}>${ic.bel} Bellen</button><button class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" @click=${() => stuur({ d: 'sluit', incident: i.id })}>Sluit incident</button>`;
 
 function details(x: Spel, i: Incident): TemplateResult {
   const { tabs, tab } = tabsVan(x, i);
