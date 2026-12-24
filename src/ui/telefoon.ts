@@ -3,8 +3,8 @@ import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, type Rol, type Spraak } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
 import { GROEPEN, VRAGEN } from '../spel/vragen';
-import { EXTERN, EXTERNEN, type ExternId } from '../spel/zorg';
-import { adresKeuzes, beller, gebied, gesprekNu, incidentNu, klok, nogOpen, portoVoor, ritKeuze, spoedKeuze, uurNu, vanAnder, wachtrij, wieDoet, type Gesprek, type Porto, type Spel, type Voor } from '../spel/sim';
+import { EXTERN, type ExternId } from '../spel/zorg';
+import { adresKeuzes, beller, gebied, gesprekNu, nummerVan, klok, nogOpen, portoVoor, ritKeuze, spoedKeuze, uurNu, vanAnder, wachtrij, wieDoet, type Gesprek, type Porto, type Spel, type Voor } from '../spel/sim';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from '../spel/instantie';
 import { namen, type Taak } from '../spel/taken';
 import { antwoorden, magAntwoord, openChat } from './chat';
@@ -15,7 +15,7 @@ import { neemOp, praatAan, praatUit } from './regie';
 import { BEHEER, celKeuze, duurTekst, mijnTaken, naarScherm, openEenheid, opWerkplek, plekKeuze, prioKeuze, plekNaam, smal, soortKeuze, st, stuur, ui, vak, ververs, waarTekst } from './staat';
 
 export const LIJN = { 112: '112', zorg: 'Zorglijn', politie: 'Politielijn', oms: 'Brandmelder', uit: 'Jij belt' } as const;
-export const naam = (x: Spel, g: Gesprek): string => (g.extern ? EXTERN[g.extern].naam : g.gevraagd.includes('naam') ? beller(x, g).naam : 'Naam onbekend');
+export const naam = (x: Spel, g: Gesprek): string => (g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : 'Naam onbekend');
 export const op = (id: string): void => { neemOp(id); if (smal.matches) scrollTo({ top: 0 }); ververs(); };
 /** Tijd voor een invoerveld, en terug naar spelseconden. */
 export const tijdVeld = (x: Spel, t?: number): string => (t === undefined ? '' : klok(x, t, false));
@@ -27,11 +27,11 @@ export function telefoon(x: Spel): TemplateResult {
   const mijnBel = mijnTaken(x).includes('bel'), voor = mijnBel ? '' : `Voor ${namen(wieDoet(x, 'bel'))}`;
   return html`<main class="rooster r1 ${g ? 'belt' : ''}">
     ${vak('wachtrij', 'Telefoon', html`<div class="rol">${g ? html`<div class="oproep nu"><b>${duurTekst(x.tijd - g.opgenomen!)}</b><div>${gebied(x, g)}<small>${naam(x, g)}</small></div><span>In gesprek</span></div>` : nothing}
-      ${belt.map((q) => html`<div class="oproep ${q.lijn === '112' ? '' : q.lijn} ${mijnBel ? '' : 'ander'}"><b>${duurTekst(x.tijd - q.begon)}</b><div>${gebied(x, q)}<small>${voor || (q.soort === 'terug' ? 'Belt opnieuw' : LIJN[q.lijn])}</small></div><button title=${g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : nothing} @click=${() => op(q.id)}>${mijnBel ? (q.lijn === 'oms' ? 'Neem aan' : 'Neem op') : 'Neem over'}</button></div>`)}
+      ${belt.map((q) => html`<div class="oproep ${q.lijn === '112' ? '' : q.lijn} ${mijnBel ? '' : 'ander'}"><b>${duurTekst(x.tijd - q.begon)}</b><div>${gebied(x, q)}<small>${voor || (q.soort === 'terug' ? 'Belt opnieuw' : LIJN[q.lijn])}${q.lijn === 'oms' ? '' : `, ${nummerVan(x, q)}`}</small></div><button title=${g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : nothing} @click=${() => op(q.id)}>${mijnBel ? (q.lijn === 'oms' ? 'Neem aan' : 'Neem op') : 'Neem over'}</button></div>`)}
       ${wacht.map((q) => html`<div class="oproep pauze"><b>${duurTekst(x.tijd - q.wachtOp!)}</b><div>${gebied(x, q)}<small>${q.extern ? 'In de wacht' : `${naam(x, q)}, in de wacht`}</small></div><button @click=${() => op(q.id)}>Haal terug</button></div>`)}
       ${bezig.map((q) => html`<div class="oproep ander"><b>${duurTekst(x.tijd - q.opgenomen!)}</b><div>${gebied(x, q)}<small>${wie(x, q)} is in gesprek</small></div>${g ? html`<span></span>` : html`<button class="lees" aria-pressed=${q === mee} @click=${() => { ui.lees = q === mee ? `-${q.id}` : q.id; ververs(); if (smal.matches && q !== mee) requestAnimationFrame(() => document.querySelector('.gesprek.leest')?.scrollIntoView({ block: 'start' })); }}>${q === mee ? 'Sluit' : 'Lees mee'}</button>`}</div>`)}
       ${!g && !belt.length && !wacht.length && !bezig.length ? html`<p class="leeg">Niemand aan de lijn.</p>` : nothing}</div>
-      <div class="actierij"><button class="knop" ?disabled=${!!g} @click=${() => { ui.venster = 'bellen'; ververs(); }}>${ic.bel} Zelf bellen</button></div>`, belt.length || nothing)}
+      <div class="actierij"><button class="knop" @click=${() => { ui.venster = 'bellen'; ververs(); }}>${ic.bel} Telefoon</button></div>`, belt.length || nothing)}
     ${portofoon(x)}
     ${g ? gesprek(x, g) : mee ? meelezen(x, mee) : vak('gesprek', 'Gesprek', html`<div class="rol">${belt.length ? !mijnBel ? html`<p class="leeg">Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.</p>` : html`<p class="leeg">De telefoon gaat. Neem de bovenste beller eerst${smal.matches ? '' : ', of druk op F1'}.</p>` : wacht.length ? html`<p class="leeg">Er staat iemand in de wacht. Haal de beller links terug.</p>` : html`<p class="leeg">Geen gesprek. Nieuwe bellers komen links binnen.</p>`}${eerder(x)}</div>`)}
     ${g?.extern ? buitenvragen(x, g, g.extern) : vak('uitvraag', 'Vragen', vragenlijst(g, mee), g && !g.extern ? `${g.gevraagd.length} gevraagd` : mee && !mee.extern ? `${wie(x, mee)} vroeg er ${mee.gevraagd.length}` : nothing)}
@@ -46,8 +46,8 @@ export const wie = (x: Spel, g: Gesprek): string => x.plekken[g.door ?? '1']?.na
 /** Het gesprek van een medespeler, zonder knoppen om iets te zeggen. */
 function meelezen(x: Spel, g: Gesprek): TemplateResult {
   const inc = g.incident ? x.incidenten.find((i) => i.id === g.incident) : undefined, veld: Voor = inc ?? g.voor, over = [veld.soort ? soort(veld.soort).naam : '', veld.plek ? `${plekNaam(veld.plek)}${veld.nr ? `, ${veld.nr}` : ''}` : '', veld.prio ? `prioriteit ${veld.prio}` : ''].filter(Boolean);
-  return html`<section class="vak gesprek leest"><div class="lijnkop ander"><div><strong>${g.extern ? EXTERN[g.extern].naam : g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>Gesprek van ${wie(x, g)}, je leest mee</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b></div>
-    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}</div>`}
+  return html`<section class="vak gesprek leest"><div class="lijnkop ander"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>Gesprek van ${wie(x, g)}, je leest mee</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b></div>
+    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${nummerVan(x, g)}</div>`}
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig ? html`<p class="regel b typt">…</p>` : nothing}</div>
     <div class="meld"><div class="heel">${inc ? `Incident ${inc.id}` : 'Nog geen incident'}${over.length ? `: ${over.join(', ')}` : ''}</div>${inc && !BEHEER ? html`<div class="heel doe"><button class="knop aan" @click=${() => { stuur({ d: 'kies', incident: inc.id }); naarScherm(2); }}>${inc.ingezet.length ? 'Bekijk de inzet' : 'Kies eenheden'}</button></div>` : nothing}</div></section>`;
 }
@@ -88,8 +88,8 @@ export function invulvelden(x: Spel, g: Gesprek): TemplateResult {
 }
 function gesprek(x: Spel, g: Gesprek): TemplateResult {
   const inc = g.incident ? x.incidenten.find((i) => i.id === g.incident) : undefined;
-  return html`<section class="vak gesprek"><div class="lijnkop ${g.lijn}"><div><strong>${g.extern ? EXTERN[g.extern].naam : g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>${inc ? `Incident ${inc.id}` : 'Nog geen incident'}</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
-    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}</div>`}
+  return html`<section class="vak gesprek"><div class="lijnkop ${g.lijn}"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>${inc ? `Incident ${inc.id}` : 'Nog geen incident'}</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
+    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${nummerVan(x, g)}</div>`}
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="regel ${ui.hoort ? 'j' : 'b typt'}">…</p>` : nothing}</div>
     ${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}
     ${g.extern ? html`<div class="meld"><div class="heel">${inc ? `${inc.id}, ${inc.soort ? soort(inc.soort).naam : 'soort onbekend'}, ${waarTekst(inc)}` : ''}</div></div>` : invulvelden(x, g)}
@@ -103,13 +103,6 @@ export function buitenlijst(x: Spel, g: Gesprek, k: ExternId): TemplateResult {
 }
 function buitenvragen(x: Spel, g: Gesprek, k: ExternId): TemplateResult {
   const s = x.zaken[g.zaak].extern[k], mist = s?.af ? [] : nogOpen(x, g);
-  return vak('uitvraag', EXTERN[k].naam, buitenlijst(x, g, k), s?.komt !== undefined ? `Komt om ${klok(x, s.komt, false)}` : mist.length ? `Wil nog ${mist.length} ${mist.length === 1 ? 'ding' : 'dingen'} weten` : nothing);
+  return vak('uitvraag', beller(x, g).naam, buitenlijst(x, g, k), s?.komt !== undefined ? `Komt om ${klok(x, s.komt, false)}` : mist.length ? `Wil nog ${mist.length} ${mist.length === 1 ? 'ding' : 'dingen'} weten` : nothing);
 }
 
-/** Telefoonboek: terugbellen of een instantie bellen, altijd over een incident. */
-export function belvenster(x: Spel): TemplateResult {
-  const i = incidentNu(x, st.ik), open = x.incidenten.filter((q) => q.status === 'open'), bel = (f: () => void) => () => { f(); ui.venster = ''; naarScherm(1); ververs(); };
-  if (!open.length) return html`<p>Er is nog geen open incident om over te bellen.</p>`; const nu = i?.status === 'open' ? i : undefined, z = nu && x.zaken[nu.zaak];
-  return html`<label class="los">Over welk incident?<select @change=${(e: Event) => stuur({ d: 'kies', incident: (e.target as HTMLSelectElement).value })}>${nu ? nothing : html`<option value="">Kies een incident</option>`}${open.map((q) => html`<option value=${q.id} ?selected=${q.id === nu?.id}>${q.id}, ${q.soort ? soort(q.soort).naam : 'soort onbekend'}, ${waarTekst(q)}</option>`)}</select></label>
-    <div class="belboek"><button class="knop aan" ?disabled=${!nu} @click=${bel(() => stuur({ d: 'terugbel', incident: nu!.id }))}>Bel de melder terug</button>${EXTERNEN.map((k) => { const s = z?.extern[k]; return html`<button class="knop ${s?.er ? 'klaar' : ''}" ?disabled=${!nu || s?.gebeld !== undefined} @click=${bel(() => stuur({ d: 'bel', wie: k, incident: nu!.id }))}><span>${EXTERN[k].naam}<small>${s?.er ? 'Ter plaatse' : s?.komt ? `Komt om ${klok(x, s.komt, false)}` : s?.gevraagd && !s.op ? 'Gevraagd door eenheid' : ''}</small></span></button>`; })}</div><div class="actierij"><button class="knop" @click=${() => openChat()}>${ic.stuur} Liever typen? Open de chat</button></div>`;
-}

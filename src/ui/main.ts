@@ -24,7 +24,9 @@ import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
 import { kijkVersie, verversPagina, volgVersie } from './versie';
 import { alsWeg } from './live';
 import { aanDeWand, kiesLayout, mijnTaken, opWerkplek, ruim, zetLayout, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
-import { belvenster, portoNu, telefoon } from './telefoon';
+import { openChat } from './chat';
+import { stopBewerken, toestelvenster } from './toestel';
+import { portoNu, telefoon } from './telefoon';
 import { dronebalk, droneOpen, opNeem, werkDroneBij } from './drone';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
@@ -58,7 +60,7 @@ function belbalk(x: Spel): TemplateResult | typeof nothing {
 function dialoog(x: Spel): TemplateResult | typeof nothing {
   const dicht = () => { ui.venster = ''; ui.fout = ''; }, i = incidentNu(x, st.ik); if (ui.oordeel) return venster('Zo ging het', () => { ui.oordeel = null; }, oordeel(ui.oordeel));
   switch (ui.venster) {
-    case 'instel': return venster('Instellingen', dicht, instellingen(x)); case 'schermen': return venster('Schermen verdelen', dicht, schermenvenster()); case 'samen': return venster('Samen spelen', dicht, samenvenster(x)); case 'bellen': return venster('Zelf bellen', dicht, belvenster(x));
+    case 'instel': return venster('Instellingen', dicht, instellingen(x)); case 'schermen': return venster('Schermen verdelen', dicht, schermenvenster()); case 'samen': return venster('Samen spelen', dicht, samenvenster(x)); case 'bellen': return venster('Telefoon', () => { stopBewerken(); dicht(); }, toestelvenster(x, () => openChat()), true);
     case 'eenheid': return venster(ui.eenheid, dicht, eenheidvenster(x, ui.eenheid)); case 'layout': return venster('Kies je layout', dicht, layoutkeuze()); case 'weer': return venster('Weer en avond', dicht, weervenster(x)); case 'nieuw': return venster('Nieuw in Meldkamer', dicht, nieuwvenster(() => { dicht(); ververs(); })); case 'uitleg': return i ? venster('Uitleg bij het voorstel', dicht, uitlegvenster(x, i), true) : nothing; default: return nothing;
   }
 }

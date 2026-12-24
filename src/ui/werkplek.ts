@@ -1,16 +1,18 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, vast, type Eenheid } from '../spel/eenheden';
-import { gebied, gesprekNu, incidentNu, klok, portoVoor, vanAnder, vrij, wachtOp, wachtrij, wieDoet, type Gesprek, type Incident, type Porto, type Spel } from '../spel/sim';
+import { beller, nummerVan, gebied, gesprekNu, incidentNu, klok, portoVoor, vanAnder, vrij, wachtOp, wachtrij, wieDoet, type Gesprek, type Incident, type Porto, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { opKleur } from '../spel/stand';
 import { namen } from '../spel/taken';
-import { EXTERN, EXTERNEN } from '../spel/zorg';
+import { EXTERN } from '../spel/zorg';
 import { geldknop, knoppen, tempo } from './balk';
 import { magAntwoord, openChat } from './chat';
 import { tegel } from './eenheden';
 import { ic } from './icons';
 import { afgerond, alarmering, gegevens, incidentknoppen, inzetDelen, kladblok, patient, patientenVan, tabrij, tabsVan } from './incident';
+import { snelVan } from '../spel/nummers';
+import { belSnel, standVan } from './toestel';
 import { kaartvlak } from './kaartscherm';
 import { ledklok } from './klok';
 import { opschalen, weerknop } from './opschaal';
@@ -42,7 +44,7 @@ const spreker = (r: string): string => (r === 'j' ? 'Jij' : r === 'b' ? 'Beller'
 const verslag = (g: Gesprek, ander = 'Jij'): TemplateResult => html`<div class="regels" id="regels" aria-live="polite">${g.regels.map((r, n) => html`<p class="zin ${r.w} ${n === g.regels.length - 1 ? 'laatst' : ''}"><span>${r.w === 'j' ? ander : g.extern && r.w === 'b' ? EXTERN[g.extern].naam : spreker(r.w)}</span>${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="zin"><span>${ui.hoort ? 'Jij' : g.extern ? EXTERN[g.extern].naam : 'Beller'}</span>…</p>` : nothing}</div>`;
 function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
   const bezig = vanAnder(x, st.ik), mee = g ? undefined : bezig.find((q) => q.id === ui.lees) ?? bezig.find((q) => `-${q.id}` !== ui.lees), wacht = x.gesprekken.filter((q) => q.status === 'wacht').length + wachtrij(x).length, mijn = mijnTaken(x).includes('bel');
-  const kop = (q: Gesprek, tekst: string, klas: string): TemplateResult => html`<div class="lijnkop ${klas}"><strong>${q.extern ? EXTERN[q.extern].naam : `${LIJN[q.lijn]}, ${q.lijn === '112' ? 'omgeving ' : ''}${gebied(x, q)}`}</strong><span>${tekst}</span><b>${duurTekst(x.tijd - q.opgenomen!)}</b></div>`;
+  const kop = (q: Gesprek, tekst: string, klas: string): TemplateResult => html`<div class="lijnkop ${klas}"><strong>${q.extern ? beller(x, q).naam : `${LIJN[q.lijn]}, ${q.lijn === '112' ? 'omgeving ' : ''}${gebied(x, q)}`}</strong><span>${tekst}</span><b>${duurTekst(x.tijd - q.opgenomen!)}</b></div>`;
   return monitor('m-aanname', 'Aanname', 1, g ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(g)}</div>${zegbalk()}`
     : mee ? html`${kop(mee, `Gesprek van ${wie(x, mee)}`, 'ander')}${verslag(mee, wie(x, mee))}<div class="vragenvak">${mee.extern ? nothing : vragenlijst(undefined, mee)}</div>`
     : html`<div class="rol"><p class="leeg">${wachtrij(x).length ? (mijn ? 'De telefoon gaat. Neem op met de telefoon op je bureau, of druk op F1.' : `Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.`) : 'Geen gesprek.'}</p>${eerder(x)}</div>`, wacht ? `${wacht} in de wacht` : nothing);
@@ -65,11 +67,11 @@ interface Toets { naam: string; sub?: unknown; klas?: string; doe?: () => void; 
 const toets = (t: Toets): TemplateResult => html`<button class="toets ${t.klas ?? ''}" ?disabled=${t.uit || !t.doe} title=${t.uitleg ?? nothing} @click=${t.doe ?? nothing}><b>${t.naam}</b>${t.sub ? html`<span>${t.sub}</span>` : nothing}</button>`;
 const STIL: Toets[] = ['112', '112', 'Zorglijn', 'Politielijn', 'Brandmelder', '112', '112', '112'].map((naam) => ({ naam }));
 function telefoonpaneel(x: Spel, g: Gesprek | undefined): TemplateResult {
-  const mijn = mijnTaken(x).includes('bel'), belt = wachtrij(x), wacht = x.gesprekken.filter((q) => q.status === 'wacht'), eerste = belt[0] ?? wacht[0], duur = (t: number): string => duurTekst(x.tijd - t), lijn = (q: Gesprek): string => (q.extern ? EXTERN[q.extern].naam : LIJN[q.lijn]);
+  const mijn = mijnTaken(x).includes('bel'), belt = wachtrij(x), wacht = x.gesprekken.filter((q) => q.status === 'wacht'), eerste = belt[0] ?? wacht[0], duur = (t: number): string => duurTekst(x.tijd - t), lijn = (q: Gesprek): string => (q.extern ? beller(x, q).naam : LIJN[q.lijn]);
   const lijnen: Toets[] = [...(g ? [{ naam: lijn(g), sub: `In gesprek, ${duur(g.opgenomen!)}`, klas: 'groen', doe: () => {}, uitleg: 'Je bent in gesprek' }] : []), ...belt.map((q) => ({ naam: lijn(q), sub: `${gebied(x, q)}, ${duur(q.begon)}`, klas: mijn ? 'rood gaat' : 'vanander', doe: () => op(q.id), uitleg: mijn ? (g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : 'Neem op') : `Voor ${namen(wieDoet(x, 'bel'))}. Tik om over te nemen` })), ...wacht.map((q) => ({ naam: lijn(q), sub: `In de wacht, ${duur(q.wachtOp!)}`, klas: 'oranje', doe: () => op(q.id), uitleg: 'Haal terug' })), ...vanAnder(x, st.ik).map((q) => ({ naam: lijn(q), sub: `${wie(x, q)}, ${duur(q.opgenomen!)}`, klas: 'vanander', uit: !!g, doe: () => { ui.lees = q.id; ververs(); }, uitleg: 'Lees mee' }))];
-  const i = incidentNu(x, st.ik), over = i?.status === 'open' ? i : undefined, z = over && x.zaken[over.zaak], waarom = g ? 'Je bent in gesprek' : over ? `Over ${over.id}` : 'Kies eerst een incident';
+  const i = incidentNu(x, st.ik), over = i?.status === 'open' ? i : undefined, melder = over && x.gesprekken.find((q) => q.zaak === over.zaak && !q.extern && q.lijn !== 'oms' && q.opgenomen !== undefined), waarom = g ? 'Je bent in gesprek' : over ? `Over ${over.id}` : 'Kies eerst een incident';
   return html`<section class="toestel" aria-label="Telefoon"><div class="ruit"><div class="lijnen"><h3>Lijnen</h3><div class="toetsen">${[...lijnen, ...STIL.slice(0, Math.max(0, 8 - lijnen.length))].map(toets)}</div></div>
-    <div class="belzelf"><h3>Bel zelf${over ? `, over ${over.id}` : ''}</h3><div class="toetsen">${toets({ naam: 'Melder', sub: 'Terugbellen', klas: 'blauw', uit: !over || !!g, doe: () => stuur({ d: 'terugbel', incident: over!.id }), uitleg: waarom })}${EXTERNEN.map((k) => { const s = z?.extern[k]; return toets({ naam: EXTERN[k].naam, sub: s?.er ? 'Ter plaatse' : s?.komt ? `Komt om ${klok(x, s.komt, false)}` : s?.gevraagd && !s.op ? 'Gevraagd' : undefined, klas: s?.gevraagd && !s.op && !s.gebeld ? 'oranje' : 'blauw', uit: !over || !!g || s?.gebeld !== undefined, doe: () => stuur({ d: 'bel', wie: k, incident: over!.id }), uitleg: waarom }); })}</div></div></div>
+    <div class="belzelf"><h3>Bel zelf${over ? `, over ${over.id}` : ''}</h3><div class="toetsen">${toets({ naam: 'Toestel', sub: 'Toetsen', klas: 'groen', doe: () => { ui.venster = 'bellen'; ververs(); }, uitleg: 'Toets een nummer in, of bel een eerdere beller terug' })}${toets({ naam: 'Melder', sub: melder ? nummerVan(x, melder) : 'Terugbellen', klas: 'blauw', uit: !over || !!g, doe: () => stuur({ d: 'terugbel', incident: over!.id }), uitleg: waarom })}${snelVan(x.kamer).map((q) => { const s = standVan(x, q, over?.id); return toets({ naam: `${q.toets} ${q.naam}`, sub: s.sub || undefined, klas: s.wil ? 'oranje' : 'blauw', uit: !over || !!g || s.gebeld, doe: () => belSnel(x, q, over!.id), uitleg: `${waarom}, ${q.nr}` }); })}</div></div></div>
     <div class="grotetoetsen"><button class="toets groot groen ${eerste && mijn && !g ? 'gaat' : ''}" ?disabled=${!eerste} title="Of druk op F1" @click=${() => { if (eerste) op(eerste.id); }}>${ic.bel}${eerste?.lijn === 'oms' && eerste.status === 'belt' ? 'Neem aan' : !belt.length && wacht.length ? 'Haal terug' : 'Neem op'}</button><button class="toets groot rood" ?disabled=${!g} @click=${() => stuur({ d: 'ophangen' })}>${ic.op}Ophangen</button>${praatknop('toets groot', !g, 'Houd vast en praat')}</div></section>`;
 }
 /** Het nieuwste bericht waar je nog iets op moet zeggen. */

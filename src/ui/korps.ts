@@ -13,6 +13,8 @@ import type { Nederland, Plaats, Post, Postsoort, Zorgsoort } from '../spel/nede
 import { loopt, metPosten, regels, type Actie } from '../spel/regels';
 import { acc, mijnBoek, open, uitgezet, vraag } from './account';
 import { ic } from './icons';
+import { STANDAARDSNEL } from '../spel/nummers';
+import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { Landkaart, type Merk, type Punt } from './landkaart';
 import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs } from './staat';
 import { tekening } from './voertuig';
@@ -113,7 +115,7 @@ function overzicht(k: Korps, n: Nederland, begin: TemplateResult, mee: TemplateR
       <section class="stand vier"><div><b>${rijdt}</b><small>${rijdt === 1 ? 'voertuig klaar' : 'voertuigen klaar'}</small></div><div><b>${k.mensen.length}</b><small>mensen</small></div><div><b>${k.posten.length}</b><small>${k.posten.length === 1 ? 'post' : 'posten'}</small></div><div><b>${k.missies}</b><small>meldingen betaald</small></div></section>
       ${doen.length && !leeg ? html`<section class="vak los2"><h2>Nog te doen</h2>${doen.map(([t, f]) => html`<button class="doerij" @click=${klik(f)}>${t}${ic.verder}</button>`)}</section>` : nothing}
       ${les.length ? html`<section class="vak los2"><h2>Op opleiding</h2>${les.map((m) => html`<div class="doerij"><span>${m.naam}<small>${OPLEIDING[m.les!.spec].naam}</small></span><em>${klaarOm(m.les!.klaar)}</em></div>`)}</section>` : nothing}
-      ${leeg ? nothing : ranglijstvak()}
+      ${leeg ? nothing : ranglijstvak()}${leeg ? nothing : html`<section class="vak los2"><h2>Snelkiesnummers</h2>${bewerkt() ? html`<div class="in2">${snelbewerken()}</div>` : html`<div class="snelkort">${(k.nummers ?? STANDAARDSNEL).map((q) => html`<span><i>${q.toets}</i>${q.naam}</span>`)}</div><button class="doerij" @click=${klik(beginBewerken)}>Pas je nummers aan${ic.verder}</button>`}</section>`}
       <section class="vak los2"><h2>Geld<span>Verdiend: ${euro(k.verdiend)}</span></h2>${k.boek.length ? k.boek.slice(0, 8).map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}, ${new Date(x.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${euro(Math.abs(x.b))}</em></div>`) : html`<p class="in2">Je krijgt salaris voor elke melding die je afrondt. Hoe beter je cijfer, hoe meer je verdient.</p>`}</section>
       ${b.length ? html`<p class="in2">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div></div>${onder}`;
 }
