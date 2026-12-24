@@ -60,13 +60,12 @@ describe('inloggen in het beheer', () => {
     vi.setSystemTime(Date.now() + 60_000); expect((await x.vraag('in', { naam: 'Baas', sleutel: FOUT, tweede: await code() })).status).toBe(401); const goed = await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: await code() }); expect(goed.status).toBe(200); expect(goed.koek).not.toBe('');
     vi.setSystemTime(Date.now() + 60_000); for (let i = 0; i < 10; i++) expect((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: '000000' }, `7.7.7.${i}`)).status).toBe(401); expect((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: await code() }, '7.7.8.1')).status).toBe(429); expect(x.log.filter((l) => l.startsWith('Goed wachtwoord'))).toHaveLength(11);
   });
-  it('de service-pin typ je één keer per toestel', async () => {
-    const x = await beheer(), PIN = 'p'.repeat(43), pc = (await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek, tel = (await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek; const kent = async (k: string) => x.b.kentPin((await x.wie(k))!);
-    expect(await kent(pc)).toBe(false); expect((await x.vraag('pin', { pin: PIN, sleutel: FOUT }, undefined, pc)).status).toBe(400); expect((await x.vraag('pin', { pin: PIN, sleutel: SLEUTEL }, undefined, pc)).status).toBe(200); expect(await kent(pc)).toBe(true);
-    // Een ander toestel moet hem zelf ook één keer goed hebben.
-    expect(await kent(tel)).toBe(false); expect(await x.b.pinKlopt(FOUT, (await x.wie(tel))!)).toBe('fout'); expect(await kent(tel)).toBe(false); expect(await x.b.pinKlopt(PIN, (await x.wie(tel))!)).toBe('ok'); await x.b.onthoudPin((await x.wie(tel))!); expect(await kent(tel)).toBe(true);
-    // Een nieuwe pin geldt overal opnieuw, behalve waar je hem net koos.
-    expect((await x.vraag('pin', { pin: 'q'.repeat(43), sleutel: SLEUTEL }, undefined, pc)).status).toBe(200); expect(await kent(pc)).toBe(true); expect(await kent(tel)).toBe(false);
+  it('meekijken kan pas met de pin van die speler, en je typt hem één keer', async () => {
+    const x = await beheer(), ik = (await x.wie((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek))!, bas = { pin: '482913', nr: 'a1' }, noor = { pin: '550127', nr: 'b1' }; expect(await x.b.kentPin(ik, 'bas', bas.nr)).toBe(false); expect(await x.b.pinKlopt('550127', ik, 'bas', bas)).toBe('fout'); expect(await x.b.kentPin(ik, 'bas', bas.nr)).toBe(false);
+    expect(await x.b.pinKlopt('482 913', ik, 'bas', bas)).toBe('ok'); expect(await x.b.kentPin(ik, 'bas', bas.nr)).toBe(true); expect(await x.b.kentPin(ik, 'noor', noor.nr)).toBe(false); expect(await x.b.kentPin({ ...ik, sleutel: 'ander' }, 'bas', bas.nr)).toBe(false);
+    // Maakt de speler een nieuwe pin, dan geldt de oude niet meer.
+    expect(await x.b.kentPin(ik, 'bas', 'a2')).toBe(false); for (const v of [undefined, null, '', 482913, {}, '4829130000']) { x.st.m.delete('pinmis:baas'); expect(await x.b.pinKlopt(v, ik, 'bas', { ...bas, nr: 'a2' })).toBe('fout'); }
   });
+  it('een service-pin is niet te raden', async () => { const x = await beheer(), ik = (await x.wie((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek))!, bas = { pin: '482913', nr: 'a1' }, u: string[] = []; for (let i = 0; i < 7; i++) u.push(await x.b.pinKlopt(String(100000 + i), ik, 'bas', bas)); expect(u).toEqual(['fout', 'fout', 'fout', 'fout', 'druk', 'druk', 'druk']); expect(await x.b.pinKlopt('482913', ik, 'bas', bas)).toBe('druk'); expect(x.log.some((l) => l.includes('service-pin'))).toBe(true); });
   it('een login van het beheer verloopt na een maand', async () => { vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ['Date'] }); const x = await beheer(), { koek } = await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL }); expect((await x.vraag('tweede', { doe: 'x' }, undefined, koek)).status).toBe(400); vi.setSystemTime(Date.now() + 31 * 86400_000); expect((await x.vraag('tweede', { doe: 'x' }, undefined, koek)).status).toBe(401); });
 });

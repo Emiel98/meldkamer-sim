@@ -99,11 +99,11 @@ let lijn: Lijn<NaarSpeler, VanSpeler> | null = null, kortOp = -1e9, standOp = -1
 function gaLive(): void {
   lijn?.sluit(); vorigKort = '';
   lijn = new Lijn<NaarSpeler, VanSpeler>('/api/live', () => { lijn!.stuur({ t: 'ik', id: keur.id, naam: keur.naam || 'Centralist' }); kortOp = -1e9; vorigKort = ''; }, (d) => {
-    if (d.t === 'kijkers') { ui.kijkers = d.n + (d.mee ?? 0); if (d.n !== kijkt) { kijkt = d.n; standOp = -1e9; voorBeheer.leeg(); } } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
+    if (d.t === 'kijkers') { ui.kijkers = d.n + (d.mee ?? 0); if (d.n !== kijkt) { kijkt = d.n; standOp = -1e9; voorBeheer.leeg(); } } if (d.t === 'pin') { ui.pinvraag = d.pin ? { pin: d.pin, wie: d.wie } : null; if (d.pin && keur.geluid) geluid.porto(true); } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
     if (d.t === 'regels') { const oud = acc.info?.korps?.nieuws?.[0]?.t ?? 0; void ververRegels(true, d.v).then(() => { const n = acc.info?.korps?.nieuws?.filter((x) => x.t > oud) ?? []; if (n.length) { ui.leiding = n.map((x) => x.tekst).reverse().join(' '); if (keur.geluid) geluid.porto(false); } bijwerken(); ververs(); }); } ververs();
   }, () => { ui.kijkers = kijkt = 0; ververs(); });
 }
-const stopLive = (): void => { const l = lijn; lijn = null; ui.kijkers = kijkt = 0; ui.leiding = ''; setTimeout(() => l?.sluit(), 800); };
+const stopLive = (): void => { const l = lijn; lijn = null; ui.kijkers = kijkt = 0; ui.leiding = ''; ui.pinvraag = null; setTimeout(() => l?.sluit(), 800); };
 function meldLive(nu: number): void {
   const s = st.s; if (!s || !lijn?.open) return; if (kijkt && nu - standOp > 900) { standOp = nu; const p = voorBeheer.maak(s); if (p) lijn.stuur({ t: 'stand', p, ik: st.ik }); }
   if (nu - kortOp > (ui.kijkers ? 3000 : 5000)) { kortOp = nu; const g = gesprekNu(s, st.ik), kort: Kort = { klok: klok(s, s.tijd, false), vaart: s.vaart ?? 1, open: s.incidenten.filter((i) => i.status !== 'gesloten').length, wacht: wachtrij(s).length, gesprek: g ? gebied(s, g) : '', gem: s.cijfers.length ? gemiddeld(s) : 0, klaar: s.cijfers.length, samen: samen.leden.length, kamer: (s.kamer ?? STANDAARD).naam }, b = { t: 'kort' as const, kort, ...(samen.code ? { code: samen.code } : {}), ...(st.rol === 'gast' ? { gast: true } : {}) }, t = JSON.stringify(b); if (t !== vorigKort) { vorigKort = t; lijn.stuur(b); } }

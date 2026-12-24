@@ -10,7 +10,7 @@ export function keurPin(v: unknown): string | null { const p = typeof v === 'str
 export const keurRechten = (v: unknown): Recht[] => RECHTEN.filter((r) => Array.isArray(v) && v.includes(r));
 export function keurBeheernaam(v: unknown): string | null { const n = typeof v === 'string' ? v.trim().normalize('NFC') : ''; return /^[\p{L}\p{N}_-]{3,20}$/u.test(n) ? n : null; }
 /** Wie er is ingelogd, zoals het scherm het ziet. */
-export interface Ik { naam: string; hoofd: boolean; rechten: Recht[]; /** er is een service-pin gekozen */ pin?: boolean; /** inloggen in twee stappen staat aan */ twee?: boolean }
+export interface Ik { naam: string; hoofd: boolean; rechten: Recht[]; /** inloggen in twee stappen staat aan */ twee?: boolean }
 export type IkAntwoord = { in: false; /** er is nog geen hoofdbeheerder */ begin: boolean; /** dit toestel was al ingelogd met een code en mag het hoofdaccount maken */ oud: boolean } | ({ in: true } & Ik);
 export interface BeheerderInfo extends Ik { sleutel: string; gemaakt: number; gezien: number; dicht: boolean; /** uitgenodigd, maar nog geen wachtwoord gekozen */ wacht: boolean }
 export const magDit = (ik: Ik | null, r: Recht): boolean => !!ik && (ik.hoofd || ik.rechten.includes(r));

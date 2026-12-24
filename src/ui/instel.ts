@@ -3,7 +3,7 @@ import { CAT, CATS } from '../spel/meldingen';
 import type { Opties } from '../spel/kamer';
 import { STATUS, type Status } from '../spel/eenheden';
 import { EINDELOOS, klok, looptAf, perUurNu, VAART, type Spel } from '../spel/sim';
-import { accountregel } from './account';
+import { accountregel, pinblok } from './account';
 import * as geluid from './geluid';
 import { KLEIN, kiesStemsoort, STEMMB, stemmen, stemVoor, zeg, zwijg } from './spraak';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
@@ -58,7 +58,7 @@ const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
+    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}${pinblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

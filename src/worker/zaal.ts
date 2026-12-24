@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MELDINGEN, WAREN } from '../spel/meldingen';
 
-import type { SpelerInfo } from '../spel/account';
+import { naamSleutel, type SpelerInfo } from '../spel/account';
 import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
 import { doeRegels, STANDAARDREGELS, type BeheerActie, type Logregel, type RegelActie, type Regels } from '../spel/regels';
@@ -124,13 +124,19 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     // De rechten van dat moment tellen; verandert de hoofdbeheerder ze, dan wordt deze verbinding verbroken.
     if (!x.ik) { ws.close(4001, 'Log opnieuw in'); return; } const ik = x.ik, q = d as VanBeheer, naar = (id: string, m: NaarSpeler) => { for (const w of this.spelers()) { const y = this.wie(w); if (y?.r === 'speler' && y.id === id) this.stuur(w, m); } };
     if (q.t === 'kijk' && (q.id === null || magDit(ik, 'meekijken'))) {
-      // Zonder goede service-pin komt er geen beeld. Het scherm vraagt hem, maar de server beslist.
-      if (isId(q.id) && !(await this.poort.kentPin(ik))) { const p = q.pin ? await this.poort.pinKlopt(q.pin, ik) : (await this.poort.heeftPin()) ? 'nodig' : 'geen'; if (p !== 'ok') { this.stuur(ws, { t: 'pin', id: q.id, wat: p }); return; } await this.poort.onthoudPin(ik); }
+      // Zonder de service-pin van deze speler komt er geen beeld. De speler ziet zijn pin in beeld en beslist zelf of hij hem doorgeeft.
+      if (isId(q.id)) {
+        const y = this.spelers().map(this.wie).find((z) => z?.r === 'speler' && z.id === q.id), acc = y?.r === 'speler' ? y.acc : undefined; if (!acc) { this.stuur(ws, { t: 'weg', id: q.id }); return; }
+        const sl = naamSleutel(acc), echt = await this.env.SPELER.get(this.env.SPELER.idFromName(sl)).pinVoorZaal(); if (!echt) { this.stuur(ws, { t: 'weg', id: q.id }); return; }
+        if (!(await this.poort.kentPin(ik, sl, echt.nr))) { const p = q.pin ? await this.poort.pinKlopt(q.pin, ik, sl, echt) : 'nodig'; if (p !== 'ok') { this.stuur(ws, { t: 'pin', id: q.id, wat: p }); if (p === 'nodig') naar(q.id, { t: 'pin', pin: echt.pin, wie: ik.naam }); return; } naar(q.id, { t: 'pin', pin: '', wie: ik.naam }); }
+      }
       const oud = x.kijkt; ws.serializeAttachment({ r: 'beheer', kijkt: isId(q.id) ? q.id : null, toestel: x.toestel, ik }); if (isId(q.id) && q.id !== oud) await this.log(x.toestel, `Meegekeken met ${this.naamBij(q.id)}`, ik.naam); this.telKijkers(); this.meld(); }
     if ((q.t === 'bericht' || q.t === 'melding') && !magDit(ik, 'berichten')) return;
     if (q.t === 'bericht' && typeof q.tekst === 'string' && q.tekst.trim()) { const m: NaarSpeler = { t: 'bericht', tekst: q.tekst.trim().slice(0, 200) }; if (q.id) naar(q.id, m); else for (const w of this.spelers()) this.stuur(w, m); await this.log(x.toestel, `Bericht aan ${q.id ? this.naamBij(q.id) : 'iedereen die speelt'}: ${m.tekst}`, ik.naam); }
     if (q.t === 'melding') { const m = MELDINGEN.find((y) => y.id === q.m); if (m && Number.isInteger(q.w) && q.w >= 0 && q.w < WAREN) { const s = this.spelers().map(this.wie).find((y) => y?.r === 'speler' && y.id === q.id); naar(s?.r === 'speler' && s.gast ? this.leidt(s.code)?.id ?? '' : q.id, { t: 'melding', m: m.id, w: q.w }); await this.log(x.toestel, `Melding gestuurd naar ${this.naamBij(q.id)}`, ik.naam); } }
   }
+  /** De speler maakte een nieuwe pin: wie nu meekijkt, ziet meteen niets meer. */
+  async stopKijken(naam: string): Promise<void> { const ids = new Set(this.spelers().flatMap((w) => { const x = this.wie(w); return x?.r === 'speler' && x.acc && naamSleutel(x.acc) === naamSleutel(naam) ? [x.id] : []; })); for (const b of this.beheer()) { const x = this.wie(b); if (x?.r === 'beheer' && x.kijkt && ids.has(x.kijkt)) { b.serializeAttachment({ ...x, kijkt: null }); this.stuur(b, { t: 'pin', id: x.kijkt, wat: 'nodig' }); } } this.telKijkers(); this.meld(); }
   private naamBij(id: string): string { return this.lijst().find((l) => l.id === id)?.naam ?? 'een speler'; }
   webSocketClose(ws: WebSocket): void { this.weg(ws); }
   webSocketError(ws: WebSocket): void { this.weg(ws); }

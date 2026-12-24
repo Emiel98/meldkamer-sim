@@ -49,7 +49,7 @@ Elke push naar `main` gaat direct online.
 
 Op `/beheer` staan tien onderdelen:
 
-- **Overzicht:** wie er nu speelt, met live meekijken op alle schermen, en de laatste diensten.
+- **Overzicht:** wie er nu speelt en de laatste diensten. Meekijken op alle schermen kan zodra de speler zijn eigen service-pin doorgeeft; die typ je per speler één keer.
 - **Spelers:** per speler het hele korps. Je geeft of neemt geld, voertuigen, mensen en posten, rondt opleidingen af, blokkeert of verwijdert een account.
 - **Kaart:** alle korpsen in Nederland, groen als iemand speelt.
 - **Posten:** een post toevoegen op de kaart, of een foute verbergen.

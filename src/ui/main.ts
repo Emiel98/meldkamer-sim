@@ -5,7 +5,7 @@ import { looptAf, vanAnder, gebied, gesprekNu, hint, incidentNu, stap, wachtrij,
 import { balk } from './balk';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
 import { salaris, euro } from '../spel/korps';
-import { acc } from './account';
+import { acc, pinTekst } from './account';
 import { editor, startEditor } from './editor';
 import { eenheidvenster, overzicht } from './eenheden';
 import { ic } from './icons';
@@ -31,6 +31,7 @@ const app = document.getElementById('app')!;
 
 function hintbalk(x: Spel): TemplateResult {
   if (ui.leiding) return html`<div class="hint leiding" role="alert"><b>Beheerder:</b> ${ui.leiding}<button class="weg altijd" aria-label="Sluit bericht" @click=${() => { ui.leiding = ''; ververs(); }}>${ic.sluit}</button></div>`; if (BEHEER) return html`<div class="wis"></div>`;
+  if (ui.pinvraag) return html`<div class="hint leiding" role="alert"><span>Beheerder ${ui.pinvraag.wie} wil met je meekijken. Vind je dat goed? Geef dan je service-pin door: <b class="pin">${pinTekst(ui.pinvraag.pin)}</b></span><button class="weg altijd" aria-label="Sluit" @click=${() => { ui.pinvraag = null; ververs(); }}>${ic.sluit}</button></div>`;
   if (samen.nieuws) return html`<div class="hint taak" role="status"><span>${samen.nieuws}</span><button @click=${() => { samen.nieuws = ''; ui.venster = 'samen'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit bericht" @click=${() => { samen.nieuws = ''; ververs(); }}>${ic.sluit}</button></div>`;
   if (ui.versie && HOOFD && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt()) return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;

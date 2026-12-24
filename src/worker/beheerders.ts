@@ -13,10 +13,10 @@ const nieuweCode = (): string => [...crypto.getRandomValues(new Uint8Array(20))]
 const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Response => Response.json(d, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } }), nee = (fout: string, status = 400): Response => json({ fout }, status);
 const koek = (t: string): Record<string, string> => ({ 'set-cookie': `${KOEK}=${t}; Path=/; Max-Age=${t ? DUUR : 0}; HttpOnly; Secure; SameSite=Strict` }), tokenVan = (req: Request): string => req.headers.get('cookie')?.split(/;\s*/).find((c) => c.startsWith(`${KOEK}=`))?.slice(KOEK.length + 1) ?? '';
 interface Beheerder { sleutel: string; naam: string; hoofd: boolean; rechten: Recht[]; zout: string; /** leeg zolang er nog geen wachtwoord is gekozen */ hash: string; /** alleen de hoofdbeheerder heeft een herstelcode */ herstel: string; gemaakt: number; gezien: number; dicht: boolean }
-type Sessie = number | { tot: number; wie: string; /** de service-pin waarmee dit toestel al eens goed zat */ pin?: string };
+type Sessie = number | { tot: number; wie: string };
 /** De tweede stap: een app op je telefoon maakt elke halve minuut een nieuwe code. `laatst` is de tijdstap van de laatst gebruikte code. */
 interface Tweede { geheim: string; aan: boolean; laatst: number }
-export interface Wie extends Ik { sleutel: string; /** kenmerk van deze login, voor de service-pin */ sessie?: string }
+export interface Wie extends Ik { sleutel: string }
 const ONJUIST = 'Naam of wachtwoord klopt niet.', DRUK = 'Te veel pogingen. Wacht een kwartier en probeer het opnieuw.', CODEFOUT = 'Deze code klopt niet, is al gebruikt of is verlopen.', VREEMD = 'Ongeldige aanvraag.', KLEIN = 'Kies een naam van 3 tot 20 letters, cijfers, - of _.';
 
 export class Beheerders {
@@ -43,25 +43,23 @@ export class Beheerders {
 
   async wie(req: Request): Promise<Wie | null> {
     const t = tokenVan(req); if (!t) return null; const s = await this.st.get<Sessie>(`sessie:${await sha(t)}`); if (!s || typeof s === 'number' || s.tot < Date.now()) return null; const b = await this.haal(s.wie); if (!b || b.dicht || !b.hash) return null; if (s.tot > Date.now() + DUUR * 1000) await this.st.put(`sessie:${await sha(t)}`, { ...s, tot: Date.now() + DUUR * 1000 });
-    if (Date.now() - b.gezien > 300_000) await this.zet({ ...b, gezien: Date.now() }); return { sleutel: b.sleutel, naam: b.naam, hoofd: b.hoofd, rechten: b.rechten, sessie: await sha(t) };
-  }
-  /** De service-pin typ je één keer per toestel. Na uitloggen, een nieuw wachtwoord of een andere pin vraagt de server hem opnieuw. */
-  async kentPin(wie: Wie): Promise<boolean> { const p = await this.st.get<{ zout: string }>('pin'), s = wie.sessie ? await this.st.get<Sessie>(`sessie:${wie.sessie}`) : undefined; return !!p && !!s && typeof s !== 'number' && s.wie === wie.sleutel && s.pin === p.zout; }
-  async onthoudPin(wie: Wie): Promise<void> { const p = await this.st.get<{ zout: string }>('pin'), k = `sessie:${wie.sessie}`, s = wie.sessie ? await this.st.get<Sessie>(k) : undefined; if (p && s && typeof s !== 'number' && s.wie === wie.sleutel) await this.st.put(k, { ...s, pin: p.zout }); }
-  heeftPin = async (): Promise<boolean> => !!(await this.st.get('pin'));
-  /** Controleert de service-pin. Vijf keer fout is een kwartier wachten; dat staat in de opslag, zodat het ook na een herstart geldt. */
-  async pinKlopt(sleutel: unknown, wie: Wie): Promise<'ok' | 'fout' | 'druk' | 'geen'> {
-    const p = await this.st.get<{ zout: string; hash: string }>('pin'); if (!p) return 'geen'; const k = `pinmis:${wie.sleutel}`, nu = Date.now(), m = await this.st.get<{ n: number; tot: number }>(k), n = m && m.tot > nu ? m.n : 0; if (n >= 5) return 'druk';
-    if (isSleutel(sleutel) && gelijk(await sha(`${p.zout}:${sleutel}`), p.hash)) { if (m) await this.st.delete(k); return 'ok'; } await this.st.put(k, { n: n + 1, tot: nu + 15 * 60_000 }); if (n + 1 === 5) await this.log(wie.naam, 'Vijf keer een verkeerde service-pin'); return n + 1 >= 5 ? 'druk' : 'fout';
+    if (Date.now() - b.gezien > 300_000) await this.zet({ ...b, gezien: Date.now() }); return { sleutel: b.sleutel, naam: b.naam, hoofd: b.hoofd, rechten: b.rechten };
   }
   /** Toestel dat nog met een losse code is ingelogd, van voor er accounts waren. */
   private async oud(req: Request): Promise<boolean> { const t = tokenVan(req), s = t ? await this.st.get<Sessie>(`sessie:${await sha(t)}`) : undefined; return typeof s === 'number' && s > Date.now(); }
-
+  /** Had deze beheerder de service-pin van deze speler al goed? Dat geldt op al zijn toestellen, tot de speler een nieuwe pin maakt. */
+  async kentPin(wie: Wie, speler: string, nr: string): Promise<boolean> { return (await this.st.get<string>(`kijk:${wie.sleutel}:${speler}`)) === nr; }
+  /** Controleert de service-pin die een speler doorgaf. Vijf keer fout is een kwartier wachten; dat staat in de opslag, zodat het ook na een herstart geldt. */
+  async pinKlopt(getypt: unknown, wie: Wie, speler: string, echt: { pin: string; nr: string }): Promise<'ok' | 'fout' | 'druk'> {
+    const k = `pinmis:${wie.sleutel}`, nu = Date.now(), m = await this.st.get<{ n: number; tot: number }>(k), n = m && m.tot > nu ? m.n : 0; if (n >= 5) return 'druk';
+    if (typeof getypt !== 'string' || !gelijk(getypt.replace(/\s/g, '').slice(0, 12), echt.pin)) { await this.st.put(k, { n: n + 1, tot: n && m ? m.tot : nu + KWARTIER }); if (n + 1 >= 5) await this.log(wie.naam, 'Vijf keer een verkeerde service-pin'); return n + 1 >= 5 ? 'druk' : 'fout'; }
+    await this.st.delete(k); await this.st.put(`kijk:${wie.sleutel}:${speler}`, echt.nr); return 'ok';
+  }
   /** Alles over inloggen en accounts. Geeft `null` als het pad hier niet hoort. */
   async api(req: Request, pad: string): Promise<Response | null> {
-    const ik = await this.wie(req); if (pad === 'ik' && req.method === 'GET') { if (ik) return json({ in: true, naam: ik.naam, hoofd: ik.hoofd, rechten: ik.rechten, pin: await this.heeftPin(), twee: !!(await this.tweede(ik.sleutel))?.aan } satisfies IkAntwoord); const begin = !(await this.hoofd()); return json({ in: false, begin, oud: begin && (await this.oud(req)) } satisfies IkAntwoord); }
+    const ik = await this.wie(req); if (pad === 'ik' && req.method === 'GET') { if (ik) return json({ in: true, naam: ik.naam, hoofd: ik.hoofd, rechten: ik.rechten, twee: !!(await this.tweede(ik.sleutel))?.aan } satisfies IkAntwoord); const begin = !(await this.hoofd()); return json({ in: false, begin, oud: begin && (await this.oud(req)) } satisfies IkAntwoord); }
     if (pad === 'beheerders' && req.method === 'GET') return ik?.hoofd ? json({ beheerders: (await this.alle()).map((b): BeheerderInfo => ({ sleutel: b.sleutel, naam: b.naam, hoofd: b.hoofd, rechten: b.rechten, gemaakt: b.gemaakt, gezien: b.gezien, dicht: b.dicht, wacht: !b.hash })).sort((a, b) => Number(b.hoofd) - Number(a.hoofd) || a.naam.localeCompare(b.naam)) }) : nee(ik ? 'Dit mag alleen de hoofdbeheerder.' : 'Log eerst in als beheerder.', ik ? 403 : 401);
-    if (req.method !== 'POST' || !['in', 'begin', 'herstel', 'uitnodiging', 'aannemen', 'uit', 'wachtwoord', 'herstelcode', 'pin', 'tweede', 'beheerder'].includes(pad)) return null;
+    if (req.method !== 'POST' || !['in', 'begin', 'herstel', 'uitnodiging', 'aannemen', 'uit', 'wachtwoord', 'herstelcode', 'tweede', 'beheerder'].includes(pad)) return null;
     const tekst = await req.text(); if (tekst.length > 4000) return nee(VREEMD, 413); let d: Record<string, unknown>; try { d = JSON.parse(tekst || '{}') as typeof d; } catch { return nee(VREEMD); } if (!d || typeof d !== 'object') return nee(VREEMD);
     const ip = bezoeker(req.headers.get('cf-connecting-ip')), naam = typeof d.naam === 'string' ? d.naam.trim().normalize('NFC').slice(0, 40) : '', code = schoon(d.code), h = await sha(code), nu = Date.now();
     switch (pad) {
@@ -97,7 +95,6 @@ export class Beheerders {
     }
     if (pad === 'wachtwoord') { if (!isSleutel(d.nieuw)) return nee(VREEMD); if (!(await klopt(d.oud))) return nee('Je huidige wachtwoord klopt niet.'); const zout = los(16); await this.zet({ ...zelf, zout, hash: await sha(`${zout}:${d.nieuw}`) }); await this.sluitSessies(ik.sleutel); await this.log(ik.naam, 'Wachtwoord gewijzigd'); return json({ ok: true }, 200, await this.nieuweSessie(ik.sleutel)); }
     if (!ik.hoofd) return nee('Dit mag alleen de hoofdbeheerder.', 403);
-    if (pad === 'pin') { if (!isSleutel(d.pin)) return nee(VREEMD); if (!(await klopt(d.sleutel))) return nee('Je wachtwoord klopt niet.'); const zout = los(16), oud = await this.heeftPin(); await this.st.put('pin', { zout, hash: await sha(`${zout}:${d.pin}`) }); for (const k of (await this.st.list({ prefix: 'pinmis:' })).keys()) await this.st.delete(k); await this.onthoudPin(ik); await this.log(ik.naam, oud ? 'Service-pin gewijzigd' : 'Service-pin gekozen'); return json({ ok: true }); }
     if (pad === 'herstelcode') { if (!(await klopt(d.sleutel))) return nee('Je wachtwoord klopt niet.'); const herstel = nieuweCode(); await this.zet({ ...zelf, herstel: await sha(schoon(herstel)) }); await this.log(ik.naam, 'Nieuwe herstelcode gemaakt'); return json({ herstel }); }
     const nodig = async (wie: string): Promise<string> => { for (const [k, u] of await this.st.list<{ wie: string; tot: number }>({ prefix: 'uitnodiging:' })) if (u.wie === wie || u.tot < nu) await this.st.delete(k); const c = nieuweCode(); await this.st.put(`uitnodiging:${await sha(schoon(c))}`, { wie, tot: nu + WEEK }); return c; };
     if (d.doe === 'maak') { const n = keurBeheernaam(naam); if (!n) return nee(KLEIN); if (await this.haal(n.toLowerCase())) return nee('Er is al een beheerder met deze naam.', 409); if ((await this.alle()).length >= 50) return nee('Er zijn al vijftig beheerders.'); await this.zet({ sleutel: n.toLowerCase(), naam: n, hoofd: false, rechten: keurRechten(d.rechten), zout: '', hash: '', herstel: '', gemaakt: nu, gezien: 0, dicht: false }); await this.log(ik.naam, `Beheerder toegevoegd: ${n}`); return json({ code: await nodig(n.toLowerCase()) }, 201); }
@@ -107,7 +104,7 @@ export class Beheerders {
       case 'dicht': case 'open': await this.zet({ ...b, dicht: d.doe === 'dicht' }); if (d.doe === 'dicht') await this.sluitSessies(b.sleutel); await this.log(ik.naam, `${b.naam} ${d.doe === 'dicht' ? 'geblokkeerd' : 'mag weer inloggen'}`); return json({ ok: true });
       // Een nieuwe uitnodiging is ook de weg terug voor wie zijn wachtwoord kwijt is. Het oude wachtwoord vervalt meteen.
       case 'code': await this.st.delete(`twee:${b.sleutel}`); await this.zet({ ...b, zout: '', hash: '' }); await this.sluitSessies(b.sleutel); await this.log(ik.naam, `Nieuwe uitnodiging voor ${b.naam}`); return json({ code: await nodig(b.sleutel) });
-      case 'weg': await this.st.delete([`beheerder:${b.sleutel}`, `twee:${b.sleutel}`]); await this.sluitSessies(b.sleutel); for (const [k, u] of await this.st.list<{ wie: string }>({ prefix: 'uitnodiging:' })) if (u.wie === b.sleutel) await this.st.delete(k); await this.log(ik.naam, `Beheerder verwijderd: ${b.naam}`); return json({ ok: true });
+      case 'weg': await this.st.delete([`beheerder:${b.sleutel}`, `twee:${b.sleutel}`]); for (const k of (await this.st.list({ prefix: `kijk:${b.sleutel}:` })).keys()) await this.st.delete(k); await this.sluitSessies(b.sleutel); for (const [k, u] of await this.st.list<{ wie: string }>({ prefix: 'uitnodiging:' })) if (u.wie === b.sleutel) await this.st.delete(k); await this.log(ik.naam, `Beheerder verwijderd: ${b.naam}`); return json({ ok: true });
       default: return nee('Onbekende opdracht.');
     }
   }
