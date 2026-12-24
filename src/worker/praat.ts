@@ -21,14 +21,15 @@ Regels:
 - Verzin geen nieuwe feiten, adressen, tijden of aantallen. Weet je iets niet, zeg dat dan.
 - Beloof niet dat er iemand komt of dat iets geregeld is, dat doet het spel zelf.
 - Gewoon Nederlands, zakelijk en vriendelijk. Hooguit twee korte zinnen, zonder aanhalingstekens.
+- Ga in op wat de centralist net zei. Herhaal niet steeds dezelfde vraag.
 - Zegt de centralist iets vreemds, reageer dan kort en blijf bij het werk.
 
-Antwoord alleen met JSON: {"zeg": "wat jij zegt"${inst ? `, "gaf": ["id van elk onderwerp dat de centralist in zijn laatste bericht vertelt, gekozen uit ${INFOS.join(', ')}"]` : ''}}`;
+Antwoord alleen met JSON: {"zeg": "wat jij zegt"${inst ? `, "gaf": ["id van elk onderwerp waar de centralist in zijn laatste bericht echt iets over vertelt, gekozen uit ${INFOS.join(', ')}. Meestal leeg"], "af": true of false}\nZet af alleen op true als de centralist zegt dat jullie niet hoeven te komen.` : '}'}`;
   return [{ role: 'system', content: systeem }, ...q.regels.map((r) => (r.w === 'j' ? { role: 'user' as const, content: r.t } : { role: 'assistant' as const, content: JSON.stringify({ zeg: r.t }) })), { role: 'user', content: q.tekst }];
 }
-export function leesPraatAntwoord(ruw: unknown): { tekst: string; vragen: Info[] } | null {
+export function leesPraatAntwoord(ruw: unknown): { tekst: string; vragen: Info[]; af?: boolean } | null {
   const r = ruw as { response?: unknown; choices?: { message?: { content?: unknown } }[] } | null; let x: unknown = r?.response ?? r?.choices?.[0]?.message?.content;
   if (typeof x === 'string') { const a = x.indexOf('{'), b = x.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { x = JSON.parse(x.slice(a, b + 1)); } catch { return null; } }
-  const o = x as { zeg?: unknown; gaf?: unknown } | null; if (!o || typeof o.zeg !== 'string' || !o.zeg.trim()) return null;
-  return { tekst: o.zeg.trim().replace(/^["“]|["”]$/g, '').slice(0, 220), vragen: [...new Set((Array.isArray(o.gaf) ? o.gaf : []).filter((v): v is Info => INFOS.includes(v as Info)))] };
+  const o = x as { zeg?: unknown; gaf?: unknown; af?: unknown } | null; if (!o || typeof o.zeg !== 'string' || !o.zeg.trim()) return null;
+  return { tekst: o.zeg.trim().replace(/^["“]|["”]$/g, '').slice(0, 220), vragen: [...new Set((Array.isArray(o.gaf) ? o.gaf : []).filter((v): v is Info => INFOS.includes(v as Info)))], ...(o.af === true ? { af: true } : {}) };
 }

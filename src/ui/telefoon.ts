@@ -65,7 +65,7 @@ function gesprek(x: Spel, g: Gesprek): TemplateResult {
 
 /** Aan de lijn met een instantie: wat je kunt vertellen en vragen. */
 function buitenvragen(x: Spel, g: Gesprek, k: ExternId): TemplateResult {
-  const s = x.zaken[g.zaak].extern[k], mist = nogOpen(x, g);
+  const s = x.zaken[g.zaak].extern[k], mist = s?.af ? [] : nogOpen(x, g);
   return vak('uitvraag', EXTERN[k].naam, html`<div class="rol"><div class="vraaggroep nu"><h3>Geef door</h3><div class="vragen">${INFOS.map((q) => html`<button class="knop ${s?.info?.includes(q) ? 'klaar' : mist[0] === q ? 'aan' : ''}" ?disabled=${g.bezig} title=${INFO[q].vraag} @click=${() => stuur({ d: 'geefdoor', wat: q })}>${INFO[q].kort}</button>`)}</div></div><div class="vraaggroep nu"><h3>Vraag</h3><div class="vragen">${BUITENVRAGEN.map((q) => html`<button class="knop" ?disabled=${g.bezig} title=${BUITENVRAAG[q].zin} @click=${() => stuur({ d: 'vraagbuiten', wat: q })}>${BUITENVRAAG[q].kort}</button>`)}</div></div></div>`, s?.komt !== undefined ? `Komt om ${klok(x, s.komt, false)}` : mist.length ? `Wil nog ${mist.length} ${mist.length === 1 ? 'ding' : 'dingen'} weten` : nothing);
 }
 
