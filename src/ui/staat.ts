@@ -37,7 +37,7 @@ export const wisVan = (naam: string): void => { try { const a = achter(naam); if
 export const wisGast = (houdDienst: boolean): void => { try { for (const k of [...(houdDienst ? [] : [BEWAAR]), BOEK, 'meldkamer-eigen']) localStorage.removeItem(k); } catch { /* geen opslag */ } };
 
 export const ui = {
-  scherm: (VENSTER || 1) as Scherm, vraaggroep: 'begin' as Groep, porto: '' as Dienst | '', tekst: '', notitie: '', fout: '', neemt: false, hoort: false, venster: '' as '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen', instelTab: 'jij' as 'jij' | 'spel' | 'drukte', eenheid: '', portotekst: '', oordeel: null as Cijfer | null, toast: null as Cijfer | null, filter: new Set<string>(), los: 0, geenHoofd: false, kijkers: 0, leiding: '',
+  scherm: (VENSTER || 1) as Scherm, vraaggroep: 'begin' as Groep, /** gesprek van een medespeler dat je meeleest, met een streepje ervoor als je het sloot */ lees: '', porto: '' as Dienst | '', tekst: '', notitie: '', fout: '', neemt: false, hoort: false, venster: '' as '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen', instelTab: 'jij' as 'jij' | 'spel' | 'drukte', eenheid: '', portotekst: '', oordeel: null as Cijfer | null, toast: null as Cijfer | null, filter: new Set<string>(), los: 0, geenHoofd: false, kijkers: 0, leiding: '',
   incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', /** met wie je chat: een roepnaam, `x:` met een instantie, of `samen` */ chat: '', menu: false, /** het korps staat open terwijl de dienst doorloopt */ korps: false,
 };
 /** Samen spelen. */

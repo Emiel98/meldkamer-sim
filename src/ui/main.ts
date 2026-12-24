@@ -1,6 +1,6 @@
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import './style.css';
-import { looptAf, gebied, gesprekNu, hint, incidentNu, klok, punten, stap, wachtrij, dagNu, type Cijfer, type Spel } from '../spel/sim';
+import { looptAf, vanAnder, gebied, gesprekNu, hint, incidentNu, klok, punten, stap, wachtrij, dagNu, type Cijfer, type Spel } from '../spel/sim';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
 import { salaris, euro } from '../spel/korps';
 import { acc } from './account';
@@ -65,7 +65,7 @@ function toon(): void {
   render(html`<div class="tafel ${balkje === nothing ? '' : 'heeftbel'} ${BEHEER ? 'meekijk' : ''} ${ui.paneel ? 'metpaneel' : ''}">${BEHEER ? kijkbalk() : nothing}${balk(x)}${hintbalk(x)}<div class="werk">${ui.scherm === 1 ? telefoon(x) : ui.scherm === 2 ? incidenten(x) : ui.scherm === 3 ? kaart(x) : ui.scherm === 4 ? overzicht(x) : zorg(x)}${ui.paneel ? paneel(x) : nothing}</div>${balkje}</div>
     ${ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => { ui.oordeel = ui.toast; ui.toast = null; ververs(); }}>Bekijk waarom</button></div></div>` : nothing}${dialoog(x)}`, app);
   modaal(); if (ui.scherm === 3) tekenKaart(x);
-  const r = document.getElementById('regels'), g = gesprekNu(x, st.ik), t = g ? `${g.id}${g.regels.length}${g.bezig}` : ''; if (r && t !== regelTel) r.scrollTop = r.scrollHeight; regelTel = t;
+  const r = document.getElementById('regels'), g = gesprekNu(x, st.ik) ?? vanAnder(x, st.ik).find((q) => q.id === ui.lees) ?? vanAnder(x, st.ik)[0], t = g ? `${g.id}${g.regels.length}${g.bezig}` : ''; if (r && t !== regelTel) r.scrollTop = r.scrollHeight; regelTel = t;
   const k = document.getElementById('klad'), i = incidentNu(x, st.ik), n = i ? `${i.id}${i.kladblok.length}` : ''; if (k && n !== kladTel) k.scrollTop = k.scrollHeight; kladTel = n;
   const c = document.getElementById('chat'); if (c && chatTel !== samen.praat.length) c.scrollTop = c.scrollHeight; chatTel = c ? samen.praat.length : -1;
   const q = document.getElementById('chatregels'), nq = q ? `${ui.chat}${q.childElementCount}` : ''; if (q && nq !== praatTel) q.scrollTop = q.scrollHeight; praatTel = nq;

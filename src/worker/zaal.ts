@@ -16,7 +16,7 @@ export interface KamerInfo { id: string; naam: string; uitleg: string; maker: st
 type Bewaard = KamerInfo & { slot: string };
 
 /** Wie er nu speelt en wie er meekijkt. Standen gaan alleen door als een beheerder echt kijkt; er wordt geen gesprek bewaard. */
-type Bij = { r: 'speler'; id: string; naam: string; sinds: number; kort?: Kort; code?: string; gast?: boolean } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie };
+type Bij = { r: 'speler'; id: string; naam: string; sinds: number; kort?: Kort; code?: string; gast?: boolean; /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie };
 const te = new TextEncoder();
 const b64 = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha = async (s: string): Promise<string> => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
@@ -36,7 +36,9 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
   /** Wie de dienst met deze code leidt. */
   private leidt(code?: string): Extract<Bij, { r: 'speler' }> | undefined { if (code) for (const w of this.spelers()) { const x = this.wie(w); if (x?.r === 'speler' && x.id && x.code === code && !x.gast) return x; } return undefined; }
   private meld(): void { const b = this.beheer(); if (b.length) { const d: NaarBeheer = { t: 'lijst', spelers: this.lijst() }; for (const w of b) this.stuur(w, d); } }
-  private telKijkers(id: string): void { for (const w of this.spelers()) { const x = this.wie(w); if (x?.r === 'speler' && x.id === id) this.stuur(w, { t: 'kijkers', n: this.kijkers(id).length }); } }
+  /** Wie er naar deze speler kijkt, en wie dat doet via een ander in dezelfde dienst. */
+  private tel(x: Extract<Bij, { r: 'speler' }>): { n: number; mee: number } { const n = this.kijkers(x.id).length; let mee = 0; if (x.code) for (const w of this.spelers()) { const y = this.wie(w); if (y?.r === 'speler' && y.id && y.id !== x.id && y.code === x.code) mee += this.kijkers(y.id).length; } return { n, mee }; }
+  private telKijkers(): void { for (const w of this.spelers()) { const x = this.wie(w); if (x?.r !== 'speler' || !x.id) continue; const t = this.tel(x), k = `${t.n}.${t.mee}`; if ((x.tel ?? '0.0') !== k) { w.serializeAttachment({ ...x, tel: k }); this.stuur(w, { t: 'kijkers', ...t }); } } }
   private async diensten(): Promise<Dienst[]> { return [...(await this.ctx.storage.list<Dienst>({ prefix: 'dienst:', reverse: true, limit: 60 })).values()]; }
 
   /* Regels die de beheerder instelt, en het logboek van wat hij deed. */
@@ -103,9 +105,9 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     if (typeof ruw !== 'string' || ruw.length > 600_000) return; const x = this.wie(ws); let d: VanSpeler | VanBeheer; try { d = JSON.parse(ruw) as typeof d; } catch { return; } if (!x || !d || typeof d !== 'object') return;
     if (x.r === 'speler') {
       const q = d as VanSpeler;
-      if (q.t === 'ik' && isId(q.id)) { for (const w of this.spelers()) { const y = this.wie(w); if (w !== ws && y?.r === 'speler' && y.id === q.id) w.close(4001, 'Ergens anders geopend'); } ws.serializeAttachment({ ...x, id: q.id, naam: naamVan(q.naam) }); this.stuur(ws, { t: 'kijkers', n: this.kijkers(q.id).length }); this.meld(); }
+      if (q.t === 'ik' && isId(q.id)) { for (const w of this.spelers()) { const y = this.wie(w); if (w !== ws && y?.r === 'speler' && y.id === q.id) w.close(4001, 'Ergens anders geopend'); } ws.serializeAttachment({ ...x, id: q.id, naam: naamVan(q.naam) }); this.stuur(ws, { t: 'kijkers', n: 0 }); this.telKijkers(); this.meld(); }
       if (!x.id) return;
-      if (q.t === 'kort' && q.kort) { const k = q.kort, g = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0); ws.serializeAttachment({ ...x, code: typeof q.code === 'string' ? q.code.slice(0, 5) : undefined, gast: q.gast === true || undefined, kort: { klok: String(k.klok).slice(0, 5), vaart: g(k.vaart), open: g(k.open), wacht: g(k.wacht), gesprek: String(k.gesprek ?? '').slice(0, 60), gem: g(k.gem), klaar: g(k.klaar), samen: g(k.samen), kamer: String(k.kamer ?? '').slice(0, 50) } }); this.meld(); }
+      if (q.t === 'kort' && q.kort) { const k = q.kort, g = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0); ws.serializeAttachment({ ...x, code: typeof q.code === 'string' ? q.code.slice(0, 5) : undefined, gast: q.gast === true || undefined, kort: { klok: String(k.klok).slice(0, 5), vaart: g(k.vaart), open: g(k.open), wacht: g(k.wacht), gesprek: String(k.gesprek ?? '').slice(0, 60), gem: g(k.gem), klaar: g(k.klaar), samen: g(k.samen), kamer: String(k.kamer ?? '').slice(0, 50) } }); this.telKijkers(); this.meld(); }
       if (q.t === 'stand') for (const b of this.kijkers(x.id)) try { b.send(`{"t":"stand","id":${JSON.stringify(x.id)},"p":${JSON.stringify(q.p)}${typeof q.ik === 'string' ? `,"ik":${JSON.stringify(q.ik.slice(0, 40))}` : ''}}`); } catch { /* weg */ }
       if (q.t === 'klaar' && q.dienst && Array.isArray(q.dienst.lijst) && q.dienst.lijst.length) {
         const op = Date.now(), l = q.dienst.lijst.slice(0, 60).map((c) => ({ titel: String(c?.titel ?? '').slice(0, 40), cijfer: Math.max(1, Math.min(10, Number(c?.cijfer) || 1)) })), r: Dienst = { op, naam: x.naam, gem: Math.round((l.reduce((a, c) => a + c.cijfer, 0) / l.length) * 10) / 10, duur: Math.max(0, Math.min(20000, Number(q.dienst.duur) || 0)), drukte: ['rustig', 'normaal', 'druk'].includes(q.dienst.drukte) ? q.dienst.drukte : 'rustig', lijst: l };
@@ -115,7 +117,7 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     }
     // De rechten van dat moment tellen; verandert de hoofdbeheerder ze, dan wordt deze verbinding verbroken.
     if (!x.ik) { ws.close(4001, 'Log opnieuw in'); return; } const ik = x.ik, q = d as VanBeheer, naar = (id: string, m: NaarSpeler) => { for (const w of this.spelers()) { const y = this.wie(w); if (y?.r === 'speler' && y.id === id) this.stuur(w, m); } };
-    if (q.t === 'kijk' && (q.id === null || magDit(ik, 'meekijken'))) { const oud = x.kijkt; ws.serializeAttachment({ r: 'beheer', kijkt: isId(q.id) ? q.id : null, toestel: x.toestel, ik }); if (isId(q.id) && q.id !== oud) await this.log(x.toestel, `Meegekeken met ${this.naamBij(q.id)}`, ik.naam); if (oud) this.telKijkers(oud); if (isId(q.id)) this.telKijkers(q.id); this.meld(); }
+    if (q.t === 'kijk' && (q.id === null || magDit(ik, 'meekijken'))) { const oud = x.kijkt; ws.serializeAttachment({ r: 'beheer', kijkt: isId(q.id) ? q.id : null, toestel: x.toestel, ik }); if (isId(q.id) && q.id !== oud) await this.log(x.toestel, `Meegekeken met ${this.naamBij(q.id)}`, ik.naam); this.telKijkers(); this.meld(); }
     if ((q.t === 'bericht' || q.t === 'melding') && !magDit(ik, 'berichten')) return;
     if (q.t === 'bericht' && typeof q.tekst === 'string' && q.tekst.trim()) { const m: NaarSpeler = { t: 'bericht', tekst: q.tekst.trim().slice(0, 200) }; if (q.id) naar(q.id, m); else for (const w of this.spelers()) this.stuur(w, m); await this.log(x.toestel, `Bericht aan ${q.id ? this.naamBij(q.id) : 'iedereen die speelt'}: ${m.tekst}`, ik.naam); }
     if (q.t === 'melding') { const m = MELDINGEN.find((y) => y.id === q.m); if (m && Number.isInteger(q.w) && q.w >= 0 && q.w < WAREN) { const s = this.spelers().map(this.wie).find((y) => y?.r === 'speler' && y.id === q.id); naar(s?.r === 'speler' && s.gast ? this.leidt(s.code)?.id ?? '' : q.id, { t: 'melding', m: m.id, w: q.w }); await this.log(x.toestel, `Melding gestuurd naar ${this.naamBij(q.id)}`, ik.naam); } }
@@ -123,5 +125,5 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
   private naamBij(id: string): string { return this.lijst().find((l) => l.id === id)?.naam ?? 'een speler'; }
   webSocketClose(ws: WebSocket): void { this.weg(ws); }
   webSocketError(ws: WebSocket): void { this.weg(ws); }
-  private weg(ws: WebSocket): void { const x = this.wie(ws); if (x?.r === 'beheer' && x.kijkt) { ws.serializeAttachment({ ...x, kijkt: null }); this.telKijkers(x.kijkt); } if (x?.r === 'speler' && x.id) { ws.serializeAttachment({ ...x, id: '' }); for (const b of this.kijkers(x.id)) this.stuur(b, { t: 'weg', id: x.id }); } this.meld(); }
+  private weg(ws: WebSocket): void { const x = this.wie(ws); if (x?.r === 'beheer' && x.kijkt) { ws.serializeAttachment({ ...x, kijkt: null }); } if (x?.r === 'speler' && x.id) { ws.serializeAttachment({ ...x, id: '' }); for (const b of this.kijkers(x.id)) this.stuur(b, { t: 'weg', id: x.id }); } this.telKijkers(); this.meld(); }
 }

@@ -119,6 +119,11 @@ export const beller = (s: Spel, g: Gesprek): { naam: string; stem: 'v' | 'm' } =
 /** Waar de telefoon ongeveer is. */
 export const gebied = (s: Spel, g: Gesprek): string => { if (g.extern) return EXTERN[g.extern].naam; const { m, w } = zaakVan(s, g.zaak); return m.terrein === 'snelweg' ? `${w.detail} bij ${plek(w.plek).plaats}` : m.lijn === 'oms' ? `${w.detail}, ${plek(w.plek).plaats}` : plek(w.plek).plaats; };
 const RUSTIG = (g: Gesprek): boolean => g.lijn === 'zorg' || g.lijn === 'politie';
+/** Zoveel seconden hoor je de telefoon. Daarna blijft de beller stil in de wachtrij staan. */
+export const RINKEL = 5;
+export const rinkelt = (s: Spel): boolean => s.gesprekken.some((g) => g.status === 'belt' && s.tijd - g.begon < RINKEL);
+/** Gesprekken die een ander nu voert. */
+export const vanAnder = (s: Spel, wie: string): Gesprek[] => s.gesprekken.filter((g) => g.status === 'gesprek' && !g.chat && (g.door ?? EERST) !== wie);
 /** Volgorde waarin je opneemt: 112 en brandmelders eerst, daarna de zorglijn, en dan wie het langst wacht. */
 export const wachtrij = (s: Spel): Gesprek[] => s.gesprekken.filter((g) => g.status === 'belt').sort((a, b) => Number(RUSTIG(a)) - Number(RUSTIG(b)) || a.begon - b.begon);
 const noteer = (s: Spel, i: Incident, wie: string, tekst: string): void => { if (!i.kladblok.some((n) => n.tekst === tekst && wie !== 'SYS' && n.wie === wie)) i.kladblok.push({ t: s.tijd, wie, tekst }); logt(s, wie, tekst, { incident: i.id }); };

@@ -2,7 +2,7 @@ import { drukteNaar, gebruik, STANDAARD, type Kamer } from '../spel/kamer';
 import { actief } from '../spel/regels';
 import { drukteVoor, inDienst, nieuweWagens, type Korps } from '../spel/korps';
 import { melding, vastePlek, WAREN } from '../spel/meldingen';
-import { antwoordOp, beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, nogOpen, past, portoVoor, stap, wachtrij, weet, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
+import { antwoordOp, beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, nogOpen, past, portoVoor, rinkelt, stap, wachtrij, weet, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
 import { INFO } from '../spel/instantie';
 import { TAKEN, type Taak } from '../spel/taken';
@@ -78,17 +78,17 @@ export function bewaarIndeling(): void { keur.indeling = { ...plaatsing }; bewaa
 export function zetIndeling(): void { let mis = false; for (const [n, p] of Object.entries(keur.indeling)) if (p && !opent(Number(n) as Scherm, `left=${p.x},top=${p.y},width=${p.w},height=${p.h}`)) mis = true; ui.fout = mis ? TEGEN : ''; if (!mis) ui.venster = ''; ververs(); }
 
 /* ---------- Meekijken: de speler ziet altijd wanneer de beheerder kijkt ---------- */
-let lijn: Lijn<NaarSpeler, VanSpeler> | null = null, kortOp = -1e9, standOp = -1e9, vorigKort = ''; const voorBeheer = new Zender();
+let lijn: Lijn<NaarSpeler, VanSpeler> | null = null, kortOp = -1e9, standOp = -1e9, vorigKort = '', /** zoveel beheerders kijken naar jouw scherm zelf */ kijkt = 0; const voorBeheer = new Zender();
 function gaLive(): void {
   lijn?.sluit(); vorigKort = '';
   lijn = new Lijn<NaarSpeler, VanSpeler>('/api/live', () => { lijn!.stuur({ t: 'ik', id: keur.id, naam: keur.naam || 'Centralist' }); kortOp = -1e9; vorigKort = ''; }, (d) => {
-    if (d.t === 'kijkers') { ui.kijkers = d.n; standOp = -1e9; voorBeheer.leeg(); } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
+    if (d.t === 'kijkers') { ui.kijkers = d.n + (d.mee ?? 0); if (d.n !== kijkt) { kijkt = d.n; standOp = -1e9; voorBeheer.leeg(); } } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
     if (d.t === 'regels') { const oud = acc.info?.korps?.nieuws?.[0]?.t ?? 0; void ververRegels(true, d.v).then(() => { const n = acc.info?.korps?.nieuws?.filter((x) => x.t > oud) ?? []; if (n.length) { ui.leiding = n.map((x) => x.tekst).reverse().join(' '); if (keur.geluid) geluid.porto(false); } bijwerken(); ververs(); }); } ververs();
-  }, () => { ui.kijkers = 0; ververs(); });
+  }, () => { ui.kijkers = kijkt = 0; ververs(); });
 }
-const stopLive = (): void => { const l = lijn; lijn = null; ui.kijkers = 0; ui.leiding = ''; setTimeout(() => l?.sluit(), 800); };
+const stopLive = (): void => { const l = lijn; lijn = null; ui.kijkers = kijkt = 0; ui.leiding = ''; setTimeout(() => l?.sluit(), 800); };
 function meldLive(nu: number): void {
-  const s = st.s; if (!s || !lijn?.open) return; if (ui.kijkers && nu - standOp > 900) { standOp = nu; const p = voorBeheer.maak(s); if (p) lijn.stuur({ t: 'stand', p, ik: st.ik }); }
+  const s = st.s; if (!s || !lijn?.open) return; if (kijkt && nu - standOp > 900) { standOp = nu; const p = voorBeheer.maak(s); if (p) lijn.stuur({ t: 'stand', p, ik: st.ik }); }
   if (nu - kortOp > (ui.kijkers ? 3000 : 5000)) { kortOp = nu; const g = gesprekNu(s, st.ik), kort: Kort = { klok: klok(s, s.tijd, false), vaart: s.vaart ?? 1, open: s.incidenten.filter((i) => i.status !== 'gesloten').length, wacht: wachtrij(s).length, gesprek: g ? gebied(s, g) : '', gem: s.cijfers.length ? gemiddeld(s) : 0, klaar: s.cijfers.length, samen: samen.leden.length, kamer: (s.kamer ?? STANDAARD).naam }, b = { t: 'kort' as const, kort, ...(samen.code ? { code: samen.code } : {}), ...(st.rol === 'gast' ? { gast: true } : {}) }, t = JSON.stringify(b); if (t !== vorigKort) { vorigKort = t; lijn.stuur(b); } }
 }
 
@@ -166,7 +166,7 @@ let vorigePorto = 0, vorigeCijfers = 0, vorigeMis = 0, laatst = 0, bewaard = 0, 
 export const sindsLaatst = (): number => performance.now() - laatst;
 function omgeving(): void {
   const s = st.s; if (!s) return; const g = gesprekNu(s, st.ik), actief = !s.afgelopen && keur.geluid;
-  const t = mijnTaken(s); geluid.bellen(actief && !g && t.includes('bel') && s.gesprekken.some((x) => x.status === 'belt')); geluid.achtergrond(actief && g && !g.extern ? melding(s.zaken[g.zaak].m).geluid : '');
+  const t = mijnTaken(s); geluid.bellen(actief && !g && t.includes('bel') && rinkelt(s)); geluid.achtergrond(actief && g && !g.extern ? melding(s.zaken[g.zaak].m).geluid : '');
   const sa = s.eenheden.reduce((n, e) => n + (t.includes(vast(e.id).dienst) ? e.sa?.length ?? 0 : 0), 0), p = s.porto.findLast((x) => x.van === 'e' && portoVoor(x, t)), n = (p ? Number(p.id.slice(1)) : 0) + sa * 1e-3; if (n > vorigePorto && vorigePorto && keur.geluid) geluid.porto(sa > 0 || !!p?.vraag); vorigePorto = n || 1;
   const mis = s.eenheden.filter((e) => e.mislukt && t.includes(vast(e.id).dienst)).length; if (mis > vorigeMis && keur.geluid) geluid.mis(); vorigeMis = mis;
 }

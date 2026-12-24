@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doe, eenheid, gesprekNu, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, portoVoor, punten, ritKeuze, stap, takenVan, verteld, weet, wieDoet, zaakVan, type Spel } from '../src/spel/sim';
+import { doe, eenheid, gesprekNu, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, portoVoor, punten, rinkelt, ritKeuze, stap, takenVan, vanAnder, verteld, wachtrij, weet, wieDoet, zaakVan, type Spel } from '../src/spel/sim';
 import { gebruik, STANDAARD } from '../src/spel/kamer';
 import { herkenBuiten, herkenGewoon, herkenInfo, INFOS, isAf, OVER, WIL } from '../src/spel/instantie';
 import { CATS, catVan, melding, MELDINGEN, soort } from '../src/spel/meldingen';
@@ -99,6 +99,13 @@ describe('server en gegevens', () => {
   });
 });
 
+describe('de telefoon', () => {
+  it('rinkelt vijf seconden per beller en blijft daarna stil in de wachtrij staan', () => {
+    const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7), R = () => null; s.rooster = [{ t: 2, m: 'steek', w: 1 }, { t: 30, m: 'valtrap', w: 1 }]; s.gepland = 1e9; const hoor: number[] = []; for (let t = 1; t <= 45; t++) { stap(s, 1, R); if (rinkelt(s)) hoor.push(t); }
+    expect(hoor).toEqual([2, 3, 4, 5, 6, 30, 31, 32, 33, 34]); expect(wachtrij(s).length).toBe(2);
+    doe(s, { d: 'neemop', id: wachtrij(s)[0].id }, R, '2'); expect(vanAnder(s, '1').length).toBe(1); expect(vanAnder(s, '2').length).toBe(0);
+  });
+});
 describe('samen spelen: wie doet wat', () => {
   const verdeel = (s: Spel, a: Taak[], b: Taak[]): void => { doe(s, { d: 'werkplek', wie: '1', plek: { naam: 'Emiel', rol: '', taken: a, leider: true } }, R); doe(s, { d: 'werkplek', wie: '2', plek: { naam: 'Bas', rol: '', taken: b } }, R); };
   it('alleen spelen is alles doen, en wat niemand doet komt bij de leider', () => { const s = alleen('steek'); expect(takenVan(s)).toEqual(TAKEN); verdeel(s, ['bel'], ['po']); expect(takenVan(s, '1')).toEqual(['bel', 'br', 'am']); expect(takenVan(s, '2')).toEqual(['po']); expect(wieDoet(s, 'am')).toEqual(['Emiel']); verdeel(s, ['bel'], []); expect(takenVan(s, '1')).toEqual(TAKEN); expect(takenVan(s, '2')).toEqual([]); doe(s, { d: 'werkplek', wie: '2' }, R); expect(takenVan(s, '1')).toEqual(TAKEN); });
