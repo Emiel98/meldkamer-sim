@@ -12,13 +12,14 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Drukte en spelregels:** per soort instelbaar, ook tijdens een dienst.
 - **Samen spelen:** met een code of openbaar, tot zes werkplekken, met chat. Valt de leider weg, dan neemt een ander het over.
 - **Eigen meldkamers:** op `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
+- **Account:** speel als gast, of maak een account met spelnaam en wachtwoord. Dan staan je dienst, cijfers, instellingen en eigen meldkamers op elk toestel gelijk.
 - **Schermen:** vijf schermen, elk in een eigen venster te zetten, met een indeling die je kunt bewaren.
 
 ## Zo zit het in elkaar
 
 - `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` bevat de bellers, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `sync.ts` stuurt alleen verschillen door.
 - `src/ui`: de schermen. `regie.ts` laat de klok lopen en praat met losse vensters, medespelers en beheer.
-- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen.
+- `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts (één object per speler).
 
 ## Draaien
 

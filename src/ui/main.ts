@@ -49,7 +49,7 @@ let regelTel = '', kladTel = '', chatTel = 0;
 function toon(): void {
   if (EDITOR) { render(editor(), app); modaal(); return; }
   if (BEHEER && (!st.s || !beheer.kijkt)) { render(beheerscherm(), app); modaal(); return; }
-  const x = st.s; if (!x) { render(HOOFD ? (st.rol === 'gast' ? wachtOpSamen() : beginscherm()) : html`<p class="laadt">${ui.geenHoofd ? 'Open eerst het spel in het hoofdvenster en begin een dienst.' : 'Wacht op het hoofdvenster'}</p>`, app); return; }
+  const x = st.s; if (!x) { render(HOOFD ? (st.rol === 'gast' ? wachtOpSamen() : beginscherm()) : html`<p class="laadt">${ui.geenHoofd ? 'Open eerst het spel in het hoofdvenster en begin een dienst.' : 'Wacht op het hoofdvenster'}</p>`, app); modaal(); return; }
   if (x.afgelopen) { render(HOOFD ? rapport(x) : html`<p class="laadt">De dienst zit erop. Je rapport staat in het hoofdvenster.</p>`, app); return; }
   const balkje = belbalk(x);
   render(html`<div class="tafel ${balkje === nothing ? '' : 'heeftbel'} ${BEHEER ? 'meekijk' : ''} ${ui.paneel ? 'metpaneel' : ''}">${BEHEER ? kijkbalk() : nothing}${balk(x)}${hintbalk(x)}<div class="werk">${ui.scherm === 1 ? telefoon(x) : ui.scherm === 2 ? incidenten(x) : ui.scherm === 3 ? kaart(x) : ui.scherm === 4 ? overzicht(x) : zorg(x)}${ui.paneel ? paneel(x) : nothing}</div>${balkje}</div>

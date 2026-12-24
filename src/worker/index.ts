@@ -11,13 +11,14 @@ import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
 import { Zaal } from './zaal';
+import { accountApi, Speler } from './account';
 
-export { Sessie, Zaal };
+export { Sessie, Speler, Zaal };
 
-interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string }
-type Soort = 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer';
+interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string }
+type Soort = 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog';
 /** Grenzen per dag voor alle spelers samen, en per bezoeker per minuut. Stem telt in letters. */
-const GRENS: Record<Soort, { dag: number; minuut: number }> = { bel: { dag: 450, minuut: 20 }, hoor: { dag: 500, minuut: 20 }, stem: { dag: 20000, minuut: 3000 }, route: { dag: 2000, minuut: 120 }, samen: { dag: 4000, minuut: 20 }, kamer: { dag: 200, minuut: 10 } };
+const GRENS: Record<Soort, { dag: number; minuut: number }> = { bel: { dag: 450, minuut: 20 }, hoor: { dag: 500, minuut: 20 }, stem: { dag: 20000, minuut: 3000 }, route: { dag: 2000, minuut: 120 }, samen: { dag: 4000, minuut: 20 }, kamer: { dag: 200, minuut: 10 }, nieuw: { dag: 300, minuut: 3 }, inlog: { dag: 20000, minuut: 10 } };
 
 export class Teller extends DurableObject<Env> {
   private minuten = new Map<string, { m: number; n: number }>();
@@ -95,6 +96,7 @@ export default {
     const wie = req.headers.get('cf-connecting-ip') ?? 'onbekend', mag = (soort: Soort) => (n = 1) => env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
     try {
       if (url.pathname === '/api/live' || url.pathname.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
+      if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag);
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
       if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), k = kid && /^[\w-]{4,40}$/.test(kid) ? await haalKamer(env, kid) : null, l = kid ? k?.plekken ?? [] : PLEKKEN, a = l.find((p) => p.id === van), b = l.find((p) => p.id === naar); return a && b && a !== b ? await route(env, mag('route'), a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
       if (url.pathname === '/api/sessies' && req.method === 'GET') return json({ sessies: await zaal(env).sessies() });

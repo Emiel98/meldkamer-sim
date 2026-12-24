@@ -3,6 +3,7 @@ import { CAT, CATS, type Cat } from '../spel/meldingen';
 import { drukteNaar, perUur, type Belasting, type Opties } from '../spel/kamer';
 import { STATUS, type Status } from '../spel/eenheden';
 import type { Spel } from '../spel/sim';
+import { accountregel } from './account';
 import * as geluid from './geluid';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
 import { bewaarIndeling, drieSchermen, klaarMelden, openScherm, zetIndeling } from './regie';
@@ -34,7 +35,7 @@ const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(), uur = ((x.begin + x.tijd) / 3600) % 24, tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : html`${segment('Hoe druk is het?', [['rustig', 'Rustig'], ['normaal', 'Normaal'], ['druk', 'Druk']], '' as string, (d) => stuur({ d: 'belasting', b: drukteNaar(d as 'rustig') }))}${drukteVelden(x.belasting, uur, (b) => stuur({ d: 'belasting', b }))}`}
+    ${tab === 'jij' ? html`${HOOFD ? accountregel() : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : html`${segment('Hoe druk is het?', [['rustig', 'Rustig'], ['normaal', 'Normaal'], ['druk', 'Druk']], '' as string, (d) => stuur({ d: 'belasting', b: drukteNaar(d as 'rustig') }))}${drukteVelden(x.belasting, uur, (b) => stuur({ d: 'belasting', b }))}`}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

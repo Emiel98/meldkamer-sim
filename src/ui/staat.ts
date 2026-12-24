@@ -16,13 +16,23 @@ export type RolHier = 'leider' | 'gast' | 'venster' | 'beheer';
 export const VENSTER = (Number(q.get('scherm')) || 0) as Scherm | 0, BEHEER = pad === '/beheer', EDITOR = pad === '/meldkamers', HOOFD = !VENSTER && !BEHEER && !EDITOR;
 export const st: { s: Spel | null; rol: RolHier; /** nummer van jouw werkplek */ ik: string; stem: boolean } = { s: null, rol: BEHEER ? 'beheer' : VENSTER ? 'venster' : 'leider', ik: '1', stem: false };
 
-export const lees = <T>(k: string, d: T): T => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) ?? '{}') as T }; } catch { return d; } };
-export const schrijf = (k: string, v: unknown): void => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* geen opslag */ } };
+/** Gegevens van een account staan apart van die van een gast. Zo raken twee spelers op één toestel niets van elkaar kwijt. */
+export const MERK = 'meldkamer-account';
+const achter = (naam: string): string => (naam ? `@${naam.toLowerCase()}` : ''), uitOpslag = <T>(k: string, d: T): T => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) ?? '{}') as T }; } catch { return d; } };
+export const schrijfBij = (k: string, v: unknown, naam: string): void => { try { if (v === null && k === MERK) localStorage.removeItem(k); else localStorage.setItem(k + achter(naam), JSON.stringify(v)); } catch { /* geen opslag */ } };
+/** Spelnaam van het account waarmee dit toestel is ingelogd, of leeg. */
+export const ACCOUNT = uitOpslag(MERK, { naam: '' }).naam;
+export const lees = <T>(k: string, d: T): T => uitOpslag(k + achter(ACCOUNT), d), leesGast = <T>(k: string, d: T): T => uitOpslag(k, d);
+export const schrijf = (k: string, v: unknown): void => schrijfBij(k, v, ACCOUNT);
 export const BEWAAR = 'meldkamer-spel2', KEUR = 'meldkamer-keuzes', BOEK = 'meldkamer-diensten';
 export interface Plaatsing { x: number; y: number; w: number; h: number }
 export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, duur: 3600, drukte: 'rustig' as Instelling['drukte'] | 'eigen', belasting: null as Belastingen | null, begin: 'nu' as 'nu' | string, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
 if (!keur.id) keur.id = crypto.randomUUID(); if (!keur.sleutel) keur.sleutel = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, ''); schrijf(KEUR, keur); try { localStorage.removeItem('meldkamer-spel'); } catch { /* oude stand, niet nodig */ }
-export const bewaarKeur = (): void => schrijf(KEUR, keur);
+let naKeur: () => void = () => {}; export const opKeur = (f: () => void): void => { naKeur = f; };
+export const bewaarKeur = (stil = false): void => { schrijf(KEUR, keur); if (!stil) naKeur(); };
+export const wisVan = (naam: string): void => { try { const a = achter(naam); if (a) for (const k of Object.keys(localStorage)) if (k.endsWith(a)) localStorage.removeItem(k); } catch { /* geen opslag */ } };
+/** Wat is meegenomen naar een account, hoeft niet ook nog bij de gast te staan. */
+export const wisGast = (houdDienst: boolean): void => { try { for (const k of [...(houdDienst ? [] : [BEWAAR]), BOEK, 'meldkamer-eigen']) localStorage.removeItem(k); } catch { /* geen opslag */ } };
 
 export const ui = {
   scherm: (VENSTER || 1) as Scherm, vraaggroep: 'begin' as Groep, porto: '' as Dienst | '', tekst: '', notitie: '', fout: '', neemt: false, hoort: false, venster: '' as '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen', instelTab: 'jij' as 'jij' | 'spel' | 'drukte', eenheid: '', portotekst: '', oordeel: null as Cijfer | null, toast: null as Cijfer | null, filter: new Set<string>(), los: 0, geenHoofd: false, kijkers: 0, leiding: '',

@@ -1,0 +1,127 @@
+import { html, nothing, type TemplateResult } from 'lit-html';
+import { live } from 'lit-html/directives/live.js';
+import { keurBoek, MAXBOEK, MINWACHTWOORD, samenvatting, voegSamen, welkeDienst, type AccountInfo, type Dienstcijfer } from '../spel/account';
+import { STANDAARD } from '../spel/kamer';
+import { klok, type Spel } from '../spel/sim';
+import { ic } from './icons';
+import { ACCOUNT, BEWAAR, bewaarKeur, BOEK, getal, HOOFD, keur, lees, leesGast, MERK, opKeur, schrijf, schrijfBij, st, venster, ververs, wisGast, wisVan } from './staat';
+
+/** Een account op de server. Zonder account blijft alles op dit toestel, met account staat het op elk toestel gelijk. */
+type Vorm = '' | 'in' | 'maak' | 'herstel' | 'code' | 'ik' | 'wachtwoord' | 'nieuwecode' | 'wis';
+export interface Bewaarde extends Spel { code?: string; /** wie de samen-dienst leidt */ sid?: string; /** laatste versie die dit toestel kent */ basis?: number; /** begonnen zonder verbinding */ los?: boolean }
+export const acc = { vorm: '' as Vorm, naam: '', ww: '', nieuw: '', code: '', toon: false, mee: false, fout: '', bezig: false, herstel: '', gelukt: '', bericht: '', info: null as AccountInfo | null, storing: false };
+
+class Fout extends Error { constructor(readonly status: number, t: string) { super(t); } }
+async function vraag<T>(pad: string, body?: unknown): Promise<T> {
+  const r = await fetch(pad, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null); if (!r) throw new Fout(0, 'Geen verbinding met de server.');
+  const d = await r.json().catch(() => null) as (T & { fout?: string }) | null; if (!r.ok || !d) throw new Fout(r.status, d?.fout ?? 'Dit lukt nu even niet. Probeer het zo nog eens.'); return d;
+}
+/** Het wachtwoord gaat nooit naar de server, alleen deze sleutel. */
+async function sleutel(naam: string, ww: string): Promise<string> {
+  const te = new TextEncoder(), k = await crypto.subtle.importKey('raw', te.encode(ww.normalize('NFC')), 'PBKDF2', false, ['deriveBits']), b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: te.encode(`meldkamer:${naam.trim().normalize('NFC').toLowerCase()}`) }, k, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/* ---------- Gegevens gelijk houden ---------- */
+const DEEL = ['hulp', 'duur', 'drukte', 'belasting', 'begin', 'zorg', 'kamer', 'donker', 'kleuren'] as const;
+const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]])), SYNC = 'meldkamer-sync';
+export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
+const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
+function neemOver(a: AccountInfo): void {
+  acc.info = a; acc.storing = false;
+  if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (k === 'belasting' ? v === null || Array.isArray(v) : v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); }
+  keur.naam = a.naam; keur.sleutel = a.kamersleutel; bewaarKeur(true); schrijf('meldkamer-eigen', { lijst: a.kamers }); schrijf(BOEK, { lijst: voegSamen(a.boek, mijnBoek()) });
+}
+/** Tijdens een dienst speelt de speler gewoon door; bij het volgende bezoek vraagt het spel om opnieuw in te loggen. */
+const uitgelogd = (): void => { if (st.s) { acc.storing = true; return; } schrijfBij(MERK, null, ''); try { sessionStorage.setItem('mk-bericht', 'Je bent niet meer ingelogd. Log opnieuw in om verder te gaan met je account.'); } catch { /* dan zonder bericht */ } location.reload(); };
+export async function haalAccount(): Promise<void> {
+  try { const b = sessionStorage.getItem('mk-bericht'); if (b) { acc.bericht = b; sessionStorage.removeItem('mk-bericht'); ververs(); } } catch { /* geen opslag */ } if (!ACCOUNT) return;
+  try { const a = await vraag<AccountInfo>('/api/account'), mist = mijnBoek().some((x) => !a.boek.some((y) => y.op === x.op)); neemOver(a); if (vuil() || mist) await stuurKeur(); } catch (e) { if (e instanceof Fout && (e.status === 401 || e.status === 403)) { uitgelogd(); return; } acc.storing = true; }
+  ververs();
+}
+let keurKlok = 0;
+async function stuurKeur(): Promise<void> { clearTimeout(keurKlok); if (!ACCOUNT) return; const stand = JSON.stringify(deelVan()); try { await vraag('/api/account/bewaar', { keur: JSON.parse(stand), boek: mijnBoek() }); if (stand === JSON.stringify(deelVan())) schrijf(SYNC, { keur: false }); acc.storing = false; } catch (e) { if (e instanceof Fout && e.status === 401) uitgelogd(); acc.storing = true; } }
+opKeur(() => { if (!ACCOUNT) return; schrijf(SYNC, { keur: true }); clearTimeout(keurKlok); keurKlok = window.setTimeout(() => void stuurKeur(), 1500); });
+export function boek(x: Dienstcijfer): void { schrijf(BOEK, { lijst: [...mijnBoek(), x].slice(-MAXBOEK) }); if (ACCOUNT) void stuurKeur(); }
+
+/* ---------- De lopende dienst ---------- */
+const pers = async (t: string): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+const ontpers = async (b: ArrayBuffer): Promise<string> => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+let versie = 0, los = false, bezig = false, wacht: (() => Promise<void>) | null = null, dienstOp = -1e9, elders: () => void = () => {}; export const opElders = (f: () => void): void => { elders = f; };
+/** Zet de versie erbij, zodat we later weten of dit toestel nog de nieuwste stand heeft. */
+export const metVersie = <T extends object>(s: T): T => (ACCOUNT ? { ...s, basis: versie, ...(los ? { los } : {}) } : s);
+async function post(body: Uint8Array<ArrayBuffer> | null, kop: string): Promise<void> {
+  const r = await fetch(`/api/account/dienst?basis=${versie}${kop}`, { method: 'POST', body, keepalive: !body || body.length < 60_000 }).catch(() => null); if (r?.ok) { versie = (await r.json() as { versie: number }).versie; if (acc.info) acc.info.versie = versie; los = false; acc.storing = false; return; }
+  if (r?.status === 409) { if (los) { await neem(false).catch(() => null); dienstOp = -1e9; return; } elders(); return; } if (r?.status === 401) { uitgelogd(); return; } acc.storing = true;
+}
+/** Eén aanvraag tegelijk; de nieuwste stand wacht op zijn beurt. */
+function beurt(f: () => Promise<void>): void { if (bezig) { wacht = f; return; } bezig = true; void f().finally(() => { bezig = false; const w = wacht; wacht = null; if (w) beurt(w); }); }
+export function dienstNaarAccount(s: Bewaarde, nu = false): void { const t = performance.now(); if (!ACCOUNT || (!nu && t - dienstOp < 20_000)) return; dienstOp = t; const tekst = JSON.stringify(s), kop = `&klok=${encodeURIComponent(klok(s, s.tijd, false))}&kamer=${encodeURIComponent((s.kamer ?? STANDAARD).naam)}&van=${keur.id}`; beurt(async () => post(await pers(tekst), kop)); }
+export function dienstVanAccount(): void { if (!ACCOUNT) return; dienstOp = -1e9; if (acc.info) acc.info.dienst = null; beurt(() => post(null, '')); }
+async function neem(leeg: boolean): Promise<{ s: Bewaarde; van: string } | null> {
+  const r = await fetch(`/api/account/neem?basis=${versie}${leeg ? '&leeg' : ''}`, { method: 'POST', signal: AbortSignal.timeout(8000) }); if (r.status === 401) uitgelogd(); if (!r.ok) throw new Fout(r.status, 'Je dienst kon niet worden opgehaald.');
+  const b = await r.arrayBuffer(); versie = Number(r.headers.get('x-versie')); los = false; if (acc.info) acc.info.versie = versie; if (!b.byteLength) return null; const s = JSON.parse(await ontpers(b)) as Bewaarde; if (s.versie !== 2) throw new Fout(400, 'Deze dienst is van een oudere versie van het spel.'); return { s, van: r.headers.get('x-van') ?? '' };
+}
+const hierBewaard = (): Bewaarde | null => { const o = lees<Partial<Bewaarde>>(BEWAAR, {}); return o.versie === 2 && !o.afgelopen ? o as Bewaarde : null; };
+/** De dienst die je kunt hervatten, van dit toestel of van een ander. */
+export function hervatbaar(): { klok: string; elders: boolean } | null {
+  const h = hierBewaard(), hier = h && { klok: klok(h, h.tijd, false), elders: false }; if (!ACCOUNT || !acc.info) return hier; const w = welkeDienst(h && { basis: h.basis ?? 0, los: !!h.los }, { versie: acc.info.versie, van: acc.info.dienst?.van ?? null }, keur.id); return w === 'hier' ? hier : w === 'server' ? { klok: acc.info.dienst!.klok, elders: true } : null;
+}
+export async function hervat(): Promise<Bewaarde | null> { const h = hierBewaard(); if (!ACCOUNT) return h; const keus = hervatbaar(); versie = keus?.elders ? 0 : h?.basis ?? 0; los = false; try { const r = await neem(false); return r && !(h && r.van === keur.id) ? r.s : h; } catch (e) { if (keus?.elders || !h) throw e; los = true; return h; } }
+/** Een nieuwe dienst vervangt de oude, ook als die nog op een ander toestel loopt. */
+export async function nieuweDienst(): Promise<void> { if (!ACCOUNT) return; versie = acc.info?.versie ?? 0; dienstOp = performance.now() - 12_000; try { await neem(true); if (acc.info) acc.info.dienst = null; } catch { los = true; } }
+
+/* ---------- Inloggen en account maken ---------- */
+const gastHeeft = (): { diensten: number; kamers: number; dienst: boolean } => ({ diensten: keurBoek(leesGast(BOEK, { lijst: [] as Dienstcijfer[] }).lijst).length, kamers: leesGast('meldkamer-eigen', { lijst: [] as unknown[] }).lijst.length, dienst: leesGast(BEWAAR, { versie: 0 }).versie === 2 }), heeftIets = (): boolean => { const g = gastHeeft(); return g.diensten + g.kamers > 0 || g.dienst; };
+async function binnen(naam: string): Promise<void> {
+  if (acc.mee && heeftIets()) { const r = await vraag<{ dienst: boolean }>('/api/account/meenemen', { oud: keur.sleutel, boek: leesGast(BOEK, { lijst: [] }).lijst }), d = leesGast<Record<string, unknown>>(BEWAAR, {}), botst = d.versie === 2 && r.dienst; if (d.versie === 2 && !botst) schrijfBij(BEWAAR, { ...d, los: true }, naam); wisGast(botst); if (botst) try { sessionStorage.setItem('mk-bericht', 'Je account had al een lopende dienst. De dienst van dit toestel vind je terug als je uitlogt.'); } catch { /* dan zonder bericht */ } }
+  // Geluid en schermindeling horen bij dit toestel, de rest komt uit het account.
+  const al = leesGast<Record<string, unknown>>('meldkamer-keuzes', {}), eerder = leesGast<Record<string, unknown>>(`meldkamer-keuzes@${naam.toLowerCase()}`, {}); if (!eerder.id) schrijfBij('meldkamer-keuzes', { ...al, id: crypto.randomUUID(), sleutel: '', kamer: acc.mee ? al.kamer : '', naam }, naam); schrijfBij(SYNC, { keur: acc.vorm === 'maak' }, naam); schrijfBij(MERK, { naam }, '');
+}
+export const open = (v: Vorm): void => { Object.assign(acc, { vorm: v, ww: '', nieuw: '', code: '', fout: '', gelukt: '', toon: false, bezig: false, herstel: '', mee: v === 'maak', naam: v === 'maak' && !acc.naam && keur.naam ? keur.naam.trim().replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_-]/gu, '').slice(0, 20) : acc.naam }); ververs(); };
+async function doe(f: () => Promise<void>): Promise<void> { if (acc.bezig) return; acc.bezig = true; acc.fout = acc.gelukt = ''; ververs(); try { await f(); } catch (e) { acc.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.'; } acc.bezig = false; ververs(); }
+const keurWw = (ww: string, naam: string): void => { if (ww.length < MINWACHTWOORD) throw new Error(`Kies een wachtwoord van minstens ${MINWACHTWOORD} tekens.`); if (ww.toLowerCase().replaceAll(naam.trim().toLowerCase(), '').length < 6 || new Set(ww).size < 4) throw new Error('Dit wachtwoord is te makkelijk te raden. Kies een ander.'); };
+const stuurIn = (e: Event): void => { e.preventDefault(); void doe(async () => {
+  const naam = acc.naam.trim(), v = acc.vorm; if (!naam) throw new Error('Vul je spelnaam in.'); if (v === 'maak' || v === 'herstel') keurWw(acc.ww, naam); else if (!acc.ww) throw new Error('Vul je wachtwoord in.');
+  const k = await sleutel(naam, acc.ww), r = await vraag<{ naam: string; herstel?: string }>(v === 'maak' ? '/api/account/maak' : v === 'herstel' ? '/api/account/herstel' : '/api/account/in', { naam, sleutel: k, ...(v === 'herstel' ? { code: acc.code } : {}) }); await binnen(r.naam); acc.ww = ''; if (r.herstel) { acc.herstel = r.herstel; acc.vorm = 'code'; } else location.reload();
+}); };
+const beveilig = (e: Event): void => { e.preventDefault(); void doe(async () => {
+  const v = acc.vorm; if (!acc.ww) throw new Error('Vul je huidige wachtwoord in.'); if (v === 'wachtwoord') keurWw(acc.nieuw, ACCOUNT); const k = await sleutel(ACCOUNT, acc.ww);
+  if (v === 'wis') { await vraag('/api/account/wis', { sleutel: k }); wisVan(ACCOUNT); schrijfBij(MERK, null, ''); location.reload(); return; }
+  const r = await vraag<{ herstel?: string }>('/api/account/beveilig', { sleutel: k, ...(v === 'wachtwoord' ? { nieuw: await sleutel(ACCOUNT, acc.nieuw) } : {}) }); acc.ww = acc.nieuw = ''; if (r.herstel) { acc.herstel = r.herstel; acc.vorm = 'code'; } else { acc.vorm = 'ik'; acc.gelukt = 'Je wachtwoord is gewijzigd. Andere toestellen zijn uitgelogd.'; }
+}); };
+const logUit = (overal: boolean): void => void doe(async () => { if (vuil()) await stuurKeur(); await vraag('/api/account/uit', { overal }); wisVan(ACCOUNT); schrijfBij(MERK, null, ''); location.reload(); });
+
+/* ---------- Schermen ---------- */
+const veld = (label: string, k: 'naam' | 'ww' | 'nieuw' | 'code', auto: string, uitleg = ''): TemplateResult => { const geheim = k === 'ww' || k === 'nieuw'; return html`<label class="los">${label}<input name=${k} type=${geheim && !acc.toon ? 'password' : 'text'} autocomplete=${auto} autocapitalize=${k === 'code' ? 'characters' : 'none'} spellcheck="false" maxlength=${geheim ? 200 : 40} .value=${live(acc[k])} @input=${(e: Event) => { acc[k] = (e.target as HTMLInputElement).value; if (acc.fout) { acc.fout = ''; ververs(); } }} />${uitleg ? html`<small>${uitleg}</small>` : nothing}</label>`; };
+const oog = (): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${live(acc.toon)} @change=${(e: Event) => { acc.toon = (e.target as HTMLInputElement).checked; ververs(); }} /><span>Laat het wachtwoord zien</span></label>`;
+const melding = (): TemplateResult => html`${acc.fout ? html`<p class="fout" role="alert">${acc.fout}</p>` : nothing}${acc.gelukt ? html`<p class="goed" role="status">${acc.gelukt}</p>` : nothing}`;
+const knop = (t: string, klas = 'groen'): TemplateResult => html`<button class="knop ${klas}" ?disabled=${acc.bezig}>${acc.bezig ? 'Even wachten' : t}</button>`, link = (t: string, v: Vorm): TemplateResult => html`<button type="button" class="knop" @click=${() => open(v)}>${t}</button>`;
+function meeVink(): TemplateResult | typeof nothing {
+  if (!heeftIets()) return nothing; const g = gastHeeft(), l = [g.dienst ? 'je lopende dienst' : '', g.diensten ? `${g.diensten} ${g.diensten === 1 ? 'cijfer' : 'cijfers'}` : '', g.kamers ? `${g.kamers} eigen ${g.kamers === 1 ? 'meldkamer' : 'meldkamers'}` : ''].filter(Boolean);
+  return html`<label class="vink"><input type="checkbox" .checked=${live(acc.mee)} @change=${(e: Event) => { acc.mee = (e.target as HTMLInputElement).checked; ververs(); }} /><span>Neem mee wat op dit toestel staat<small>${l.join(', ').replace(/, ([^,]*)$/, ' en $1')}</small></span></label>`;
+}
+export function accountvenster(): TemplateResult | typeof nothing {
+  const v = acc.vorm, dicht = () => { if (acc.vorm === 'code' && !ACCOUNT) { location.reload(); return; } acc.vorm = ''; acc.ww = acc.nieuw = acc.herstel = ''; }, terug = html`<button type="button" class="knop" @click=${() => open('ik')}>Terug</button>`; if (!v) return nothing;
+  switch (v) {
+    case 'in': return venster('Log in', dicht, html`<form class="account" @submit=${stuurIn}>${veld('Spelnaam', 'naam', 'username')}${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${meeVink()}${melding()}${knop('Log in')}<div class="opdrachten">${link('Maak een account', 'maak')}${link('Wachtwoord vergeten', 'herstel')}</div></form>`);
+    case 'maak': return venster('Maak een account', dicht, html`<form class="account" @submit=${stuurIn}><p>Dan staan je dienst, cijfers, instellingen en eigen meldkamers op elk toestel waar je inlogt.</p>${veld('Spelnaam', 'naam', 'username', '3 tot 20 letters, cijfers, - of _. Andere spelers zien deze naam.')}${veld('Wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${meeVink()}${melding()}${knop('Maak account')}<p class="klein">We vragen geen e-mailadres. Je wachtwoord wordt nooit opgestuurd of bewaard. De beheerder ziet je spelnaam, je gemiddelde cijfer en wanneer je speelde.</p><div class="opdrachten">${link('Ik heb al een account', 'in')}</div></form>`);
+    case 'herstel': return venster('Kies een nieuw wachtwoord', dicht, html`<form class="account" @submit=${stuurIn}>${veld('Spelnaam', 'naam', 'username')}${veld('Herstelcode', 'code', 'off', 'Die kreeg je toen je het account maakte. Ben je hem kwijt? Vraag de beheerder om een nieuwe.')}${veld('Nieuw wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${melding()}${knop('Wijzig en log in')}<div class="opdrachten">${link('Terug naar inloggen', 'in')}</div></form>`);
+    case 'code': return venster('Bewaar je herstelcode', dicht, html`<p>Hiermee kies je een nieuw wachtwoord als je het oude vergeet. Je ziet deze code maar één keer.</p><div class="codevak"><b class="code lang">${acc.herstel}</b></div>${melding()}<div class="opdrachten"><button class="knop" @click=${async () => { try { await navigator.clipboard.writeText(acc.herstel); acc.gelukt = 'De code is gekopieerd.'; } catch { acc.fout = 'Kopiëren lukt niet. Schrijf de code over.'; } ververs(); }}>Kopieer</button><button class="knop groen" @click=${() => { dicht(); ververs(); }}>Ik heb hem bewaard</button></div>`);
+    case 'wachtwoord': return venster('Wijzig je wachtwoord', dicht, html`<form class="account" @submit=${beveilig}><input class="wis" name="gebruiker" autocomplete="username" tabindex="-1" aria-hidden="true" .value=${ACCOUNT} readonly />${veld('Huidig wachtwoord', 'ww', 'current-password')}${veld('Nieuw wachtwoord', 'nieuw', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${melding()}<div class="opdrachten">${knop('Wijzig wachtwoord')}${terug}</div></form>`);
+    case 'nieuwecode': return venster('Nieuwe herstelcode', dicht, html`<form class="account" @submit=${beveilig}><p>Je oude herstelcode werkt daarna niet meer.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Maak een nieuwe code')}${terug}</div></form>`);
+    case 'wis': return venster('Verwijder je account', dicht, html`<form class="account" @submit=${beveilig}><p>Je cijfers, instellingen, lopende dienst en eigen meldkamers worden voorgoed verwijderd. Dit kan niet worden teruggedraaid.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Verwijder voorgoed', 'rood')}${terug}</div></form>`);
+    default: { const s = samenvatting(mijnBoek()); return venster(`Account van ${ACCOUNT}`, dicht, html`${melding()}${s.diensten ? html`<div class="stand"><div><b>${s.diensten}</b><small>${s.diensten === 1 ? 'dienst' : 'diensten'}</small></div><div><b>${s.meldingen}</b><small>${s.meldingen === 1 ? 'melding' : 'meldingen'}</small></div><div><b>${getal(s.gem)}</b><small>gemiddeld</small></div><div><b>${getal(s.beste)}</b><small>beste dienst</small></div></div>` : html`<p>Na je eerste dienst staan hier je cijfers.</p>`}
+      <div class="lijstknoppen">${link('Wijzig wachtwoord', 'wachtwoord')}${link('Nieuwe herstelcode', 'nieuwecode')}<a class="knop" href="/meldkamers">Eigen meldkamers</a><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(false)}>Log uit</button><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(true)}>Log uit op alle toestellen</button>${link('Verwijder account', 'wis')}</div>`); }
+  }
+}
+/** Strook op het beginscherm: wie je bent, of hoe je inlogt. */
+export function accountstrook(): TemplateResult {
+  const bericht = acc.bericht ? html`<p class="hint">${acc.bericht}</p>` : nothing;
+  return ACCOUNT ? html`${bericht}<div class="ikben">${ic.mens}<div><b>${ACCOUNT}</b><small>${acc.storing ? 'Geen verbinding. Je speelt op dit toestel door.' : 'Ingelogd'}</small></div><button class="knop" @click=${() => open('ik')}>Account</button></div>`
+    : html`${bericht}<div class="ikben">${ic.mens}<div><b>Speel verder op elk toestel</b><small>Met een account, of speel gewoon als gast</small></div><div class="opdrachten"><button class="knop" @click=${() => open('in')}>Log in</button><button class="knop" @click=${() => open('maak')}>Maak account</button></div></div>`;
+}
+if (HOOFD) addEventListener('storage', (e) => { if (e.key === MERK && !st.s) location.reload(); });
+if (HOOFD) addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (ACCOUNT && vuil()) void stuurKeur(); } else if (ACCOUNT && !st.s && !acc.vorm) void haalAccount(); });
+/** Regel in de instellingen tijdens een dienst. */
+export const accountregel = (): TemplateResult => html`<p class="klein">${ACCOUNT ? acc.storing ? 'Geen verbinding met je account. Je dienst staat wel op dit toestel.' : `Ingelogd als ${ACCOUNT}. Je dienst wordt steeds bewaard, ook voor je andere toestellen.` : 'Je speelt als gast. Je dienst staat alleen op dit toestel.'}</p>`;
