@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from 'lit-html';
+import { html, nothing, svg, type TemplateResult } from 'lit-html';
 import { CAT, CATS } from '../spel/meldingen';
 import type { Opties } from '../spel/kamer';
 import { STATUS, type Status } from '../spel/eenheden';
@@ -7,10 +7,17 @@ import { accountregel } from './account';
 import * as geluid from './geluid';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
 import { bewaarIndeling, drieSchermen, klaarMelden, openScherm, zetIndeling } from './regie';
-import { bewaarKeur, HOOFD, keur, leidt, SCHERMEN, segment, st, stuur, ui, ververs, type Scherm } from './staat';
+import { bewaarKeur, HOOFD, keur, kiesLayout, leidt, SCHERMEN, segment, st, statusKleur, stuur, ui, ververs, type Layout, type Scherm } from './staat';
 import { ZORGKEUZE } from './zorg';
 
 export const vink = (aan: boolean, titel: string, uitleg: string, zet: (x: boolean) => void): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${aan} @change=${(e: Event) => { zet((e.target as HTMLInputElement).checked); ververs(); }} /><span>${titel}<small>${uitleg}</small></span></label>`;
+/** Twee tekeningetjes, zodat je ziet wat je kiest. */
+const tekening = (v: Layout): TemplateResult => v === 'werkplek'
+  ? html`<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#59646d"/><rect y="70" width="160" height="20" fill="#d6b07e"/>${[[5, 6], [57, 6], [109, 6], [5, 38], [57, 38], [109, 38]].map(([x, y]) => svg`<rect x=${x} y=${y} width="46" height="28" rx="2" fill="#131518"/><rect x=${x + 2} y=${y + 2} width="42" height="23" fill="#dbe7f2"/>`)}<rect x="7" y="12" width="42" height="4" fill="#cf2418"/><rect x="7" y="17" width="42" height="4" fill="#ffe15c"/><rect x="7" y="22" width="42" height="4" fill="#9fcaf3"/><rect x="8" y="73" width="68" height="14" rx="3" fill="#202429"/><rect x="84" y="73" width="68" height="14" rx="3" fill="#202429"/></svg>`
+  : html`<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#0f1d2b"/><rect width="160" height="10" fill="#0b1620"/><rect x="24" y="2" width="22" height="6" fill="#294760"/><rect x="4" y="14" width="152" height="24" fill="#16283a"/><rect x="4" y="20" width="152" height="6" fill="#245f98"/>${[4, 56, 108].map((x) => svg`<rect x=${x} y="42" width="48" height="44" fill="#16283a"/><rect x=${x} y="42" width="48" height="6" fill="#294760"/>`)}</svg>`;
+const LAYOUTS: [Layout, string, string][] = [['werkplek', 'Werkplek', 'Zes schermen aan de wand, met telefoon en porto op je bureau. Op een telefoon één scherm tegelijk.'], ['klassiek', 'Klassiek', 'Eén scherm tegelijk, met tabbladen bovenin. Zoals het altijd was.']];
+/** Elke speler kiest zelf hoe zijn meldkamer eruitziet. Met een account geldt het op elk toestel. */
+export const layoutkeuze = (): TemplateResult => html`<div class="layouts" role="group" aria-label="Layout">${LAYOUTS.map(([v, n, t]) => { const aan = (keur.layout || 'klassiek') === v; return html`<button aria-pressed=${aan} @click=${() => { kiesLayout(v); if (ui.venster === 'layout') { ui.venster = ''; ververs(); } }}>${tekening(v)}<b>${n}</b><small>${t}</small></button>`; })}</div>`;
 const keurVink = (k: 'geluid' | 'voorlezen' | 'hulp', titel: string, uitleg: string): TemplateResult => vink(keur[k], titel, uitleg, (v) => { keur[k] = v; geluid.zet(keur.geluid); if (!keur.geluid) geluid.stil(); bewaarKeur(); });
 export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${keurVink('voorlezen', 'Lees de beller voor', 'Met de Nederlandse stem van dit apparaat')}${keurVink('hulp', 'Geef mij aanwijzingen', 'Een regel bovenin zegt wat je nu kunt doen')}</div>`;
 
@@ -34,12 +41,12 @@ function geluiden(): TemplateResult {
   if (!gekeken) { gekeken = true; void Promise.all((Object.keys(GELUIDSOORT) as Geluidsoort[]).map(async (k) => { eigen[k] = !!(await haalGeluid(k)); })).then(ververs); }
   return html`<h3>Eigen geluiden</h3>${(Object.entries(GELUIDSOORT) as [Geluidsoort, string][]).map(([k, n]) => html`<div class="spelerrij"><div><b>${n}</b><small>${eigen[k] ? 'Eigen bestand' : 'Standaard'}</small></div><button class="knop" @click=${() => geluid.proef(k)}>Luister</button>${eigen[k] ? html`<button class="knop" @click=${async () => { await zetGeluid(k, null); eigen[k] = false; await geluid.laadEigen(); ververs(); }}>Standaard</button>` : html`<label class="knop">Kies mp3<input class="wis" type="file" accept="audio/*" @change=${async (e: Event) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; if (f.size > 1_500_000) { ui.fout = 'Kies een bestand kleiner dan 1,5 MB.'; ververs(); return; } await zetGeluid(k, await f.arrayBuffer()); eigen[k] = true; ui.fout = ''; geluid.proef(k); ververs(); }} /></label>`}</div>`)}${ui.fout ? html`<p class="fout">${ui.fout}</p>` : nothing}`;
 }
-const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div class="kleuren">${(Object.keys(STATUS) as Status[]).map((k) => html`<label><input type="color" .value=${keur.kleuren[k] ?? STATUS[k].kleur} @change=${(e: Event) => { keur.kleuren = { ...keur.kleuren, [k]: (e.target as HTMLInputElement).value }; bewaarKeur(); ververs(); }} />${STATUS[k].naam}</label>`)}</div>${Object.keys(keur.kleuren).length ? html`<button class="knop" @click=${() => { keur.kleuren = {}; bewaarKeur(); ververs(); }}>Zet de kleuren terug</button>` : nothing}`;
+const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div class="kleuren">${(Object.keys(STATUS) as Status[]).map((k) => html`<label><input type="color" .value=${statusKleur(k)} @change=${(e: Event) => { keur.kleuren = { ...keur.kleuren, [k]: (e.target as HTMLInputElement).value }; bewaarKeur(); ververs(); }} />${STATUS[k].naam}</label>`)}</div>${Object.keys(keur.kleuren).length ? html`<button class="knop" @click=${() => { keur.kleuren = {}; bewaarKeur(); ververs(); }}>Zet de kleuren terug</button>` : nothing}`;
 
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${HOOFD ? accountregel() : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
+    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}<h3>Layout</h3>${layoutkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

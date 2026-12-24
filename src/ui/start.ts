@@ -10,7 +10,7 @@ import { kamerVoorDienst, kiesscherm, korpsduur, korpsnaam, korpsNu, korpsscherm
 import { vraagServer } from './net';
 import { begin, betaaldVoor, doeMee, naarBegin, wasBezig } from './regie';
 import { ACCOUNT, bewaarKeur, cijferKlas, gemiddeld, getal, keur, lees, samen, segment, st, ui, ververs } from './staat';
-import { jouwVinken } from './instel';
+import { jouwVinken, layoutkeuze } from './instel';
 import { oordeel } from './oordeel';
 import { ZORGKEUZE } from './zorg';
 
@@ -44,7 +44,7 @@ export function beginscherm(): TemplateResult {
   if (!ACCOUNT) return inlogscherm(lijst.code); if (Date.now() - lijst.op > 30_000) void haal();
   if (!acc.info) return acc.storing ? html`<main class="korpsin smalvak"><h2>Geen verbinding</h2><p>Je korps staat op de server en is nu niet op te halen.</p>${hervatknop()}<button class="knop" @click=${() => { acc.storing = false; ververs(); void haalAccount(); }}>Probeer het nog eens</button></main>${accountvenster()}` : html`<p class="laadt">Je korps wordt opgehaald</p>`;
   const k = korpsNu(), nodig = lijst.code || samen.fout ? meedoen() : nothing; if (!k) { const h = hervatbaar() || ui.fout || acc.bericht ? hervatknop() : nothing; return html`${kiesscherm(h === nothing && nodig === nothing ? nothing : html`<div class="kiesboven">${h}${nodig}</div>`)}${accountvenster()}`; }
-  return html`${korpsscherm(k, dienstblok(k), meedoen(), html`<div class="vouwen">${vouw('tijd', 'Ziekenhuizen en geluid', '', () => html`${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, keur.zorg, zet((x: typeof keur.zorg) => { keur.zorg = x; }))}${jouwVinken()}`)}${vouw('oefen', 'Oefenen', 'Zonder salaris, los van je korps', oefenen)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>
+  return html`${korpsscherm(k, dienstblok(k), meedoen(), html`<div class="vouwen">${vouw('layout', 'Layout', keur.layout === 'werkplek' ? 'Werkplek' : 'Klassiek', layoutkeuze)}${vouw('tijd', 'Ziekenhuizen en geluid', '', () => html`${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, keur.zorg, zet((x: typeof keur.zorg) => { keur.zorg = x; }))}${jouwVinken()}`)}${vouw('oefen', 'Oefenen', 'Zonder salaris, los van je korps', oefenen)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>
     <p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112. Prijzen, salarissen en aantallen zijn verzonnen. De beheerder kan live meekijken met je dienst. Je ziet het als dat gebeurt.</p>`)}${accountvenster()}`;
 }
 export function rapport(x: Spel): TemplateResult {

@@ -1,16 +1,18 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { ziekenhuizen } from '../spel/gebied';
 
-import { AFD, AFDELINGEN, KLEUR, type Afd } from '../spel/zorg';
+import { AFD, AFDELINGEN, KLEUR, type Afd, type Patient } from '../spel/zorg';
 import { bezet, capaciteit, incidentNu, klok, type Spel } from '../spel/sim';
 import type { Opties } from '../spel/kamer';
 import { patient } from './incident';
 import { leidt, naarScherm, plekNaam, segment, st, stuur, ui, vak, waarTekst } from './staat';
 
 export const ZORGKEUZE: [Opties['zorg'], string][] = [['auto', 'Automatisch'], ['samen', 'Jij mag kiezen'], ['zelf', 'Jij kiest altijd']];
+/** Wie met een ambulance mee moet; zonder ziekenhuis eerst. */
+export const teVervoeren = (x: Spel): Patient[] => x.patienten.filter((p) => p.bekend !== undefined && p.code !== 'RIT' && (p.status === 'plaats' || p.status === 'onderweg') && p.mee).sort((a, b) => Number(b.id === ui.pat) - Number(a.id === ui.pat) || Number(!!a.naar) - Number(!!b.naar) || a.kleur - b.kleur);
 /** Patiënten, vrije plekken in de ziekenhuizen en geplande ritten. */
 export function zorg(x: Spel): TemplateResult {
-  const zh = ziekenhuizen(), afd = AFDELINGEN.filter((a) => zh.some((z) => capaciteit(x, z.id, a))), pat = x.patienten.filter((p) => p.bekend !== undefined && p.code !== 'RIT' && (p.status === 'plaats' || p.status === 'onderweg') && p.mee).sort((a, b) => Number(b.id === ui.pat) - Number(a.id === ui.pat) || Number(!!a.naar) - Number(!!b.naar) || a.kleur - b.kleur), nodig = pat[0]?.afd, eigen = x.bedden.filter((b) => b.pat && b.tot > x.tijd).sort((a, b) => a.van - b.van), ritten = x.incidenten.filter((i) => i.soort === 'vervoer' && i.status !== 'gesloten').sort((a, b) => (a.rit?.op ?? 0) - (b.rit?.op ?? 0)), nu = incidentNu(x, st.ik);
+  const zh = ziekenhuizen(), afd = AFDELINGEN.filter((a) => zh.some((z) => capaciteit(x, z.id, a))), pat = teVervoeren(x), nodig = pat[0]?.afd, eigen = x.bedden.filter((b) => b.pat && b.tot > x.tijd).sort((a, b) => a.van - b.van), ritten = x.incidenten.filter((i) => i.soort === 'vervoer' && i.status !== 'gesloten').sort((a, b) => (a.rit?.op ?? 0) - (b.rit?.op ?? 0)), nu = incidentNu(x, st.ik);
   return html`<main class="rooster r5">
     ${vak('patienten', 'Patiënten', html`${leidt() ? html`<div class="kiesrij">${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, x.opties.zorg, (v) => stuur({ d: 'optie', o: { zorg: v } }))}</div>` : nothing}<div class="rol">${pat.map((p) => patient(x, p))}${pat.length ? nothing : html`<p class="leeg">Nu geen patiënten. Zodra een ambulance een patiënt heeft onderzocht, zie je die hier.</p>`}</div>`, pat.filter((p) => !p.naar).length || nothing)}
     ${vak('bedden', 'Vrije plekken', html`<div class="rol"><table><thead><tr><th>Afdeling</th>${zh.map((z) => html`<th>${plekNaam(z.id)}</th>`)}</tr></thead><tbody>${afd.map((a) => html`<tr class=${a === nodig ? 'nodig' : ''}><td>${AFD[a]}</td>${zh.map((z) => cel(x, z.id, a))}</tr>`)}</tbody></table><p class="leeg">De balkjes tonen de komende drie uur, per half uur. De aantallen zijn verzonnen voor dit spel.</p></div>`)}

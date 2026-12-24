@@ -11,6 +11,8 @@ import type { Lid, Praatje } from '../spel/live';
 import { ic } from './icons';
 
 export type Scherm = 1 | 2 | 3 | 4 | 5;
+/** Werkplek: zes schermen aan de wand met een telefoon en porto op het bureau. Klassiek: één scherm tegelijk. */
+export type Layout = 'klassiek' | 'werkplek';
 export const SCHERMEN: Record<Scherm, string> = { 1: 'Telefoon', 2: 'Incidenten', 3: 'Kaart', 4: 'Eenheden', 5: 'Zorg' };
 const q = new URLSearchParams(location.search), pad = location.pathname.replace(/\/$/, '');
 /** Leider rekent, gast speelt mee op afstand, venster hangt aan een hoofdvenster, beheer kijkt mee. */
@@ -28,7 +30,7 @@ export const lees = <T>(k: string, d: T): T => uitOpslag(k + achter(ACCOUNT), d)
 export const schrijf = (k: string, v: unknown): void => schrijfBij(k, v, ACCOUNT);
 export const BEWAAR = 'meldkamer-spel2', KEUR = 'meldkamer-keuzes', BOEK = 'meldkamer-diensten';
 export interface Plaatsing { x: number; y: number; w: number; h: number }
-export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, /** seconden, 0 is zonder einde */ lengte: 0, /** hoe snel meldingen komen aan het begin van een dienst */ vaart: 1, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
+export const keur = lees(KEUR, { geluid: true, voorlezen: false, hulp: true, /** seconden, 0 is zonder einde */ lengte: 0, /** hoe snel meldingen komen aan het begin van een dienst */ vaart: 1, zorg: 'samen' as Opties['zorg'], kamer: '', naam: '', id: '', sleutel: '', donker: false, /** hoe het spel eruitziet; leeg is nog niet gekozen, en dat is klassiek */ layout: '' as '' | Layout, kleuren: {} as Partial<Record<Status, string>>, indeling: {} as Partial<Record<Scherm, Plaatsing>> });
 if (!keur.id) keur.id = crypto.randomUUID(); if (!keur.sleutel) keur.sleutel = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, ''); schrijf(KEUR, keur); try { localStorage.removeItem('meldkamer-spel'); } catch { /* oude stand, niet nodig */ }
 let naKeur: () => void = () => {}; export const opKeur = (f: () => void): void => { naKeur = f; };
 export const bewaarKeur = (stil = false): void => { schrijf(KEUR, keur); if (!stil) naKeur(); };
@@ -37,18 +39,24 @@ export const wisVan = (naam: string): void => { try { const a = achter(naam); if
 export const wisGast = (houdDienst: boolean): void => { try { for (const k of [...(houdDienst ? [] : [BEWAAR]), BOEK, 'meldkamer-eigen']) localStorage.removeItem(k); } catch { /* geen opslag */ } };
 
 export const ui = {
-  scherm: (VENSTER || 1) as Scherm, vraaggroep: 'begin' as Groep, /** gesprek van een medespeler dat je meeleest, met een streepje ervoor als je het sloot */ lees: '', porto: '' as Dienst | '', tekst: '', notitie: '', fout: '', neemt: false, hoort: false, venster: '' as '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen', instelTab: 'jij' as 'jij' | 'spel' | 'drukte', eenheid: '', portotekst: '', oordeel: null as Cijfer | null, toast: null as Cijfer | null, filter: new Set<string>(), los: 0, geenHoofd: false, /** er staat een nieuwere versie van het spel online */ versie: '', kijkers: 0, leiding: '',
-  incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', /** met wie je chat: een roepnaam, `x:` met een instantie, of `samen` */ chat: '', menu: false, /** het korps staat open terwijl de dienst doorloopt */ korps: false,
+  scherm: (VENSTER || 1) as Scherm, vraaggroep: 'begin' as Groep, /** gesprek van een medespeler dat je meeleest, met een streepje ervoor als je het sloot */ lees: '', porto: '' as Dienst | '', tekst: '', notitie: '', fout: '', neemt: false, hoort: false, venster: '' as '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen' | 'layout', instelTab: 'jij' as 'jij' | 'spel' | 'drukte', eenheid: '', portotekst: '', oordeel: null as Cijfer | null, toast: null as Cijfer | null, filter: new Set<string>(), los: 0, geenHoofd: false, /** er staat een nieuwere versie van het spel online */ versie: '', kijkers: 0, leiding: '',
+  incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', /** met wie je chat: een roepnaam, `x:` met een instantie, of `samen` */ chat: '', menu: false, /** het korps staat open terwijl de dienst doorloopt */ korps: false, /** werkplek: één scherm vult het hele beeld */ groot: false, /** werkplek: wat er op het scherm rechtsboven staat */ bord: 'eenheden' as 'eenheden' | 'zorg', /** werkplek: tijdens dit gesprek bekijk je een ander incident */ ander: '', /** werkplek: aan wie je over de porto typt */ aan: '', aantekst: '',
 };
 /** Samen spelen. */
 export const samen = { code: '', titel: '', /** deze dienst is van jou; anders neem je hooguit even waar */ baas: true, /** van wie de dienst is */ van: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', /** kort bericht, bijvoorbeeld dat de leider jouw taken veranderde */ nieuws: '', stil: false, bezig: false, verbonden: false, gemist: 0 };
-export const smal = matchMedia('(max-width: 920px)');
+export const smal = matchMedia('(max-width: 920px)'), ruim = matchMedia('(min-width: 1180px) and (min-height: 620px)');
+/** Speel je in de layout Werkplek? */
+export const opWerkplek = (): boolean => keur.layout === 'werkplek' && !BEHEER && !EDITOR;
+/** Staan alle zes de schermen in beeld? Op een klein scherm of telefoon past dat niet. */
+export const aanDeWand = (): boolean => opWerkplek() && HOOFD && ruim.matches && !ui.groot;
+export const zetLayout = (): void => { document.documentElement.dataset.layout = opWerkplek() ? 'werkplek' : 'klassiek'; };
+export const kiesLayout = (v: Layout): void => { keur.layout = v; ui.groot = false; ui.porto = ''; bewaarKeur(); zetLayout(); ververs(); };
 
 let teken = 0, tekenaar: () => void = () => {}; export const opTeken = (f: () => void): void => { tekenaar = f; };
 export const ververs = (): void => { if (!teken) teken = requestAnimationFrame(() => { teken = 0; tekenaar(); }); };
 let doorgeef: (a: Actie) => void = () => {}; export const opActie = (f: (a: Actie) => void): void => { doorgeef = f; };
 export const stuur = (a: Actie): void => { if (!BEHEER) doorgeef(a); };
-export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; ui.menu = false; ui.korps = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
+export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; if (n > 3) ui.bord = n === 5 ? 'zorg' : 'eenheden'; ui.menu = false; ui.korps = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
 /** Mag deze speler de klok en de drukte bedienen? */
 /** Wat jij doet. Wie meekijkt vanuit het beheer, ziet alles. */
 export const mijnTaken = (x: Spel): Taak[] => (BEHEER ? TAKEN : takenVan(x, st.ik));
@@ -61,7 +69,9 @@ export const getal = (c: number): string => c.toFixed(1).replace('.', ','), cijf
 export const gemiddeld = (x: Spel): number => Math.round((x.cijfers.reduce((a, c) => a + c.cijfer, 0) / Math.max(1, x.cijfers.length)) * 10) / 10;
 export const waarTekst = (i: { plek?: string; nr?: string }): string => { if (!i.plek) return 'Plaats nog niet ingevuld'; const p = plek(i.plek); return p.soort !== 'adres' ? `${plekNaam(p.id)}${i.nr ? `, ${i.nr}` : ''}` : `${adresTekst(i.plek, i.nr)}, ${p.plaats}`; };
 export const diensten = (i: Incident): Dienst[] => [...new Set(i.ingezet.map((x) => vast(x).dienst))];
-export const statusKleur = (s: Status): string => keur.kleuren[s] ?? STATUS[s].kleur;
+/** Op de werkplek betekent een kleur bij een eenheid hetzelfde als bij een incident: groen vrij, oranje gealarmeerd, geel onderweg, blauw bezig. */
+const WERKKLEUR: Record<Status, string> = { VR: '#8fd883', OP: '#8fd883', SB: '#8fdcc0', TR: '#c2e9b9', AL: '#f8a838', AR: '#ffe15c', TP: '#9fcaf3', NZ: '#bcc8f7', AZ: '#bcc8f7', VV: '#d6c0f3', OV: '#d6c0f3', BD: '#bac4cc' };
+export const statusKleur = (s: Status): string => keur.kleuren[s] ?? (opWerkplek() ? WERKKLEUR[s] : STATUS[s].kleur);
 export const vak = (naam: string, titel: unknown, inhoud: unknown, extra: unknown = nothing): TemplateResult => html`<section class="vak ${naam}"><h2>${titel}${extra === nothing ? nothing : html`<span>${extra}</span>`}</h2>${inhoud}</section>`;
 export const venster = (titel: string, dicht: () => void, inhoud: unknown, breed = false): TemplateResult => html`<dialog class=${breed ? 'breed' : ''} @cancel=${(e: Event) => { e.preventDefault(); dicht(); ververs(); }} aria-label=${titel}><div class="kop"><b>${titel}</b><button class="knop" aria-label="Sluit" @click=${() => { dicht(); ververs(); }}>${ic.sluit}</button></div><div class="in">${inhoud}</div></dialog>`;
 export const segment = <T extends string | number>(naam: string, opties: [T, string][], nu: T, zet: (x: T) => void, stil = false): TemplateResult => html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment">${opties.map(([w, t]) => html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => { zet(w); ververs(); }}>${t}</button>`)}</div></fieldset>`;
@@ -74,5 +84,5 @@ export const celKeuze = (nu: string | undefined, kies: (x: string) => void): Tem
 /** Waar een eenheid mee bezig is, kort. */
 export const over = (x: Spel, id: string): string => { const e = eenheid(x, id); return e.mislukt ? 'mislukt' : (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && e.rit ? minuten(Math.max(0, e.rit.begon + e.rit.duur - x.tijd)) : e.status === 'AL' ? 'rukt uit' : e.status === 'TP' ? 'ter plaatse' : ''; };
 export const openEenheid = (id: string): void => { ui.venster = 'eenheid'; ui.eenheid = id; ui.portotekst = ''; ververs(); };
-export const toestand = (x: Spel, i: Incident): string => { if (i.status === 'afgehandeld') return 'Afgehandeld, sluiten'; const e = i.eenheden.map((k) => eenheid(x, k)); if (e.some((k) => k.mislukt)) return 'Alarmering mislukt'; if (i.rit?.op !== undefined && !e.length && !i.ingezet.length) return `Rijdt om ${klok(x, i.rit.op, false)}`; if (!i.ingezet.length && i.soort && soort(i.soort).bel) { const h = Object.values(x.zaken[i.zaak]?.extern ?? {}).some((q) => q?.gebeld !== undefined); return h ? 'Instantie komt' : 'Bel een instantie'; } const w = i.ingezet.length ? [] : wachtOp(x, i); const eerst = w.map((k) => verwacht(x, k, i)?.aan ?? 1e9).sort((a, b) => a - b)[0]; return w.length ? `Wacht op ${w.map((k) => k.id).join(', ')}${eerst < 1e9 ? `, ± ${minuten(eerst)}` : ''}` : !i.ingezet.length ? 'Nog geen eenheid' : e.some((k) => k.status === 'VV') ? 'Rijdt met verdachte' : e.some((k) => k.status === 'OV') ? 'Draagt verdachte over' : e.some((k) => k.status === 'TP') ? 'Ter plaatse' : e.some((k) => k.status === 'AR') ? 'Aanrijdend' : e.length ? 'Gealarmeerd' : 'Wacht op eenheid'; };
+export const toestand = (x: Spel, i: Incident): string => { if (i.status === 'afgehandeld') return 'Afgehandeld, sluiten'; const e = i.eenheden.map((k) => eenheid(x, k)); if (e.some((k) => k.mislukt)) return 'Alarmering mislukt'; if (i.rit?.op !== undefined && !e.length && !i.ingezet.length) return `Rijdt om ${klok(x, i.rit.op, false)}`; if (!i.ingezet.length && i.soort && soort(i.soort).bel) { const h = Object.values(x.zaken[i.zaak]?.extern ?? {}).some((q) => q?.gebeld !== undefined); return h ? 'Instantie komt' : 'Bel een instantie'; } const w = i.ingezet.length ? [] : wachtOp(x, i); const eerst = w.map((k) => verwacht(x, k, i)?.aan ?? 1e9).sort((a, b) => a - b)[0]; return w.length ? `Wacht op ${w.map((k) => k.id).join(', ')}${eerst < 1e9 ? `, ± ${minuten(eerst)}` : ''}` : !i.ingezet.length ? 'Nog geen eenheid' : e.some((k) => k.status === 'VV') ? 'Rijdt met verdachte' : e.some((k) => k.status === 'OV') ? 'Draagt verdachte over' : e.some((k) => k.status === 'TP') ? 'Ter plaatse' : e.some((k) => k.status === 'AR') ? 'Aanrijdend' : e.some((k) => k.status === 'NZ' || k.status === 'AZ') ? 'Naar het ziekenhuis' : e.length ? 'Gealarmeerd' : 'Wacht op eenheid'; };
 export { DIENST, DIENSTEN, plekNaam };
