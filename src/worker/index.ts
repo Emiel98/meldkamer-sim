@@ -11,6 +11,7 @@ import { leesPraat, leesPraatAntwoord, praatOpdracht } from './praat';
 import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
+import { zoekNummers } from './straten';
 import { Zaal } from './zaal';
 import { accountApi, haalRegels, Speler, spelerVan } from './account';
 import { bezoeker, metKoppen } from './veilig';
@@ -171,7 +172,10 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       if (url.pathname === '/api/sessies' && req.method === 'GET') return json({ sessies: await zaal(env).sessies() });
       if (url.pathname === '/api/sessie') { const code = (url.searchParams.get('code') ?? '').toUpperCase(), o = req.headers.get('origin'); if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json({ fout: 'Deze code klopt niet.' }, 400); if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (!(await mag('samen')())) return json({ fout: 'Te veel pogingen. Wacht een minuut.' }, 429); return await env.SESSIE.get(env.SESSIE.idFromName(code)).fetch(alsSpeler(req, `${url.origin}/api/sessie?code=${code}`, ik!)); }
       if (url.pathname === '/api/kamers' && req.method === 'GET') return json({ kamers: await zaal(env).lijstKamers() });
-      if (url.pathname === '/api/kamer' && req.method === 'GET') { const id = url.searchParams.get('id') ?? '', x = /^[\w-]{4,40}$/.test(id) ? await zaal(env).kamer(id, url.searchParams.has('speel')) : null; return x ? json({ kamer: x }) : json({ fout: 'Deze meldkamer bestaat niet meer.' }, 404); }
+      if (url.pathname === '/api/kamer' && req.method === 'GET') { const id = url.searchParams.get('id') ?? '', x = /^[\w-]{4,40}$/.test(id) ? await zaal(env).kamer(id, url.searchParams.has('speel')) : null; if (!x) return json({ fout: 'Deze meldkamer bestaat niet meer.' }, 404);
+        // Straten zonder echt huisnummer krijgen er een, één keer per meldkamer.
+        if (url.searchParams.has('speel') && x.plekken.some((p) => p.soort === 'adres' && !p.nrs?.length && !/^[AN]\d/.test(p.straat)) && await mag('straten')()) { const l = await zoekNummers(env, x.plekken as Plek[]), erbij = Object.fromEntries(l.filter((p, i) => p !== x.plekken[i]).map((p) => [p.id, p.nrs!])); if (Object.keys(erbij).length) { await zaal(env).zetNummers(id, erbij); return json({ kamer: { ...x, plekken: l } }); } }
+        return json({ kamer: x }); }
       if (url.pathname === '/api/stem' && req.method === 'GET') return await stem(env, mag('stem'), url.searchParams.get('zin') ?? '');
       if (req.method === 'POST') { const o = req.headers.get('origin'); if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (pad === '/api/ranglijst') { const d = await req.json().catch(() => null) as { stil?: unknown } | null; await zaal(env).zetStil(naamSleutel(ik!), d?.stil === true); return json(await zaal(env).ranglijst(naamSleutel(ik!))); }
         // Te vaak geleend is geen fout: dan komt de hulp van een regio in plaats van een speler.

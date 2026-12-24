@@ -1,4 +1,4 @@
-import { adresTekst, CATS, catVan, celKan, JA, melding, MELDINGEN, soort, vul, WAREN, waarVan, vastePlek, WEETNIET, type Cat, type Melding, type Nodig, type SoortId, type Waar } from './meldingen';
+import { adresTekst, CATS, catVan, celKan, JA, melding, MELDINGEN, soort, vul, VERS, WAREN, waarVan, vastePlek, WEETNIET, type Cat, type Melding, type Nodig, type SoortId, type Waar } from './meldingen';
 import { DIENST, DIENSTEN, heeftDienst, LEIDING, ROLDIENST, ROLVRAAG, STATUS, vast, vloot, type Dienst, type Eenheid, type Rol, type Spraak, type Vast } from './eenheden';
 import { afstandM, bureaus, plek, plekken, plekNaam, ziekenhuizen, type Plek } from './gebied';
 import { BUITENVRAAG, herkenBuiten, herkenGewoon, herkenInfo, INFO, INFOS, isAf, OVER, WIL, type Buitenvraag, type Info } from './instantie';
@@ -112,8 +112,13 @@ function kies(s: Spel, cat: Cat, t: number): void {
   let pot = MELDINGEN.filter((m) => catVan(m) === cat && past(m) && kanNu(s, m)); const nu = pot.filter((m) => m.feest), weer = pot.filter((m) => m.weer); if (nu.length && kans(s) < 0.6) pot = nu; else if (weer.length && kans(s) < 0.4) pot = weer; if (!pot.length) return; const vers = pot.filter((m) => !s.recent.includes(m.id)), lijst = vers.length ? vers : pot; zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
 }
 const JAAGT: Rol[] = ['NH', 'VK'];
+/** Kiest een nummer waarvan het adres deze dienst nog niet is geweest. Is alles geweest, dan het adres dat het langst geleden is. `plaats` houdt hem in dezelfde stad of hetzelfde dorp. */
+export function verseWaar(s: Spel, m: Melding, plaats?: string): number {
+  const was = new Map([...Object.values(s.zaken).map((z) => z.waar ?? waarVan(melding(z.m), z.w)), ...s.rooster.map((x) => waarVan(melding(x.m), x.w))].map((w, i) => [w.plek, i])); let beste = VERS, oud = Infinity;
+  for (let i = 0; i < 90 && oud >= 0; i++) { const w = VERS + Math.floor(kans(s) * (WAREN - VERS)), p = waarVan(m, w).plek, op = was.get(p) ?? -1; if (op < oud && (!plaats || plek(p).plaats === plaats)) { beste = w; oud = op; } } return beste;
+}
 function zetKlaar(s: Spel, m: Melding, t: number): void {
-  const vastW = m.terrein === 'vast' ? m.waar.map((_, w) => w).filter((w) => vastePlek(m, w)) : null, w = vastW ? vastW[Math.floor(kans(s) * vastW.length)] : Math.floor(kans(s) * WAREN); s.rooster.push({ t, m: m.id, w }); s.recent.push(m.id); if (s.recent.length > 14) s.recent.shift();
+  const vastW = m.terrein === 'vast' ? m.waar.map((_, w) => w).filter((w) => vastePlek(m, w)) : null, w = vastW ? vastW[Math.floor(kans(s) * vastW.length)] : verseWaar(s, m); s.rooster.push({ t, m: m.id, w }); s.recent.push(m.id); if (s.recent.length > 14) s.recent.shift();
 }
 
 export const zaakVan = (s: Spel, zid: string): { z: Zaak; m: Melding; w: Waar } => { const z = s.zaken[zid], m = melding(z.m); return { z, m, w: z.waar ?? waarVan(m, z.w) }; };
@@ -544,7 +549,7 @@ export function doe(s: Spel, a: Actie, r: Routes, wie = EERST): void {
     case 'optie': Object.assign(s.opties, a.o); if (a.o.weer === false && s.weer) { delete s.weer; opnieuwPlannen(s); } if (!s.opties.spraak) for (const e of s.eenheden) { for (const q of e.sa ?? []) zend(s, e, q); e.sa = undefined; } break;
     case 'werkplek': if (a.plek) s.plekken[a.wie] = { naam: a.plek.naam.slice(0, 24), rol: a.plek.rol.slice(0, 60), ...(a.plek.taken ? { taken: keurTaken(a.plek.taken) } : {}), ...(a.plek.leider ? { leider: true } : {}) }; else { delete s.plekken[a.wie]; delete s.actief[a.wie]; for (const q of s.gesprekken) if (q.door === a.wie && q.status === 'gesprek') { q.status = 'wacht'; q.wachtOp = s.tijd; q.door = undefined; } } break;
     // Van het beheer: meteen aan de lijn, ook als nieuwe meldingen op pauze staan.
-    case 'extra': { const x = MELDINGEN.find((q) => q.id === a.m); if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break; const w = x.terrein === 'vast' && !vastePlek(x, a.w) ? x.waar.findIndex((_, n) => vastePlek(x, n)) : a.w; komtBinnen(s, r, x.id, w); break; }
+    case 'extra': { const x = MELDINGEN.find((q) => q.id === a.m); if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break; const w = x.terrein === 'vast' ? (vastePlek(x, a.w) ? a.w : x.waar.findIndex((_, n) => vastePlek(x, n))) : x.jacht ? a.w : verseWaar(s, x, plek(waarVan(x, a.w).plek).plaats); komtBinnen(s, r, x.id, w); break; }
     case 'stop': for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; break;
   }
 }

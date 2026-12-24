@@ -1,10 +1,11 @@
 # Meldkamer
 
 - Teksten zijn Nederlands, kort en zonder emoji. Iconen staan in `src/ui/icons.ts`.
-- Gebruik geen logo's van politie, brandweer of ambulance. Huisnummers, namen van bellers en aantallen ziekenhuisplekken zijn verzonnen; gebruik geen bestaand huisnummer bij een incident in een woning.
+- Gebruik geen logo's van politie, brandweer of ambulance. Namen van bellers en aantallen ziekenhuisplekken zijn verzonnen.
 - De functies volgen SIM Dispatcher, de vormgeving en alle teksten zijn van onszelf. Neem geen teksten, beelden of geluiden van daar over. Politie hoort er bij ons bij.
 - `src/spel` heeft geen browser en geen netwerk nodig. Elke melding moet met de juiste keuzes goed kunnen aflopen; dat controleert `test/sim.test.ts`. Een nieuwe functie krijgt daar een test.
 - Plaatsen, eenheden en inzet komen uit de meldkamer waarin je speelt (`gebruik()` in `src/spel/kamer.ts`). Gebruik `plek()`, `vast()` en `soort()`, nooit de vaste lijsten.
+- Straten en huisnummers zijn echt en komen van het Kadaster, zodat je ze op een gewone kaart terugvindt; wat er gebeurt is verzonnen, en dat staat op het beginscherm. Elke dienst haalt via `adressenVoor()` een andere greep van hooguit 160 adressen op (`nrs` in `Plek`). Een nieuwe melding kiest zijn adres met `verseWaar()`, zodat een adres pas terugkomt als de rest is geweest. Nummers onder `VERS` in `waarVan()` zijn van oude diensten; verander die regels niet. Koppel een adres nooit aan een echte naam.
 - `/api/route` rekent alleen tussen plaatsen van het spel of van een bewaarde meldkamer, en `/api/stem` alleen met zinnen die de server zelf kent. Alles wat AI-tegoed of een openbare dienst belast, loopt langs `Teller`.
 - `STEM` blijft `uit` tot de eigenaar tegoed heeft geladen en zegt dat de betaalde stem aan mag.
 - De natuurlijke stemmen draaien op het toestel van de speler (`src/ui/spraak.ts` en `stemwerker.ts`), kosten niets en sturen niets naar buiten. Dat staat los van `STEM`. Nieuwe tekst met cijfers, codes of afkortingen moet goed klinken via `uitspraak()`; daar hoort een test bij. Verandert er een bestand in `public/stem/v1`, maak dan een `v2`, want browsers bewaren ze een jaar. Een bestand mag hooguit 25 MB zijn.

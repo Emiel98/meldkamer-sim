@@ -93,4 +93,4 @@ De bellers spreken pas echt als `STEM` in `wrangler.jsonc` op `aan` staat en er 
 
 ## Bronnen
 
-Kaarten: Kadaster via PDOK, CC BY 4.0. Straten en liggingen: PDOK Locatieserver. Posten, ziekenhuizen, plaatsen en routes: © OpenStreetMap-bijdragers, ODbL, routes via Valhalla. Regiogrenzen: CBS en Kadaster via cartomap. Woonplaatsen: BAG. Weer: Open-Meteo.com, CC BY 4.0. De lijsten kunnen iets missen of verouderd zijn. De huisnummers, namen, prijzen, salarissen en aantallen bedden in het spel zijn verzonnen.
+Kaarten: Kadaster via PDOK, CC BY 4.0. Straten, huisnummers en liggingen: PDOK Locatieserver. Posten, ziekenhuizen, plaatsen en routes: © OpenStreetMap-bijdragers, ODbL, routes via Valhalla. Regiogrenzen: CBS en Kadaster via cartomap. Woonplaatsen: BAG. Weer: Open-Meteo.com, CC BY 4.0. De lijsten kunnen iets missen of verouderd zijn. De meldingen, namen, prijzen, salarissen en aantallen bedden in het spel zijn verzonnen.

@@ -380,7 +380,7 @@ export const melding = (id: string): Melding => { const m = OP_ID.get(id); if (!
 /** Adres zoals mensen het zeggen: straat met nummer, of straat met een aanwijzing. */
 export const adresTekst = (plekId: string, nr?: string): string => { const p = plek(plekId); return nr ? (/^\d/.test(nr) ? `${p.straat} ${nr}` : `${p.straat}, ${nr}`) : p.straat; };
 export function vul(tekst: string, w: Waar, naam = w.naam): string {
-  const p = plek(w.plek); return tekst.replace(/\{(\w+)\}/g, (_, k: string) => ({ adres: p.soort !== 'adres' ? `${plekNaam(p.id)}, ${w.nr ?? ''}` : adresTekst(w.plek, w.nr), straat: p.straat, plaats: p.plaats, nr: w.nr ?? '', naam, detail: w.detail ?? p.straat, naar: w.naar ? (plek(w.naar).soort !== 'adres' ? plekNaam(w.naar) : adresTekst(w.naar, '3' + String(10 + (w.naam.length * 7) % 80))) : '' })[k] ?? '');
+  const p = plek(w.plek); return tekst.replace(/\{(\w+)\}/g, (_, k: string) => ({ adres: p.soort !== 'adres' ? `${plekNaam(p.id)}, ${w.nr ?? ''}` : adresTekst(w.plek, w.nr), straat: p.straat, plaats: p.plaats, nr: w.nr ?? '', naam, detail: w.detail ?? p.straat, naar: w.naar ? (plek(w.naar).soort !== 'adres' ? plekNaam(w.naar) : adresTekst(w.naar, plek(w.naar).nrs?.[0] ?? '3' + String(10 + (w.naam.length * 7) % 80))) : '' })[k] ?? '');
 }
 /** Antwoorden als de beller iets niet weet, per gemoed. */
 export const WEETNIET: Record<Gemoed, string[]> = {
@@ -404,15 +404,19 @@ export const vastePlek = (m: Melding, w: number): boolean => { const x = m.waar[
 const celplekken = (x: Celplek): Plek[] => (x === 'bureau' ? bureaus() : x === 'gevangenis' ? gevangenissen() : adressen().filter((p) => !snelweg(p.straat)));
 /** Is er een plek om de verdachte op te halen, en een andere om hem heen te brengen? */
 export const celKan = (m: Melding): boolean => !m.cel || (celplekken(m.cel.van).length > 0 && celplekken(m.cel.naar).length > (m.cel.van === m.cel.naar ? 1 : 0));
+/** Goed gemengd getal bij een melding en een nummer, zodat elke plek even vaak aan de beurt komt. */
+/** Een echt huisnummer van deze plek. Een aanwijzing zoals 'bij de kermis' blijft staan. */
+const echtNr = (p: Plek, nr: string | undefined, h: number): string | undefined => (/^\d/.test(nr ?? '') && p.nrs?.length ? p.nrs[(h >>> 9) % p.nrs.length] : nr);
+const meng = (k: number, w: number): number => { let h = Math.imul(k ^ Math.imul(w + 1, 0x9e3779b1), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
+/** Aantal nummers waar een melding vandaan kan komen. Onder `VERS` gelden de oude regels, voor diensten die toen begonnen. Nieuwe meldingen krijgen een nummer vanaf `VERS`. */
+export const WAREN = 400, VERS = 40;
 /** Plek, nummer en beller bij een nummer. De eerste twee zijn vast, daarna volgen plaatsen uit het gebied. Zelfde nummer, zelfde uitkomst, ook op de server. */
 export function waarVan(m: Melding, w: number): Waar {
   if (vastePlek(m, w)) return m.waar[w]; const basis = m.waar[w % m.waar.length], k = [...m.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0, zh = ziekenhuizen(), adr = adressen();
-  if (m.cel) { const van = celplekken(m.cel.van), p = (van.length ? van : adr)[(k + w * 7) % (van.length || adr.length)], l = celplekken(m.cel.naar).filter((x) => x.id !== p.id).sort((a, b) => afstandM(a.ll, p.ll) - afstandM(b.ll, p.ll)), naar = l[m.cel.van === 'adres' ? 0 : w % Math.min(2, l.length || 1)]; return { plek: p.id, nr: basis.nr, naam: basis.naam, stem: basis.stem ?? m.stem, ...(naar ? { naar: naar.id } : {}) }; }
-  const ritUit = !!m.rit && m.id !== 'opname' && m.id !== 'dialyse' && zh.length > 0, lijst = ritUit ? zh : m.terrein === 'snelweg' ? adr.filter((x) => snelweg(x.straat)) : adr.filter((x) => !snelweg(x.straat)), bron = lijst.length ? lijst : adr, p = bron[(k + w * 7) % bron.length], stem = basis.stem ?? m.stem;
-  const getal = /^\d/.test(basis.nr ?? ''), nr = m.terrein === 'snelweg' && snelweg(p.straat) ? `${w % 2 ? 'links' : 'rechts'} ${100 + ((k + w * 13) % 90)},${w % 10}` : getal ? String(301 + ((k + w * 37) % 190)) : basis.nr;
+  if (m.cel) { const van = celplekken(m.cel.van), p = (van.length ? van : adr)[(w < VERS ? k + w * 7 : meng(k, w)) % (van.length || adr.length)], l = celplekken(m.cel.naar).filter((x) => x.id !== p.id).sort((a, b) => afstandM(a.ll, p.ll) - afstandM(b.ll, p.ll)), naar = l[m.cel.van === 'adres' ? 0 : w % Math.min(2, l.length || 1)]; return { plek: p.id, nr: w >= VERS ? echtNr(p, basis.nr, meng(k, w)) : basis.nr, naam: basis.naam, stem: basis.stem ?? m.stem, ...(naar ? { naar: naar.id } : {}) }; }
+  const ritUit = !!m.rit && m.id !== 'opname' && m.id !== 'dialyse' && zh.length > 0, lijst = ritUit ? zh : m.terrein === 'snelweg' ? adr.filter((x) => snelweg(x.straat)) : adr.filter((x) => !snelweg(x.straat)), ruim = lijst.length ? lijst : adr, metNr = w >= VERS && /^\d/.test(basis.nr ?? '') && !ritUit ? ruim.filter((x) => x.nrs?.length) : [], bron = metNr.length ? metNr : ruim, h = meng(k, w), p = bron[(w < VERS ? k + w * 7 : h) % bron.length], stem = basis.stem ?? m.stem;
+  const getal = /^\d/.test(basis.nr ?? ''), nr = m.terrein === 'snelweg' && snelweg(p.straat) ? `${w % 2 ? 'links' : 'rechts'} ${100 + ((k + w * 13) % 90)},${w % 10}` : getal ? w >= VERS && p.nrs?.length ? echtNr(p, basis.nr, h) : String(301 + ((k + w * 37) % 190)) : basis.nr;
   const naam = /^(Dokter|Zuster|Broeder|Receptie)/.test(basis.naam) ? basis.naam : `${VOOR[stem][(k + w) % 10]} ${ACHTER[(k + w * 4) % ACHTER.length]}`;
   const naar = m.rit ? (m.id === 'ontslag' ? adr.filter((x) => !snelweg(x.straat))[(k + w * 3) % Math.max(1, adr.filter((x) => !snelweg(x.straat)).length)] : zh.filter((x) => x.id !== p.id)[(k + w) % Math.max(1, zh.filter((x) => x.id !== p.id).length)] ?? zh[0])?.id : undefined;
   return { plek: p.id, nr, naam, detail: m.terrein === 'snelweg' ? p.straat : basis.detail, stem, ...(naar ? { naar } : {}) };
 }
-/** Aantal plekken waar een melding vandaan kan komen. */
-export const WAREN = 40;

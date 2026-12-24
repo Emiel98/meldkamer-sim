@@ -1,8 +1,8 @@
 import { vloot } from './eenheden';
 
-/** Vaste plaatsen in het spel. Straten en liggingen zijn echt (PDOK Locatieserver), de huisnummers bestaan niet. */
+/** Vaste plaatsen in het spel. Straten, liggingen en huisnummers zijn echt (PDOK Locatieserver). Wat er gebeurt, is verzonnen. */
 export type LL = [lon: number, lat: number];
-export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis' | 'gevangenis'; /** naam van een ziekenhuis, post of gevangenis */ naam?: string; /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true }
+export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis' | 'gevangenis'; /** naam van een ziekenhuis, post of gevangenis */ naam?: string; /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true; /** echte huisnummers op of vlak bij deze plek */ nrs?: string[] }
 
 const p = (id: string, straat: string, plaats: string, lon: number, lat: number, soort: Plek['soort'] = 'adres', naam?: string): Plek => ({ id, straat, plaats, ll: [lon, lat], soort, ...(naam ? { naam } : {}) });
 
@@ -21,6 +21,11 @@ export const PLEKKEN: Plek[] = [
   { ...p('bureau-arnhem', 'Beekstraat', 'Arnhem', 5.9123, 51.9806, 'post', 'Politiebureau Arnhem'), politie: true }, { ...p('bureau-nijmegen', 'Stieltjesstraat', 'Nijmegen', 5.8553, 51.8448, 'post', 'Politiebureau Nijmegen'), politie: true }, p('pi-arnhem', 'Ingenieur Molsweg', 'Arnhem', 5.92655, 51.96059, 'gevangenis', 'Gevangenis Arnhem'),
   p('rijnstate', 'Wagnerlaan', 'Arnhem', 5.90933, 51.99896, 'ziekenhuis', 'Rijnstate'), p('radboud', 'Geert Grooteplein Zuid', 'Nijmegen', 5.86321, 51.82366, 'ziekenhuis', 'Radboudumc'), p('cwz', 'Weg door Jonkerbos', 'Nijmegen', 5.82885, 51.81746, 'ziekenhuis', 'CWZ'),
 ];
+/** Echte huisnummers, het dichtst bij de plek eerst. */
+const NRS: Record<string, string> = {
+  'elst-dorp': '55 38 53 40 57 59 42 51', 'elst-valburg': '96 94 131 129 133 92 135 98', 'elst-aam': '84 82 80 78 76 74 86 72', 'bemmel-dorp': '56 45 47 49 52 41 58 37', 'huissen-lang': '27 48 50 29 44 52 31 42', 'zetten-hoofd': '68 66 70 21 64 72 62 74', 'arnhem-koren': '27 42 29 26 35 36 37 28', 'arnhem-station': '13 12 14 11 16 10 18 8', 'arnhem-rijnkade': '50 49 51 52 53 54 55 56', 'arnhem-steen': '85 66 64 83 87 68 62 60', 'arnhem-kronen': '64 92 101 60 90 58 94 88', 'nijm-markt': '4 5 32 34 35 31 36 3', 'nijm-molen': '82 84 78 76 47 49 51 45', 'nijm-waalkade': '18 17 19 26 34 22 24 30', 'lent-laauwik': '54 31 52 33 58 35 29 60', 'velp-hoofd': '106 112 126 110 140 124 154 138', 'oosterbeek-utr': '226 230 179 181 185 220 187 173', 'zevenaar-markt': '61 8 63 4 59 57 65 55', 'arnhem-velper': '97 100 99 102 98 95 104 93', 'arnhem-apeld': '450 440 408 410', 'arnhem-huis': '204 206 202 200 198 208 196 210', 'arnhem-witt': '202 205 207 209 203 201 200 197', 'nijm-graaf': '387 393 385 397 294 399 292 401', 'nijm-hatert': '404 513 511 509 507 505 400 503', 'nijm-weurt': '245 243 241 239 237 235 310 308', 'elst-zuid': '27 25 82 29 31 33 23 21', 'huissen-kar': '64 62 79 60 87 68 66 85', 'bemmel-kink': '4 1 2 10 8 6 16 14', 'duiven-rijks': '5 7 9 13 17 6 4 19', 'westerv-dorp': '65 63 80 78 82 76 69 61', 'heteren-dorp': '12 14 25 16 27 23 18 20', 'wijchen-oost': '154 172 150 144 186 188 140 190',
+};
+for (const x of PLEKKEN) if (NRS[x.id]) x.nrs = NRS[x.id].split(' ');
 /** Plaatsen van de meldkamer waarin je nu speelt. Een eigen meldkamer brengt zijn eigen plaatsen mee. */
 let nu: Plek[] = PLEKKEN, opId = new Map(PLEKKEN.map((x) => [x.id, x]));
 export const zetPlekken = (l: Plek[] | undefined): void => { nu = l?.length ? l : PLEKKEN; opId = new Map(nu.map((x) => [x.id, x])); };
@@ -34,6 +39,8 @@ export const bureaus = (): Plek[] => { const l = nu.filter((x) => x.politie); re
 export const gevangenissen = (): Plek[] => nu.filter((x) => x.soort === 'gevangenis');
 export const plekNaam = (id: string): string => { const x = plek(id); return x.naam ?? `${x.straat}, ${x.plaats}`; };
 
+/** Een gewoon huisnummer, zonder letter of toevoeging. */
+export const isNr = (v: unknown): v is string => typeof v === 'string' && /^[1-9]\d{0,4}$/.test(v);
 export function afstandM(a: LL, b: LL): number {
   const k = Math.cos(((a[1] + b[1]) * Math.PI) / 360);
   return Math.hypot((b[0] - a[0]) * k, b[1] - a[1]) * 111320;

@@ -5,7 +5,7 @@ import { betaal, cadeaus, doeBeheer, doeKorps, hielp, kamerVan, kortKorps, nieuw
 import type { Kamer } from '../spel/kamer';
 import { NL, type Nederland } from '../spel/nederland';
 import { metPosten, openbaar, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
-import { stratenVoor, type StratenEnv } from './straten';
+import { adressenVoor, type StratenEnv } from './straten';
 import { keurWil, MAXMATEN, MAXTOESTEL, WIL, type PushStand, type Wil } from '../spel/bericht';
 import { bezorg, keurAbonnement, type Abonnement, type Bericht, type Vapid } from './push';
 import type { Zaal } from './zaal';
@@ -199,10 +199,10 @@ export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: M
     case '/api/account/wis': { if (!isSleutel(d.sleutel)) return json({ fout: VREEMD }, 400); if (!(await mag('inlog')())) return json({ fout: DRUK }, 429); const r = await speler(k.naam).wis(k.token, d.sleutel); if ('fout' in r) return uit(r); await zaal.wisAccount(naamSleutel(k.naam), r.kamersleutel, r.kamer); return json({ ok: true }, 200, koek('', '', 0)); }
     case '/api/account/korps': { const a = d.actie; if (!a || typeof a !== 'object') return json({ fout: VREEMD }, 400); const r = await speler(k.naam).doe(k.token, JSON.stringify(a), await haalRegels(env)); if ('fout' in r) return uit(r); await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps === 'null' ? null : r.korps)); return json({ korps: JSON.parse(r.korps) as Korps | null }); }
     case '/api/account/loon': { const items = (Array.isArray(d.items) ? d.items : []).slice(0, 200).map((x: { m?: unknown; c?: unknown; e?: unknown; p?: unknown } | null) => ({ m: String(x?.m ?? '').slice(0, 24), c: Number(x?.c) || 0, ...([1, 2, 3].includes(Number(x?.p)) ? { p: Number(x!.p) } : {}), e: (Array.isArray(x?.e) ? x.e : []).slice(0, 16).filter((q): q is string => typeof q === 'string' && q.length < 20) })), van = Number(d.van); if (typeof d.dienst !== 'string' || !/^[\w-]{8,40}$/.test(d.dienst) || !Number.isInteger(van) || van < 0) return json({ fout: VREEMD }, 400); const r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, await haalRegels(env)); if ('fout' in r) return uit(r); if (r.erbij) await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps)); return json({ korps: JSON.parse(r.korps) as Korps, erbij: r.erbij, n: r.n, per: r.per }); }
-    // Maakt van je korps een meldkamer met echte straten. De server bewaart hem, zodat routes en bellers dezelfde plaatsen kennen.
+    // Maakt van je korps een meldkamer met echte adressen, elke dienst andere. De server bewaart hem, zodat routes en bellers dezelfde plaatsen kennen.
     case '/api/account/start': {
       const regels = await haalRegels(env), q = await speler(k.naam).haal(k.token, regels); if ('fout' in q) return uit(q); const ko = q.korps ? JSON.parse(q.korps) as Korps : null; if (!ko) return json({ fout: 'Kies eerst een meldkamer en een basis.' }, 400);
-      const nr = ko.kamernr + 1, id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`, nl = metPosten(NL, JSON.parse(regels) as Regels), straten = await stratenVoor(env, werkgebied(ko, nl), (ko.zaad + Math.floor(nr / 6)) >>> 0, mag('straten')), kamer = kamerVan(ko, nl, straten, id); if ('fout' in kamer) return json(kamer, 400);
+      const nr = ko.kamernr + 1, id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`, nl = metPosten(NL, JSON.parse(regels) as Regels), straten = await adressenVoor(env, werkgebied(ko, nl), (ko.zaad + nr) >>> 0, mag('straten')), kamer = kamerVan(ko, nl, straten, id); if ('fout' in kamer) return json(kamer, 400);
       await zaal.zetKorpsKamer(kamer, nr > 3 ? id.replace(/_\d+$/, `_${nr - 3}`) : ''); const r = await speler(k.naam).kamerKlaar(k.token, id, nr); return 'fout' in r ? uit(r) : json({ kamer, korps: JSON.parse(r.korps) as Korps });
     }
     // Een post die tijdens de dienst is geopend, komt ook in de bewaarde meldkamer. Anders kent de route hem niet.

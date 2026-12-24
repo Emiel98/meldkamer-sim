@@ -1,5 +1,5 @@
 import type { Snel } from './nummers';
-import { plekken as nuPlekken, PLEKKEN, zetPlekken, type LL, type Plek } from './gebied';
+import { isNr, plekken as nuPlekken, PLEKKEN, zetPlekken, type LL, type Plek } from './gebied';
 import { ROL, ROLDIENST, VLOOT, zetVloot, type Rol, type Vast } from './eenheden';
 import { CATS, SOORTEN, zetInzet, type Cat, type Inzet, type SoortId } from './meldingen';
 import { AFD, BEDDEN, type Afd, type Bedden } from './zorg';
@@ -30,12 +30,13 @@ export const kamerNu = (): Kamer => nu;
 const tekst = (v: unknown, n: number): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[\p{C}<>]/gu, '').trim().slice(0, n) : '');
 const getal = (v: unknown, a: number, b: number): number | null => { const x = Number(v); return v !== null && v !== '' && Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : null; };
 const IDOK = /^[\w -]{1,24}$/;
+const metNrs = (v: unknown): { nrs?: string[] } => { const l = (Array.isArray(v) ? v : []).filter(isNr).slice(0, 8); return l.length ? { nrs: l } : {}; };
 /** Controleert een eigen meldkamer, op het scherm en op de server. */
 export function keurKamer(ruw: unknown): { kamer: Kamer } | { fout: string } {
   const o = ruw as Partial<Kamer> | null; if (!o || typeof o !== 'object') return { fout: 'Dit is geen meldkamer.' };
   const naam = tekst(o.naam, 50); if (naam.length < 3) return { fout: 'Geef je meldkamer een naam van minstens drie letters.' };
   const plekken: Plek[] = [], ids = new Set<string>();
-  for (const p of Array.isArray(o.plekken) ? o.plekken.slice(0, 120) : []) { const lon = getal(p?.ll?.[0], 3.2, 7.3), lat = getal(p?.ll?.[1], 50.7, 53.7), id = tekst(p?.id, 24), straat = tekst(p?.straat, 60), plaats = tekst(p?.plaats, 40), n = tekst(p?.naam, 40); if (lon === null || lat === null || !/^[\w-]{2,24}$/.test(id) || ids.has(id) || !straat || !plaats || !['adres', 'post', 'ziekenhuis', 'gevangenis'].includes(p.soort)) return { fout: 'Een van de plaatsen klopt niet. Alleen plaatsen in Nederland tellen mee.' }; ids.add(id); plekken.push({ id, straat, plaats, ll: [lon, lat], soort: p.soort, ...(n ? { naam: n } : {}), ...(p.politie === true && p.soort === 'post' ? { politie: true as const } : {}) }); }
+  for (const p of Array.isArray(o.plekken) ? o.plekken.slice(0, 120) : []) { const lon = getal(p?.ll?.[0], 3.2, 7.3), lat = getal(p?.ll?.[1], 50.7, 53.7), id = tekst(p?.id, 24), straat = tekst(p?.straat, 60), plaats = tekst(p?.plaats, 40), n = tekst(p?.naam, 40); if (lon === null || lat === null || !/^[\w-]{2,24}$/.test(id) || ids.has(id) || !straat || !plaats || !['adres', 'post', 'ziekenhuis', 'gevangenis'].includes(p.soort)) return { fout: 'Een van de plaatsen klopt niet. Alleen plaatsen in Nederland tellen mee.' }; ids.add(id); plekken.push({ id, straat, plaats, ll: [lon, lat], soort: p.soort, ...(n ? { naam: n } : {}), ...(p.politie === true && p.soort === 'post' ? { politie: true as const } : {}), ...(p.soort === 'adres' ? metNrs(p.nrs) : {}) }); }
   const adr = plekken.filter((p) => p.soort === 'adres'), zh = plekken.filter((p) => p.soort === 'ziekenhuis'); if (adr.length < 8) return { fout: `Voeg minstens acht straten toe waar iets kan gebeuren. Je hebt er nu ${adr.length}.` }; if (zh.length < 2) return { fout: 'Voeg minstens twee ziekenhuizen toe.' };
   const eenheden: Vast[] = [], eids = new Set<string>();
   for (const e of Array.isArray(o.eenheden) ? o.eenheden.slice(0, 90) : []) { const id = tekst(e?.id, 14), rol = e?.rol as Rol, en = tekst(e?.naam, 40), uitruk = getal(e?.uitruk, 5, 900), u = e?.uren, uren = Array.isArray(u) ? ([getal(u[0], 0, 23), getal(u[1], 0, 24)] as const) : null; if (!IDOK.test(id) || eids.has(id)) return { fout: `De roepnaam ${id || 'zonder tekst'} is dubbel of klopt niet.` }; if (!Object.hasOwn(ROL, rol) || uitruk === null || !ids.has(e.thuis)) return { fout: `Controleer eenheid ${id}. Kies een soort en een standplaats.` }; eids.add(id); eenheden.push({ id, rol, dienst: ROLDIENST[rol], naam: en || ROL[rol], thuis: e.thuis, uitruk, ...(uren && uren[0] !== null && uren[1] !== null && uren[0] !== uren[1] ? { uren: [uren[0], uren[1]] as [number, number] } : {}) }); }
