@@ -89,8 +89,10 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
 const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
 /** Alleen wat deze meldkamer kan sturen, telt als nodig. */
 export const kanRol = (l: Rol[]): boolean => vloot().some((v) => l.includes(v.rol));
-/** Een melding komt alleen als je de eerste inzet helemaal zelf kunt sturen. */
-export const past = (m: Melding): boolean => !tekort(m.nodig, vloot().map((v) => v.rol)).length && (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || !!m.cel || ziekenhuizen().length > 1) && celKan(m);
+/** Is er in dit gebied een plek voor deze melding? */
+export const heeftPlek = (m: Melding): boolean => (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || !!m.cel || ziekenhuizen().length > 1) && celKan(m) && (!m.jacht || kanRol(JAAGT));
+/** Een melding komt vanzelf alleen als je de eerste inzet helemaal zelf kunt sturen. Het beheer mag hem ook geven als dat niet kan. */
+export const past = (m: Melding): boolean => !tekort(m.nodig, vloot().map((v) => v.rol)).length && heeftPlek(m);
 
 /** Zoveel meldingen van deze soort komen er nu ongeveer per uur, met de gekozen snelheid erbij. */
 export const perUurNu = (s: Spel, cat: Cat): number => looptAf(s) ? 0 : perUur(s.belasting, cat, uurNu(s)) * extraDruk(s, cat) * (s.vaart ?? 1) * ([0, 6].includes(dagNu(s).getUTCDay()) ? s.opties.weekend / 100 : 1);
@@ -537,7 +539,8 @@ export function doe(s: Spel, a: Actie, r: Routes, wie = EERST): void {
     case 'belasting': s.belasting = a.b.slice(0, 240); s.inst.belasting = s.belasting; s.druk = a.druk; opnieuwPlannen(s); break;
     case 'optie': Object.assign(s.opties, a.o); if (a.o.weer === false && s.weer) { delete s.weer; opnieuwPlannen(s); } if (!s.opties.spraak) for (const e of s.eenheden) { for (const q of e.sa ?? []) zend(s, e, q); e.sa = undefined; } break;
     case 'werkplek': if (a.plek) s.plekken[a.wie] = { naam: a.plek.naam.slice(0, 24), rol: a.plek.rol.slice(0, 60), ...(a.plek.taken ? { taken: keurTaken(a.plek.taken) } : {}), ...(a.plek.leider ? { leider: true } : {}) }; else { delete s.plekken[a.wie]; delete s.actief[a.wie]; for (const q of s.gesprekken) if (q.door === a.wie && q.status === 'gesprek') { q.status = 'wacht'; q.wachtOp = s.tijd; q.door = undefined; } } break;
-    case 'extra': if (MELDINGEN.some((x) => x.id === a.m && past(x)) && a.w >= 0 && a.w < WAREN) s.rooster.unshift({ t: s.tijd, m: a.m, w: a.w }); break;
+    // Van het beheer: meteen aan de lijn, ook als nieuwe meldingen op pauze staan.
+    case 'extra': { const x = MELDINGEN.find((q) => q.id === a.m); if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break; const w = x.terrein === 'vast' && !vastePlek(x, a.w) ? x.waar.findIndex((_, n) => vastePlek(x, n)) : a.w; komtBinnen(s, r, x.id, w); break; }
     case 'stop': for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; break;
   }
 }
@@ -650,10 +653,14 @@ function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdracht, wie
 /** Wie er is geweest of er nu staat. Een ambulance die met een patiënt vertrok, telt mee. */
 const aanwezig = (s: Spel, z: Zaak): Rol[] => [...new Set([...s.incidenten.filter((x) => x.zaak === z.id && goedePlek(x, zaakVan(s, z.id).w)).flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'), ...z.geweest])].map((x) => vast(x).rol);
 
+/** Een nieuwe melding: vanaf nu gaat de telefoon. */
+function komtBinnen(s: Spel, r: Routes, mid: string, w: number): void {
+  const zid = id(s, 'z'), m = melding(mid); s.zaken[zid] = { id: zid, m: mid, w, begon: s.tijd, gemist: 0, extra: [], extern: {}, geweest: [], ...(m.dubbel ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}), ...(m.rit ? { op: s.tijd + Math.ceil((opKlok(s, s.tijd) + m.rit.over) / 300) * 300 - opKlok(s, s.tijd) } : {}), ...(m.cel ? { boef: { wie: '' } } : {}) }; if (m.jacht) { if (!beginJacht(s, r, zid)) delete s.zaken[zid]; return; } maakPatienten(s, s.zaken[zid]); bel(s, zid, 'eerste'); if (s.patienten.length > 260) s.patienten = s.patienten.filter((p, k) => k > 130 || !s.zaken[p.zaak].klaar || p.status === 'plaats' || p.status === 'onderweg');
+}
 /** Eén stap van de wereld. `dt` in spelseconden. */
 export function stap(s: Spel, dt: number, r: Routes): void {
   if (s.afgelopen) return; s.tijd += dt; if (s.vaart === 0 && s.stilTot !== undefined && s.tijd >= s.stilTot) { s.vaart = s.naStil ?? 1; delete s.stilTot; delete s.naStil; delete s.stilDoor; opnieuwPlannen(s); } if (s.gepland < s.inst.duur - 240 && s.tijd > s.gepland - 1800) plan(s);
-  while (s.rooster.length && s.rooster[0].t <= s.tijd) { const x = s.rooster.shift()!, zid = id(s, 'z'), m = melding(x.m); s.zaken[zid] = { id: zid, m: x.m, w: x.w, begon: s.tijd, gemist: 0, extra: [], extern: {}, geweest: [], ...(m.dubbel ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}), ...(m.rit ? { op: s.tijd + Math.ceil((opKlok(s, s.tijd) + m.rit.over) / 300) * 300 - opKlok(s, s.tijd) } : {}), ...(m.cel ? { boef: { wie: '' } } : {}) }; if (m.jacht) { if (!beginJacht(s, r, zid)) delete s.zaken[zid]; continue; } maakPatienten(s, s.zaken[zid]); bel(s, zid, 'eerste'); if (s.patienten.length > 260) s.patienten = s.patienten.filter((p, k) => k > 130 || !s.zaken[p.zaak].klaar || p.status === 'plaats' || p.status === 'onderweg'); }
+  while (s.rooster.length && s.rooster[0].t <= s.tijd) { const x = s.rooster.shift()!; komtBinnen(s, r, x.m, x.w); }
   bezorg(s); for (const p of s.porto) if (p.open && s.tijd - p.t > 16) { delete p.open; zend(s, eenheid(s, p.eenheid), { tekst: ['Begrepen.', 'Dat is duidelijk.', 'Wij nemen het mee.'][Math.floor(kans(s) * 3)], af: true }, 1); }
   for (const z of Object.values(s.zaken)) {
     if (z.klaar) continue;

@@ -5,7 +5,7 @@ import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
 import { buren, ranglijst } from '../src/spel/account';
 import { beurtPrijs, hielp, kortKorps, moetNaGarage, rangNaam, uitrukVan, bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, inDienst, kamerVan, nieuweWagens, nieuwePosten, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, zitOp, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
-import { doe, nieuwSpel, ritKeuze, spoedKeuze, stap, voorstel, zaakVan } from '../src/spel/sim';
+import { doe, heeftPlek, nieuwSpel, past, ritKeuze, spoedKeuze, stap, voorstel, zaakVan } from '../src/spel/sim';
 import { betrouwbaar } from '../src/spel/sync';
 import { schat, type Routes } from '../src/spel/route';
 
@@ -86,6 +86,13 @@ describe('korps', () => {
     const k = goed(begin('Elst', 7), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout);
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 77), rollen = q.eenheden.map((e) => e.rol); for (let t = 0; t < 9000 && !s.afgelopen; t++) { stap(s, 1, R); const b = s.gesprekken.find((g) => g.status === 'belt'); if (b && t % 7 === 0) doe(s, { d: 'neemop', id: b.id }, R); if (t % 40 === 0) doe(s, { d: 'ophangen' }, R); }
     const ids = new Set(Object.values(s.zaken).map((z) => z.m)); expect(ids.size).toBeGreaterThan(4); for (const m of ids) for (const n of MELDINGEN.find((x) => x.id === m)!.nodig) expect(rollen.filter((r) => n.rol.includes(r)).length, m).toBeGreaterThanOrEqual(n.n); gebruik();
+  });
+});
+describe('een melding van het beheer', () => {
+  it('komt ook binnen bij een klein korps dat niet alle voertuigen heeft', () => {
+    const k = goed(begin('Elst', 7), { d: 'snel' }), kam = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in kam) throw new Error(kam.fout); let mist = 0;
+    for (const m of MELDINGEN) { const s = nieuwSpel({ duur: 1e9, drukte: 'rustig', kamer: kam }, 5); s.rooster = []; s.gepland = 1e9; doe(s, { d: 'stil', aan: true }, R); doe(s, { d: 'extra', m: m.id, w: 0 }, R); expect(Object.keys(s.zaken).length, m.id).toBe(heeftPlek(m) ? 1 : 0); if (heeftPlek(m) && !past(m)) mist++; }
+    expect(mist).toBeGreaterThan(5); gebruik();
   });
 });
 describe('ervaring, onderhoud en ranglijst', () => {

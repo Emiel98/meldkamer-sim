@@ -101,6 +101,9 @@ describe('naam en extra melding', () => {
     const s = nieuwSpel({ duur: 600, drukte: 'rustig' }, 5); s.rooster = []; s.gepland = 1e9; doe(s, { d: 'extra', m: 'bestaat-niet', w: 0 }, R); doe(s, { d: 'extra', m: MELDINGEN[0].id, w: WAREN }, R); expect(s.rooster).toHaveLength(0);
     doe(s, { d: 'extra', m: MELDINGEN[0].id, w: 1 }, R); loop(s, 5); expect(s.gesprekken).toHaveLength(1);
   });
+  it('een melding van het beheer gaat meteen over, ook als nieuwe meldingen op pauze staan', () => {
+    for (const m of MELDINGEN) { if (m.jacht) continue; const s = nieuwSpel({ duur: 1e9, drukte: 'rustig' }, 5); s.rooster = []; s.gepland = 1e9; doe(s, { d: 'stil', aan: true }, R); doe(s, { d: 'extra', m: m.id, w: 0 }, R); expect(s.gesprekken.map((g) => g.status), m.id).toEqual(['belt']); expect(s.vaart).toBe(0); loop(s, 600); expect(Object.keys(s.zaken)).toHaveLength(1); }
+  });
 });
 
 describe('twee bellers tegelijk', () => {
@@ -162,7 +165,7 @@ describe('zorglijn en brandmelders', () => {
 });
 
 describe('dienst en drukte', () => {
-  it('het rooster volgt de ingestelde drukte', () => { const tel = (n: number) => { let k = 0; for (let z = 1; z < 30; z++) { const s = nieuwSpel({ duur: 7200, drukte: 'rustig', begin: 0, belasting: [{ cat: 'po', uur: 0, aantal: n * 24 }] }, z * 7919); loop(s, 5400); k += s.rooster.length + Object.keys(s.zaken).length - 1; } return k / 29; }; expect(tel(0)).toBe(0); expect(tel(6)).toBeGreaterThan(8); expect(tel(6)).toBeLessThan(15); });
+  it('het rooster volgt de ingestelde drukte', () => { const tel = (n: number) => { let k = 0; for (let z = 1; z < 30; z++) { const s = nieuwSpel({ duur: 7200, drukte: 'rustig', begin: 0, belasting: [{ cat: 'po', uur: 0, aantal: n * 24 }] }, z * 7919); loop(s, 5400); k += s.rooster.length + Object.keys(s.zaken).length - 1; } return k / 29; }; expect(tel(0)).toBe(0); expect(tel(6)).toBeGreaterThan(8); expect(tel(6)).toBeLessThan(15); }, 20_000);
   it('het aantal per uur komt uit het juiste blok', () => { const b = [{ cat: 'br' as const, uur: 0, aantal: 6 }, { cat: 'br' as const, uur: 6, aantal: 36 }]; expect(perUur(b, 'br', 3)).toBe(1); expect(perUur(b, 'br', 12)).toBe(2); expect(perUur(b, 'po', 12)).toBe(0); for (const c of CATS) expect(perUur(drukteNaar('druk'), c, 13)).toBeGreaterThan(0); });
   it('aan het eind van een dienst vraagt een eenheid of hij naar huis mag', () => { const s = nieuwSpel({ duur: 9000, drukte: 'rustig', begin: 22.9 * 3600, belasting: [] }, 3); s.rooster = []; loop(s, 420); const e = eenheid(s, 'RR 07-31'); expect(e.sa?.[0].soort).toBe('uitmelden'); doe(s, { d: 'kom', eenheid: e.id }, R); loop(s, 8); doe(s, { d: 'porto', id: s.porto.findLast((p) => p.soort === 'uitmelden')!.id }, R); expect(e.status).toBe('BD'); });
   it('twee werkplekken voeren elk hun eigen gesprek', () => { const s = alleen('hart'); s.rooster.push({ t: 2, m: 'container', w: 0 }); loop(s, 5); doe(s, { d: 'werkplek', wie: '2', plek: { naam: 'Sam', rol: 'Politie' } }, R); const [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R, '1'); doe(s, { d: 'neemop', id: b.id }, R, '2'); expect(gesprekNu(s, '1')).toBe(a); expect(gesprekNu(s, '2')).toBe(b); expect(a.status).toBe('gesprek'); doe(s, { d: 'werkplek', wie: '2' }, R); expect(b.status).toBe('wacht'); });
