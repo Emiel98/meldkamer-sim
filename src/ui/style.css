@@ -201,3 +201,4 @@ svg.wagen { overflow: visible; } .wagenrij, .mensrij, .lesrij { display: grid; g
 @media (max-width: 920px) { .wagenkop { grid-template-columns: 56px minmax(0, 1fr); } .wagenkop label { grid-column: 1 / -1; } .wagenkop select { max-width: none; } .plekken { grid-template-columns: 1fr; } .korps .balk .tabs button { padding-left: 2px; padding-right: 2px; } }
 @media (max-width: 480px) { .korps .balk .naamtab { font-size: 11px; } }
 .een.bezet { background: rgb(0 0 0 / .16); } .een.bezet > span:last-child { color: #9fd0ff; font-weight: 600; } .een.bezet[aria-pressed=true] { background: #1d4a63; } .een.bezet[aria-pressed=true] > span:last-child { color: #fff; }
+.een.bezet { min-height: 56px; } .een.bezet > span:last-child { text-align: right; line-height: 1.25; } .een.bezet .aankomst { display: block; color: var(--t); font-size: 16px; } .een.bezet small br { display: inline; }

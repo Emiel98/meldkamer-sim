@@ -1,10 +1,10 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, ROL, ROLDIENST, vast, vloot, type Dienst, type Eenheid } from '../spel/eenheden';
+import { DIENST, DIENSTEN, ROL, ROLDIENST, STATUS, vast, vloot, type Dienst, type Eenheid } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
 import { AFD, EXTERN, GEVAREN, KLEUR, type ExternId, type Patient } from '../spel/zorg';
-import { eenheid, gesprekNu, incidentNu, klok, patCode, patienten, schatting, uitleg, voorstel, vrij, wieDoet, wachtOp, hierna, kanHierna, ziekenhuisKeuzes, type Incident, type Spel, type Voor } from '../spel/sim';
+import { eenheid, gesprekNu, incidentNu, klok, patCode, patienten, schatting, uitleg, verwacht, voorstel, vrij, wieDoet, wachtOp, hierna, kanHierna, ziekenhuisKeuzes, type Incident, type Spel, type Voor } from '../spel/sim';
 import { namen } from '../spel/taken';
 import { openChat } from './chat';
 import { ic } from './icons';
@@ -54,7 +54,7 @@ export function patient(x: Spel, p: Patient, kort = false): TemplateResult {
 const belhulp = (x: Spel, i: Incident): TemplateResult => { const komt = Object.values(x.zaken[i.zaak].extern).some((q) => q?.gebeld !== undefined); return html`<div class="belhulp"><p>${komt ? 'Er is een instantie onderweg.' : 'Hier hoeft geen eigen eenheid heen. Schakel een instantie in en vertel wat je weet.'}</p>${komt ? nothing : html`<div class="opdrachten"><button class="knop groen" ?disabled=${!!gesprekNu(x, st.ik)} @click=${() => { ui.venster = 'bellen'; ververs(); }}>${ic.bel} Bel</button><button class="knop" @click=${() => openChat()}>Stuur een bericht</button></div>`}</div>`; };
 /** Eenheden die nog bezig zijn. Tik erop, dan gaan ze hierna naar dit incident. */
 function bezet(x: Spel, i: Incident, d: Dienst): TemplateResult[] {
-  return x.eenheden.filter((e) => vast(e.id).dienst === d && (kanHierna(i, e) || wachtOp(x, i).includes(e))).sort((a, b) => Number(wachtOp(x, i).includes(b)) - Number(wachtOp(x, i).includes(a))).map((e) => { const aan = wachtOp(x, i).includes(e), nu = x.incidenten.find((q) => q.id === e.incident), al = hierna(x, e).filter((q) => q !== i).length; return html`<button class="een bezet" aria-pressed=${aan} title=${aan ? 'Tik om dit weer weg te halen' : 'Laat deze eenheid hierna naar dit incident gaan'} @click=${() => stuur({ d: 'hierna', incident: i.id, eenheid: e.id })}>${statusVlak(e.status)}<b>${e.id}</b><small>${aan ? 'Komt zodra hij vrij is' : `Bezig${nu?.soort ? `, ${soort(nu.soort).naam.toLowerCase()}` : ''}${al ? `, daarna nog ${al}` : ''}`}</small><span>${aan ? 'Komt hierna' : 'Hierna'}</span></button>`; });
+  return x.eenheden.filter((e) => vast(e.id).dienst === d && (kanHierna(i, e) || wachtOp(x, i).includes(e))).map((e) => { const aan = wachtOp(x, i).includes(e); return { e, aan, v: verwacht(x, e, i, aan ? routes : undefined) }; }).sort((a, b) => Number(b.aan) - Number(a.aan) || (a.v?.aan ?? 1e9) - (b.v?.aan ?? 1e9)).map(({ e, aan, v }) => { const nu = x.incidenten.find((q) => q.id === e.incident), al = hierna(x, e).filter((q) => q !== i).length, wat = nu?.soort ? soort(nu.soort).naam : STATUS[e.status].naam; return html`<button class="een bezet" aria-pressed=${aan} title=${aan ? 'Tik om dit weer weg te halen' : 'Laat deze eenheid hierna naar dit incident gaan'} @click=${() => stuur({ d: 'hierna', incident: i.id, eenheid: e.id })}>${statusVlak(e.status)}<b>${e.id}</b><small>${wat}${al ? `, daarna nog ${al}` : ''}<br />${v ? `Aankomst ${klok(x, x.tijd + v.aan, false)}, vrij over ${minuten(v.vrij)}` : 'Tijd nog niet bekend'}</small><span>${v ? html`<b class="aankomst">± ${minuten(v.aan)}</b>` : nothing}${aan ? 'Komt hierna' : 'Hierna'}</span></button>`; });
 }
 function inzet(x: Spel, i: Incident): TemplateResult {
   const hoofd = i.soort && soort(i.soort).dienst, bezig = i.eenheden.length > 0, mijn = mijnTaken(x), n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length, stuurt = mijn.some((t) => t !== 'bel'), rest = voorstel(x, i).filter((q) => mijn.includes(vast(q).dienst));

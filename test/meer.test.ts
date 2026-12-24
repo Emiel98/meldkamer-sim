@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doe, eenheid, gesprekNu, hierna, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, portoVoor, punten, rinkelt, ritKeuze, stap, takenVan, vanAnder, verteld, wachtOp, wachtrij, weet, wieDoet, zaakVan, type Spel } from '../src/spel/sim';
+import { doe, eenheid, gesprekNu, hierna, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, portoVoor, punten, rinkelt, ritKeuze, stap, takenVan, vanAnder, verteld, verwacht, wachtOp, wachtrij, weet, wieDoet, zaakVan, type Spel } from '../src/spel/sim';
 import { gebruik, STANDAARD } from '../src/spel/kamer';
 import { herkenBuiten, herkenGewoon, herkenInfo, INFOS, isAf, OVER, WIL } from '../src/spel/instantie';
 import { CATS, catVan, melding, MELDINGEN, soort } from '../src/spel/meldingen';
@@ -7,7 +7,7 @@ import { bureaus, gevangenissen, plek, PLEKKEN } from '../src/spel/gebied';
 import { EXTERNBIJ, EXTERNEN } from '../src/spel/zorg';
 import { salaris } from '../src/spel/korps';
 import { vast } from '../src/spel/eenheden';
-import type { Routes } from '../src/spel/route';
+import { schat, type Routes } from '../src/spel/route';
 import { keurTaken, oudeWerkplek, SNEL, taakTekst, TAKEN, type Taak } from '../src/spel/taken';
 import { NL } from '../src/spel/nederland';
 import { LEIDERACTIES } from '../src/spel/live';
@@ -106,6 +106,16 @@ describe('hierna: een bezige eenheid krijgt alvast zijn volgende melding', () =>
     const s = twee(), [a, b] = s.incidenten, e = s.eenheden.find((x) => vast(x.id).rol === 'NH' && ['VR', 'OP'].includes(x.status))!; doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(e.hierna).toBeUndefined();
     doe(s, { d: 'keuze', incident: a.id, eenheid: e.id }, R); doe(s, { d: 'alarmeer', incident: a.id }, R); doe(s, { d: 'hierna', incident: a.id, eenheid: e.id }, R); expect(hierna(s, e)).toEqual([]); doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(wachtOp(s, b)).toEqual([e]); doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(wachtOp(s, b)).toEqual([]);
     doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(b.ingezet).toEqual([]); expect(punten(s).some((p) => p.id === `le${b.id}`)).toBe(false); doe(s, { d: 'terugroep', incident: a.id, eenheid: e.id }, R); loop(s, 30, () => e.incident === b.id); expect(e.incident).toBe(b.id); expect(b.ingezet).toEqual([e.id]); expect(e.hierna).toBeUndefined();
+  });
+  it('de geschatte aankomst klopt met wat er daarna gebeurt', () => {
+    const W: Routes = (a, b) => schat(a, b);
+    for (const [m1, w1, m2, w2, d] of [['burenruzie', 0, 'kat', 1, 'po'], ['winkeldief', 1, 'burenruzie', 2, 'po'], ['hart', 1, 'valtrap', 2, 'am'], ['aanrijding', 0, 'burenruzie', 1, 'po'], ['container', 0, 'kat', 1, 'br'], ['steek', 1, 'burenruzie', 0, 'po']] as [string, number, string, number, string][]) {
+      const s = nieuwSpel({ duur: 99999, drukte: 'rustig', begin: 13 * 3600, opties: { spraak: false, pager: false, uitmelden: false, zorg: 'auto' } }, 5); s.rooster = [{ t: 1, m: m1, w: w1 }, { t: 2, m: m2, w: w2 }]; s.gepland = 1e9; for (let t = 0; t < 3; t++) stap(s, 1, W);
+      for (const k of [m1, m2]) { const z = Object.values(s.zaken).find((x) => x.m === k)!, { m, w } = zaakVan(s, z.id); doe(s, { d: 'neemop', id: s.gesprekken.find((x) => x.zaak === z.id)!.id }, W); doe(s, { d: 'voor', veld: { plek: w.plek, soort: m.soort[0], prio: m.prio } }, W); doe(s, { d: 'maak' }, W); doe(s, { d: 'ophangen' }, W); }
+      const [a, b] = s.incidenten; doe(s, { d: 'voorstel', incident: a.id }, W); doe(s, { d: 'alarmeer', incident: a.id }, W); const e = s.eenheden.find((x) => x.incident === a.id && vast(x.id).dienst === d)!; expect(verwacht(s, e, a)).not.toBeNull(); doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, W); const v = verwacht(s, e, b, W)!, t0 = s.tijd; expect(v.aan).toBeGreaterThan(v.vrij);
+      for (let t = 0; t < 9000 && !(e.incident === b.id && e.status === 'TP'); t++) { stap(s, 1, W); for (const p of s.porto) if (p.vraag && p.antwoord === undefined) { if (p.rol) { doe(s, { d: 'voorstel', incident: p.incident!, rol: p.rol }, W); doe(s, { d: 'alarmeer', incident: p.incident! }, W); } doe(s, { d: 'porto', id: p.id }, W); } }
+      expect(e.incident, m1).toBe(b.id); expect(Math.abs(v.aan / (s.tijd - t0) - 1), `${m1}: ${Math.round(v.aan / 60)} geschat, ${Math.round((s.tijd - t0) / 60)} echt`).toBeLessThan(0.2);
+    }
   });
   it('een melding die intussen dicht is, telt niet meer', () => { const s = twee(), [a, b] = s.incidenten, e = s.eenheden.find((x) => vast(x.id).rol === 'NH' && ['VR', 'OP'].includes(x.status))!; doe(s, { d: 'keuze', incident: a.id, eenheid: e.id }, R); doe(s, { d: 'alarmeer', incident: a.id }, R); doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); doe(s, { d: 'sluit', incident: b.id }, R); expect(hierna(s, e)).toEqual([]); doe(s, { d: 'terugroep', incident: a.id, eenheid: e.id }, R); loop(s, 5); expect(e.incident).toBeUndefined(); expect(e.hierna).toBeUndefined(); });
 });
