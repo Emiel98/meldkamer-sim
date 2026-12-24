@@ -29,7 +29,7 @@ export const ui = {
   incTab: 'gegevens' as 'gegevens' | 'patienten' | 'alarm', paneel: '' as '' | 'open' | 'log' | 'chat', logZoek: '', stand: 'alle' as 'alle' | 'bezig' | 'vrij' | 'sa', pat: '', nieuwChat: 0, chattekst: '', menu: false,
 };
 /** Samen spelen. */
-export const samen = { code: '', titel: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', stil: false, bezig: false };
+export const samen = { code: '', titel: '', openbaar: false, leden: [] as Lid[], praat: [] as Praatje[], fout: '', stil: false, bezig: false, verbonden: false, gemist: 0 };
 export const smal = matchMedia('(max-width: 920px)');
 
 let teken = 0, tekenaar: () => void = () => {}; export const opTeken = (f: () => void): void => { tekenaar = f; };

@@ -3,7 +3,7 @@ import { live } from 'lit-html/directives/live.js';
 import { klok, punten, type Punt, type Spel } from '../spel/sim';
 import { WERKPLEKKEN } from '../spel/live';
 import { ic } from './icons';
-import { chat, eruit, kiesRol, openSamen, verlaat, zetOpenbaar } from './regie';
+import { chat, eruit, GEENLIJN, kiesRol, openSamen, verlaat, zetOpenbaar } from './regie';
 import { leidt, naarScherm, samen, st, stuur, ui, ververs } from './staat';
 
 const KNOP: Record<Punt['soort'], string> = { spraak: 'Kom maar', vraag: 'Bekijk', alarm: 'Opnieuw', ziekenhuis: 'Kies', dicht: 'Sluit', rit: 'Deel in', leeg: 'Kies eenheden' };
@@ -25,6 +25,8 @@ const chatvak = (): TemplateResult => html`<div class="rol chat" id="chat">${sam
 /** Wie er meespeelt, op welke werkplek, en hoe anderen erbij komen. */
 export function samenvenster(x: Spel): TemplateResult {
   if (!samen.code) return html`<p>Speel deze dienst samen met maximaal vijf anderen. Ieder voert zijn eigen gesprekken en jullie zien dezelfde incidenten.</p>${samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing}<div class="actierij"><button class="knop groen" @click=${() => openSamen(false)}>Maak een code voor vrienden</button><button class="knop" @click=${() => openSamen(true)}>Iedereen mag meedoen</button></div>`;
+  // Zonder verbinding is een code niets waard, dus die staat er pas als de server hem kent.
+  if (!samen.verbonden && st.rol !== 'gast') return html`<p role="status">${samen.gemist > 1 ? `${GEENLIJN} Je dienst loopt gewoon door en het spel blijft het proberen.` : samen.gemist && samen.leden.length ? 'De verbinding is even weg. Het spel zoekt hem weer op.' : 'Verbinding maken.'}</p>${st.rol === 'venster' ? nothing : html`<div class="actierij"><button class="knop" @click=${() => { verlaat(); }}>Speel alleen verder</button></div>`}`;
   const ik = samen.leden.find((l) => l.wie === st.ik), leid = leidt(), link = `${location.origin}/?code=${samen.code}`;
   return html`<div class="codevak"><span>Code</span><b class="code">${samen.code}</b><button class="knop" @click=${async () => { try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Meldkamer', text: 'Speel mee in mijn meldkamer', url: link }); else { await navigator.clipboard.writeText(link); samen.fout = 'De link is gekopieerd.'; ververs(); } } catch { /* geannuleerd */ } }}>Deel de link</button></div>
     ${samen.fout ? html`<p role="status">${samen.fout}</p>` : nothing}
