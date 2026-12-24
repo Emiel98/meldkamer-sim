@@ -106,3 +106,4 @@
 @media (max-width: 1500px) { .wand .weerknop i { display: none; } }
 /* Op een laptop past de hele balk alleen zonder iconen bij de tabbladen. */
 @media (min-width: 921px) and (max-width: 1560px) { [data-layout='werkplek'] .tafel .tabs button { padding: 4px 9px; > svg { display: none; } } [data-layout='werkplek'] .tafel .balk .knop { padding-left: 9px; padding-right: 9px; } [data-layout='werkplek'] .tafel .terugwand { white-space: nowrap; } }
+@media (min-width: 921px) and (max-width: 1290px) { [data-layout='werkplek'] .tafel .tabs button { padding: 4px 6px; } [data-layout='werkplek'] .tafel .balk .knop { padding-left: 6px; padding-right: 6px; } }

@@ -68,13 +68,14 @@ const zaal = (env: Env) => env.ZAAL.get(env.ZAAL.idFromName('zaal'));
 const punt = (p: Plek): string => p.ll.map((x) => x.toFixed(5)).join();
 
 async function route(env: Env, mag: (() => Promise<boolean>) | null, van: Plek, naar: Plek, eigen: boolean): Promise<Response> {
-  const sleutel = eigen ? `route2:${punt(van)}:${punt(naar)}` : `route1:${van.id}:${naar.id}`, kop = { 'cache-control': 'public, max-age=604800' }, klaar = await env.OPSLAG.get(sleutel);
+  const oud = eigen ? `route2:${punt(van)}:${punt(naar)}` : `route1:${van.id}:${naar.id}`, sleutel = oud.replace(/^route(\d)/, 'route$1s'), kop = { 'cache-control': 'public, max-age=604800' }, klaar = await env.OPSLAG.get(sleutel);
   if (klaar) return new Response(klaar, { headers: { 'content-type': 'application/json', ...kop } });
   if (!mag) return json({ fout: 'Log eerst in.' }, 401); if (!(await mag())) return json({ fout: DRUK }, 429);
   const a = van.ll, b = naar.ll;
-  const r = await fetch('https://valhalla1.openstreetmap.de/route', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ locations: [a, b].map(([lon, lat]) => ({ lon, lat, radius: 120, minimum_reachability: 50 })), costing: 'auto', units: 'kilometers', directions_type: 'none' }) });
-  if (!r.ok) throw new Error(`Routedienst ${r.status}`);
-  const { trip } = await r.json<{ trip: { legs: { shape: string; summary: { length: number; time: number } }[] } }>(), leg = trip.legs[0], d: RouteData = { lijn: leg.shape, sec: Math.round(leg.summary.time), m: Math.round(leg.summary.length * 1000) }, tekst = JSON.stringify(d);
+  const r = await fetch('https://valhalla1.openstreetmap.de/route', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)' }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ locations: [a, b].map(([lon, lat]) => ({ lon, lat, radius: 120, minimum_reachability: 50 })), costing: 'auto', units: 'kilometers', directions_type: 'maneuvers' }) }).catch(() => null);
+  // Een route van voor de snelheden per weg is beter dan geen route.
+  if (!r?.ok) { const vorig = await env.OPSLAG.get(oud); if (vorig) return new Response(vorig, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } }); throw new Error(`Routedienst ${r?.status ?? 'reageert niet'}`); }
+  const { trip } = await r.json<{ trip: { legs: { shape: string; summary: { length: number; time: number }; maneuvers?: { time: number; end_shape_index: number }[] }[] } }>(), leg = trip.legs[0], d: RouteData = { lijn: leg.shape, sec: Math.round(leg.summary.time), m: Math.round(leg.summary.length * 1000), ...(leg.maneuvers?.length ? { s: leg.maneuvers.map((q): [number, number] => [q.end_shape_index, Math.round(q.time * 10) / 10]) } : {}) }, tekst = JSON.stringify(d);
   await env.OPSLAG.put(sleutel, tekst, { expirationTtl: 90 * 86400 }); return new Response(tekst, { headers: { 'content-type': 'application/json', ...kop } });
 }
 

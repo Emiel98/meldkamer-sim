@@ -26,7 +26,7 @@
 - Een dienst heeft standaard geen einde (`EINDELOOS`). Komen er geen nieuwe meldingen meer, dan moet de speler dat zien en door kunnen spelen (`looptAf()`).
 - Wie wat doet bij samen spelen, staat in `src/spel/taken.ts`. Vraag het altijd via `takenVan()`; wat niemand doet, komt bij de leider. `Sessie` controleert dat alleen de baas voor een ander kiest.
 - Wie een gezamenlijke dienst begon, is de `baas` en leidt altijd als hij er is. Valt hij weg, dan rekent de browser van een ander zolang (`leider`), zonder extra rechten en zonder de dienst te bewaren; komt hij terug, dan vraagt hij het rekenen terug met `leid`. Wat het scherm mag tonen, vraag je met `leidt()`. Nieuwe meldingen op pauze zetten (`stil`) mag iedereen.
-- Hoe snel een eenheid vertrekt en rijdt per prioriteit staat alleen in `RIJDT` en `VERTREKT` (`src/spel/route.ts`).
+- Hoe snel een eenheid vertrekt en rijdt, staat alleen in `VERTREKT` en `RIJDT` (`src/spel/route.ts`), per prioriteit en per soort voertuig: licht, zwaar (brandweerwagens) of motor. Rijtijd vraag je met `ritSec()`, `schatRit()` of `duur()`, altijd met de prioriteit en `wagensoort()`. De gewone snelheid per weg komt van de routedienst (`s` in `RouteData`). Hulpdiensten blijven binnen wat in het echt mag: licht 40 en zwaar 20 km/u boven de limiet.
 - Een vervolgmelding maakt de eenheid zelf (`maakVervolg()` in `src/spel/sim.ts`), staat niet in `MELDINGEN` en betaalt niets.
 - Een nieuwe instantie krijgt teksten in `src/spel/instantie.ts` en minstens één melding in `EXTERNBIJ`. Bellen en chatten gebruiken dezelfde `geefInfo()`.
 - Eigen tekst aan eenheden en instanties gaat via `/api/praat`. Zonder AI antwoordt het spel zelf; een bericht blijft nooit zonder antwoord. De AI mag niets beloven, dat doet `src/spel`.
