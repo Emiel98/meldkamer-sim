@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doe, eenheid, gesprekNu, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, portoVoor, punten, rinkelt, ritKeuze, stap, takenVan, vanAnder, verteld, wachtrij, weet, wieDoet, zaakVan, type Spel } from '../src/spel/sim';
+import { doe, eenheid, gesprekNu, hierna, herkenPorto, hint, incidentNu, klok, nieuwSpel, nogOpen, past, portoVoor, punten, rinkelt, ritKeuze, stap, takenVan, vanAnder, verteld, wachtOp, wachtrij, weet, wieDoet, zaakVan, type Spel } from '../src/spel/sim';
 import { gebruik, STANDAARD } from '../src/spel/kamer';
 import { herkenBuiten, herkenGewoon, herkenInfo, INFOS, isAf, OVER, WIL } from '../src/spel/instantie';
 import { CATS, catVan, melding, MELDINGEN, soort } from '../src/spel/meldingen';
@@ -100,6 +100,15 @@ describe('server en gegevens', () => {
   });
 });
 
+describe('hierna: een bezige eenheid krijgt alvast zijn volgende melding', () => {
+  const twee = (): Spel => { const s = nieuwSpel({ duur: 99999, drukte: 'rustig', opties: { spraak: false, pager: false, uitmelden: false } }, 5); s.rooster = [{ t: 1, m: 'winkeldief', w: 0 }, { t: 2, m: 'burenruzie', w: 1 }]; s.gepland = 1e9; loop(s, 3); for (const k of ['winkeldief', 'burenruzie']) { const z = Object.values(s.zaken).find((x) => x.m === k)!, g = s.gesprekken.find((x) => x.zaak === z.id)!, { m, w } = zaakVan(s, z.id); doe(s, { d: 'neemop', id: g.id }, R); doe(s, { d: 'voor', veld: { plek: w.plek, soort: m.soort[0], prio: 2 } }, R); doe(s, { d: 'maak' }, R); doe(s, { d: 'ophangen' }, R); } return s; };
+  it('rijdt vanzelf door zodra hij vrij is, en is eraf te halen', () => {
+    const s = twee(), [a, b] = s.incidenten, e = s.eenheden.find((x) => vast(x.id).rol === 'NH' && ['VR', 'OP'].includes(x.status))!; doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(e.hierna).toBeUndefined();
+    doe(s, { d: 'keuze', incident: a.id, eenheid: e.id }, R); doe(s, { d: 'alarmeer', incident: a.id }, R); doe(s, { d: 'hierna', incident: a.id, eenheid: e.id }, R); expect(hierna(s, e)).toEqual([]); doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(wachtOp(s, b)).toEqual([e]); doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(wachtOp(s, b)).toEqual([]);
+    doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); expect(b.ingezet).toEqual([]); expect(punten(s).some((p) => p.id === `le${b.id}`)).toBe(false); doe(s, { d: 'terugroep', incident: a.id, eenheid: e.id }, R); loop(s, 30, () => e.incident === b.id); expect(e.incident).toBe(b.id); expect(b.ingezet).toEqual([e.id]); expect(e.hierna).toBeUndefined();
+  });
+  it('een melding die intussen dicht is, telt niet meer', () => { const s = twee(), [a, b] = s.incidenten, e = s.eenheden.find((x) => vast(x.id).rol === 'NH' && ['VR', 'OP'].includes(x.status))!; doe(s, { d: 'keuze', incident: a.id, eenheid: e.id }, R); doe(s, { d: 'alarmeer', incident: a.id }, R); doe(s, { d: 'hierna', incident: b.id, eenheid: e.id }, R); doe(s, { d: 'sluit', incident: b.id }, R); expect(hierna(s, e)).toEqual([]); doe(s, { d: 'terugroep', incident: a.id, eenheid: e.id }, R); loop(s, 5); expect(e.incident).toBeUndefined(); expect(e.hierna).toBeUndefined(); });
+});
 describe('de telefoon', () => {
   it('elke medespeler mag nieuwe meldingen op pauze zetten en weer aan, op de snelheid van daarvoor', () => {
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600, vaart: 4 }, 7), R = () => null; expect(LEIDERACTIES).not.toContain('stil'); expect(LEIDERACTIES).toContain('vaart');

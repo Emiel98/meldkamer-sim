@@ -3,7 +3,7 @@ import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROL, STATUS, vast, type Eenheid } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
-import { incidentNu, klok, vrij, type Opdracht, type Spel } from '../spel/sim';
+import { hierna, incidentNu, kanHierna, klok, vrij, type Opdracht, type Spel } from '../spel/sim';
 import { patient } from './incident';
 import { acc } from './account';
 import { antwoorden, magAntwoord, openChat, vragenknoppen } from './chat';
@@ -29,6 +29,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
   const doe = (wat: Opdracht) => () => stuur({ d: 'opdracht', eenheid: id, wat });
   return html`<div class="eenkop">${statusVlak(e.status)}<div><b>${v.naam}</b><small>${ROL[v.rol]}, standplaats ${plekNaam(v.thuis)}${v.uren ? `. Dienst van ${v.uren[0]}:00 tot ${v.uren[1] % 24}:00` : ''}</small></div></div>
     <p>${STATUS[e.status].naam}${e.rit ? `, over ${over(x, id) || `${Math.max(1, Math.round((e.rit.begon + e.rit.duur - x.tijd) / 60))} min`} bij ${plekNaam(e.rit.naar)}` : `, ${plekNaam(e.plek)}`}${i ? html`. Incident <button class="koppeling" @click=${() => { stuur({ d: 'kies', incident: i.id }); ui.venster = ''; naarScherm(2); }}>${i.id}, ${i.soort ? soort(i.soort).naam : 'soort onbekend'}</button>` : nothing}</p>
+    ${hierna(x, e).length ? html`<p>Daarna: ${hierna(x, e).map((q, n) => html`${n ? ', ' : ''}${q.id}, ${q.soort ? soort(q.soort).naam.toLowerCase() : 'soort onbekend'} <button class="koppeling" @click=${() => stuur({ d: 'hierna', incident: q.id, eenheid: id })}>Haal weg</button>`)}</p>` : nothing}
     ${e.sa ? html`<div class="wil ${e.sa.some((q) => q.urgent) ? 'dringend' : ''}"><div><b>Wil iets zeggen</b><small>${e.sa.length > 1 ? `${e.sa.length} berichten` : 'Eén bericht'}</small></div><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button></div>` : nothing}
     ${berichten.length ? html`<div class="gesprekje">${berichten.map((q) => html`<p class="regel ${q.van === 'm' ? 'j' : 'b'}"><small>${klok(x, q.t, false)}</small>${q.tekst}</p>`)}</div>` : nothing}
     ${uit ? nothing : html`<h3>Over de porto</h3>${antw ? html`<div class="opdrachten">${antwoorden(antw)}</div>` : nothing}${vragenknoppen(e)}
@@ -36,6 +37,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
     ${p && p.code !== 'RIT' ? html`<h3>Patiënt</h3>${patient(x, p)}` : nothing}
     <h3>Sturen</h3><div class="opdrachten">
       ${nu?.status === 'open' && nu.plek && (vrij(e) || nu.keuze.includes(id)) ? html`<button class="knop ${nu.keuze.includes(id) ? 'aan' : ''}" @click=${() => stuur({ d: 'keuze', incident: nu.id, eenheid: id })}>${nu.keuze.includes(id) ? `Gekozen voor ${nu.id}` : `Kies voor ${nu.id}`}</button>` : nothing}
+      ${nu && (kanHierna(nu, e) || hierna(x, e).includes(nu)) ? html`<button class="knop ${hierna(x, e).includes(nu) ? 'aan' : ''}" @click=${() => stuur({ d: 'hierna', incident: nu.id, eenheid: id })}>${hierna(x, e).includes(nu) ? `Gaat hierna naar ${nu.id}` : `Stuur hierna naar ${nu.id}`}</button>` : nothing}
       ${i && ['AL', 'AR', 'TP'].includes(e.status) ? html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Roep terug</button>` : nothing}
       ${e.mislukt && i ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Alarmeer opnieuw</button>` : nothing}
       ${vrij(e) && (e.voorpost || e.plek !== v.thuis) ? html`<button class="knop" @click=${doe('post')}>Terug naar post</button>` : nothing}

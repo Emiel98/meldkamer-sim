@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { adressen, plek, plekken, plekNaam, ziekenhuizen, bureaus, gevangenissen } from '../spel/gebied';
 import { DIENST, DIENSTEN, STATUS, vast, type Dienst, type Status } from '../spel/eenheden';
 import { adresTekst, soort, SOORTEN, type SoortId } from './soorten';
-import { eenheid, klok, takenVan, type Actie, type Cijfer, type Incident, type Spel } from '../spel/sim';
+import { wachtOp, eenheid, klok, takenVan, type Actie, type Cijfer, type Incident, type Spel } from '../spel/sim';
 import { TAKEN, type Taak } from '../spel/taken';
 import type { Opties } from '../spel/kamer';
 import { RIJWIJZE, type Prio } from '../spel/route';
@@ -74,5 +74,5 @@ export const celKeuze = (nu: string | undefined, kies: (x: string) => void): Tem
 /** Waar een eenheid mee bezig is, kort. */
 export const over = (x: Spel, id: string): string => { const e = eenheid(x, id); return e.mislukt ? 'mislukt' : (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && e.rit ? minuten(Math.max(0, e.rit.begon + e.rit.duur - x.tijd)) : e.status === 'AL' ? 'rukt uit' : e.status === 'TP' ? 'ter plaatse' : ''; };
 export const openEenheid = (id: string): void => { ui.venster = 'eenheid'; ui.eenheid = id; ui.portotekst = ''; ververs(); };
-export const toestand = (x: Spel, i: Incident): string => { if (i.status === 'afgehandeld') return 'Afgehandeld, sluiten'; const e = i.eenheden.map((k) => eenheid(x, k)); if (e.some((k) => k.mislukt)) return 'Alarmering mislukt'; if (i.rit?.op !== undefined && !e.length && !i.ingezet.length) return `Rijdt om ${klok(x, i.rit.op, false)}`; if (!i.ingezet.length && i.soort && soort(i.soort).bel) { const h = Object.values(x.zaken[i.zaak]?.extern ?? {}).some((q) => q?.gebeld !== undefined); return h ? 'Instantie komt' : 'Bel een instantie'; } return !i.ingezet.length ? 'Nog geen eenheid' : e.some((k) => k.status === 'VV') ? 'Rijdt met verdachte' : e.some((k) => k.status === 'OV') ? 'Draagt verdachte over' : e.some((k) => k.status === 'TP') ? 'Ter plaatse' : e.some((k) => k.status === 'AR') ? 'Aanrijdend' : e.length ? 'Gealarmeerd' : 'Wacht op eenheid'; };
+export const toestand = (x: Spel, i: Incident): string => { if (i.status === 'afgehandeld') return 'Afgehandeld, sluiten'; const e = i.eenheden.map((k) => eenheid(x, k)); if (e.some((k) => k.mislukt)) return 'Alarmering mislukt'; if (i.rit?.op !== undefined && !e.length && !i.ingezet.length) return `Rijdt om ${klok(x, i.rit.op, false)}`; if (!i.ingezet.length && i.soort && soort(i.soort).bel) { const h = Object.values(x.zaken[i.zaak]?.extern ?? {}).some((q) => q?.gebeld !== undefined); return h ? 'Instantie komt' : 'Bel een instantie'; } const w = i.ingezet.length ? [] : wachtOp(x, i); return w.length ? `Wacht op ${w.map((k) => k.id).join(', ')}` : !i.ingezet.length ? 'Nog geen eenheid' : e.some((k) => k.status === 'VV') ? 'Rijdt met verdachte' : e.some((k) => k.status === 'OV') ? 'Draagt verdachte over' : e.some((k) => k.status === 'TP') ? 'Ter plaatse' : e.some((k) => k.status === 'AR') ? 'Aanrijdend' : e.length ? 'Gealarmeerd' : 'Wacht op eenheid'; };
 export { DIENST, DIENSTEN, plekNaam };
