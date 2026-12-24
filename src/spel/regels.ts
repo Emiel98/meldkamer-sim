@@ -9,15 +9,21 @@ export type Actiesoort = 'salaris' | 'opleiding' | 'korting' | 'ramp' | 'cadeau'
 /** `x` hangt van de soort af: procenten salaris, procenten van de lestijd, procenten korting, procenten salaris voor de ramp, of euro's. */
 export interface Actie { id: string; soort: Actiesoort; naam: string; van: number; tot: number; x: number; /** melding die bij een ramp hoort */ m?: string }
 export interface Mededeling { id: string; tekst: string; tot: number }
-export interface Regels { v: number; wagen: Partial<Record<Rol, number>>; post: Partial<Record<Postsoort, number>>; les: Partial<Record<Spec, number>>; /** aannemen zonder specialisatie */ mens: number; start: number; /** procenten van het gewone salaris */ loon: number; /** procenten van de gewone lestijd */ lestijd: number; acties: Actie[]; bij: Post[]; weg: string[]; bericht: Mededeling | null }
-export const STANDAARDREGELS: Regels = { v: 0, wagen: {}, post: {}, les: {}, mens: 1000, start: 5000, loon: 100, lestijd: 100, acties: [], bij: [], weg: [], bericht: null };
+/** Waar de drone bij helpt. */
+export type DroneSoort = 'brand' | 'buiten' | 'zoek' | 'weg';
+export const DRONESOORT: Record<DroneSoort, string> = { brand: 'Brand in een gebouw', buiten: 'Brand buiten', zoek: 'Zoeken naar iemand', weg: 'Ongeluk op de weg' };
+export const DRONESOORTEN = Object.keys(DRONESOORT) as DroneSoort[];
+export interface DroneRegels { /** de drone vliegt */ aan: boolean; /** hoeveel procent langer eenheden bezig zijn als niemand meekijkt */ procent: Record<DroneSoort, number>; /** seconden zonder actie voordat zij het zelf oppakken */ minuut: number; /** seconden na aankomst dat een eigen drone er is, en die van de regio */ eigen: number; regio: number; prijs: number }
+export interface Regels { v: number; wagen: Partial<Record<Rol, number>>; post: Partial<Record<Postsoort, number>>; les: Partial<Record<Spec, number>>; /** aannemen zonder specialisatie */ mens: number; start: number; /** procenten van het gewone salaris */ loon: number; /** procenten van de gewone lestijd */ lestijd: number; acties: Actie[]; bij: Post[]; weg: string[]; bericht: Mededeling | null; /** ontbreekt bij regels van voor de drone */ drone?: DroneRegels }
+export const STANDAARDDRONE: DroneRegels = { aan: true, procent: { brand: 25, buiten: 25, zoek: 25, weg: 25 }, minuut: 60, eigen: 15, regio: 75, prijs: 15000 };
+export const STANDAARDREGELS: Regels = { v: 0, wagen: {}, post: {}, les: {}, mens: 1000, start: 5000, loon: 100, lestijd: 100, acties: [], bij: [], weg: [], bericht: null, drone: STANDAARDDRONE };
 export const ACTIE: Record<Actiesoort, { naam: string; eenheid: string; min: number; max: number; begin: number }> = {
   salaris: { naam: 'Meer salaris', eenheid: '% van het gewone salaris', min: 110, max: 500, begin: 200 }, opleiding: { naam: 'Snellere opleiding', eenheid: '% van de gewone tijd', min: 5, max: 95, begin: 50 }, korting: { naam: 'Korting op alles', eenheid: '% korting', min: 5, max: 45, begin: 20 },
   ramp: { naam: 'Grote melding voor iedereen', eenheid: '% salaris voor deze melding', min: 100, max: 500, begin: 200 }, cadeau: { naam: 'Geld voor iedereen', eenheid: 'euro per korps', min: 100, max: 1_000_000, begin: 5000 },
 };
 let nu_ = STANDAARDREGELS;
 /** De regels gelden voor de aanroepen die hierna meteen volgen. Zet er op de server nooit een `await` tussen. */
-export const zetRegels = (r: Regels | null | undefined): void => { nu_ = r ?? STANDAARDREGELS; }, regels = (): Regels => nu_;
+export const zetRegels = (r: Regels | null | undefined): void => { nu_ = r ?? STANDAARDREGELS; }, regels = (): Regels => nu_, droneRegels = (): DroneRegels => nu_.drone ?? STANDAARDDRONE;
 export const loopt = (a: Actie, nu: number): boolean => a.van <= nu && a.tot > nu;
 export const actief = (soort: Actiesoort, nu: number): Actie[] => nu_.acties.filter((a) => a.soort === soort && loopt(a, nu));
 /** Wat spelers mogen weten: geen acties die pas later beginnen. */
@@ -25,7 +31,7 @@ export const openbaar = (r: Regels, nu: number): Regels => ({ ...r, acties: r.ac
 /** Nederland met de posten die de beheerder toevoegde, zonder wat hij verborg. Wie een verborgen post al had, houdt hem. */
 export function metPosten(nl: Nederland, r: Regels): Nederland { if (!r.bij.length && !r.weg.length) return nl; const alle = [...nl.post, ...r.bij], weg = new Set(r.weg); return { ...nl, post: alle.filter((p) => !weg.has(p.id)), opPost: new Map(alle.map((p) => [p.id, p])) }; }
 
-export type RegelActie = { d: 'prijzen'; wagen?: unknown; post?: unknown; les?: unknown; mens?: unknown; start?: unknown; loon?: unknown; lestijd?: unknown } | { d: 'actie'; actie: Partial<Actie> } | { d: 'actieweg'; id: string } | { d: 'post'; soort: Postsoort; naam: string; straat: string; ll: [number, number] } | { d: 'verberg'; id: string; weg: boolean } | { d: 'bericht'; tekst: string; uren: number };
+export type RegelActie = { d: 'prijzen'; wagen?: unknown; post?: unknown; les?: unknown; mens?: unknown; start?: unknown; loon?: unknown; lestijd?: unknown } | { d: 'actie'; actie: Partial<Actie> } | { d: 'actieweg'; id: string } | { d: 'post'; soort: Postsoort; naam: string; straat: string; ll: [number, number] } | { d: 'verberg'; id: string; weg: boolean } | { d: 'bericht'; tekst: string; uren: number } | { d: 'drone'; aan?: unknown; procent?: unknown; minuut?: unknown; eigen?: unknown; regio?: unknown; prijs?: unknown };
 const ROLLEN = Object.keys(ROL) as Rol[], POSTEN: Postsoort[] = ['po', 'br', 'am', 'he'], heel = (v: unknown, min: number, max: number): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null; };
 const net = (v: unknown, max: number): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[\p{Cc}\p{Cf}<>]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 /** Alleen bedragen die afwijken van de gewone prijs worden bewaard. */
@@ -54,6 +60,12 @@ export function doeRegels(oud: Regels, a: RegelActie, nl: Nederland, gewoon: Gew
     }
     case 'verberg': { const p = [...nl.post, ...r.bij].find((x) => x.id === a.id); if (!p) return { fout: 'Deze post bestaat niet.' }; r.weg = r.weg.filter((x) => x !== p.id); if (a.weg) r.weg.push(p.id); return { r, wat: `Post ${a.weg ? 'verborgen' : 'weer zichtbaar'}: ${p.naam}, ${p.plaats}` }; }
     case 'bericht': { const t = net(a.tekst, 300), u = heel(a.uren, 1, 24 * 60); if (!t) { if (!r.bericht) return { fout: 'Typ eerst een bericht.' }; r.bericht = null; return { r, wat: 'Mededeling weggehaald' }; } if (u === null) return { fout: 'Kies hoe lang het bericht blijft staan.' }; r.bericht = { id, tekst: t, tot: nu + u * 3600_000 }; return { r, wat: `Mededeling: ${t}` }; }
+    case 'drone': {
+      const o = oud.drone ?? STANDAARDDRONE, p = (a.procent ?? {}) as Record<string, unknown>, procent = {} as Record<DroneSoort, number>; for (const k of DRONESOORTEN) { const n = heel(p[k], 0, 300); if (n === null) return { fout: 'Een percentage mag 0 tot 300 zijn.' }; procent[k] = n; }
+      const minuut = heel(a.minuut, 15, 900), eigen = heel(a.eigen, 0, 900), regio = heel(a.regio, 0, 900), prijs = heel(a.prijs, 0, 1_000_000); if (minuut === null) return { fout: 'De tijd om te reageren mag 15 tot 900 seconden zijn.' }; if (eigen === null || regio === null) return { fout: 'De drone mag 0 tot 900 seconden na de eerste eenheid komen.' }; if (prijs === null) return { fout: 'Vul een hele prijs in, vanaf 0 euro.' };
+      const n: DroneRegels = { aan: a.aan !== false, procent, minuut, eigen, regio, prijs }, wat = [n.aan !== o.aan ? `drone ${n.aan ? 'aan' : 'uit'}` : '', ...DRONESOORTEN.map((k) => (procent[k] !== o.procent[k] ? `${DRONESOORT[k].toLowerCase()} op ${procent[k]}%` : '')), minuut !== o.minuut ? `reageren binnen ${minuut} seconden` : '', eigen !== o.eigen ? `eigen drone na ${eigen} seconden` : '', regio !== o.regio ? `drone van de regio na ${regio} seconden` : '', prijs !== o.prijs ? `prijs ${euro(prijs)}` : ''].filter(Boolean);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' }; r.drone = n; return { r, wat: `Drone: ${wat.join(', ')}` };
+    }
     default: return { fout: 'Onbekende opdracht.' };
   }
 }

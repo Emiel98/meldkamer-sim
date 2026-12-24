@@ -1,7 +1,7 @@
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import './style.css';
 import './werkplek.css';
-import { looptAf, vanAnder, gebied, gesprekNu, hint, incidentNu, stap, uurNu, wachtrij, type Cijfer, type Spel } from '../spel/sim';
+import { looptAf, vanAnder, gebied, gesprekNu, hint, incidentNu, stap, uurNu, wachtrij, type Cijfer, type Spel, zaakVan } from '../spel/sim';
 import { balk } from './balk';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
 import { salaris, euro } from '../spel/korps';
@@ -25,6 +25,7 @@ import { kijkVersie, verversPagina, volgVersie } from './versie';
 import { alsWeg } from './live';
 import { aanDeWand, kiesLayout, mijnTaken, opWerkplek, ruim, zetLayout, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
 import { belvenster, portoNu, telefoon } from './telefoon';
+import { dronebalk, droneOpen, opNeem, werkDroneBij } from './drone';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
 
@@ -36,12 +37,13 @@ function hintbalk(x: Spel): TemplateResult {
   if (samen.nieuws) return html`<div class="hint taak" role="status"><span>${samen.nieuws}</span><button @click=${() => { samen.nieuws = ''; ui.venster = 'samen'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit bericht" @click=${() => { samen.nieuws = ''; ververs(); }}>${ic.sluit}</button></div>`;
   if (ui.versie && HOOFD && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt()) return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
+  const vliegt = gesprekNu(x, st.ik) && !samen.code ? null : dronebalk(x); if (vliegt) return vliegt;
   if (looptAf(x) && !gesprekNu(x, st.ik)) return html`<div class="hint stil"><span>Je dienst zit er bijna op. Er komen geen nieuwe meldingen meer.</span>${leidt() ? html`<button class="nu" @click=${() => stuur({ d: 'langer', x: 0 })}>Speel door</button><button @click=${() => stuur({ d: 'langer', x: 3600 })}>Nog een uur</button>` : nothing}</div>`;
   if (samen.stil) return html`<div class="hint">${samen.van || 'De leider'} is even weg. Duurt het langer, dan neemt een ander zolang waar.</div>`; if (x.vaart === 0 && !gesprekNu(x, st.ik)) return html`<div class="hint stil"><span>${x.stilTot !== undefined ? `Nieuwe meldingen staan op pauze, nog ${duurTekst(Math.max(0, x.stilTot - x.tijd))}.` : x.stilDoor && x.stilDoor !== st.ik && x.plekken[x.stilDoor] ? `${x.plekken[x.stilDoor].naam} zette nieuwe meldingen op pauze. Wat al loopt, gaat door.` : 'Nieuwe meldingen staan op pauze. Wat al loopt, gaat door.'}</span>${x.stilTot !== undefined ? nothing : html`<span>Vanzelf weer aan na</span>${[5, 15, 30].map((m) => html`<button @click=${() => stuur({ d: 'stil', aan: true, duur: m * 60 })}>${m} min</button>`)}`}<button class="nu" @click=${() => stuur({ d: 'stil', aan: false })}>Weer meldingen</button></div>`;
   if (HOOFD && !keur.layout && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: speel op een werkplek zoals in een echte meldkamer. Je kiest zelf hoe je speelt.</span><button @click=${() => { ui.venster = 'layout'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Houd klassiek" title="Houd klassiek" @click=${() => kiesLayout('klassiek')}>${ic.sluit}</button></div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => { ui.venster = 'instel'; ui.instelTab = 'jij'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { keur.stem = 'toestel'; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
   if (HOOFD && x.feest && !gesprekNu(x, st.ik) && uurNu(x) < 0.05) return html`<div class="hint taak" role="status"><span>Gelukkig nieuwjaar! Nu wordt het het drukst.</span></div>`;
-  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Nieuw: achtervolgingen, opschalen, echt weer, ranglijst en berichten op je telefoon.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
+  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Nieuw: kijk met een drone mee boven de echte straat, bij branden, ongelukken en zoekacties.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
   const h = HOOFD && keur.hulp ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
   return html`<div class="hint" role="status">${h.tekst}${n !== ui.scherm && !aanDeWand() && !(ui.los & (1 << n)) ? html`<button @click=${() => naarScherm(n)}>Ga ernaartoe</button>` : nothing}<button class="weg" aria-label="Zet de hulp uit" @click=${() => { keur.hulp = false; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
 }
@@ -63,8 +65,9 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
 
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing { const b = x.loon && acc.info?.korps ? betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer) : 0; return b ? html` <b class="plus">+${euro(b)}</b>` : x.loon && acc.info?.korps ? ' Geen salaris.' : nothing; }
 const toast = (x: Spel): TemplateResult | typeof nothing => ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => { ui.oordeel = ui.toast; ui.toast = null; ververs(); }}>Bekijk waarom</button></div></div>` : nothing;
-let regelTel = '', kladTel = '', chatTel = 0; let praatTel = '';
+opNeem(neemOp); let regelTel = '', kladTel = '', chatTel = 0; let praatTel = '';
 function toon(): void {
+  if (droneOpen()) { werkDroneBij(st.s); if (droneOpen()) return; }
   if (EDITOR) { render(ACCOUNT ? editor() : html`<main class="korpsin smalvak"><h2>Eigen meldkamers</h2><p>Log eerst in, dan staan je meldkamers op elk toestel.</p><a class="knop groen" href="/">Naar het beginscherm</a></main>`, app); modaal(); return; }
   if (BEHEER && (!st.s || !beheer.kijkt)) { render(beheerscherm(), app); modaal(); return; }
   const x = st.s; if (!x) { render(HOOFD ? (st.rol === 'gast' ? wachtOpSamen() : beginscherm()) : html`<p class="laadt">${ui.geenHoofd ? 'Open eerst het spel in het hoofdvenster en begin een dienst.' : 'Wacht op het hoofdvenster'}</p>`, app); modaal(); return; }
@@ -86,4 +89,4 @@ function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.ope
 app.textContent = ''; opTeken(toon); opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
 zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); volgVersie(); alsWeg(() => void kijkVersie());
 if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) beginStemmen(); start(gaVerder); void haalStatus().then((s) => { st.stem = s.stem; }); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
-if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, samen, spraak: { stemmen, proefzin }, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });
+if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, samen, spraak: { stemmen, proefzin }, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), waar: (s: Spel, z: { id: string }) => { const { m, w } = zaakVan(s, z.id); return { ...w, soort: m.soort[0], prio: m.prio }; }, versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });

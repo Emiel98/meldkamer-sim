@@ -1,5 +1,6 @@
 import { DIENSTEN, ROL, STATUS } from './eenheden';
 import { keurWeer } from './bijzonder';
+import { keurDrone } from './drone';
 import type { Spel } from './sim';
 /** Verschil tussen twee standen, zodat er weinig over de lijn gaat. `vol` begint opnieuw. */
 export interface Lap { vol?: true; zet: [string, unknown][]; weg: string[]; orde: Record<string, (string | number)[]> }
@@ -17,6 +18,7 @@ export function betrouwbaar(s: Spel): boolean {
   if (!o.eenheden.every((e) => naam(e.id) && typeof e.status === 'string' && Object.hasOwn(STATUS, e.status) && punt(e.ll))) return false;
   if (!o.incidenten.every((i) => naam(i.id) && soms(i.prio, (p) => p === 1 || p === 2 || p === 3) && soms(i.schaal, maat) && soms(i.grip, maat) && Array.isArray(i.eenheden) && Array.isArray(i.kladblok))) return false;
   if (!soms(o.feest, (f) => f === 'oudnieuw') || !soms(o.weer, (w) => !!keurWeer(w))) return false;
+  if (!soms(o.zaken, (z) => typeof z === 'object' && Object.values(z as Los).every((x) => !x || soms((x as Los).drone, keurDrone)))) return false;
   if (!soms(o.jachten, (l) => rij(l) && l.length < 20 && l.every((j) => naam(j.id) && naam(j.incident) && typeof j.auto === 'string' && typeof j.kenteken === 'string' && typeof j.hoek === 'number' && punt(j.ll)))) return false;
   if (!k) return true; if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
   return k.eenheden.every((v) => naam(v.id) && DIENSTEN.includes(v.dienst as never) && typeof v.rol === 'string' && Object.hasOwn(ROL, v.rol) && typeof v.naam === 'string') && k.plekken.every((p) => naam(p.id) && punt(p.ll) && ['adres', 'post', 'ziekenhuis', 'gevangenis'].includes(p.soort as string));

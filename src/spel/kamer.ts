@@ -19,7 +19,7 @@ export function perUur(b: Belasting, cat: Cat, uur: number): number {
   const l = b.filter((x) => x.cat === cat).sort((x, y) => x.uur - y.uur), i = l.findLastIndex((x) => x.uur <= uur); if (i < 0) return 0; const tot = l[i + 1]?.uur ?? 24; return l[i].aantal / Math.max(1, tot - l[i].uur);
 }
 
-export interface Kamer { id: string; naam: string; uitleg: string; midden: LL; plekken: Plek[]; eenheden: Vast[]; inzet: Inzet; bedden: Bedden; belasting: Belasting; opties: Partial<Opties> }
+export interface Kamer { id: string; naam: string; uitleg: string; midden: LL; plekken: Plek[]; eenheden: Vast[]; inzet: Inzet; bedden: Bedden; belasting: Belasting; opties: Partial<Opties>; /** het korps heeft een eigen drone met een piloot */ drone?: true }
 export const STANDAARD: Kamer = { id: 'gelderland', naam: 'Arnhem, Nijmegen en de Betuwe', uitleg: 'De vaste meldkamer van dit spel.', midden: [5.865, 51.915], plekken: PLEKKEN, eenheden: VLOOT, inzet: {}, bedden: BEDDEN, belasting: drukteNaar('normaal'), opties: {} };
 let nu: Kamer = STANDAARD;
 /** Zet de meldkamer klaar waarmee alles rekent. */

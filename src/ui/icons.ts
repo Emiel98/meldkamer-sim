@@ -17,6 +17,7 @@ export const ic = {
   meer: i(svg`<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>`),
   sluit: i(svg`<path d="M6 6l12 12M18 6 6 18"/>`),
   plus: i(svg`<path d="M12 5v14M5 12h14"/>`),
+  drone: i(svg`<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11 6 8M15 11l3-3M9 13l-3 3M15 13l3 3M3 7h6M15 7h6M3 17h6M15 17h6M11 17h2"/>`),
   oog: i(svg`<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>`),
   terug: i(svg`<path d="M20 12H5M11 6l-6 6 6 6"/>`),
   belbel: i(svg`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>`),

@@ -1,12 +1,13 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { SpelerInfo } from '../spel/account';
-import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
+import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
 import { afstandM, type LL } from '../spel/gebied';
 import { bemanning, euro, GEWOON, magOp, OPLEIDING, POSTSOORT, SPECS, WAGEN, type Korps, type Spec } from '../spel/korps';
 import { MELDINGEN, soort } from '../spel/meldingen';
 import type { Post, Postsoort } from '../spel/nederland';
-import { ACTIE, loopt, type Actie, type Actiesoort, type BeheerActie, type RegelActie, type Regels } from '../spel/regels';
+import { overzicht as meldingenVan } from '../spel/voorwaarden';
+import { ACTIE, DRONESOORT, DRONESOORTEN, loopt, STANDAARDDRONE, type Actie, type Actiesoort, type BeheerActie, type RegelActie, type Regels } from '../spel/regels';
 import type { Recht } from '../spel/beheerders';
 import { beheer, haalAccounts, haalKamers, haalLog, isOpen, kijk, mag, stuurBericht, uitgelogd, zetBeheerregels, type Tab } from './beheer';
 import { pinvenster, haalBeheerders, toegang, toegangscherm } from './beheer-toegang';
@@ -17,14 +18,14 @@ import { vraagServer } from './net';
 import { cijferKlas, getal, segment, venster, ververs } from './staat';
 import { tekening } from './voertuig';
 
-const TABS: [Tab, string, TemplateResult][] = [['nu', 'Overzicht', ic.huis], ['spelers', 'Spelers', ic.mensen], ['kaart', 'Kaart', ic.kaart], ['posten', 'Posten', ic.gebouw], ['prijzen', 'Prijzen', ic.geld], ['acties', 'Acties', ic.ster], ['berichten', 'Berichten', ic.belbel], ['kamers', 'Meldkamers', ic.schermen], ['log', 'Logboek', ic.lijst], ['toegang', 'Beheerders', ic.mens]];
+const TABS: [Tab, string, TemplateResult][] = [['nu', 'Overzicht', ic.huis], ['spelers', 'Spelers', ic.mensen], ['kaart', 'Kaart', ic.kaart], ['posten', 'Posten', ic.gebouw], ['prijzen', 'Prijzen', ic.geld], ['meldingen', 'Meldingen', ic.uitleg], ['drone', 'Drone', ic.drone], ['acties', 'Acties', ic.ster], ['berichten', 'Berichten', ic.belbel], ['kamers', 'Meldkamers', ic.schermen], ['log', 'Logboek', ic.lijst], ['toegang', 'Beheerders', ic.mens]];
 /** Onderdelen die je alleen ziet als je er iets mag. */
-const NODIG: Partial<Record<Tab, Recht>> = { posten: 'regels', prijzen: 'regels', acties: 'regels', berichten: 'berichten' }, zichtbaar = (t: Tab): boolean => (t === 'log' ? !!beheer.ik?.hoofd : !NODIG[t] || mag(NODIG[t]));
+const NODIG: Partial<Record<Tab, Recht>> = { posten: 'regels', prijzen: 'regels', drone: 'regels', meldingen: 'regels', acties: 'regels', berichten: 'berichten' }, zichtbaar = (t: Tab): boolean => (t === 'log' ? !!beheer.ik?.hoofd : !NODIG[t] || mag(NODIG[t]));
 export { toegangscherm };
 export const datum = (t: number): string => new Date(t).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const klik = (f: () => void) => (): void => { f(); ververs(); };
 /** `zeker` onthoudt welke knop één keer is ingedrukt; pas de tweede keer gebeurt het echt. */
-const v = { zoek: '', orde: 'gezien' as 'gezien' | 'geld' | 'cijfer', speler: '', korps: null as Korps | null, laadt: false, bedrag: '', reden: '', zeker: '', herstel: '', geef: {} as Record<string, string>, nieuwePost: '', postzoek: '', filter: 'alle' as 'alle' | 'bij' | 'weg', post: null as null | { soort: Postsoort; naam: string; straat: string; ll: LL | null }, posten: false, prijs: null as Record<string, string> | null, actie: null as null | { soort: Actiesoort; naam: string; x: string; m: string; van: string; tot: string }, tekst: '', uren: 24, direct: '', meerDiensten: false };
+const v = { zoek: '', orde: 'gezien' as 'gezien' | 'geld' | 'cijfer', speler: '', korps: null as Korps | null, laadt: false, bedrag: '', reden: '', zeker: '', herstel: '', geef: {} as Record<string, string>, nieuwePost: '', postzoek: '', filter: 'alle' as 'alle' | 'bij' | 'weg', post: null as null | { soort: Postsoort; naam: string; straat: string; ll: LL | null }, posten: false, prijs: null as Record<string, string> | null, drone: null as Record<string, string> | null, droneAan: null as boolean | null, mzoek: '', mdienst: '' as '' | Dienst, actie: null as null | { soort: Actiesoort; naam: string; x: string; m: string; van: string; tot: string }, tekst: '', uren: 24, direct: '', meerDiensten: false };
 const land = new Landkaart(), postkaart = new Landkaart(); let zekerKlok = 0;
 export const eerst = (wat: string, f: () => void) => (): void => { if (v.zeker === wat) { v.zeker = ''; f(); } else { v.zeker = wat; clearTimeout(zekerKlok); zekerKlok = window.setTimeout(() => { v.zeker = ''; ververs(); }, 5000); } ververs(); };
 export const zeker = (wat: string): boolean => v.zeker === wat;
@@ -40,7 +41,7 @@ export function naarTab(t: Tab): void { beheer.tab = t; beheer.fout = beheer.goe
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu', wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined, nu = Date.now(), tel: Partial<Record<Tab, number>> = { nu: beheer.spelers.length, acties: beheer.regels.acties.filter((a) => loopt(a, nu)).length };
   return html`<div class="beheerraam"><header class="beheerkop"><h1>Meldkamer beheer</h1><div class="opdrachten"><button class="knop dof" title="Je account" @click=${() => naarTab('toegang')}>${ic.mens}<span>${beheer.ik?.naam}</span></button><a class="knop dof" href="/">Naar het spel</a></div></header><nav aria-label="Beheer">${TABS.filter(([k]) => zichtbaar(k)).map(([k, naam, i]) => html`<button aria-current=${t === k ? 'page' : 'false'} @click=${() => naarTab(k)}>${i}<span>${k === 'toegang' && !beheer.ik?.hoofd ? 'Mijn account' : naam}</span>${tel[k] ? html`<em>${tel[k]}</em>` : nothing}</button>`)}</nav>
-    <main class="beheerin ${t === 'kaart' && !v.speler ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main></div>${beheer.pin ? pinvenster() : nothing}
+    <main class="beheerin ${t === 'kaart' && !v.speler ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'drone' ? drone() : t === 'meldingen' ? meldingenlijst() : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main></div>${beheer.pin ? pinvenster() : nothing}
     ${beheer.open ? venster(`Dienst van ${beheer.open.naam}`, () => { beheer.open = null; }, html`${beheer.open.lijst.map((c) => html`<div class="spelerrij"><div><b>${c.titel}</b></div>${cijfer(c.cijfer)}</div>`)}`) : nothing}`;
 }
 
@@ -107,6 +108,27 @@ function prijzen(): TemplateResult {
   return html`<h2>Prijzen en salaris</h2>${melding()}<p class="in0">Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, verandert niet.</p><section class="vak"><h2>Salaris en begin</h2>${PCT.map(([k, naam, u]) => veld(k, `${naam}, in %`, u))}${veld('start', 'Geld bij de start', 'Voor nieuwe korpsen.')}${veld('mens', 'Iemand aannemen', 'Met een specialisatie komt daar de prijs van de opleiding bij, keer 1,3.')}</section>
     ${DIENSTEN.map((d) => html`<section class="vak"><h2 class="d ${d}">${DIENST[d]}</h2>${(Object.keys(POSTSOORT) as Postsoort[]).filter((s) => POSTSOORT[s].d === d).map((s) => veld(`p.${s}`, POSTSOORT[s].naam))}${(Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === d).map((r) => veld(`w.${r}`, ROL[r]))}${SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => veld(`l.${s}`, `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`))}</section>`)}
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || beheer.bezig} @click=${() => regel({ d: 'prijzen', wagen: deel('w.'), post: deel('p.'), les: deel('l.'), mens: p.mens, start: p.start, loon: p.loon, lestijd: p.lestijd }).then((ok) => { if (ok) v.prijs = null; scrollTo({ top: 0 }); ververs(); })}>${anders ? `Bewaar ${anders} ${anders === 1 ? 'wijziging' : 'wijzigingen'}` : 'Niets gewijzigd'}</button>${anders ? html`<button class="knop" @click=${klik(() => { v.prijs = null; })}>Maak ongedaan</button>` : html`<button class="knop" ?disabled=${Object.keys(p).every((k) => Number(p[k]) === gewoonVan(k))} @click=${klik(() => { v.prijs = Object.fromEntries(Object.keys(p).map((k) => [k, String(gewoonVan(k))])); })}>Zet alles op gewoon</button>`}</div>`;
+}
+
+/* ---------- Drone ---------- */
+const uitDrone = (r: Regels): Record<string, string> => { const d = r.drone ?? STANDAARDDRONE; return Object.fromEntries([...DRONESOORTEN.map((k) => [k, d.procent[k]]), ['minuut', d.minuut], ['eigen', d.eigen], ['regio', d.regio], ['prijs', d.prijs]].map(([k, n]) => [k, String(n)])); };
+function drone(): TemplateResult {
+  const nu = uitDrone(beheer.regels), gewoon = uitDrone({ ...beheer.regels, drone: STANDAARDDRONE }), p = (v.drone ??= { ...nu }), was = (beheer.regels.drone ?? STANDAARDDRONE).aan, aan = v.droneAan ?? was, anders = Object.keys(p).filter((k) => p[k] !== nu[k]).length + Number(aan !== was);
+  const veld = (k: string, naam: string, uitleg: string) => html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${p[k] !== gewoon[k] ? ` Gewoon ${gewoon[k]}.` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(e: Event) => { p[k] = (e.target as HTMLInputElement).value.replace(/[^\d]/g, ''); ververs(); }} /></label>`;
+  const UIT: Record<string, string> = { brand: 'Woningbrand, bedrijf, schuur, schoorsteen.', buiten: 'Natuurbrand, vreugdevuur, container.', zoek: 'Vermiste mensen en gevluchte verdachten.', weg: 'Aanrijding, kettingbotsing, gekantelde vrachtwagen.' };
+  return html`<h2>Drone</h2>${melding()}<p class="in0">Kijkt niemand op tijd mee met de drone, dan doen de eenheden het zelf. Hier kies je hoeveel langer dat duurt. Een wijziging geldt vanaf het volgende incident.</p>
+    <section class="vak"><h2>Extra tijd zonder hulp, in %</h2>${DRONESOORTEN.map((k) => veld(k, DRONESOORT[k], UIT[k]))}</section>
+    <section class="vak"><h2>Tijden, in seconden</h2>${veld('minuut', 'Tijd om te reageren', 'Zo lang wachten de eenheden op een actie. Elke actie begint opnieuw.')}${veld('regio', 'Drone van de regio', 'Zo lang na de eerste eenheid is hij er.')}${veld('eigen', 'Eigen drone van een korps', 'Zo lang na de eerste eenheid is hij er.')}</section>
+    <section class="vak"><h2>Kopen</h2>${veld('prijs', 'Prijs van een eigen drone, in euro', 'De opleiding tot piloot staat bij Prijzen, onder Politie.')}<div class="blok"><label class="vink"><input type="checkbox" .checked=${live(aan)} @change=${klik(() => { v.droneAan = !aan; })} /><span>Drones vliegen<small>Zet je dit uit, dan komt er nergens een drone en duurt niets langer.</small></span></label></div></section>
+    <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || beheer.bezig} @click=${() => regel({ d: 'drone', aan, procent: Object.fromEntries(DRONESOORTEN.map((k) => [k, p[k]])), minuut: p.minuut, eigen: p.eigen, regio: p.regio, prijs: p.prijs }).then((ok) => { if (ok) { v.drone = null; v.droneAan = null; } scrollTo({ top: 0 }); ververs(); })}>${anders ? `Bewaar ${anders} ${anders === 1 ? 'wijziging' : 'wijzigingen'}` : 'Niets gewijzigd'}</button>${anders ? html`<button class="knop" @click=${klik(() => { v.drone = null; v.droneAan = null; })}>Maak ongedaan</button>` : html`<button class="knop" ?disabled=${aan && Object.keys(p).every((k) => p[k] === gewoon[k])} @click=${klik(() => { v.drone = { ...gewoon }; v.droneAan = true; })}>Zet alles op gewoon</button>`}</div>`;
+}
+
+/* ---------- Meldingen: wat ze opleveren en wat een speler moet doen ---------- */
+function meldingenlijst(): TemplateResult {
+  const alle = meldingenVan(), q = norm(v.mzoek.trim()), l = alle.filter((m) => (!v.mdienst || m.dienst === v.mdienst) && (!q || norm(`${m.naam} ${m.opening} ${m.eis.join(' ')}`).includes(q)));
+  return html`<h2>Meldingen</h2>${melding()}<p class="in0">Alle ${alle.length} soorten meldingen. Het bedrag is met de prijzen en acties van nu. Bij een 7,5 krijgt een speler het gewone salaris, bij een 10 anderhalf keer zoveel. Onder een 3 krijgt hij niets.</p>
+    <label class="zoekveld">${ic.zoek}<span class="wis">Zoek een melding</span><input type="search" autocomplete="off" placeholder="Zoek op naam of voorwaarde" .value=${live(v.mzoek)} @input=${(e: Event) => { v.mzoek = (e.target as HTMLInputElement).value; ververs(); }} /></label>${segment('Welke dienst?', [['', 'Alle'], ...DIENSTEN.map((d) => [d, DIENST[d]] as ['' | Dienst, string])], v.mdienst, (x) => { v.mdienst = x; })}
+    <section class="vak meldinglijst">${l.map((m) => html`<details><summary><span><b class="d ${m.dienst}">${m.naam}</b><small>Prio ${m.prio}. ${m.opening}</small></span><strong>${euro(m.max)}<small>bij een ${m.top === 10 ? '10' : getal(m.top)}</small></strong></summary><div class="eisen"><h3>Nodig voor 100%</h3><ul>${m.eis.map((x) => html`<li>${x}</li>`)}</ul>${m.extra.length ? html`<h3>Helpt ook</h3><ul>${m.extra.map((x) => html`<li>${x}</li>`)}</ul>` : nothing}<p>${euro(m.vol)} bij een 7,5 en ${euro(m.krap)} bij een 5,5.</p></div></details>`)}${l.length ? nothing : leeg('Geen melding gevonden.')}</section>`;
 }
 
 /* ---------- Acties ---------- */
