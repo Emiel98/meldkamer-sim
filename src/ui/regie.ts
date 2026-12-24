@@ -1,11 +1,12 @@
 import { gebruik, STANDAARD, type Kamer } from '../spel/kamer';
+import { actief } from '../spel/regels';
 import type { Korps } from '../spel/korps';
-import { melding } from '../spel/meldingen';
-import { aanDeLijn, antwoordOp, beller, doe, gebied, gesprekNu, klok, nieuwSpel, stap, wachtrij, type Actie, type Instelling, type Spel } from '../spel/sim';
+import { melding, vastePlek, WAREN } from '../spel/meldingen';
+import { aanDeLijn, antwoordOp, beller, doe, gebied, gesprekNu, klok, nieuwSpel, past, stap, wachtrij, type Actie, type Instelling, type Spel } from '../spel/sim';
 import { Ontvanger, Zender, type Lap } from '../spel/sync';
 import { herken } from '../spel/vragen';
 import { LEIDERACTIES, vat, type Kort, type NaarLid, type NaarSpeler, type VanLid, type VanSpeler } from '../spel/live';
-import { boek, dienstNaarAccount, dienstVanAccount, haalAccount, metVersie, nieuweDienst, opElders, acc, uitgezet, vraag, type Bewaarde } from './account';
+import { boek, dienstNaarAccount, dienstVanAccount, haalAccount, metVersie, nieuweDienst, opElders, acc, uitgezet, ververRegels, vraag, type Bewaarde } from './account';
 import * as geluid from './geluid';
 import { zetKorps } from './korps';
 import { Lijn } from './live';
@@ -66,7 +67,8 @@ let lijn: Lijn<NaarSpeler, VanSpeler> | null = null, kortOp = -1e9, standOp = -1
 function gaLive(): void {
   lijn?.sluit(); vorigKort = '';
   lijn = new Lijn<NaarSpeler, VanSpeler>('/api/live', () => { lijn!.stuur({ t: 'ik', id: keur.id, naam: keur.naam || 'Centralist' }); kortOp = -1e9; vorigKort = ''; }, (d) => {
-    if (d.t === 'kijkers') { ui.kijkers = d.n; standOp = -1e9; voorBeheer.leeg(); } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik); ververs();
+    if (d.t === 'kijkers') { ui.kijkers = d.n; standOp = -1e9; voorBeheer.leeg(); } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
+    if (d.t === 'regels') { void ververRegels(true); setTimeout(() => void ververRegels(true), 17_000); } ververs();
   }, () => { ui.kijkers = 0; ververs(); });
 }
 const stopLive = (): void => { const l = lijn; lijn = null; ui.kijkers = 0; ui.leiding = ''; setTimeout(() => l?.sluit(), 800); };
@@ -109,15 +111,25 @@ export const eruit = (wie: string): void => sessie?.stuur({ t: 'eruit', wie });
 
 /* ---------- Salaris ---------- */
 /** De server telt per dienst hoeveel meldingen al betaald zijn, dus dubbel sturen kan geen kwaad. */
-const LOON = 'meldkamer-loon', loon = { dienst: '', n: 0, bezig: false, na: 0 }; type Loon = { dienst: string; items: { m: string; c: number }[] };
+const LOON = 'meldkamer-loon', loon = { dienst: '', n: 0, bezig: false, na: 0, per: [] as number[] };
+/** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
+export const betaaldVoor = (s: Spel, i: number): number | undefined => (loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined); type Loon = { dienst: string; items: { m: string; c: number }[] };
 const loonVan = (s: Spel): Loon => ({ dienst: s.nr!, items: s.cijfers.map((c) => ({ m: s.zaken[c.zaak]?.m ?? '', c: c.cijfer })) });
-async function stuurLoon(l: Loon, van: number): Promise<number> { const r = await vraag<{ korps: Korps; n: number }>('/api/account/loon', { dienst: l.dienst, van, items: l.items.slice(van, van + 200) }); zetKorps(r.korps); return r.n; }
+async function stuurLoon(l: Loon, van: number): Promise<number> { const r = await vraag<{ korps: Korps; n: number; per: number[] }>('/api/account/loon', { dienst: l.dienst, van, items: l.items.slice(van, van + 200) }); zetKorps(r.korps); if (l.dienst === loon.dienst) r.per.forEach((b, i) => { if (b >= 0) loon.per[van + i] = b; }); return r.n; }
 async function haalLoon(): Promise<void> {
-  const s = st.s; if (!s?.loon || !s.nr || !ACCOUNT || !acc.info?.korps || loon.bezig) return; if (loon.dienst !== s.nr) { loon.dienst = s.nr; loon.n = 0; loon.na = 0; } if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;
+  const s = st.s; if (!s?.loon || !s.nr || !ACCOUNT || !acc.info?.korps || loon.bezig) return; if (loon.dienst !== s.nr) { loon.dienst = s.nr; loon.n = 0; loon.na = 0; loon.per = []; } if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;
   const l = loonVan(s); loon.bezig = true; try { const n = await stuurLoon(l, loon.n); if (n > loon.n) loon.n = n; else loon.na = performance.now() + 60_000; if (s.afgelopen && loon.n >= l.items.length) schrijf(LOON, null); } catch (e) { if (!uitgezet(e)) loon.na = performance.now() + 10_000; } loon.bezig = false; ververs();
 }
 /** Salaris van een dienst die klaar was terwijl er geen verbinding was. */
 async function oudLoon(): Promise<void> { const l = lees<Partial<Loon>>(LOON, {}); if (!l.dienst || !l.items?.length || !acc.info?.korps || st.s) return; try { let n = 0; while (n < l.items.length) { const m = await stuurLoon(l as Loon, n); if (m <= n) break; n = m; } schrijf(LOON, null); ververs(); } catch (e) { uitgezet(e); } }
+
+/* ---------- Acties van de beheerder ---------- */
+let regelsOp = 0;
+/** Een grote melding voor iedereen komt één keer per dienst, en alleen als je genoeg voertuigen hebt. */
+function acties(nu: number): void {
+  if (nu - regelsOp > 150_000) { regelsOp = nu; void ververRegels(); } const s = st.s; if (!s || st.rol !== 'leider' || s.pauze || s.afgelopen || s.tijd < 120) return;
+  for (const a of actief('ramp', Date.now())) { if (s.acties?.includes(a.id)) continue; (s.acties ??= []).push(a.id); const m = melding(a.m!); if (!past(m)) continue; let w = Math.floor(Math.random() * WAREN); if (m.terrein === 'vast') { w = m.waar.findIndex((_, i) => vastePlek(m, i)); if (w < 0) continue; } voerUit({ d: 'extra', m: m.id, w }, st.ik); }
+}
 
 /* ---------- De klok ---------- */
 let vorigePorto = 0, vorigeCijfers = 0, vorigeMis = 0, laatst = 0, bewaard = 0, toastTot = 0;
@@ -132,7 +144,7 @@ function cijferToast(): void { const s = st.s; if (!s) return; if (s.cijfers.len
 export function tik(): void {
   const nu = performance.now(), dt = Math.min(2, (nu - laatst) / 1000); laatst = nu; const s = st.s; if (!s) return;
   if (st.rol === 'leider' && !s.pauze && !s.afgelopen) { let over = dt * (aanDeLijn(s) ? 1 : s.tempo); while (over > 0) { const d = Math.min(1, over); stap(s, d, routes); over -= d; } if (s.afgelopen) klaarMelden(); }
-  omgeving(); cijferToast(); void haalLoon(); deel(); if (st.rol === 'leider') { meldLive(nu); if (sessie?.open && samen.leden.length > 1 && nu - samenOp > 480) { samenOp = nu; const p = zender.maak(s); if (p) sessie.stuur({ t: 'stand', p }); } if (nu - bewaard > 5000) { bewaard = nu; leg(); } } ververs();
+  omgeving(); cijferToast(); void haalLoon(); acties(nu); deel(); if (st.rol === 'leider') { meldLive(nu); if (sessie?.open && samen.leden.length > 1 && nu - samenOp > 480) { samenOp = nu; const p = zender.maak(s); if (p) sessie.stuur({ t: 'stand', p }); } if (nu - bewaard > 5000) { bewaard = nu; leg(); } } ververs();
 }
 function boekDienst(): void { const s = st.s!; if (!s.cijfers.length) return; boek({ op: Date.now(), gem: gemiddeld(s), n: s.cijfers.length }); if (s.loon && s.nr && ACCOUNT) { schrijf(LOON, loonVan(s)); loon.na = 0; void haalLoon(); } }
 /** Bewaart de dienst op dit toestel, en met een account ook op de server. */

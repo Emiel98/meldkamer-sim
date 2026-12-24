@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { keurBoek, keurNaam, naamSleutel, samenvatting, voegSamen, type AccountInfo, type Dienstcijfer, type Dienstkop } from '../spel/account';
-import { betaal, doeKorps, kamerVan, werkBij, werkgebied, type Korps, type KorpsActie } from '../spel/korps';
-import { NL } from '../spel/nederland';
+import { betaal, cadeaus, doeBeheer, doeKorps, kamerVan, kortKorps, werkBij, werkgebied, type Korps, type KorpsActie, type Korpskort } from '../spel/korps';
+import { NL, type Nederland } from '../spel/nederland';
+import { metPosten, openbaar, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
 import { stratenVoor, type StratenEnv } from './straten';
 import type { Zaal } from './zaal';
 
@@ -21,6 +22,9 @@ interface Mens { naam: string; zout: string; hash: string; herstel: string; gema
 interface Stand { versie: number; dienst: (Dienstkop & { op: number }) | null }
 interface Nee { fout: string; status: number }
 const nee = (fout: string, status: number): Nee => ({ fout, status });
+/** Zet de regels van de beheerder klaar voor de berekening die meteen volgt, en geeft de posten die daarbij horen. */
+let laatst = { tekst: '', r: null as Regels | null, nl: NL as Nederland };
+export function metRegels(tekst: string): Nederland { if (tekst !== laatst.tekst) { const r = JSON.parse(tekst) as Regels; laatst = { tekst, r, nl: metPosten(NL, r) }; } zetRegels(laatst.r); return laatst.nl; }
 const DICHT = 'Dit account is geblokkeerd door de beheerder.', ONJUIST = 'Spelnaam of wachtwoord klopt niet.', LEEG: Stand = { versie: 0, dienst: null };
 
 export class Speler extends DurableObject {
@@ -57,21 +61,21 @@ export class Speler extends DurableObject {
   async logUit(token: string, overal: boolean): Promise<void> { if ('fout' in (await this.binnen(token))) return; if (overal) await this.wisSessies(); else await this.ctx.storage.delete(`sessie:${await sha(token)}`); }
   async wis(token: string, sleutel: string): Promise<{ kamersleutel: string; kamer: string } | Nee> { const b = await this.binnen(token); if ('fout' in b) return b; const m = await this.klopt(sleutel); if ('fout' in m) return m.status === 401 ? nee('Je wachtwoord klopt niet.', 400) : m; const kamer = (await this.ctx.storage.get<Korps>('korps'))?.kamer ?? ''; await this.ctx.storage.deleteAll(); return { kamersleutel: m.kamersleutel, kamer }; }
 
-  async haal(token: string): Promise<(Omit<AccountInfo, 'kamers' | 'keur' | 'korps'> & { keur: string | null; korps: string | null }) | Nee> { const m = await this.binnen(token); if ('fout' in m) return m; const s = (await this.ctx.storage.get<Stand>('stand')) ?? LEEG; return { naam: m.naam, keur: (await this.ctx.storage.get<string>('keur')) ?? null, boek: (await this.ctx.storage.get<Dienstcijfer[]>('boek')) ?? [], kamersleutel: m.kamersleutel, versie: s.versie, dienst: s.dienst, korps: await this.korpsTekst() }; }
+  async haal(token: string, regels: string): Promise<(Omit<AccountInfo, 'kamers' | 'keur' | 'korps' | 'regels'> & { keur: string | null; korps: string | null }) | Nee> { const m = await this.binnen(token); if ('fout' in m) return m; const s = (await this.ctx.storage.get<Stand>('stand')) ?? LEEG; return { naam: m.naam, keur: (await this.ctx.storage.get<string>('keur')) ?? null, boek: (await this.ctx.storage.get<Dienstcijfer[]>('boek')) ?? [], kamersleutel: m.kamersleutel, versie: s.versie, dienst: s.dienst, korps: await this.korpsTekst(regels) }; }
   async bewaar(token: string, keur: string | null, boek: Dienstcijfer[]): Promise<{ boek: Dienstcijfer[]; naam: string; kamersleutel: string; dienst: boolean } | Nee> {
     const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Te veel tegelijk. Wacht even.', 429); if (keur) await this.ctx.storage.put('keur', keur);
     const oud = (await this.ctx.storage.get<Dienstcijfer[]>('boek')) ?? [], nieuw = boek.length ? voegSamen(oud, boek) : oud; if (boek.length) await this.ctx.storage.put('boek', nieuw); return { boek: nieuw, naam: m.naam, kamersleutel: m.kamersleutel, dienst: !!(await this.ctx.storage.get<Stand>('stand'))?.dienst };
   }
 
   /* ---------- Je korps ---------- */
-  private async korpsTekst(): Promise<string | null> { const k = await this.ctx.storage.get<Korps>('korps'); return k ? JSON.stringify(werkBij(k, Date.now())) : null; }
+  private async korpsTekst(regels: string): Promise<string | null> { const k = await this.ctx.storage.get<Korps>('korps'); if (!k) return null; metRegels(regels); const c = cadeaus(k, Date.now()); if (c) await this.ctx.storage.put('korps', c); return JSON.stringify(werkBij(c ?? k, Date.now())); }
   /** Voert één keuze uit. De server rekent zelf, dus geld en opleidingen kloppen op elk toestel. */
-  async doe(token: string, a: string): Promise<{ korps: string } | Nee> {
-    const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429); const oud = (await this.ctx.storage.get<Korps>('korps')) ?? null, u = doeKorps(oud, JSON.parse(a) as KorpsActie, NL, Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]); if ('fout' in u) return nee(u.fout, 400);
+  async doe(token: string, a: string, regels: string): Promise<{ korps: string } | Nee> {
+    const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429); const oud = (await this.ctx.storage.get<Korps>('korps')) ?? null, nl = metRegels(regels), u = doeKorps(oud, JSON.parse(a) as KorpsActie, nl, Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]); if ('fout' in u) return nee(u.fout, 400);
     if (u.k) await this.ctx.storage.put('korps', u.k); else await this.ctx.storage.delete('korps'); return { korps: JSON.stringify(u.k) };
   }
-  async betaalUit(token: string, dienst: string, van: number, items: { m: string; c: number }[]): Promise<{ korps: string; erbij: number; n: number } | Nee> {
-    const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429); const oud = await this.ctx.storage.get<Korps>('korps'); if (!oud) return nee('Je hebt nog geen korps.', 400); const r = betaal(oud, dienst, van, items, Date.now()); await this.ctx.storage.put('korps', r.k); return { korps: JSON.stringify(r.k), erbij: r.erbij, n: r.n };
+  async betaalUit(token: string, dienst: string, van: number, items: { m: string; c: number }[], regels: string): Promise<{ korps: string; erbij: number; n: number; per: number[] } | Nee> {
+    const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429); const oud = await this.ctx.storage.get<Korps>('korps'); if (!oud) return nee('Je hebt nog geen korps.', 400); metRegels(regels); const r = betaal(cadeaus(oud, Date.now()) ?? oud, dienst, van, items, Date.now()); await this.ctx.storage.put('korps', r.k); return { korps: JSON.stringify(r.k), erbij: r.erbij, n: r.n, per: r.per };
   }
   async kamerKlaar(token: string, id: string, nr: number): Promise<{ korps: string } | Nee> { const m = await this.binnen(token); if ('fout' in m) return m; const k = await this.ctx.storage.get<Korps>('korps'); if (!k) return nee('Je hebt nog geen korps.', 400); k.kamer = id; k.kamernr = nr; await this.ctx.storage.put('korps', k); return { korps: JSON.stringify(werkBij(k, Date.now())) }; }
 
@@ -91,6 +95,11 @@ export class Speler extends DurableObject {
   /* Alleen voor beheer. De aanroeper heeft al gecontroleerd dat het de beheerder is. */
   async beheerCode(): Promise<string | null> { const m = await this.mens(); if (!m) return null; const c = nieuweCode(); await this.ctx.storage.put('mens', { ...m, herstel: await sha(schoon(c)) }); await this.ctx.storage.delete('mis'); return c; }
   async beheerDicht(dicht: boolean): Promise<void> { const m = await this.mens(); if (m) await this.ctx.storage.put('mens', { ...m, dicht }); }
+  /** Geeft het korps, of verandert het eerst. */
+  async beheerKorps(a: string | null, regels: string): Promise<{ korps: string | null; wat: string } | { fout: string }> {
+    const k = await this.ctx.storage.get<Korps>('korps'); if (!k) return a ? { fout: 'Deze speler heeft nog geen korps.' } : { korps: null, wat: '' }; const nl = metRegels(regels); if (!a) return { korps: JSON.stringify(werkBij(k, Date.now())), wat: '' };
+    const u = doeBeheer(k, JSON.parse(a) as BeheerActie, nl, Date.now()); if ('fout' in u) return u; if (u.k) await this.ctx.storage.put('korps', u.k); else await this.ctx.storage.delete('korps'); return { korps: u.k ? JSON.stringify(u.k) : null, wat: u.wat };
+  }
   async beheerWis(): Promise<{ sleutel: string; kamer: string }> { const m = await this.mens(), k = await this.ctx.storage.get<Korps>('korps'); await this.ctx.storage.deleteAll(); return { sleutel: m?.kamersleutel ?? '', kamer: k?.kamer ?? '' }; }
 }
 
@@ -102,11 +111,16 @@ function leesKoek(req: Request): { naam: string; token: string } | null { const 
 const isSleutel = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{43}$/.test(v);
 const VREEMD = 'Ongeldige aanvraag.', DRUK = 'Te veel pogingen. Wacht een minuut en probeer het opnieuw.';
 
+/** De regels van de beheerder veranderen zelden. Een kwartminuut oud mag, dan hoeft niet elk verzoek langs de zaal. */
+let bewaard = { tekst: '', op: 0 };
+export async function haalRegels(env: AccountEnv): Promise<string> { if (!bewaard.tekst || Date.now() - bewaard.op > 15_000) bewaard = { tekst: await env.ZAAL.get(env.ZAAL.idFromName('zaal')).regelTekst(), op: Date.now() }; return bewaard.tekst; }
+const kort = (k: string | null): Korpskort | null => (k ? kortKorps(JSON.parse(k) as Korps) : null);
+
 export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: Mag): Promise<Response> {
   const pad = url.pathname, speler = (naam: string) => env.SPELER.get(env.SPELER.idFromName(naamSleutel(naam))), zaal = env.ZAAL.get(env.ZAAL.idFromName('zaal')), uit = (f: Nee): Response => json({ fout: f.fout }, f.status, f.status === 401 && k ? koek('', '', 0) : {}), k = leesKoek(req);
   if (req.method === 'GET' && pad === '/api/account') {
-    if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401); const a = await speler(k.naam).haal(k.token); if ('fout' in a) return uit(a); const s = samenvatting(a.boek); await zaal.accountGezien(naamSleutel(k.naam), { naam: a.naam, n: s.diensten, gem: s.gem });
-    return json({ ...a, keur: a.keur ? JSON.parse(a.keur) as Record<string, unknown> : null, korps: a.korps ? JSON.parse(a.korps) as Korps : null, kamers: await zaal.mijnKamers(a.kamersleutel) } satisfies AccountInfo);
+    if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401); const regels = await haalRegels(env), a = await speler(k.naam).haal(k.token, regels); if ('fout' in a) return uit(a); const s = samenvatting(a.boek); await zaal.accountGezien(naamSleutel(k.naam), { naam: a.naam, n: s.diensten, gem: s.gem, korps: kort(a.korps) });
+    return json({ ...a, keur: a.keur ? JSON.parse(a.keur) as Record<string, unknown> : null, korps: a.korps ? JSON.parse(a.korps) as Korps : null, kamers: await zaal.mijnKamers(a.kamersleutel), regels: openbaar(JSON.parse(regels) as Regels, Date.now()) } as AccountInfo);
   }
   if (req.method !== 'POST') return json({ fout: 'Niet gevonden' }, 404); if (req.headers.get('origin') !== url.origin) return json({ fout: 'Niet toegestaan' }, 403);
   if (pad === '/api/account/dienst') {
@@ -135,12 +149,12 @@ export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: M
     case '/api/account/beveilig': { if (!isSleutel(d.sleutel) || !(d.nieuw === undefined || isSleutel(d.nieuw))) return json({ fout: VREEMD }, 400); if (!(await mag('inlog')())) return json({ fout: DRUK }, 429); const r = await speler(k.naam).beveilig(k.token, d.sleutel, d.nieuw ?? null); return 'fout' in r ? uit(r) : json({ herstel: r.herstel }, 200, r.token ? koek(k.naam, r.token) : {}); }
     case '/api/account/uit': await speler(k.naam).logUit(k.token, d.overal === true); return json({ ok: true }, 200, koek('', '', 0));
     case '/api/account/wis': { if (!isSleutel(d.sleutel)) return json({ fout: VREEMD }, 400); if (!(await mag('inlog')())) return json({ fout: DRUK }, 429); const r = await speler(k.naam).wis(k.token, d.sleutel); if ('fout' in r) return uit(r); await zaal.wisAccount(naamSleutel(k.naam), r.kamersleutel, r.kamer); return json({ ok: true }, 200, koek('', '', 0)); }
-    case '/api/account/korps': { const a = d.actie; if (!a || typeof a !== 'object') return json({ fout: VREEMD }, 400); const r = await speler(k.naam).doe(k.token, JSON.stringify(a)); return 'fout' in r ? uit(r) : json({ korps: JSON.parse(r.korps) as Korps | null }); }
-    case '/api/account/loon': { const items = (Array.isArray(d.items) ? d.items : []).slice(0, 200).map((x: { m?: unknown; c?: unknown } | null) => ({ m: String(x?.m ?? '').slice(0, 24), c: Number(x?.c) || 0 })), van = Number(d.van); if (typeof d.dienst !== 'string' || !/^[\w-]{8,40}$/.test(d.dienst) || !Number.isInteger(van) || van < 0) return json({ fout: VREEMD }, 400); const r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items); return 'fout' in r ? uit(r) : json({ korps: JSON.parse(r.korps) as Korps, erbij: r.erbij, n: r.n }); }
+    case '/api/account/korps': { const a = d.actie; if (!a || typeof a !== 'object') return json({ fout: VREEMD }, 400); const r = await speler(k.naam).doe(k.token, JSON.stringify(a), await haalRegels(env)); if ('fout' in r) return uit(r); await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps === 'null' ? null : r.korps)); return json({ korps: JSON.parse(r.korps) as Korps | null }); }
+    case '/api/account/loon': { const items = (Array.isArray(d.items) ? d.items : []).slice(0, 200).map((x: { m?: unknown; c?: unknown } | null) => ({ m: String(x?.m ?? '').slice(0, 24), c: Number(x?.c) || 0 })), van = Number(d.van); if (typeof d.dienst !== 'string' || !/^[\w-]{8,40}$/.test(d.dienst) || !Number.isInteger(van) || van < 0) return json({ fout: VREEMD }, 400); const r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, await haalRegels(env)); if ('fout' in r) return uit(r); if (r.erbij) await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps)); return json({ korps: JSON.parse(r.korps) as Korps, erbij: r.erbij, n: r.n, per: r.per }); }
     // Maakt van je korps een meldkamer met echte straten. De server bewaart hem, zodat routes en bellers dezelfde plaatsen kennen.
     case '/api/account/start': {
-      const q = await speler(k.naam).haal(k.token); if ('fout' in q) return uit(q); const ko = q.korps ? JSON.parse(q.korps) as Korps : null; if (!ko) return json({ fout: 'Kies eerst een meldkamer en een basis.' }, 400);
-      const nr = ko.kamernr + 1, id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`, straten = await stratenVoor(env, werkgebied(ko, NL), (ko.zaad + Math.floor(nr / 6)) >>> 0, mag('straten')), kamer = kamerVan(ko, NL, straten, id); if ('fout' in kamer) return json(kamer, 400);
+      const regels = await haalRegels(env), q = await speler(k.naam).haal(k.token, regels); if ('fout' in q) return uit(q); const ko = q.korps ? JSON.parse(q.korps) as Korps : null; if (!ko) return json({ fout: 'Kies eerst een meldkamer en een basis.' }, 400);
+      const nr = ko.kamernr + 1, id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`, nl = metPosten(NL, JSON.parse(regels) as Regels), straten = await stratenVoor(env, werkgebied(ko, nl), (ko.zaad + Math.floor(nr / 6)) >>> 0, mag('straten')), kamer = kamerVan(ko, nl, straten, id); if ('fout' in kamer) return json(kamer, 400);
       await zaal.zetKorpsKamer(kamer, nr > 3 ? id.replace(/_\d+$/, `_${nr - 3}`) : ''); const r = await speler(k.naam).kamerKlaar(k.token, id, nr); return 'fout' in r ? uit(r) : json({ kamer, korps: JSON.parse(r.korps) as Korps });
     }
     default: return json({ fout: 'Niet gevonden' }, 404);

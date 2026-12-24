@@ -7,12 +7,13 @@ export interface Punt { ll: LL; kleur: string; r: number; /** licht: ligt buiten
 export interface Merk { ll: LL; klas: string; tekst: string; klik?: () => void }
 export class Landkaart {
   readonly el = document.createElement('div'); private map?: L.Map; private doek?: L.Canvas; private punten?: L.FeatureGroup; private merken?: L.LayerGroup; private sleutel = ''; private merkSleutel = ''; private wens: (() => void) | null = null;
+  /** Waar op de lege kaart is getikt. */ opTik: ((ll: LL) => void) | null = null;
   constructor() { this.el.className = 'leaflet-doek'; }
   private maak(): L.Map {
     if (this.map) return this.map; if (!this.wens) this.heelNederland(); const m = this.map = L.map(this.el, { center: [52.15, 5.4], zoom: 7, zoomSnap: 0.5, minZoom: 6.5, maxZoom: 17, zoomControl: false, maxBounds: [[49.6, 1.6], [54.8, 9]], maxBoundsViscosity: 0.6 }); L.control.zoom({ position: 'topright', zoomInTitle: 'Inzoomen', zoomOutTitle: 'Uitzoomen' }).addTo(m); m.attributionControl.setPrefix(false);
     L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png', { minZoom: 6, maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>. Posten: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bijdragers</a>' }).addTo(m);
     this.doek = L.canvas({ padding: 0.3, tolerance: matchMedia('(pointer: coarse)').matches ? 12 : 3 }); this.punten = L.featureGroup().addTo(m); this.merken = L.layerGroup().addTo(m); new ResizeObserver(() => m.invalidateSize({ pan: false })).observe(this.el);
-    m.on('zoomend', () => this.maat()); return m;
+    m.on('zoomend', () => this.maat()); m.on('click', (e) => this.opTik?.([e.latlng.lng, e.latlng.lat])); return m;
   }
   /** Van dichtbij worden de punten groter. */
   private maat(): void { const f = this.factor(); this.punten?.eachLayer((l) => { const c = l as L.CircleMarker & { r0?: number }; if (c.r0) c.setRadius(c.r0 * f); }); }

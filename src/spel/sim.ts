@@ -26,7 +26,7 @@ export interface Logregel { id: number; t: number; wie: string; tekst: string; i
 export interface Instelling { duur: number; drukte: 'rustig' | 'normaal' | 'druk'; /** begintijd in seconden na middernacht */ begin?: number; /** jjjj-mm-dd */ datum?: string; belasting?: Belasting; opties?: Partial<Opties>; kamer?: Kamer }
 export interface Werkplek { naam: string; rol: string }
 export interface Spel {
-  versie: 2; /** nummer van de dienst, voor het salaris */ nr?: string; /** deze dienst betaalt salaris */ loon?: boolean; tijd: number; begin: number; datum: string; inst: Omit<Instelling, 'kamer'>; tempo: number; pauze: boolean; zaad: number; volg: number; afgelopen?: boolean; kamer?: Kamer; opties: Opties; belasting: Belasting; gepland: number; recent: string[];
+  versie: 2; /** nummer van de dienst, voor het salaris */ nr?: string; /** deze dienst betaalt salaris */ loon?: boolean; /** acties van de beheerder die deze dienst al had */ acties?: string[]; tijd: number; begin: number; datum: string; inst: Omit<Instelling, 'kamer'>; tempo: number; pauze: boolean; zaad: number; volg: number; afgelopen?: boolean; kamer?: Kamer; opties: Opties; belasting: Belasting; gepland: number; recent: string[];
   zaken: Record<string, Zaak>; rooster: { t: number; m: string; w: number }[]; gesprekken: Gesprek[]; incidenten: Incident[]; eenheden: Eenheid[]; patienten: Patient[]; bedden: Bed[]; porto: Porto[]; straks: (Omit<Porto, 'id' | 'dienst'>)[]; kanaal: Record<Dienst, number>; cijfers: Cijfer[]; log: Logregel[]; actief: Record<string, string | undefined>; plekken: Record<string, Werkplek>;
 }
 /** Vaste vragen en opdrachten over de porto. */
@@ -71,7 +71,7 @@ const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
 /** Alleen wat deze meldkamer kan sturen, telt als nodig. */
 export const kanRol = (l: Rol[]): boolean => vloot().some((v) => l.includes(v.rol));
 /** Een melding komt alleen als je de eerste inzet helemaal zelf kunt sturen. */
-const past = (m: Melding): boolean => !tekort(m.nodig, vloot().map((v) => v.rol)).length && (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || ziekenhuizen().length > 1);
+export const past = (m: Melding): boolean => !tekort(m.nodig, vloot().map((v) => v.rol)).length && (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || ziekenhuizen().length > 1);
 
 /** Vult het rooster tot een uur vooruit, volgens de ingestelde drukte. */
 function plan(s: Spel, vanaf = s.gepland): void {

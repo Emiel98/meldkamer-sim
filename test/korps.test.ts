@@ -3,13 +3,13 @@ import { afstandM } from '../src/spel/gebied';
 import { gebruik } from '../src/spel/kamer';
 import { MELDINGEN } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
-import { bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, kamerVan, OPLEIDING, salaris, schoolVoor, STARTGELD, WAGEN, werkBij, werkgebied, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
+import { bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, kamerVan, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
 import { doe, nieuwSpel, stap } from '../src/spel/sim';
 import { schat, type Routes } from '../src/spel/route';
 
 import { keurStraten } from '../src/worker/straten';
 
-const T = 1_800_000_000_000, R: Routes = (a, b) => schat(a, b);
+const T = 1_800_000_000_000, STARTGELD = 5000, R: Routes = (a, b) => schat(a, b);
 const goed = (k: Korps | null, a: KorpsActie, nu = T): Korps => { const u = doeKorps(k, a, NL, nu, 42); if ('fout' in u) throw new Error(u.fout); return u.k!; };
 const fout = (k: Korps | null, a: KorpsActie, nu = T): string => { const u = doeKorps(k, a, NL, nu, 42); return 'fout' in u ? u.fout : ''; };
 const begin = (naam: string, regio?: number): Korps => { const pl = NL.plaats.find((p) => p.naam === naam && (!regio || p.regio === regio))!, mk = NL.mk.find((m) => m.regios.includes(pl.regio))!, bij = (s: string) => NL.post.filter((p) => p.soort === s && mk.regios.includes(p.regio)).sort((a, b) => afstandM(a.ll, pl.ll) - afstandM(b.ll, pl.ll))[0].id; return goed(null, { d: 'begin', mk: mk.nr, plaats: pl.nr, posten: [bij('po'), bij('br'), bij('am')] }); };
@@ -34,7 +34,7 @@ describe('korps', () => {
   it('een plaats of post buiten je meldkamer mag niet', () => { const mk = NL.mk.find((m) => m.naam === 'Limburg')!, pl = NL.plaats.find((p) => p.naam === 'Groningen')!; expect(fout(null, { d: 'begin', mk: mk.nr, plaats: pl.nr, posten: [] })).toContain('hoort niet bij'); const k = begin('Elst', 7); expect(fout(k, { d: 'post', id: NL.post.find((p) => p.regio === 24)!.id })).toContain('buiten het gebied'); });
   it('de eerste tien voertuigen en zes mensen per dienst zijn gratis, daarna betaal je', () => {
     let k = begin('Elst', 7); const po = k.posten.find((x) => x.startsWith('p'))!; for (let i = 0; i < GRATISWAGENS; i++) k = goed(k, { d: 'wagen', rol: 'NH', post: po }); expect(k.geld).toBe(STARTGELD); expect(k.gratis.w).toBe(0); expect(fout(k, { d: 'wagen', rol: 'NH', post: po })).toContain('nodig');
-    for (let i = 0; i < GRATISMENSEN; i++) k = goed(k, { d: 'aanname', dienst: 'po', id: k.soll.po[0].id, post: po }); expect(k.geld).toBe(STARTGELD); const s = k.soll.po.find((x) => !x.spec)!; k = goed(k, { d: 'aanname', dienst: 'po', id: s.id, post: po }); expect(k.geld).toBe(STARTGELD - s.prijs); expect(k.gratis.am).toBe(GRATISMENSEN);
+    for (let i = 0; i < GRATISMENSEN; i++) k = goed(k, { d: 'aanname', dienst: 'po', id: k.soll.po[0].id, post: po }); expect(k.geld).toBe(STARTGELD); const s = k.soll.po.find((x) => !x.spec)!; k = goed(k, { d: 'aanname', dienst: 'po', id: s.id, post: po }); expect(k.geld).toBe(STARTGELD - 1000); expect(k.gratis.am).toBe(GRATISMENSEN);
     expect(inzetbaar(k)).toHaveLength(3); k = goed({ ...k, geld: 50_000 }, { d: 'wagen', rol: 'NH', post: po }); expect(k.geld).toBe(50_000 - WAGEN.NH.prijs); k = goed(k, { d: 'verkoop', id: k.wagens[0].id }); expect(k.geld).toBe(50_000 - WAGEN.NH.prijs); k = goed(k, { d: 'verkoop', id: k.wagens.at(-1)!.id }); expect(k.geld).toBe(50_000 - WAGEN.NH.prijs / 2);
   });
   it('een brandweerwagen kan niet op een politiebureau', () => { const k = begin('Elst', 7); expect(fout(k, { d: 'wagen', rol: 'TS', post: k.posten.find((x) => x.startsWith('p'))! })).toContain('niet op deze post'); expect(fout(k, { d: 'wagen', rol: 'MMT', post: k.posten.find((x) => x.startsWith('a'))! })).toContain('niet op deze post'); });

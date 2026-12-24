@@ -11,7 +11,8 @@ import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
 import { Zaal } from './zaal';
-import { accountApi, Speler } from './account';
+import { accountApi, haalRegels, Speler } from './account';
+import { openbaar, type Regels } from '../spel/regels';
 
 export { Sessie, Speler, Zaal };
 
@@ -97,6 +98,7 @@ export default {
     try {
       if (url.pathname === '/api/live' || url.pathname.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
       if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag);
+      if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
       if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), k = kid && /^[\w-]{4,40}$/.test(kid) ? await haalKamer(env, kid) : null, l = kid ? k?.plekken ?? [] : PLEKKEN, a = l.find((p) => p.id === van), b = l.find((p) => p.id === naar); return a && b && a !== b ? await route(env, mag('route'), a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
       if (url.pathname === '/api/sessies' && req.method === 'GET') return json({ sessies: await zaal(env).sessies() });

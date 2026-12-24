@@ -23,6 +23,8 @@ export const ic = {
   uitleg: i(svg`<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>`),
   druk: i(svg`<path d="M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>`),
   weg: i(svg`<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>`),
+  gebouw: i(svg`<path d="M4 21V5l9-2v18M13 9h7v12M2 21h20M7.500 8h2M7.500 12h2M7.500 16h2M16 13h1M16 17h1"/>`),
+  ster: i(svg`<path d="m12 3 2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z"/>`),
   huis: i(svg`<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>`),
   geld: i(svg`<path d="M18 6.500A7 7 0 1 0 18 17.500M4 10.500h9M4 13.500h9"/>`),
   school: i(svg`<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.500 8.500 2.500 12 0v-5.500M22 9v6"/>`),

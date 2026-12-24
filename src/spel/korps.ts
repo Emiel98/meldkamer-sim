@@ -4,6 +4,7 @@ import type { Belasting, Kamer } from './kamer';
 import { MELDINGEN } from './meldingen';
 import type { Bedden } from './zorg';
 import type { Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
+import { actief, regels, type BeheerActie, type Gewoon } from './regels';
 
 /** Je eigen korps: posten, voertuigen, mensen, opleidingen en geld. Alles hier is zuiver rekenwerk; de server voert het uit en bewaart het. */
 export type Spec = 'verkeer' | 'hond' | 'ovdp' | 'hoogte' | 'hv' | 'duik' | 'ovdb' | 'solo' | 'ovdg' | 'mmt';
@@ -22,16 +23,16 @@ export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; me
   AMB: { prijs: 12000, bemand: 2, met: 0, uitruk: 45 }, RR: { prijs: 6000, bemand: 1, spec: 'solo', met: 1, uitruk: 30 }, ZA: { prijs: 8000, bemand: 2, met: 0, uitruk: 60 }, OVDG: { prijs: 7000, bemand: 1, spec: 'ovdg', met: 1, uitruk: 60 }, MMT: { prijs: 60000, bemand: 2, spec: 'mmt', met: 1, uitruk: 150 },
 };
 export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: number }> = { po: { naam: 'Politiebureau', d: 'po', prijs: 10000 }, br: { naam: 'Kazerne', d: 'br', prijs: 12000 }, am: { naam: 'Ambulancepost', d: 'am', prijs: 10000 }, he: { naam: 'Basis traumahelikopter', d: 'am', prijs: 40000 } };
-export const GRATISWAGENS = 10, GRATISMENSEN = 6, STARTGELD = 5000, BASISLOON = 1000;
+export const GRATISWAGENS = 10, GRATISMENSEN = 6;
 /** Welke voertuigen op welke post mogen staan. */
 export const magOp = (rol: Rol, p: Postsoort): boolean => (rol === 'MMT' ? p === 'he' : p !== 'he' && ROLDIENST[rol] === p);
 
 export interface Mens { id: string; naam: string; d: Dienst; spec: Spec[]; post: string; les?: { spec: Spec; klaar: number; school: string } }
 export interface Wagen { id: string; rol: Rol; post: string; /** staat uit dienst */ uit?: boolean; /** kreeg je bij de start */ gratis?: boolean }
-export interface Sollicitant { id: string; naam: string; spec?: Spec; prijs: number }
+export interface Sollicitant { id: string; naam: string; spec?: Spec }
 export interface Boeking { t: number; wat: string; b: number }
-export interface Korps { v: 1; mk: number; basis: { naam: string; ll: LL }; geld: number; posten: string[]; mensen: Mens[]; wagens: Wagen[]; gratis: Record<Dienst, number> & { w: number }; soll: Record<Dienst, Sollicitant[]>; blok: number; zaad: number; teller: number; boek: Boeking[]; missies: number; verdiend: number; betaald: { id: string; n: number }[]; uur: { h: number; n: number }; kamer: string; kamernr: number; drukte: 'rustig' | 'normaal' | 'druk' }
-export type KorpsActie = { d: 'begin'; mk: number; plaats: number; posten: string[] } | { d: 'snel' } | { d: 'post'; id: string } | { d: 'sluit'; id: string } | { d: 'wagen'; rol: Rol; post: string } | { d: 'verkoop'; id: string } | { d: 'uit'; id: string; uit: boolean } | { d: 'aanname'; dienst: Dienst; id: string; post: string } | { d: 'ontsla'; id: string } | { d: 'zet'; wat: 'mens' | 'wagen'; id: string; post: string } | { d: 'les'; ids: string[]; spec: Spec } | { d: 'drukte'; x: Korps['drukte'] } | { d: 'opnieuw' };
+export interface Korps { v: 1; mk: number; basis: { naam: string; ll: LL }; geld: number; posten: string[]; mensen: Mens[]; wagens: Wagen[]; gratis: Record<Dienst, number> & { w: number }; soll: Record<Dienst, Sollicitant[]>; blok: number; zaad: number; teller: number; boek: Boeking[]; missies: number; verdiend: number; betaald: { id: string; n: number }[]; uur: { h: number; n: number }; kamer: string; kamernr: number; drukte: 'rustig' | 'normaal' | 'druk'; /** berichten van de beheerder, tot de speler ze wegklikt */ nieuws?: { t: number; tekst: string }[]; /** cadeaus die al zijn uitgedeeld */ gehad?: string[] }
+export type KorpsActie = { d: 'begin'; mk: number; plaats: number; posten: string[] } | { d: 'snel' } | { d: 'post'; id: string } | { d: 'sluit'; id: string } | { d: 'wagen'; rol: Rol; post: string } | { d: 'verkoop'; id: string } | { d: 'uit'; id: string; uit: boolean } | { d: 'aanname'; dienst: Dienst; id: string; post: string } | { d: 'ontsla'; id: string } | { d: 'zet'; wat: 'mens' | 'wagen'; id: string; post: string } | { d: 'les'; ids: string[]; spec: Spec } | { d: 'drukte'; x: Korps['drukte'] } | { d: 'gelezen' } | { d: 'opnieuw' };
 type Uit = { k: Korps | null } | { fout: string };
 
 /* ---------- Toeval dat overal hetzelfde uitvalt ---------- */
@@ -39,7 +40,7 @@ const hash = (...l: number[]): (() => number) => { let a = 2166136261; for (cons
 const VOOR = ['Anouk', 'Bram', 'Cem', 'Daan', 'Eline', 'Fatima', 'Gijs', 'Hamza', 'Ilse', 'Jeroen', 'Karima', 'Lars', 'Mees', 'Naomi', 'Omar', 'Puck', 'Quinten', 'Roos', 'Sem', 'Tess', 'Ufuk', 'Vera', 'Wout', 'Xandra', 'Yara', 'Zoë', 'Marit', 'Thijs', 'Soraya', 'Joris', 'Lieke', 'Noah', 'Femke', 'Sven', 'Amira', 'Koen'];
 const ACHTER = ['Aarts', 'Bakker', 'Çelik', 'Dekker', 'Evers', 'Faber', 'Geerts', 'Haddad', 'Idema', 'Jacobs', 'Kok', 'van Loon', 'Mulder', 'Nijhuis', 'Ouali', 'Prins', 'Quist', 'de Ruiter', 'Smit', 'Tromp', 'van Uden', 'Visser', 'Wolters', 'Yildiz', 'Zijlstra', 'de Boer', 'Peeters', 'Hoekstra', 'van Dijk', 'Santos', 'Kaya', 'de Graaf'];
 const SPECVAN: Record<Dienst, Spec[]> = { po: ['verkeer', 'verkeer', 'hond', 'ovdp'], br: ['hv', 'hv', 'hoogte', 'duik', 'ovdb'], am: ['solo', 'solo', 'ovdg', 'mmt'] };
-function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollicitant { const r = hash(zaad, blok, nr, d.charCodeAt(0)), naam = `${VOOR[Math.floor(r() * VOOR.length)]} ${ACHTER[Math.floor(r() * ACHTER.length)]}`, spec = r() < 0.28 ? SPECVAN[d][Math.floor(r() * SPECVAN[d].length)] : undefined; return { id: `${blok.toString(36)}${nr.toString(36)}`, naam, ...(spec ? { spec } : {}), prijs: BASISLOON + (spec ? Math.round(OPLEIDING[spec].prijs * 1.3) : 0) }; }
+function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollicitant { const r = hash(zaad, blok, nr, d.charCodeAt(0)), naam = `${VOOR[Math.floor(r() * VOOR.length)]} ${ACHTER[Math.floor(r() * ACHTER.length)]}`, spec = r() < 0.28 ? SPECVAN[d][Math.floor(r() * SPECVAN[d].length)] : undefined; return { id: `${blok.toString(36)}${nr.toString(36)}`, naam, ...(spec ? { spec } : {}) }; }
 const BLOK = 3 * UUR * 1000, DIENSTEN: Dienst[] = ['po', 'br', 'am'];
 /** Werkt bij wat vanzelf gaat: opleidingen die klaar zijn, en elke drie uur nieuwe sollicitanten. Geeft een kopie. */
 export function werkBij(k: Korps, nu: number): Korps {
@@ -67,16 +68,23 @@ export function bemanning(k: Korps): Map<string, Bezet> {
 export const inzetbaar = (k: Korps): Wagen[] => { const b = bemanning(k); return k.wagens.filter((w) => b.get(w.id)?.mist === ''); };
 
 /* ---------- Prijzen ---------- */
-export const wagenPrijs = (k: Korps, rol: Rol): number => (k.gratis.w > 0 ? 0 : WAGEN[rol].prijs);
-export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant): number => (k.gratis[d] > 0 ? 0 : s.prijs);
-export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(WAGEN[w.rol].prijs / 2));
+/** De prijzen zoals ze zijn als de beheerder niets heeft aangepast. */
+export const GEWOON: Gewoon = { wagen: Object.fromEntries(Object.entries(WAGEN).map(([k, x]) => [k, x.prijs])) as Gewoon['wagen'], post: Object.fromEntries(Object.entries(POSTSOORT).map(([k, x]) => [k, x.prijs])) as Gewoon['post'], les: Object.fromEntries(Object.entries(OPLEIDING).map(([k, x]) => [k, x.prijs])) as Gewoon['les'] };
+/** Korting van een lopende actie. De hoogste telt, ze worden niet opgeteld. */
+const kost = (b: number, nu: number): number => { const k = Math.max(0, ...actief('korting', nu).map((a) => a.x)); return k ? Math.round((b * (100 - k)) / 1000) * 10 : b; };
+const vast_ = (rol: Rol): number => regels().wagen[rol] ?? WAGEN[rol].prijs, les_ = (s: Spec): number => regels().les[s] ?? OPLEIDING[s].prijs;
+export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number => (k.gratis.w > 0 ? 0 : kost(vast_(rol), nu)), postPrijs = (s: Postsoort, nu = Date.now()): number => kost(regels().post[s] ?? POSTSOORT[s].prijs, nu), lesPrijs = (s: Spec, nu = Date.now()): number => kost(les_(s), nu);
+export const lesDuur = (s: Spec, nu = Date.now()): number => Math.max(60, Math.round((OPLEIDING[s].duur * regels().lestijd * Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) / 10_000));
+export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number => (k.gratis[d] > 0 ? 0 : kost(regels().mens + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu));
+export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School => nl.school.filter((s) => s.d === d).reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
 const PRIO = { 1: 2000, 2: 1200, 3: 700 }, OPID = new Map(MELDINGEN.map((m) => [m.id, m]));
 /** Salaris voor één melding. Onder een 3 krijg je niets, een 7,5 levert het volle bedrag op en een 10 anderhalf keer zoveel. */
-export function salaris(melding: string, cijfer: number): number {
+export function salaris(melding: string, cijfer: number, nu = Date.now()): number {
   const m = OPID.get(melding); if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0; const basis = m.geen ? 300 : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1);
-  return Math.round((basis * (0.1 + (cijfer - 3) * 0.2)) / 10) * 10;
+  const extra = Math.max(100, ...actief('salaris', nu).map((a) => a.x), ...regels().acties.filter((a) => a.soort === 'ramp' && a.m === melding && a.van <= nu && a.tot > nu - 2 * UUR * 1000).map((a) => a.x));
+  return Math.round((basis * (0.1 + (cijfer - 3) * 0.2) * (regels().loon / 100) * (extra / 100)) / 10) * 10;
 }
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
@@ -90,37 +98,63 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
   const f = (fout: string): Uit => ({ fout });
   if (a.d === 'begin') {
     if (oud) return f('Je hebt al een korps.'); const mk = Number.isInteger(a.mk) ? nl.mk[a.mk] : undefined, pl = Number.isInteger(a.plaats) ? nl.plaats[a.plaats] : undefined; if (!mk || !pl) return f('Kies een meldkamer en een plaats.'); if (!mk.regios.includes(pl.regio)) return f(`${pl.naam} hoort niet bij meldkamer ${mk.naam}.`);
-    const p = (Array.isArray(a.posten) ? a.posten : []).map((id) => nl.opPost.get(id)); if (p.length !== 3 || p.some((x) => !x || !mk.regios.includes(x.regio)) || !['po', 'br', 'am'].every((s) => p.some((x) => x!.soort === s))) return f('Kies één politiebureau, één kazerne en één ambulancepost in het gebied van je meldkamer.');
-    const k: Korps = { v: 1, mk: a.mk, basis: { naam: pl.naam, ll: pl.ll }, geld: STARTGELD, posten: p.map((x) => x!.id), mensen: [], wagens: [], gratis: { w: GRATISWAGENS, po: GRATISMENSEN, br: GRATISMENSEN, am: GRATISMENSEN }, soll: { po: [], br: [], am: [] }, blok: 0, zaad: zaad >>> 0, teller: 0, boek: [], missies: 0, verdiend: 0, betaald: [], uur: { h: 0, n: 0 }, kamer: '', kamernr: 0, drukte: 'rustig' };
+    const p = (Array.isArray(a.posten) ? a.posten : []).map((id) => nl.opPost.get(id)); if (p.length !== 3 || p.some((x) => !x || !nl.post.includes(x) || !mk.regios.includes(x.regio)) || !['po', 'br', 'am'].every((s) => p.some((x) => x!.soort === s))) return f('Kies één politiebureau, één kazerne en één ambulancepost in het gebied van je meldkamer.');
+    const k: Korps = { v: 1, mk: a.mk, basis: { naam: pl.naam, ll: pl.ll }, geld: regels().start, posten: p.map((x) => x!.id), mensen: [], wagens: [], gratis: { w: GRATISWAGENS, po: GRATISMENSEN, br: GRATISMENSEN, am: GRATISMENSEN }, soll: { po: [], br: [], am: [] }, blok: 0, zaad: zaad >>> 0, teller: 0, boek: [], missies: 0, verdiend: 0, betaald: [], uur: { h: 0, n: 0 }, kamer: '', kamernr: 0, drukte: 'rustig' };
     return { k: werkBij(k, nu) };
   }
   if (!oud) return f('Kies eerst een meldkamer en een basis.'); if (a.d === 'opnieuw') return { k: null }; const k = werkBij(oud, nu), mk = nl.mk[k.mk], post = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined), arm = (b: number): Uit => f(`Daar heb je ${euro(b)} voor nodig. Je hebt ${euro(k.geld)}.`);
   switch (a.d) {
+    case 'gelezen': delete k.nieuws; return { k };
     case 'snel': { // vult de gratis plekken met een begin dat meteen rijdt
       const op = (s: Postsoort) => k.posten.map((x) => nl.opPost.get(x)!).find((x) => x.soort === s), erbij = (rol: Rol, p: Post, n: number): void => { while (k.gratis.w > 0 && k.wagens.filter((w) => w.rol === rol).length < n) { nieuweWagen(k, rol, p, true); k.gratis.w--; } };
       for (const s of ['po', 'am', 'br'] as const) { const p = op(s); if (!p) continue; while (k.gratis[s] > 0) { neemAan(k, s, k.soll[s].find((x) => x.spec) ?? k.soll[s][0], p.id); k.gratis[s]--; } if (s === 'po') erbij('NH', p, 3); else if (s === 'am') erbij('AMB', p, 3); else { erbij('TS', p, 1); const kan = (x: Spec) => k.mensen.some((m) => m.post === p.id && m.spec.includes(x)); erbij(kan('hv') ? 'HV' : kan('hoogte') ? 'HW' : kan('ovdb') ? 'OVD' : 'HV', p, 1); } }
       return { k };
     }
-    case 'post': { const p = nl.opPost.get(a.id); if (!p || !(p.soort === 'he' || mk.regios.includes(p.regio))) return f('Deze post ligt buiten het gebied van je meldkamer.'); if (k.posten.includes(a.id)) return f('Deze post is al van jou.'); if (k.posten.length >= 60) return f('Meer dan zestig posten kan niet.'); const b = POSTSOORT[p.soort].prijs; if (k.geld < b) return arm(b); boekt(k, nu, p.naam, -b); k.posten.push(p.id); return { k }; }
+    case 'post': { const p = nl.opPost.get(a.id); if (!p || !(p.soort === 'he' || mk.regios.includes(p.regio))) return f('Deze post ligt buiten het gebied van je meldkamer.'); if (k.posten.includes(a.id)) return f('Deze post is al van jou.'); if (!nl.post.includes(p)) return f('Deze post is er niet meer.'); if (k.posten.length >= 60) return f('Meer dan zestig posten kan niet.'); const b = postPrijs(p.soort, nu); if (k.geld < b) return arm(b); boekt(k, nu, p.naam, -b); k.posten.push(p.id); return { k }; }
     case 'sluit': { const p = post(a.id); if (!p) return f('Deze post is niet van jou.'); if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id)) return f('Verplaats eerst de voertuigen en mensen van deze post.'); if (k.posten.length <= 1) return f('Je hebt minstens één post nodig.'); k.posten = k.posten.filter((x) => x !== p.id); return { k }; }
-    case 'wagen': { const p = post(a.post); if (!p || !Object.hasOwn(WAGEN, a.rol)) return f('Kies eerst een post.'); if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`); if (k.wagens.length >= 120) return f('Meer dan 120 voertuigen kan niet.'); const b = wagenPrijs(k, a.rol); if (k.geld < b) return arm(b); const w = nieuweWagen(k, a.rol, p, !b); if (b) boekt(k, nu, `${ROL[a.rol]} ${w.id}`, -b); else k.gratis.w--; return { k }; }
+    case 'wagen': { const p = post(a.post); if (!p || !Object.hasOwn(WAGEN, a.rol)) return f('Kies eerst een post.'); if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`); if (k.wagens.length >= 120) return f('Meer dan 120 voertuigen kan niet.'); const b = wagenPrijs(k, a.rol, nu); if (k.geld < b) return arm(b); const w = nieuweWagen(k, a.rol, p, !b); if (b) boekt(k, nu, `${ROL[a.rol]} ${w.id}`, -b); else k.gratis.w--; return { k }; }
     case 'verkoop': { const w = k.wagens.find((x) => x.id === a.id); if (!w) return f('Dit voertuig is niet van jou.'); k.wagens = k.wagens.filter((x) => x !== w); boekt(k, nu, `Verkocht: ${w.id}`, inruil(w)); return { k }; }
     case 'uit': { const w = k.wagens.find((x) => x.id === a.id); if (!w) return f('Dit voertuig is niet van jou.'); if (a.uit) w.uit = true; else delete w.uit; return { k }; }
-    case 'aanname': { const p = post(a.post), s = DIENSTEN.includes(a.dienst) ? k.soll[a.dienst].find((x) => x.id === a.id) : undefined; if (!s) return f('Deze sollicitant is er niet meer.'); if (!p || POSTSOORT[p.soort].d !== a.dienst) return f(`Kies een post van de dienst ${DIENST[a.dienst].toLowerCase()}.`); if (k.mensen.length >= 300) return f('Meer dan 300 mensen kan niet.'); const b = mensPrijs(k, a.dienst, s); if (k.geld < b) return arm(b); neemAan(k, a.dienst, s, p.id); if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b); else k.gratis[a.dienst]--; return { k }; }
+    case 'aanname': { const p = post(a.post), s = DIENSTEN.includes(a.dienst) ? k.soll[a.dienst].find((x) => x.id === a.id) : undefined; if (!s) return f('Deze sollicitant is er niet meer.'); if (!p || POSTSOORT[p.soort].d !== a.dienst) return f(`Kies een post van de dienst ${DIENST[a.dienst].toLowerCase()}.`); if (k.mensen.length >= 300) return f('Meer dan 300 mensen kan niet.'); const b = mensPrijs(k, a.dienst, s, nu); if (k.geld < b) return arm(b); neemAan(k, a.dienst, s, p.id); if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b); else k.gratis[a.dienst]--; return { k }; }
     case 'ontsla': { if (!k.mensen.some((m) => m.id === a.id)) return f('Deze persoon werkt hier niet meer.'); k.mensen = k.mensen.filter((m) => m.id !== a.id); return { k }; }
     case 'zet': { const p = post(a.post); if (!p) return f('Kies een post die van jou is.'); if (a.wat === 'wagen') { const w = k.wagens.find((x) => x.id === a.id); if (!w || !magOp(w.rol, p.soort)) return f('Dit voertuig kan niet op die post staan.'); w.post = p.id; } else { const m = k.mensen.find((x) => x.id === a.id); if (!m || POSTSOORT[p.soort].d !== m.d) return f('Deze persoon hoort bij een andere dienst.'); m.post = p.id; } return { k }; }
-    case 'les': { const o = Object.hasOwn(OPLEIDING, a.spec) ? OPLEIDING[a.spec] : null, l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id)); if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.'); if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec))) return f('Niet iedereen kan deze opleiding nu volgen.'); const b = o.prijs * l.length; if (k.geld < b) return arm(b); const s = schoolVoor(k, nl, o.d); for (const m of l) m!.les = { spec: a.spec, klaar: nu + o.duur * 1000, school: s.naam }; boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b); return { k }; }
+    case 'les': { const o = Object.hasOwn(OPLEIDING, a.spec) ? OPLEIDING[a.spec] : null, l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id)); if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.'); if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec))) return f('Niet iedereen kan deze opleiding nu volgen.'); const b = lesPrijs(a.spec, nu) * l.length; if (k.geld < b) return arm(b); const s = schoolVoor(k, nl, o.d); for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: s.naam }; boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b); return { k }; }
     case 'drukte': if (['rustig', 'normaal', 'druk'].includes(a.x)) k.drukte = a.x; return { k };
     default: return f('Onbekende opdracht.');
   }
 }
 
 /** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. */
-export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number }[], nu: number): { k: Korps; erbij: number; n: number } {
-  const k = werkBij(oud, nu); let b = k.betaald.find((x) => x.id === dienst); if (!b) { b = { id: dienst, n: 0 }; k.betaald = [...k.betaald, b].slice(-8); } const h = Math.floor(nu / 3_600_000); if (k.uur.h !== h) k.uur = { h, n: 0 }; let erbij = 0, aantal = 0;
-  for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c); if (s) { erbij += s; aantal++; k.missies++; } }
+export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number }[], nu: number): { k: Korps; erbij: number; n: number; per: number[] } {
+  const k = werkBij(oud, nu); let b = k.betaald.find((x) => x.id === dienst); if (!b) { b = { id: dienst, n: 0 }; k.betaald = [...k.betaald, b].slice(-8); } const h = Math.floor(nu / 3_600_000); if (k.uur.h !== h) k.uur = { h, n: 0 }; let erbij = 0, aantal = 0; const per: number[] = [];
+  for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c, nu); per[i] = s; if (s) { erbij += s; aantal++; k.missies++; } }
   if (erbij) { k.verdiend += erbij; const top = k.boek[0]; if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) { k.geld += erbij; k.boek = [{ t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij }, ...k.boek.slice(1)]; } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij); }
-  return { k, erbij, n: b.n };
+  return { k, erbij, n: b.n, per: Array.from(per, (x) => x ?? -1) };
+}
+
+/** Deelt lopende cadeaus uit, elk één keer per korps. Geeft `null` als er niets te halen valt. */
+export function cadeaus(oud: Korps, nu: number): Korps | null {
+  const l = actief('cadeau', nu).filter((a) => !oud.gehad?.includes(a.id)); if (!l.length) return null; const k = structuredClone(oud);
+  for (const a of l) { boekt(k, nu, a.naam, a.x); k.gehad = [...(k.gehad ?? []), a.id].slice(-40); k.nieuws = [{ t: nu, tekst: `${a.naam}: je kreeg ${euro(a.x)}.` }, ...(k.nieuws ?? [])].slice(0, 5); } return k;
+}
+/** Kort overzicht voor het beheer. */
+export interface Korpskort { mk: number; basis: string; ll: LL; geld: number; verdiend: number; posten: number; wagens: number; mensen: number; missies: number }
+export const kortKorps = (k: Korps): Korpskort => ({ mk: k.mk, basis: k.basis.naam, ll: k.basis.ll, geld: k.geld, verdiend: k.verdiend, posten: k.posten.length, wagens: k.wagens.length, mensen: k.mensen.length, missies: k.missies });
+/** Wat de beheerder aan een korps verandert. De speler krijgt er bericht van. */
+export function doeBeheer(oud: Korps, a: BeheerActie, nl: Nederland, nu: number): { k: Korps | null; wat: string } | { fout: string } {
+  const k = werkBij(oud, nu), f = (fout: string) => ({ fout }), mijn = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined), nieuws = (tekst: string): void => { k.nieuws = [{ t: nu, tekst }, ...(k.nieuws ?? [])].slice(0, 5); };
+  switch (a?.d) {
+    case 'geld': { const b = Math.round(Number(a.b)), reden = String(a.reden ?? '').replace(/[<>\p{Cc}]/gu, '').trim().slice(0, 80); if (!b || Math.abs(b) > 10_000_000) return f('Vul een bedrag in, met een min ervoor om geld af te nemen.'); const echt = Math.max(-k.geld, b); if (!echt) return f('Deze speler heeft geen geld meer.'); boekt(k, nu, reden || 'Van de beheerder', echt); nieuws(`${echt > 0 ? `Je kreeg ${euro(echt)} van de beheerder.` : `De beheerder nam ${euro(-echt)} terug.`}${reden ? ` ${reden}` : ''}`); return { k, wat: `${echt > 0 ? 'Geld gegeven' : 'Geld afgenomen'}: ${euro(Math.abs(echt))}${reden ? `, ${reden}` : ''}` }; }
+    case 'wagen': { const p = mijn(a.post); if (!p || !Object.hasOwn(WAGEN, a.rol) || !magOp(a.rol, p.soort)) return f('Dit voertuig kan niet op die post staan.'); if (k.wagens.length >= 120) return f('Deze speler heeft al 120 voertuigen.'); const w = nieuweWagen(k, a.rol, p, true); nieuws(`Je kreeg een voertuig van de beheerder: ${w.id}, ${ROL[a.rol].toLowerCase()}.`); return { k, wat: `Voertuig gegeven: ${w.id}` }; }
+    case 'wagenweg': { const w = k.wagens.find((x) => x.id === a.id); if (!w) return f('Dit voertuig is er niet meer.'); k.wagens = k.wagens.filter((x) => x !== w); nieuws(`De beheerder haalde ${w.id} weg.`); return { k, wat: `Voertuig weggehaald: ${w.id}` }; }
+    case 'mens': { const p = mijn(a.post), s = a.spec && Object.hasOwn(OPLEIDING, a.spec) ? a.spec : undefined; if (!p || POSTSOORT[p.soort].d !== a.dienst || (s && OPLEIDING[s].d !== a.dienst)) return f('Deze persoon past niet bij die post.'); if (k.mensen.length >= 300) return f('Deze speler heeft al 300 mensen.'); const n = ++k.teller, naam = sollicitant(a.dienst, k.zaad ^ 7, k.blok, 900 + n).naam; k.mensen.push({ id: `m${n}`, naam, d: a.dienst, spec: s ? [s] : [], post: p.id }); nieuws(`${naam} werkt nu voor je, gestuurd door de beheerder.`); return { k, wat: `Persoon gegeven: ${naam}${s ? `, ${OPLEIDING[s].titel.toLowerCase()}` : ''}` }; }
+    case 'mensweg': { const m = k.mensen.find((x) => x.id === a.id); if (!m) return f('Deze persoon is er niet meer.'); k.mensen = k.mensen.filter((x) => x !== m); nieuws(`${m.naam} werkt niet meer voor je, door de beheerder.`); return { k, wat: `Persoon weggehaald: ${m.naam}` }; }
+    case 'post': { const p = nl.opPost.get(a.id); if (!p || k.posten.includes(p.id)) return f('Kies een post die deze speler nog niet heeft.'); if (!(p.soort === 'he' || nl.mk[k.mk].regios.includes(p.regio))) return f('Deze post ligt buiten het gebied van deze speler.'); if (k.posten.length >= 60) return f('Deze speler heeft al zestig posten.'); k.posten.push(p.id); nieuws(`Je kreeg een post van de beheerder: ${p.naam}.`); return { k, wat: `Post gegeven: ${p.naam}` }; }
+    case 'postweg': { const p = mijn(a.id); if (!p) return f('Deze speler heeft die post niet.'); if (k.posten.length <= 1) return f('Een korps houdt minstens één post.'); if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id)) return f('Haal eerst de voertuigen en mensen van deze post weg.'); k.posten = k.posten.filter((x) => x !== p.id); nieuws(`De beheerder sloot ${p.naam}.`); return { k, wat: `Post weggehaald: ${p.naam}` }; }
+    case 'lesklaar': { const l = k.mensen.filter((m) => m.les); if (!l.length) return f('Er is niemand op opleiding.'); for (const m of l) m.les!.klaar = nu; const u = werkBij(k, nu); u.nieuws = [{ t: nu, tekst: `De beheerder heeft ${l.length === 1 ? 'de opleiding' : 'alle opleidingen'} afgerond.` }, ...(k.nieuws ?? [])].slice(0, 5); return { k: u, wat: `Opleidingen afgerond: ${l.length}` }; }
+    case 'opnieuw': return { k: null, wat: 'Korps gewist, de speler begint opnieuw' };
+    default: return f('Onbekende opdracht.');
+  }
 }
 
 /* ---------- Van korps naar meldkamer ---------- */

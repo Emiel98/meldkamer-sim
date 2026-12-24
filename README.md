@@ -20,7 +20,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 ## Zo zit het in elkaar
 
-- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` bevat de bellers, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
+- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` bevat de bellers, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
 - `src/ui`: de schermen. `regie.ts` laat de klok lopen en praat met losse vensters, medespelers en beheer.
 - `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `straten.ts` voor de straten rond je posten.
 - `scripts/nederland`: maakt `src/spel/nederland.json` uit gegevens van OpenStreetMap en de grenzen van de veiligheidsregio's.
@@ -37,7 +37,19 @@ Elke push naar `main` gaat direct online.
 
 ## Beheer
 
-Op `/beheer` zie je wie er speelt en kijk je live mee op de drie schermen van een speler. Je kunt een bericht sturen, een melding laten binnenkomen en meldkamers van spelers verwijderen. De speler ziet altijd dat je meekijkt. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
+Op `/beheer` staan negen onderdelen:
+
+- **Overzicht:** wie er nu speelt, met live meekijken op alle schermen, en de laatste diensten.
+- **Spelers:** per speler het hele korps. Je geeft of neemt geld, voertuigen, mensen en posten, rondt opleidingen af, blokkeert of verwijdert een account.
+- **Kaart:** alle korpsen in Nederland, groen als iemand speelt.
+- **Posten:** een post toevoegen op de kaart, of een foute verbergen.
+- **Prijzen:** alle prijzen, het startgeld, het salaris en de lestijd.
+- **Acties:** meer salaris, korting, snellere opleidingen, geld voor iedereen of een grote melding, met begin en einde.
+- **Berichten:** een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
+- **Meldkamers:** eigen meldkamers van spelers.
+- **Logboek:** wat er in het beheer is gedaan, en een code voor een ander toestel.
+
+De speler ziet altijd dat je meekijkt en krijgt bericht als je iets aan zijn korps verandert. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
 
 Je logt in met een code die één keer werkt. Een nieuwe code maak je in het beheer zelf. Ben je alle toestellen kwijt, zet dan in KV `OPSLAG` de sleutel `beheercode:<sha256 van de code, base64url>` klaar, met een verlooptijd.
 

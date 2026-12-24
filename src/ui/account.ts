@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { keurBoek, MAXBOEK, MINWACHTWOORD, samenvatting, voegSamen, welkeDienst, type AccountInfo, type Dienstcijfer } from '../spel/account';
 import { STANDAARD } from '../spel/kamer';
+import { zetRegels, type Regels } from '../spel/regels';
 import { klok, type Spel } from '../spel/sim';
 import { ACCOUNT, BEWAAR, bewaarKeur, BOEK, getal, HOOFD, keur, lees, leesGast, MERK, opKeur, schrijf, schrijfBij, st, venster, ververs, wisGast, wisVan } from './staat';
 
@@ -27,19 +28,21 @@ const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) =
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
 function neemOver(a: AccountInfo): void {
-  acc.info = a; acc.storing = false;
+  acc.info = a; acc.storing = false; zetRegels(a.regels);
   if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (k === 'belasting' ? v === null || Array.isArray(v) : v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); }
   keur.naam = a.naam; keur.sleutel = a.kamersleutel; bewaarKeur(true); schrijf('meldkamer-eigen', { lijst: a.kamers }); schrijf(BOEK, { lijst: voegSamen(a.boek, mijnBoek()) });
 }
 /** Tijdens een dienst speelt de speler gewoon door; bij het volgende bezoek vraagt het spel om opnieuw in te loggen. */
-const uitgelogd = (): void => { if (st.s) { acc.storing = true; return; } schrijfBij(MERK, null, ''); try { sessionStorage.setItem('mk-bericht', 'Je bent niet meer ingelogd. Log opnieuw in om verder te gaan met je account.'); } catch { /* dan zonder bericht */ } location.reload(); };
+const uitgelogd = (waarom = 'Je bent niet meer ingelogd. Log opnieuw in om verder te gaan met je account.'): void => { if (st.s) { acc.storing = true; return; } schrijfBij(MERK, null, ''); try { sessionStorage.setItem('mk-bericht', waarom); } catch { /* dan zonder bericht */ } location.reload(); };
 /** Is deze fout een verlopen login? Dan gaat de speler terug naar het inlogscherm. */
 export const uitgezet = (e: unknown): boolean => { const u = e instanceof Fout && e.status === 401; if (u) uitgelogd(); return u; };
 export async function haalAccount(): Promise<void> {
   try { const b = sessionStorage.getItem('mk-bericht'); if (b) { acc.bericht = b; sessionStorage.removeItem('mk-bericht'); ververs(); } } catch { /* geen opslag */ } if (!ACCOUNT) return;
-  try { const a = await vraag<AccountInfo>('/api/account'), mist = mijnBoek().some((x) => !a.boek.some((y) => y.op === x.op)); neemOver(a); if (vuil() || mist) await stuurKeur(); } catch (e) { if (e instanceof Fout && (e.status === 401 || e.status === 403)) { uitgelogd(); return; } acc.storing = true; }
+  try { const a = await vraag<AccountInfo>('/api/account'), mist = mijnBoek().some((x) => !a.boek.some((y) => y.op === x.op)); neemOver(a); if (vuil() || mist) await stuurKeur(); } catch (e) { if (e instanceof Fout && (e.status === 401 || e.status === 403)) { uitgelogd(e.status === 403 ? e.message : undefined); return; } acc.storing = true; }
   ververs();
 }
+/** Prijzen, acties en mededelingen van de beheerder. Tijdens een dienst haalt het spel ze af en toe op. */
+export async function ververRegels(ookKorps = false): Promise<void> { if (!ACCOUNT) return; try { if (ookKorps) { const a = await vraag<AccountInfo>('/api/account'); if (acc.info) { acc.info.korps = a.korps; acc.info.regels = a.regels; } zetRegels(a.regels); } else { const { regels } = await vraag<{ regels: Regels }>('/api/regels'); if (acc.info) acc.info.regels = regels; zetRegels(regels); } ververs(); } catch { /* volgende keer beter */ } }
 let keurKlok = 0;
 async function stuurKeur(): Promise<void> { clearTimeout(keurKlok); if (!ACCOUNT) return; const stand = JSON.stringify(deelVan()); try { await vraag('/api/account/bewaar', { keur: JSON.parse(stand), boek: mijnBoek() }); if (stand === JSON.stringify(deelVan())) schrijf(SYNC, { keur: false }); acc.storing = false; } catch (e) { if (e instanceof Fout && e.status === 401) uitgelogd(); acc.storing = true; } }
 opKeur(() => { if (!ACCOUNT) return; schrijf(SYNC, { keur: true }); clearTimeout(keurKlok); keurKlok = window.setTimeout(() => void stuurKeur(), 1500); });
@@ -128,5 +131,6 @@ function vorm(v: Exclude<Vorm, ''>): [string, TemplateResult] {
 }
 if (HOOFD) addEventListener('storage', (e) => { if (e.key === MERK && !st.s) location.reload(); });
 if (HOOFD) addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (ACCOUNT && vuil()) void stuurKeur(); } else if (ACCOUNT && !st.s && !acc.vorm) void haalAccount(); });
+if (HOOFD) setInterval(() => { if (ACCOUNT && acc.info && !st.s && !acc.vorm && document.visibilityState === 'visible') void ververRegels(true); }, 60_000);
 /** Regel in de instellingen tijdens een dienst. */
 export const accountregel = (): TemplateResult => html`<p class="klein">${ACCOUNT ? acc.storing ? 'Geen verbinding met je account. Je dienst staat wel op dit toestel.' : `Ingelogd als ${ACCOUNT}. Je dienst wordt steeds bewaard, ook voor je andere toestellen.` : 'Je bent niet ingelogd.'}</p>`;

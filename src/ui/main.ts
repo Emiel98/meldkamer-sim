@@ -13,7 +13,7 @@ import { kaart, tekenKaart } from './kaartscherm';
 import { haalStatus, opRoute, routes } from './net';
 import { oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
-import { neemOp, start, voerUit } from './regie';
+import { betaaldVoor, neemOp, start, voerUit } from './regie';
 import { beginscherm, rapport, wachtOpSamen } from './start';
 import { BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
 import { belvenster, telefoon } from './telefoon';
@@ -47,7 +47,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
   }
 }
 
-function loon(x: Spel, c: Cijfer): TemplateResult | typeof nothing { const b = x.loon && acc.info?.korps ? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer) : 0; return b ? html` <b class="plus">+${euro(b)}</b>` : nothing; }
+function loon(x: Spel, c: Cijfer): TemplateResult | typeof nothing { const b = x.loon && acc.info?.korps ? betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer) : 0; return b ? html` <b class="plus">+${euro(b)}</b>` : nothing; }
 let regelTel = '', kladTel = '', chatTel = 0;
 function toon(): void {
   if (EDITOR) { render(ACCOUNT ? editor() : html`<main class="korpsin smalvak"><h2>Eigen meldkamers</h2><p>Log eerst in, dan staan je meldkamers op elk toestel.</p><a class="knop groen" href="/">Naar het beginscherm</a></main>`, app); modaal(); return; }

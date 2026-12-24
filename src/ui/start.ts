@@ -8,7 +8,7 @@ import { acc, accountvenster, haalAccount, hervat, hervatbaar, inlogscherm } fro
 import * as geluid from './geluid';
 import { kamerVoorDienst, kiesscherm, korpsdrukte, korpsduur, korpsnaam, korpsNu, korpsscherm, vraagOpnieuw } from './korps';
 import { vraagServer } from './net';
-import { begin, doeMee, naarBegin } from './regie';
+import { begin, betaaldVoor, doeMee, naarBegin } from './regie';
 import { ACCOUNT, bewaarKeur, cijferKlas, gemiddeld, getal, keur, lees, samen, segment, st, ui, ververs } from './staat';
 import { drukteVelden, jouwVinken } from './instel';
 import { oordeel } from './oordeel';
@@ -47,7 +47,7 @@ export function beginscherm(): TemplateResult {
     <p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112. Prijzen, salarissen en aantallen zijn verzonnen. De beheerder kan live meekijken met je dienst. Je ziet het als dat gebeurt.</p>`)}${accountvenster()}`;
 }
 export function rapport(x: Spel): TemplateResult {
-  const loon = x.loon && acc.info?.korps ? x.cijfers.map((c) => salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer)) : null, som = loon?.reduce((a, b) => a + b, 0) ?? 0;
+  const loon = x.loon && acc.info?.korps ? x.cijfers.map((c, i) => betaaldVoor(x, i) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer)) : null, som = loon?.reduce((a, b) => a + b, 0) ?? 0;
   return html`<main class="rapport"><h1>Je dienst zit erop</h1>${x.cijfers.length ? html`<div class="som"><span class="cijfer ${cijferKlas(gemiddeld(x))}">${getal(gemiddeld(x))}</span><p>${samen.leden.length > 1 ? 'Jullie handelden' : 'Je handelde'} ${x.cijfers.length} ${x.cijfers.length === 1 ? 'melding' : 'meldingen'} af tussen ${klok(x, 0, false)} en ${klok(x, x.tijd, false)}.${loon ? html`<br />Je korps verdiende <b>${euro(som)}</b>.` : nothing}</p></div>${x.cijfers.map((c, i) => oordeel(c, loon?.[i]))}` : html`<p>Er zijn geen meldingen afgerond.</p>`}<button class="knop groen" @click=${naarBegin}>${loon ? `Terug naar ${korpsnaam()}` : 'Terug naar het begin'}</button></main>`;
 }
 export const wachtOpSamen = (): TemplateResult => html`<p class="laadt">${st.rol === 'gast' ? 'Je doet zo mee. Even wachten op de stand van de dienst.' : ''}</p>`;
