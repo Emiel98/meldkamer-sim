@@ -7,7 +7,7 @@ let bijNieuw: () => void = () => {}, kamer = '';
 export const routesVoor = (id: string): void => { if (id !== kamer) { kamer = id; klaar.clear(); mislukt.clear(); } };
 export const opRoute = (f: () => void): void => { bijNieuw = f; };
 export const routes: Routes = (van, naar) => {
-  const k = `${van}>${naar}`, r = klaar.get(k); if (r) return r;
+  const k = `${van}>${naar}`, r = klaar.get(k); if (r) return r; if (van.startsWith('buur-') || naar.startsWith('buur-')) return null;
   // Niet te veel tegelijk, de routedienst is openbaar.
   if (bezig.size < 6 && !bezig.has(k) && (mislukt.get(k) ?? 0) < Date.now()) {
     bezig.add(k);

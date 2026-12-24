@@ -14,6 +14,11 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Chat:** met eenheden, instanties en medespelers, ook terwijl je belt.
 - **Verdachten:** na een aanhouding maakt de eenheid zelf een vervolgmelding en rijdt naar het bureau. Via de politielijn komen aanvragen voor vervoer tussen straat, bureau en gevangenis.
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
+- **Opschalen:** middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, burgerhulp met AED, een verzamelplek en bijstand van een ander korps. Eenheden vragen er zelf om als een incident groeit.
+- **Achtervolgingen:** een auto rijdt door na een stopteken. Je volgt hem live op de kaart, stuurt eenheden bij of staakt de achtervolging.
+- **Echt weer:** gladheid, mist, storm en regen in je gebied maken ritten langer en geven andere meldingen. Je kunt het uitzetten.
+- **Oud en nieuw:** van 31 december zes uur 's avonds tot nieuwjaarsochtend zes uur vanzelf, en daarbuiten te kiezen bij het begin van een dienst.
+- **Surveilleren:** de politie rijdt rondjes in de buurt en is dan vaak eerder ter plaatse.
 - **Patiënten:** urgentie, patiëntcode, afdelingen met vrije plekken, aanmelden bij een ziekenhuis en gepland vervoer.
 - **Eenheden:** politie, brandweer en ambulance, traumahelikopter, zorgambulances, diensttijden en een statusoverzicht.
 - **Drukte:** 1x tot 8x, bovenin en bij de instellingen, of op pauze. De verdeling over de soorten volgt uit je voertuigen. De klok loopt altijd gelijk met de echte tijd.
@@ -30,7 +35,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 ## Zo zit het in elkaar
 
-- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts` en `meer.ts` bevatten de bellers, `instantie.ts` wat instanties willen weten, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
+- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts`, `meer.ts` en `nog.ts` bevatten de bellers, `bijzonder.ts` het weer, opschalen, bijstand en achtervolgingen, `instantie.ts` wat instanties willen weten, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
 - `src/ui`: de schermen. `regie.ts` laat de klok lopen en praat met losse vensters, medespelers en beheer.
 - `src/worker`: de server op Cloudflare. Routes over echte wegen, de AI die de beller, eenheden en instanties speelt, spraak naar tekst, de betaalde stem, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `beheerders.ts` voor inloggen in het beheer, `straten.ts` voor de straten rond je posten.
 - `scripts/nederland`: maakt `src/spel/nederland.json` uit gegevens van OpenStreetMap en de grenzen van de veiligheidsregio's.
@@ -82,4 +87,4 @@ De bellers spreken pas echt als `STEM` in `wrangler.jsonc` op `aan` staat en er 
 
 ## Bronnen
 
-Kaarten: Kadaster via PDOK, CC BY 4.0. Straten en liggingen: PDOK Locatieserver. Posten, ziekenhuizen, plaatsen en routes: © OpenStreetMap-bijdragers, ODbL, routes via Valhalla. Regiogrenzen: CBS en Kadaster via cartomap. Woonplaatsen: BAG. De lijsten kunnen iets missen of verouderd zijn. De huisnummers, namen, prijzen, salarissen en aantallen bedden in het spel zijn verzonnen.
+Kaarten: Kadaster via PDOK, CC BY 4.0. Straten en liggingen: PDOK Locatieserver. Posten, ziekenhuizen, plaatsen en routes: © OpenStreetMap-bijdragers, ODbL, routes via Valhalla. Regiogrenzen: CBS en Kadaster via cartomap. Woonplaatsen: BAG. Weer: Open-Meteo.com, CC BY 4.0. De lijsten kunnen iets missen of verouderd zijn. De huisnummers, namen, prijzen, salarissen en aantallen bedden in het spel zijn verzonnen.

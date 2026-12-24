@@ -13,6 +13,7 @@ import { ic } from './icons';
 import { afgerond, alarmering, gegevens, incidentknoppen, inzetDelen, kladblok, patient, patientenVan, tabrij, tabsVan } from './incident';
 import { kaartvlak } from './kaartscherm';
 import { ledklok } from './klok';
+import { opschalen, weerknop } from './opschaal';
 import { paneel } from './paneel';
 import { ACCOUNT, duurTekst, keur, mijnTaken, plekNaam, samen, st, stuur, toestand, ui, ververs, waarTekst, type Scherm } from './staat';
 import { buitenlijst, eerder, invulvelden, LIJN, naam, op, portolijst, portoNu, praatknop, vragenlijst, wie, zegbalk } from './telefoon';
@@ -32,7 +33,7 @@ function incidenten(x: Spel): TemplateResult {
 function rechtsboven(x: Spel): TemplateResult {
   const pat = teVervoeren(x), zonder = pat.filter((p) => !p.naar).length, tab = (k: typeof ui.bord, n: string, t = 0): TemplateResult => html`<button role="tab" class="schermtab" aria-selected=${ui.bord === k} @click=${() => { ui.bord = k; ververs(); }}>${n}${t ? html` <i>${t}</i>` : nothing}</button>`;
   return monitor('m-bord', html`<div class="schermtabs" role="tablist">${tab('eenheden', 'Eenheden')}${tab('zorg', 'Patiënten', zonder)}</div>`, ui.bord === 'zorg' ? 5 : 4, ui.bord === 'zorg' ? html`<div class="rol">${pat.map((p) => patient(x, p))}${pat.length ? nothing : html`<p class="leeg">Nu geen patiënten.</p>`}</div>`
-    : html`<div class="rol bord">${DIENSTEN.map((d) => { const l = x.eenheden.filter((e) => vast(e.id).dienst === d); return l.length ? html`<div class="bordrij"><b class="dienst ${d}" title=${DIENST[d]}>${DIENST[d][0]}</b><div>${l.map((e) => tegel(x, e))}</div></div>` : nothing; })}</div>`, `${x.eenheden.filter(vrij).length} vrij`);
+    : html`<div class="rol bord">${DIENSTEN.map((d) => { const l = x.eenheden.filter((e) => vast(e.id).dienst === d && !vast(e.id).weg); return l.length ? html`<div class="bordrij"><b class="dienst ${d}" title=${DIENST[d]}>${DIENST[d][0]}</b><div>${l.map((e) => tegel(x, e))}</div></div>` : nothing; })}</div>`, `${x.eenheden.filter(vrij).length} vrij`);
 }
 
 /* ---------- Onderste rij ---------- */
@@ -52,7 +53,7 @@ function incident(x: Spel, g: Gesprek | undefined): TemplateResult {
   const terug = nieuw ? html`<button class="terugnieuw" @click=${() => { ui.ander = ''; ververs(); }}>${ic.terug} Terug naar het nieuwe incident</button>` : nothing;
   if (!i || i.status === 'gesloten') return monitor('m-incident', 'Incident', 2, html`${terug}<div class="rol"><p class="leeg">${x.incidenten.some((q) => q.status !== 'gesloten') ? 'Kies een incident in de lijst.' : 'Een incident maak je tijdens een gesprek.'}</p>${x.cijfers.length ? html`<h3 class="tussen">Afgerond</h3>${afgerond(x)}` : nothing}</div>`);
   const { tabs, tab } = tabsVan(x, i);
-  return monitor('m-incident', `Incident ${i.id}`, 2, html`${terug}${tabrij(tabs, tab)}${tab === 'gegevens' ? html`<div class="rol veldvak">${gegevens(x, i)}</div><h3 class="tussen">Kladblok</h3><div class="kladvak">${kladblok(x, i)}</div>` : html`<div class="rol">${tab === 'patienten' ? patientenVan(x, i) : alarmering(x, i)}</div>`}<div class="actierij">${incidentknoppen(x, i)}</div>`, toestand(x, i));
+  return monitor('m-incident', `Incident ${i.id}`, 2, html`${terug}${tabrij(tabs, tab)}${tab === 'gegevens' ? html`<div class="rol veldvak">${gegevens(x, i)}</div><h3 class="tussen">Kladblok</h3><div class="kladvak">${kladblok(x, i)}</div>` : html`<div class="rol">${tab === 'patienten' ? patientenVan(x, i) : tab === 'groot' ? opschalen(x, i) : alarmering(x, i)}</div>`}<div class="actierij">${incidentknoppen(x, i)}</div>`, toestand(x, i));
 }
 function inzet(x: Spel): TemplateResult {
   const i = incidentNu(x, st.ik); if (!i || i.status === 'gesloten') return monitor('m-inzet', 'Inzet', 2, html`<p class="leeg">Kies eerst een incident.</p>`);
@@ -84,7 +85,7 @@ function portopaneel(x: Spel): TemplateResult {
 /* ---------- De wand ---------- */
 function wand(x: Spel): TemplateResult {
   const ploeg = samen.code && samen.leden.length ? samen.leden.map((l) => ({ wie: l.wie, naam: l.naam })) : [{ wie: st.ik, naam: ACCOUNT || keur.naam || 'Jij' }];
-  return html`<header class="wand"><div class="bordjes">${ploeg.map((p) => { const belt = !!gesprekNu(x, p.wie); return html`<button class="bordje" title="Samen spelen" @click=${() => { ui.venster = 'samen'; ververs(); }}><i class=${belt ? 'aan' : ''}></i><span><b>${p.naam}</b>${belt ? 'in gesprek' : 'vrij'}</span></button>`; })}${ui.kijkers ? html`<span class="kijkt">${ic.oog} Beheer kijkt mee</span>` : nothing}</div><div class="ledvak">${ledklok(klok(x))}</div><div class="bediening"><button class="knop krapknop" @click=${groot(3)}>${ic.kaart} Kaart</button><button class="knop krapknop" @click=${groot(4)}>${ic.wagen} Eenheden</button>${geldknop(x)}${tempo(x)}${knoppen(x)}</div></header>`;
+  return html`<header class="wand"><div class="bordjes">${ploeg.map((p) => { const belt = !!gesprekNu(x, p.wie); return html`<button class="bordje" title="Samen spelen" @click=${() => { ui.venster = 'samen'; ververs(); }}><i class=${belt ? 'aan' : ''}></i><span><b>${p.naam}</b>${belt ? 'in gesprek' : 'vrij'}</span></button>`; })}${ui.kijkers ? html`<span class="kijkt">${ic.oog} Beheer kijkt mee</span>` : nothing}</div><div class="ledvak">${ledklok(klok(x))}${weerknop(x)}</div><div class="bediening"><button class="knop krapknop" @click=${groot(3)}>${ic.kaart} Kaart</button><button class="knop krapknop" @click=${groot(4)}>${ic.wagen} Eenheden</button>${geldknop(x)}${tempo(x)}${knoppen(x)}</div></header>`;
 }
 export function werkplek(x: Spel, hint: TemplateResult): TemplateResult {
   const g = gesprekNu(x, st.ik); if (ui.ander && ui.ander !== g?.id) ui.ander = '';

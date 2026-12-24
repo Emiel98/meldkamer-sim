@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROL, STATUS, vast, type Eenheid } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
+import { SURVROLLEN } from '../spel/bijzonder';
 import { plek } from '../spel/gebied';
 import { hierna, incidentNu, kanHierna, klok, verwacht, vrij, type Opdracht, type Spel } from '../spel/sim';
 import { patient } from './incident';
@@ -11,15 +12,17 @@ import { ic } from './icons';
 import { openWagens } from './korps';
 import { HOOFD, naarScherm, openEenheid, over, plekKeuze, plekNaam, segment, st, statusKleur, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
 
-const past = (e: Eenheid): boolean => ui.stand === 'alle' || (ui.stand === 'vrij' ? vrij(e) : ui.stand === 'sa' ? !!e.sa || !!e.mislukt : !vrij(e) && e.status !== 'BD');
+const past = (e: Eenheid): boolean => !vast(e.id).weg && (ui.stand === 'alle' || (ui.stand === 'vrij' ? vrij(e) : ui.stand === 'sa' ? !!e.sa || !!e.mislukt : !vrij(e) && e.status !== 'BD'));
+/** Politie die rondjes kan rijden. */
+const kanSurv = (e: Eenheid): boolean => SURVROLLEN.includes(vast(e.id).rol) && e.status !== 'BD';
 /** Statusoverzicht: alle eenheden per dienst en per post. */
 export function overzicht(x: Spel): TemplateResult {
-  const tel = { alle: x.eenheden.length, bezig: x.eenheden.filter((e) => !vrij(e) && e.status !== 'BD').length, vrij: x.eenheden.filter(vrij).length, sa: x.eenheden.filter((e) => e.sa || e.mislukt).length };
-  return html`<main class="rooster r4"><div class="kiesrij">${segment('Toon eenheden', [['alle', `Alle (${tel.alle})`], ['bezig', `Bezig (${tel.bezig})`], ['vrij', `Vrij (${tel.vrij})`], ['sa', `Vraagt aandacht (${tel.sa})`]], ui.stand, (v) => { ui.stand = v; }, true)}${HOOFD && x.loon && acc.info?.korps ? html`<button class="knop groen" @click=${openWagens}>${ic.plus} Koop voertuigen</button>` : nothing}</div>
+  const surv = x.eenheden.filter(kanSurv), rijdt = surv.length > 0 && surv.every((e) => e.surv), tel = { alle: x.eenheden.filter((e) => !vast(e.id).weg).length, bezig: x.eenheden.filter((e) => !vrij(e) && e.status !== 'BD').length, vrij: x.eenheden.filter(vrij).length, sa: x.eenheden.filter((e) => e.sa || e.mislukt).length };
+  return html`<main class="rooster r4"><div class="kiesrij">${segment('Toon eenheden', [['alle', `Alle (${tel.alle})`], ['bezig', `Bezig (${tel.bezig})`], ['vrij', `Vrij (${tel.vrij})`], ['sa', `Vraagt aandacht (${tel.sa})`]], ui.stand, (v) => { ui.stand = v; }, true)}${surv.length ? html`<button class="knop ${rijdt ? 'aan' : ''}" aria-pressed=${rijdt} title="Rondjes rijden in de buurt van de post, zodat ze eerder ter plaatse zijn" @click=${() => stuur({ d: 'surveilleer', eenheid: 'po', aan: !rijdt })}>${rijdt ? 'Politie surveilleert' : 'Laat politie surveilleren'}</button>` : nothing}${HOOFD && x.loon && acc.info?.korps ? html`<button class="knop groen" @click=${openWagens}>${ic.plus} Koop voertuigen</button>` : nothing}</div>
     ${DIENSTEN.map((d) => { const l = x.eenheden.filter((e) => vast(e.id).dienst === d && past(e)), posten = [...new Set(l.map((e) => vast(e.id).thuis))]; return vak(`kolom ${d}`, DIENST[d], html`<div class="rol">${posten.map((p) => html`<h3 class="post">${plek(p).soort === 'adres' ? `${plek(p).plaats}, ${plek(p).straat}` : plekNaam(p)}</h3><div class="tegels">${l.filter((e) => vast(e.id).thuis === p).map((e) => tegel(x, e))}</div>`)}${l.length ? nothing : html`<p class="leeg">Geen eenheden in deze lijst.</p>`}</div>`, `${l.filter(vrij).length} vrij`); })}</main>`;
 }
 export function tegel(x: Spel, e: Eenheid): TemplateResult {
-  const i = x.incidenten.find((q) => q.id === e.incident), sub = e.sa ? (e.sa.some((q) => q.urgent) ? 'Dringende spraakaanvraag' : 'Spraakaanvraag') : e.mislukt ? 'Alarmering mislukt' : (e.status === 'VV' || e.status === 'NZ') && e.rit ? `Naar ${plekNaam(e.rit.naar)}` : i ? waarTekst(i) : e.status === 'NZ' && e.rit ? `Naar ${plekNaam(e.rit.naar)}` : e.status === 'SB' ? `Voorpost ${plekNaam(e.voorpost ?? e.plek)}` : STATUS[e.status].naam;
+  const i = x.incidenten.find((q) => q.id === e.incident), sub = e.sa ? (e.sa.some((q) => q.urgent) ? 'Dringende spraakaanvraag' : 'Spraakaanvraag') : e.mislukt ? 'Alarmering mislukt' : (e.status === 'VV' || e.status === 'NZ') && e.rit ? `Naar ${plekNaam(e.rit.naar)}` : i ? waarTekst(i) : e.status === 'NZ' && e.rit ? `Naar ${plekNaam(e.rit.naar)}` : e.surv && vrij(e) ? 'Surveilleert' : e.status === 'SB' ? `Voorpost ${plekNaam(e.voorpost ?? e.plek)}` : STATUS[e.status].naam;
   return html`<button class="tegel ${e.sa ? 'wil' : ''} ${e.mislukt ? 'mis' : ''} ${e.status === 'BD' ? 'uit' : ''}" style="--k:${statusKleur(e.status)}" @click=${() => openEenheid(e.id)}>${statusVlak(e.status)}<b>${e.id}</b><span>${over(x, e.id)}</span><small>${sub}</small></button>`;
 }
 
@@ -40,7 +43,8 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
       ${nu && (kanHierna(nu, e) || hierna(x, e).includes(nu)) ? html`<button class="knop ${hierna(x, e).includes(nu) ? 'aan' : ''}" @click=${() => stuur({ d: 'hierna', incident: nu.id, eenheid: id })}>${hierna(x, e).includes(nu) ? `Gaat hierna naar ${nu.id}` : `Stuur hierna naar ${nu.id}`}</button>` : nothing}
       ${i && ['AL', 'AR', 'TP'].includes(e.status) ? html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Roep terug</button>` : nothing}
       ${e.mislukt && i ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Alarmeer opnieuw</button>` : nothing}
-      ${vrij(e) && (e.voorpost || e.plek !== v.thuis) ? html`<button class="knop" @click=${doe('post')}>Terug naar post</button>` : nothing}
+      ${kanSurv(e) ? html`<button class="knop ${e.surv ? 'aan' : ''}" aria-pressed=${!!e.surv} @click=${() => stuur({ d: 'surveilleer', eenheid: id, aan: !e.surv })}>${e.surv ? 'Stop met surveilleren' : 'Surveilleer in deze buurt'}</button>` : nothing}
+      ${vrij(e) && !e.surv && (e.voorpost || e.plek !== v.thuis) ? html`<button class="knop" @click=${doe('post')}>Terug naar post</button>` : nothing}
       ${vrij(e) ? html`<button class="knop" @click=${doe('uit')}>Uit dienst</button>` : uit ? html`<button class="knop" @click=${doe('in')}>Vraag in dienst</button>` : nothing}
       ${uit || vrij(e) ? nothing : html`<button class="knop dof" title="Alleen als een eenheid vastzit" @click=${doe('terugzet')}>Zet met de hand terug</button>`}</div>
     ${vrij(e) ? html`<label class="los">Stuur naar een voorpost${plekKeuze(e.voorpost, (q) => stuur({ d: 'voorpost', eenheid: id, plek: q }), 'Voorpost', 'Kies een plek', true)}</label>` : nothing}`;

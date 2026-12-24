@@ -7,7 +7,7 @@ import { bewaarKeur, keur, openEenheid, over, smal, st, statusVlak, stuur, ui, v
 const grote = new Kaart(false, stuur, () => keur.donker), kleine = new Kaart(true, stuur, () => keur.donker);
 export const toonOpKaart = (plek: string): void => grote.naar(plek);
 export function tekenKaart(x: Spel): void { grote.teken(x, ui.filter); if (!smal.matches) kleine.teken(x, ui.filter); }
-const volg: Record<Status, number> = { AR: 0, AL: 1, TP: 2, NZ: 3, VV: 3, AZ: 4, OV: 4, SB: 5, VR: 6, TR: 7, OP: 8, BD: 9 };
+const volg: Record<Status, number> = { AV: 0, AR: 0, AL: 1, UG: 2, TP: 2, NZ: 3, VV: 3, AZ: 4, OV: 4, SB: 5, VR: 6, TR: 7, OP: 8, BD: 9 };
 
 export const kaartvlak = (): TemplateResult => html`<div class="kaartvlak">${grote.el}<div class="kaartknoppen">${DIENSTEN.map((d) => html`<button class="knop ${ui.filter.has(d) ? '' : 'aan'}" aria-pressed=${!ui.filter.has(d)} @click=${() => { if (ui.filter.has(d)) ui.filter.delete(d); else ui.filter.add(d); ververs(); }}>${DIENST[d]}</button>`)}<button class="knop" @click=${() => grote.alles()}>Hele regio</button><button class="knop ${keur.donker ? 'aan' : ''}" aria-pressed=${keur.donker} @click=${() => { keur.donker = !keur.donker; bewaarKeur(); ververs(); }}>Donker</button></div></div>`;
 export function kaart(x: Spel): TemplateResult {

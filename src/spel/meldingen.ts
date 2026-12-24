@@ -1,6 +1,7 @@
 import { adressen, afstandM, bureaus, gevangenissen, plek, plekNaam, ziekenhuizen, type Plek } from './gebied';
 import type { Dienst, Rol } from './eenheden';
 import { MEER, VERVOLG } from './meer';
+import { FEEST, JACHT, NOG } from './nog';
 import type { ExternId } from './zorg';
 
 export interface Soort { naam: string; dienst: Dienst; prio: 1 | 2 | 3; /** standaard inzetvoorstel */ inzet: [Rol, number][]; /** hier hoeft geen eenheid heen, je belt een instantie */ bel?: boolean }
@@ -47,6 +48,30 @@ export const SOORTEN = {
   stroom: { naam: 'Stroom of gas uitgevallen', dienst: 'br', prio: 2, inzet: [], bel: true },
   pech: { naam: 'Voertuig met pech', dienst: 'po', prio: 3, inzet: [], bel: true },
   spook: { naam: 'Spookrijder', dienst: 'po', prio: 1, inzet: [['VK', 1], ['NH', 1]] },
+  brandklein: { naam: 'Brand, klein in woning', dienst: 'br', prio: 1, inzet: [['TS', 1], ['NH', 1]] },
+  schoorsteen: { naam: 'Brand, schoorsteen', dienst: 'br', prio: 1, inzet: [['TS', 1], ['HW', 1]] },
+  brandgebouw: { naam: 'Brand, bedrijf of groot gebouw', dienst: 'br', prio: 1, inzet: [['TS', 2], ['HW', 1], ['OVD', 1], ['NH', 1], ['AMB', 1]] },
+  brandnatuur: { naam: 'Brand, natuur', dienst: 'br', prio: 1, inzet: [['TS', 2], ['OVD', 1]] },
+  vreugdevuur: { naam: 'Vreugdevuur', dienst: 'br', prio: 2, inzet: [['TS', 1], ['NH', 1]] },
+  co: { naam: 'Koolmonoxide', dienst: 'br', prio: 1, inzet: [['TS', 1], ['AMB', 1]] },
+  stof: { naam: 'Gevaarlijke stof', dienst: 'br', prio: 1, inzet: [['TS', 1], ['OVD', 1], ['NH', 1], ['AMB', 1]] },
+  lift: { naam: 'Persoon opgesloten of vast', dienst: 'br', prio: 2, inzet: [['TS', 1]] },
+  wateroverlast: { naam: 'Wateroverlast', dienst: 'br', prio: 3, inzet: [['TS', 1]] },
+  onwel: { naam: 'Onwel geworden', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  benauwd: { naam: 'Benauwd', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  vergift: { naam: 'Vergiftiging', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  vuurwerk: { naam: 'Vuurwerkletsel', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  bedreiging: { naam: 'Bedreiging', dienst: 'po', prio: 1, inzet: [['NH', 2]] },
+  huiselijk: { naam: 'Huiselijk geweld', dienst: 'po', prio: 1, inzet: [['NH', 2]] },
+  schieten: { naam: 'Schietpartij', dienst: 'po', prio: 1, inzet: [['NH', 2]] },
+  verdacht: { naam: 'Verdachte situatie', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
+  vernieling: { naam: 'Vernieling', dienst: 'po', prio: 3, inzet: [['NH', 1]] },
+  dronken: { naam: 'Rijden onder invloed', dienst: 'po', prio: 2, inzet: [['VK', 1]] },
+  dierlos: { naam: 'Dier op de weg', dienst: 'po', prio: 2, inzet: [['NH', 1]] },
+  werk: { naam: 'Ongeval op het werk', dienst: 'am', prio: 1, inzet: [['AMB', 1]] },
+  kindkwijt: { naam: 'Vermissing, kind', dienst: 'po', prio: 1, inzet: [['NH', 2]] },
+  achtervolging: { naam: 'Achtervolging', dienst: 'po', prio: 1, inzet: [['NH', 2], ['VK', 1], ['HG', 1]] },
+  groep: { naam: 'Groep keert zich tegen hulpdiensten', dienst: 'po', prio: 1, inzet: [['NH', 3]] },
 } satisfies Record<string, Soort>;
 export type SoortId = keyof typeof SOORTEN;
 export const SOORTLIJST = Object.keys(SOORTEN) as SoortId[];
@@ -57,7 +82,9 @@ export const zetInzet = (x: Inzet | undefined): void => { eigen = x ?? {}; };
 export const soort = (id: SoortId): Soort => (eigen[id] ? { ...SOORTEN[id], inzet: eigen[id] } : SOORTEN[id]);
 
 export type Gemoed = 'paniek' | 'bang' | 'boos' | 'kalm' | 'fluister' | 'verward' | 'gehaast';
-export type Geluid = 'vuur' | 'verkeer' | 'wind' | 'stil' | 'straat' | 'water' | 'feest';
+export type Geluid = 'vuur' | 'verkeer' | 'wind' | 'stil' | 'straat' | 'water' | 'feest' | 'vuurwerk';
+/** Omstandigheden waarin een melding vaker voorkomt. Zonder dat weer komt hij niet. */
+export type Weertype = 'storm' | 'regen' | 'glad' | 'mist' | 'droog';
 export interface Nodig { rol: Rol[]; n: number }
 export interface Waar { plek: string; nr?: string; naam: string; detail?: string; /** afwijkende stem bij deze naam */ stem?: 'v' | 'm'; /** bestemming bij gepland vervoer */ naar?: string }
 export type Celplek = 'bureau' | 'gevangenis' | 'adres';
@@ -76,6 +103,10 @@ export interface Melding {
   /** wie er na deze melding mee moet naar het bureau */ verdacht?: { n: number; wie: string };
   /** geen eigen eenheid nodig, alleen deze instantie */ buiten?: ExternId;
   /** gepland vervoer: zoveel seconden na het telefoontje staat de patiënt klaar */ rit?: { over: number };
+  /** begint bij een politie-eenheid: een auto rijdt door na een stopteken */ jacht?: boolean;
+  /** alleen tijdens deze bijzondere avond */ feest?: 'oudnieuw'; /** komt alleen bij dit weer */ weer?: Weertype;
+  /** groeit uit tot een groot incident: hoogste brandmaat (1 middel, 2 groot, 3 zeer groot), GRIP, en of de omgeving gewaarschuwd moet worden */ groot?: { schaal: number; grip?: number; alert?: boolean };
+  /** hier kunnen buurtbewoners helpen met een AED */ aed?: boolean; /** Burgernet kan hier een tip opleveren */ tip?: boolean;
   /** op deze plekken kan het gebeuren; `vast` gebruikt alleen de plaatsen hierboven */ terrein?: 'snelweg' | 'vast';
 }
 const n = (rol: Rol | Rol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
@@ -341,9 +372,9 @@ export const MELDINGEN: Melding[] = [
     antw: { adres: '{adres}, in {plaats}.', plaats: '{plaats}.', gebeurd: 'Mijn nieren werken niet meer. Drie keer per week ga ik spoelen.', naam: '{naam}.', tel: 'Ja, dit is mijn nummer.', waarmee: 'Thuis, in de gang. Mijn jas is al aan.', waarheen: 'Naar {naar}.', hoelaat: 'Over een half uur, dan ben ik mooi op tijd.', liggend: 'Ik heb een been in het gips, dus liggend.', zuurstof: 'Nee hoor.', begeleid: 'Nee, ik ga alleen.', spoed: 'Als ik er maar op tijd ben.', aanspreekbaar: 'Ja, dat hoort u toch?', ademt: 'Prima.', leeftijd: 'Achtenzestig.', klachten: 'Behalve die nieren niets.', aantal: 'Alleen ik.', onderweg: 'Dank u wel, ik wacht op u.' },
     feit: { gebeurd: 'Naar de nierdialyse', waarheen: 'Bestemming {naar}', liggend: 'Liggend, been in het gips', spoed: 'Moet op tijd zijn' }, sleutel: ['adres', 'waarheen', 'hoelaat', 'liggend'], nodig: [n(['ZA', 'AMB'])], binnen: 2100, eerste: 'Wij halen meneer op.', duur: 300, vervoer: true,
     goed: 'Meneer zat precies op tijd aan het apparaat.', matig: 'Meneer was iets te laat, maar kon nog geholpen worden.', slecht: 'Meneer miste zijn behandeling en moet morgen terug.' },
-  ...MEER,
+  ...MEER, ...NOG, ...FEEST,
 ];
-const OP_ID = new Map([...MELDINGEN, VERVOLG].map((m) => [m.id, m]));
+const OP_ID = new Map([...MELDINGEN, VERVOLG, JACHT].map((m) => [m.id, m]));
 export const melding = (id: string): Melding => { const m = OP_ID.get(id); if (!m) throw new Error(`Onbekende melding ${id}`); return m; };
 
 /** Adres zoals mensen het zeggen: straat met nummer, of straat met een aanwijzing. */

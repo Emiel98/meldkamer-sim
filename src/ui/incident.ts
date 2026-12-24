@@ -12,7 +12,9 @@ import { ic } from './icons';
 import { toonOpKaart } from './kaartscherm';
 import { routes } from './net';
 import { celKeuze, cijferKlas, diensten, duurTekst, getal, mijnTaken, minuten, naarScherm, openEenheid, opWerkplek, over, plekKeuze, plekNaam, prioKeuze, soortKeuze, st, statusVlak, stuur, toestand, ui, vak, ververs, waarTekst } from './staat';
+import { kanGroot, opschalen, vraagtGroot } from './opschaal';
 import { ritVelden } from './telefoon';
+import { jaagt } from '../spel/bijzonder';
 
 export function incidenten(x: Spel): TemplateResult {
   const i = incidentNu(x, st.ik), rang = { afgehandeld: 1, open: 0, gesloten: 2 }, lijst = [...x.incidenten].filter((q) => q.status !== 'gesloten').sort((a, b) => rang[a.status] - rang[b.status] || (a.prio ?? 9) - (b.prio ?? 9) || a.gemaakt - b.gemaakt);
@@ -28,8 +30,8 @@ export const afgerond = (x: Spel): TemplateResult[] => [...x.cijfers].reverse().
 type Inctab = typeof ui.incTab;
 /** De tabbladen van een incident. Een getal boven nul vraagt aandacht, onder nul is alleen een aantal. */
 export function tabsVan(x: Spel, i: Incident): { tabs: [Inctab, string, number][]; tab: Inctab } {
-  const pat = patientenLijst(x, i).length, mis = i.eenheden.filter((e) => eenheid(x, e).mislukt).length, zonder = i.soort === 'arrestant' || (!!i.soort && !!soort(i.soort).bel);
-  return { tabs: [['gegevens', 'Gegevens', 0], ...(zonder ? [] : [['patienten', 'Patiënten', -pat] as [Inctab, string, number]]), ['alarm', 'Alarmering', mis || -i.alarmen.length]], tab: zonder && ui.incTab === 'patienten' ? 'gegevens' : ui.incTab };
+  const pat = patientenLijst(x, i).length, mis = i.eenheden.filter((e) => eenheid(x, e).mislukt).length, zonder = i.soort === 'arrestant' || !!jaagt(x, i) || (!!i.soort && !!soort(i.soort).bel);
+  const groot = kanGroot(i); return { tabs: [['gegevens', 'Gegevens', 0], ...(zonder ? [] : [['patienten', 'Patiënten', -pat] as [Inctab, string, number]]), ['alarm', 'Alarmering', mis || -i.alarmen.length], ...(groot ? [['groot', jaagt(x, i) ? 'Achtervolging' : 'Opschalen', vraagtGroot(x, i)] as [Inctab, string, number]] : [])], tab: (zonder && ui.incTab === 'patienten') || (!groot && ui.incTab === 'groot') ? 'gegevens' : ui.incTab };
 }
 export const tabrij = (tabs: [Inctab, string, number][], tab: Inctab): TemplateResult => html`<div class="tabrij" role="tablist">${tabs.map(([k, n, t]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.incTab = k; ververs(); }}>${n}${t ? html`<span class="tel ${t < 0 ? 'rustig' : ''}">${Math.abs(t)}</span>` : nothing}</button>`)}</div>`;
 const patientenLijst = (x: Spel, i: Incident): Patient[] => patienten(x, i.zaak).filter((p) => p.bekend !== undefined);
@@ -46,7 +48,7 @@ export const incidentknoppen = (x: Spel, i: Incident): TemplateResult => html`<b
 function details(x: Spel, i: Incident): TemplateResult {
   const { tabs, tab } = tabsVan(x, i);
   return vak('', `Incident ${i.id}`, html`${tabrij(tabs, tab)}
-    <div class="rol">${tab === 'gegevens' ? gegevens(x, i) : tab === 'patienten' ? patientenVan(x, i) : alarmering(x, i)}</div>
+    <div class="rol">${tab === 'gegevens' ? gegevens(x, i) : tab === 'patienten' ? patientenVan(x, i) : tab === 'groot' ? opschalen(x, i) : alarmering(x, i)}</div>
     <div class="actierij">${incidentknoppen(x, i)}</div>`, i.melder);
 }
 function externen(x: Spel, i: Incident): TemplateResult | typeof nothing {

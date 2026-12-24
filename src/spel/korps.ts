@@ -2,6 +2,7 @@ import { afstandM, type LL, type Plek } from './gebied';
 import { DIENST, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import type { Belasting, Kamer } from './kamer';
 import { MELDINGEN } from './meldingen';
+import { JACHT } from './nog';
 import type { Bedden } from './zorg';
 import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
 import { actief, regels, type BeheerActie, type Gewoon } from './regels';
@@ -81,7 +82,7 @@ export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()):
 export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School => nl.school.filter((s) => s.d === d).reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
-const PRIO = { 1: 2000, 2: 1200, 3: 700 }, OPID = new Map(MELDINGEN.map((m) => [m.id, m]));
+const PRIO = { 1: 2000, 2: 1200, 3: 700 }, OPID = new Map([...MELDINGEN, JACHT].map((m) => [m.id, m]));
 /** Salaris voor één melding. Onder een 3 krijg je niets, een 7,5 levert het volle bedrag op en een 10 anderhalf keer zoveel. */
 export function salaris(melding: string, cijfer: number, nu = Date.now()): number {
   const m = OPID.get(melding); if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0; const basis = m.geen ? 300 : m.buiten ? 500 : m.cel ? 1200 : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1);

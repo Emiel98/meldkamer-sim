@@ -22,12 +22,17 @@ export function mis(): void { if (!ctx) return; const t = ctx.currentTime; [420,
 export const klik = (): void => { if (ctx) toon(520, ctx.currentTime, 0.05, 0.05); };
 function bron(sec: number): AudioBufferSourceNode { const b = ctx!.createBuffer(1, ctx!.sampleRate * sec, ctx!.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.97 + (Math.random() * 2 - 1) * 0.3; d[i] = l; } const s = ctx!.createBufferSource(); s.buffer = b; return s; }
 function ruis(d: number, v: number, f: number): void { if (!ctx || !uit) return; const s = bron(d), g = ctx.createGain(), q = ctx.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v * 4; s.connect(q).connect(g).connect(uit); s.start(); }
-const KLANK: Record<Geluid, { f: number; v: number; golf: number; tik: number } | null> = { stil: null, vuur: { f: 420, v: 0.12, golf: 0.4, tik: 0.5 }, verkeer: { f: 260, v: 0.2, golf: 0.18, tik: 0 }, wind: { f: 520, v: 0.12, golf: 0.12, tik: 0 }, straat: { f: 340, v: 0.08, golf: 0.2, tik: 0.04 }, water: { f: 700, v: 0.1, golf: 0.5, tik: 0 }, feest: { f: 130, v: 0.12, golf: 2, tik: 0 } };
+const KLANK: Record<Geluid, { f: number; v: number; golf: number; tik: number } | null> = { stil: null, vuur: { f: 420, v: 0.12, golf: 0.4, tik: 0.5 }, verkeer: { f: 260, v: 0.2, golf: 0.18, tik: 0 }, wind: { f: 520, v: 0.12, golf: 0.12, tik: 0 }, straat: { f: 340, v: 0.08, golf: 0.2, tik: 0.04 }, water: { f: 700, v: 0.1, golf: 0.5, tik: 0 }, feest: { f: 130, v: 0.12, golf: 2, tik: 0 }, vuurwerk: { f: 180, v: 0.1, golf: 0.3, tik: 0.2 } };
+/** Vuurwerk in de verte: een doffe knal, en soms geknetter erna. */
+export function knal(hard = 1): void {
+  if (!ctx || !uit || stom()) return; const t = ctx.currentTime, v = hard * (0.012 + Math.random() * 0.03), o = ctx.createOscillator(), g = ctx.createGain(), f = 70 + Math.random() * 60; o.frequency.setValueAtTime(f * 1.8, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.18); g.gain.setValueAtTime(v * 1.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g).connect(uit); o.start(t); o.stop(t + 0.32); ruis(0.12, v * 0.5, 300 + Math.random() * 500);
+  if (Math.random() < 0.35) for (let n = 0; n < 7; n++) setTimeout(() => ruis(0.02, v * 0.35, 2500 + Math.random() * 3000), 260 + n * 45 + Math.random() * 60);
+}
 /** Achtergrond bij de beller. */
 export function achtergrond(naam: Geluid | ''): void {
   if (naam === sfeerNaam) return; sfeerNaam = naam; sfeer?.stop(); sfeer = null; const k = naam && KLANK[naam]; if (!k || !ctx || !uit) return;
   const s = bron(4), q = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); s.loop = true; q.type = naam === 'feest' ? 'lowpass' : 'bandpass'; q.frequency.value = k.f; q.Q.value = 0.6; g.gain.value = k.v; l.frequency.value = k.golf; lg.gain.value = k.v * 0.6; l.connect(lg).connect(g.gain); s.connect(q).connect(g).connect(uit); s.start(); l.start();
-  const tik = k.tik ? window.setInterval(() => { if (Math.random() < k.tik) ruis(0.03, 0.05 + Math.random() * 0.06, 1400 + Math.random() * 2500); }, 110) : 0; sfeer = { stop: () => { clearInterval(tik); try { s.stop(); l.stop(); } catch { /* al gestopt */ } } };
+  const tik = k.tik ? window.setInterval(() => { if (Math.random() < k.tik) if (naam === 'vuurwerk' && Math.random() < 0.3) knal(2.5); else ruis(0.03, 0.05 + Math.random() * 0.06, 1400 + Math.random() * 2500); }, 110) : 0; sfeer = { stop: () => { clearInterval(tik); try { s.stop(); l.stop(); } catch { /* al gestopt */ } } };
 }
 /** Speelt een zin van de beller af, met de klank van een telefoon. */
 let speler: AudioBufferSourceNode | null = null;

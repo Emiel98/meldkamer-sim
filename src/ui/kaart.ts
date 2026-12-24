@@ -5,6 +5,7 @@ import { kamerNu } from '../spel/kamer';
 import { vast } from '../spel/eenheden';
 import { incidentNu, type Actie, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
+import { jaagt } from '../spel/bijzonder';
 import { routes } from './net';
 import { openEenheid, st, statusKleur } from './staat';
 
@@ -16,7 +17,7 @@ const achtergrond = (): L.TileLayer => L.tileLayer('https://service.pdok.nl/brt/
 
 export class Kaart {
   readonly el = document.createElement('div');
-  private map?: L.Map; private een = new Map<string, L.Marker>(); private inc = new Map<string, L.Marker>(); private lijnen = new Map<string, L.Polyline>(); private wacht?: ResizeObserver; private vast?: L.LayerGroup; private kamer = ''; private laatst = '';
+  private map?: L.Map; private een = new Map<string, L.Marker>(); private inc = new Map<string, L.Marker>(); private jacht = new Map<string, L.Marker>(); private lijnen = new Map<string, L.Polyline>(); private wacht?: ResizeObserver; private vast?: L.LayerGroup; private kamer = ''; private laatst = '';
   constructor(private klein: boolean, private stuur: (a: Actie) => void, private nacht: () => boolean) { this.el.className = 'leaflet-doek'; }
   private maak(): void {
     const m = this.map = L.map(this.el, { center: this.midden(), zoom: this.klein ? 10 : 12, minZoom: 9, maxZoom: 18, zoomControl: false, attributionControl: !this.klein, ...(this.klein ? { dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, keyboard: false } : {}) });
@@ -30,7 +31,7 @@ export class Kaart {
   /** Posten en ziekenhuizen van de meldkamer waarin je speelt. */
   private gebouwen(): void {
     const k = kamerNu(), sl = `${k.id}|${k.plekken.length}`; if (this.kamer === sl) return; const ander = !!this.kamer && this.kamer.split('|')[0] !== k.id; this.kamer = sl; this.vast!.clearLayers(); if (ander) this.alles();
-    for (const z of plekken()) if (z.soort !== 'adres') L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh', html: this.klein ? '<b></b>' : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.vast!);
+    for (const z of plekken()) if (z.soort !== 'adres' && !z.id.startsWith('buur-')) L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh', html: this.klein ? '<b></b>' : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.vast!);
   }
   teken(s: Spel, filter: Set<string>): void {
     if (!this.el.isConnected || !this.el.clientWidth) return; if (!this.map) this.maak(); const m = this.map!, nu = incidentNu(s, st.ik); this.gebouwen();
@@ -42,11 +43,19 @@ export class Kaart {
       else { k.setLatLng([e.ll[1], e.ll[0]]); const el = k.getElement(); if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } }
       const el = k.getElement(); if (el) { el.classList.toggle('post', e.status === 'OP'); el.style.zIndex = String(e.incident ? 700 : e.status === 'OP' ? 300 : 500); }
     }
-    const open = s.incidenten.filter((i) => i.status !== 'gesloten' && i.plek); for (const [id, k] of this.inc) if (!open.some((i) => i.id === id)) { k.remove(); this.inc.delete(id); }
+    const open = s.incidenten.filter((i) => i.status !== 'gesloten' && i.plek && !jaagt(s, i)); for (const [id, k] of this.inc) if (!open.some((i) => i.id === id)) { k.remove(); this.inc.delete(id); }
     for (const i of open) {
       const p = plek(i.plek!).ll, html = `<b class="p${Number(i.prio ?? 2)} ${i.id === nu?.id ? 'nu' : ''}">${Number(i.prio) || '?'}</b>${this.klein ? '' : `<span>${esc(i.soort ? soort(i.soort).naam : 'Incident')}</span>`}`; let k = this.inc.get(i.id);
       if (!k) { k = L.marker([p[1], p[0]], { icon: L.divIcon({ className: 'k-inc', html, iconSize: [0, 0] }), zIndexOffset: 1000, title: `Incident ${i.id}`, interactive: !this.klein }).addTo(m); k.on('click', () => this.stuur({ d: 'kies', incident: i.id })); this.inc.set(i.id, k); }
       else { k.setLatLng([p[1], p[0]]); const el = k.getElement(); if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } }
+    }
+    const los = (s.jachten ?? []).filter((j) => !j.uit); for (const [id, k] of this.jacht) if (!los.some((j) => j.id === id)) { k.remove(); this.jacht.delete(id); }
+    for (const j of los) {
+      const html = `<i style="transform:rotate(${Number(j.hoek) || 0}deg)"></i>${this.klein ? '' : `<span>${esc(j.kenteken)}<em>${Number(j.snel) || 0} km/u</em></span>`}`; let k = this.jacht.get(j.id);
+      if (!k) { k = L.marker([j.ll[1], j.ll[0]], { icon: L.divIcon({ className: 'k-jacht', html, iconSize: [0, 0] }), zIndexOffset: 2000, title: j.auto, interactive: !this.klein }).addTo(m); k.on('click', () => this.stuur({ d: 'kies', incident: j.incident })); this.jacht.set(j.id, k); }
+      else { k.setLatLng([j.ll[1], j.ll[0]]); const el = k.getElement(); if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } }
+      // De auto blijft in beeld zolang je dit incident bekijkt.
+      if (!this.klein && nu?.id === j.incident && !m.getBounds().pad(-0.18).contains([j.ll[1], j.ll[0]])) m.panTo([j.ll[1], j.ll[0]], { animate: true });
     }
     this.actief = nu?.id; this.kiest = nu?.status === 'open' && !nu.ingezet.length;
     this.el.classList.toggle('donker', this.nacht());
@@ -57,7 +66,7 @@ export class Kaart {
       const na = r.punten.map(([x, y]) => [y, x] as [number, number]), pts = d.b < d.a ? [...na].reverse() : na; let i0 = 0, best = Infinity; pts.forEach(([y, x], j) => { const q = (x - e.ll[0]) ** 2 + (y - e.ll[1]) ** 2; if (q < best) { best = q; i0 = j; } });
       const rest: [number, number][] = [[e.ll[1], e.ll[0]], ...pts.slice(i0 + 1)]; let l = this.lijnen.get(e.id); if (!l) { l = L.polyline(rest, { color: KLEUR[vast(e.id).dienst], weight: 5, opacity: 0.85, interactive: false }).addTo(m); this.lijnen.set(e.id, l); } else l.setLatLngs(rest);
     }
-    const sleutel = nu?.plek ? `${nu.id}${nu.plek}` : ''; if (!this.klein && sleutel && sleutel !== this.laatst) this.naar(nu!.plek!); this.laatst = sleutel;
+    const sleutel = nu?.plek && !jaagt(s, nu) ? `${nu.id}${nu.plek}` : nu ? this.laatst : ''; if (!this.klein && sleutel && sleutel !== this.laatst) this.naar(nu!.plek!); this.laatst = sleutel;
   }
   private actief?: string; private kiest = false;
 }

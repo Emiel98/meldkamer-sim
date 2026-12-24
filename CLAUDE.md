@@ -38,4 +38,10 @@
 - De beveiligingskoppen staan in `KOPPEN` (`src/worker/veilig.ts`) en gelijk in `public/_headers`; een test vergelijkt ze. Zet nooit script in een pagina zelf en sta geen `unsafe-inline` of `unsafe-eval` toe voor scripts; `wasm-unsafe-eval` is alleen voor de stemmen. Heeft het spel een nieuw adres van buiten nodig, zet dat dan op beide plekken.
 - Een nieuw pad onder `/api` dat tegoed kost of met anderen verbindt, komt in `MET_LOGIN`. Wie iemand is, komt van `spelerVan()` en reist als `x-speler` mee; geloof nooit een naam uit de browser. Een nieuwe grens krijgt een dag, een eigen dag en een minuut in `GRENS`.
 - Inloggen in twee stappen loopt langs `tweede` in `Beheerders`. Het aanzetten vraagt een goede code uit de app, en een herstelcode of nieuwe uitnodiging zet het uit. Foute pogingen staan in de opslag, niet in het geheugen.
+- Alles rond opschalen, weer, bijstand, surveilleren en achtervolgingen staat in `src/spel/bijzonder.ts`, het scherm ervan in `src/ui/opschaal.ts`. Beide layouts gebruiken datzelfde tabblad.
+- Een groot incident heeft `groot` in de melding. De eenheden vragen zelf om opschalen; ook zonder antwoord moet het incident aflopen, met een lager cijfer. Een test speelt elk groot incident.
+- Een geleende eenheid staat in `s.kamer.eenheden` met `leen`, en na afloop met `weg`. Hij gaat er nooit uit, want berichten en incidenten verwijzen ernaar. Toon geen eenheden met `weg`.
+- Een melding met `feest` of `weer` komt alleen als `kanNu()` dat goedvindt. Oud en nieuw begint en stopt op de klok van de speler (`isOudNieuw()`), tenzij hij zelf koos (`feestDoor`).
+- Het weer komt van `/api/weer`: per vak van een kwart graad, een kwartier bewaard in `Teller`, alleen met login. De browser vraagt Open-Meteo nooit zelf. De vermelding bij het weer is verplicht. Is er geen weer, dan speelt het spel gewoon door.
+- Wie niets doet, verdient niets. Dat geldt ook voor wat vanzelf begint, zoals een achtervolging.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

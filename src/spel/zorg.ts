@@ -1,4 +1,5 @@
 import type { Rol } from './eenheden';
+import { NOGEXTERN, NOGPAT } from './nog';
 
 /** Afdelingen waar een patiënt heen kan. */
 export type Afd = 'SEH' | 'TRAUMA' | 'HART' | 'STROKE' | 'IC' | 'KIND' | 'VERLOS' | 'AFD';
@@ -24,6 +25,7 @@ export interface Patient {
 export interface Sjabloon { wat: string; code: string; afd: Afd; kleur: Kleur; oud?: [number, number]; mee?: boolean; arts?: boolean; til?: number }
 /** Wie er gewond of ziek is, per melding. `til` is de kans dat de brandweer moet helpen tillen. */
 export const PATIENTEN: Record<string, Sjabloon[]> = {
+  ...NOGPAT,
   woningbrand: [{ wat: 'Rook ingeademd', code: 'ROOK', afd: 'SEH', kleur: 1, oud: [72, 88] }], aanrijding: [{ wat: 'Beide benen gebroken, hoofdwond', code: 'TRAUMA', afd: 'TRAUMA', kleur: 1, oud: [24, 38] }],
   valtrap: [{ wat: 'Heup gebroken', code: 'BOT', afd: 'SEH', kleur: 2, oud: [68, 84], til: 0.35 }], reanimatie: [{ wat: 'Hartstilstand', code: 'REA', afd: 'HART', kleur: 1, oud: [48, 66] }], hart: [{ wat: 'Hartinfarct', code: 'HART', afd: 'HART', kleur: 1, oud: [60, 78], til: 0.2 }],
   fietser: [{ wat: 'Gebroken sleutelbeen, hoofdwond', code: 'TRAUMA', afd: 'SEH', kleur: 2, oud: [17, 45] }], allergie: [{ wat: 'Ernstige allergische reactie', code: 'ALLERG', afd: 'SEH', kleur: 1, oud: [8, 30] }], tewater: [{ wat: 'Onderkoeld, water ingeademd', code: 'WATER', afd: 'IC', kleur: 1, oud: [19, 40] }],
@@ -46,7 +48,7 @@ export const EXTERN: Record<ExternId, { naam: string; /** in een zin */ bel: str
   forensisch: { naam: 'Recherche', bel: 'de recherche', groet: 'Recherche, piketdienst.', komt: 'Er komt een team voor het sporenonderzoek.', min: [15, 25], vraag: 'Graag de recherche voor sporen.' },
 };
 export const EXTERNEN = Object.keys(EXTERN) as ExternId[];
-export const EXTERNBIJ: Record<string, ExternId[]> = { aanrijding: ['rws', 'berger'], motor: ['rws'], bus: ['berger'], woningbrand: ['net'], gaslucht: ['net'], autobrand: ['berger'], boom: ['gemeente'], overval: ['forensisch'], steek: ['forensisch'], verward: ['crisis'], schuur: ['dier'], zwaan: ['dier'], uil: ['dier'], wegdek: ['gemeente'], olie: ['gemeente'], vangrail: ['rws'], stroom: ['net'], pech: ['berger'], kabel: ['net'], lading: ['rws'], sloot: ['berger'], kraak: ['forensisch'] };
+export const EXTERNBIJ: Record<string, ExternId[]> = { ...NOGEXTERN, aanrijding: ['rws', 'berger'], motor: ['rws'], bus: ['berger'], woningbrand: ['net'], gaslucht: ['net'], autobrand: ['berger'], boom: ['gemeente'], overval: ['forensisch'], steek: ['forensisch'], verward: ['crisis'], schuur: ['dier'], zwaan: ['dier'], uil: ['dier'], wegdek: ['gemeente'], olie: ['gemeente'], vangrail: ['rws'], stroom: ['net'], pech: ['berger'], kabel: ['net'], lading: ['rws'], sloot: ['berger'], kraak: ['forensisch'] };
 
 /** Bijzonderheden die je op het incident kunt aanvinken. */
 export const GEVAREN: [string, string][] = [['wapens', 'Wapens'], ['agressie', 'Agressie'], ['gas', 'Gas of gasflessen'], ['stof', 'Gevaarlijke stof'], ['zon', 'Zonnepanelen'], ['binnen', 'Personen binnen'], ['hoogte', 'Hoogte'], ['besmet', 'Besmetting'], ['weg', 'Verkeer rijdt nog']];

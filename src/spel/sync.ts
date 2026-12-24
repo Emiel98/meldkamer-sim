@@ -1,4 +1,5 @@
 import { DIENSTEN, ROL, STATUS } from './eenheden';
+import { keurWeer } from './bijzonder';
 import type { Spel } from './sim';
 /** Verschil tussen twee standen, zodat er weinig over de lijn gaat. `vol` begint opnieuw. */
 export interface Lap { vol?: true; zet: [string, unknown][]; weg: string[]; orde: Record<string, (string | number)[]> }
@@ -10,11 +11,13 @@ type Los = Record<string, unknown>;
  * Klopt iets niet dat het scherm als vaste waarde gebruikt, dan telt de hele stand niet.
  */
 const naam = (v: unknown): boolean => typeof v === 'string' && /^[\p{L}\p{N} ._:'()-]{1,60}$/u.test(v), rij = (v: unknown): v is Los[] => Array.isArray(v) && v.every((x) => !!x && typeof x === 'object');
-const soms = (v: unknown, goed: (v: unknown) => boolean): boolean => v === undefined || v === null || goed(v), punt = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
+const soms = (v: unknown, goed: (v: unknown) => boolean): boolean => v === undefined || v === null || goed(v), maat = (v: unknown): boolean => v === 1 || v === 2 || v === 3, punt = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
 export function betrouwbaar(s: Spel): boolean {
   const o = s as unknown as Los, k = o.kamer as Los | undefined | null; if (!rij(o.eenheden) || !rij(o.incidenten) || !rij(o.gesprekken) || typeof o.tijd !== 'number') return false;
   if (!o.eenheden.every((e) => naam(e.id) && typeof e.status === 'string' && Object.hasOwn(STATUS, e.status) && punt(e.ll))) return false;
-  if (!o.incidenten.every((i) => naam(i.id) && soms(i.prio, (p) => p === 1 || p === 2 || p === 3) && Array.isArray(i.eenheden) && Array.isArray(i.kladblok))) return false;
+  if (!o.incidenten.every((i) => naam(i.id) && soms(i.prio, (p) => p === 1 || p === 2 || p === 3) && soms(i.schaal, maat) && soms(i.grip, maat) && Array.isArray(i.eenheden) && Array.isArray(i.kladblok))) return false;
+  if (!soms(o.feest, (f) => f === 'oudnieuw') || !soms(o.weer, (w) => !!keurWeer(w))) return false;
+  if (!soms(o.jachten, (l) => rij(l) && l.length < 20 && l.every((j) => naam(j.id) && naam(j.incident) && typeof j.auto === 'string' && typeof j.kenteken === 'string' && typeof j.hoek === 'number' && punt(j.ll)))) return false;
   if (!k) return true; if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
   return k.eenheden.every((v) => naam(v.id) && DIENSTEN.includes(v.dienst as never) && typeof v.rol === 'string' && Object.hasOwn(ROL, v.rol) && typeof v.naam === 'string') && k.plekken.every((p) => naam(p.id) && punt(p.ll) && ['adres', 'post', 'ziekenhuis', 'gevangenis'].includes(p.soort as string));
 }

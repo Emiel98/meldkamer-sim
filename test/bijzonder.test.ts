@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { betrouwbaar } from '../src/spel/sync';
+import { bijstand, extraDruk, geleend, isOudNieuw, jaagt, kanNu, keurWeer, leenTip, MAXLEEN, rijMaal, schaalNaam, weerUit } from '../src/spel/bijzonder';
+import { vast, vloot } from '../src/spel/eenheden';
+import { plek } from '../src/spel/gebied';
+import { gebruik, STANDAARD, type Kamer } from '../src/spel/kamer';
+import { melding, MELDINGEN } from '../src/spel/meldingen';
+import { schat, type Routes } from '../src/spel/route';
+import { doe, eenheid, incidentNu, nieuwSpel, nodigNu, stap, vrij, zaakVan, type Incident, type Spel } from '../src/spel/sim';
+
+const R: Routes = (a, b) => schat(a, b);
+const loop = (s: Spel, sec: number, klaar?: () => boolean): void => { for (let t = 0; t < sec; t++) { stap(s, 1, R); if (klaar?.()) return; } };
+const met = (m: string, w = 0, kamer?: Kamer): Spel => { const s = nieuwSpel({ duur: 1e6, drukte: 'rustig', opties: { pager: false, spraak: false, uitmelden: false, meldt: 100 }, ...(kamer ? { kamer } : {}) }, 5); s.rooster = [{ t: 1, m, w }]; s.gepland = 1e9; return s; };
+const eigen = (): Kamer => ({ ...STANDAARD, id: 'proef1', naam: 'Korps Proef' });
+/** Neemt op, maakt het incident en stuurt het voorstel. */
+function begin(s: Spel, vragen: string[] = []): Incident { loop(s, 5); const g = s.gesprekken[0], { m, w } = zaakVan(s, g.zaak); doe(s, { d: 'neemop', id: g.id }, R); for (const v of ['adres', 'plaats', ...vragen]) doe(s, { d: 'vraag', id: v }, R); doe(s, { d: 'voor', veld: { plek: w.plek, nr: w.nr, soort: m.soort[0], prio: m.prio } }, R); doe(s, { d: 'maak' }, R); const i = incidentNu(s)!; doe(s, { d: 'voorstel', incident: i.id }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); doe(s, { d: 'ophangen' }, R); return i; }
+/** Doet wat eenheden vragen. */
+function help(s: Spel, i: Incident): void {
+  for (const p of s.porto.filter((x) => x.vraag && x.antwoord === undefined)) { if (p.soort === 'schaal') { doe(s, { d: 'schaal', incident: i.id, x: p.x! }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); } else if (p.soort === 'grip') { doe(s, { d: 'grip', incident: i.id, x: p.x! }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); } else if (p.soort === 'alert') doe(s, { d: 'waarschuw', incident: i.id, soort: 'nl' }, R); if (p.rol) { doe(s, { d: 'voorstel', incident: i.id, rol: p.rol }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); } if (p.extern) { doe(s, { d: 'bel', wie: p.extern as never, incident: i.id }, R); doe(s, { d: 'geefdoor' }, R); doe(s, { d: 'ophangen' }, R); } doe(s, { d: 'porto', id: p.id }, R); }
+  const b = s.gesprekken.find((x) => x.status === 'belt'); if (b) { doe(s, { d: 'neemop', id: b.id }, R); doe(s, { d: 'koppel', incident: i.id }, R); doe(s, { d: 'ophangen' }, R); }
+}
+const maakAf = (s: Spel, i: Incident, sec = 12000): void => { loop(s, sec, () => { if (Math.floor(s.tijd) % 4 === 0) help(s, i); return i.status !== 'open'; }); expect(i.status).toBe('afgehandeld'); doe(s, { d: 'sluit', incident: i.id }, R); };
+
+describe('opschalen', () => {
+  it('een grote brand groeit, en wie meegroeit krijgt een hoog cijfer', () => {
+    const s = met('bedrijf'), i = begin(s, melding('bedrijf').sleutel); maakAf(s, i); expect(i.schaal).toBe(3); expect(i.grip).toBe(1); expect(i.alert).toBeDefined(); expect(i.ingezet.filter((x) => vast(x).rol === 'TS').length).toBeGreaterThanOrEqual(4); expect(s.cijfers[0].goed.join()).toMatch(/Opgeschaald naar zeer grote brand/); expect(s.cijfers[0].cijfer).toBeGreaterThan(7);
+  });
+  it('niet reageren: het incident komt toch af, met een lager cijfer', () => {
+    const s = met('bedrijf'), i = begin(s, melding('bedrijf').sleutel); loop(s, 14000, () => { for (const p of s.porto) if (p.extern && p.antwoord === undefined && p.vraag) { doe(s, { d: 'bel', wie: p.extern as never, incident: i.id }, R); doe(s, { d: 'geefdoor' }, R); doe(s, { d: 'ophangen' }, R); doe(s, { d: 'porto', id: p.id }, R); } return i.status !== 'open'; }); expect(i.status).toBe('afgehandeld'); doe(s, { d: 'sluit', incident: i.id }, R);
+    expect(s.cijfers[0].beter.join()).toMatch(/schaal op/); const goed = met('bedrijf'), j = begin(goed, melding('bedrijf').sleutel); maakAf(goed, j); expect(s.cijfers[0].cijfer).toBeLessThan(goed.cijfers[0].cijfer);
+  });
+  it('de naam hangt af van het soort incident', () => { expect(schaalNaam(1, 'brandgebouw')).toBe('Middelbrand'); expect(schaalNaam(2, 'meer')).toBe('Grote hulpverlening'); expect(schaalNaam(1, 'stof')).toBe('Middel gevaarlijke stoffen'); expect(schaalNaam(0)).toBe(''); });
+  it('elk groot incident komt af als je doet wat er wordt gevraagd', () => { for (const m of MELDINGEN.filter((x) => x.groot)) { const s = met(m.id); s.opties.meldt = 100; if (m.weer) s.weer = { soort: m.weer, temp: 10, wind: 10, regen: 0, tekst: '' }; const i = begin(s, m.sleutel); loop(s, 1); maakAf(s, i, 15000); expect(s.cijfers[0].cijfer, m.id).toBeGreaterThan(5.5); } });
+});
+
+describe('hulp van anderen', () => {
+  it('bij een klein korps wijst het spel bijstand aan', () => { const s = met('bedrijf'), i = begin(s); for (const e of s.eenheden) if (vast(e.id).rol === 'TS' && !i.eenheden.includes(e.id)) e.status = 'BD'; i.keuze = []; doe(s, { d: 'schaal', incident: i.id, x: 3 }, R); expect(leenTip(s, i)).toContain('TS'); doe(s, { d: 'bijstand', incident: i.id, rol: 'TS' }, R); expect(geleend(s)).toHaveLength(1); });
+  it('burenhulp komt van ver, helpt mee en verdwijnt daarna', () => {
+    try {
+      const s = met('container', 0, eigen()), i = begin(s); doe(s, { d: 'bijstand', incident: i.id, rol: 'TS' }, R); const v = geleend(s)[0]; expect(v.leen).toBeTruthy(); expect(i.keuze).toContain(v.id); expect(betrouwbaar(s)).toBe(true); doe(s, { d: 'alarmeer', incident: i.id }, R); loop(s, 600, () => eenheid(s, v.id).status === 'AR'); expect(eenheid(s, v.id).status).toBe('AR'); expect(eenheid(s, v.id).rit!.duur).toBeGreaterThan(400);
+      loop(s, 9000, () => eenheid(s, v.id).status === 'BD'); expect(eenheid(s, v.id).status).toBe('BD'); expect(geleend(s)).toHaveLength(0); expect(vloot().some((x) => x.id === v.id)).toBe(false); expect(vast(v.id).naam).toContain('bijstand');
+      const t = met('container', 0, eigen()), k = begin(t); for (let n = 0; n < 9; n++) bijstand(t, R, k, 'TS', '1', n ? '' : 'Bas<b>'); expect(geleend(t)).toHaveLength(MAXLEEN); expect(geleend(t)[0].leen).toBe('Basb'); expect(new Set(geleend(t).map((x) => x.id)).size).toBe(MAXLEEN);
+    } finally { gebruik(); }
+  });
+  it('Burgernet helpt alleen met een signalement en bij een zaak waar iemand gezocht wordt', () => {
+    let tips = 0; for (let z = 1; z < 12; z++) { const s = met('loerder'); s.zaad = z * 7919; const i = begin(s, ['signalement']); doe(s, { d: 'waarschuw', incident: i.id, soort: 'burgernet' }, R); loop(s, 260); if (s.zaken[i.zaak].burgernet!.uit === 'tip') tips++; } expect(tips).toBeGreaterThan(3);
+    const s = met('loerder'), i = begin(s); doe(s, { d: 'waarschuw', incident: i.id, soort: 'burgernet' }, R); loop(s, 260); expect(s.zaken[i.zaak].burgernet!.uit).toBe('niets');
+  });
+  it('burgerhulp met een AED houdt een patiënt langer goed', () => { const zonder = met('reanimatie'), mee = met('reanimatie'); for (const s of [zonder, mee]) { loop(s, 5); const g = s.gesprekken[0], { w, m } = zaakVan(s, g.zaak); doe(s, { d: 'neemop', id: g.id }, R); doe(s, { d: 'voor', veld: { plek: w.plek, nr: w.nr, soort: m.soort[0], prio: 1 } }, R); doe(s, { d: 'maak' }, R); if (s === mee) doe(s, { d: 'aed', incident: incidentNu(s)!.id }, R); loop(s, 900); } expect(mee.patienten[0].toestand).toBeGreaterThan(zonder.patienten[0].toestand); });
+  it('op de verzamelplek wachten brandweer en ambulance, de politie rijdt door', () => {
+    const s = met('steek'), i = begin(s); doe(s, { d: 'ugs', incident: i.id, aan: true }, R); expect(i.ugs).toBeTruthy(); loop(s, 1500, () => i.eenheden.some((x) => eenheid(s, x).status === 'UG')); const wacht = i.eenheden.filter((x) => eenheid(s, x).status === 'UG'); expect(wacht.length).toBeGreaterThan(0); expect(wacht.every((x) => vast(x).dienst !== 'po')).toBe(true); loop(s, 600); expect(eenheid(s, wacht[0]).status).toBe('UG'); doe(s, { d: 'ugs', incident: i.id, aan: false }, R); loop(s, 900, () => eenheid(s, wacht[0]).status === 'TP'); expect(eenheid(s, wacht[0]).status).toBe('TP'); expect(eenheid(s, wacht[0]).plek).toBe(i.plek);
+  });
+});
+
+describe('achtervolging', () => {
+  const jacht = (z: number, stuur: number): { s: Spel; hoe?: string } => { const s = met('achtervolging'); s.zaad = z * 104729; loop(s, 3); const j = s.jachten![0], i = s.incidenten[0]; expect(jaagt(s, i)).toBe(j); expect(s.gesprekken).toHaveLength(0); if (stuur) { const l = s.eenheden.filter((e) => vrij(e) && ['NH', 'VK', 'HG'].includes(vast(e.id).rol)).slice(0, stuur); for (const e of l) doe(s, { d: 'keuze', incident: i.id, eenheid: e.id }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); } loop(s, 4000, () => !!j.uit); expect(j.uit).toBeDefined(); return { s, hoe: j.uit!.hoe }; };
+  it('met hulp erbij wordt de auto vaker gepakt dan alleen', () => { let mee = 0, alleen = 0; for (let z = 1; z <= 30; z++) { if (jacht(z, 5).hoe === 'gepakt') mee++; if (jacht(z, 0).hoe === 'gepakt') alleen++; } expect(mee).toBeGreaterThan(18); expect(mee).toBeGreaterThan(alleen + 5); });
+  it('na de aanhouding gaat de verdachte mee en volgt er een cijfer', () => { for (let z = 1; z < 40; z++) { const { s, hoe } = jacht(z, 5); if (hoe !== 'gepakt') continue; const i = s.incidenten[0]; loop(s, 1500, () => i.status !== 'open'); expect(i.status).toBe('afgehandeld'); expect(s.incidenten.some((x) => x.soort === 'arrestant')).toBe(true); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].titel).toBe('Achtervolging'); expect(s.cijfers[0].cijfer).toBeGreaterThan(7.5); return; } throw new Error('Nooit gepakt'); });
+  it('staken kan altijd, en iedereen is daarna weer vrij', () => { const s = met('achtervolging'); loop(s, 60); const i = s.incidenten[0]; doe(s, { d: 'staak', incident: i.id }, R); expect(i.status).toBe('afgehandeld'); expect(i.eenheden).toHaveLength(0); expect(s.eenheden.every((e) => e.status !== 'AV')).toBe(true); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].cijfer).toBe(6); loop(s, 200); expect(s.jachten).toHaveLength(0); });
+  it('wie niets doet, krijgt er geen goed cijfer voor', () => { for (let z = 1; z < 60; z++) { const { s, hoe } = jacht(z, 0); if (hoe !== 'gepakt') continue; const i = s.incidenten[0]; loop(s, 1500, () => i.status !== 'open'); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].cijfer).toBe(2); return; } });
+  it('de auto rijdt over de kaart en blijft een geldige stand', () => { const s = met('achtervolging'); loop(s, 5); const a = [...s.jachten![0].ll]; loop(s, 40); if (s.jachten![0]) expect(s.jachten![0].ll).not.toEqual(a); expect(betrouwbaar(s)).toBe(true); });
+});
+
+describe('weer en bijzondere avond', () => {
+  const w = (soort: string) => ({ soort, temp: 3, wind: 40, regen: 0, tekst: 'Proef' });
+  it('maakt van metingen het juiste weer', () => { const m = { temp: 8, vlaag: 30, regen: 0, sneeuw: 0, code: 3 }; expect(weerUit(m).soort).toBe(''); expect(weerUit({ ...m, vlaag: 85 }).soort).toBe('storm'); expect(weerUit({ ...m, temp: -2, sneeuw: 1, code: 73 })).toMatchObject({ soort: 'glad', tekst: 'Sneeuw' }); expect(weerUit({ ...m, code: 45 }).soort).toBe('mist'); expect(weerUit({ ...m, regen: 3, code: 63 }).soort).toBe('regen'); expect(weerUit({ ...m, temp: 29, code: 0 })).toMatchObject({ soort: 'droog', tekst: 'Helder' }); });
+  it('onzin wordt geweigerd', () => { for (const x of [null, 5, {}, w('orkaan'), { ...w('storm'), temp: 900 }, { ...w('storm'), wind: 'x' }]) expect(keurWeer(x)).toBeNull(); expect(keurWeer({ ...w('glad'), tekst: '<b>IJzel' })!.tekst).toBe('bIJzel'); });
+  it('gladheid maakt ritten langer en geeft meer ongelukken', () => { const s = met('hart'), voor = rijMaal(s); doe(s, { d: 'weer', w: w('glad') as never }, R); expect(rijMaal(s)).toBeGreaterThan(voor * 1.3); expect(extraDruk(s, 'am')).toBeGreaterThan(1); expect(kanNu(s, melding('glad'))).toBe(true); expect(kanNu(s, melding('takken'))).toBe(false); doe(s, { d: 'weer', w: null }, R); expect(rijMaal(s)).toBe(voor); });
+  it('vuurwerkmeldingen komen alleen met oud en nieuw', () => { const tel = (feest: boolean): number => { let n = 0, al = 0; for (let z = 1; z < 14; z++) { const s = nieuwSpel({ duur: 7200, drukte: 'druk', ...(feest ? { feest: 'oudnieuw' } : {}) }, z * 991); for (const x of s.rooster) { al++; if (melding(x.m).feest) n++; } } return n / al; }; expect(tel(false)).toBe(0); expect(tel(true)).toBeGreaterThan(0.15); const s = met('hart'); doe(s, { d: 'feest', aan: true }, R); expect(s.feest).toBe('oudnieuw'); doe(s, { d: 'feest', aan: false }, R); expect(s.feest).toBeUndefined(); });
+  it('oud en nieuw begint en stopt vanzelf', () => { for (const [d, v] of [['2026-12-31T17:59', false], ['2026-12-31T18:00', true], ['2027-01-01T05:59', true], ['2027-01-01T06:00', false], ['2026-12-24T23:00', false]] as const) expect(isOudNieuw(new Date(d)), d).toBe(v); });
+});
+
+describe('surveillance', () => {
+  it('een politiewagen rijdt rondjes in zijn buurt en blijft inzetbaar', () => {
+    const s = met('hart'); s.rooster = []; const e = s.eenheden.find((x) => vast(x.id).rol === 'NH' && x.status === 'VR')!; expect(e).toBeDefined(); const thuis = plek(e.plek).ll, plekken = new Set<string>(); doe(s, { d: 'surveilleer', eenheid: e.id, aan: true }, R); for (let t = 0; t < 4000; t++) { stap(s, 1, R); expect(vrij(e)).toBe(true); plekken.add(e.plek); } expect(plekken.size).toBeGreaterThan(2); const m = Math.hypot(e.ll[0] - thuis[0], e.ll[1] - thuis[1]); expect(m).toBeLessThan(0.08);
+    doe(s, { d: 'surveilleer', eenheid: e.id, aan: false }, R); loop(s, 2500, () => !e.rit); expect(e.plek).toBe(vast(e.id).thuis); doe(s, { d: 'surveilleer', eenheid: s.eenheden.find((x) => vast(x.id).dienst === 'br')!.id, aan: true }, R); expect(s.eenheden.filter((x) => x.surv)).toHaveLength(0);
+    const porto = s.porto.length; doe(s, { d: 'surveilleer', eenheid: 'po', aan: true }, R); loop(s, 30); expect(s.eenheden.filter((x) => x.surv).length).toBeGreaterThan(3); expect(s.porto.length - porto).toBeLessThan(4); expect(s.eenheden.filter((x) => x.surv).every((x) => vast(x.id).dienst === 'po')).toBe(true);
+  });
+});
+void nodigNu;

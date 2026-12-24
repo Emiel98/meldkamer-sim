@@ -9,6 +9,8 @@ import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from '../spel/instantie';
 import { namen, type Taak } from '../spel/taken';
 import { antwoorden, magAntwoord, openChat } from './chat';
 import { ic } from './icons';
+import { grootknop, naarOpschalen } from './opschaal';
+import { jaagt } from '../spel/bijzonder';
 import { neemOp, praatAan, praatUit } from './regie';
 import { BEHEER, celKeuze, duurTekst, mijnTaken, naarScherm, openEenheid, opWerkplek, plekKeuze, prioKeuze, plekNaam, smal, soortKeuze, st, stuur, ui, vak, ververs, waarTekst } from './staat';
 
@@ -66,8 +68,8 @@ function portofoon(x: Spel): TemplateResult {
 function bericht(x: Spel, p: Porto): TemplateResult {
   const wacht = p.vraag && p.antwoord === undefined, i = x.incidenten.find((k) => k.id === p.incident && k.status !== 'gesloten'), naar = () => { if (i) stuur({ d: 'kies', incident: i.id }); naarScherm(2); };
   return html`<article class="bericht ${p.dienst} ${p.van === 'm' ? 'zelf' : ''} ${wacht ? 'vraagt' : ''}"><header><button class="naam" @click=${() => openEenheid(p.eenheid)}>${p.van === 'm' ? `${opWerkplek() && (p.door ?? '1') === st.ik ? 'Jij' : x.plekken[p.door ?? '1']?.naam || 'Jij'} aan ${p.eenheid}` : p.eenheid}</button>${klok(x, p.t, false)}</header>${p.tekst}${wacht ? html`<div class="knoppen">
-    ${p.soort === 'bestemming' ? html`<button class="knop groen" @click=${() => { ui.pat = p.pat ?? ''; naarScherm(5); ververs(); }}>Kies ziekenhuis</button>` : p.rol && i && mijnTaken(x).includes(ROLDIENST[p.rol[0]]) ? html`<button class="knop groen" @click=${() => { stuur({ d: 'voorstel', incident: i.id, rol: p.rol }); naar(); }}>Kies ${ROLVRAAG[p.rol[0] as Rol]}</button>` : p.extern && i ? html`<button class="knop groen" ?disabled=${!!gesprekNu(x, st.ik)} @click=${() => { stuur({ d: 'porto', id: p.id }); stuur({ d: 'bel', wie: p.extern as ExternId, incident: i.id }); naarScherm(1); }}>Bel ${EXTERN[p.extern as ExternId].bel}</button>` : nothing}
-    ${p.soort === 'bestemming' ? nothing : html`<button class="knop ${p.rol || p.extern ? '' : 'groen'}" @click=${() => stuur({ d: 'porto', id: p.id })}>${p.soort === 'uitmelden' ? 'Akkoord' : 'Begrepen'}</button>`}${i && !p.rol && p.soort !== 'bestemming' ? html`<button class="knop" @click=${naar}>Naar incident</button>` : nothing}</div>` : magAntwoord(x, p) ? html`<div class="knoppen">${antwoorden(p)}<button class="knop" @click=${() => openChat(p.eenheid)}>Vraag iets</button></div>` : nothing}</article>`;
+    ${p.soort === 'bestemming' ? html`<button class="knop groen" @click=${() => { ui.pat = p.pat ?? ''; naarScherm(5); ververs(); }}>Kies ziekenhuis</button>` : p.rol && i && mijnTaken(x).includes(ROLDIENST[p.rol[0]]) ? html`<button class="knop groen" @click=${() => { stuur({ d: 'voorstel', incident: i.id, rol: p.rol }); naar(); }}>Kies ${ROLVRAAG[p.rol[0] as Rol]}</button>` : p.extern && i ? html`<button class="knop groen" ?disabled=${!!gesprekNu(x, st.ik)} @click=${() => { stuur({ d: 'porto', id: p.id }); stuur({ d: 'bel', wie: p.extern as ExternId, incident: i.id }); naarScherm(1); }}>Bel ${EXTERN[p.extern as ExternId].bel}</button>` : grootknop(p, i)}
+    ${p.soort === 'bestemming' ? nothing : html`<button class="knop ${p.rol || p.extern || grootknop(p, i) !== nothing ? '' : 'groen'}" @click=${() => stuur({ d: 'porto', id: p.id })}>${p.soort === 'uitmelden' ? 'Akkoord' : 'Begrepen'}</button>`}${i && jaagt(x, i) ? html`<button class="knop" @click=${() => naarOpschalen(i)}>Bekijk achtervolging</button>` : i && !p.rol && p.soort !== 'bestemming' ? html`<button class="knop" @click=${naar}>Naar incident</button>` : nothing}</div>` : magAntwoord(x, p) ? html`<div class="knoppen">${antwoorden(p)}<button class="knop" @click=${() => openChat(p.eenheid)}>Vraag iets</button></div>` : nothing}</article>`;
 }
 
 /** Vasthouden om te praten; ook met de spatiebalk. */

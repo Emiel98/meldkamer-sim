@@ -9,6 +9,7 @@ import { KLEIN, kiesStemsoort, STEMMB, stemmen, stemVoor, zeg, zwijg } from './s
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
 import { bewaarIndeling, drieSchermen, klaarMelden, openScherm, zetIndeling } from './regie';
 import { bewaarKeur, HOOFD, keur, kiesLayout, leidt, SCHERMEN, segment, st, statusKleur, stuur, ui, ververs, type Layout, type Scherm } from './staat';
+import { avondVinken } from './opschaal';
 import { ZORGKEUZE } from './zorg';
 
 export const vink = (aan: boolean, titel: string, uitleg: string, zet: (x: boolean) => void): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${aan} @change=${(e: Event) => { zet((e.target as HTMLInputElement).checked); ververs(); }} /><span>${titel}<small>${uitleg}</small></span></label>`;
@@ -38,7 +39,7 @@ function druktetab(x: Spel): TemplateResult {
   const v = x.vaart ?? 1, l = CATS.map((c) => ({ c, n: Math.round(perUurNu(x, c) * 10) / 10 })), top = Math.max(1, ...l.map((q) => q.n)), som = Math.round(l.reduce((a, q) => a + q.n, 0));
   return html`${segment<number>('Hoe snel komen er meldingen?', [[0, 'Pauze'], ...VAART.map((q): [number, string] => [q, `${q}x`])], v, (q) => stuur({ d: 'vaart', x: q }))}<p class="klein">Dit zijn dezelfde knoppen als bovenin. Je keuze geldt meteen.</p>
     <h3>${looptAf(x) ? 'Je dienst zit er bijna op, er komt niets nieuws meer' : v ? `Nu ongeveer ${som} ${som === 1 ? 'melding' : 'meldingen'} per uur` : 'Er komen nu geen nieuwe meldingen'}</h3><div class="balken">${l.map(({ c, n }) => html`<div><span>${CAT[c]}</span><i><b style="width:${(n / top) * 100}%"></b></i><strong>${n.toLocaleString('nl-NL')}</strong></div>`)}</div>
-    ${segment<number>('Hoe lang duurt je dienst nog?', [[0, 'Tot ik stop'], [1800, 'Half uur erbij'], [3600, 'Uur erbij']], x.inst.duur >= EINDELOOS ? 0 : -1, (q) => stuur({ d: 'langer', x: q }))}${x.inst.duur < EINDELOOS && !looptAf(x) ? html`<p class="klein">Je dienst duurt tot ${klok(x, x.inst.duur, false)}.</p>` : nothing}
+    ${avondVinken(x)}${segment<number>('Hoe lang duurt je dienst nog?', [[0, 'Tot ik stop'], [1800, 'Half uur erbij'], [3600, 'Uur erbij']], x.inst.duur >= EINDELOOS ? 0 : -1, (q) => stuur({ d: 'langer', x: q }))}${x.inst.duur < EINDELOOS && !looptAf(x) ? html`<p class="klein">Je dienst duurt tot ${klok(x, x.inst.duur, false)}.</p>` : nothing}
     <p class="klein">${x.loon ? 'Heb je meer voertuigen, dan komen er vanzelf meer meldingen.' : 'De verdeling hoort bij deze meldkamer.'}</p>`;
 }
 export const optieVinken = (o: Opties, zet: (o: Partial<Opties>) => void): TemplateResult => html`${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, o.zorg, (zorg) => zet({ zorg }))}<div class="instel">

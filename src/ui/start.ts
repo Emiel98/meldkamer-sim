@@ -6,7 +6,7 @@ import { klok, type Spel } from '../spel/sim';
 import type { Openbaar } from '../spel/live';
 import { acc, accountvenster, haalAccount, hervat, hervatbaar, inlogscherm } from './account';
 import * as geluid from './geluid';
-import { kamerVoorDienst, kiesscherm, korpsduur, korpsnaam, korpsNu, korpsscherm, snelheid, vraagOpnieuw } from './korps';
+import { avondkeuze, kamerVoorDienst, kiesscherm, korpsduur, korpsnaam, korpsNu, korpsscherm, snelheid, vraagOpnieuw } from './korps';
 import { vraagServer } from './net';
 import { begin, betaaldVoor, doeMee, naarBegin, wasBezig } from './regie';
 import { ACCOUNT, bewaarKeur, cijferKlas, gemiddeld, getal, keur, lees, samen, segment, st, ui, ververs } from './staat';
@@ -35,11 +35,11 @@ function meedoen(): TemplateResult { return html`<section class="mee"><h2>Speel 
 function oefenen(): TemplateResult {
   const mijn = mijnKamers(), ander = lijst.kamers.filter((k) => !mijn.some((m) => m.id === k.id)); if (keur.kamer && lijst.kamers.length && !mijn.some((m) => m.id === keur.kamer) && !lijst.kamers.some((k) => k.id === keur.kamer)) { keur.kamer = ''; bewaarKeur(); }
   return html`<p>Alle voertuigen staan klaar. Je verdient er niets mee.</p><label class="naamveld">Meldkamer<select @change=${(e: Event) => { keur.kamer = (e.target as HTMLSelectElement).value; bewaarKeur(); ververs(); }}><option value="" ?selected=${!keur.kamer}>${STANDAARD.naam}</option>${mijn.length ? html`<optgroup label="Van jou">${mijn.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}</option>`)}</optgroup>` : nothing}${ander.length ? html`<optgroup label="Van anderen">${ander.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}, door ${k.maker}</option>`)}</optgroup>` : nothing}</select></label>
-    ${snelheid()}
+    ${snelheid()}${avondkeuze()}
     <button class="knop groot" ?disabled=${lijst.bezig} @click=${oefen}>Begin met oefenen</button><a class="knop" href="/meldkamers">Maak of bekijk eigen meldkamers</a>`;
 }
 function dienstblok(k: Korps): TemplateResult {
-  const n = inzetbaar(k).length, kan = !!hervatbaar(); return html`<h3>Begin je dienst</h3>${hervatknop()}<div class="keuzes">${korpsduur()}${snelheid()}</div><div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je gaat op pad met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Je krijgt alleen meldingen die je daarmee aankunt.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
+  const n = inzetbaar(k).length, kan = !!hervatbaar(); return html`<h3>Begin je dienst</h3>${hervatknop()}<div class="keuzes">${korpsduur()}${snelheid()}${avondkeuze()}</div><div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je gaat op pad met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Je krijgt alleen meldingen die je daarmee aankunt.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
 export function beginscherm(): TemplateResult {
   if (!ACCOUNT) return inlogscherm(lijst.code); if (Date.now() - lijst.op > 30_000) void haal();
