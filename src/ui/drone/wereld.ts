@@ -1,9 +1,12 @@
 // Voertuigen, mensen, rook, vuur en het warmtebeeld onder de drone. De echte plek zelf staat in plek.ts.
 import * as T from 'three';
+import type { Rol } from '../../spel/eenheden';
+import { maakFiguur, type Houding, type Pak } from './mens';
+import { dienstwagen, flits, maakWagen, type Wagen } from './wagens';
 
 type G = CanvasRenderingContext2D; type Kleur = string; type Groep = T.Object3D;
 /** Iemand die kan lopen: `weg` is waar hij nog heen moet. */
-export type Mens = T.Group & { userData: { weg: [number, number][] } };
+export type Mens = T.Group & { userData: { weg: [number, number][]; /** wat hij doet als hij stilstaat */ houding?: Houding; /** kijkt hiernaar als hij er is */ kijk?: [number, number] } };
 type Stof = ConstructorParameters<typeof T.MeshStandardMaterial>[0];
 
 export function dobbel(zaad: number): () => number { let a = zaad >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -12,15 +15,16 @@ export const spikkel = (g: G, w: number, h: number, r: () => number, n: number, 
 
 /** Een wereld houdt per voorwerp bij hoe warm het is. In warmtebeeld krijgt alles één materiaal dat alleen die warmte laat zien. */
 export class Wereld {
-  scene = new T.Scene(); stappen: ((dt: number, t: number) => void)[] = []; tijd = { value: 0 }; warm = { value: 0 }; plek = { value: Array.from({ length: 6 }, () => new T.Vector4(0, -99, 0, 1)) }; graad = { value: new Array<number>(6).fill(0) }; private n = 0; private mat = new Map<string, T.ShaderMaterial>();
+  scene = new T.Scene(); stappen: ((dt: number, t: number) => void)[] = []; tijd = { value: 0 }; warm = { value: 0 }; plek = { value: Array.from({ length: 6 }, () => new T.Vector4(0, -99, 0, 1)) }; graad = { value: new Array<number>(6).fill(0) }; private n = 0; private nr = 0; /** wat lak en ruiten spiegelen */ spiegel: T.Texture | null = null; private mat = new Map<string, T.ShaderMaterial>();
   constructor(readonly nacht: boolean) {}
   /** Een hete plek die door dak of muur heen te zien is. */
   heet(x: number, y: number, z: number, straal: number, graad: number): number { const i = Math.min(5, this.n++); this.plek.value[i].set(x, y, z, straal); this.graad.value[i] = graad; return i; }
-  warmte(h: number): T.ShaderMaterial {
-    const k = h.toFixed(3); let m = this.mat.get(k); if (m) return m;
-    m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { h: { value: h }, plek: this.plek, graad: this.graad },
-      vertexShader: 'varying vec3 n,w;void main(){vec4 p=vec4(position,1.);vec3 q=normal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p;q=mat3(instanceMatrix)*q;\n#endif\np=modelMatrix*p;w=p.xyz;n=normalize(mat3(modelMatrix)*q);gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: 'varying vec3 n,w;uniform float h;uniform vec4 plek[6];uniform float graad[6];float r(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float s(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(r(i),r(i+vec2(1,0)),f.x),mix(r(i+vec2(0,1)),r(i+1.),f.x),f.y);}void main(){float v=h+(n.y-.5)*.05+(s(w.xz*.5)-.5)*.07+(s(w.xz*2.3+w.y)-.5)*.05;for(int i=0;i<6;i++){float d=distance(w,plek[i].xyz)/plek[i].w;v+=graad[i]*exp(-d*d*2.2);}gl_FragColor=vec4(vec3(v),1.);}' });
+  /** `kap` is waar het warmer wordt, van voor naar achter, en hoeveel. */
+  warmte(h: number, kap: [number, number] = [0, 0]): T.ShaderMaterial {
+    const k = `${h.toFixed(3)}${kap}`; let m = this.mat.get(k); if (m) return m;
+    m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { h: { value: h }, kap: { value: new T.Vector2(...kap) }, plek: this.plek, graad: this.graad },
+      vertexShader: 'varying vec3 n,w;varying float x;uniform vec2 kap;attribute float warmer;\n#include <skinning_pars_vertex>\nvoid main(){vec3 objectNormal=normal,transformed=position;\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\nx=warmer+kap.y*smoothstep(kap.x,kap.x+.5,position.z);vec4 p=vec4(transformed,1.);vec3 q=objectNormal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p;q=mat3(instanceMatrix)*q;\n#endif\np=modelMatrix*p;w=p.xyz;n=normalize(mat3(modelMatrix)*q);gl_Position=projectionMatrix*viewMatrix*p;}',
+      fragmentShader: 'varying vec3 n,w;varying float x;uniform float h;uniform vec4 plek[6];uniform float graad[6];float r(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float s(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(r(i),r(i+vec2(1,0)),f.x),mix(r(i+vec2(0,1)),r(i+1.),f.x),f.y);}void main(){float v=h+x+(n.y-.5)*.05+(s(w.xz*.5)-.5)*.07+(s(w.xz*2.3+w.y)-.5)*.05;for(int i=0;i<6;i++){float d=distance(w,plek[i].xyz)/plek[i].w;v+=graad[i]*exp(-d*d*2.2);}gl_FragColor=vec4(vec3(v),1.);}' });
     this.mat.set(k, m); return m;
   }
   /** De grond in warmtebeeld: wat in de zon ligt is iets warmer, schaduw en groen zijn kouder. */
@@ -37,22 +41,32 @@ export class Wereld {
   stap(dt: number): void { this.tijd.value += dt; for (const f of this.stappen) f(dt, this.tijd.value); }
 
   /** Iemand die loopt of ligt. */
-  mens(x: number, z: number, kl: Kleur = '#20262e', helm: Kleur = '#e8c21a', o: { burger?: boolean } = {}): Mens {
+  mens(x: number, z: number, kl: Kleur = '#20262e', helm: Kleur = '#e8c21a', o: { burger?: boolean; pak?: Pak; houding?: Houding; kind?: boolean; helm?: boolean } = {}): Mens {
+    const nr = this.nr++, f = maakFiguur({ pak: o.pak ?? (o.burger ? 'burger' : 'brandweer'), n: nr * 7 + Math.abs(Math.round(x * 3 + z)), vrouw: nr % 3 === 1, kind: o.kind, helm: o.helm ?? (!o.burger && o.pak !== 'ambulance'), fles: !o.burger && !o.pak }); if (f) return this.figuur(f, x, z, o.houding);
     const g = new T.Group() as Mens, a = new T.Mesh(new T.CapsuleGeometry(0.27, 0.95, 4, 10), new T.MeshStandardMaterial({ color: kl, roughness: 0.9 })), b = new T.Mesh(new T.CylinderGeometry(0.285, 0.285, 0.09, 12), new T.MeshStandardMaterial({ color: '#e9f27a', emissive: '#5c6119' })), c = new T.Mesh(new T.SphereGeometry(0.21, 12, 10), new T.MeshStandardMaterial({ color: helm, roughness: 0.5 }));
     a.position.y = 0.78; b.position.y = 1.0; c.position.y = 1.62; for (const m of [a, b, c]) m.castShadow = true; this.zet(a, 0.74, g); if (!o.burger) this.zet(b, 0.7, g); this.zet(c, 0.95, g); g.position.set(x, 0, z); g.scale.setScalar(1.12); g.userData.weg = []; this.scene.add(g);
     this.stappen.push((dt, t) => { const w = g.userData.weg[0]; if (!w) return; const d = Math.hypot(w[0] - g.position.x, w[1] - g.position.z), s = Math.min(d, dt * 2.6); if (d < 0.15) { g.userData.weg.shift(); g.position.y = 0; return; } g.position.x += ((w[0] - g.position.x) / d) * s; g.position.z += ((w[1] - g.position.z) / d) * s; g.position.y = Math.abs(Math.sin(t * 9 + x)) * 0.09; }); return g;
   }
-  auto(x: number, z: number, hoek: number, kl: Kleur, o: { l?: number; b?: number; warm?: boolean; streep?: boolean; blauw?: boolean } = {}): T.Group {
-    const g = new T.Group(), l = o.l ?? 4.3, b = o.b ?? 1.8, lak = { roughness: 0.35, metalness: 0.25 }, h = o.warm ? 0.32 : 0.17; this.doos(b, 0.72, l, kl, 0, 0.32, 0, h, g, lak); this.doos(b * 0.86, 0.52, l * 0.5, '#141a20', 0, 1.02, -l * 0.05, h - 0.03, g, { roughness: 0.15, metalness: 0.4 }); this.doos(b * 0.8, 0.05, l * 0.42, kl, 0, 1.54, -l * 0.05, h, g, lak);
-    if (o.streep) for (const s of [-1, 1]) this.doos(0.02, 0.2, l * 0.9, '#1c4fa0', s * (b / 2 + 0.01), 0.55, 0, h, g); if (o.warm) this.doos(b * 0.8, 0.03, l * 0.26, kl, 0, 1.03, l * 0.34, 0.86, g, lak); g.position.set(x, 0, z); g.rotation.y = hoek; this.scene.add(g); if (o.blauw) this.zwaai(g, [[-0.4, 1.68, 0], [0.4, 1.68, 0]], x, z); return g;
+  private figuur(f: NonNullable<ReturnType<typeof maakFiguur>>, x: number, z: number, houding?: Houding): Mens {
+    const g = f.g as unknown as Mens, warmte = (m: T.Mesh, h: number): void => { m.userData.warmte = h; m.userData.eigen = m.material; }; warmte(f.huid, 0.68); for (const m of f.extra) warmte(m, 0.42); g.position.set(x, 0, z); g.userData.weg = []; g.userData.houding = houding; g.rotation.y = (x * 7 + z * 3) % 6; this.scene.add(g); let pas = x, had: Houding | '' = '', snel = 0; f.zet(houding ?? 'staan', 0);
+    this.stappen.push((dt, t) => {
+      const w = g.userData.weg[0], draai = (dx: number, dz: number): void => { let h = Math.atan2(dx, dz) - g.rotation.y; h = Math.atan2(Math.sin(h), Math.cos(h)); g.rotation.y += h * Math.min(1, dt * 7); };
+      if (w) { const dx = w[0] - g.position.x, dz = w[1] - g.position.z, d = Math.hypot(dx, dz), s = Math.min(d, dt * 2.4); if (g.rotation.z) g.rotation.z = 0; if (d < 0.15) { g.userData.weg.shift(); return; } snel += (1 - snel) * Math.min(1, dt * 4); g.position.x += (dx / d) * s; g.position.z += (dz / d) * s; g.position.y = 0; draai(dx, dz); pas += (s / 1.9) * Math.PI * 2; f.zet('lopen', t, pas, snel * 0.8); had = 'lopen'; return; }
+      snel = 0; const h = g.userData.houding ?? 'staan'; if (h !== 'lig' && g.userData.kijk) draai(g.userData.kijk[0] - g.position.x, g.userData.kijk[1] - g.position.z); if (STIL && had === h) return; had = h; f.zet(h, t);
+    }); return g;
   }
+  /** Zet een voertuig neer. `kap` is hoe warm de motorkap nog is. */
+  private wagen(w: Wagen, x: number, z: number, hoek: number, kap: number): T.Group {
+    const v = w.l / 2 - (w.l > 7 ? 1.4 : 1.3); w.g.traverse((q) => { const m = q as T.Mesh; if (!m.isMesh) return; m.userData.eigen = m.material; const groot = m.geometry.getAttribute('position').count > 900 && m.parent === w.g; m.userData.warmte = groot ? this.warmte(0.18, [v, kap]) : m.parent !== w.g ? 0.18 + kap * 0.4 : 0.2; for (const k of [m.material].flat() as T.MeshStandardMaterial[]) { k.envMap = this.spiegel; k.envMapIntensity *= 0.6; } }); w.g.position.set(x, 0, z); w.g.rotation.y = hoek; w.g.userData.wagen = true; this.scene.add(w.g); return w.g;
+  }
+  /** Lak en ruiten van alles wat er al staat laten spiegelen. */
+  zetSpiegel(t: T.Texture): void { this.spiegel = t; this.scene.traverse((o) => { if (o.userData.wagen) o.traverse((q) => { for (const k of [(q as T.Mesh).material ?? []].flat() as T.MeshStandardMaterial[]) if (k.isMeshStandardMaterial) { k.envMap = t; k.needsUpdate = true; } }); }); }
+  /** Een voertuig van een dienst, met zwaailicht. */
+  dienst(rol: Rol, id: string, x: number, z: number, hoek: number): T.Group { const w = dienstwagen(rol, id), g = this.wagen(w, x, z, hoek, 0.5); this.zwaai(g, w.lampen.map((p) => [p.x, p.y, p.z]), x, z, w.l > 7 ? 11 : 7); this.stappen.push((_, t) => { flits(w, STIL ? 0.02 : t + x, true); }); return g; }
+  vracht(m: 'vracht' | 'stadsbus' | 'motor', x: number, y: number, z: number, hoek: number, kl: Kleur, om = 0): T.Group { const g = this.wagen(maakWagen(m, { kleur: kl }), x, z, hoek, 0.4); g.position.y = y; g.rotation.z = om; return g; }
+  auto(x: number, z: number, hoek: number, kl: Kleur, o: { warm?: boolean } = {}): T.Group { return this.wagen(maakWagen('auto', { kleur: kl }), x, z, hoek, o.warm ? 0.6 : 0.02); }
   /** Blauwe zwaailichten met gloed op de straat. */
   zwaai(g: Groep, l: [number, number, number][], x: number, z: number, r = 7): void { const f = l.map(([a, b, c], i) => { const m = this.overdag(new T.Sprite(new T.SpriteMaterial({ map: BOL, color: '#4a8cff', blending: T.AdditiveBlending, depthWrite: false, transparent: true }))); m.position.set(a, b, c); m.scale.setScalar(2.4); m.userData.i = i; g.add(m); return m; }), v = this.gloed(x, 0.07, z, r, '#2f6bff', 0.5); this.stappen.push((_, t) => { let s = 0; for (const m of f) { const p = STIL ? 0.6 : (t * 1.9 + m.userData.i * 0.5) % 1 < 0.2 ? 1 : 0.06; m.material.opacity = p; s = Math.max(s, p); } v.material.opacity = (0.1 + s * 0.42) * (this.nacht ? 0.8 : 0.22); }); }
-  brandweer(x: number, z: number, hoek: number): T.Group {
-    const g = new T.Group(), rood = '#c4171c', o = { roughness: 0.4, metalness: 0.15 }; this.doos(2.5, 2.35, 5.4, rood, 0, 0.5, -1.4, 0.24, g, o); this.doos(2.5, 2.1, 2.2, rood, 0, 0.5, 2.7, 0.42, g, o); this.doos(2.3, 0.85, 0.05, '#0f151b', 0, 1.6, 3.82, 0.3, g, { roughness: 0.1 }); this.doos(2.2, 0.06, 5, '#d9dde0', 0, 2.86, -1.4, 0.22, g);
-    for (const s of [-1, 1]) { this.doos(0.03, 0.34, 7.4, '#eef1f3', s * 1.265, 1.25, -0.4, 0.24, g); this.doos(0.1, 0.12, 4.6, '#9aa3aa', s * 0.32, 2.98, -1.4, 0.2, g); } for (let i = 0; i < 9; i++) this.doos(0.6, 0.06, 0.08, '#9aa3aa', 0, 3.0, -3.4 + i * 0.5, 0.2, g); for (const s of [-1, 1]) for (const q of [-3, 2.5]) { const w = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, 0.34, 16), new T.MeshStandardMaterial({ color: '#15181b' })); w.rotation.z = Math.PI / 2; w.position.set(s * 1.12, 0.52, q); this.zet(w, 0.45, g); }
-    g.position.set(x, 0, z); g.rotation.y = hoek; this.scene.add(g); this.zwaai(g, [[-0.8, 2.8, 3.1], [0.8, 2.8, 3.1], [0.9, 3, -4]], x, z, 11); return g;
-  }
   /** Rook, vlammen en water zijn wolkjes die de grafische kaart zelf laat bewegen. */
   wolk(n: number, soort: 'rook' | 'vlam' | 'water', u: { van: T.Vector3; naar?: T.Vector3; wind?: T.Vector3; breed?: T.Vector2; boog?: number; aan?: number }): Record<string, T.IUniform> {
     const r = dobbel(n * 7 + soort.length), g = new T.BufferGeometry(), a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = r(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('a', new T.BufferAttribute(a, 4));
