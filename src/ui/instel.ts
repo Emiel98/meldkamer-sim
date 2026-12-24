@@ -10,6 +10,7 @@ import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
 import { bewaarIndeling, drieSchermen, klaarMelden, openScherm, zetIndeling } from './regie';
 import { bewaarKeur, HOOFD, keur, kiesLayout, leidt, SCHERMEN, segment, st, statusKleur, stuur, ui, ververs, type Layout, type Scherm } from './staat';
 import { avondVinken } from './opschaal';
+import { pushkeuze } from './push';
 import { ZORGKEUZE } from './zorg';
 
 export const vink = (aan: boolean, titel: string, uitleg: string, zet: (x: boolean) => void): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${aan} @change=${(e: Event) => { zet((e.target as HTMLInputElement).checked); ververs(); }} /><span>${titel}<small>${uitleg}</small></span></label>`;
@@ -59,7 +60,7 @@ const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}${pinblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
+    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}${pinblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

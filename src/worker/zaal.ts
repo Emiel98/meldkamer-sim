@@ -9,6 +9,7 @@ import { keurKamer, type Kamer } from '../spel/kamer';
 import { magDit, type Recht } from '../spel/beheerders';
 import type { Speler } from './account';
 import type { Sessie } from './sessie';
+import { nieuweVapid, type Vapid } from './push';
 import { Rem, toestelVan } from './veilig';
 import { Beheerders, type Wie } from './beheerders';
 import type { Aanwezig, Dienst, Kort, NaarBeheer, NaarSpeler, Openbaar, VanBeheer, VanSpeler } from '../spel/live';
@@ -96,6 +97,9 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
   private async accounts(): Promise<SpelerInfo[]> { return [...(await this.ctx.storage.list<SpelerInfo>({ prefix: 'account:', limit: 1000 })).values()].sort((a, b) => b.gezien - a.gezien); }
   async accountGezien(sleutel: string, x: { naam: string; n: number; gem: number; gemaakt?: number; korps?: Korpskort | null }): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`), nu = Date.now(), korps = x.korps === undefined ? oud?.korps ?? null : x.korps; if (oud && !x.gemaakt && oud.n === x.n && oud.gem === x.gem && JSON.stringify(oud.korps ?? null) === JSON.stringify(korps) && nu - oud.gezien < 600_000) return; await this.ctx.storage.put(`account:${sleutel}`, { sleutel, naam: x.naam, gemaakt: x.gemaakt ?? oud?.gemaakt ?? nu, gezien: nu, n: x.n, gem: x.gem, dicht: !x.gemaakt && !!oud?.dicht, ...(oud?.stil ? { stil: true } : {}), korps: x.gemaakt ? null : korps } satisfies SpelerInfo); }
   async korpsGezien(sleutel: string, korps: Korpskort | null): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`); if (oud) await this.ctx.storage.put(`account:${sleutel}`, { ...oud, korps } satisfies SpelerInfo); }
+  /** De sleutel waarmee berichten worden ondertekend. Eén keer gemaakt, en hij verlaat de server nooit. */
+  private sleutel?: Promise<Vapid>;
+  async vapid(): Promise<string> { return JSON.stringify(await (this.sleutel ??= (async () => { const oud = await this.ctx.storage.get<Vapid>('vapid'); if (oud) return oud; const v = await nieuweVapid(); await this.ctx.storage.put('vapid', v); return v; })())); }
   async ranglijst(ik: string): Promise<Ranglijst> { return ranglijst(await this.accounts(), ik, Date.now()); }
   async zetStil(ik: string, stil: boolean): Promise<void> { const a = await this.ctx.storage.get<SpelerInfo>(`account:${ik}`); if (a) await this.ctx.storage.put(`account:${ik}`, { ...a, stil } satisfies SpelerInfo); }
   /** Zoekt een korps in de buurt dat een voertuig uitleent. Die speler krijgt er wat geld voor en hoort het. */

@@ -34,7 +34,9 @@ function neemOver(a: AccountInfo): void {
   keur.naam = a.naam; keur.sleutel = a.kamersleutel; bewaarKeur(true); schrijf('meldkamer-eigen', { lijst: a.kamers }); schrijf(BOEK, { lijst: voegSamen(a.boek, mijnBoek()) });
 }
 /** Tijdens een dienst speelt de speler gewoon door; bij het volgende bezoek vraagt het spel om opnieuw in te loggen. */
-const uitgelogd = (waarom = 'Je bent niet meer ingelogd. Log opnieuw in om verder te gaan met je account.'): void => { if (st.s) { acc.storing = true; return; } schrijfBij(MERK, null, ''); try { sessionStorage.setItem('mk-bericht', waarom); } catch { /* dan zonder bericht */ } location.reload(); };
+/** Wie hier uitlogt, krijgt op dit toestel ook geen berichten meer. */
+const stopPush = async (server: boolean): Promise<void> => { try { const s = await (await navigator.serviceWorker?.getRegistration('/'))?.pushManager?.getSubscription(); if (!s) return; if (server) await vraag('/api/account/push', { weg: s.endpoint }).catch(() => { /* de bezorgdienst meldt het straks zelf */ }); await s.unsubscribe(); } catch { /* geen berichten op dit toestel */ } };
+const uitgelogd = (waarom = 'Je bent niet meer ingelogd. Log opnieuw in om verder te gaan met je account.'): void => { if (st.s) { acc.storing = true; return; } schrijfBij(MERK, null, ''); try { sessionStorage.setItem('mk-bericht', waarom); } catch { /* dan zonder bericht */ } void stopPush(false).finally(() => location.reload()); };
 /** Is deze fout een verlopen login? Dan gaat de speler terug naar het inlogscherm. */
 export const uitgezet = (e: unknown): boolean => { const u = e instanceof Fout && e.status === 401; if (u) uitgelogd(); return u; };
 export async function haalAccount(): Promise<void> {
@@ -93,10 +95,10 @@ const stuurIn = (e: Event): void => { e.preventDefault(); void doe(async () => {
 }); };
 const beveilig = (e: Event): void => { e.preventDefault(); void doe(async () => {
   const v = acc.vorm; if (!acc.ww) throw new Error('Vul je huidige wachtwoord in.'); if (v === 'wachtwoord') keurWw(acc.nieuw, ACCOUNT); const k = await sleutel(ACCOUNT, acc.ww);
-  if (v === 'wis') { await vraag('/api/account/wis', { sleutel: k }); wisVan(ACCOUNT); schrijfBij(MERK, null, ''); location.reload(); return; }
+  if (v === 'wis') { await vraag('/api/account/wis', { sleutel: k }); await stopPush(false); wisVan(ACCOUNT); schrijfBij(MERK, null, ''); location.reload(); return; }
   const r = await vraag<{ herstel?: string }>('/api/account/beveilig', { sleutel: k, ...(v === 'wachtwoord' ? { nieuw: await sleutel(ACCOUNT, acc.nieuw) } : {}) }); acc.ww = acc.nieuw = ''; if (r.herstel) { acc.herstel = r.herstel; acc.vorm = 'code'; } else { acc.vorm = 'ik'; acc.gelukt = 'Je wachtwoord is gewijzigd. Andere toestellen zijn uitgelogd.'; }
 }); };
-const logUit = (overal: boolean): void => void doe(async () => { if (vuil()) await stuurKeur(); await vraag('/api/account/uit', { overal }); wisVan(ACCOUNT); schrijfBij(MERK, null, ''); location.reload(); });
+const logUit = (overal: boolean): void => void doe(async () => { if (vuil()) await stuurKeur(); await stopPush(true); await vraag('/api/account/uit', { overal }); wisVan(ACCOUNT); schrijfBij(MERK, null, ''); location.reload(); });
 
 /* ---------- Schermen ---------- */
 const veld = (label: string, k: 'naam' | 'ww' | 'nieuw' | 'code', auto: string, uitleg = ''): TemplateResult => { const geheim = k === 'ww' || k === 'nieuw'; return html`<label class="los">${label}<input name=${k} type=${geheim && !acc.toon ? 'password' : 'text'} autocomplete=${auto} autocapitalize=${k === 'code' ? 'characters' : 'none'} spellcheck="false" maxlength=${geheim ? 200 : 40} .value=${live(acc[k])} @input=${(e: Event) => { acc[k] = (e.target as HTMLInputElement).value; if (acc.fout) { acc.fout = ''; ververs(); } }} />${uitleg ? html`<small>${uitleg}</small>` : nothing}</label>`; };

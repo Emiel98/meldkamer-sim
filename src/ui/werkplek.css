@@ -103,3 +103,4 @@
 
 [data-layout='werkplek'] { .wand .weerknop, .balk .weerknop { color: #dfe6ec; font-weight: 600; } .weerknop.let span, .weerknop.feest b { color: #ffe15c; } .wand .ledvak { display: flex; align-items: center; gap: 4px; } }
 .m-incident .groot { padding: .6em; gap: .8em; } .m-incident .grootknop { min-height: 0; padding: .45em .55em; } .m-incident .grootknop small, .m-incident .grootblok p { font-size: .87em; }
+@media (max-width: 1500px) { .wand .weerknop i { display: none; } }

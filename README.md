@@ -33,6 +33,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Samen spelen:** met een code of openbaar, tot zes spelers, met chat. De leider kiest per persoon wie de aanname doet en wie de uitgifte van politie, brandweer en ambulance. Wat niemand doet, komt bij de leider. Het gesprek van een ander kun je live meelezen. Wie de dienst begon, blijft de baas. Is hij even weg, dan neemt een ander waar tot hij terug is. Iedereen mag nieuwe meldingen op pauze zetten.
 - **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
 - **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
+- **Berichten op je telefoon:** als een opleiding klaar is, of als iemand met wie je eerder speelde een dienst begint. Je zet het zelf aan, per toestel.
 - **Layout:** elke speler kiest zelf. Werkplek is een echte meldkamer: zes schermen aan de wand, met een telefoon en porto op je bureau. Een kleur zegt meteen hoe een incident of eenheid ervoor staat. Klassiek is één scherm tegelijk. Je wisselt met een knop bovenin of bij de instellingen, ook tijdens een dienst.
 - **Schermen:** vijf schermen, elk in een eigen venster te zetten, met een indeling die je kunt bewaren.
 
@@ -77,6 +78,8 @@ Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al
 De gratis stemmen staan in `public/stem/v1` (Supertonic 3, zie `public/stem/LICENTIE.txt`) en draaien in `src/ui/stemwerker.ts`, op de videokaart als dat kan en anders op de processor. `src/spel/uitspraak.ts` maakt van een tekst wat iemand echt zegt.
 
 ## Veiligheid
+
+Berichten op je telefoon zijn versleuteld voor één toestel. De sleutel waarmee de server tekent, maakt hij zelf en staat alleen in `Zaal`. De server bezorgt alleen bij Google, Apple, Mozilla en Microsoft (`src/worker/push.ts`). Uitloggen stopt de berichten op dat toestel.
 
 - **Pagina's:** `src/worker/veilig.ts` geeft elk antwoord dezelfde koppen, en `public/_headers` doet dat voor bestanden. Er draait alleen code van het spel zelf, de pagina kan niet in een andere site staan en gegevens kunnen nergens anders heen.
 - **Inloggen verplicht:** alles wat tegoed kost of met anderen verbindt, vraagt om een spelersaccount. De server bepaalt je naam, niet je browser.

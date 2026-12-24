@@ -46,5 +46,7 @@
 - Ervaring (`xp`) en slijtage (`slijt`) rekent `betaal()` uit op de server, uit de voertuigen die de browser bij een cijfer meestuurt. Alleen een betaalde melding telt. Onderhoud mag een speler nooit tegenhouden: een voertuig rijdt altijd, alleen trager, en valt hooguit een kwartier stil.
 - De ranglijst toont alleen spelnaam, basis, geld en aantallen, en niemand die `stil` is of geblokkeerd.
 - Bijstand vraagt de browser van de leider eerst aan `/api/bijstand`. Zonder andere speler in de buurt, of als het niet lukt, komt de hulp van een politieregio.
+- Berichten op de telefoon lopen langs `stuurBericht()` in `Speler`, hooguit 25 per dag. Medespelers horen alleen dat iemand begint als ze eerder samen speelden (`maten`); wie uit een dienst is gezet, hoort er niet meer bij. De code van een dienst gaat naar niemand anders. `public/sw.js` bewaart niets en vangt geen verkeer af.
+- Staat er iets nieuws in het spel dat iedereen moet weten, zet het dan in `NIEUW` in `src/ui/opschaal.ts` en verander `NIEUWS`.
 - Wie niets doet, verdient niets. Dat geldt ook voor wat vanzelf begint, zoals een achtervolging.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

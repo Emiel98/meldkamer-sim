@@ -2,6 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { LEIDERACTIES, MAXLEDEN, type Lid, type NaarLid, type Praatje, type VanLid } from '../spel/live';
 import { keurTaken, oudeWerkplek, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import { Rem } from './veilig';
+import { naamSleutel } from '../spel/account';
+import type { Speler } from './account';
 import type { Zaal } from './zaal';
 
 /** Eén dienst met meer spelers. De browser van de leider rekent; dit doorgeefluik weet alleen wie er is. */
@@ -10,7 +12,8 @@ interface Info { titel: string; openbaar: boolean; kamer: string; /** wiens brow
 const schoon = (v: unknown, n: number, anders = ''): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[^\p{L}\p{N}\p{P}\p{Zs}+=]/gu, '').replace(/[<>]/g, '').trim().slice(0, n) : '') || anders;
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
 
-export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal> }> {
+export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal>; SPELER: DurableObjectNamespace<Speler> }> {
+  private speler = (naam: string) => this.env.SPELER.get(this.env.SPELER.idFromName(naamSleutel(naam)));
   private rem = new Rem(250);
   /** Spelnaam van het account achter deze verbinding. */
   private acc = (ws: WebSocket): string => { const t = this.ctx.getTags(ws).find((x) => x.startsWith('n:')); return t ? decodeURIComponent(t.slice(2)) : ''; };
@@ -42,7 +45,9 @@ export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal> }
       for (const [w, y] of anderen) if (y.id === d.id) { w.serializeAttachment(null); w.close(4001, 'Ergens anders geopend'); }
       const bezet = new Set(this.alle().map(([, y]) => y.wie)), wie = eigen && !bezet.has(eigen) ? eigen : ['1', '2', '3', '4', '5', '6'].find((n) => !bezet.has(n)); if (!wie) { this.stuur(ws, { t: 'fout', tekst: 'Deze dienst is vol.' }); ws.close(4003, 'Vol'); return; }
       const terug = anderen.some(([, y]) => y.id === d.id) || eigen === wie; const taak = await this.ctx.storage.get<Pick<Wie, 'taken' | 'vast'>>(`taak:${d.id}`); x = { id: d.id, wie, naam: acc || schoon(d.naam, 24, `Speler ${wie}`), taken: taak?.taken ?? TAKEN, ...(taak?.vast ? { vast: true } : {}), sinds: Date.now() }; ws.serializeAttachment(x); await this.ctx.storage.put({ [`plek:${d.id}`]: wie, [`van:${d.id}`]: acc }); if (this.baas(i) === d.id) i.van = x.naam; if (this.baas(i) === d.id && d.heeft && !this.leider(i)) i.leider = d.id; await this.ctx.storage.put('info', i); if (this.leider(i)) await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Date.now() + 12000);
-      const leden = this.leden(i); this.stuur(ws, { t: 'welkom', ik: wie, leider: i.leider === d.id, baas: this.baas(i) === d.id, van: i.van, code: (await this.ctx.storage.get<string>('code')) ?? '', titel: i.titel, openbaar: i.openbaar, leden }); this.naarAllen(this.ledenlijst(i), ws); if (!terug && this.alle().length > 1) this.praat({ naam: '', tekst: `${x.naam} doet mee`, systeem: true }); this.vraagVol(i); await this.meld(i); return;
+      const leden = this.leden(i); this.stuur(ws, { t: 'welkom', ik: wie, leider: i.leider === d.id, baas: this.baas(i) === d.id, van: i.van, code: (await this.ctx.storage.get<string>('code')) ?? '', titel: i.titel, openbaar: i.openbaar, leden }); this.naarAllen(this.ledenlijst(i), ws); if (!terug && this.alle().length > 1) this.praat({ naam: '', tekst: `${x.naam} doet mee`, systeem: true }); this.vraagVol(i); await this.meld(i);
+      if (acc && !terug) { const bij = [...new Set(this.alle().flatMap(([w]) => (w !== ws && this.acc(w) && this.acc(w) !== acc ? [this.acc(w)] : [])))], code = (await this.ctx.storage.get<string>('code')) ?? ''; this.ctx.waitUntil(Promise.allSettled(bij.length ? [this.speler(acc).kent(bij), ...bij.map((n) => this.speler(n).kent([acc]))] : d.maak ? [this.speler(acc).roepMaten(code)] : [])); }
+      return;
     }
     if (!x || !i) return; const leider = x.id === i.leider, baas = x.id === this.baas(i);
     // De baas is terug en heeft de stand van wie waarnam: vanaf nu rekent zijn browser weer.
@@ -62,7 +67,7 @@ export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal> }
       const taken = Array.isArray(d.taken) ? keurTaken(d.taken) : oudeWerkplek((d as { rol?: unknown }).rol); if (!taken) return; const n: Wie = { ...doel[1], taken: d.vrij ? doel[1].taken : taken, vast: ander ? !d.vrij : false }; doel[0].serializeAttachment(n); await this.ctx.storage.put(`taak:${n.id}`, { taken: n.taken, vast: n.vast }); this.naarAllen(this.ledenlijst(i)); return;
     }
     if (d.t === 'openbaar' && baas) { i.openbaar = !!d.aan; await this.ctx.storage.put('info', i); this.naarAllen(this.ledenlijst(i)); await this.meld(i); }
-    if (d.t === 'eruit' && baas) for (const [w, y] of this.alle()) if (y.wie === d.wie && y.id !== x.id) { this.stuur(w, { t: 'fout', tekst: `${x.naam} heeft je uit de dienst gehaald.` }); w.close(4005, 'Verwijderd'); }
+    if (d.t === 'eruit' && baas) for (const [w, y] of this.alle()) if (y.wie === d.wie && y.id !== x.id) { const a = this.acc(ws), b = this.acc(w); if (a && b) this.ctx.waitUntil(Promise.allSettled([this.speler(a).kent([b], true), this.speler(b).kent([a], true)])); this.stuur(w, { t: 'fout', tekst: `${x.naam} heeft je uit de dienst gehaald.` }); w.close(4005, 'Verwijderd'); }
   }
   /** Een geblokkeerde speler gaat er meteen uit. */
   async blokkeer(naam: string): Promise<void> { for (const w of this.ctx.getWebSockets()) if (this.acc(w) === naam) { this.stuur(w, { t: 'fout', tekst: 'Je account is geblokkeerd door de beheerder.' }); w.close(4005, 'Geblokkeerd'); } }

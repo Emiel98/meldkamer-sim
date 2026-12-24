@@ -223,3 +223,4 @@ svg.wagen { overflow: visible; } .wagenrij, .mensrij, .lesrij { display: grid; g
 .slijt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; } .slijt i { height: 10px; background: #0b1620; display: block; } .slijt b { display: block; height: 100%; background: #2bab5b; } .slijt b.oranje { background: #ffa63d; } .slijt b.rood { background: #ff6552; } .slijt b.xp { background: #4f9dff; } .slijt strong { font-weight: 500; color: var(--s); }
 .rang .doerij { gap: 12px; justify-content: flex-start; } .rang .doerij > span { flex: 1; } .rang .nr { width: 22px; text-align: right; color: var(--s); } .rang .doerij.ik { background: #1f4f3a; } .rang .doerij.ik .nr { color: inherit; }
 @media (max-width: 560px) { .garage { grid-template-columns: 1fr; } }
+.pushkeuze { display: grid; gap: 10px; }

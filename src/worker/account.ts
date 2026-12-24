@@ -1,11 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import { keurPin } from '../spel/beheerders';
 import { keurBoek, keurNaam, naamSleutel, samenvatting, voegSamen, type AccountInfo, type Dienstcijfer, type Dienstkop } from '../spel/account';
-import { betaal, cadeaus, doeBeheer, doeKorps, hielp, kamerVan, kortKorps, nieuwePosten, werkBij, werkgebied, type Korps, type KorpsActie, type Korpskort } from '../spel/korps';
+import { betaal, cadeaus, doeBeheer, doeKorps, hielp, kamerVan, kortKorps, nieuwePosten, OPLEIDING, werkBij, werkgebied, type Korps, type KorpsActie, type Korpskort } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import { NL, type Nederland } from '../spel/nederland';
 import { metPosten, openbaar, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
 import { stratenVoor, type StratenEnv } from './straten';
+import { keurWil, MAXMATEN, MAXTOESTEL, WIL, type PushStand, type Wil } from '../spel/bericht';
+import { bezorg, keurAbonnement, type Abonnement, type Bericht, type Vapid } from './push';
 import type { Zaal } from './zaal';
 
 /**
@@ -29,14 +31,40 @@ let laatst = { tekst: '', r: null as Regels | null, nl: NL as Nederland };
 export function metRegels(tekst: string): Nederland { if (tekst !== laatst.tekst) { const r = JSON.parse(tekst) as Regels; laatst = { tekst, r, nl: metPosten(NL, r) }; } zetRegels(laatst.r); return laatst.nl; }
 const DICHT = 'Dit account is geblokkeerd door de beheerder.', ONJUIST = 'Spelnaam of wachtwoord klopt niet.', LEEG: Stand = { versie: 0, dienst: null };
 
-export class Speler extends DurableObject {
+interface Push { l: Abonnement[]; wil: Wil; maten: string[]; dag?: { d: number; n: number }; riep?: number }
+export class Speler extends DurableObject<AccountEnv> {
+  /* ---------- Berichten op je telefoon ---------- */
+  private vapid?: Vapid;
+  private push = async (): Promise<Push> => ({ l: [], maten: [], wil: WIL, ...(await this.ctx.storage.get<Push>('push')) });
+  private sleutel = async (): Promise<Vapid> => (this.vapid ??= JSON.parse(await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).vapid()) as Vapid);
+  /** Zet de wekker op de eerste opleiding die klaar is. */
+  private async wek(): Promise<void> { const p = await this.push(), t = p.l.length && p.wil.les ? (await this.ctx.storage.get<Korps>('korps'))?.mensen.flatMap((m) => (m.les ? [m.les.klaar] : [])) ?? [] : []; if (t.length) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, Math.min(...t))); else await this.ctx.storage.deleteAlarm(); }
+  private async stuurBericht(b: Bericht): Promise<number> {
+    const p = await this.push(), d = Math.floor(Date.now() / 86_400_000), n = p.dag?.d === d ? p.dag.n : 0; if (!p.l.length || n >= 25) return 0; await this.ctx.storage.put('push', { ...p, dag: { d, n: n + 1 } }); const v = await this.sleutel(), u = await Promise.all(p.l.map((a) => bezorg(a, b, v)));
+    if (u.includes('weg')) { const nu = await this.push(), weg = new Set(p.l.filter((_, i) => u[i] === 'weg').map((a) => a.endpoint)); await this.ctx.storage.put('push', { ...nu, l: nu.l.filter((a) => !weg.has(a.endpoint)) }); } return u.filter((x) => x === 'ok').length;
+  }
+  async alarm(): Promise<void> {
+    const k = await this.ctx.storage.get<Korps>('korps'), nu = Date.now() + 500; if (!k) return; const l = k.mensen.filter((m) => m.les && m.les.klaar <= nu); if (l.length) { await this.ctx.storage.put('korps', werkBij(k, nu)); await this.stuurBericht({ titel: l.length === 1 ? 'Opleiding klaar' : `${l.length} opleidingen klaar`, tekst: l.length === 1 ? `${l[0].naam} is nu ${OPLEIDING[l[0].les!.spec].titel.toLowerCase()}.` : l.slice(0, 4).map((m) => `${m.naam.split(' ')[0]}: ${OPLEIDING[m.les!.spec].titel.toLowerCase()}`).join(', '), naar: '/', tag: 'les' }); } await this.wek();
+  }
+  /** Aan, uit, of kiezen waarvoor. Zonder opdracht alleen de stand. */
+  async zetPush(token: string, a: { bij?: Abonnement; weg?: string; wil?: unknown; proef?: boolean }): Promise<PushStand | Nee> {
+    const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429); const p = await this.push(); if (a.bij || a.weg) p.l = p.l.filter((x) => x.endpoint !== (a.bij?.endpoint ?? a.weg)); if (a.bij) p.l = [...p.l, a.bij].slice(-MAXTOESTEL); if (a.wil) p.wil = keurWil(a.wil, p.wil);
+    if (a.bij || a.weg || a.wil) { await this.ctx.storage.put('push', p); await this.wek(); } const n = a.proef ? await this.stuurBericht({ titel: 'Meldkamer', tekst: 'Zo ziet een bericht eruit.', naar: '/', tag: 'proef' }) : undefined; return { sleutel: (await this.sleutel()).pub, wil: p.wil, n: (await this.push()).l.length, ...(n === undefined ? {} : { proef: n }) };
+  }
+  /** Wie samen speelt, kent elkaar. Wie uit een dienst is gezet, niet meer. */
+  async kent(namen: string[], weg = false): Promise<void> { if (!(await this.mens())) return; const p = await this.push(), l = namen.map(naamSleutel), maten = weg ? p.maten.filter((x) => !l.includes(x)) : [...p.maten.filter((x) => !l.includes(x)), ...l].slice(-MAXMATEN); if (maten.join() !== p.maten.join()) await this.ctx.storage.put('push', { ...p, maten }); }
+  /** Deze speler begint een dienst met anderen. Zijn eerdere medespelers horen dat, hooguit elke twintig minuten. */
+  async roepMaten(code: string): Promise<void> { const m = await this.mens(), p = await this.push(), nu = Date.now(); if (!m || m.dicht || !p.wil.roep || !p.maten.length || nu - (p.riep ?? 0) < 20 * 60_000) return; await this.ctx.storage.put('push', { ...p, riep: nu }); await Promise.allSettled(p.maten.map((x) => this.env.SPELER.get(this.env.SPELER.idFromName(x)).maatBegint(m.naam, code))); }
+  async maatBegint(naam: string, code: string): Promise<void> { const m = await this.mens(), p = await this.push(); if (!m || m.dicht || !p.l.length || !p.wil.maat || !p.maten.includes(naamSleutel(naam))) return; await this.stuurBericht({ titel: `${naam} begint een dienst`, tekst: 'Tik om mee te spelen.', naar: `/?code=${code}`, tag: 'maat' }); }
+
   private tik = { m: 0, n: 0 };
   private mens = (): Promise<Mens | undefined> => this.ctx.storage.get<Mens>('mens');
   private async nieuweSessie(): Promise<string> {
     const t = los(32), nu = Date.now(), alle = [...(await this.ctx.storage.list<number>({ prefix: 'sessie:' }))].sort((a, b) => a[1] - b[1]), weg = alle.filter(([, tot], i) => tot < nu || i <= alle.length - MAXSESSIES).map(([k]) => k);
     if (weg.length) await this.ctx.storage.delete(weg.slice(0, 128)); await this.ctx.storage.put(`sessie:${await sha(t)}`, nu + DUUR * 1000); return t;
   }
-  private async wisSessies(): Promise<void> { const k = [...(await this.ctx.storage.list({ prefix: 'sessie:' })).keys()]; if (k.length) await this.ctx.storage.delete(k.slice(0, 128)); }
+  /** Overal uitloggen: dan komen er ook nergens meer berichten binnen. Een toestel dat weer inlogt, meldt zich opnieuw aan. */
+  private async wisSessies(): Promise<void> { const p = await this.push(); if (p.l.length) { await this.ctx.storage.put('push', { ...p, l: [] }); await this.wek(); } const k = [...(await this.ctx.storage.list({ prefix: 'sessie:' })).keys()]; if (k.length) await this.ctx.storage.delete(k.slice(0, 128)); }
   /** Na twaalf keer mis in een kwartier gaat het account even op slot. */
   private async mis(nog = false): Promise<boolean> { const nu = Date.now(), f = await this.ctx.storage.get<{ n: number; tot: number }>('mis'), n = f && f.tot > nu ? f.n : 0; if (nog) await this.ctx.storage.put('mis', { n: n + 1, tot: n && f ? f.tot : nu + 15 * 60_000 }); return n >= 12; }
   private async klopt(sleutel: string): Promise<Mens | Nee> {
@@ -68,7 +96,7 @@ export class Speler extends DurableObject {
     const zout = los(16); await this.ctx.storage.put('mens', { ...m, zout, hash: await sha(`${zout}:${nieuw}`) }); await this.wisSessies(); return { token: await this.nieuweSessie() };
   }
   async logUit(token: string, overal: boolean): Promise<void> { if ('fout' in (await this.binnen(token))) return; if (overal) await this.wisSessies(); else await this.ctx.storage.delete(`sessie:${await sha(token)}`); }
-  async wis(token: string, sleutel: string): Promise<{ kamersleutel: string; kamer: string } | Nee> { const b = await this.binnen(token); if ('fout' in b) return b; const m = await this.klopt(sleutel); if ('fout' in m) return m.status === 401 ? nee('Je wachtwoord klopt niet.', 400) : m; const kamer = (await this.ctx.storage.get<Korps>('korps'))?.kamer ?? ''; await this.ctx.storage.deleteAll(); return { kamersleutel: m.kamersleutel, kamer }; }
+  async wis(token: string, sleutel: string): Promise<{ kamersleutel: string; kamer: string } | Nee> { const b = await this.binnen(token); if ('fout' in b) return b; const m = await this.klopt(sleutel); if ('fout' in m) return m.status === 401 ? nee('Je wachtwoord klopt niet.', 400) : m; const kamer = (await this.ctx.storage.get<Korps>('korps'))?.kamer ?? ''; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { kamersleutel: m.kamersleutel, kamer }; }
 
   async haal(token: string, regels: string): Promise<(Omit<AccountInfo, 'kamers' | 'keur' | 'korps' | 'regels'> & { keur: string | null; korps: string | null }) | Nee> { const m = await this.binnen(token); if ('fout' in m) return m; const s = (await this.ctx.storage.get<Stand>('stand')) ?? LEEG; return { naam: m.naam, keur: (await this.ctx.storage.get<string>('keur')) ?? null, boek: (await this.ctx.storage.get<Dienstcijfer[]>('boek')) ?? [], kamersleutel: m.kamersleutel, pin: (await this.kijkpin()).pin, versie: s.versie, dienst: s.dienst, korps: await this.korpsTekst(regels) }; }
   async bewaar(token: string, keur: string | null, boek: Dienstcijfer[]): Promise<{ boek: Dienstcijfer[]; naam: string; kamersleutel: string; dienst: boolean } | Nee> {
@@ -81,7 +109,7 @@ export class Speler extends DurableObject {
   /** Voert één keuze uit. De server rekent zelf, dus geld en opleidingen kloppen op elk toestel. */
   async doe(token: string, a: string, regels: string): Promise<{ korps: string } | Nee> {
     const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429); const oud = (await this.ctx.storage.get<Korps>('korps')) ?? null, nl = metRegels(regels), u = doeKorps(oud, JSON.parse(a) as KorpsActie, nl, Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]); if ('fout' in u) return nee(u.fout, 400);
-    if (u.k) await this.ctx.storage.put('korps', u.k); else await this.ctx.storage.delete('korps'); return { korps: JSON.stringify(u.k) };
+    if (u.k) await this.ctx.storage.put('korps', u.k); else await this.ctx.storage.delete('korps'); await this.wek(); return { korps: JSON.stringify(u.k) };
   }
   async betaalUit(token: string, dienst: string, van: number, items: { m: string; c: number; e?: string[] }[], regels: string): Promise<{ korps: string; erbij: number; n: number; per: number[] } | Nee> {
     const m = await this.binnen(token); if ('fout' in m) return m; if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429); const oud = await this.ctx.storage.get<Korps>('korps'); if (!oud) return nee('Je hebt nog geen korps.', 400); metRegels(regels); const r = betaal(cadeaus(oud, Date.now()) ?? oud, dienst, van, items, Date.now()); await this.ctx.storage.put('korps', r.k); return { korps: JSON.stringify(r.k), erbij: r.erbij, n: r.n, per: r.per };
@@ -109,9 +137,9 @@ export class Speler extends DurableObject {
   /** Geeft het korps, of verandert het eerst. */
   async beheerKorps(a: string | null, regels: string): Promise<{ korps: string | null; wat: string } | { fout: string }> {
     const k = await this.ctx.storage.get<Korps>('korps'); if (!k) return a ? { fout: 'Deze speler heeft nog geen korps.' } : { korps: null, wat: '' }; const nl = metRegels(regels); if (!a) return { korps: JSON.stringify(werkBij(k, Date.now())), wat: '' };
-    const u = doeBeheer(k, JSON.parse(a) as BeheerActie, nl, Date.now()); if ('fout' in u) return u; if (u.k) await this.ctx.storage.put('korps', u.k); else await this.ctx.storage.delete('korps'); return { korps: u.k ? JSON.stringify(u.k) : null, wat: u.wat };
+    const u = doeBeheer(k, JSON.parse(a) as BeheerActie, nl, Date.now()); if ('fout' in u) return u; if (u.k) await this.ctx.storage.put('korps', u.k); else await this.ctx.storage.delete('korps'); await this.wek(); return { korps: u.k ? JSON.stringify(u.k) : null, wat: u.wat };
   }
-  async beheerWis(): Promise<{ sleutel: string; kamer: string }> { const m = await this.mens(), k = await this.ctx.storage.get<Korps>('korps'); await this.ctx.storage.deleteAll(); return { sleutel: m?.kamersleutel ?? '', kamer: k?.kamer ?? '' }; }
+  async beheerWis(): Promise<{ sleutel: string; kamer: string }> { const m = await this.mens(), k = await this.ctx.storage.get<Korps>('korps'); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { sleutel: m?.kamersleutel ?? '', kamer: k?.kamer ?? '' }; }
 }
 
 export interface AccountEnv extends StratenEnv { SPELER: DurableObjectNamespace<Speler>; ZAAL: DurableObjectNamespace<Zaal> }
@@ -166,6 +194,7 @@ export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: M
     case '/api/account/beveilig': { if (!isSleutel(d.sleutel) || !(d.nieuw === undefined || isSleutel(d.nieuw))) return json({ fout: VREEMD }, 400); if (!(await mag('inlog')())) return json({ fout: DRUK }, 429); const r = await speler(k.naam).beveilig(k.token, d.sleutel, d.nieuw ?? null); return 'fout' in r ? uit(r) : json({ herstel: r.herstel }, 200, r.token ? koek(k.naam, r.token) : {}); }
     // Een nieuwe pin stopt wie nu meekijkt. Daarna moet iedereen hem opnieuw vragen.
     case '/api/account/pin': { const r = await speler(k.naam).nieuwePin(k.token); if ('fout' in r) return uit(r); await zaal.stopKijken(r.pin ? k.naam : ''); return json(r); }
+    case '/api/account/push': { const bij = d.bij ? keurAbonnement(d.bij) : undefined; if (bij === null) return json({ fout: 'Deze browser kan geen berichten ontvangen.' }, 400); const r = await speler(k.naam).zetPush(k.token, { ...(bij ? { bij } : {}), ...(typeof d.weg === 'string' ? { weg: d.weg.slice(0, 1000) } : {}), ...(d.wil ? { wil: d.wil } : {}), proef: d.proef === true }); return 'fout' in r ? uit(r) : json(r); }
     case '/api/account/uit': await speler(k.naam).logUit(k.token, d.overal === true); return json({ ok: true }, 200, koek('', '', 0));
     case '/api/account/wis': { if (!isSleutel(d.sleutel)) return json({ fout: VREEMD }, 400); if (!(await mag('inlog')())) return json({ fout: DRUK }, 429); const r = await speler(k.naam).wis(k.token, d.sleutel); if ('fout' in r) return uit(r); await zaal.wisAccount(naamSleutel(k.naam), r.kamersleutel, r.kamer); return json({ ok: true }, 200, koek('', '', 0)); }
     case '/api/account/korps': { const a = d.actie; if (!a || typeof a !== 'object') return json({ fout: VREEMD }, 400); const r = await speler(k.naam).doe(k.token, JSON.stringify(a), await haalRegels(env)); if ('fout' in r) return uit(r); await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps === 'null' ? null : r.korps)); return json({ korps: JSON.parse(r.korps) as Korps | null }); }
