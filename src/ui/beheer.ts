@@ -7,7 +7,7 @@ import { Ontvanger } from '../spel/sync';
 import { ic } from './icons';
 import { Lijn } from './live';
 import type { SpelerInfo } from '../spel/account';
-import { magDit, PINDUUR, type Ik, type IkAntwoord, type Recht } from '../spel/beheerders';
+import { magDit, type Ik, type IkAntwoord, type Recht } from '../spel/beheerders';
 import { STANDAARDREGELS, zetRegels, type Logregel, type Regels } from '../spel/regels';
 import { vraagServer } from './net';
 import { neemStand } from './regie';
@@ -17,10 +17,10 @@ import type { KamerInfo } from './start';
 /* ---------- Beheer ---------- */
 export type Tab = 'nu' | 'spelers' | 'kaart' | 'posten' | 'prijzen' | 'acties' | 'berichten' | 'kamers' | 'log' | 'toegang';
 export const beheer = { /** wie er is ingelogd; `null` is niemand, `undefined` nog onbekend */ ik: undefined as Ik | null | undefined, begin: false, oud: false, fout: '', goed: '', bezig: false, spelers: [] as Aanwezig[], diensten: [] as Klus[], kijkt: null as string | null, open: null as Klus | null, kamers: [] as KamerInfo[], accounts: [] as SpelerInfo[], regels: STANDAARDREGELS as Regels, log: [] as Logregel[], tab: 'nu' as Tab, bericht: '', meld: '', gestuurd: '', /** meekijken wacht op de service-pin */ pin: null as { id: string; wat: 'nodig' | 'fout' | 'druk' | 'geen' } | null };
-/** De sleutel van de laatst getypte service-pin. Blijft alleen in het geheugen van deze pagina. */
-let pin = { sleutel: '', tot: 0 };
-export const metPin = (sleutel: string): void => { const id = beheer.pin?.id; pin = { sleutel, tot: Date.now() + PINDUUR }; beheer.pin = null; if (id) kijk(id); };
-const kijkBericht = (id: string | null): VanBeheer => ({ t: 'kijk', id, ...(id && pin.sleutel && pin.tot > Date.now() ? { pin: pin.sleutel } : {}) });
+/** De sleutel van de pin die je net typte. Is hij goed, dan onthoudt de server dat voor dit toestel. */
+let pin = '';
+export const metPin = (sleutel: string): void => { const id = beheer.pin?.id; pin = sleutel; beheer.pin = null; if (id) kijk(id); };
+const kijkBericht = (id: string | null): VanBeheer => ({ t: 'kijk', id, ...(id && pin ? { pin } : {}) });
 let regie: Lijn<NaarBeheer, VanBeheer> | null = null;
 /** Mag deze beheerder dit? De server controleert het zelf ook. */
 export const mag = (x: Recht): boolean => magDit(beheer.ik ?? null, x);
@@ -44,7 +44,7 @@ async function haalBeheerregels(): Promise<void> { try { zetBeheerregels((await 
 let delen: typeof import('./beheer-delen') | null = null;
 function verbindBeheer(): void {
   void haalKamers(); void haalAccounts(); void haalBeheerregels(); regie?.sluit(); regie = new Lijn<NaarBeheer, VanBeheer>('/api/beheer/live', () => { if (beheer.kijkt) regie!.stuur(kijkBericht(beheer.kijkt)); ververs(); }, (d) => {
-    if (d.t === 'pin') { if (d.wat !== 'nodig') pin = { sleutel: '', tot: 0 }; beheer.kijkt = null; neemStand(null); beheer.pin = { id: d.id, wat: d.wat }; }
+    if (d.t === 'pin') { pin = ''; beheer.kijkt = null; neemStand(null); beheer.pin = { id: d.id, wat: d.wat }; }
     if (d.t === 'lijst') beheer.spelers = d.spelers; if (d.t === 'diensten') beheer.diensten = d.lijst; if (d.t === 'stand' && d.id === beheer.kijkt) { const s = ontvanger.neem(d.p); if (s && !s.afgelopen) { const nieuw = !st.s; neemStand(s); if (d.ik && s.plekken[d.ik]) st.ik = d.ik; else if (nieuw) st.ik = Object.keys(s.plekken)[0] ?? '1'; } } if (d.t === 'weg' && d.id === beheer.kijkt) { kijk(null); beheer.gestuurd = 'Deze speler is gestopt.'; } ververs();
   }, (code) => { if (code === 4001) { beheer.kijkt = null; neemStand(null); void wieBenIk(); } ververs(); });
 }

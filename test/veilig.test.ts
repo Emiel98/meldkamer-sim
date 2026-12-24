@@ -15,7 +15,8 @@ async function beheer() {
   const st = opslag(), log: string[] = [], kv = new Map<string, string>(), b = new Beheerders(st as never, { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => { kv.set(k, v); }, delete: async (k: string) => { kv.delete(k); } } as never, () => {}, async (_w: string, wat: string) => { log.push(wat); });
   const zout = 'zout', hash = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${zout}:${SLEUTEL}`))).toString('base64url'); await st.put('beheerder:baas', { sleutel: 'baas', naam: 'Baas', hoofd: true, rechten: [], zout, hash, herstel: '', gemaakt: 1, gezien: 1, dicht: false });
   const vraag = async (pad: string, d: unknown, ip = '1.2.3.4', koek = '') => { const r = (await b.api(new Request(`${WEB}/api/beheer/${pad}`, { method: 'POST', body: JSON.stringify(d), headers: { origin: WEB, 'cf-connecting-ip': ip, ...(koek ? { cookie: koek } : {}) } }), pad))!; return { status: r.status, d: await r.json() as Record<string, string>, koek: (r.headers.get('set-cookie') ?? '').split(';')[0] }; };
-  return { st, log, vraag };
+  const wie = (koek: string) => b.wie(new Request(`${WEB}/api/beheer/ik`, { headers: { cookie: koek } }));
+  return { st, log, vraag, b, wie };
 }
 afterEach(() => { vi.useRealTimers(); });
 
@@ -58,6 +59,14 @@ describe('inloggen in het beheer', () => {
     const half = await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL }); expect(half.d).toEqual({ tweede: true }); expect(half.koek).toBe(''); expect((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: await code() })).status).toBe(401);
     vi.setSystemTime(Date.now() + 60_000); expect((await x.vraag('in', { naam: 'Baas', sleutel: FOUT, tweede: await code() })).status).toBe(401); const goed = await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: await code() }); expect(goed.status).toBe(200); expect(goed.koek).not.toBe('');
     vi.setSystemTime(Date.now() + 60_000); for (let i = 0; i < 10; i++) expect((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: '000000' }, `7.7.7.${i}`)).status).toBe(401); expect((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: await code() }, '7.7.8.1')).status).toBe(429); expect(x.log.filter((l) => l.startsWith('Goed wachtwoord'))).toHaveLength(11);
+  });
+  it('de service-pin typ je één keer per toestel', async () => {
+    const x = await beheer(), PIN = 'p'.repeat(43), pc = (await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek, tel = (await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek; const kent = async (k: string) => x.b.kentPin((await x.wie(k))!);
+    expect(await kent(pc)).toBe(false); expect((await x.vraag('pin', { pin: PIN, sleutel: FOUT }, undefined, pc)).status).toBe(400); expect((await x.vraag('pin', { pin: PIN, sleutel: SLEUTEL }, undefined, pc)).status).toBe(200); expect(await kent(pc)).toBe(true);
+    // Een ander toestel moet hem zelf ook één keer goed hebben.
+    expect(await kent(tel)).toBe(false); expect(await x.b.pinKlopt(FOUT, (await x.wie(tel))!)).toBe('fout'); expect(await kent(tel)).toBe(false); expect(await x.b.pinKlopt(PIN, (await x.wie(tel))!)).toBe('ok'); await x.b.onthoudPin((await x.wie(tel))!); expect(await kent(tel)).toBe(true);
+    // Een nieuwe pin geldt overal opnieuw, behalve waar je hem net koos.
+    expect((await x.vraag('pin', { pin: 'q'.repeat(43), sleutel: SLEUTEL }, undefined, pc)).status).toBe(200); expect(await kent(pc)).toBe(true); expect(await kent(tel)).toBe(false);
   });
   it('een login van het beheer verloopt na een maand', async () => { vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ['Date'] }); const x = await beheer(), { koek } = await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL }); expect((await x.vraag('tweede', { doe: 'x' }, undefined, koek)).status).toBe(400); vi.setSystemTime(Date.now() + 31 * 86400_000); expect((await x.vraag('tweede', { doe: 'x' }, undefined, koek)).status).toBe(401); });
 });
