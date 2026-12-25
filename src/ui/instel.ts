@@ -17,6 +17,7 @@ import { ic } from './icons';
 import { premiumblok } from './premium';
 import { magVoorstel, openVoorstel } from './voorstel';
 import { probleemknop } from './probleem';
+import { niveau } from './niveau';
 import { metToetsen, toetskeuze } from './sneltoetsen';
 
 export const vink = (aan: boolean, titel: string, uitleg: string, zet: (x: boolean) => void): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${aan} @change=${(e: Event) => { zet((e.target as HTMLInputElement).checked); ververs(); }} /><span>${titel}<small>${uitleg}</small></span></label>`;
@@ -52,7 +53,7 @@ export function stemkeuze(): TemplateResult {
     ${stemmen.stand === 'fout' && keur.stem !== 'toestel' && keur.voorlezen ? html`<p class="fout" role="alert">${stemmen.fout} <button class="knop" @click=${() => kiesStemsoort('echt')}>Probeer opnieuw</button></p>` : nothing}
     ${echt && stemmen.stand === 'klaar' ? html`<div class="opdrachten"><span>Luister:</span>${PROEF.map(([t, v, oud, g, n]) => html`<button class="knop" @click=${() => { geluid.start(); zeg(t, stemVoor(v, oud, n), g, n === 'Porto' ? 'porto' : 'telefoon'); }}>${n}</button>`)}</div>${keurVink('portostem', 'Eenheden praten ook', 'Over de porto, als je niet aan het bellen bent')}` : nothing}</div>`;
 }
-export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${keurVink('hulp', 'Geef mij aanwijzingen', 'Een regel bovenin zegt wat je nu kunt doen')}${'wakeLock' in navigator ? keurVink('wakker', 'Houd het scherm aan', 'Tijdens een dienst gaat je scherm niet vanzelf uit') : nothing}${smal.matches && 'vibrate' in navigator ? keurVink('tril', 'Tril als er iemand belt', 'Ook met het geluid uit') : nothing}</div>`;
+export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${niveau() === 1 ? keurVink('hulp', 'Laat de stappen zien', 'Een balk bovenin toont bij welke stap je bent, zolang je proeftijd duurt') : nothing}${'wakeLock' in navigator ? keurVink('wakker', 'Houd het scherm aan', 'Tijdens een dienst gaat je scherm niet vanzelf uit') : nothing}${smal.matches && 'vibrate' in navigator ? keurVink('tril', 'Tril als er iemand belt', 'Ook met het geluid uit') : nothing}</div>`;
 
 /** Dezelfde keuze als de knoppen bovenin: hoe snel er meldingen komen. De balken laten zien wat dat betekent. */
 function druktetab(x: Spel): TemplateResult {

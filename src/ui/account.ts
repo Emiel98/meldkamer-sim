@@ -11,7 +11,7 @@ export { acc, inlogscherm, open, sleutel, vraag };
 export interface Bewaarde extends Spel { code?: string; /** wie de samen-dienst leidt */ sid?: string; /** laatste versie die dit toestel kent */ basis?: number; /** begonnen zonder verbinding */ los?: boolean }
 
 /* ---------- Gegevens gelijk houden ---------- */
-const DEEL = ['layout', 'hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'kleuren', 'toetsen'] as const;
+const DEEL = ['layout', 'hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'kleuren', 'toetsen', 'gehaald'] as const;
 const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]]));
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
@@ -20,7 +20,7 @@ const zetRegels = (r: Regels): void => { zet_(r); if (!st.s) gebruikEigen(r.eige
 function neemOver(a: AccountInfo): void {
   acc.info = a; acc.storing = false; zetRegels(a.regels);
   if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); } zetLayout();
-  keur.naam = a.naam; keur.sleutel = a.kamersleutel; bewaarKeur(true); schrijf('meldkamer-eigen', { lijst: a.kamers }); schrijf(BOEK, { lijst: voegSamen(a.boek, mijnBoek()) });
+  keur.niveau = a.niveau?.top ?? keur.niveau; keur.naam = a.naam; keur.sleutel = a.kamersleutel; bewaarKeur(true); schrijf('meldkamer-eigen', { lijst: a.kamers }); schrijf(BOEK, { lijst: voegSamen(a.boek, mijnBoek()) });
 }
 /** Tijdens een dienst speelt de speler gewoon door; bij het volgende bezoek vraagt het spel om opnieuw in te loggen. */
 /** Wie hier uitlogt, krijgt op dit toestel ook geen berichten meer. */

@@ -73,7 +73,7 @@ const groet = (s: Spel): string => { const u = uurNu(s); return u < 6 ? 'Goedena
 export const kans = (s: Spel): number => { s.zaad = (Math.imul(s.zaad, 1103515245) + 12345) & 0x7fffffff; return s.zaad / 0x7fffffff; };
 export const tussen = (s: Spel, a: number, b: number): number => a + kans(s) * (b - a);
 const id = (s: Spel, v: string): string => `${v}${++s.volg}`;
-const EERST = '1';
+export const EERST = '1';
 const logt = (s: Spel, wie: string, tekst: string, x: { incident?: string; eenheid?: string } = {}): void => { s.log.push({ id: ++s.volg, t: s.tijd, wie, tekst, ...x }); if (s.log.length > 400) s.log.splice(0, s.log.length - 400); };
 /** Kan de speler hier nog op antwoorden? Alleen op het laatste bericht van die eenheid. */
 export const magAntwoord = (x: Spel, p: Porto): boolean => p.van === 'e' && !p.vraag && p.antwoord === undefined && x.tijd - p.t < 900 && !x.porto.some((q) => q.eenheid === p.eenheid && q.van === 'e' && q.t > p.t);

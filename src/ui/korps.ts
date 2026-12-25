@@ -13,6 +13,7 @@ import type { Lijst, Rang, Ranglijst } from '../spel/account';
 import { vraagServer } from './net';
 import type { Nederland, Plaats, Post, Postsoort, Zorgsoort } from '../spel/nederland';
 import { loopt, metPosten, regels, type Actie } from '../spel/regels';
+import { niveauvak } from './niveau';
 import { acc, mijnBoek, open, uitgezet, vraag } from './account';
 import { ic } from './icons';
 import { STANDAARDSNEL } from '../spel/nummers';
@@ -129,7 +130,7 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
       ${leeg ? nothing : weekregel(k, () => naarDeel('voortgang'))}
       ${les.length ? html`<section class="vak los2"><h2>Op opleiding</h2>${les.map((m) => html`<div class="doerij"><span>${m.naam}<small>${OPLEIDING[m.les!.spec].naam}</small></span><em>${klaarOm(m.les!.klaar)}</em></div>`)}</section>` : nothing}</div></div>`
     : deel === 'samen' ? html`<div class="overzicht">${wat.mee ? html`<div>${wat.mee}</div>` : nothing}<div>${ranglijstvak()}</div></div>`
-    : deel === 'voortgang' ? html`<div class="overzicht"><div>${weekvak(k)}
+    : deel === 'voortgang' ? html`<div class="overzicht"><div>${niveauvak()}${weekvak(k)}
       <section class="vak los2"><h2>Geld<span>Verdiend: ${euro(k.verdiend)}</span></h2>${k.boek.length ? k.boek.slice(0, 6).map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}, ${new Date(x.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${euro(Math.abs(x.b))}</em></div>`) : html`<p class="in2">Je krijgt salaris voor elke melding die je afrondt. Hoe beter je cijfer, hoe meer je verdient.</p>`}</section>
       ${b.length ? html`<p class="in2 cijferregel">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div><div>${erevak(k)}</div></div>`
     : html`<div class="overzicht">${wat.instel ? html`<div>${wat.instel}</div>` : nothing}<div><section class="vak los2"><h2>Inzetvoorstel</h2><button class="doerij" @click=${() => openVoorstel()}><span>Bepaal zelf wat je standaard stuurt<small>${Object.keys(k.inzet ?? {}).length ? `Bij ${Object.keys(k.inzet!).length} ${Object.keys(k.inzet!).length === 1 ? 'soort' : 'soorten'} aangepast` : 'Bijvoorbeeld bij een woningbrand'}</small></span>${ic.verder}</button></section>

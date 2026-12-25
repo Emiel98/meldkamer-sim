@@ -1,6 +1,6 @@
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import './werkplek.css';
-import { looptAf, vanAnder, gebied, gesprekNu, hint, incidentNu, stap, uurNu, wachtrij, type Cijfer, type Spel, zaakVan } from '../spel/sim';
+import { looptAf, vanAnder, gebied, gesprekNu, incidentNu, stap, uurNu, wachtrij, type Cijfer, type Spel, zaakVan } from '../spel/sim';
 import { balk } from './balk';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
 import { salaris, euro } from '../spel/korps';
@@ -17,7 +17,8 @@ import { korpsNu, korpsscherm } from './korps';
 import { NIEUWS, nieuwvenster, weervenster } from './opschaal';
 import { oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
-import { beginToetsen } from './sneltoetsen';
+import { metStappen, niveaubericht, stappenbalk } from './niveau';
+import { beginToetsen, metToetsen } from './sneltoetsen';
 import { betaaldVoor, klaarMelden, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
@@ -53,11 +54,12 @@ function hintbalk(x: Spel): TemplateResult {
   if (looptAf(x) && !gesprekNu(x, st.ik)) return html`<div class="hint stil"><span>Je dienst zit er bijna op. Er komen geen nieuwe meldingen meer.</span>${leidt() ? html`<button class="nu" @click=${() => stuur({ d: 'langer', x: 0 })}>Speel door</button><button @click=${() => stuur({ d: 'langer', x: 3600 })}>Nog een uur</button>` : nothing}</div>`;
   if (samen.stil) return html`<div class="hint">${samen.van || 'De leider'} is even weg. Duurt het langer, dan neemt een ander zolang waar.</div>`; if (x.vaart === 0 && !gesprekNu(x, st.ik)) return html`<div class="hint stil"><span>${x.stilTot !== undefined ? `Nieuwe meldingen staan op pauze, nog ${duurTekst(Math.max(0, x.stilTot - x.tijd))}.` : x.stilDoor && x.stilDoor !== st.ik && x.plekken[x.stilDoor] ? `${x.plekken[x.stilDoor].naam} zette nieuwe meldingen op pauze. Wat al loopt, gaat door.` : 'Nieuwe meldingen staan op pauze. Wat al loopt, gaat door.'}</span>${x.stilTot !== undefined ? nothing : html`<span>Vanzelf weer aan na</span>${[5, 15, 30].map((m) => html`<button @click=${() => stuur({ d: 'stil', aan: true, duur: m * 60 })}>${m} min</button>`)}`}<button class="nu" @click=${() => stuur({ d: 'stil', aan: false })}>Weer meldingen</button></div>`;
   if (!gesprekNu(x, st.ik) && vraagtLayout()) return html`<div class="hint taak keus" role="status"><span><b>Hoe wil je je scherm?</b> ${matchMedia('(max-width: 900px)').matches ? 'Je kunt kiezen uit de gewone indeling en een die lijkt op de schermen in een echte meldkamer.' : 'Nu speel je met tabbladen. Je kunt ook alles tegelijk in beeld zetten, zoals aan een bureau in een echte meldkamer.'}</span><button @click=${() => { ui.venster = 'layout'; ververs(); }}>Laat het verschil zien</button><button class="tweede" @click=${() => kiesLayout('klassiek')}>Zo laten</button></div>`;
+  const gehaald = gesprekNu(x, st.ik) ? null : niveaubericht(metToetsen()); if (gehaald) return gehaald;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => { ui.venster = 'instel'; ui.instelTab = 'jij'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { keur.stem = 'toestel'; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
   if (HOOFD && x.feest && !gesprekNu(x, st.ik) && uurNu(x) < 0.05) return html`<div class="hint taak" role="status"><span>Gelukkig nieuwjaar! Nu wordt het het drukst.</span></div>`;
-  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: je telefoon als bedieningspaneel naast je pc, en makkelijker spelen op je telefoon.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
-  const h = HOOFD && keur.hulp && !(opGsm() && ui.scherm === 1 && gesprekNu(x, st.ik) && wachtrij(x).length) ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
-  return html`<div class="hint" role="status">${h.tekst}${n !== ui.scherm && !aanDeWand() && !(ui.los & (1 << n)) ? html`<button @click=${() => naarScherm(n)}>Ga ernaartoe</button>` : nothing}<button class="weg" aria-label="Zet de hulp uit" @click=${() => { keur.hulp = false; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
+  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: niveaus, sneltoetsen en vragen in tabbladen.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
+  if (metStappen() && !(opGsm() && ui.scherm === 1 && gesprekNu(x, st.ik) && wachtrij(x).length)) return stappenbalk(x);
+  return html`<div class="wis"></div>`;
 }
 function belbalk(x: Spel): TemplateResult | typeof nothing {
   if ((!HOOFD && !BEHEER) || (ui.scherm === 1 && !ui.korps)) return nothing; const g = gesprekNu(x, st.ik), b = mijnTaken(x).includes('bel') ? wachtrij(x)[0] ?? x.gesprekken.find((q) => q.status === 'wacht') : undefined;

@@ -5,16 +5,18 @@ import {
   type Actie, type Toetsen,
 } from '../spel/sneltoets';
 import { GROEPEN, vragenIn } from '../spel/vragen';
+import { niveau } from './niveau';
 import { neemOp } from './regie';
 import { BEHEER, bewaarKeur, HOOFD, KEUR, keur, lees, mijnTaken, smal, st, stuur, ui, ververs } from './staat';
 
 export const toetsen = (): Toetsen => keurToetsen(keur.toetsen);
-/** Op een telefoon is er geen toetsenbord, dus daar staat er ook niets over in beeld. */
-export const metToetsen = (): boolean => !BEHEER && !smal.matches && matchMedia('(hover: hover) and (pointer: fine)').matches;
+/** In de proeftijd staan ze uit. Op een telefoon is er geen toetsenbord, dus daar staat er ook niets over in beeld. */
+export const metToetsen = (): boolean => !BEHEER && niveau() > 1 && !smal.matches && matchMedia('(hover: hover) and (pointer: fine)').matches;
 /** Het toetsje op een knop. */
 export const toetsje = (a: Actie): TemplateResult | typeof nothing =>
   metToetsen() ? html`<kbd aria-hidden="true">${toetsKort(toetsen()[a])}</kbd>` : nothing;
-export const opneemtoets = (): string => toetsNaam(toetsen().opnemen);
+/** Achter een zin over opnemen, bijvoorbeeld `, of druk op F1`. Leeg zolang de toetsen uit staan. */
+export const opneemtoets = (): string => (metToetsen() ? `, of druk op ${toetsNaam(toetsen().opnemen)}` : '');
 
 /* ---------- Drukken ---------- */
 /** In een veld is een toets gewoon tekst. Een vinkje of knop is geen veld. */
@@ -53,7 +55,7 @@ function druk(e: KeyboardEvent): void {
   // Een functietoets typt niets. Zonder dit opent F1 de hulp van de browser.
   if (/^F\d/.test(e.key)) e.preventDefault();
   else if (e.defaultPrevented) return;
-  if (typt(e.target)) return;
+  if (niveau() === 1 || typt(e.target)) return;
   // De pijltjes schuiven de kaart als die is aangeklikt.
   if (e.key.startsWith('Arrow') && (e.target as Element).closest?.('.leaflet-container')) return;
   if (e.repeat && a !== 'terug' && a !== 'verder') return;
@@ -65,7 +67,7 @@ export function beginToetsen(): void {
   addEventListener('keydown', kies, true);
   addEventListener('keydown', druk);
   // Een scherm in een eigen venster volgt wat je in het hoofdvenster instelt.
-  if (!HOOFD) addEventListener('storage', (e) => { if (e.key?.startsWith(KEUR)) keur.toetsen = lees(KEUR, { toetsen: keur.toetsen }).toetsen; });
+  if (!HOOFD) addEventListener('storage', (e) => { if (e.key?.startsWith(KEUR)) { const { toetsen: t, niveau: n } = lees(KEUR, { toetsen: keur.toetsen, niveau: keur.niveau }); keur.toetsen = t; keur.niveau = n; ververs(); } });
 }
 
 /* ---------- Zelf instellen ---------- */

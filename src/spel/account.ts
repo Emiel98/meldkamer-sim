@@ -2,13 +2,14 @@ import { afstandM, type LL } from './gebied';
 import { dezeWeek, type Korps, type Korpskort } from './korps';
 import { heeftPremium, type Premium } from './premium';
 import type { Regels } from './regels';
+import type { Niveauinfo } from './niveau';
 import { MAXBOEK, type Dienstcijfer } from './wachtwoord';
 export { keurBoek, MAXBOEK, MINWACHTWOORD, type Dienstcijfer } from './wachtwoord';
 
 /** Regels voor accounts die speler en server delen. Geen browser en geen netwerk nodig. */
 /** Wat het beginscherm van een bewaarde dienst laat zien. */
 export interface Dienstkop { klok: string; kamer: string; /** toestel dat de dienst bewaarde */ van: string }
-export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; /** service-pin die je aan een beheerder geeft als hij mag meekijken */ pin?: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null; korps: Korps | null; regels: Regels; /** een waarschuwing van het beheer die nog niet is gelezen */ waarschuwing?: Waarschuwing | null; /** ook als het al voorbij is */ premium?: Premium | null }
+export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; /** service-pin die je aan een beheerder geeft als hij mag meekijken */ pin?: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null; korps: Korps | null; regels: Regels; /** een waarschuwing van het beheer die nog niet is gelezen */ waarschuwing?: Waarschuwing | null; /** ook als het al voorbij is */ premium?: Premium | null; /** hoe ver de speler is, geteld door de server */ niveau?: Niveauinfo }
 export interface Waarschuwing { t: number; tekst: string; /** door welke beheerder; de speler ziet dat niet */ door?: string; gelezen?: number }
 /** Bewaarde stand van een korps. */
 export interface Kopie { id: string; t: number; waarom: string; kort: Korpskort }

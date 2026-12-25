@@ -317,3 +317,26 @@ kbd { min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid currentco
 .toetsrijen .knop { min-width: 160px; }
 .toetsrijen .knop.wacht { background: #f2b134; border-color: #f2b134; color: #1c1300; }
 .toetskeus > .knop { justify-self: start; }
+.hint.stappen { gap: 6px 14px; }
+.stappen ol { display: flex; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+.stappen li { display: flex; align-items: center; gap: 6px; color: var(--s); white-space: nowrap; }
+.stappen li i, .trede > i { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentcolor; border-radius: 50%; font-style: normal; font-size: 13px; font-weight: 700; flex: none; }
+.stappen li.af { color: #bfe6cd; }
+.stappen li.nu { color: #fff; font-weight: 700; }
+.stappen li.nu i { background: #ffd45e; border-color: #ffd45e; color: #1c1500; }
+.stappen p { margin: 0; padding-left: 14px; border-left: 1px solid #ffffff55; flex: 1; min-width: 0; }
+@media (max-width: 1100px) { .stappen li:not(.nu) span { display: none; } }
+@media (max-width: 920px) {
+  .stappen ol { gap: 5px; }
+  .hint.stappen { gap: 8px; min-height: 42px; }
+  .stappen p { display: none; }
+  .stappen p.rust { display: block; border: 0; padding: 0; font-size: 14px; }
+  .hint.stappen button:not(.weg) { margin-left: auto; }
+}
+.trede { display: flex; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--lijn); color: var(--s); }
+.trede > div { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.trede small { font-size: 14px; color: var(--s); }
+.trede.heb > i { background: #7fe3a6; border-color: #7fe3a6; color: #04180b; }
+.trede.heb > i svg { width: 14px; height: 14px; }
+.trede.heb b, .trede.volgt b { color: var(--t); }
+.trede progress { width: 100%; height: 8px; margin-top: 4px; accent-color: #2aa757; }
