@@ -55,9 +55,9 @@ export class Teller extends DurableObject<Env> {
   async buiten(l: Plaats[], zaad: number): Promise<Straat[]> { await this.vul(); return buitenVoor(this.env, this.ctx.storage, l, zaad); }
   /** Haalt vooraf alle plaatsen van Nederland op, een paar per keer, en gaat vanzelf door tot alles er is. */
   async vul(): Promise<{ klaar: number; mist: number; totaal: number; per: Vulstand['per'] }> {
-    const v = (await this.ctx.storage.get<Vulstand>('vulstand')) ?? LEEG; if (!isVol(v, NL.plaats) && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 1000); return { klaar: v.klaar, mist: v.mist.length, totaal: NL.plaats.length, per: v.per };
+    const v = (await this.ctx.storage.get<Vulstand>('vulstand3')) ?? LEEG; if (!isVol(v, NL.plaats) && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 1000); return { klaar: v.klaar, mist: v.mist.length, totaal: NL.plaats.length, per: v.per };
   }
-  async alarm(): Promise<void> { const { stand, wacht } = await vulVerder(this.env, this.ctx.storage, NL.plaats, (await this.ctx.storage.get<Vulstand>('vulstand')) ?? LEEG); await this.ctx.storage.put('vulstand', stand); if (wacht) await this.ctx.storage.setAlarm(Date.now() + wacht * 1000); }
+  async alarm(): Promise<void> { const { stand, wacht } = await vulVerder(this.env, this.ctx.storage, NL.plaats, (await this.ctx.storage.get<Vulstand>('vulstand3')) ?? LEEG); await this.ctx.storage.put('vulstand3', stand); if (wacht) await this.ctx.storage.setAlarm(Date.now() + wacht * 1000); }
   /** Stukjes straat voor wie meerijdt, een kwartaal bewaard in de opslag van deze `Teller`. */
   private vakken = new Map<string, Promise<{ t: string; heel: boolean }>>();
   async vakKlaar(x: number, y: number): Promise<string | null> { const v = await this.ctx.storage.get<{ op: number; t: string }>(`vak2:${x}:${y}`); return v && Date.now() - v.op < 90 * 86400_000 ? v.t : null; }

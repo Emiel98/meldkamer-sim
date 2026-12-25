@@ -19,8 +19,8 @@ export function soortGebied(type: string): Aard | null {
   if (/heuvel|streek|zenderpark|windturbine|zonnepark|militair|schietbaan/.test(t)) return null;
   if (/watergebied|haven|meer, plas/.test(t)) return 'water';
   if (/bos|heide|duin|natuur|nationaal park|landgoed/.test(t)) return 'natuur';
-  if (/camping|kampeer|bungalow|caravan|recreatiegebied/.test(t)) return 'camping';
-  return /sport|golf|tennis|zwembad|(^|[ ,])park($|[ ,])/.test(t) ? 'sport' : null;
+  if (/camping|kampeer|bungalow|caravan|vakantie/.test(t)) return 'camping';
+  return /sport|recreatie|golf|tennis|zwembad|(^|[ ,])park($|[ ,])/.test(t) ? 'sport' : null;
 }
 const ringen = (g: Vorm['geometry']): LL[][] => { const c = g?.coordinates as unknown; return g?.type === 'Polygon' ? (c as LL[][]).slice(0, 1) : g?.type === 'MultiPolygon' ? (c as LL[][][]).map((x) => x[0]) : g?.type === 'Point' ? [[c as LL]] : []; };
 /** Het punt van de rand dat het dichtst bij de plaats ligt. Daar komen hulpdiensten aan, en bij water is dat de kant. */
@@ -50,7 +50,7 @@ async function lees(env: BuitenEnv, soort: string, p: Plaats, m: number, limit: 
 }
 async function straatBij(env: BuitenEnv, ll: LL): Promise<string> {
   const r = await fetch(`${env.PDOK ?? 'https://api.pdok.nl/bzk/locatieserver/search/v3_1'}/reverse?lat=${ll[1]}&lon=${ll[0]}&type=weg&distance=500&rows=1&fl=straatnaam`, { signal: AbortSignal.timeout(8000), headers: KOP }); if (!r.ok) return '';
-  return netjes((await r.json<{ response?: { docs?: { straatnaam?: string }[] } }>()).response?.docs?.[0]?.straatnaam);
+  const s = netjes((await r.json<{ response?: { docs?: { straatnaam?: string }[] } }>()).response?.docs?.[0]?.straatnaam); return /pad$|parkeerplaats|onbekend/i.test(s) ? '' : s;
 }
 async function haal(env: BuitenEnv, p: Plaats): Promise<Buitenplek[]> {
   const [g, f] = await Promise.allSettled([lees(env, 'geografisch_gebied_vlak', p, 3000, 100), lees(env, 'functioneel_gebied_vlak', p, 2500, 200)]); if (g.status === 'rejected' && f.status === 'rejected') throw g.reason;
@@ -59,7 +59,7 @@ async function haal(env: BuitenEnv, p: Plaats): Promise<Buitenplek[]> {
   return uit;
 }
 const schud = <X>(l: X[], zaad: number): X[] => { let z = zaad >>> 0; return l.map((x) => { z = (Math.imul(z, 1664525) + 1013904223) >>> 0; return { x, z: Math.imul(z ^ (z >>> 15), 0x2c1b3c6d) >>> 0 }; }).sort((a, b) => a.z - b.z).map((q) => q.x); };
-const sleutel = (p: Pick<Plaats, 'naam' | 'll'>): string => `b2:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}`;
+const sleutel = (p: Pick<Plaats, 'naam' | 'll'>): string => `b3:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}`;
 /** Een greep voor één dienst, om en om uit een aantal plaatsen. Wat nog niet is opgehaald en nu te veel is, komt bij een volgende dienst. */
 export async function buitenVoor(env: BuitenEnv, kast: Kast, l: Plaats[], zaad: number): Promise<Straat[]> {
   let ruimte = PER_START; const kies = schud(l, zaad).slice(0, PLAATSEN), had = await kast.get<Buitenplek[]>(kies.map(sleutel));
