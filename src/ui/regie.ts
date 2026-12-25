@@ -2,7 +2,7 @@ import { isOudNieuw, type Weer } from '../spel/bijzonder';
 import { drukteNaar, gebruik, kamerNu, STANDAARD, type Kamer } from '../spel/kamer';
 import { actief } from '../spel/regels';
 import { droneKlaar, drukteVoor, inDienst, nieuweWagens, pechKans, type Korps } from '../spel/korps';
-import { melding, vastePlek, WAREN } from '../spel/meldingen';
+import { melding, WAREN } from '../spel/meldingen';
 import { antwoordOp, beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, nogOpen, past, portoVoor, rinkelt, stap, straksGezegd, uurNu, wachtrij, weet, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
 import { INFO } from '../spel/instantie';
@@ -181,7 +181,7 @@ let regelsOp = 0;
 /** Een grote melding voor iedereen komt één keer per dienst, en alleen als je genoeg voertuigen hebt. */
 function acties(nu: number): void {
   if (nu - regelsOp > 150_000) { regelsOp = nu; void ververRegels(); } const s = st.s; if (!s || st.rol !== 'leider' || s.vaart === 0 || s.afgelopen || s.tijd < 120) return;
-  for (const a of actief('ramp', Date.now())) { if (s.acties?.includes(a.id)) continue; (s.acties ??= []).push(a.id); const m = melding(a.m!); if (!past(m)) continue; let w = Math.floor(Math.random() * WAREN); if (m.terrein === 'vast') { w = m.waar.findIndex((_, i) => vastePlek(m, i)); if (w < 0) continue; } voerUit({ d: 'extra', m: m.id, w }, st.ik); }
+  for (const a of actief('ramp', Date.now())) { if (s.acties?.includes(a.id)) continue; (s.acties ??= []).push(a.id); const m = melding(a.m!); if (!past(m)) continue; const w = Math.floor(Math.random() * WAREN); voerUit({ d: 'extra', m: m.id, w }, st.ik); }
 }
 
 /* ---------- Weer en oudejaarsavond ---------- */

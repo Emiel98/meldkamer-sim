@@ -63,7 +63,7 @@ export async function adressenVoor(env: StratenEnv, l: Plaats[], zaad: number, m
 }
 /** Zoekt echte huisnummers bij de straten van een zelfgemaakte meldkamer, het dichtst bij de gekozen plek. Wat niet lukt, blijft zoals het was. */
 export async function zoekNummers(env: StratenEnv, l: Plek[]): Promise<Plek[]> {
-  const mist = l.filter((p) => p.soort === 'adres' && !p.nrs?.length && !/^[AN]\d/.test(p.straat)).slice(0, 40); if (!mist.length) return l;
+  const mist = l.filter((p) => p.soort === 'adres' && !p.aard && !p.nrs?.length && !/^[AN]\d/.test(p.straat)).slice(0, 40); if (!mist.length) return l;
   const nrs = new Map<string, string[]>(); await Promise.allSettled(mist.map(async (p) => { const d = await zoekAdres(env, `fq=woonplaatsnaam:${encodeURIComponent(`"${ANDERS[p.plaats] ?? p.plaats}"`)}&fq=straatnaam:${encodeURIComponent(`"${p.straat}"`)}&lat=${p.ll[1]}&lon=${p.ll[0]}&rows=12`), n = [...new Set(d.filter((x) => x.straatnaam === p.straat && isNr(x.huis_nlt)).map((x) => x.huis_nlt!))].slice(0, 8); if (n.length) nrs.set(p.id, n); }));
   return nrs.size ? l.map((p) => (nrs.has(p.id) ? { ...p, nrs: nrs.get(p.id)! } : p)) : l;
 }

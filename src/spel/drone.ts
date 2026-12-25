@@ -27,8 +27,8 @@ export const VONDST: Record<VondstId, Vondst> = {
 /** Bij welke meldingen van boven meekijken helpt, en wat er dan te vinden is. */
 const BIJ: Record<string, [DroneSoort, VondstId[]]> = {
   woningbrand: ['brand', ['dak', 'mens', 'fles']], bedrijf: ['brand', ['dak', 'mens', 'fles']], rietdak: ['brand', ['dak', 'mens']], omsecht: ['brand', ['dak', 'mens']], schuur: ['brand', ['dak', 'fles']], accu: ['brand', ['dak', 'fles']], schoorsteen: ['brand', ['dak']],
-  natuur: ['buiten', ['smeult', 'rook']], vreugdevuur: ['buiten', ['smeult', 'rook']], container: ['buiten', ['smeult']],
-  vermist: ['zoek', ['rollator', 'zit']], kindkwijt: ['zoek', ['step', 'kind']], inbreker: ['zoek', ['tas', 'verstopt']], ramkraak: ['zoek', ['tas', 'verstopt']], overval: ['zoek', ['tas', 'verstopt']], loerder: ['zoek', ['verstopt']],
+  natuur: ['buiten', ['smeult', 'rook']], caravan: ['buiten', ['rook']], vreugdevuur: ['buiten', ['smeult', 'rook']], container: ['buiten', ['smeult']],
+  wandelaar: ['zoek', ['zit']], vermist: ['zoek', ['rollator', 'zit']], kindkwijt: ['zoek', ['step', 'kind']], inbreker: ['zoek', ['tas', 'verstopt']], ramkraak: ['zoek', ['tas', 'verstopt']], overval: ['zoek', ['tas', 'verstopt']], loerder: ['zoek', ['verstopt']],
   aanrijding: ['weg', ['berm', 'motor']], motor: ['weg', ['berm']], bus: ['weg', ['berm', 'motor']], ketting: ['weg', ['berm', 'motor']], kantelwagen: ['weg', ['berm', 'motor']],
 };
 export const droneSoort = (m: Melding): DroneSoort | undefined => BIJ[m.id]?.[0];

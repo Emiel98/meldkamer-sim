@@ -85,7 +85,7 @@ describe('korps', () => {
   it('een dienst met een klein korps geeft alleen meldingen die je aankunt', () => {
     const k = goed(begin('Elst', 7), { d: 'snel' }), q = kamerVan(k, NL, straten(k), 'korps_x'); if ('fout' in q) throw new Error(q.fout);
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', kamer: q }, 77), rollen = q.eenheden.map((e) => e.rol); for (let t = 0; t < 9000 && !s.afgelopen; t++) { stap(s, 1, R); const b = s.gesprekken.find((g) => g.status === 'belt'); if (b && t % 7 === 0) doe(s, { d: 'neemop', id: b.id }, R); if (t % 40 === 0) doe(s, { d: 'ophangen' }, R); }
-    const ids = new Set(Object.values(s.zaken).map((z) => z.m)); expect(ids.size).toBeGreaterThan(4); for (const m of ids) for (const n of MELDINGEN.find((x) => x.id === m)!.nodig) expect(rollen.filter((r) => n.rol.includes(r)).length, m).toBeGreaterThanOrEqual(n.n); gebruik();
+    const ids = new Set(Object.values(s.zaken).map((z) => z.m)); expect(ids.size).toBeGreaterThan(4); for (const m of ids) for (const n of melding(m).nodig) expect(rollen.filter((r) => n.rol.includes(r)).length, m).toBeGreaterThanOrEqual(n.n); gebruik();
   });
 });
 describe('een melding van het beheer', () => {

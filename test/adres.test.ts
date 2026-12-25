@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { adressen, isNr, plek, PLEKKEN } from '../src/spel/gebied';
 import { gebruik, keurKamer, STANDAARD, type Kamer } from '../src/spel/kamer';
-import { melding, MELDINGEN, vastePlek, VERS, WAREN, waarVan } from '../src/spel/meldingen';
+import { melding, MELDINGEN, VERS, WAREN, waarVan } from '../src/spel/meldingen';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, heeftPlek, nieuwSpel, stap, verseWaar, zaakVan } from '../src/spel/sim';
 import { betrouwbaar } from '../src/spel/sync';
@@ -12,11 +12,11 @@ const R: Routes = (a, b) => schat(a, b), GROOT: Kamer = { ...STANDAARD, id: 'kor
 afterEach(() => { gebruik(); vi.unstubAllGlobals(); });
 
 describe('echte adressen', () => {
-  it('vaste straten hebben echte huisnummers, op één na zonder huizen', () => { const l = PLEKKEN.filter((p) => p.soort === 'adres' && !/^[AN]\d/.test(p.straat)); expect(l.filter((p) => !p.nrs).map((p) => p.id)).toEqual(['nijm-singel']); for (const p of l) for (const n of p.nrs ?? []) expect(isNr(n), `${p.id} ${n}`).toBe(true); });
+  it('vaste straten hebben echte huisnummers, op één na zonder huizen', () => { const l = PLEKKEN.filter((p) => p.soort === 'adres' && !p.aard && !/^[AN]\d/.test(p.straat)); expect(l.filter((p) => !p.nrs).map((p) => p.id)).toEqual(['nijm-singel']); for (const p of l) for (const n of p.nrs ?? []) expect(isNr(n), `${p.id} ${n}`).toBe(true); });
   it('een nieuwe melding met een huisnummer krijgt er een dat bestaat', () => {
-    for (const k of [undefined, GROOT]) { gebruik(k); let n = 0; for (const m of MELDINGEN) { if (m.terrein === 'vast' || m.terrein === 'snelweg' || !heeftPlek(m)) continue; for (let w = VERS; w < WAREN; w += 9) { const a = waarVan(m, w), p = plek(a.plek); if (p.soort === 'adres' && /^\d/.test(a.nr ?? '') && !/^[AN]\d/.test(p.straat)) { n++; expect(p.nrs, `${m.id} ${w} ${p.id}`).toContain(a.nr); } } } expect(n).toBeGreaterThan(800); }
+    for (const k of [undefined, GROOT]) { gebruik(k); let n = 0; for (const m of MELDINGEN) { if (m.terrein === 'snelweg' || !heeftPlek(m)) continue; for (let w = VERS; w < WAREN; w += 9) { const a = waarVan(m, w), p = plek(a.plek); if (p.soort === 'adres' && /^\d/.test(a.nr ?? '') && !/^[AN]\d/.test(p.straat)) { n++; expect(p.nrs, `${m.id} ${w} ${p.id}`).toContain(a.nr); } } } expect(n).toBeGreaterThan(800); }
   });
-  it('een dienst die al liep, houdt al zijn adressen', () => { let h = 0; for (const m of MELDINGEN.slice(0, 116)) for (let w = 0; w < VERS; w++) for (const c of JSON.stringify(waarVan(m, w))) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; if (MELDINGEN.length === 116) expect(h).toBe(818001033); });
+  it('een dienst die al liep, houdt al zijn adressen', () => { let h = 0; for (const m of MELDINGEN.slice(0, 116).filter((x) => x.id !== 'slootauto')) for (let w = 0; w < VERS; w++) for (const c of JSON.stringify(waarVan(m, w))) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; expect(h).toBe(203723597); });
 });
 
 describe('niet steeds hetzelfde adres', () => {
@@ -45,4 +45,4 @@ describe('adressen van het Kadaster', () => {
   it('een zelfgemaakte meldkamer krijgt nummers bij zijn eigen straten', async () => { vi.stubGlobal('fetch', async () => Response.json({ response: { docs: [d('Beekstraat', '14'), d('Beekstraat', '16b'), d('Beekstraat', '18'), d('Beekstraatje', '9')] } })); const l = [{ id: 'a', straat: 'Beekstraat', plaats: 'Epe', ll: [5.98, 52.35] as [number, number], soort: 'adres' as const }, { id: 'b', straat: 'A50', plaats: 'Epe', ll: [5.98, 52.35] as [number, number], soort: 'adres' as const }], q = await zoekNummers(doos(), l); expect(q[0].nrs).toEqual(['14', '18']); expect(q[1]).toBe(l[1]); });
   it('nummers blijven bewaard in een meldkamer, en rare waarden vallen af', () => { const q = keurKamer({ ...STANDAARD, id: 'nieuw', plekken: STANDAARD.plekken.map((p, i) => (i ? p : { ...p, nrs: ['12', '<b>', 7, '12a'] })) }); if ('fout' in q) throw new Error(q.fout); expect(q.kamer.plekken[0].nrs).toEqual(['12']); expect(q.kamer.plekken[1].nrs).toEqual(STANDAARD.plekken[1].nrs); const s = nieuwSpel({ duur: 600, drukte: 'rustig', kamer: GROOT }, 1); expect(betrouwbaar(s)).toBe(true); expect(betrouwbaar({ ...s, kamer: { ...GROOT, plekken: [{ ...GROOT.plekken.at(-1)!, nrs: ['<img>'] }] } })).toBe(false); });
 });
-it('elke soort melding vindt een plek in een klein gebied', () => { gebruik(GROOT); expect(adressen().length).toBeGreaterThan(100); for (const m of MELDINGEN) if (heeftPlek(m)) expect(m.terrein === 'vast' ? m.waar.some((_, w) => vastePlek(m, w)) : !!waarVan(m, VERS).plek, m.id).toBe(true); });
+it('elke soort melding vindt een plek in een klein gebied', () => { gebruik(GROOT); expect(adressen().length).toBeGreaterThan(100); for (const m of MELDINGEN) if (heeftPlek(m)) expect(!!waarVan(m, VERS).plek, m.id).toBe(true); });

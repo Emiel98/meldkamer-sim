@@ -1,4 +1,4 @@
-import { adresTekst, CATS, catVan, celKan, JA, melding, MELDINGEN, soort, vul, VERS, WAREN, waarVan, vastePlek, WEETNIET, type Cat, type Melding, type Nodig, type SoortId, type Waar } from './meldingen';
+import { adresTekst, CATS, catVan, celKan, JA, melding, MELDINGEN, soort, vul, VERS, WAREN, waarVan, WEETNIET, type Cat, type Melding, type Nodig, type SoortId, type Waar } from './meldingen';
 import { DIENST, DIENSTEN, heeftDienst, LEIDING, ROLDIENST, ROLVRAAG, STATUS, vast, vloot, type Dienst, type Eenheid, type Rol, type Spraak, type Vast } from './eenheden';
 import { afstandM, bureaus, plek, plekken, plekNaam, ziekenhuizen, type Plek } from './gebied';
 import { BUITENVRAAG, herkenBuiten, herkenGewoon, herkenInfo, INFO, INFOS, isAf, OVER, WIL, type Buitenvraag, type Info } from './instantie';
@@ -90,7 +90,7 @@ const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
 /** Alleen wat deze meldkamer kan sturen, telt als nodig. */
 export const kanRol = (l: Rol[]): boolean => vloot().some((v) => l.includes(v.rol));
 /** Is er in dit gebied een plek voor deze melding? */
-export const heeftPlek = (m: Melding): boolean => (m.terrein !== 'vast' || m.waar.some((_, w) => vastePlek(m, w))) && (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || !!m.cel || ziekenhuizen().length > 1) && celKan(m) && (!m.jacht || kanRol(JAAGT));
+export const heeftPlek = (m: Melding): boolean => (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) && (!m.rit || !!m.cel || ziekenhuizen().length > 1) && celKan(m) && (!m.jacht || kanRol(JAAGT));
 /** Een melding komt vanzelf alleen als je de eerste inzet helemaal zelf kunt sturen. Het beheer mag hem ook geven als dat niet kan. */
 export const past = (m: Melding): boolean => !tekort(m.nodig, vloot().map((v) => v.rol)).length && heeftPlek(m);
 
@@ -118,7 +118,7 @@ export function verseWaar(s: Spel, m: Melding, plaats?: string): number {
   for (let i = 0; i < 90 && oud >= 0; i++) { const w = VERS + Math.floor(kans(s) * (WAREN - VERS)), p = waarVan(m, w).plek, op = was.get(p) ?? -1; if (op < oud && (!plaats || plek(p).plaats === plaats)) { beste = w; oud = op; } } return beste;
 }
 function zetKlaar(s: Spel, m: Melding, t: number): void {
-  const vastW = m.terrein === 'vast' ? m.waar.map((_, w) => w).filter((w) => vastePlek(m, w)) : null, w = vastW ? vastW[Math.floor(kans(s) * vastW.length)] : verseWaar(s, m); s.rooster.push({ t, m: m.id, w }); s.recent.push(m.id); if (s.recent.length > 14) s.recent.shift();
+  const w = verseWaar(s, m); s.rooster.push({ t, m: m.id, w }); s.recent.push(m.id); if (s.recent.length > 14) s.recent.shift();
 }
 
 export const zaakVan = (s: Spel, zid: string): { z: Zaak; m: Melding; w: Waar } => { const z = s.zaken[zid], m = melding(z.m); return { z, m, w: z.waar ?? waarVan(m, z.w) }; };
@@ -137,7 +137,7 @@ export const gebied = (s: Spel, g: Gesprek): string => { if (g.extern) return g.
 /** Het nummer waarmee iemand belt, of dat jij belt. Een instantie en iemand binnen belt vaak met een vaste lijn. */
 export function nummerVan(s: Spel, g: Gesprek): string {
   if (g.extern) { const l = snelVan(s.kamer); return (l.find((x) => x.wie === g.extern && x.naam === g.naam) ?? l.find((x) => x.wie === g.extern) ?? STANDAARDSNEL.find((x) => x.wie === g.extern)!).nr; }
-  const { m, w } = zaakVan(s, g.zaak), wie = `${g.zaak}${beller(s, g).naam}${w.plek}`, p = plek(w.plek); return g.lijn === 'zorg' || g.lijn === 'politie' || m.lijn ? vastNummer(`${m.lijn}${p.id}`, p.ll) : m.terrein === 'snelweg' || [...wie].reduce((a, c) => a + c.charCodeAt(0), 0) % 4 ? mobiel(wie) : vastNummer(wie, p.ll);
+  const { m, w } = zaakVan(s, g.zaak), wie = `${g.zaak}${beller(s, g).naam}${w.plek}`, p = plek(w.plek); return g.lijn === 'zorg' || g.lijn === 'politie' || m.lijn ? vastNummer(`${m.lijn}${p.id}`, p.ll) : m.terrein === 'snelweg' || p.aard || [...wie].reduce((a, c) => a + c.charCodeAt(0), 0) % 4 ? mobiel(wie) : vastNummer(wie, p.ll);
 }
 /** Wie hoort er bij een ingetoetst nummer of een sneltoets? */
 export function zoekNummer(s: Spel, t: string): { snel?: Snel; gesprek?: Gesprek } | null {
@@ -549,7 +549,7 @@ export function doe(s: Spel, a: Actie, r: Routes, wie = EERST): void {
     case 'optie': Object.assign(s.opties, a.o); if (a.o.weer === false && s.weer) { delete s.weer; opnieuwPlannen(s); } if (!s.opties.spraak) for (const e of s.eenheden) { for (const q of e.sa ?? []) zend(s, e, q); e.sa = undefined; } break;
     case 'werkplek': if (a.plek) s.plekken[a.wie] = { naam: a.plek.naam.slice(0, 24), rol: a.plek.rol.slice(0, 60), ...(a.plek.taken ? { taken: keurTaken(a.plek.taken) } : {}), ...(a.plek.leider ? { leider: true } : {}) }; else { delete s.plekken[a.wie]; delete s.actief[a.wie]; for (const q of s.gesprekken) if (q.door === a.wie && q.status === 'gesprek') { q.status = 'wacht'; q.wachtOp = s.tijd; q.door = undefined; } } break;
     // Van het beheer: meteen aan de lijn, ook als nieuwe meldingen op pauze staan.
-    case 'extra': { const x = MELDINGEN.find((q) => q.id === a.m); if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break; const w = x.terrein === 'vast' ? (vastePlek(x, a.w) ? a.w : x.waar.findIndex((_, n) => vastePlek(x, n))) : x.jacht ? a.w : verseWaar(s, x, plek(waarVan(x, a.w).plek).plaats); komtBinnen(s, r, x.id, w); break; }
+    case 'extra': { const x = MELDINGEN.find((q) => q.id === a.m); if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break; const w = x.jacht ? a.w : verseWaar(s, x, plek(waarVan(x, a.w).plek).plaats); komtBinnen(s, r, x.id, w); break; }
     case 'stop': for (const z of Object.keys(s.zaken)) beoordeel(s, z); s.afgelopen = true; break;
   }
 }

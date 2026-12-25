@@ -48,7 +48,7 @@ export const EXTERN: Record<ExternId, { naam: string; /** in een zin */ bel: str
   forensisch: { naam: 'Recherche', bel: 'de recherche', groet: 'Recherche, piketdienst.', komt: 'Er komt een team voor het sporenonderzoek.', min: [15, 25], vraag: 'Graag de recherche voor sporen.' },
 };
 export const EXTERNEN = Object.keys(EXTERN) as ExternId[];
-export const EXTERNBIJ: Record<string, ExternId[]> = { ...NOGEXTERN, aanrijding: ['rws', 'berger'], motor: ['rws'], bus: ['berger'], woningbrand: ['net'], gaslucht: ['net'], autobrand: ['berger'], boom: ['gemeente'], overval: ['forensisch'], steek: ['forensisch'], verward: ['crisis'], schuur: ['dier'], zwaan: ['dier'], uil: ['dier'], wegdek: ['gemeente'], olie: ['gemeente'], vangrail: ['rws'], stroom: ['net'], pech: ['berger'], kabel: ['net'], lading: ['rws'], sloot: ['berger'], kraak: ['forensisch'] };
+export const EXTERNBIJ: Record<string, ExternId[]> = { ...NOGEXTERN, aanrijding: ['rws', 'berger'], motor: ['rws'], bus: ['berger'], woningbrand: ['net'], gaslucht: ['net'], autobrand: ['berger'], boom: ['gemeente'], overval: ['forensisch'], steek: ['forensisch'], verward: ['crisis'], schuur: ['dier'], zwaan: ['dier'], uil: ['dier'], wegdek: ['gemeente'], olie: ['gemeente'], vangrail: ['rws'], stroom: ['net'], pech: ['berger'], kabel: ['net'], lading: ['rws'], sloot: ['berger'], slootauto: ['berger'], kraak: ['forensisch'] };
 
 /** Bijzonderheden die je op het incident kunt aanvinken. */
 export const GEVAREN: [string, string][] = [['wapens', 'Wapens'], ['agressie', 'Agressie'], ['gas', 'Gas of gasflessen'], ['stof', 'Gevaarlijke stof'], ['zon', 'Zonnepanelen'], ['binnen', 'Personen binnen'], ['hoogte', 'Hoogte'], ['besmet', 'Besmetting'], ['weg', 'Verkeer rijdt nog']];

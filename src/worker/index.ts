@@ -12,6 +12,9 @@ import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
 import { zoekNummers } from './straten';
+import { buitenVoor } from './buiten';
+import type { Straat } from '../spel/korps';
+import type { Plaats } from '../spel/nederland';
 import { Zaal } from './zaal';
 import { accountApi, haalRegels, Speler, spelerVan } from './account';
 import { bezoeker, metKoppen } from './veilig';
@@ -23,7 +26,7 @@ import { openbaar, type Regels } from '../spel/regels';
 
 export { Sessie, Speler, Zaal };
 
-interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string; DRONE?: string; /** snelle grens op alle aanvragen van één bezoeker */ RATE?: RateLimit }
+interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string; TOP10?: string; DRONE?: string; /** snelle grens op alle aanvragen van één bezoeker */ RATE?: RateLimit }
 type Soort = 'drone' | 'vak' | 'weer' | 'leen' | 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
 /** Grenzen per dag voor alle spelers samen, en per speler of bezoeker per dag en per minuut. Zo kan één iemand niet het tegoed van iedereen opmaken. Stem telt in letters. */
 const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { /** eigen plek en twee foto's: drie per incident */ drone: { dag: 6000, eigen: 600, minuut: 24 }, /** een stukje straat voor wie meerijdt; wat al bekend is, telt niet mee */ vak: { dag: 9000, eigen: 3000, minuut: 90 }, weer: { dag: 3000, eigen: 3000, minuut: 60 }, leen: { dag: 600, eigen: 16, minuut: 5 }, bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
@@ -48,6 +51,8 @@ export class Teller extends DurableObject<Env> {
     const nieuw = (async (): Promise<string> => { const al = await this.env.OPSLAG.get(k); if (al) return al; const { plek, heel } = await haalPlek(this.env, ll), t = JSON.stringify(plek); if (plek.huizen.length || plek.wegen.length) await this.env.OPSLAG.put(k, t, { expirationTtl: heel ? 180 * 86400 : 3600 }).catch((e: unknown) => console.warn('Drone bewaren', String(e))); return t; })();
     this.plekken.set(k, nieuw); void nieuw.catch(() => {}).finally(() => this.plekken.delete(k)); return nieuw;
   }
+  /** Water, bos en recreatie voor een dienst. In een eigen `Teller`, want de kaartgegevens zijn groot. */
+  async buiten(l: Plaats[], zaad: number): Promise<Straat[]> { return buitenVoor(this.env, l, zaad); }
   /** Stukjes straat voor wie meerijdt, een kwartaal bewaard in de opslag van deze `Teller`. */
   private vakken = new Map<string, Promise<{ t: string; heel: boolean }>>();
   async vakKlaar(x: number, y: number): Promise<string | null> { const v = await this.ctx.storage.get<{ op: number; t: string }>(`vak2:${x}:${y}`); return v && Date.now() - v.op < 90 * 86400_000 ? v.t : null; }
@@ -152,7 +157,7 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
     const wie = ik ?? ip, mag = (soort: Soort) => (n = 1) => env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
     try {
       if (pad === '/api/live') return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(alsSpeler(req, req.url, ik!)); if (pad.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
-      if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag);
+      if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag, async (l, zaad) => (await mag('straten')()) ? await env.TELLER.get(env.TELLER.idFromName('buiten')).buiten(l, zaad) as unknown as Straat[] : []);
       if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (pad === '/api/weer' && req.method === 'GET') { const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!(x >= 3 && x <= 7.5 && y >= 50.5 && y <= 54) || x * 4 % 1 || y * 4 % 1) return json({ fout: 'Buiten Nederland' }, 400); return json({ weer: await env.TELLER.get(env.TELLER.idFromName('alles')).weer(x, y) }); }
       if (pad === '/api/ranglijst' && req.method === 'GET') return json(await zaal(env).ranglijst(naamSleutel(ik!)));

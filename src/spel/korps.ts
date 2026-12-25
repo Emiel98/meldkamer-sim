@@ -1,4 +1,4 @@
-import { afstandM, type LL, type Plek } from './gebied';
+import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import type { Belasting, Kamer } from './kamer';
 import { MELDINGEN } from './meldingen';
@@ -208,7 +208,7 @@ export function doeBeheer(oud: Korps, a: BeheerActie, nl: Nederland, nu: number)
 }
 
 /* ---------- Van korps naar meldkamer ---------- */
-export interface Straat { straat: string; plaats: string; ll: LL; /** echt huisnummer op deze plek */ nr?: string }
+export interface Straat { straat: string; plaats: string; ll: LL; /** echt huisnummer op deze plek */ nr?: string; /** water, natuur, sport of camping in plaats van een straat */ aard?: Aard }
 const BED: Partial<Record<Zorgsoort, Bedden[string]>> = { zu: { SEH: 14, TRAUMA: 3, HART: 3, STROKE: 2, IC: 4, KIND: 4, VERLOS: 2, AFD: 22 }, zs: { SEH: 10, HART: 1, STROKE: 1, IC: 2, KIND: 2, VERLOS: 2, AFD: 16 }, zp: { AFD: 12 }, rv: { AFD: 14 } };
 const DRUK = { rustig: 0.7, normaal: 1, druk: 1.5 }, VORM = { am: [0.7, 1, 1.1, 1.2], po: [0.9, 0.7, 1, 1.4], br: [0.7, 0.9, 1.1, 1.3], vervoer: [0.1, 1.5, 1.5, 0.9], oms: [0.6, 1.2, 1.2, 1], overig: [0.5, 1, 1.2, 1.3], arrest: [0.2, 1.4, 1.4, 1], instantie: [0.4, 1.2, 1.4, 1] };
 /** Zoveel meldingen per uur als je voertuigen aankunnen. Een groter korps krijgt het dus vanzelf drukker. */
@@ -228,9 +228,9 @@ export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
 export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] { const rijdt = new Set(kamer.eenheden.map((e) => e.id)); if (k.wagens.every((w) => rijdt.has(w.id))) return []; const b = bemanning(k, rijdt); return k.wagens.filter((w) => !rijdt.has(w.id) && b.get(w.id)?.mist === ''); }
 export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => { const b = bemanning(k); return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? [])); };
 export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string): Kamer | { fout: string } {
-  const rijdt = inzetbaar(k); if (!rijdt.length) return { fout: 'Geen enkel voertuig heeft genoeg mensen. Neem eerst personeel aan.' }; if (straten.length < 8) return { fout: 'De straten in je gebied konden niet worden opgehaald. Probeer het zo nog eens.' };
+  const rijdt = inzetbaar(k); if (!rijdt.length) return { fout: 'Geen enkel voertuig heeft genoeg mensen. Neem eerst personeel aan.' }; if (straten.filter((s) => !s.aard).length < 8) return { fout: 'De straten in je gebied konden niet worden opgehaald. Probeer het zo nog eens.' };
   const posten = k.posten.map((x) => nl.opPost.get(x)!), grond = posten.filter((p) => p.soort !== 'he'), mid = k.basis.ll, zorg = [...new Set([...dichtst(nl.zorg.filter((z) => z.soort === 'zu'), mid, 1), ...dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), mid, 4), ...grond.flatMap((p) => dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), p.ll, 2)), ...dichtst(nl.zorg.filter((z) => z.soort === 'zp'), mid, 2), ...dichtst(nl.zorg.filter((z) => z.soort === 'rv'), mid, 2)])].slice(0, 16);
-  const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14), plekken: Plek[] = [...posten.map(postPlek), ...celVoor(k, nl).map(celPlek), ...zorg.map((z): Plek => ({ id: z.id, straat: z.straat || z.plaats, plaats: z.plaats, ll: z.ll, soort: 'ziekenhuis', naam: z.naam })), ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })), ...straten.map((s, i): Plek => ({ id: `s${i}`, straat: s.straat, plaats: s.plaats, ll: s.ll, soort: 'adres', ...(s.nr ? { nrs: [s.nr] } : {}) }))];
+  const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14), plekken: Plek[] = [...posten.map(postPlek), ...celVoor(k, nl).map(celPlek), ...zorg.map((z): Plek => ({ id: z.id, straat: z.straat || z.plaats, plaats: z.plaats, ll: z.ll, soort: 'ziekenhuis', naam: z.naam })), ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })), ...straten.map((s, i): Plek => ({ id: `s${i}`, straat: s.straat, plaats: s.plaats, ll: s.ll, soort: 'adres', ...(s.aard ? { aard: s.aard } : s.nr ? { nrs: [s.nr] } : {}) }))];
   const eenheden = inDienst(rijdt, nl, k), bedden: Bedden = {}; for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
   return { id, naam: `Korps ${k.basis.naam}`, uitleg: '', midden: mid, plekken, eenheden, inzet: {}, bedden, belasting: drukteVoor(rijdt, 'normaal'), opties: {}, ...(droneKlaar(k) ? { drone: true as const } : {}), ...(k.nummers ? { snel: k.nummers } : {}) };
 }

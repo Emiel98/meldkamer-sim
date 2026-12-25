@@ -2,10 +2,14 @@ import { vloot } from './eenheden';
 
 /** Vaste plaatsen in het spel. Straten, liggingen en huisnummers zijn echt (PDOK Locatieserver). Wat er gebeurt, is verzonnen. */
 export type LL = [lon: number, lat: number];
-export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis' | 'gevangenis'; /** naam van een ziekenhuis, post of gevangenis */ naam?: string; /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true; /** echte huisnummers op of vlak bij deze plek */ nrs?: string[] }
+export const AARD = { water: 'Water', natuur: 'Bos en natuur', sport: 'Sport en park', camping: 'Camping en vakantiepark' } as const;
+export type Aard = keyof typeof AARD;
+export const isAard = (v: unknown): v is Aard => typeof v === 'string' && Object.hasOwn(AARD, v);
+export interface Plek { id: string; straat: string; plaats: string; ll: LL; soort: 'adres' | 'post' | 'ziekenhuis' | 'gevangenis'; /** geen straat, maar water, natuur, een sportterrein of een camping */ aard?: Aard; /** naam van een ziekenhuis, post of gevangenis */ naam?: string; /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true; /** echte huisnummers op of vlak bij deze plek */ nrs?: string[] }
 
 const p = (id: string, straat: string, plaats: string, lon: number, lat: number, soort: Plek['soort'] = 'adres', naam?: string): Plek => ({ id, straat, plaats, ll: [lon, lat], soort, ...(naam ? { naam } : {}) });
 
+const b = (id: string, naam: string, plaats: string, lon: number, lat: number, aard: Aard): Plek => ({ ...p(id, naam, plaats, lon, lat), aard });
 export const PLEKKEN: Plek[] = [
   p('elst-dorp', 'Dorpsstraat', 'Elst', 5.84635, 51.91867), p('elst-valburg', 'Valburgseweg', 'Elst', 5.81885, 51.91812), p('elst-aam', 'Nieuwe Aamsestraat', 'Elst', 5.86662, 51.91531),
   p('bemmel-dorp', 'Dorpsstraat', 'Bemmel', 5.89796, 51.89119), p('huissen-lang', 'Langestraat', 'Huissen', 5.94223, 51.93852), p('zetten-hoofd', 'Hoofdstraat', 'Zetten', 5.7114, 51.93122),
@@ -16,6 +20,7 @@ export const PLEKKEN: Plek[] = [
   p('arnhem-velper', 'Velperweg', 'Arnhem', 5.93627, 51.98933), p('arnhem-apeld', 'Apeldoornseweg', 'Arnhem', 5.92721, 52.02603), p('arnhem-huis', 'Huissensestraat', 'Arnhem', 5.91819, 51.96327), p('arnhem-witt', 'Johan de Wittlaan', 'Arnhem', 5.92963, 51.97921),
   p('nijm-graaf', 'Graafseweg', 'Nijmegen', 5.83418, 51.8324), p('nijm-hatert', 'Hatertseweg', 'Nijmegen', 5.83771, 51.8148), p('nijm-weurt', 'Weurtseweg', 'Nijmegen', 5.84096, 51.85311),
   p('elst-zuid', 'Rijksweg-Zuid', 'Elst', 5.84014, 51.90769), p('huissen-kar', 'Karstraat', 'Huissen', 5.92713, 51.91777), p('bemmel-kink', 'Kinkelenburglaan', 'Bemmel', 5.89628, 51.88995), p('duiven-rijks', 'Rijksweg', 'Duiven', 6.01111, 51.95325), p('westerv-dorp', 'Dorpstraat', 'Westervoort', 5.96683, 51.96351), p('heteren-dorp', 'Dorpsstraat', 'Heteren', 5.76069, 51.96045), p('wijchen-oost', 'Oosterweg', 'Wijchen', 5.74168, 51.80049),
+  b('water-rijkers', 'Rijkerswoerdse Plassen', 'Arnhem', 5.85794, 51.93668, 'water'), b('natuur-kamp', 'Nieuwe Kamp', 'Arnhem', 5.9406, 52.01482, 'natuur'),
   p('post-volkel', 'Zeelandsedijk', 'Volkel', 5.67317, 51.65119, 'post', 'Post Volkel'),
   p('post-elst', 'Industrieweg Oost', 'Elst', 5.8604, 51.91158, 'post', 'Post Elst'), p('post-bemmel', 'Dorpsstraat', 'Bemmel', 5.8991, 51.8918, 'post', 'Post Bemmel'), p('post-zetten', 'Hoofdstraat', 'Zetten', 5.7132, 51.9309, 'post', 'Post Zetten'), p('post-arnhem', 'Beekstraat', 'Arnhem', 5.91199, 51.98037, 'post', 'Post Arnhem'), p('post-nijmegen', 'Stieltjesstraat', 'Nijmegen', 5.85496, 51.84504, 'post', 'Post Nijmegen'), p('post-velp', 'Hoofdstraat', 'Velp', 5.9715, 51.9954, 'post', 'Post Velp'), p('post-zevenaar', 'Markt', 'Zevenaar', 6.0741, 51.9268, 'post', 'Post Zevenaar'),
   { ...p('bureau-arnhem', 'Beekstraat', 'Arnhem', 5.9123, 51.9806, 'post', 'Politiebureau Arnhem'), politie: true }, { ...p('bureau-nijmegen', 'Stieltjesstraat', 'Nijmegen', 5.8553, 51.8448, 'post', 'Politiebureau Nijmegen'), politie: true }, p('pi-arnhem', 'Ingenieur Molsweg', 'Arnhem', 5.92655, 51.96059, 'gevangenis', 'Gevangenis Arnhem'),
@@ -32,7 +37,9 @@ export const zetPlekken = (l: Plek[] | undefined): void => { nu = l?.length ? l 
 export const plekken = (): Plek[] => nu;
 export const plek = (id: string): Plek => { const x = opId.get(id); if (!x) throw new Error(`Onbekende plek ${id}`); return x; };
 export const kentPlek = (id: string | null): id is string => id !== null && opId.has(id);
-export const adressen = (): Plek[] => nu.filter((x) => x.soort === 'adres');
+/** Straten en wegen. Water, natuur, sport en campings horen hier niet bij; die vraag je met `buiten()`. */
+export const adressen = (): Plek[] => nu.filter((x) => x.soort === 'adres' && !x.aard);
+export const buiten = (a?: Aard): Plek[] => nu.filter((x) => x.soort === 'adres' && !!x.aard && (!a || x.aard === a));
 export const ziekenhuizen = (): Plek[] => nu.filter((x) => x.soort === 'ziekenhuis');
 /** Politiebureaus met een cel. In een eigen meldkamer zonder bureau telt elke post waar politie staat. */
 export const bureaus = (): Plek[] => { const l = nu.filter((x) => x.politie); return l.length ? l : nu.filter((x) => x.soort === 'post' && vloot().some((v) => v.dienst === 'po' && v.thuis === x.id)); };

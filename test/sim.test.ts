@@ -58,7 +58,7 @@ describe('inhoud', () => {
 });
 
 describe('goed gespeeld', () => {
-  for (const m of MELDINGEN) for (const w of m.terrein === 'vast' ? [0, 1] : [0, 1, 7]) it(`${m.id} op plek ${w} eindigt goed`, () => {
+  for (const m of MELDINGEN) for (const w of [0, 1, 7]) it(`${m.id} op plek ${w} eindigt goed`, () => {
     const s = alleen(m.id, w); s.inst.duur = 99999; speelGoed(s); const c = s.cijfers[0];
     expect(c, 'er is een cijfer').toBeDefined(); expect(c.cijfer, JSON.stringify(c)).toBeGreaterThanOrEqual(7.5); expect(c.verhaal).not.toBe(m.slecht);
     loop(s, 5000); expect(s.eenheden.filter((e) => !(['VR', 'OP', 'BD'].includes(e.status) && !e.incident && !e.rit)).map((e) => [e.id, e.status])).toEqual([]); s.inst.duur = 1; loop(s, 1); expect(s.afgelopen).toBe(true);

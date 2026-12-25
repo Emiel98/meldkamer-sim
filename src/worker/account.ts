@@ -1,9 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { keurPin } from '../spel/beheerders';
 import { keurBoek, keurNaam, naamSleutel, samenvatting, voegSamen, type AccountInfo, type Dienstcijfer, type Dienstkop } from '../spel/account';
-import { betaal, cadeaus, doeBeheer, doeKorps, hielp, kamerVan, kortKorps, nieuwePosten, OPLEIDING, werkBij, werkgebied, type Korps, type KorpsActie, type Korpskort } from '../spel/korps';
+import { betaal, cadeaus, doeBeheer, doeKorps, hielp, kamerVan, kortKorps, nieuwePosten, OPLEIDING, werkBij, werkgebied, type Korps, type KorpsActie, type Korpskort, type Straat } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
-import { NL, type Nederland } from '../spel/nederland';
+import { NL, type Nederland, type Plaats } from '../spel/nederland';
 import { metPosten, openbaar, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
 import { adressenVoor, type StratenEnv } from './straten';
 import { keurWil, MAXMATEN, MAXTOESTEL, WIL, type PushStand, type Wil } from '../spel/bericht';
@@ -161,7 +161,10 @@ export async function spelerVan(req: Request, env: AccountEnv): Promise<string |
   const k = leesKoek(req); if (!k) return null; const s = `${k.naam}.${k.token}`, nu = Date.now(), x = bekend.get(s); if (x && x.tot > nu) return x.naam; if (bekend.size > 500) for (const [q, v] of bekend) if (v.tot < nu) bekend.delete(q);
   const naam = await env.SPELER.get(env.SPELER.idFromName(naamSleutel(k.naam))).geldig(k.token); if (naam) bekend.set(s, { naam, tot: nu + 60_000 }); else bekend.delete(s); return naam;
 }
-export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: Mag): Promise<Response> {
+/** Haalt water, bos en recreatie op. Duurt dat te lang of lukt het niet, dan begint de dienst zonder. */
+type Buiten = (l: Plaats[], zaad: number) => Promise<Straat[]>;
+const opTijd = (p: Promise<Straat[]>): Promise<Straat[]> => Promise.race([p.catch((e: unknown): Straat[] => { console.warn('Buiten', String(e)); return []; }), new Promise<Straat[]>((k) => setTimeout(() => k([]), 9000))]);
+export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: Mag, buiten: Buiten): Promise<Response> {
   const pad = url.pathname, speler = (naam: string) => env.SPELER.get(env.SPELER.idFromName(naamSleutel(naam))), zaal = env.ZAAL.get(env.ZAAL.idFromName('zaal')), uit = (f: Nee): Response => json({ fout: f.fout }, f.status, f.status === 401 && k ? koek('', '', 0) : {}), k = leesKoek(req);
   if (req.method === 'GET' && pad === '/api/account') {
     if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401); const regels = await haalRegels(env, Number(url.searchParams.get('v')) || 0), a = await speler(k.naam).haal(k.token, regels); if ('fout' in a) return uit(a); const s = samenvatting(a.boek); await zaal.accountGezien(naamSleutel(k.naam), { naam: a.naam, n: s.diensten, gem: s.gem, korps: kort(a.korps) });
@@ -202,7 +205,7 @@ export async function accountApi(req: Request, env: AccountEnv, url: URL, mag: M
     // Maakt van je korps een meldkamer met echte adressen, elke dienst andere. De server bewaart hem, zodat routes en bellers dezelfde plaatsen kennen.
     case '/api/account/start': {
       const regels = await haalRegels(env), q = await speler(k.naam).haal(k.token, regels); if ('fout' in q) return uit(q); const ko = q.korps ? JSON.parse(q.korps) as Korps : null; if (!ko) return json({ fout: 'Kies eerst een meldkamer en een basis.' }, 400);
-      const nr = ko.kamernr + 1, id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`, nl = metPosten(NL, JSON.parse(regels) as Regels), straten = await adressenVoor(env, werkgebied(ko, nl), (ko.zaad + nr) >>> 0, mag('straten')), kamer = kamerVan(ko, nl, straten, id); if ('fout' in kamer) return json(kamer, 400);
+      const nr = ko.kamernr + 1, id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`, nl = metPosten(NL, JSON.parse(regels) as Regels), grond = werkgebied(ko, nl), zaad = (ko.zaad + nr) >>> 0, [straten, plekken] = await Promise.all([adressenVoor(env, grond, zaad, mag('straten')), opTijd(buiten(grond, zaad))]), kamer = kamerVan(ko, nl, [...straten, ...plekken], id); if ('fout' in kamer) return json(kamer, 400);
       await zaal.zetKorpsKamer(kamer, nr > 3 ? id.replace(/_\d+$/, `_${nr - 3}`) : ''); const r = await speler(k.naam).kamerKlaar(k.token, id, nr); return 'fout' in r ? uit(r) : json({ kamer, korps: JSON.parse(r.korps) as Korps });
     }
     // Een post die tijdens de dienst is geopend, komt ook in de bewaarde meldkamer. Anders kent de route hem niet.
