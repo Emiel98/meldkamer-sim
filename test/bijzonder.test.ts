@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { betrouwbaar } from '../src/spel/sync';
-import { bijstand, extraDruk, geleend, isOudNieuw, jaagt, kanNu, keurWeer, leenTip, MAXLEEN, rijMaal, schaalNaam, weerUit } from '../src/spel/bijzonder';
+import { bijstand, extraDruk, geleend, isOudNieuw, jaagt, kanNu, keurWeer, leenTip, leesMet, MAXLEEN, rijMaal, schaalNaam, weerUit } from '../src/spel/bijzonder';
 import { vast, vloot } from '../src/spel/eenheden';
 import { plek } from '../src/spel/gebied';
 import { gebruik, STANDAARD, type Kamer } from '../src/spel/kamer';
@@ -63,6 +63,12 @@ describe('achtervolging', () => {
 
 describe('weer en bijzondere avond', () => {
   const w = (soort: string) => ({ soort, temp: 3, wind: 40, regen: 0, tekst: 'Proef' });
+  it('leest het weer van MET Norway', () => {
+    const uur = (time: string, t: number, w: number, s: string, mm = 0) => ({ time, data: { instant: { details: { air_temperature: t, wind_speed: w } }, next_1_hours: { summary: { symbol_code: s }, details: { precipitation_amount: mm } } } }), nu = Date.parse('2026-12-25T03:20:00Z'), lees = (...l: unknown[]) => leesMet({ properties: { timeseries: l } }, nu);
+    expect(lees(uur('2026-12-25T02:00:00Z', 20, 1, 'clearsky_day'), uur('2026-12-25T03:00:00Z', 11.4, 5.1, 'cloudy'), uur('2026-12-25T04:00:00Z', 0, 0, 'snow'))).toEqual({ soort: '', temp: 11, wind: 29, regen: 0, tekst: 'Bewolkt' });
+    expect(lees(uur('2026-12-25T03:00:00Z', -1, 3, 'lightsnow', 0.4))).toMatchObject({ soort: 'glad', tekst: 'Sneeuw' }); expect(lees(uur('2026-12-25T03:00:00Z', 9, 14, 'heavyrain', 3))).toMatchObject({ soort: 'storm', regen: 3 }); expect(lees(uur('2026-12-25T03:00:00Z', 9, 2, 'fog'))!.soort).toBe('mist'); expect(lees(uur('2026-12-25T03:00:00Z', 5, 2, 'lightsleet', 1))).toMatchObject({ soort: '', tekst: 'Lichte regen' });
+    for (const fout of [null, {}, { properties: { timeseries: [] } }, { properties: { timeseries: [{}] } }]) expect(leesMet(fout, nu)).toBeNull();
+  });
   it('maakt van metingen het juiste weer', () => { const m = { temp: 8, vlaag: 30, regen: 0, sneeuw: 0, code: 3 }; expect(weerUit(m).soort).toBe(''); expect(weerUit({ ...m, vlaag: 85 }).soort).toBe('storm'); expect(weerUit({ ...m, temp: -2, sneeuw: 1, code: 73 })).toMatchObject({ soort: 'glad', tekst: 'Sneeuw' }); expect(weerUit({ ...m, code: 45 }).soort).toBe('mist'); expect(weerUit({ ...m, regen: 3, code: 63 }).soort).toBe('regen'); expect(weerUit({ ...m, temp: 29, code: 0 })).toMatchObject({ soort: 'droog', tekst: 'Helder' }); });
   it('onzin wordt geweigerd', () => { for (const x of [null, 5, {}, w('orkaan'), { ...w('storm'), temp: 900 }, { ...w('storm'), wind: 'x' }]) expect(keurWeer(x)).toBeNull(); expect(keurWeer({ ...w('glad'), tekst: '<b>IJzel' })!.tekst).toBe('bIJzel'); });
   it('gladheid maakt ritten langer en geeft meer ongelukken', () => { const s = met('hart'), voor = rijMaal(s); doe(s, { d: 'weer', w: w('glad') as never }, R); expect(rijMaal(s)).toBeGreaterThan(voor * 1.3); expect(extraDruk(s, 'am')).toBeGreaterThan(1); expect(kanNu(s, melding('glad'))).toBe(true); expect(kanNu(s, melding('takken'))).toBe(false); doe(s, { d: 'weer', w: null }, R); expect(rijMaal(s)).toBe(voor); });

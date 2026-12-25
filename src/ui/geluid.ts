@@ -50,12 +50,6 @@ export function rit(o: { sirene: boolean; kmu: number; binnen: boolean; soort: '
   naar(k.motor.frequency, o.heli ? 23 : toeren); naar(k.laag.frequency, o.heli ? 11.5 : toeren / 2); naar(k.mv.gain, (o.heli ? 0.3 : 0.1 + Math.min(0.1, o.kmu / 900)) * (o.binnen ? 0.8 : 1)); naar(k.wind.gain, Math.min(0.34, (o.kmu / 130) ** 2 * 0.3)); naar(k.dof.frequency, o.binnen ? 1300 : 5200); naar(k.sv.gain, o.sirene ? (o.binnen ? 0.05 : 0.075) : 0, 0.06);
   if (o.sirene && t > k.klok) { const [a, b] = HOORN[o.soort]; let q = Math.max(t, k.klok); for (let i = 0; i < 4; i++) { k.hoog = !k.hoog; k.s.frequency.setValueAtTime(k.hoog ? b : a, q); q += 0.52; } k.klok = q - 0.4; }
 }
-/** Speelt een zin van de beller af, met de klank van een telefoon. */
-let speler: AudioBufferSourceNode | null = null;
-export async function zinAf(url: string): Promise<void> {
-  if (!ctx || !uit) return; const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); const b = await ctx.decodeAudioData(await r.arrayBuffer()); stil();
-  const s = ctx.createBufferSource(), h = ctx.createBiquadFilter(), l = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; h.type = 'highpass'; h.frequency.value = 280; l.type = 'lowpass'; l.frequency.value = 3600; g.gain.value = 1.5; s.connect(h).connect(l).connect(g).connect(uit); speler = s; s.start();
-}
 /** Hoe een stem klinkt: door de telefoon of over de portofoon. */
 export type Lijnklank = 'telefoon' | 'porto';
 let spreekt: AudioBufferSourceNode[] = [], kraak: AudioBufferSourceNode | null = null, vervorm: WaveShaperNode | null = null;
@@ -68,7 +62,7 @@ export function speel(w: Float32Array, toon: number, hard: number, soort: Lijnkl
   s.onended = () => { spreekt = spreekt.filter((x) => x !== s); if (klaar) { if (!spreekt.length) stopKraak(); klaar(); } }; return op + duur + (porto ? 0.08 : 0.14 + Math.random() * 0.16);
 }
 const stopKraak = (): void => { try { kraak?.stop(); } catch { /* al klaar */ } kraak = null; };
-export const stil = (): void => { for (const s of spreekt) { s.onended = null; try { s.stop(); } catch { /* al klaar */ } } spreekt = []; stopKraak(); try { speler?.stop(); } catch { /* al klaar */ } speler = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+export const stil = (): void => { for (const s of spreekt) { s.onended = null; try { s.stop(); } catch { /* al klaar */ } } spreekt = []; stopKraak(); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
 /** Voorlezen met de Nederlandse stem van het apparaat zelf. */
 export function leesVoor(tekst: string, vrouw: boolean, snel: boolean): void {
   if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(tekst), nl = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('nl')), pas = nl.filter((v) => (/female|vrouw|colette|fenna|dena|ellen|claire|lotte/i.test(v.name) ? vrouw : /male|man|maarten|arnaud|xander/i.test(v.name) ? !vrouw : true));

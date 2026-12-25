@@ -8,7 +8,7 @@ import { VLOOT, type Rol } from '../src/spel/eenheden';
 import { afstandM, plek, PLEKKEN } from '../src/spel/gebied';
 import { INFOS } from '../src/spel/instantie';
 import { decodeer, duur, omleiden, opRit, schat, type Routes } from '../src/spel/route';
-import { herken, VRAGEN, vraag } from '../src/spel/vragen';
+import { vraag } from '../src/spel/vragen';
 
 const R: Routes = (a, b) => schat(a, b);
 const loop = (s: Spel, sec: number, klaar?: () => boolean) => { for (let t = 0; t < sec; t++) { stap(s, 1, R); if (klaar?.()) return; } };
@@ -54,7 +54,6 @@ describe('inhoud', () => {
     for (const m of MELDINGEN) { if (m.geen) continue; const rollen = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Rol>(n).fill(r)); expect(tekort(m.nodig, rollen), m.id).toEqual([]); }
   });
   it('er zijn genoeg eenheden en unieke plaatsen', () => { expect(new Set(VLOOT.map((v) => v.id)).size).toBe(VLOOT.length); expect(new Set(PLEKKEN.map((p) => p.id)).size).toBe(PLEKKEN.length); for (const v of VLOOT) plek(v.thuis); });
-  it('getypte vragen worden herkend', () => { expect(herken('Mevrouw, zijn er nog mensen binnen?')).toBe('binnen'); expect(herken('Wat is het adres?')).toBe('adres'); expect(herken('Ademt hij nog?')).toBe('ademt'); expect(herken('Ga niet terug naar binnen!')).toBe('nietterug'); for (const v of VRAGEN) expect(v.zin.length).toBeGreaterThan(5); });
 });
 
 describe('goed gespeeld', () => {
@@ -81,7 +80,7 @@ describe('fouten van de speler', () => {
     const s = alleen('reanimatie', 0, { spraak: false, pager: false }); loop(s, 3); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); doe(s, { d: 'voor', veld: { plek: 'bemmel-dorp', soort: 'reanimatie' } }, R); doe(s, { d: 'maak' }, R); const i = incidentNu(s)!; expect(i.prio).toBeUndefined(); doe(s, { d: 'form', incident: i.id, veld: { prio: 1 } }, R);
     doe(s, { d: 'keuze', incident: i.id, eenheid: 'PO 24-02' }, R); doe(s, { d: 'alarmeer', incident: i.id }, R); doe(s, { d: 'ophangen' }, R); loop(s, 1500); expect(s.porto.some((p) => p.vraag && /ambulance/.test(p.tekst))).toBe(true); doe(s, { d: 'sluit', incident: i.id }, R); expect(s.cijfers[0].cijfer).toBeLessThan(6);
   });
-  it('AI-antwoord telt mee als vraag', () => { const s = alleen('woningbrand'); loop(s, 3); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); doe(s, { d: 'zeg', tekst: 'Is er nog iemand binnen?' }, R); const g = gesprekNu(s)!; expect(g.bezig).toBe(true); doe(s, { d: 'antwoord', gesprek: g.id, tekst: 'Mijn buurvrouw!', vragen: ['binnen', 'onzin'] }, R); expect(g.bezig).toBe(false); expect(g.gevraagd).toEqual(['binnen']); });
+  it('eigen tekst krijgt even later een antwoord en telt mee als vraag', () => { const s = alleen('woningbrand'); loop(s, 3); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); doe(s, { d: 'zeg', tekst: 'Is er nog iemand binnen?' }, R); const g = gesprekNu(s)!; expect(g.bezig).toBe(true); loop(s, 3); expect(g.bezig).toBe(false); expect(g.gevraagd).toEqual(['binnen']); expect(g.regels.at(-1)!.w).toBe('b'); });
 });
 
 describe('rijden', () => {
@@ -114,7 +113,7 @@ describe('twee bellers tegelijk', () => {
     doe(s, { d: 'ophangen' }, R); expect(b.status).toBe('wacht'); doe(s, { d: 'neemop', id: b.id }, R); expect(gesprekNu(s)).toBe(b);
   });
   it('wie te lang in de wacht staat, hangt op', () => { const s = twee(), [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R); doe(s, { d: 'neemop', id: b.id }, R); loop(s, 200); expect(a.status).toBe('klaar'); expect(b.status).toBe('gesprek'); });
-  it('een antwoord dat onderweg was, komt ook in de wacht nog aan', () => { const s = twee(), [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R); doe(s, { d: 'zeg', tekst: 'Wat ziet u?' }, R); doe(s, { d: 'neemop', id: b.id }, R); doe(s, { d: 'antwoord', gesprek: a.id, tekst: 'Rook.', vragen: [] }, R); expect(a.bezig).toBe(false); expect(a.regels.at(-1)!.t).toBe('Rook.'); });
+  it('een antwoord dat onderweg was, komt ook in de wacht nog aan', () => { const s = twee(), [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R); doe(s, { d: 'zeg', tekst: 'Wat ziet u?' }, R); doe(s, { d: 'neemop', id: b.id }, R); const n = a.regels.length; loop(s, 3); expect(a.bezig).toBe(false); expect(a.regels).toHaveLength(n + 1); expect(a.regels.at(-1)!.w).toBe('b'); });
 });
 
 /** Zet een incident klaar op de juiste plek, zonder te bellen. */

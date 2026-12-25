@@ -16,34 +16,6 @@ export const routes: Routes = (van, naar) => {
   return null;
 };
 
-export interface Status { stem: boolean }
-export const haalStatus = (): Promise<Status> => fetch('/api/status').then((r) => (r.ok ? r.json() as Promise<Status> : { stem: false })).catch(() => ({ stem: false }));
-
-export async function vraagBeller(b: unknown): Promise<{ tekst: string; vragen: string[]; stem?: string }> {
-  const r = await fetch('/api/bel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(15000) }), d = await r.json() as { fout?: string; tekst: string; vragen: string[]; stem?: string };
-  if (!r.ok) throw new Error(d.fout ?? 'De beller is niet te verstaan.'); return d;
-}
-
-/** Antwoord van een eenheid of instantie op eigen tekst. */
-export async function vraagPraat(b: unknown): Promise<{ tekst: string; vragen: string[]; af?: boolean }> { const r = await fetch('/api/praat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(12000) }), d = await r.json() as { fout?: string; tekst: string; vragen: string[]; af?: boolean }; if (!r.ok) throw new Error(d.fout ?? 'Er komt geen antwoord.'); return d; }
-
-/** Opnemen zolang de knop is ingedrukt. */
-export class Opname {
-  private rec: MediaRecorder | null = null; private stroom: MediaStream | null = null; private delen: Blob[] = []; private los = false;
-  async begin(): Promise<void> {
-    this.los = false; const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
-    if (this.los) { st.getTracks().forEach((t) => t.stop()); return; }
-    this.stroom = st; const soort = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t));
-    this.delen = []; this.rec = new MediaRecorder(st, { ...(soort ? { mimeType: soort } : {}), audioBitsPerSecond: 32000 }); this.rec.ondataavailable = (e) => this.delen.push(e.data); this.rec.start();
-  }
-  async eind(): Promise<string> {
-    this.los = true; const rec = this.rec; this.rec = null; if (!rec) return '';
-    await new Promise<void>((k) => { rec.onstop = () => k(); rec.stop(); }); this.stroom?.getTracks().forEach((t) => t.stop());
-    const b = new Blob(this.delen, { type: rec.mimeType }); if (b.size < 800) return '';
-    const r = await fetch('/api/hoor', { method: 'POST', headers: { 'content-type': rec.mimeType || 'audio/webm' }, body: b, signal: AbortSignal.timeout(20000) }), d = await r.json() as { fout?: string; tekst?: string }; if (!r.ok) throw new Error(d.fout ?? 'Ik kon je niet verstaan.'); return d.tekst ?? '';
-  }
-}
-
 /** Vraagt de server iets en geeft een nette fout terug als het misgaat. */
 export async function vraagServer<T>(pad: string, body?: unknown): Promise<T> {
   const r = await fetch(pad, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null), d = (await r?.json().catch(() => null)) as (T & { fout?: string }) | null; if (!r?.ok || !d) throw new Error(d?.fout ?? 'Dit lukt nu even niet. Probeer het zo nog eens.'); return d;

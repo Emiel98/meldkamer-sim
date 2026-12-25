@@ -116,6 +116,10 @@ export const moetNaGarage = (k: Korps): Wagen[] => k.wagens.filter((w) => (w.sli
 const weekVan = (nu: number): number => Math.floor((nu / 86_400_000 + 3) / 7);
 /** Wat er deze week is verdiend. Elke maandag begint de telling opnieuw. */
 export const dezeWeek = (k: Pick<Korps, 'week'>, nu: number): { b: number; n: number } => (k.week?.w === weekVan(nu) ? { b: k.week.b, n: k.week.n } : { b: 0, n: 0 });
+/** De voertuigen uit deze lijst die echt van dit korps zijn. Speel je mee met een ander, dan rijden zijn voertuigen, ook als ze hetzelfde roepnummer hebben. Geleende voertuigen horen bij niemand. */
+export function vanMij(k: Pick<Korps, 'kamer'> | null | undefined, kamer: Pick<Kamer, 'id' | 'eenheden'> | undefined, ids: string[]): string[] {
+  const huis = (id: string): string => id.replace(/_\d+$/, ''); if (!k?.kamer || !kamer || huis(k.kamer) !== huis(kamer.id)) return []; const leen = new Set(kamer.eenheden.filter((v) => v.leen).map((v) => v.id)); return ids.filter((id) => !leen.has(id));
+}
 /** De mensen en voertuigen die een melding deden, worden ervaren en slijten. */
 function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): void { for (const id of new Set(ids.slice(0, 16))) { const w = k.wagens.find((x) => x.id === id); if (!w) continue; w.slijt = Math.min(100, (w.slijt ?? 0) + SLIJT); for (const m of bez.get(id)?.mensen ?? []) { const p = k.mensen.find((x) => x.id === m.id); if (p) p.xp = Math.min(9999, (p.xp ?? 0) + Math.max(1, Math.round(c))); } } }
 function naarGarage(k: Korps, l: Wagen[], nu: number): number { let som = 0, n = 0; for (const w of l) { const b = beurtPrijs(w, nu); if (!b || k.geld - som < b) continue; som += b; n++; delete w.slijt; } if (som) boekt(k, nu, `Onderhoud, ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}`, -som); return n; }

@@ -11,6 +11,7 @@ import { antwoorden, magAntwoord, openChat } from './chat';
 import { ic } from './icons';
 import { grootknop, naarOpschalen } from './opschaal';
 import { jaagt } from '../spel/bijzonder';
+import { kanPraten } from './opname';
 import { neemOp, praatAan, praatUit } from './regie';
 import { BEHEER, celKeuze, duurTekst, mijnTaken, naarScherm, openEenheid, opWerkplek, prioKeuze, plekNaam, smal, st, stuur, ui, vak, ververs, waarTekst } from './staat';
 import { plekKeuze, soortKeuze } from './zoekveld';
@@ -74,7 +75,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
 }
 
 /** Vasthouden om te praten; ook met de spatiebalk. */
-export const praatknop = (klas: string, uit = false, tekst = 'Houd vast en praat'): TemplateResult => html`<button type="button" class="${klas} ${ui.neemt ? 'neemt' : ''}" ?disabled=${uit} aria-label="Houd vast en praat" @pointerdown=${(e: PointerEvent) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); void praatAan(e); }} @pointerup=${praatUit} @pointercancel=${praatUit} @contextmenu=${(e: Event) => e.preventDefault()} @keydown=${(e: KeyboardEvent) => { if (e.key === ' ' && !e.repeat) void praatAan(e); }} @keyup=${(e: KeyboardEvent) => { if (e.key === ' ') void praatUit(); }}>${ic.mic}<span>${ui.neemt ? 'Laat los om te sturen' : tekst}</span></button>`;
+export const praatknop = (klas: string, uit = false, tekst = 'Houd vast en praat'): TemplateResult | typeof nothing => !kanPraten ? nothing : html`<button type="button" class="${klas} ${ui.neemt ? 'neemt' : ''}" ?disabled=${uit} aria-label="Houd vast en praat" @pointerdown=${(e: PointerEvent) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); praatAan(e); }} @pointerup=${praatUit} @pointercancel=${praatUit} @contextmenu=${(e: Event) => e.preventDefault()} @keydown=${(e: KeyboardEvent) => { if (e.key === ' ' && !e.repeat) praatAan(e); }} @keyup=${(e: KeyboardEvent) => { if (e.key === ' ') void praatUit(); }}>${ic.mic}<span>${ui.neemt ? 'Laat los om te sturen' : tekst}</span></button>`;
 export const zegbalk = (): TemplateResult => html`<form class="zeg" @submit=${(e: Event) => { e.preventDefault(); const t = ui.tekst.trim(); if (!t) return; ui.tekst = ''; ui.fout = ''; stuur({ d: 'zeg', tekst: t }); ververs(); }}><label class="wis" for="zeg">Wat wil je zeggen?</label><input id="zeg" autocomplete="off" maxlength="300" placeholder="Typ wat je wilt zeggen" .value=${live(ui.tekst)} @input=${(e: Event) => { ui.tekst = (e.target as HTMLInputElement).value; }} /><button class="knop" aria-label="Zeg dit">${ic.stuur}</button>${praatknop(`knop groen praat`)}</form>`;
 /** Wat de beller vertelt, zet je hier in het incident. */
 export function invulvelden(x: Spel, g: Gesprek): TemplateResult {

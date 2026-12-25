@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keurBoek, keurNaam, MAXBOEK, naamSleutel, samenvatting, voegSamen, welkeDienst } from '../src/spel/account';
+import { keurBoek, keurNaam, MAXBOEK, naamSleutel, pastSoort, samenvatting, SPELERSOORT, voegSamen, welkeDienst, type SpelerInfo, type Spelersoort } from '../src/spel/account';
 
 describe('account', () => {
   it('spelnaam: letters, cijfers, streepjes, en geen naam die op beheer lijkt', () => {
@@ -20,5 +20,12 @@ describe('account', () => {
     expect(welkeDienst(hier(4), { versie: 7, van: null }, 'pc')).toBe('geen'); // ergens anders afgemaakt
     expect(welkeDienst(hier(4, true), { versie: 7, van: null }, 'pc')).toBe('hier'); // zonder verbinding begonnen
     expect(welkeDienst(null, { versie: 2, van: 'pc' }, 'telefoon')).toBe('server'); expect(welkeDienst(null, { versie: 2, van: null }, 'pc')).toBe('geen');
+  });
+});
+
+describe('spelerslijst van het beheer', () => {
+  it('filtert spelers', () => {
+    const nu = 1_800_000_000_000, dag = 86400_000, a = (x: Partial<SpelerInfo>): SpelerInfo => ({ sleutel: 'x', naam: 'X', gemaakt: nu - 90 * dag, gezien: nu - dag, n: 0, gem: 0, dicht: false, ...x }); const w = (x: Partial<SpelerInfo>, speelt = false): string[] => (Object.keys(SPELERSOORT) as Spelersoort[]).filter((s) => pastSoort(a(x), s, nu, speelt));
+    expect(w({})).toEqual(['alle', 'leeg']); expect(w({ dicht: true, waarsch: 2 })).toEqual(['alle', 'dicht', 'waarsch', 'leeg']); expect(w({ gezien: nu - 40 * dag })).toContain('weg'); expect(w({ gezien: nu - 40 * dag }, true)).toEqual(['alle', 'nu', 'leeg']); expect(w({ gemaakt: nu - dag })).toContain('nieuw'); expect(w({ premium: { sinds: nu - 9 * dag, tot: nu - dag } })).not.toContain('premium'); expect(w({ premium: { sinds: nu - 9 * dag, tot: 0 } })).toContain('premium');
   });
 });

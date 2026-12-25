@@ -1,5 +1,4 @@
 import { html, nothing, render, type TemplateResult } from 'lit-html';
-import './style.css';
 import './werkplek.css';
 import { looptAf, vanAnder, gebied, gesprekNu, hint, incidentNu, stap, uurNu, wachtrij, type Cijfer, type Spel, zaakVan } from '../spel/sim';
 import { balk } from './balk';
@@ -13,7 +12,7 @@ import { incidenten, uitlegvenster } from './incident';
 import { instellingen, layoutkeuze, schermenvenster } from './instel';
 import { beginStemmen, proefzin, STEMMB, stemmen } from './spraak';
 import { kaart, tekenKaart } from './kaartscherm';
-import { haalStatus, opRoute, routes } from './net';
+import { opRoute, routes } from './net';
 import { korpsNu, korpsscherm } from './korps';
 import { NIEUWS, nieuwvenster, weervenster } from './opschaal';
 import { oordeel } from './oordeel';
@@ -22,7 +21,7 @@ import { betaaldVoor, klaarMelden, naarBegin, neemOp, start, voerUit } from './r
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
-import { kijkVersie, verversPagina, volgVersie, weerOpen } from './versie';
+import { kijkVersie, verversPagina, weerOpen } from './versie';
 import { alsWeg } from './live';
 import { aanDeWand, kiesLayout, mijnTaken, opWerkplek, ruim, zetLayout, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
 import { openChat } from './chat';
@@ -51,7 +50,7 @@ function hintbalk(x: Spel): TemplateResult {
   if (HOOFD && !keur.layout && !gesprekNu(x, st.ik)) return html`<div class="hint taak keus" role="status"><span><b>Hoe wil je je scherm?</b> ${matchMedia('(max-width: 900px)').matches ? 'Je kunt kiezen uit de gewone indeling en een die lijkt op de schermen in een echte meldkamer.' : 'Nu speel je met tabbladen. Je kunt ook alles tegelijk in beeld zetten, zoals aan een bureau in een echte meldkamer.'}</span><button @click=${() => { ui.venster = 'layout'; ververs(); }}>Laat het verschil zien</button><button class="tweede" @click=${() => kiesLayout('klassiek')}>Zo laten</button></div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => { ui.venster = 'instel'; ui.instelTab = 'jij'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { keur.stem = 'toestel'; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
   if (HOOFD && x.feest && !gesprekNu(x, st.ik) && uurNu(x) < 0.05) return html`<div class="hint taak" role="status"><span>Gelukkig nieuwjaar! Nu wordt het het drukst.</span></div>`;
-  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: een leerdienst, eretekens, je eigen inzetvoorstel en dekking op de kaart.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
+  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: je kunt nu veel vrijer met bellers en eenheden praten.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
   const h = HOOFD && keur.hulp ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
   return html`<div class="hint" role="status">${h.tekst}${n !== ui.scherm && !aanDeWand() && !(ui.los & (1 << n)) ? html`<button @click=${() => naarScherm(n)}>Ga ernaartoe</button>` : nothing}<button class="weg" aria-label="Zet de hulp uit" @click=${() => { keur.hulp = false; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
 }
@@ -100,7 +99,10 @@ function toon(): void {
 let straks = weerOpen(); const heropen = (): void => { const x = st.s; if (!straks || !x || x.afgelopen) return; const w = straks; straks = null; if (w.wat === 'rit') openRit(w.id); else { const i = x.incidenten.find((q) => q.id === w.id); if (i) openDrone(i); } };
 function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.open) d.showModal(); }
 
-app.textContent = ''; opTeken(toon); opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
-zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); volgVersie(); alsWeg(() => void kijkVersie());
-if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) beginStemmen(); start(gaVerder); void haalStatus().then((s) => { st.stem = s.stem; }); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
+/** Opent het spel. `deur.ts` roept dit aan zodra je bent ingelogd. */
+export function open(): void {
+  app.textContent = ''; opTeken(toon); opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
+  zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); alsWeg(() => void kijkVersie());
+  if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) beginStemmen(); start(gaVerder); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
+}
 if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, rit: openRit, samen, spraak: { stemmen, proefzin }, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), waar: (s: Spel, z: { id: string }) => { const { m, w } = zaakVan(s, z.id); return { ...w, soort: m.soort[0], prio: m.prio }; }, versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });

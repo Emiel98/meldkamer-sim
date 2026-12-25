@@ -4,7 +4,8 @@ import { gebruik, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
 import { buren, ranglijst } from '../src/spel/account';
-import { beurtPrijs, hielp, kortKorps, moetNaGarage, rangNaam, uitrukVan, bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, inDienst, kamerVan, nieuweWagens, nieuwePosten, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, zitOp, type Korps, type KorpsActie, type Straat } from '../src/spel/korps';
+import { beurtPrijs, hielp, kortKorps, moetNaGarage, rangNaam, uitrukVan, bemanning, betaal, doeKorps, GRATISMENSEN, GRATISWAGENS, inzetbaar, inDienst, kamerVan, nieuweWagens, nieuwePosten, OPLEIDING, salaris, schoolVoor, WAGEN, werkBij, werkgebied, zitOp, type Korps, type KorpsActie, vanMij, type Straat } from '../src/spel/korps';
+import type { Vast } from '../src/spel/eenheden';
 import { doe, heeftPlek, nieuwSpel, past, ritKeuze, spoedKeuze, stap, voorstel, zaakVan } from '../src/spel/sim';
 import { betrouwbaar } from '../src/spel/sync';
 import { schat, type Routes } from '../src/spel/route';
@@ -115,5 +116,12 @@ describe('ervaring, onderhoud en ranglijst', () => {
     const mk = (naam: string, b: number, o: object = {}) => ({ sleutel: naam.toLowerCase(), naam, gemaakt: 0, gezien: T, n: 5, gem: 7, dicht: false, korps: { ...kortKorps(werk(vol(), b, [])) }, ...o }), l = [mk('Bas', 3), mk('Emiel', 5), mk('Stil', 9, { stil: true }), mk('Dicht', 9, { dicht: true }), mk('Nieuw', 1, { n: 1, gem: 9 })], r = ranglijst(l, 'bas', T);
     expect(r.lijst.week.map((x) => x.naam)).toEqual(['Emiel', 'Bas', 'Nieuw']); expect(r.ik.week).toBe(2); expect(r.lijst.cijfer.map((x) => x.naam)).toEqual(['Bas', 'Emiel']); expect(ranglijst(l, 'bas', T + 8 * 86_400_000).lijst.week).toEqual([]); expect(ranglijst(l, 'bas', T + 8 * 86_400_000).lijst.altijd).toHaveLength(3); expect(JSON.stringify(r)).not.toContain('sleutel');
     expect(buren(l, 'bas', l[0].korps.ll, T).map((x) => x.naam)).toEqual(['Emiel', 'Stil', 'Nieuw']); expect(buren(l, 'bas', [5, 40], T)).toEqual([]);
+  });
+});
+
+describe('samen spelen met een ander korps', () => {
+  it('ervaring en slijtage zijn alleen voor je eigen voertuigen', () => {
+    const e = (id: string, leen = false) => ({ id, ...(leen ? { leen: 'Buur' } : {}) }) as unknown as Vast, kamer = { id: 'korps_abc_4', eenheden: [e('PO 08-01'), e('TS 08-31'), e('AM 99-01', true)] }, ids = ['PO 08-01', 'TS 08-31', 'AM 99-01'];
+    expect(vanMij({ kamer: 'korps_abc_4' }, kamer, ids)).toEqual(['PO 08-01', 'TS 08-31']); expect(vanMij({ kamer: 'korps_abc_5' }, kamer, ids)).toHaveLength(2); expect(vanMij({ kamer: 'korps_xyz_4' }, kamer, ids)).toEqual([]); expect(vanMij({ kamer: '' }, kamer, ids)).toEqual([]); expect(vanMij(null, kamer, ids)).toEqual([]); expect(vanMij({ kamer: 'korps_abc_4' }, undefined, ids)).toEqual([]);
   });
 });

@@ -18,6 +18,13 @@ export function weerUit(d: { temp: number; vlaag: number; regen: number; sneeuw:
   const tekst = d.sneeuw > 0 || [71, 73, 75, 77, 85, 86].includes(d.code) ? 'Sneeuw' : glad ? 'IJzel' : d.code >= 95 ? 'Onweer' : soort === 'storm' ? 'Storm' : soort === 'mist' ? 'Mist' : d.regen >= 1.5 ? 'Regen' : d.regen > 0 ? 'Lichte regen' : d.code <= 1 ? 'Helder' : d.code === 2 ? 'Half bewolkt' : 'Bewolkt';
   return { soort, temp: Math.round(d.temp), wind: Math.round(d.vlaag), regen: Math.round(d.regen * 10) / 10, tekst };
 }
+/** Leest het uur van nu uit de verwachting van MET Norway. Windstoten geven zij hier niet, die schatten we uit de gewone wind. */
+export function leesMet(x: unknown, nu: number): Weer | null {
+  type Uur = { time?: string; data?: { instant?: { details?: { air_temperature?: number; wind_speed?: number } }; next_1_hours?: { summary?: { symbol_code?: string }; details?: { precipitation_amount?: number } } } };
+  const l = (x as { properties?: { timeseries?: Uur[] } } | null)?.properties?.timeseries; if (!Array.isArray(l)) return null; const u = l.findLast((q) => Date.parse(q.time ?? '') <= nu) ?? l[0], d = u?.data?.instant?.details, temp = d?.air_temperature, wind = d?.wind_speed; if (typeof temp !== 'number' || typeof wind !== 'number') return null;
+  const mm = Math.max(0, Number(u.data?.next_1_hours?.details?.precipitation_amount) || 0), s = u.data?.next_1_hours?.summary?.symbol_code ?? '', wit = /snow/.test(s) || (/sleet/.test(s) && temp <= 1), code = wit ? 73 : /thunder/.test(s) ? 95 : /rain|sleet/.test(s) ? 61 : /fog/.test(s) ? 45 : /clearsky/.test(s) ? 0 : /fair/.test(s) ? 1 : /partly/.test(s) ? 2 : 3;
+  return weerUit({ temp, vlaag: wind * 3.6 * 1.6, regen: wit ? 0 : mm, sneeuw: wit ? mm : 0, code });
+}
 export function keurWeer(x: unknown): Weer | null { const w = x as Weer | null, g = (v: unknown, a: number, b: number): boolean => typeof v === 'number' && v >= a && v <= b; return w && typeof w === 'object' && typeof w.soort === 'string' && Object.hasOwn(WEERMAAL, w.soort) && g(w.temp, -40, 50) && g(w.wind, 0, 250) && g(w.regen, 0, 200) && typeof w.tekst === 'string' ? { soort: w.soort, temp: w.temp, wind: w.wind, regen: w.regen, tekst: w.tekst.replace(/[^\p{L} ]/gu, '').slice(0, 20) } : null; }
 /** Zoveel keer zoveel meldingen in deze categorie, door het weer of een bijzondere avond. */
 export function extraDruk(s: Spel, cat: string, t?: number): number {

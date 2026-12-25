@@ -1,10 +1,11 @@
 import { afstandM, type LL } from './gebied';
 import { dezeWeek, type Korps, type Korpskort } from './korps';
-import type { Premium } from './premium';
+import { heeftPremium, type Premium } from './premium';
 import type { Regels } from './regels';
+import { MAXBOEK, type Dienstcijfer } from './wachtwoord';
+export { keurBoek, MAXBOEK, MINWACHTWOORD, type Dienstcijfer } from './wachtwoord';
 
 /** Regels voor accounts die speler en server delen. Geen browser en geen netwerk nodig. */
-export interface Dienstcijfer { op: number; gem: number; n: number }
 /** Wat het beginscherm van een bewaarde dienst laat zien. */
 export interface Dienstkop { klok: string; kamer: string; /** toestel dat de dienst bewaarde */ van: string }
 export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; /** service-pin die je aan een beheerder geeft als hij mag meekijken */ pin?: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null; korps: Korps | null; regels: Regels; /** een waarschuwing van het beheer die nog niet is gelezen */ waarschuwing?: Waarschuwing | null; /** ook als het al voorbij is */ premium?: Premium | null }
@@ -29,14 +30,11 @@ export function ranglijst(alle: SpelerInfo[], ik: string, nu: number): Ranglijst
 /** Korpsen in de buurt die een voertuig kunnen uitlenen. */
 export const buren = (alle: SpelerInfo[], ik: string, ll: LL, nu: number): SpelerInfo[] => alle.filter((a) => a.sleutel !== ik && !a.dicht && a.korps && a.korps.wagens > 2 && nu - a.gezien < 45 * 86_400_000 && afstandM(a.korps.ll, ll) < 80_000);
 
-export const MAXBOEK = 200, MINWACHTWOORD = 10;
 const BEZET = ['beheer', 'beheerder', 'admin', 'meldkamer', 'centralist'];
 /** Geeft de nette spelnaam, of null als hij niet mag. */
 export function keurNaam(v: unknown): string | null { const n = typeof v === 'string' ? v.trim().normalize('NFC') : ''; return /^[\p{L}\p{N}_-]{3,20}$/u.test(n) && !BEZET.includes(n.toLowerCase()) ? n : null; }
 export const naamSleutel = (n: string): string => n.normalize('NFC').toLowerCase();
 
-const heel = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-export const keurBoek = (v: unknown): Dienstcijfer[] => (Array.isArray(v) ? v : []).slice(-MAXBOEK).flatMap((x: Partial<Dienstcijfer> | null) => (x && heel(x.op) && heel(x.gem) && heel(x.n) && x.op > 0 && x.gem >= 1 && x.gem <= 10 && x.n > 0 && x.n < 1000 ? [{ op: Math.round(x.op), gem: Math.round(x.gem * 10) / 10, n: Math.round(x.n) }] : []));
 /** Voegt cijfers van twee toestellen samen. Dezelfde dienst telt één keer. */
 export function voegSamen(a: Dienstcijfer[], b: Dienstcijfer[]): Dienstcijfer[] { const m = new Map<number, Dienstcijfer>(); for (const x of [...a, ...b]) m.set(x.op, x); return [...m.values()].sort((x, y) => x.op - y.op).slice(-MAXBOEK); }
 export const samenvatting = (b: Dienstcijfer[]): { diensten: number; meldingen: number; gem: number; beste: number } => { const n = b.reduce((a, x) => a + x.n, 0); return { diensten: b.length, meldingen: n, gem: n ? Math.round((b.reduce((a, x) => a + x.gem * x.n, 0) / n) * 10) / 10 : 0, beste: b.reduce((a, x) => Math.max(a, x.gem), 0) }; };
@@ -49,4 +47,12 @@ export const samenvatting = (b: Dienstcijfer[]): { diensten: number; meldingen: 
 export function welkeDienst(hier: { basis: number; los: boolean } | null, server: { versie: number; van: string | null }, ik: string): 'hier' | 'server' | 'geen' {
   if (hier && (hier.basis === server.versie || server.van === ik || (hier.los && server.van === null))) return 'hier';
   return server.van === null ? 'geen' : 'server';
+}
+
+/* ---------- De spelerslijst van het beheer ---------- */
+export type Spelersoort = 'alle' | 'nu' | 'premium' | 'dicht' | 'waarsch' | 'nieuw' | 'weg' | 'leeg';
+export const SPELERSOORT: Record<Spelersoort, string> = { alle: 'Alle', nu: 'Speelt nu', premium: 'Premium', dicht: 'Geblokkeerd', waarsch: 'Gewaarschuwd', nieuw: 'Nieuw deze week', weg: 'Maand niet gezien', leeg: 'Zonder korps' };
+/** Hoort deze speler bij het gekozen filter? `speelt` zegt of hij nu bezig is. */
+export function pastSoort(a: SpelerInfo, w: Spelersoort, nu: number, speelt: boolean): boolean {
+  switch (w) { case 'nu': return speelt; case 'premium': return heeftPremium(a.premium, nu); case 'dicht': return a.dicht; case 'waarsch': return !!a.waarsch; case 'nieuw': return nu - a.gemaakt < 7 * 86400_000; case 'weg': return !speelt && nu - a.gezien > 30 * 86400_000; case 'leeg': return !a.korps; default: return true; }
 }

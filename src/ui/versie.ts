@@ -1,4 +1,4 @@
-import { BEHEER, st, ui, VENSTER, ververs } from './staat';
+import { BEHEER, st, ui, VENSTER, ververs } from './basis';
 
 /** Merkt dat er een nieuwe versie van het spel online staat, zodat niemand op een oude blijft spelen. */
 const MIJN = /\/assets\/(index-[\w-]+\.js)/.exec(document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src ?? '')?.[1] ?? '', AL = 'meldkamer-versie', WEER = 'meldkamer-weeropen';
