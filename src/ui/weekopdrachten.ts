@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { euro, weekVan, type Korps } from '../spel/korps';
 import { opdrachtTekst, weeklijst, type Weekregel } from '../spel/opdrachten';
 import { weekRegels } from '../spel/regels';
+import { ic } from './icons';
 import { penning } from './eretekens';
 import { ui, ververs } from './staat';
 
@@ -11,6 +12,11 @@ const rij = (x: Weekregel): TemplateResult => { const klaar = x.op !== undefined
 export function weekvak(k: Korps): TemplateResult | typeof nothing {
   const nu = Date.now(), l = weeklijst(k, weekRegels(), weekVan(nu)); if (!l.length) return nothing;
   return html`<section class="vak los2 ere week"><h2>Weekopdrachten<span>${rest(nu)}</span></h2>${l.map(rij)}<p class="in2 klein">Alleen betaalde meldingen tellen mee, ook als je samen speelt. Elke maandag beginnen ze opnieuw.</p></section>`;
+}
+/** Eén regel op het overzicht: hoeveel er deze week klaar zijn. */
+export function weekregel(k: Korps, open: () => void): TemplateResult | typeof nothing {
+  const nu = Date.now(), l = weeklijst(k, weekRegels(), weekVan(nu)), klaar = l.filter((x) => x.op !== undefined).length; if (!l.length) return nothing;
+  return html`<section class="vak los2"><button class="doerij" @click=${open}><span>Weekopdrachten<small>${klaar === l.length ? 'Alles gehaald' : `${klaar} van ${l.length} gehaald, ${rest(nu).toLowerCase()}`}</small></span>${ic.verder}</button></section>`;
 }
 /** Melding in beeld als er net een opdracht is gehaald. */
 export function weektoast(): TemplateResult | typeof nothing {

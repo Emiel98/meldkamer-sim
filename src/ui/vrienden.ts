@@ -20,8 +20,10 @@ const sinds = (t: number): string => { const m = Math.round((Date.now() - t) / 6
 /** Uitnodigingen staan bovenaan het beginscherm, want die gelden maar even. */
 export function uitnodigingen(): TemplateResult | typeof nothing {
   void haalVrienden(); const l = geldig(), v = f.r?.in ?? []; if (!l.length && !v.length) return nothing;
-  return html`<div class="uitnodiging">${v.length ? html`<button class="knop" @click=${() => document.querySelector('section.vrienden')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>${v.length === 1 ? `${v[0].naam} wil vrienden worden` : `${v.length} spelers willen vrienden worden`}</button>` : nothing}${l.map((x) => html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`)}</div>`;
+  return html`<div class="uitnodiging">${v.length ? html`<button class="knop" @click=${() => { ui.deel = 'samen'; scrollTo({ top: 0 }); ververs(); }}>${v.length === 1 ? `${v[0].naam} wil vrienden worden` : `${v.length} spelers willen vrienden worden`}</button>` : nothing}${l.map((x) => html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`)}</div>`;
 }
+/** Verzoeken en uitnodigingen die op je wachten. */
+export const wachtend = (): number => (f.r?.in.length ?? 0) + geldig().length;
 /** Blok op het beginscherm. */
 export function vriendenvak(): TemplateResult | typeof nothing {
   void haalVrienden(); const r = f.r; if (!r) return nothing; const hier = r.l.filter((x) => x.waar !== 'weg').length;
