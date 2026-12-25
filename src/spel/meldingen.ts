@@ -2,6 +2,7 @@ import { adressen, afstandM, buiten, bureaus, gevangenissen, plek, plekNaam, zie
 import type { Dienst, Rol } from './eenheden';
 import { MEER, VERVOLG } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
+import { LASTIG, type Lastig } from './lastig';
 import { REEKS } from './reeks';
 import type { ExternId, Sjabloon } from './zorg';
 
@@ -113,6 +114,7 @@ export interface Melding {
   /** groeit uit tot een groot incident: hoogste brandmaat (1 middel, 2 groot, 3 zeer groot), GRIP, en of de omgeving gewaarschuwd moet worden */ groot?: { schaal: number; grip?: number; alert?: boolean };
   /** hier kunnen buurtbewoners helpen met een AED */ aed?: boolean; /** Burgernet kan hier een tip opleveren */ tip?: boolean;
   /** op dit soort plekken gebeurt het; is die er niet, dan op een gewone straat */ terrein?: 'snelweg' | Aard;
+  /** maakt het de speler moeilijk; komt alleen bij het hoogste niveau */ lastig?: Lastig;
 }
 const n = (rol: Rol | Rol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
 
@@ -377,7 +379,7 @@ export const MELDINGEN: Melding[] = [
     antw: { adres: '{adres}, in {plaats}.', plaats: '{plaats}.', gebeurd: 'Mijn nieren werken niet meer. Drie keer per week ga ik spoelen.', naam: '{naam}.', tel: 'Ja, dit is mijn nummer.', waarmee: 'Thuis, in de gang. Mijn jas is al aan.', waarheen: 'Naar {naar}.', hoelaat: 'Over een half uur, dan ben ik mooi op tijd.', liggend: 'Ik heb een been in het gips, dus liggend.', zuurstof: 'Nee hoor.', begeleid: 'Nee, ik ga alleen.', spoed: 'Als ik er maar op tijd ben.', aanspreekbaar: 'Ja, dat hoort u toch?', ademt: 'Prima.', leeftijd: 'Achtenzestig.', klachten: 'Behalve die nieren niets.', aantal: 'Alleen ik.', onderweg: 'Dank u wel, ik wacht op u.' },
     feit: { gebeurd: 'Naar de nierdialyse', waarheen: 'Bestemming {naar}', liggend: 'Liggend, been in het gips', spoed: 'Moet op tijd zijn' }, sleutel: ['adres', 'waarheen', 'hoelaat', 'liggend'], nodig: [n(['ZA', 'AMB'])], binnen: 2100, eerste: 'Wij halen meneer op.', duur: 300, vervoer: true,
     goed: 'Meneer zat precies op tijd aan het apparaat.', matig: 'Meneer was iets te laat, maar kon nog geholpen worden.', slecht: 'Meneer miste zijn behandeling en moet morgen terug.' },
-  ...MEER, ...NOG, ...FEEST, ...BUITEN, ...REEKS,
+  ...MEER, ...NOG, ...FEEST, ...BUITEN, ...REEKS, ...LASTIG,
 ];
 /** De meldingen die bij het spel horen. `MELDINGEN` is wat er nu geldt, met wat het beheer maakte of veranderde. */
 export const VASTE: readonly Melding[] = [...MELDINGEN];

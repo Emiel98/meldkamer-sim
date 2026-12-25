@@ -16,8 +16,8 @@ export interface EigenMelding {
 }
 export const MAXEIGEN = 60, MAXTEKENS = 250_000;
 export const isNieuw = (e: Pick<EigenMelding, 'id' | 'van'>): boolean => e.id !== e.van;
-/** Alleen een gewone melding met eigen eenheden kan het begin zijn van een nieuwe. */
-export const kanKopie = (m: Melding): boolean => !m.rit && !m.geen && !m.cel && !m.buiten && !m.lijn && !m.jacht && !m.feest;
+/** Alleen een gewone melding met eigen eenheden kan het begin zijn van een nieuwe. Een lastige beller heeft een vast verhaal. */
+export const kanKopie = (m: Melding): boolean => !m.rit && !m.geen && !m.cel && !m.buiten && !m.lijn && !m.jacht && !m.feest && !m.lastig;
 const vast = new Map(VASTE.map((m) => [m.id, m])); export const vasteMelding = (id: string): Melding | undefined => vast.get(id);
 const rollen = (l: [Rol, number][]): Nodig[] => l.map(([r, n]) => ({ rol: r === 'NH' ? ['NH', 'VK'] : [r], n }));
 const zonderLeeg = (o: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(o).filter(([, t]) => t));

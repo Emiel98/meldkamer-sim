@@ -3,6 +3,7 @@ import { droneSoort } from './drone';
 import { ROL, type Dienst } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
+import type { Lastigsoort } from './lastig';
 import { MELDINGEN, soort, wortel, type Melding, type Nodig } from './meldingen';
 import { droneRegels, DRONESOORT, prioKost } from './regels';
 import { vraag } from './vragen';
@@ -12,11 +13,19 @@ import { EXTERN, externBij, patientenBij } from './zorg';
 export interface Overzicht { id: string; naam: string; /** komt niet meer vanzelf */ uit: boolean; dienst: Dienst; opening: string; soort: string; prio: 1 | 2 | 3; /** hoogste cijfer dat kan */ top: number; /** salaris bij het hoogste cijfer, bij een 7,5 en bij een 5,5 */ max: number; vol: number; krap: number; eis: string[]; /** telt alleen mee als je het doet */ extra: string[] }
 const EN = (l: string[], w = 'en'): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}`), tijd = (s: number): string => (s < 100 ? `${s} seconden` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} minuten` : `${s / 60} minuten`);
 const wie = (l: Nodig[]): string => EN(l.map((x) => `${x.n > 1 ? `${x.n} keer ` : ''}${x.rol.slice(0, 2).map((r) => ROL[r].toLowerCase()).join(' of ')}`)), kort = (id: string): string => (vraag(id)?.kort ?? id).replace('?', '').toLowerCase();
+const LASTIGEIS: Record<Lastigsoort, string> = {
+  vaag: 'Vraag door: het eerste antwoord is vaag, pas de tweede keer weet je het',
+  paniek: 'Zeg eerst dat de beller rustig moet blijven, anders krijg je geen antwoord',
+  verandert: 'Blijf aan de lijn: het verhaal verandert, en dan moet je opnieuw vragen wat er is gebeurd',
+  loos: 'Vraag door tot blijkt dat er niets aan de hand is',
+  tegelijk: 'Er komt meteen een tweede spoedmelding: neem ook die op tijd op',
+};
 export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
   const eis: string[] = [], extra: string[] = []; if (m.jacht) return { eis: ['Stuur meteen eenheden naar de achtervolging', 'Zorg dat minstens drie eenheden meedoen', 'De auto moet binnen 6 minuten klem staan', 'Staak de achtervolging niet'], extra: [] };
   eis.push('Neem op binnen 12 seconden'); if (m.sleutel.length) eis.push(`Vraag naar: ${EN(m.sleutel.map(kort))}`);
+  if (m.lastig) eis.push(LASTIGEIS[m.lastig.soort]);
   const zeg = m.lijn ? [] : (m.zeg ?? []).filter((x) => x !== 'onderweg'); if (zeg.length) eis.push(`Geef een aanwijzing: ${EN(zeg.map(kort), 'of')}`);
-  if (m.geen) { eis.push(`Verwijs door: ${kort(m.geen)}`, 'Houd het gesprek onder de 3 minuten', 'Stuur geen eenheid'); return { eis, extra }; }
+  if (m.geen) { eis.push(...(m.lastig ? [] : [`Verwijs door: ${kort(m.geen)}`]), 'Houd het gesprek onder de 3 minuten', 'Stuur geen eenheid'); if (m.lastig) extra.push('Reden er al eenheden, laat ze dan omkeren voordat ze er zijn'); return { eis, extra }; }
   if (m.buiten) { eis.push(`Kies de soort: ${soort(m.soort[0]).naam}`, `Bel ${EXTERN[m.buiten].bel} binnen 4 minuten`, 'Geef door wat zij willen weten, met het juiste adres', 'Stuur geen eenheid'); return { eis, extra }; }
   if (m.rit) { eis.push(`Stuur ${wie(m.nodig)}`, 'Haal op binnen 10 minuten na de afgesproken tijd', 'Geef de juiste bestemming door'); if (!m.cel && m.prio === 3) eis.push('Kies een zorgambulance in plaats van een spoedambulance'); return { eis, extra }; }
   eis.push(`Kies de soort: ${soort(m.soort[0]).naam}`, `Kies prioriteit ${m.prio}. Eén ernaast kost ${prioKost(1, 2)}% salaris${m.prio === 2 ? '' : `, twee ernaast ${prioKost(1, 3)}%`}`, `Alarmeer binnen ${tijd(m.prio === 1 ? 75 : 150)} na het opnemen`, `Stuur ${wie(m.nodig)}`); if (m.later?.nodig.length) eis.push(`Stuur daarna ook ${wie(m.later.nodig)}, als de eenheid erom vraagt`);

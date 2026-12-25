@@ -6,7 +6,7 @@ export interface Trede { naam: string; /** zoveel betaalde meldingen */ n: numbe
 export const TREDEN: Record<Niveau, Trede> = {
   1: { naam: 'Proeftijd', n: 0, gem: 0, wat: 'Een balk toont bij welke stap je bent.' },
   2: { naam: 'Centralist', n: 15, gem: 7, wat: 'De stappenbalk gaat weg. Op de computer gaan je sneltoetsen aan.' },
-  3: { naam: 'Ervaren centralist', n: 100, gem: 7.5, wat: 'Het hoogste niveau.' },
+  3: { naam: 'Ervaren centralist', n: 100, gem: 7.5, wat: 'Er komen ook lastige meldingen: bellers die vaag zijn, in paniek raken of hun verhaal veranderen.' },
 };
 export const NIVEAUS: Niveau[] = [1, 2, 3];
 

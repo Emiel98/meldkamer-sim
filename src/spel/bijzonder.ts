@@ -31,7 +31,7 @@ export function extraDruk(s: Spel, cat: string, t?: number): number {
   const w = s.weer?.soort, u = uurNu(s, t), spits = u >= 23.8 || u < 1.7; let n = w === 'storm' && cat === 'br' ? 2 : w === 'glad' && (cat === 'am' || cat === 'po') ? 1.4 : w === 'regen' && cat === 'br' ? 1.2 : 1; if (s.feest && ['am', 'br', 'po'].includes(cat)) n *= spits ? 2.4 : 1.5; const e = s.event; if (e && (e.dienst ? e.dienst === cat : ['am', 'br', 'po'].includes(cat))) n *= e.druk / 100; return n;
 }
 /** Past deze melding bij de avond en het weer van nu? */
-export const kanNu = (s: Spel, m: Melding): boolean => !m.uit && (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
+export const kanNu = (s: Spel, m: Melding): boolean => !m.uit && !m.lastig && (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
 /** Oud en nieuw loopt vanzelf van 31 december, zes uur 's avonds, tot nieuwjaarsochtend zes uur. */
 export const isOudNieuw = (d: Date): boolean => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 6);
 

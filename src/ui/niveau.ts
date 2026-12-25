@@ -31,7 +31,7 @@ export function stappenbalk(x: Spel): TemplateResult {
 const GEHAALD: Record<Niveau, string> = {
   1: '',
   2: 'Je proeftijd zit erop. Je bent nu centralist en doet het zonder stappenbalk.',
-  3: 'Je bent nu ervaren centralist, het hoogste niveau.',
+  3: 'Je bent nu ervaren centralist. Vanaf nu komen er ook lastige meldingen.',
 };
 export function niveaubericht(sneltoetsen: boolean): TemplateResult | null {
   const n = niveau();

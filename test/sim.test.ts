@@ -3,7 +3,7 @@ import { salaris } from '../src/spel/korps';
 import { adresKeuzes, BEGIN, bezet, capaciteit, doe, eenheid, gesprekNu, incidentNu, nieuwSpel, nodigNu, punten, ritKeuze, stap, tekort, uitleg, zaakVan, ziekenhuisKeuzes, type Incident, type Spel } from '../src/spel/sim';
 import { drukteNaar, gebruik, keurKamer, perUur, STANDAARD, type Kamer, type Opties } from '../src/spel/kamer';
 import { EXTERNBIJ, PATIENTEN, type ExternId } from '../src/spel/zorg';
-import { CATS, MELDINGEN, SOORTEN, vul, WAREN, waarVan } from '../src/spel/meldingen';
+import { CATS, MELDINGEN, SOORTEN, vul, WAREN, waarVan, type Melding } from '../src/spel/meldingen';
 import { VLOOT, type Rol } from '../src/spel/eenheden';
 import { afstandM, plek, PLEKKEN } from '../src/spel/gebied';
 import { INFOS } from '../src/spel/instantie';
@@ -26,11 +26,16 @@ function antwoord(s: Spel, i: Incident): void {
   }
   for (const p of s.patienten) if (p.status === 'plaats' && p.gemeld && p.mee && !p.naar && !zaakVan(s, p.zaak).m.rit) { const k = ziekenhuisKeuzes(s, p).find((x) => x.kan); if (k) doe(s, { d: 'bestemming', pat: p.id, plek: k.plek.id }, R); }
 }
+/** Wat een goede centralist vraagt. Een lastige beller moet je eerst kalmeren, of nog een keer hetzelfde vragen. */
+const vraagLijst = (m: Melding): string[] => {
+  const l = ['adres', 'plaats', ...m.sleutel, ...(m.zeg ?? [])], eerst = m.lastig?.kalmeer?.met;
+  return m.lastig ? [...(eerst ? [eerst] : []), ...l, ...l] : l;
+};
 /** Speler die alles goed doet. */
 function speelGoed(s: Spel): void {
   loop(s, 5); const g = s.gesprekken[0], { m } = zaakVan(s, g.zaak); doe(s, { d: 'neemop', id: g.id }, R);
   if (m.lijn !== 'oms') {
-    for (const v of ['adres', 'plaats', ...m.sleutel, ...(m.zeg ?? [])]) { doe(s, { d: 'vraag', id: v }, R); loop(s, 3); }
+    for (const v of vraagLijst(m)) { if (!g.gevraagd.includes(v)) { doe(s, { d: 'vraag', id: v }, R); loop(s, 3); } }
     if (m.geen) { doe(s, { d: 'ophangen' }, R); return; }
     const k = adresKeuzes(s, g); expect(k, `${m.id} adres`).toHaveLength(1); doe(s, { d: 'voor', veld: { plek: k[0].plek, nr: k[0].nr, soort: m.soort[0], prio: m.prio, ...(m.rit ? { rit: ritKeuze(s, g)! } : {}) } }, R); doe(s, { d: 'maak' }, R);
   }
@@ -57,7 +62,8 @@ describe('inhoud', () => {
 });
 
 describe('goed gespeeld', () => {
-  for (const m of MELDINGEN) for (const w of [0, 1, 7]) it(`${m.id} op plek ${w} eindigt goed`, () => {
+  // Twee tegelijk speelt `lastig.test.ts`.
+  for (const m of MELDINGEN.filter((x) => !x.lastig?.tegelijk)) for (const w of [0, 1, 7]) it(`${m.id} op plek ${w} eindigt goed`, () => {
     const s = alleen(m.id, w); s.inst.duur = 99999; speelGoed(s); const c = s.cijfers[0];
     expect(c, 'er is een cijfer').toBeDefined(); expect(c.cijfer, JSON.stringify(c)).toBeGreaterThanOrEqual(7.5); expect(c.verhaal).not.toBe(m.slecht);
     loop(s, 5000); expect(s.eenheden.filter((e) => !(['VR', 'OP', 'BD'].includes(e.status) && !e.incident && !e.rit)).map((e) => [e.id, e.status])).toEqual([]); s.inst.duur = 1; loop(s, 1); expect(s.afgelopen).toBe(true);
@@ -101,7 +107,7 @@ describe('naam en extra melding', () => {
     doe(s, { d: 'extra', m: MELDINGEN[0].id, w: 1 }, R); loop(s, 5); expect(s.gesprekken).toHaveLength(1);
   });
   it('een melding van het beheer gaat meteen over, ook als nieuwe meldingen op pauze staan', () => {
-    for (const m of MELDINGEN) { if (m.jacht) continue; const s = nieuwSpel({ duur: 1e9, drukte: 'rustig' }, 5); s.rooster = []; s.gepland = 1e9; doe(s, { d: 'stil', aan: true }, R); doe(s, { d: 'extra', m: m.id, w: 0 }, R); expect(s.gesprekken.map((g) => g.status), m.id).toEqual(['belt']); expect(s.vaart).toBe(0); loop(s, 600); expect(Object.keys(s.zaken)).toHaveLength(1); }
+    for (const m of MELDINGEN) { if (m.jacht || m.lastig?.tegelijk) continue; const s = nieuwSpel({ duur: 1e9, drukte: 'rustig' }, 5); s.rooster = []; s.gepland = 1e9; doe(s, { d: 'stil', aan: true }, R); doe(s, { d: 'extra', m: m.id, w: 0 }, R); expect(s.gesprekken.map((g) => g.status), m.id).toEqual(['belt']); expect(s.vaart).toBe(0); loop(s, 600); expect(Object.keys(s.zaken)).toHaveLength(1); }
   });
 });
 
@@ -170,11 +176,11 @@ describe('dienst en drukte', () => {
   it('twee werkplekken voeren elk hun eigen gesprek', () => { const s = alleen('hart'); s.rooster.push({ t: 2, m: 'container', w: 0 }); loop(s, 5); doe(s, { d: 'werkplek', wie: '2', plek: { naam: 'Sam', rol: 'Politie' } }, R); const [a, b] = s.gesprekken; doe(s, { d: 'neemop', id: a.id }, R, '1'); doe(s, { d: 'neemop', id: b.id }, R, '2'); expect(gesprekNu(s, '1')).toBe(a); expect(gesprekNu(s, '2')).toBe(b); expect(a.status).toBe('gesprek'); doe(s, { d: 'werkplek', wie: '2' }, R); expect(b.status).toBe('wacht'); });
   it('wie een beller niet helpt, krijgt een onvoldoende en geen salaris', () => {
     const bel = (id: string, vragen: string[], keer = 1): Spel => { const s = alleen(id); loop(s, 5); for (let k = 0; k < keer; k++) { const g = s.gesprekken.find((x) => x.status === 'belt')!; doe(s, { d: 'neemop', id: g.id }, R); for (const v of vragen) { doe(s, { d: 'vraag', id: v }, R); loop(s, 3); } doe(s, { d: 'ophangen' }, R); if (k + 1 < keer) loop(s, 60); } return s; };
-    for (const m of MELDINGEN.filter((x) => x.geen)) {
+    for (const m of MELDINGEN.filter((x) => x.geen && !x.lastig)) {
       for (const v of [[], m.sleutel, ['adres', 'plaats', ...m.sleutel]]) { const c = bel(m.id, v).cijfers[0]; expect(c.cijfer, m.id).toBeLessThan(3); expect(salaris(m.id, c.cijfer)).toBe(0); expect(c.verhaal).toBe('Deze beller is niet geholpen.'); }
       const c = bel(m.id, [...m.sleutel, m.geen!]).cijfers[0]; expect(c.cijfer, m.id).toBeGreaterThan(8); expect(c.verhaal).toBe(m.goed);
     }
-    for (const m of MELDINGEN.filter((x) => !x.geen && x.lijn !== 'oms')) { const c = bel(m.id, ['adres', 'plaats', ...m.sleutel, ...(m.zeg ?? [])], 2).cijfers[0]; expect(c.cijfer, m.id).toBeLessThan(3); expect(salaris(m.id, c.cijfer)).toBe(0); }
+    for (const m of MELDINGEN.filter((x) => !x.geen && x.lijn !== 'oms' && !x.lastig?.tegelijk)) { const c = bel(m.id, ['adres', 'plaats', ...m.sleutel, ...(m.zeg ?? [])], 2).cijfers[0]; expect(c.cijfer, m.id).toBeLessThan(3); expect(salaris(m.id, c.cijfer)).toBe(0); }
   });
   it('een doorverwezen beller die lang aan de lijn blijft, geeft een lager cijfer', () => {
     const m = MELDINGEN.find((x) => x.geen)!, s = alleen(m.id); loop(s, 5); doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R); for (const v of [...m.sleutel, m.geen!]) { doe(s, { d: 'vraag', id: v }, R); loop(s, 3); } loop(s, 200); doe(s, { d: 'ophangen' }, R);

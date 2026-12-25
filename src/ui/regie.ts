@@ -14,7 +14,7 @@ import type { Stem } from '../spel/uitspraak';
 import { Ontvanger, Zender, type Lap } from '../spel/sync';
 import { LEIDERACTIES, vat, type Kort, type NaarLid, type NaarSpeler, type VanLid, type VanSpeler } from '../spel/live';
 import type { Niveauinfo } from '../spel/niveau';
-import { zetNiveau } from './niveau';
+import { niveau, zetNiveau } from './niveau';
 import { boek, dienstNaarAccount, dienstVanAccount, haalAccount, metVersie, nieuweDienst, opElders, acc, uitgezet, ververRegels, vraag, type Bewaarde } from './account';
 import * as geluid from './geluid';
 import * as spraak from './spraak';
@@ -187,7 +187,7 @@ function beheerAvond(s: Spel, nu: number): boolean {
 function buiten(nu: number): void {
   const s = st.s; if (!s || st.rol !== 'leider' || s.afgelopen) return;
   // Premium van wie de dienst begon telt voor iedereen. Rekent een ander even, dan blijft het zoals het was.
-  if (samen.baas && acc.info) { const g = mijnGrens(); if (JSON.stringify(g) !== JSON.stringify(s.grens ?? null)) voerUit({ d: 'grens', g }, st.ik); } const avond = isOudNieuw(new Date());
+  if (samen.baas && acc.info) { const g = mijnGrens(); if (JSON.stringify(g) !== JSON.stringify(s.grens ?? null)) voerUit({ d: 'grens', g }, st.ik); const lastig = niveau() === 3 && !s.les; if (lastig !== !!s.lastig) voerUit({ d: 'lastig', aan: lastig }, st.ik); } const avond = isOudNieuw(new Date());
   if (avond && !s.feest && !s.feestDoor) voerUit({ d: 'feest', aan: true, vanzelf: true }, st.ik); else if (!avond && s.feest && s.feestDoor === 'klok') voerUit({ d: 'feest', aan: false, vanzelf: true }, st.ik);
   if (beheerAvond(s, nu)) return; if (s.opties.weer === false) { weerOp = -1e9; return; } const k = kamerNu().midden.map((x) => Math.round(x * 4) / 4), waar = k.join(); if (waar === weerWaar && nu - weerOp < 900_000) return; weerWaar = waar; weerOp = nu;
   void vraagServer<{ weer: Weer | null }>(`/api/weer?x=${k[0]}&y=${k[1]}`).then((r) => { if (st.s === s && r.weer) voerUit({ d: 'weer', w: r.weer }, st.ik); }).catch(() => { weerOp = nu - 780_000; });
@@ -237,7 +237,7 @@ export async function begin(oud: Bewaarde | null, opts: { samen?: boolean; openb
   if (oud) { for (const k of ['code', 'sid', 'basis', 'los'] as const) delete oud[k]; neemStand(oud); }
   else {
     let kamer = opts.korps; if (!kamer && keur.kamer && !opts.les) try { kamer = (await vraagServer<{ kamer: Kamer }>(`/api/kamer?id=${encodeURIComponent(keur.kamer)}&speel`)).kamer; } catch (e) { ui.fout = e instanceof Error ? e.message : ''; keur.kamer = ''; bewaarKeur(); ververs(); return; }
-    await nieuweDienst(); const d = new Date(), inst: Instelling = { duur: keur.lengte || EINDELOOS, drukte: 'normaal', vaart: Math.min(keur.vaart, topTempo()), begin: Math.floor(echteTijd()), datum: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, opties: { zorg: keur.zorg }, ...(regels().eigen ? { eigen: structuredClone(regels().eigen) } : {}), ...(kamer ? { kamer } : {}), ...(mijnGrens() ? { grens: mijnGrens()! } : {}), ...(opts.les ? { les: true, duur: EINDELOOS } : keur.feest || isOudNieuw(d) ? { feest: 'oudnieuw' as const } : {}) };
+    await nieuweDienst(); const d = new Date(), inst: Instelling = { duur: keur.lengte || EINDELOOS, drukte: 'normaal', vaart: Math.min(keur.vaart, topTempo()), begin: Math.floor(echteTijd()), datum: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, opties: { zorg: keur.zorg }, ...(regels().eigen ? { eigen: structuredClone(regels().eigen) } : {}), ...(kamer ? { kamer } : {}), ...(mijnGrens() ? { grens: mijnGrens()! } : {}), ...(niveau() === 3 && !opts.les ? { lastig: true as const } : {}), ...(opts.les ? { les: true, duur: EINDELOOS } : keur.feest || isOudNieuw(d) ? { feest: 'oudnieuw' as const } : {}) };
     neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0)); if (kamer) gebruikt = kamer; if (opts.korps) Object.assign(st.s!, { nr: crypto.randomUUID(), loon: true }); if (isOudNieuw(d)) st.s!.feestDoor = 'klok'; keur.feest = false;
   }
   const s = st.s!; st.rol = 'leider'; samen.baas = true; st.ik = '1'; s.plekken = { 1: { naam: keur.naam || 'Centralist', rol: 'Alles' } }; if (oud && !oud.actief['1']) oud.actief['1'] = Object.values(oud.actief).find(Boolean); for (const g of s.gesprekken) if (g.door && g.door !== '1' && g.status === 'gesprek') { g.status = 'wacht'; g.wachtOp = s.tijd; }
