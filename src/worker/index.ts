@@ -11,7 +11,7 @@ import { leesPraat, leesPraatAntwoord, praatOpdracht } from './praat';
 import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
-import { zoekNummers } from './straten';
+import { adressenVoor, zoekNummers } from './straten';
 import { buitenVoor, isVol, LEEG, vulVerder, type Vulstand } from './buiten';
 import type { Straat } from '../spel/korps';
 import { NL, type Plaats } from '../spel/nederland';
@@ -51,6 +51,8 @@ export class Teller extends DurableObject<Env> {
     const nieuw = (async (): Promise<string> => { const al = await this.env.OPSLAG.get(k); if (al) return al; const { plek, heel } = await haalPlek(this.env, ll), t = JSON.stringify(plek); if (plek.huizen.length || plek.wegen.length) await this.env.OPSLAG.put(k, t, { expirationTtl: heel ? 180 * 86400 : 3600 }).catch((e: unknown) => console.warn('Drone bewaren', String(e))); return t; })();
     this.plekken.set(k, nieuw); void nieuw.catch(() => {}).finally(() => this.plekken.delete(k)); return nieuw;
   }
+  /** Echte adressen voor een dienst. Hier en niet in de aanvraag zelf, want de bestanden van grote steden zijn groot. */
+  async adressen(l: Plaats[], zaad: number): Promise<Straat[]> { return adressenVoor(async (pad) => { const r = await this.env.ASSETS.fetch(new Request(`https://meldkamer${pad}`)); return r.ok ? r.text() : null; }, l, zaad); }
   /** Water, bos en recreatie voor een dienst. In een eigen `Teller`, want de kaartgegevens zijn groot. */
   async buiten(l: Plaats[], zaad: number): Promise<Straat[]> { await this.vul(); return buitenVoor(this.env, this.ctx.storage, l, zaad); }
   /** Haalt vooraf alle plaatsen van Nederland op, een paar per keer, en gaat vanzelf door tot alles er is. */
@@ -163,7 +165,7 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
     const wie = ik ?? ip, mag = (soort: Soort) => (n = 1) => env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
     try {
       if (pad === '/api/live') return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(alsSpeler(req, req.url, ik!)); if (pad.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
-      if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag, async (l, zaad) => (await mag('straten')()) ? await env.TELLER.get(env.TELLER.idFromName('buiten')).buiten(l, zaad) as unknown as Straat[] : []);
+      if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag, { adressen: async (l, zaad) => await env.TELLER.get(env.TELLER.idFromName('buiten')).adressen(l, zaad) as unknown as Straat[], buiten: async (l, zaad) => (await mag('straten')()) ? await env.TELLER.get(env.TELLER.idFromName('buiten')).buiten(l, zaad) as unknown as Straat[] : [] });
       if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (pad === '/api/weer' && req.method === 'GET') { const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!(x >= 3 && x <= 7.5 && y >= 50.5 && y <= 54) || x * 4 % 1 || y * 4 % 1) return json({ fout: 'Buiten Nederland' }, 400); return json({ weer: await env.TELLER.get(env.TELLER.idFromName('alles')).weer(x, y) }); }
       if (pad === '/api/ranglijst' && req.method === 'GET') return json(await zaal(env).ranglijst(naamSleutel(ik!)));

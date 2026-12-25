@@ -1,0 +1,6 @@
+Hamslag		658286,5281129	1,0,0
+Holtherstraat		658209,5281745	1,0,0;1,-3p,u;1,-5x,4u;1,-4a,-1;1,-ln,cq;1,3q,-3m
+Hoogeveenseweg		659724,5282607	a,0,0;2,-5s,-5h;2,-vd,-gj;1,-1j,23;1,1e,-7i;1,-26,65;1,7m,-db;1,-av,85;2,y,-1j;2,io,-vp
+Stukkendiek		659905,5282630	1,0,0;2,3j,-1s
+Vosheugte		657978,5281748	1,0,0;1,-p3,-3j;1,no,2y
+Wijsterseweg		658544,5281038	c,0,0

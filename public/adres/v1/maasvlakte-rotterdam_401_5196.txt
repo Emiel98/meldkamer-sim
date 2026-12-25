@@ -1,0 +1,38 @@
+Afrikaweg		402811,5198467	b,0,0
+Amoerweg		399852,5194269	9,0,0;k,-y5,-87;6,-18,-52;4,-5k,-1d;a,-ol,ng;1,1d9,156;1,-1cv,-14s;2,3,-1;2,7,-3;2,-3,-4;2,-7,-6;2,-6,-6;2,-7,-7;2,-8,-6;2,-l,-e
+Antarcticaweg		403434,5196788	55,0,0;2,3n,-q;4,jn,-a5;8,b2,3a;6,28,w
+Australiëweg		401623,5196540	7,0,0
+Aziëweg		404581,5198062	7,0,0;d,3d,-bl
+Beerweg		405158,5193145	1,0,0;1y,2nj,ck;u,-uj,p;i,-hb,-35;52,-106,-63
+Bosporusstraat		401945,5194696	1,0,0;1,m,-t;3,-38,21;5,-1u,-44;m,-66,-1r;2,s,-1a;2,q,-16;2,o,-16;2,r,-18;2,-2g,-l;2,-s,1a;2,-q,16;2,-p,16;2,-s,1a;1,-37,2r
+Coloradoweg		402272,5195429	4,0,0;2,-3v,8o;4,bh,-6n;a,51,1p;u,4q,-10
+Dardanellenstraat		401747,5193964	28,0,0;a,0,0;4,-2p,2t;h,-am,r8
+Davisstraat		401531,5194979	a,0,0
+Dolfijnweg		409269,5193770	2,0,0;2,3r,-1a;2,1c,-6;2,1h,-6;2,1g,-6;2,1c,-6;2,1f,-6;2,1h,-7;2,1m,-7;3,-ij,-m;j,3u,-3c;2,1e,-6;2,1f,-6;2,1d,-6;2,1h,-6;2,1h,-7;2,1e,-6;2,1h,-6;2,1e,-6;2,1l,-7
+Europaweg		409512,5193194	dw,0,0;73,-1z6,5r;1e,-2c1,-d8;2,-m,b;1c,-fl,f7;e,-68,1ci;6,0,0;c,-h3,7a;4,-ev,9v;2,kh,91;9,-x1,-3t;8,1n,-d9;1,3a,ng;e,-7b,gr;p,-5a,7r
+Haaiweg		408927,5193787	4,0,0
+Hainanstraat		401385,5194209	1,0,0
+Hormuzstraat		402007,5192847	14,0,0;a,3f,p
+Ierse Zeeweg		398708,5192996	2,0,0;2,-1i,-1j
+Karimatastraat		401272,5194007	7,0,0;1,2u,-3v
+Koerilenstraat		402130,5194375	2,0,0;2,0,0;2,0,0;3,-9l,61
+Loswalweg		403005,5192571	1a,0,0;4,-6y,14
+Luzonstraat		402317,5192783	a,0,0;u,-dt,-18
+Maasvlakteboulevard		397873,5193345	f,0,0;i,3l,-6x;6,5g,-92;6,c,-2q;6,59,-6c
+Maasvlakteweg		397383,5194238	9v,0,0;8c,-ks,1qe;2s,cs,fx;54,3z0,zt;c,1lo,-9x;4,bv,-5;k,1tk,-h9;f,43,w;1,i,-14
+Madoerastraat		402044,5195290	3,0,0;7,-n8,-oj
+Magallanesstraat		401954,5194870	p,0,0;q,g6,-kf;4,3r,12;6,-6p,-49
+Makassarstraat		402447,5193650	1,0,0;3,5b,-3w;6,-6c,-1c
+Malakkastraat		403131,5193166	7,0,0;8,-18p,g9;10,-bt,1u;k,-ep,35;14,59,jr;6,6k,62
+Missouriweg		403199,5195017	9,0,0;8,90,-ii;8,en,-lc;5,-ar,mf;n,22i,b;2,bv,29;e,c1,0
+Noordzeeboulevard		399913,5193274	dx,0,0
+Pieter van Vollenhovenweg		401190,5196237	1e,0,0;1f,-he,3e;b4,jz,mm
+Prinses Máximaweg		397794,5193544	8d,0,0;f4,i2,3pg;37,3gk,68
+Sjelikowstraat		402737,5193367	3,0,0;5,-2d,-3c;1,-45,1v
+Slag Dobbelsteen		401462,5195968	e,0,0;8,3u,-4l
+Slag Maasmond		404622,5198214	a,0,0
+Sontstraat		401540,5194237	8,0,0
+Tsugarustraat		402181,5194144	3,0,0;2,-9,19;3,-1n,-46
+Walrusweg		409947,5193491	5,0,0
+Witte Zeeweg		399765,5193375	3,0,0;2,-8w,1l;2,59,-50;2,-2n,-2n;2,-7c,42;2,-30,-3m;2,6q,-3s;2,-2v,-2w;2,-9e,w;2,5p,-4a;a,-ev,-6l;j,6x,-4k;2,-64,w
+Zwarte Zeeweg		398010,5193446	3,0,0;1,8r,-1g;2,z,-1w;1,-5n,-2o;1,6x,i;2,3a,-4y;5,-66,-1v

@@ -21,48 +21,32 @@ async function haal(env: StratenEnv, p: Plaats): Promise<Kort[]> {
   const [heel, midden] = await Promise.allSettled([vraag(`free?q=${encodeURIComponent(naam)}&fq=type:weg&fq=woonplaatsnaam:${encodeURIComponent(`"${naam}"`)}&rows=100`), vraag(`reverse?lat=${p.ll[1]}&lon=${p.ll[0]}&type=weg&distance=2500&rows=60`)]); if (heel.status === 'rejected' && midden.status === 'rejected') throw heel.reason;
   for (const [r, buurt] of [[heel, false], [midden, true]] as const) if (r.status === 'fulfilled') for (const k of keurStraten(r.value, naam, p.ll, buurt)) if (!uit.has(k[0])) uit.set(k[0], k); return [...uit.values()];
 }
-/** Echte adressen uit een antwoord: straat, huisnummer, plek en woonplaats. Alleen gewone nummers, zonder letter of toevoeging. */
-const PROVINCIE = / \(?(NH|ZH|NB|LB|L|GLD|GE|UT|OV|DR|GR|GN|FR|FRL|ZE|ZLD|FL)\)?$/i;
-export type Adres = [straat: string, nr: string, lon: number, lat: number, plaats: string];
-export function keurAdressen(docs: Doc[], p: Pick<Plaats, 'naam' | 'll'>, ver = 8000): Adres[] {
-  const naam = ANDERS[p.naam] ?? p.naam, uit = new Map<string, Adres>(); for (const d of docs) {
-    const m = /POINT\(([\d.]+) ([\d.]+)\)/.exec(d.centroide_ll ?? ''), s = d.straatnaam ?? '', w = (d.woonplaatsnaam ?? '').replace(PROVINCIE, ''); if (!m || !w || !isNr(d.huis_nlt) || !NETJES.test(s) || / - |^strand /i.test(s)) continue;
-    const ll: LL = [Math.round(Number(m[1]) * 1e5) / 1e5, Math.round(Number(m[2]) * 1e5) / 1e5]; if (afstandM(ll, p.ll) < ver) uit.set(`${s} ${d.huis_nlt} ${w}`, [s, d.huis_nlt, ll[0], ll[1], w === naam ? p.naam : w]);
-  } return [...uit.values()];
+const veel = (p: Plaats): number => Math.max(3, Math.min(40, Math.round(Math.sqrt(p.inwoners) / 6)));
+/** Hoeveel adressen een dienst heeft, en uit hoeveel plaatsen hij hooguit put. */
+export const ADRESSEN = 160;
+const PLAATSEN = 40;
+/** Het bestand met alle straten en huisnummers van een plaats, gemaakt door `scripts/adressen/bouw.py`. */
+export const adresbestand = (p: Pick<Plaats, 'naam' | 'll'>): string => `/adres/v1/${p.naam.normalize('NFKD').replace(/[^\0-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}_${Math.floor(p.ll[0] * 100 + 0.5)}_${Math.floor(p.ll[1] * 100 + 0.5)}.txt`;
+const ggd = (a: number, b: number): number => (b ? ggd(b, a % b) : a), husselen = (a: number, b: number): number => { let h = Math.imul(a ^ Math.imul(b + 1, 0x9e3779b1), 0x85ebca6b); h ^= h >>> 13; return (Math.imul(h, 0xc2b2ae35) ^ (h >>> 16)) >>> 0; };
+/** Stap van een ronde door `n` straten die ze allemaal precies één keer aandoet. */
+const stap = (n: number, vanaf: number): number => { let s = Math.max(1, vanaf); while (ggd(s, n) !== 1) s++; return s; };
+/** Leest één straat uit een bestand en kiest er een huisnummer bij. Zie het script voor de vorm. */
+export function leesStraat(regel: string, plaats: string, kies: number): Straat | null {
+  const [straat, w, begin, nrs] = regel.split('\t'); if (!nrs) return null; const l = nrs.split(';'), tot = kies % l.length; let [x, y] = begin.split(',').map(Number), nr = 0;
+  for (let i = 0; i <= tot; i++) { const [n, dx, dy] = l[i].split(',').map((v) => parseInt(v, 36)); nr += n; x += dx; y += dy; } return { straat, plaats: w || plaats, ll: [x / 1e5, y / 1e5], nr: String(nr) };
 }
-/** Zoveel verschillende voorraden per plaats, meer in een grote stad. Elke voorraad ligt in een ander stuk van de plaats en heeft andere huisnummers, zodat elke straat een keer kan komen. */
-const BASIS = 6;
-export const voorraden = (p: Pick<Plaats, 'inwoners'>): number => Math.max(24, Math.min(600, Math.round(p.inwoners / 1200)));
-const GEWOON = 'fq=type:adres&fq=-huisletter:[*%20TO%20*]&fq=-huisnummertoevoeging:[*%20TO%20*]&fl=straatnaam,woonplaatsnaam,huis_nlt,centroide_ll';
-const KOP = { 'user-agent': 'Meldkamer-sim/0.4 (+https://github.com/Emiel98/meldkamer-sim)' };
-async function zoekAdres(env: StratenEnv, pad: string): Promise<Doc[]> { const r = await fetch(`${env.PDOK ?? 'https://api.pdok.nl/bzk/locatieserver/search/v3_1'}/free?q=*&${GEWOON}&${pad}`, { signal: AbortSignal.timeout(12000), headers: KOP }); if (!r.ok) throw new Error(`Adressen ${r.status}`); return (await r.json<{ response: { docs: Doc[] } }>()).response.docs; }
-/** Haalt een voorraad adressen op: rond twee punten in de plaats, met een mengsel van huisnummers. Elke voorraad heeft andere punten en andere nummers, dus na een tijdje kom je overal. */
-async function haalAdressen(env: StratenEnv, p: Plaats, v: number): Promise<Adres[]> {
-  const naam = encodeURIComponent(`"${ANDERS[p.naam] ?? p.naam}"`), straal = Math.min(10000, Math.sqrt(p.inwoners) * 11), aantal = voorraden(p), nummers = (k: number): string => `fq=huisnummer:(${[1 + (k % 30), 11 + ((2 * k) % 61), 24 + (k % 47), 37 + ((3 * k) % 101), 58 + ((2 * k) % 143)].join('%20OR%20')})`;
-  const punt = (hoek: number, ver: number): string => { const h = (hoek * Math.PI) / 180; return `lat=${(p.ll[1] + (Math.sin(h) * ver) / 111320).toFixed(5)}&lon=${(p.ll[0] + (Math.cos(h) * ver) / (111320 * Math.cos((p.ll[1] * Math.PI) / 180))).toFixed(5)}`; };
-  const [heel, rond] = await Promise.allSettled([zoekAdres(env, `fq=woonplaatsnaam:${naam}&${nummers(v)}&${punt(v * 137.5, Math.max(4000, straal) * Math.sqrt((v + 0.5) / aantal))}&rows=100`), zoekAdres(env, `${nummers(v + aantal)}&${punt(v * 137.5 + 180, straal * 0.9 * Math.sqrt((v + 0.5) / aantal))}&rows=100`)]); if (heel.status === 'rejected' && rond.status === 'rejected') throw heel.reason;
-  // Zonder woonplaats in de vraag werkt het ook voor buurten. Wat dan van een ander dorp blijkt, houdt zijn eigen naam.
-  return [...new Map([...(heel.status === 'fulfilled' ? keurAdressen(heel.value, p, Math.max(8000, straal * 1.6)) : []), ...(rond.status === 'fulfilled' ? keurAdressen(rond.value, p, straal * 0.9 + 2500) : [])].map((a) => [`${a[0]} ${a[1]} ${a[4]}`, a])).values()];
+/** Een greep uit alle straten van een plaats. Volgende diensten gaan verder waar deze ophoudt, dus na een ronde is elke straat geweest. */
+export function greep(tekst: string, p: Plaats, zaad: number): Straat[] {
+  const l = tekst.split('\n'), n = l.length, t = Math.min(n, veel(p)), begin = ((zaad % n) * stap(n, t)) % n, sprong = stap(n, Math.floor(n * 0.618)); return Array.from({ length: t }, (_, i) => leesStraat(l[(((begin + i) % n) * sprong) % n], p.naam, husselen(zaad, i))).filter((x): x is Straat => !!x);
+}
+/** Echte adressen in je gebied, elke dienst andere. Alle straten en huisnummers van Nederland staan klaar in bestanden bij het spel. */
+export async function adressenVoor(lees: (pad: string) => Promise<string | null>, l: Plaats[], zaad: number): Promise<Straat[]> {
+  const kies = [...schud(l.filter((p) => p.inwoners > 15_000), zaad), ...schud(l.filter((p) => p.inwoners <= 15_000), zaad)].slice(0, PLAATSEN), per = await Promise.all(kies.map(async (p) => { try { const t = await lees(adresbestand(p)); return t ? greep(t, p, zaad) : []; } catch (e) { console.warn('Adressen', p.naam, String(e)); return []; } }));
+  const uit: Straat[] = [], had = new Set<string>(); for (let i = 0; i < 40 && uit.length < ADRESSEN; i++) for (const s of per) { const x = s[i], k = x && `${x.straat}|${x.plaats}`; if (!x || uit.length >= ADRESSEN || had.has(k)) continue; had.add(k); uit.push(x); } return uit;
 }
 const schud = <X>(l: X[], zaad: number): X[] => { let z = zaad >>> 0; return l.map((x) => { z = (Math.imul(z, 1664525) + 1013904223) >>> 0; return { x, z: Math.imul(z ^ (z >>> 15), 0x2c1b3c6d) >>> 0 }; }).sort((a, b) => a.z - b.z).map((q) => q.x); };
-const veel = (p: Plaats): number => Math.max(3, Math.min(40, Math.round(Math.sqrt(p.inwoners) / 6)));
-/** Hoeveel adressen een dienst heeft. */
-export const ADRESSEN = 160;
-/** Zoveel voorraden haalt één start hooguit op, twee vragen per stuk. Wat er nog mist, komt bij een volgende dienst. */
-const PER_START = 22;
-/** Echte adressen in je gebied, elke dienst een andere greep. Lukt dat niet, dan vallen we terug op straten zonder nummer. */
-export async function adressenVoor(env: StratenEnv, l: Plaats[], zaad: number, mag: () => Promise<boolean>): Promise<Straat[]> {
-  const eigen = (p: Plaats): number => (zaad * 31 + Math.round(p.ll[0] * 1e4)) >>> 0, sleutel = (p: Plaats, v: number): string => `adres3:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}:${v}`;
-  // Elke plaats één voorraad, een grotere plaats drie, zodat er meer wijken meedoen.
-  const wil = [0, 1, 2].flatMap((k) => schud(l, zaad).filter((p) => !k || p.inwoners > 15_000).map((p) => ({ p, v: (eigen(p) + k * Math.ceil(voorraden(p) / 3)) % voorraden(p) }))), had2 = await Promise.all(wil.map(({ p, v }) => env.OPSLAG.get<Adres[]>(sleutel(p, v), 'json'))); let ruimte = PER_START;
-  const vol = await Promise.all(wil.map(async ({ p, v }, i): Promise<Adres[]> => {
-    if (had2[i]) return had2[i]; if (ruimte-- <= 0 || !(await mag())) return (await env.OPSLAG.get<Adres[]>(sleutel(p, v % BASIS), 'json')) ?? []; try { const s = await haalAdressen(env, p, v); await env.OPSLAG.put(sleutel(p, v), JSON.stringify(s), { expirationTtl: s.length ? 365 * 86400 : 86400 }).catch((e: unknown) => console.warn('Adressen bewaren', String(e))); return s; } catch (e) { console.warn('Adressen', p.naam, String(e)); return []; }
-  }));
-  // Elke straat hooguit één keer, anders weet je bij het invullen niet welke van de twee je moet kiezen.
-  const per = l.map((p) => { const had = new Set<string>(); return schud(vol.filter((_, i) => wil[i].p === p).flat(), eigen(p)).filter(([straat, , , , w]) => { const q = `${straat}|${w}`; if (had.has(q)) return false; had.add(q); return true; }).slice(0, veel(p)); });
-  const uit: Straat[] = [], had = new Set<string>(); for (let i = 0; i < 40 && uit.length < ADRESSEN; i++) for (const s of per) { const x = s[i]; if (!x || uit.length >= ADRESSEN || had.has(`${x[0]}|${x[4]}`)) continue; had.add(`${x[0]}|${x[4]}`); uit.push({ straat: x[0], plaats: x[4], ll: [x[2], x[3]], nr: x[1] }); }
-  return uit.length >= 20 ? uit : [...uit, ...(await stratenVoor(env, l, zaad, mag)).filter((x) => !had.has(`${x.straat}|${x.plaats}`))];
-}
+const KOP = { 'user-agent': 'Meldkamer-sim/0.4 (+https://github.com/Emiel98/meldkamer-sim)' }, GEWOON = 'fq=type:adres&fq=-huisletter:[*%20TO%20*]&fq=-huisnummertoevoeging:[*%20TO%20*]&fl=straatnaam,woonplaatsnaam,huis_nlt,centroide_ll';
+async function zoekAdres(env: StratenEnv, pad: string): Promise<Doc[]> { const r = await fetch(`${env.PDOK ?? 'https://api.pdok.nl/bzk/locatieserver/search/v3_1'}/free?q=*&${GEWOON}&${pad}`, { signal: AbortSignal.timeout(12000), headers: KOP }); if (!r.ok) throw new Error(`Adressen ${r.status}`); return (await r.json<{ response: { docs: Doc[] } }>()).response.docs; }
 /** Zoekt echte huisnummers bij de straten van een zelfgemaakte meldkamer, het dichtst bij de gekozen plek. Wat niet lukt, blijft zoals het was. */
 export async function zoekNummers(env: StratenEnv, l: Plek[]): Promise<Plek[]> {
   const mist = l.filter((p) => p.soort === 'adres' && !p.aard && !p.nrs?.length && !/^[AN]\d/.test(p.straat)).slice(0, 40); if (!mist.length) return l;

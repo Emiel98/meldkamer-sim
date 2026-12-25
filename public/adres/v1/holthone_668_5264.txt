@@ -1,0 +1,18 @@
+De Hoogedijk		669644,5265041	3,0,0
+De Meene		668301,5262081	1,0,0;1,-3y,3d;2,-ep,-3t
+Holthonerweg		666780,5263585	1,0,0;1,-51,7;1,bi,-o;1,-af,10;1,11g,-2e;1,-10o,2u;1,1ez,87;1,-14b,cr;1,1ni,-3x;1,-1hy,6w;2,-4h,ac;2,f5,-c0;2,et,-2d;1,92,-t;1,-4a,-5a;2,3q,2;2,fn,89;2,-9i,bv;1,-o6,2x;1,1yh,-1j
+Hooiweg		669231,5263024	2,0,0;2,-6,-8;2,-2d,-1j
+Polderweg		666296,5264791	1,0,0
+Rudolf van Coevordenweg		668349,5263614	1,0,0
+Scheerseweg		669694,5264188	1,0,0;2,-1k,66;2,af,-6i;2,11,7m;4,d5,7l
+Aner Haarweg	Anerveen	665767,5262754	1,0,0;1,4n,5u;1,-15,-5z
+Anerveenseweg	Anerveen	665522,5262978	p,0,0;2,kt,ar;2,y,c;2,1h,p;2,48,2i;2,13,j;1,-1cx,-na;1,1e0,nh;1,-17w,-k6;2,2z,2a;2,2o,l;2,16,22;4,54,13;2,-5,d;2,3w,1p;2,28,w;2,1s,x;2,1p,1c;2,36,1k;2,2u,19;2,12,w;2,3b,1h;2,21,w;2,17,13;2,2x,12;2,2m,13;2,13,g;2,-y,1c;2,2n,-p
+Haarweg	Anerveen	662926,5263212	n,0,0;2,2q,1i
+Kalkwijk	Anerveen	665551,5263929	a,0,0
+Kiefte-Haarweg	Anerveen	666012,5263055	1,0,0;1,4h,2a;1,-49,-2i;1,cs,-64;2,4,-8
+Krimweg	Anerveen	663724,5263779	1,0,0;1,wo,-qf;2,-1ab,h8
+Schansweg	Anerveen	663846,5262540	o,0,0;2,3h,-4;2,49,2f
+Scheidslootweg	Anerveen	666690,5263502	1,0,0
+Slagenweg	Anerveen	664690,5262346	1,0,0;1,-5t,2e;1,-5l,5n;1,1r,-3w;2,-51,4r;2,-fx,8t
+Stuwdijk	Anerveen	666389,5262528	1,0,0
+Verbindingsweg	Anerveen	664591,5262684	2,0,0;1,-2k,-3l;1,f,2h;2,-1p,-e

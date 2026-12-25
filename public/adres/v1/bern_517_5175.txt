@@ -1,0 +1,5 @@
+Bergsche Maasdijk		518384,5174622	3,0,0
+Bernsedijk		516541,5174725	2,0,0
+Kloosterstraat		516622,5174904	2,0,0;2,-t,y
+Moffendijk		516363,5174983	2,0,0;2,-u,-9
+Veldweg		516546,5174845	1,0,0;1,1c,-g;2,87,y;1,1w,f;1,23,-17

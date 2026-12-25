@@ -1,0 +1,5 @@
+Huizingerweg		670895,5336919	2,0,0
+Karshofweg		670983,5336993	1,0,0;1,-p,-6b;1,o,5c;2,0,-h;2,-v,-o;2,g,-c;4,1d,-e;2,i,-k;2,1a,-j
+Eppenhuizerweg		670324,5337286	x,0,0;3,-be,-h
+Huizingerweg		669783,5337092	4,0,0
+Wilkemaweg		671340,5337458	1,0,0;2,79,4e;8,s5,em;2,24,2o

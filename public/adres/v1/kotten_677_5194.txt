@@ -1,0 +1,30 @@
+Aalbrinkstegge	Winterswijk Kotten	677135,5194723	1,0,0;1,90,-1h;1,19,42;1,x,-3r;1,-k,4i;1,11,-4h
+Bekeringweg	Winterswijk Kotten	677680,5194533	1,0,0;1,-45,-39;1,3f,3d;2,2p,3w;1,fr,7s;1,1b,s3;1,ai,-hq;1,do,es;1,-89,-a3;2,5f,3b;2,2v,m;2,w,-u;2,6s,2;2,1z,-m;2,-a0,4h
+Buitinkweg	Winterswijk Kotten	677763,5193226	1,0,0;1,-5b,-z;1,4u,3p;1,-3,-97;2,7n,3q;1,6k,1l;1,-37,-2q
+Burloseweg	Winterswijk Kotten	676105,5194581	4,0,0;1,4b,1r;1,45,-6t;1,aw,-3x;1,-56,1q;1,5x,-1x;1,-5m,1n;1,65,-21;1,-57,1g;1,ac,-46;1,-9j,3y;1,hq,-sb;1,-h8,s2;1,hw,-ve;1,-hl,v3;1,im,-19u;1,-ib,19m;1,im,-19k;1,-i3,19c;1,k7,-1jt;1,-jq,1jn;1,l3,-1p1;1,-kw,1ox;1,l8,-1oq;1,-kv,1oj;2,6,-6;2,14,-e;2,1b,-1e;2,h,-f;2,l,-r;2,-7m,-4u;2,-z,-p;2,g9,-g7;2,1a,-ei;2,30,-de;2,10,-bd
+Deunkmolenweg	Winterswijk Kotten	675107,5194035	h,0,0
+Esinkweg	Winterswijk Kotten	678522,5193878	1,0,0;1,3p,53;1,-dh,-e6;1,9d,at;2,-9,-6;2,-4p,-4v;2,-5r,-4n;2,-e,-8;2,-3c,-d;2,-9,3
+Fukkinkweg	Winterswijk Kotten	676592,5195378	1,0,0;1,2m,-12;1,-2b,37;1,2t,-m
+Geessinkweg	Winterswijk Kotten	676318,5194280	1,0,0;1,-h,3o;1,-3d,-83;1,-4t,-26;2,-12,4;1,79,-k;1,-1u,-18
+Harkel Wassinkweg	Winterswijk Kotten	675121,5193638	1,0,0;2,-b,-9;2,-i,-h
+Haverkampstegge	Winterswijk Kotten	676310,5193823	1,0,0;1,-3s,-5g;1,r,-18;1,-1e,o;3,o,-9s;1,-dp,-40;1,94,-9h;1,-9j,9b;1,21,-bf;1,-t,2h;1,g,-j6
+Kottenseweg	Winterswijk Kotten	675788,5195297	2v,0,0;2,5t,-3k;2,k,-6;2,4w,-57;2,36,-c;2,oe,-b2;2,15,-17;2,6,-7;2,34,-24;2,w,0;2,2h,a;2,d9,-2z;2,-8,-3;2,37,-1g;2,-7,l;2,9,-a;2,-1k,4;2,4o,-1c;4,6g,2d;2,3x,-4k;2,hr,-7x;2,6f,-41;2,1s,-3;b,-2gz,x1;2,d3,-59;2,8,4;2,54,-24;2,66,-5l;2,55,-1w;2,hf,-4x;2,8l,-3v;2,-2b,-1r;2,6t,-d;2,b8,-80;2,7b,44;2,i,-28;8,7p,-2e;2,i,-c
+Kuipersweg	Winterswijk Kotten	677092,5192967	1,0,0;1,-cb,-ai;1,7i,6l;1,-f0,-ck;1,eq,bq;1,-l5,-nk;1,-82,-5q;1,2p,3o;1,-7f,-63;2,-4q,-1o;2,4,-9
+Meester Meinenweg	Winterswijk Kotten	677349,5194347	1,0,0;1,-2t,4;1,-b,-1d;1,5,1d;1,1b,-5l;1,-9w,37;1,-1z,-27;1,1g,1s;1,-1w,-1y;1,x,1s;1,-19,-20;1,-x,o;1,a,-s;1,-1v,j;1,1f,-m;1,-4p,1b;1,4g,-1c;1,-3t,x;1,3b,-14;1,-ep,-3t;1,e3,3m;1,-g0,-6u;1,f7,6o;1,-fy,-6p;1,fa,6j;1,-lf,-7n;1,kp,7f;1,-og,-7d;1,h9,v;1,-ww,-55;1,sz,4d;2,14,-13;2,1n,3;2,-75,-j;2,-bf,-y;2,-9i,-3k;2,3d,-22
+Pillenweg	Winterswijk Kotten	676290,5193579	1,0,0;2,3,-1;2,9i,4u;2,7,9
+Sieverdinkweg	Winterswijk Kotten	675490,5194649	1,0,0;2,-2p,-95;2,7,-5;2,5t,-7r;2,wd,-s2;1,-12h,uy;1,170,-vi;1,-14a,pj;2,-g,-25;2,jm,-j6;2,r,-r;2,2p,-13;2,m,-5;2,1d,-6
+Sikkinkweg	Winterswijk Kotten	676904,5193245	1,0,0;1,-1o,30;2,0,-5;2,-3u,-y;2,2,7;2,-2s,-1k;2,-3b,-15;2,-6,-x;2,-3,-6
+Stemerdinkweg	Winterswijk Kotten	676192,5195403	6,0,0
+Vardinkhof	Winterswijk Kotten	676644,5194262	1,0,0;1,-r,t;1,l,-z;1,-x,p;1,j,-x;1,-s,u;1,l,-y;1,-s,l;1,20,-q;1,-2v,1;1,38,-9;1,-2c,1;1,2w,-8;1,-2b,-1
+Verinkweg	Winterswijk Kotten	677992,5194033	1,0,0;2,9d,-35
+Vlaskampweg	Winterswijk Kotten	675501,5194510	1,0,0;1,7x,-6t;1,-3p,3l;1,c6,-37;1,-bw,31;1,c7,-31
+Vosseveldseweg	Winterswijk Kotten	676808,5195748	4,0,0;2,7f,-2o;2,dv,-fq;1,-ae,eu;1,ek,-g5;1,-b1,f2;1,sy,-lz;1,-g8,9r;1,s7,-gf;1,-v0,gh;1,uf,-gd;1,-lz,e1;1,sz,-bj;1,-pz,ge;1,rx,-g2;1,-ag,3w;1,ca,-81;1,-8c,b0;1,7,-fq;1,m9,-33;1,-bv,8f;1,ci,-8o;1,-5f,49;1,2w,-8y;1,-3u,1m;1,-f,-2a;1,-70,-18;2,-j,-2e;1,3g,s
+Wiebersweg	Winterswijk Kotten	677812,5193951	1,0,0;1,-6a,5n;1,64,-5v;2,3i,-82;2,-e,-1
+Wilterdinkweg	Winterswijk Kotten	677079,5195223	1,0,0;1,i,-6f;1,-x,2w;1,42,-b;1,-1i,2r;1,22,-22
+Bothoekweg	Winterswijk Brinkheurne	674381,5194655	1,0,0;1,8,-7y;1,-b,7t;1,5q,-9w;1,1v,61;2,84,-5;2,6r,l;2,o,3
+Burloseweg	Winterswijk Brinkheurne	675333,5195126	2,0,0;1,cv,-7p
+Deunkmolenweg	Winterswijk Brinkheurne	673752,5194504	1,0,0;2,2n,s;1,83,-9j;1,-7p,9s;1,gn,-ao;1,-k0,49;1,ju,-44;1,-je,42;2,32,a;2,92,-18;2,fd,-51
+Kottenseweg	Winterswijk Brinkheurne	674189,5195820	2f,0,0;2,51,a;2,31,i;2,k,-32;2,33,-5l;2,bh,-2r;4,-o,-1w;d,-10j,5g;2,7k,41;2,d,-4;2,ps,-ah;2,0,0;2,0,0;2,0,0;2,z,3;2,-6,-4;2,19,-d;2,1d,-s;2,15,-d;2,9,-6;2,b,-6;2,8,-4;2,f,-p;2,19,-a;2,2n,-j;2,9,-2;2,fz,-5n;2,5u,-18;2,9,-2;2,1e,-b
+Sieverdinkweg	Winterswijk Brinkheurne	675426,5194860	2,0,0;2,-7w,-t;2,7s,-54;2,-31,-v
+Tolhek	Winterswijk Brinkheurne	675394,5195072	1,0,0;1,-r,f;2,-7,-3;2,-8,-3
+Tolhuis	Winterswijk Brinkheurne	675307,5195150	1,0,0;1,-17,i;1,z,-g;1,-1g,-a;1,1a,-c;1,-1k,e;1,15,-w;1,-1y,15;1,w,-z;2,-u,b;2,-t,8

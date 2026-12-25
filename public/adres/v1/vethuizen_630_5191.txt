@@ -1,0 +1,5 @@
+Dijkhuizerstraat		628766,5190215	1,0,0;5,dh,3x
+Hoge Veldweg		631114,5191565	2,0,0;2,-9n,-f
+Holthuizerstraat		628991,5191219	1,0,0;1,-k,-d7;1,2w,26;1,cp,-1s
+Laarstraat		630210,5190902	2,0,0;1,g3,cr;1,-9u,-8e;2,e5,5c;1,id,ak;1,-7o,-40
+Langeboomsestraat		630166,5190390	1,0,0;1,-7m,bg;2,-2j,2u;1,-g9,k7;1,dy,-ew;1,-va,sr;1,166,-lv;2,-gg,4v;2,19,7r;2,-7c,2g;2,-6k,3u

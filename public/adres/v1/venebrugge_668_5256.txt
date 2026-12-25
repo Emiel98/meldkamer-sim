@@ -1,0 +1,8 @@
+Emtenbroekerdijk		665753,5255142	i,0,0
+Groeneveldweg		669730,5255293	1,0,0;2,-53,r
+Grote Kattendijk		666373,5256041	1,0,0;2,2v,-3o;2,3o,-cs
+Hardenbergerveldweg		666284,5256173	4,0,0;2,-j,-6;2,-5w,-ml;2,-3y,-2e;2,t,r
+Hoogenweg		666942,5256302	1j,0,0;1,8o,-59;1,-91,3t;1,cy,-5p;1,-b2,3f;1,l9,-cc;1,-fe,9n;1,h3,-ai;1,-55,16;2,-81,-38;2,b6,1v
+Nieuwe Landweg		668915,5256013	1,0,0;1,56,1h
+Oude Veenweg		669095,5255856	1,0,0;1,-ob,2o;1,sn,-83;1,-gs,7k;1,jx,-7h
+Stobbenhaarweg		667657,5256451	1,0,0;2,d6,-10

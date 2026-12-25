@@ -1,0 +1,5 @@
+Brinkhorsterweg		588820,5206819	1,0,0;2,fk,-4c
+Delenseweg		589002,5206480	a,0,0;a,le,-9q;1t,-4u,52
+Hoog Delenseweg		590120,5207011	1,0,0
+Lebretshoeveweg		593821,5209735	1,0,0;1,e,-1b
+van Beeksweg		589889,5209477	1,0,0

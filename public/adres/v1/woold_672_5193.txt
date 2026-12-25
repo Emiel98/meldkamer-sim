@@ -1,0 +1,14 @@
+Boveltweg	Winterswijk Woold	672557,5192619	1,0,0;1,-m5,57;1,mf,-58;1,-lv,52;1,17f,-gd;1,-10a,cl;1,11t,-gg;1,-11l,gf;1,137,-hb;1,-t7,d2;1,uz,-d1;1,-ae,2a;2,x,-c;2,9t,-48;2,48,t;2,0,-a;2,33,10;2,d,3;2,40,1e
+Droppersweg	Winterswijk Woold	671277,5192842	1,0,0;2,-22,-3s
+Gosselinkweg	Winterswijk Woold	670749,5193466	1,0,0;1,-2d,-3;1,9s,-2;1,16,-5c;1,57,-18;1,-t,-u;1,11,g;1,-o,-u;1,1h,l;1,-16,-m;2,o,-o;2,40,-2u;1,-2q,3a;2,x,-f;2,f,-c;2,j,-9;2,5,-m;2,6,-3;2,5k,-3g;2,6,-3;2,i,-9;2,6,-2;2,t,-c;2,1j,-1j
+Harkelsweg	Winterswijk Woold	670786,5194534	1,0,0;1,6y,-8h;1,c,3p;1,a3,-a7;2,3l,-3d;2,-1f,-1q;2,1g,-1n
+Hietkampweg	Winterswijk Woold	671549,5193041	1,0,0;1,p,-1b;1,-f,15;4,4k,1f;1,-1u,-1v;1,2j,1z;1,-1m,-1m;2,i,6;2,h,5
+Hijinkhoekweg	Winterswijk Woold	672288,5195018	1,0,0;1,jt,-ih;1,-ih,gl;1,jd,-h8;1,-g3,i8;1,ja,-rn;1,-is,s7;1,d6,-146;1,-78,x0;1,ld,-16i;1,-hw,13v;1,i2,-18u;1,-cm,14q;1,e7,-1bo;1,-dx,1bg;1,dv,-1hg;1,-ao,1bu;1,83,-1dc;1,-5p,1ap;2,4x,-2e;2,-45,-3q;2,0,-e;2,f,9;2,d1,-c1;2,a,e;2,-23,-jj;2,5f,-a8;2,2x,-9b;1,k,-2h;1,d4,-3w;2,88,-5j;4,-7f,-3j;2,9b,h
+Holthuisweg	Winterswijk Woold	671929,5194877	1,0,0;1,-20,-ge;2,-f,-9;1,2b,cm;1,-1r,-124;1,3d,ou;2,-c,-9;4,0,-21;2,-77,-4p;2,g,0;2,65,-b7
+Langediek	Winterswijk Woold	669298,5192298	1,0,0;1,6h,h;1,3l,5e
+Meerdinkweg	Winterswijk Woold	671630,5192531	1,0,0;1,-3v,72;1,49,-74;1,-c1,-an;1,k8,f;1,-g5,-a9;1,6s,5a;1,-7b,-5a;2,1g,-80
+Oude Bocholtsebaan	Winterswijk Woold	672869,5195280	1,0,0;1,-189,-1aj;1,154,tn;1,-24g,-1x8;1,235,1ks;1,-2eh,-1ou;1,26q,1o9;2,-b,-5;2,-iv,-dk;2,-gs,-fh;2,-d8,-i0;2,-g3,-he
+Rauwershofweg	Winterswijk Woold	673051,5192352	1,0,0;1,1r,3a;1,-ff,-ji;1,c6,o4;1,-f7,-ql;1,fk,k8;1,-pc,-me;1,8i,7j;1,-9e,-9o;1,1d,a0;1,-29,-ab;1,n,9f;4,-3e,-f
+Schoolweg	Winterswijk Woold	672852,5193779	1,0,0;1,-bt,58;1,9a,-72;1,-9x,30;1,2h,-8u;1,-2t,8r;1,42,-d7;1,-8t,73;1,b8,-8o;1,-ad,90;1,-55,-72;1,2m,7g;1,-4m,-7w;1,4m,86;1,-p,-fv;1,-53,90;1,-2v,-b6;1,2p,be;1,-46,-ck;1,-16,2p;2,-5,-h;2,-e,-r;2,-6,-t;2,-a,-14
+Winkelstegge	Winterswijk Woold	670425,5193141	1,0,0;1,-2k,-2k;1,8z,28;1,ic,-3g
+Wooldseweg	Winterswijk Woold	671382,5195177	1q,0,0;2,-c,-8;2,-id,-dt;2,0,-b;2,-b,-d;2,-1,-9;2,-2g,x;2,1p,-1d;2,-6x,-eb;2,-5u,-iy;2,-v,-c;2,-a7,-1i;2,-dr,-ad;2,-8p,-cm;2,-1k,-1h;2,-64,-1v;2,-4k,f;2,-e,25;2,p,b;2,-v,l;1,2ii,2je;1,-28h,-2sf;1,259,2ku;1,-25k,-2l0;1,27b,2im;1,-2gb,-2oc;1,2dj,2e8;1,-2eb,-2dx;1,2f6,2ei;2,-4c,-5x;2,-3o,-p;2,55,-4v;2,-6,-6;2,-e5,18;2,3t,1f;2,-ei,-9t;2,-16,-8g;2,4h,-55;2,-ae,-2f;2,-dd,-jq;2,-57,-1n;2,-1v,-55;2,-49,-4q;2,-f6,-et;2,1,-9;2,-75,-5k;2,g,-3;2,-b,-37

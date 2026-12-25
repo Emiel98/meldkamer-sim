@@ -1,0 +1,2 @@
+Luddeweersterweg		672639,5324541	1,0,0;1,3y,5k;1,8k,-8h;1,bm,pw;1,-5x,-tq;1,lo,z1;1,-dh,-gi;1,hn,xz;1,-kc,-159;1,ph,1bo;1,-lz,-xn;2,a8,1i;2,4,2j;2,3s,6k
+Slochtermeenteweg		674608,5324818	1,0,0;1,em,-9a;1,-pi,io;1,eq,-dx;2,-3l,2o;2,-ph,-1q

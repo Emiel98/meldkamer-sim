@@ -1,0 +1,5 @@
+Keileemweg		576869,5264774	1,0,0
+Middelbuurt		577751,5263439	2,0,0;1,c,i
+Oud Emmeloorderweg		577549,5265336	n,0,0;1,-6,-1n
+Schokkerringweg		577380,5263715	c,0,0;2,j,-1e;b,1,2v
+Vluchthavenpad		577948,5265603	1,0,0
