@@ -9,7 +9,7 @@ import { droneRegels, DRONESOORT, prioKost } from './regels';
 import { vraag } from './vragen';
 import { EXTERN, externBij, patientenBij } from './zorg';
 
-/** Wat een melding oplevert en wat een speler moet doen voor het hoogste cijfer. Hoort bij `beoordeel()` in sim.ts: verandert daar iets, pas het dan hier ook aan. Alleen voor het beheer. */
+/** Wat een melding oplevert en wat een speler moet doen voor het hoogste cijfer. Hoort bij `beoordeel()` in `sim/cijfer.ts`: verandert daar iets, pas het dan hier ook aan. Alleen voor het beheer. */
 export interface Overzicht {
   id: string;
   naam: string;

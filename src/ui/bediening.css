@@ -528,10 +528,9 @@ nav em {
 /* Liggend of op een tablet: links het schermpje, de incidenten en de bladen, rechts de knoppen. */
 @media (orientation: landscape) {
   .paneel {
-    grid-template: 'kop vlak' auto 'beeld vlak' auto 'inc vlak' minmax(0, 1fr) 'nav vlak' auto / minmax(
-        250px,
-        32%
-      ) minmax(0, 1fr);
+    grid-template:
+      'kop vlak' auto 'beeld vlak' auto 'inc vlak' minmax(0, 1fr) 'nav vlak' auto / minmax(250px, 32%)
+      minmax(0, 1fr);
   }
   .paneel.stil {
     grid-template: 'kop' auto 'beeld' minmax(0, 1fr) 'nav' auto / minmax(0, 1fr);

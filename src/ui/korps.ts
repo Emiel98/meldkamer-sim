@@ -393,15 +393,13 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
         new Set(),
         () => {},
         pl ? [{ ll: pl.ll, klas: 'basis', tekst: pl.naam }] : [],
-        [...l]
-          .reverse()
-          .map((p) => ({
-            ll: p.ll,
-            kleur: '#1d6fb8',
-            r: p.inwoners > 100_000 ? 8 : p.inwoners > 30_000 ? 6 : p.inwoners > 8000 ? 4.5 : 3.2,
-            titel: plaatsnaam(p),
-            klik: () => kiesPlaats(p),
-          })),
+        [...l].reverse().map((p) => ({
+          ll: p.ll,
+          kleur: '#1d6fb8',
+          r: p.inwoners > 100_000 ? 8 : p.inwoners > 30_000 ? 6 : p.inwoners > 8000 ? 4.5 : 3.2,
+          titel: plaatsnaam(p),
+          klik: () => kiesPlaats(p),
+        })),
         `plaats${stap.mk}`,
       );
     }

@@ -967,12 +967,10 @@ export class Zaal extends DurableObject<ZaalEnv> {
           }
       if (q.t === 'klaar' && q.dienst && Array.isArray(q.dienst.lijst) && q.dienst.lijst.length) {
         const op = Date.now(),
-          l = q.dienst.lijst
-            .slice(0, 60)
-            .map((c) => ({
-              titel: String(c?.titel ?? '').slice(0, 40),
-              cijfer: Math.max(1, Math.min(10, Number(c?.cijfer) || 1)),
-            })),
+          l = q.dienst.lijst.slice(0, 60).map((c) => ({
+            titel: String(c?.titel ?? '').slice(0, 40),
+            cijfer: Math.max(1, Math.min(10, Number(c?.cijfer) || 1)),
+          })),
           r: Dienst = {
             op,
             naam: x.naam,

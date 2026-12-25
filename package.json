@@ -12,6 +12,7 @@
     "worker": "wrangler dev",
     "build": "vite build && node scripts/ort.mjs",
     "check": "tsc && vitest run",
+    "vorm": "prettier --write \"src/**/*.{ts,css}\" \"test/*.ts\"",
     "ci:build": "npm run check && npm run build",
     "deploy": "npm run build && wrangler deploy"
   },

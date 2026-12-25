@@ -504,21 +504,19 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
       bladen = Math.max(1, Math.ceil(kan.length / per)),
       nr = d.inc === i.id ? d.een % bladen : 0,
       n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length;
-    const een = kan
-      .slice(nr * per, nr * per + per)
-      .map((e) =>
-        k(
-          `een:${i.id}:${e.id}`,
-          e.id,
-          {
-            c: e.status,
-            s: i.plek ? minuten(tijd.get(e.id)!) : undefined,
-            lamp: vast(e.id).dienst,
-            ...(i.keuze.includes(e.id) ? { k: 'blauw' as const } : {}),
-          },
-          { a: [{ d: 'keuze', incident: i.id, eenheid: e.id }] },
-        ),
-      );
+    const een = kan.slice(nr * per, nr * per + per).map((e) =>
+      k(
+        `een:${i.id}:${e.id}`,
+        e.id,
+        {
+          c: e.status,
+          s: i.plek ? minuten(tijd.get(e.id)!) : undefined,
+          lamp: vast(e.id).dienst,
+          ...(i.keuze.includes(e.id) ? { k: 'blauw' as const } : {}),
+        },
+        { a: [{ d: 'keuze', incident: i.id, eenheid: e.id }] },
+      ),
+    );
     const alarm: Toets[] = !stuurt
       ? []
       : !i.prio
