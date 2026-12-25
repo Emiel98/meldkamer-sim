@@ -6,8 +6,9 @@ import { euro } from '../spel/korps';
 import { acc } from './account';
 import { ic } from './icons';
 import { openWagens } from './korps';
-import { BEHEER, HOOFD, kiesLayout, leidt, mijnTaken, naarScherm, opWerkplek, ruim, samen, SCHERMEN, st, stuur, ui, VENSTER, ververs, type Scherm } from './staat';
+import { BEHEER, HOOFD, kiesLayout, leidt, mijnTaken, naarScherm, opGsm, opWerkplek, ruim, samen, SCHERMEN, st, stuur, ui, VENSTER, ververs, type Scherm } from './staat';
 import { ledklok } from './klok';
+import { naarIncidenten } from './gsm';
 import { weerknop } from './opschaal';
 
 const ICOON: Record<Scherm, unknown> = { 1: ic.bel, 2: ic.lijst, 3: ic.kaart, 4: ic.wagen, 5: ic.zorg };
@@ -21,7 +22,7 @@ export function knoppen(x: Spel): TemplateResult { const n = punten(x, BEHEER ? 
 
 export function balk(x: Spel): TemplateResult {
   const l = punten(x, BEHEER ? undefined : st.ik), mijn = mijnTaken(x), tel: Record<Scherm, number> = { 1: (mijn.includes('bel') ? wachtrij(x).length + x.gesprekken.filter((g) => g.status === 'wacht').length : 0) + l.filter((p) => p.soort === 'spraak' || p.soort === 'vraag').length, 2: l.filter((p) => ['alarm', 'dicht', 'leeg', 'rit'].includes(p.soort)).length, 3: 0, 4: x.eenheden.filter((e) => e.mislukt && mijn.includes(vast(e.id).dienst)).length, 5: l.filter((p) => p.soort === 'ziekenhuis').length };
-  return html`<header class="balk"><h1>Meldkamer</h1>${opWerkplek() && HOOFD && ruim.matches ? html`<button class="knop terugwand" @click=${() => { ui.groot = false; ververs(); }}>${ic.terug} Hele werkplek</button>` : nothing}${HOOFD || BEHEER ? html`<div class="tabs" role="tablist">${(Object.entries(SCHERMEN) as [string, string][]).map(([k, n]) => [Number(k) as Scherm, n] as const).filter(([n]) => !(ui.los & (1 << n))).map(([n, t]) => html`<button role="tab" aria-selected=${ui.scherm === n} @click=${() => naarScherm(n)}>${ICOON[n]}<span class="naamtab">${t}</span>${tel[n] ? html`<span class="tel">${tel[n]}</span>` : nothing}</button>`)}</div>` : html`<div>${SCHERMEN[VENSTER as Scherm]}</div>`}<span class="ruimte"></span>
+  return html`<header class="balk"><h1>Meldkamer</h1>${opWerkplek() && HOOFD && ruim.matches ? html`<button class="knop terugwand" @click=${() => { ui.groot = false; ververs(); }}>${ic.terug} Hele werkplek</button>` : nothing}${HOOFD || BEHEER ? html`<div class="tabs" role="tablist">${(Object.entries(SCHERMEN) as [string, string][]).map(([k, n]) => [Number(k) as Scherm, n] as const).filter(([n]) => !(ui.los & (1 << n))).map(([n, t]) => html`<button role="tab" aria-selected=${ui.scherm === n} @click=${() => (n === 2 && opGsm() ? naarIncidenten(x) : naarScherm(n))}>${ICOON[n]}<span class="naamtab">${t}</span>${tel[n] ? html`<span class="tel">${tel[n]}</span>` : nothing}</button>`)}</div>` : html`<div>${SCHERMEN[VENSTER as Scherm]}</div>`}<span class="ruimte"></span>
     ${tempo(x)}${geldknop(x)}${weerknop(x)}${tijd(x)}${ui.kijkers ? html`<span class="kijkt" title="De beheerder kijkt mee">${ic.oog}<span class="tekst">Beheer kijkt mee</span></span>` : nothing}
     ${knoppen(x)}</header>`;
 }

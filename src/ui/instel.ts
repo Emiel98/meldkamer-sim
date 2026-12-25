@@ -8,7 +8,7 @@ import * as geluid from './geluid';
 import { KLEIN, kiesStemsoort, STEMMB, stemmen, stemVoor, zeg, zwijg } from './spraak';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
 import { bewaarIndeling, drieSchermen, klaarMelden, openScherm, zetIndeling } from './regie';
-import { bewaarKeur, HOOFD, keur, kiesLayout, leidt, SCHERMEN, segment, st, statusKleur, stuur, ui, ververs, type Layout, type Scherm } from './staat';
+import { smal, bewaarKeur, HOOFD, keur, kiesLayout, leidt, SCHERMEN, segment, st, statusKleur, stuur, ui, ververs, type Layout, type Scherm } from './staat';
 import { avondVinken } from './opschaal';
 import { pushkeuze } from './push';
 import { ZORGKEUZE } from './zorg';
@@ -25,7 +25,7 @@ const tekening = (v: Layout): TemplateResult => v === 'werkplek'
 const LAYOUTS: [Layout, string, string][] = [['werkplek', 'Werkplek', 'Zes schermen aan de wand, met telefoon en porto op je bureau. Op een telefoon één scherm tegelijk.'], ['klassiek', 'Klassiek', 'Eén scherm tegelijk, met tabbladen bovenin. Zoals het altijd was.']];
 /** Elke speler kiest zelf hoe zijn meldkamer eruitziet. Met een account geldt het op elk toestel. */
 export const layoutkeuze = (): TemplateResult => html`<div class="layouts" role="group" aria-label="Layout">${LAYOUTS.map(([v, n, t]) => { const aan = (keur.layout || 'klassiek') === v; return html`<button aria-pressed=${aan} @click=${() => { kiesLayout(v); if (ui.venster === 'layout') { ui.venster = ''; ververs(); } }}>${tekening(v)}<b>${n}</b><small>${t}</small></button>`; })}</div>`;
-const keurVink = (k: 'geluid' | 'voorlezen' | 'hulp' | 'portostem', titel: string, uitleg: string): TemplateResult => vink(keur[k], titel, uitleg, (v) => { keur[k] = v; geluid.zet(keur.geluid); if (!keur.geluid || !keur.voorlezen) zwijg(); bewaarKeur(); });
+const keurVink = (k: 'geluid' | 'voorlezen' | 'hulp' | 'portostem' | 'wakker' | 'tril', titel: string, uitleg: string): TemplateResult => vink(keur[k], titel, uitleg, (v) => { keur[k] = v; geluid.zet(keur.geluid); if (!keur.geluid || !keur.voorlezen) zwijg(); bewaarKeur(); });
 const PROEF = [['Er is brand in de keuken! Kom alstublieft snel, het hele huis staat vol rook!', true, 34, 'paniek', 'Paniek'], ['Goedenavond. Mijn buren maken al uren ruzie, kunt u iemand sturen?', false, 52, 'boos', 'Boos'], ['Hallo, met wie spreek ik? Ik ben gevallen, geloof ik.', true, 81, 'verward', 'Verward'], ['Wij zijn ter plaatse, één verdachte aangehouden.', false, 36, 'gehaast', 'Porto']] as const;
 /** Kiezen hoe bellers en eenheden klinken. De natuurlijke stemmen haal je één keer op. */
 export function stemkeuze(): TemplateResult {
@@ -37,7 +37,7 @@ export function stemkeuze(): TemplateResult {
     ${stemmen.stand === 'fout' && keur.stem !== 'toestel' && keur.voorlezen ? html`<p class="fout" role="alert">${stemmen.fout} <button class="knop" @click=${() => kiesStemsoort('echt')}>Probeer opnieuw</button></p>` : nothing}
     ${echt && stemmen.stand === 'klaar' ? html`<div class="opdrachten"><span>Luister:</span>${PROEF.map(([t, v, oud, g, n]) => html`<button class="knop" @click=${() => { geluid.start(); zeg(t, stemVoor(v, oud, n), g, n === 'Porto' ? 'porto' : 'telefoon'); }}>${n}</button>`)}</div>${keurVink('portostem', 'Eenheden praten ook', 'Over de porto, als je niet aan het bellen bent')}` : nothing}</div>`;
 }
-export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${keurVink('hulp', 'Geef mij aanwijzingen', 'Een regel bovenin zegt wat je nu kunt doen')}</div>`;
+export const jouwVinken = (): TemplateResult => html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${keurVink('hulp', 'Geef mij aanwijzingen', 'Een regel bovenin zegt wat je nu kunt doen')}${'wakeLock' in navigator ? keurVink('wakker', 'Houd het scherm aan', 'Tijdens een dienst gaat je scherm niet vanzelf uit') : nothing}${smal.matches && 'vibrate' in navigator ? keurVink('tril', 'Tril als er iemand belt', 'Ook met het geluid uit') : nothing}</div>`;
 
 /** Dezelfde keuze als de knoppen bovenin: hoe snel er meldingen komen. De balken laten zien wat dat betekent. */
 function druktetab(x: Spel): TemplateResult {

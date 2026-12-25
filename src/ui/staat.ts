@@ -12,7 +12,7 @@ export * from './basis';
 import { BEHEER, HOOFD, keur, opWerkplek, samen, smal, st, ui, ververs, type Scherm } from './basis';
 let doorgeef: (a: Actie) => void = () => {}; export const opActie = (f: (a: Actie) => void): void => { doorgeef = f; };
 export const stuur = (a: Actie): void => { if (!BEHEER) doorgeef(a); };
-export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; if (n > 3) ui.bord = n === 5 ? 'zorg' : 'eenheden'; ui.menu = false; ui.korps = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
+export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; ui.inclijst = false; if (n > 3) ui.bord = n === 5 ? 'zorg' : 'eenheden'; ui.menu = false; ui.korps = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
 /** Mag deze speler de klok en de drukte bedienen? */
 /** Wat jij doet. Wie meekijkt vanuit het beheer, ziet alles. */
 export const mijnTaken = (x: Spel): Taak[] => (BEHEER ? TAKEN : takenVan(x, st.ik));

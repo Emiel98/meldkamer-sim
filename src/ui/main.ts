@@ -23,12 +23,13 @@ import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
 import { kijkVersie, verversPagina, weerOpen } from './versie';
 import { alsWeg } from './live';
-import { aanDeWand, kiesLayout, mijnTaken, opWerkplek, ruim, zetLayout, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
+import { aanDeWand, opGsm, kiesLayout, mijnTaken, ruim, zetLayout, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
 import { openChat } from './chat';
 import { stopBewerken, toestelvenster } from './toestel';
 import { portoNu, telefoon } from './telefoon';
 import { dronebalk, droneOpen, openDrone, opNeem, werkDroneBij } from './drone';
 import { openRit, ritOpen, werkRitBij } from './rit';
+import { gesprekGsm, incidentenGsm, luisterTerug, terugknop, toestelBij, vult } from './gsm';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
 import { weektoast } from './weekopdrachten';
@@ -52,15 +53,15 @@ function hintbalk(x: Spel): TemplateResult {
   if (HOOFD && !keur.layout && !gesprekNu(x, st.ik)) return html`<div class="hint taak keus" role="status"><span><b>Hoe wil je je scherm?</b> ${matchMedia('(max-width: 900px)').matches ? 'Je kunt kiezen uit de gewone indeling en een die lijkt op de schermen in een echte meldkamer.' : 'Nu speel je met tabbladen. Je kunt ook alles tegelijk in beeld zetten, zoals aan een bureau in een echte meldkamer.'}</span><button @click=${() => { ui.venster = 'layout'; ververs(); }}>Laat het verschil zien</button><button class="tweede" @click=${() => kiesLayout('klassiek')}>Zo laten</button></div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => { ui.venster = 'instel'; ui.instelTab = 'jij'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { keur.stem = 'toestel'; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
   if (HOOFD && x.feest && !gesprekNu(x, st.ik) && uurNu(x) < 0.05) return html`<div class="hint taak" role="status"><span>Gelukkig nieuwjaar! Nu wordt het het drukst.</span></div>`;
-  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: een overzichtelijker beginscherm, 31 nieuwe meldingen, vrienden uitnodigen, elke week opdrachten en vaste spelregels.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
-  const h = HOOFD && keur.hulp ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
+  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: makkelijker spelen op je telefoon, een overzichtelijker beginscherm, vrienden en weekopdrachten.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
+  const h = HOOFD && keur.hulp && !(opGsm() && ui.scherm === 1 && gesprekNu(x, st.ik) && wachtrij(x).length) ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
   return html`<div class="hint" role="status">${h.tekst}${n !== ui.scherm && !aanDeWand() && !(ui.los & (1 << n)) ? html`<button @click=${() => naarScherm(n)}>Ga ernaartoe</button>` : nothing}<button class="weg" aria-label="Zet de hulp uit" @click=${() => { keur.hulp = false; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
 }
 function belbalk(x: Spel): TemplateResult | typeof nothing {
   if ((!HOOFD && !BEHEER) || (ui.scherm === 1 && !ui.korps)) return nothing; const g = gesprekNu(x, st.ik), b = mijnTaken(x).includes('bel') ? wachtrij(x)[0] ?? x.gesprekken.find((q) => q.status === 'wacht') : undefined;
   if (g) { const r = g.regels.findLast((q) => q.w === 'b'); return html`<div class="belbalk"><b>${duurTekst(x.tijd - g.opgenomen!)}</b><p>${r?.t ?? 'In gesprek'}</p><button class="knop" @click=${() => naarScherm(1)}>Naar gesprek</button><button class="knop rood" aria-label="Ophangen" @click=${() => stuur({ d: 'ophangen' })}>${ic.op}</button></div>`; }
-  // Op een telefoon staat de porto op de werkplek ook onderin, zodra een eenheid iets wil zeggen.
-  const wil = opWerkplek() && smal.matches ? portoNu(x).wil[0] : undefined, kom = wil ? html`<button class="knop kom" @click=${() => { stuur({ d: 'kom', eenheid: wil.e.id }); naarScherm(1); }}>${ic.porto} ${b ? wil.e.id : 'Kom maar'}</button>` : nothing;
+  // Op een telefoon staat de porto ook onderin, zodra een eenheid iets wil zeggen.
+  const wil = smal.matches && HOOFD ? portoNu(x).wil[0] : undefined, kom = wil ? html`<button class="knop kom" @click=${() => { stuur({ d: 'kom', eenheid: wil.e.id }); naarScherm(1); }}>${ic.porto} ${b ? wil.e.id : 'Kom maar'}</button>` : nothing;
   if (!b && wil) return html`<div class="belbalk porto"><b>${wil.e.id}</b><p>${wil.q.urgent ? 'heeft een dringende spraakaanvraag' : 'wil iets zeggen'}</p>${kom}</div>`;
   return b ? html`<div class="belbalk gaat"><b>${b.lijn === 'zorg' ? 'Zorglijn' : b.lijn === 'politie' ? 'Politielijn' : b.lijn === 'oms' ? 'Brandmelder' : '112'}</b><p>${b.lijn === 'oms' ? '' : 'Beller uit '}${gebied(x, b)}${b.status === 'wacht' ? ' staat in de wacht' : ''}</p><button class="knop groen" @click=${() => { ui.korps = false; neemOp(b.id); if (b.lijn !== 'oms') naarScherm(1); }}>${ic.bel} ${b.status === 'wacht' ? 'Haal terug' : b.lijn === 'oms' ? 'Neem aan' : 'Neem op'}</button>${kom}</div>` : nothing;
 }
@@ -77,7 +78,8 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing { const b = x.loon && acc.info?.korps ? betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio) : 0; return b ? html` <b class="plus">+${euro(b)}</b>` : x.loon && acc.info?.korps ? ' Geen salaris.' : nothing; }
 const toast = (x: Spel): TemplateResult | typeof nothing => ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => { ui.oordeel = ui.toast; ui.toast = null; ververs(); }}>Bekijk waarom</button></div></div>` : ui.ere.length && !ui.oordeel && HOOFD ? eretoast() : ui.weekklaar.length && !ui.oordeel && HOOFD ? weektoast() : nothing;
 opNeem(neemOp); let regelTel = '', kladTel = '', chatTel = 0; let praatTel = '';
-function toon(): void {
+function toon(): void { teken(); toestelBij(st.s); terugknop(st.s); }
+function teken(): void {
   if (ritOpen()) { werkRitBij(st.s); if (ritOpen()) return; }
   if (droneOpen()) { werkDroneBij(st.s); if (droneOpen()) return; }
   if (EDITOR) { render(ACCOUNT ? editor() : html`<main class="korpsin smalvak"><h2>Eigen meldkamers</h2><p>Log eerst in, dan staan je meldkamers op elk toestel.</p><a class="knop groen" href="/">Naar het beginscherm</a></main>`, app); modaal(); return; }
@@ -89,10 +91,10 @@ function toon(): void {
   if (korps) {
     const terug = (): void => { ui.korps = false; ververs(); }; render(html`${korpsscherm(korps, { begin: html`<h3>Je dienst loopt</h3><p>Koop je nu een voertuig met genoeg mensen erbij, dan doet het meteen mee. Wat je verkoopt, verplaatst of naar een opleiding stuurt, rijdt deze dienst nog gewoon mee.</p><button class="knop groen groot" @click=${terug}>Terug naar je dienst</button>` }, terug)}${balkje === nothing ? nothing : html`<div class="korpsbel">${balkje}</div>`}`, app); modaal(); return;
   }
-  const wand = aanDeWand(); if (wand) { render(html`${werkplek(x, hintbalk(x))}${toast(x)}${dialoog(x)}`, app); } else render(html`<div class="tafel ${balkje === nothing ? '' : 'heeftbel'} ${BEHEER ? 'meekijk' : ''} ${ui.paneel ? 'metpaneel' : ''}">${BEHEER ? kijkbalk() : nothing}${balk(x)}${hintbalk(x)}<div class="werk">${ui.scherm === 1 ? telefoon(x) : ui.scherm === 2 ? incidenten(x) : ui.scherm === 3 ? kaart(x) : ui.scherm === 4 ? overzicht(x) : zorg(x)}${ui.paneel ? paneel(x) : nothing}</div>${balkje}</div>
+  const wand = aanDeWand(), gsm = opGsm(); if (wand) { render(html`${werkplek(x, hintbalk(x))}${toast(x)}${dialoog(x)}`, app); } else render(html`<div class="tafel ${balkje === nothing ? '' : 'heeftbel'} ${BEHEER ? 'meekijk' : ''} ${ui.paneel ? 'metpaneel' : ''} ${gsm && vult(x) ? 'vult' : ''}">${BEHEER ? kijkbalk() : nothing}${balk(x)}${hintbalk(x)}<div class="werk">${ui.scherm === 1 ? (gsm && gesprekNu(x, st.ik) ? gesprekGsm(x, gesprekNu(x, st.ik)!) : telefoon(x)) : ui.scherm === 2 ? (gsm ? incidentenGsm(x) : incidenten(x)) : ui.scherm === 3 ? kaart(x) : ui.scherm === 4 ? overzicht(x) : zorg(x)}${ui.paneel ? paneel(x) : nothing}</div>${balkje}</div>
     ${toast(x)}${dialoog(x)}`, app);
   modaal(); if (wand || ui.scherm === 3) tekenKaart(x); if (x.les) wijsAan(x);
-  const r = document.getElementById('regels'), g = gesprekNu(x, st.ik) ?? vanAnder(x, st.ik).find((q) => q.id === ui.lees) ?? vanAnder(x, st.ik)[0], t = g ? `${g.id}${g.regels.length}${g.bezig}` : ''; if (r && t !== regelTel) r.scrollTop = r.scrollHeight; regelTel = t;
+  const r = document.getElementById('regels'), g = gesprekNu(x, st.ik) ?? vanAnder(x, st.ik).find((q) => q.id === ui.lees) ?? vanAnder(x, st.ik)[0], t = g && r ? `${g.id}|${g.regels.length}|${g.bezig}|${r.clientHeight}` : ''; if (r && t !== regelTel) r.scrollTop = r.scrollHeight; regelTel = t;
   const k = document.getElementById('klad'), i = incidentNu(x, st.ik), n = i ? `${i.id}${i.kladblok.length}` : ''; if (k && n !== kladTel) k.scrollTop = k.scrollHeight; kladTel = n;
   const c = document.getElementById('chat'); if (c && chatTel !== samen.praat.length) c.scrollTop = c.scrollHeight; chatTel = c ? samen.praat.length : -1;
   const q = document.getElementById('chatregels'), nq = q ? `${ui.chat}${q.childElementCount}` : ''; if (q && nq !== praatTel) q.scrollTop = q.scrollHeight; praatTel = nq;
@@ -103,7 +105,7 @@ function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.ope
 
 /** Opent het spel. `deur.ts` roept dit aan zodra je bent ingelogd. */
 export function open(): void {
-  app.textContent = ''; opTeken(toon); opRoute(ververs); opVriend(() => void haalVrienden(true)); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
+  app.textContent = ''; opTeken(toon); luisterTerug(); document.addEventListener('visibilitychange', ververs); opRoute(ververs); opVriend(() => void haalVrienden(true)); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
   zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); alsWeg(() => void kijkVersie());
   if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) beginStemmen(); start(gaVerder); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
 }
