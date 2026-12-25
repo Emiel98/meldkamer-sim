@@ -12,6 +12,11 @@ export const VRAGEN: Vraag[] = [
   q('zeg', 'onderweg', 'Hulp is onderweg', 'De hulpdiensten zijn onderweg naar u toe.'), q('zeg', 'rustig', 'Blijf rustig', 'Probeer rustig te blijven, ik help u.'), q('zeg', 'blijf', 'Blijf aan de lijn', 'Blijf aan de lijn, niet ophangen.'), q('zeg', 'buiten', 'Ga naar buiten', 'Ga naar buiten en doe de deuren achter u dicht.'), q('zeg', 'nietterug', 'Ga niet naar binnen', 'Ga niet naar binnen, wacht op de brandweer.'), q('zeg', 'opvang', 'Vang de hulp op', 'Laat iemand buiten de hulpdiensten opvangen.'),
   q('zeg', 'reanimeer', 'Start reanimatie', 'Leg hem plat op de rug. Druk hard en snel midden op de borst. Ik tel met u mee.'), q('zeg', 'druk', 'Druk op de wond', 'Druk stevig op de wond met een schone doek.'), q('zeg', 'nietbewegen', 'Niet verplaatsen', 'Laat de persoon liggen en houd hem warm.'), q('zeg', 'afstand', 'Houd afstand', 'Houd afstand en breng uzelf in veiligheid.'), q('zeg', 'verwijs', 'Bel 0900-8844', 'Dit is geen spoed. Belt u alstublieft 0900-8844.'), q('zeg', 'huisarts', 'Bel de huisarts', 'Belt u hiervoor de huisartsenpost.'),
 ];
+/** Bij welk onderwerp een vraag hoort. */
+export const groepVan = (id: string): Groep | undefined => VRAGEN.find((v) => v.id === id)?.groep;
+/** Hoeveel vragen van dit onderwerp al zijn gesteld. Elke vraag telt één keer. */
+export const gevraagdIn = (groep: Groep, gevraagd: string[]): number =>
+  VRAGEN.filter((v) => v.groep === groep && gevraagd.includes(v.id)).length;
 const OP_ID = new Map(VRAGEN.map((x) => [x.id, x]));
 export const vraag = (id: string): Vraag | undefined => OP_ID.get(id);
 /** Eigen tekst koppelen aan een vaste vraag. De eerste die past, telt. Staan er meer vragen, dan wint wat de beller weet. */

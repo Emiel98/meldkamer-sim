@@ -81,6 +81,7 @@
 - Een blokkade heeft een einde (`tot`) of is voorgoed; vraag het met `isDicht()`. Een waarschuwing blijft in beeld tot de speler hem leest.
 - `privacy.html` en `spelregels.html` zijn losse pagina's zonder script, met `src/ui/tekst.css`. Bewaart het spel iets nieuws of komt er een dienst van buiten bij, pas dan `privacy.html` en de datum onderaan aan. Verwijdert iemand zijn account, dan moet alles weg wat daar staat (`vergeet()` in `Zaal`).
 - Het overzicht van een korps heeft vier delen (`DELEN` in `src/ui/korps.ts`, gekozen in `ui.deel`): Dienst, Samen, Voortgang en Instellingen. Zet iets nieuws in het deel waar het bij hoort en nooit alles onder elkaar. Dienst past op een telefoon in ongeveer één scherm.
+- De vragen staan in elke layout in tabbladen (`vragenlijst()` in `src/ui/telefoon.ts`). Het groene getal telt alleen wat er gevraagd is (`gevraagdIn()`); het zegt nooit welke vraag belangrijk is. In de leerdienst springt `volgVragen()` één keer per stap naar het goede tabblad.
 - Op een telefoon (`opGsm()`) komen gesprek en incident uit `src/ui/gsm.ts` en `gsm.css`, in beide layouts. Ze vullen precies het scherm (`vult()`): de knoppen blijven staan en alleen het midden schuift. Een nieuwe knop voor tijdens een gesprek of bij een incident moet daar ook in. Controleer het op 360 bij 620 en met het toetsenbord open.
 - De cijfers (`src/spel/cijfers.ts`) komen uit tellingen per dag in `Zaal` (`tel:<dag>`): wie speelde en hoeveel minuten, nooit wat iemand deed of zei.
 - Komt er een dienst van buiten bij, zet die dan ook in `src/worker/status.ts`.

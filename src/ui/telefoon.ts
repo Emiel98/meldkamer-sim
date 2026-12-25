@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, type Rol, type Spraak } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
-import { GROEPEN, VRAGEN } from '../spel/vragen';
+import { gevraagdIn, GROEPEN, VRAGEN, type Groep, type Vraag } from '../spel/vragen';
 import { EXTERN, type ExternId } from '../spel/zorg';
 import { adresKeuzes, beller, gebied, gesprekNu, nummerVan, klok, nogOpen, portoVoor, ritKeuze, spoedKeuze, uurNu, vanAnder, wachtrij, wieDoet, type Gesprek, type Porto, type Spel, type Voor } from '../spel/sim';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from '../spel/instantie';
@@ -41,8 +41,24 @@ export function telefoon(x: Spel): TemplateResult {
   </main>`;
 }
 
-/** De vragen per onderwerp. Wie meeleest, ziet wat er al gevraagd is. */
-export const vragenlijst = (g?: Gesprek, mee?: Gesprek): TemplateResult => html`<div class="vraagtabs">${GROEPEN.map(([k, n]) => html`<button class="knop ${ui.vraaggroep === k ? 'aan' : ''}" @click=${() => { ui.vraaggroep = k; ververs(); }}>${n}</button>`)}</div><div class="rol">${GROEPEN.map(([k, n]) => html`<div class="vraaggroep ${ui.vraaggroep === k ? 'nu' : ''}"><h3>${n}</h3><div class="vragen">${VRAGEN.filter((v) => v.groep === k).map((v) => html`<button data-les="vraag-${v.id}" class="knop ${(g ?? mee)?.gevraagd.includes(v.id) ? 'klaar' : ''}" ?disabled=${!g || g.bezig || !!g.extern} title=${v.zin} @click=${() => stuur({ d: 'vraag', id: v.id })}>${v.kort}</button>`)}</div></div>`)}</div>`;
+/** Op de werkplek is een tabblad smal. Daar staat het eerste woord. */
+const KORT: Record<Groep, string> = { begin: 'Begin', brand: 'Brand', gewond: 'Gewond', politie: 'Politie', verkeer: 'Verkeer', zorg: 'Zorg', zeg: 'Zeg' };
+/** De vragen in tabbladen, één per onderwerp. Een groen getal telt wat er al gevraagd is. Wie meeleest, ziet dat ook. */
+export function vragenlijst(g?: Gesprek, mee?: Gesprek): TemplateResult {
+  const gevraagd = (g ?? mee)?.gevraagd ?? [];
+  const tab = ([groep, titel]: [Groep, string]): TemplateResult => {
+    const nu = ui.vraaggroep === groep, n = gevraagdIn(groep, gevraagd);
+    const kies = (): void => { ui.vraaggroep = groep; ververs(); };
+    return html`<button role="tab" class="knop ${nu ? 'aan' : ''}" aria-selected=${nu} aria-label="${titel}${n ? `, ${n} gevraagd` : ''}" title=${titel} @click=${kies}><span class="voluit">${titel}</span><span class="kort">${KORT[groep]}</span>${n ? html`<em title="${n} gevraagd">${n}</em>` : nothing}</button>`;
+  };
+  const vraag = (v: Vraag): TemplateResult => {
+    const uit = !g || g.bezig || !!g.extern;
+    return html`<button data-les="vraag-${v.id}" class="knop ${gevraagd.includes(v.id) ? 'klaar' : ''}" ?disabled=${uit} title=${v.zin} @click=${() => stuur({ d: 'vraag', id: v.id })}>${v.kort}</button>`;
+  };
+  const titel = GROEPEN.find(([k]) => k === ui.vraaggroep)?.[1] ?? '';
+  return html`<div class="vraagtabs" role="tablist" aria-label="Onderwerpen">${GROEPEN.map(tab)}</div>
+    <div class="rol" role="tabpanel" aria-label=${titel}><div class="vraaggroep"><div class="vragen">${VRAGEN.filter((v) => v.groep === ui.vraaggroep).map(vraag)}</div></div></div>`;
+}
 /** De laatste gesprekken. */
 export const eerder = (x: Spel): TemplateResult[] => [...x.gesprekken].reverse().filter((q) => !q.chat && (q.status === 'klaar' || q.status === 'gemist')).slice(0, 10).map((q) => html`<div class="oproep oud"><b>${klok(x, q.begon, false)}</b><div>${gebied(x, q)}<small>${q.status === 'gemist' ? 'Niet opgenomen' : q.lijn === 'oms' ? 'Brandmelder' : `${LIJN[q.lijn]}, ${naam(x, q)}, ${duurTekst(q.einde! - q.opgenomen!)}`}</small></div><span></span></div>`);
 export const wie = (x: Spel, g: Gesprek): string => x.plekken[g.door ?? '1']?.naam || 'Collega';
@@ -108,7 +124,7 @@ function gesprek(x: Spel, g: Gesprek): TemplateResult {
 /** Aan de lijn met een instantie: wat je kunt vertellen en vragen. */
 export function buitenlijst(x: Spel, g: Gesprek, k: ExternId): TemplateResult {
   const s = x.zaken[g.zaak].extern[k], mist = s?.af ? [] : nogOpen(x, g);
-  return html`<div class="rol"><div class="vraaggroep nu"><h3>Geef door</h3><div class="vragen">${INFOS.map((q) => html`<button class="knop ${s?.info?.includes(q) ? 'klaar' : mist[0] === q ? 'aan' : ''}" ?disabled=${g.bezig} title=${INFO[q].vraag} @click=${() => stuur({ d: 'geefdoor', wat: q })}>${INFO[q].kort}</button>`)}</div></div><div class="vraaggroep nu"><h3>Vraag</h3><div class="vragen">${BUITENVRAGEN.map((q) => html`<button class="knop" ?disabled=${g.bezig} title=${BUITENVRAAG[q].zin} @click=${() => stuur({ d: 'vraagbuiten', wat: q })}>${BUITENVRAAG[q].kort}</button>`)}</div></div></div>`;
+  return html`<div class="rol"><div class="vraaggroep"><h3>Geef door</h3><div class="vragen">${INFOS.map((q) => html`<button class="knop ${s?.info?.includes(q) ? 'klaar' : mist[0] === q ? 'aan' : ''}" ?disabled=${g.bezig} title=${INFO[q].vraag} @click=${() => stuur({ d: 'geefdoor', wat: q })}>${INFO[q].kort}</button>`)}</div></div><div class="vraaggroep"><h3>Vraag</h3><div class="vragen">${BUITENVRAGEN.map((q) => html`<button class="knop" ?disabled=${g.bezig} title=${BUITENVRAAG[q].zin} @click=${() => stuur({ d: 'vraagbuiten', wat: q })}>${BUITENVRAAG[q].kort}</button>`)}</div></div></div>`;
 }
 function buitenvragen(x: Spel, g: Gesprek, k: ExternId): TemplateResult {
   const s = x.zaken[g.zaak].extern[k], mist = s?.af ? [] : nogOpen(x, g);

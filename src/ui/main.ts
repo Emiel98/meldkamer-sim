@@ -79,6 +79,15 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing { const b = x.loon && acc.info?.korps ? betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio) : 0; return b ? html` <b class="plus">+${euro(b)}</b>` : x.loon && acc.info?.korps ? ' Geen salaris.' : nothing; }
 const toast = (x: Spel): TemplateResult | typeof nothing => ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => { ui.oordeel = ui.toast; ui.toast = null; ververs(); }}>Bekijk waarom</button></div></div>` : ui.ere.length && !ui.oordeel && HOOFD ? eretoast() : ui.weekklaar.length && !ui.oordeel && HOOFD ? weektoast() : nothing;
 opNeem(neemOp); let regelTel = '', kladTel = '', chatTel = 0; let praatTel = '';
+/** Op een smal scherm schuiven de tabbladen met vragen. Het gekozen tabblad komt vanzelf in beeld, ook als het spel zelf wisselt. */
+let tabWas = '';
+function toonTabblad(): void {
+  const nu = document.querySelector<HTMLElement>('.vraagtabs [aria-selected="true"]'), rij = nu?.parentElement;
+  if (!nu || !rij) { tabWas = ''; return; }
+  if (tabWas === ui.vraaggroep) return;
+  tabWas = ui.vraaggroep;
+  rij.scrollLeft = nu.offsetLeft - rij.offsetLeft - (rij.clientWidth - nu.offsetWidth) / 2;
+}
 function toon(): void { teken(); toestelBij(st.s); terugknop(st.s); }
 function teken(): void {
   if (ritOpen()) { werkRitBij(st.s); if (ritOpen()) return; }
@@ -94,7 +103,7 @@ function teken(): void {
   }
   const wand = aanDeWand(), gsm = opGsm(); if (wand) { render(html`${werkplek(x, hintbalk(x))}${toast(x)}${dialoog(x)}`, app); } else render(html`<div class="tafel ${balkje === nothing ? '' : 'heeftbel'} ${BEHEER ? 'meekijk' : ''} ${ui.paneel ? 'metpaneel' : ''} ${gsm && vult(x) ? 'vult' : ''}">${BEHEER ? kijkbalk() : nothing}${balk(x)}${hintbalk(x)}<div class="werk">${ui.scherm === 1 ? (gsm && gesprekNu(x, st.ik) ? gesprekGsm(x, gesprekNu(x, st.ik)!) : telefoon(x)) : ui.scherm === 2 ? (gsm ? incidentenGsm(x) : incidenten(x)) : ui.scherm === 3 ? kaart(x) : ui.scherm === 4 ? overzicht(x) : zorg(x)}${ui.paneel ? paneel(x) : nothing}</div>${balkje}</div>
     ${toast(x)}${dialoog(x)}`, app);
-  modaal(); if (wand || ui.scherm === 3) tekenKaart(x); if (x.les) wijsAan(x);
+  modaal(); toonTabblad(); if (wand || ui.scherm === 3) tekenKaart(x); if (x.les) wijsAan(x);
   const r = document.getElementById('regels'), g = gesprekNu(x, st.ik) ?? vanAnder(x, st.ik).find((q) => q.id === ui.lees) ?? vanAnder(x, st.ik)[0], t = g && r ? `${g.id}|${g.regels.length}|${g.bezig}|${r.clientHeight}` : ''; if (r && t !== regelTel) r.scrollTop = r.scrollHeight; regelTel = t;
   const k = document.getElementById('klad'), i = incidentNu(x, st.ik), n = i ? `${i.id}${i.kladblok.length}` : ''; if (k && n !== kladTel) k.scrollTop = k.scrollHeight; kladTel = n;
   const c = document.getElementById('chat'); if (c && chatTel !== samen.praat.length) c.scrollTop = c.scrollHeight; chatTel = c ? samen.praat.length : -1;
