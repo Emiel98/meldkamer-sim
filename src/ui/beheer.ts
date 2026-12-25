@@ -32,6 +32,7 @@ export type Tab =
   | 'posten'
   | 'prijzen'
   | 'begin'
+  | 'groei'
   | 'drone'
   | 'meldingen'
   | 'acties'

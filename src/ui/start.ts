@@ -111,7 +111,11 @@ export function gaVerder(): void {
 }
 const leer = (): void => void doe(() => begin(null, { les: true })),
   oefen = (): void => void doe(() => begin(null)),
-  dienst = (samen: boolean): void => void doe(async () => begin(null, { samen, korps: await kamerVoorDienst() }));
+  dienst = (samen: boolean): void =>
+    void doe(async () => {
+      const { kamer, dienst: nr } = await kamerVoorDienst();
+      await begin(null, { samen, korps: kamer, nr });
+    });
 const zet =
   <T>(f: (x: T) => void) =>
   (x: T) => {

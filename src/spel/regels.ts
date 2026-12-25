@@ -3,6 +3,7 @@ import { afstandM } from './gebied';
 import type { Spec } from './korps';
 import { gebruikEigen, isNieuw, keurEigen, MAXEIGEN, MAXTEKENS, vasteMelding, type EigenMelding } from './eigen';
 import { eventBekend, eventLoopt, keurEvent, type Evenement } from './event';
+import { keurGroei, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from './groei';
 import { MELDINGEN, soort } from './meldingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
 import { PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type Premiumdeel, type PremiumRegels } from './premium';
@@ -81,6 +82,7 @@ export interface Regels {
   /** geplande avonden */ events?: Evenement[];
   /** ontbreekt zolang het nooit is ingesteld: dan heeft iedereen alles */ premium?: PremiumRegels;
   /** weekopdrachten; ontbreekt het, dan geldt de standaard */ week?: WeekRegels;
+  /** hoe snel een korps groeit; ontbreekt het, dan geldt de standaard */ groei?: GroeiRegels;
 }
 export const STANDAARDMIS: [number, number] = [25, 50];
 export const STANDAARDDRONE: DroneRegels = {
@@ -147,9 +149,15 @@ export function metPosten(nl: Nederland, r: Regels): Nederland {
   return { ...nl, post: alle.filter((p) => !weg.has(p.id)), opPost: new Map(alle.map((p) => [p.id, p])) };
 }
 
-export const weekRegels = (): WeekRegels => nu_.week ?? STANDAARDWEEK;
+export const groeiRegels = (): GroeiRegels => nu_.groei ?? STANDAARDGROEI;
+/** Met hoeveel procent de weekbeloning per trede stijgt, hoort bij de groei en reist hier mee. */
+export const weekRegels = (): WeekRegels => {
+  const g = groeiRegels();
+  return { ...(nu_.week ?? STANDAARDWEEK), stijgt: g.aan ? g.week : 0 };
+};
 export type RegelActie =
   | { d: 'week'; aan?: unknown; vanzelf?: unknown; maal?: unknown }
+  | { d: 'groei'; groei: unknown }
   | { d: 'weekeigen'; opdracht: Partial<Opdracht> }
   | { d: 'weekweg'; id: string }
   | {
@@ -424,6 +432,28 @@ export function doeRegels(
       if (!x) return { fout: 'Dit evenement bestaat niet meer.' };
       r.events = r.events!.filter((y) => y !== x);
       return { r, wat: `Evenement ${x.van > nu ? 'geschrapt' : 'gestopt'}: ${x.naam}` };
+    }
+    case 'groei': {
+      const o = oud.groei ?? STANDAARDGROEI,
+        g = keurGroei(a.groei);
+      if ('fout' in g) return g;
+      const n = g.treden.filter((t, i) => JSON.stringify(t) !== JSON.stringify(o.treden[i])).length,
+        wat = [
+          g.aan !== o.aan ? (g.aan ? 'aan' : 'uit') : '',
+          g.post !== o.post ? `post ${g.post}% duurder per stuk` : '',
+          g.wagen !== o.wagen ? `voertuig ${g.wagen}% duurder per stuk` : '',
+          g.mens !== o.mens ? `persoon ${g.mens}% duurder per stuk` : '',
+          g.cadeau !== o.cadeau ? `${g.cadeau} gratis bij een nieuwe trede` : '',
+          g.week !== o.week ? `weekbeloning ${g.week}% hoger per trede` : '',
+          n === 1
+            ? `trede ${TREDENAAM[g.treden.findIndex((t, i) => JSON.stringify(t) !== JSON.stringify(o.treden[i]))]} gewijzigd`
+            : n
+              ? `${n} treden gewijzigd`
+              : '',
+        ].filter(Boolean);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      r.groei = g;
+      return { r, wat: `Groei: ${wat.join(', ')}` };
     }
     case 'week': {
       const o = oud.week ?? STANDAARDWEEK,

@@ -11,6 +11,7 @@ import {
   inDienst,
   nieuweEre,
   nieuweOpdr,
+  nieuweTrede,
   nieuweWagens,
   pechKans,
   vanMij,
@@ -754,7 +755,7 @@ export const eruit = (wie: string): void => sessie?.stuur({ t: 'eruit', wie });
 /* ---------- Salaris ---------- */
 /** De server telt per dienst hoeveel meldingen al betaald zijn, dus dubbel sturen kan geen kwaad. */
 const LOON = 'meldkamer-loon',
-  loon = { dienst: '', n: 0, bezig: false, na: 0, per: [] as number[] };
+  loon = { dienst: '', n: 0, bezig: false, na: 0, per: [] as number[], /** gemeld als meespeler */ mee: false };
 /** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
 export const betaaldVoor = (s: Spel, i: number): number | undefined =>
   loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined;
@@ -791,6 +792,11 @@ async function stuurLoon(l: Loon, van: number): Promise<number> {
     ];
     weekTot = Math.max(Date.now(), ui.toast ? toastTot : 0, ui.ere.length ? ereTot : 0) + 14000;
   }
+  const trede = nieuweTrede(acc.info?.korps, r.korps);
+  if (trede) {
+    ui.trede = trede;
+    tredeTot = Math.max(Date.now(), ui.toast ? toastTot : 0, ereTot, weekTot) + 14000;
+  }
   zetKorps(r.korps);
   zetNiveau(r.niveau);
   if (l.dienst === loon.dienst)
@@ -807,6 +813,19 @@ async function haalLoon(): Promise<void> {
     loon.n = 0;
     loon.na = 0;
     loon.per = [];
+    loon.mee = false;
+  }
+  // Wie bij een ander instapt, meldt dat eerst. Vanaf dan verdient hij mee.
+  if (!samen.baas && !loon.mee && performance.now() >= loon.na) {
+    loon.bezig = true;
+    try {
+      loon.n = await stuurLoon(loonVan(s), s.cijfers.length);
+      loon.mee = true;
+    } catch (e) {
+      if (!uitgezet(e)) loon.na = performance.now() + 10_000;
+    }
+    loon.bezig = false;
+    return;
   }
   if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;
   const l = loonVan(s);
@@ -833,7 +852,8 @@ async function oudLoon(): Promise<void> {
       if (m <= n) break;
       n = m;
     }
-    schrijf(LOON, null);
+    // Wat de server nu nog niet wil betalen, probeert het spel later weer.
+    if (n >= l.items.length) schrijf(LOON, null);
     ververs();
   } catch (e) {
     uitgezet(e);
@@ -1004,7 +1024,8 @@ let vorigePorto = 0,
   bewaard = 0,
   toastTot = 0,
   ereTot = 0,
-  weekTot = 0;
+  weekTot = 0,
+  tredeTot = 0;
 export const sindsLaatst = (): number => performance.now() - laatst;
 function omgeving(): void {
   const s = st.s;
@@ -1037,6 +1058,7 @@ function cijferToast(): void {
   if (ui.toast && Date.now() > toastTot) ui.toast = null;
   if (ui.ere.length && Date.now() > ereTot) ui.ere = [];
   if (ui.weekklaar.length && Date.now() > weekTot) ui.weekklaar = [];
+  if (ui.trede && Date.now() > tredeTot) ui.trede = 0;
 }
 /** Seconden na middernacht, volgens de klok van dit toestel. */
 const echteTijd = (): number => {
@@ -1207,6 +1229,7 @@ export async function begin(
     samen?: boolean;
     openbaar?: boolean;
     /** je korps als meldkamer, dan krijg je salaris */ korps?: Kamer;
+    /** nummer dat de server aan deze dienst gaf */ nr?: string;
     /** leerdienst met uitleg, in de vaste meldkamer */ les?: boolean;
   } = {},
 ): Promise<void> {
@@ -1254,7 +1277,7 @@ export async function begin(
       };
     neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0));
     if (kamer) gebruikt = kamer;
-    if (opts.korps) Object.assign(st.s!, { nr: crypto.randomUUID(), loon: true });
+    if (opts.korps) Object.assign(st.s!, { nr: opts.nr ?? crypto.randomUUID(), loon: true });
     if (isOudNieuw(d)) st.s!.feestDoor = 'klok';
     keur.feest = false;
   }

@@ -15,6 +15,7 @@ export interface WeekRegels {
   /** zoveel opdrachten kiest het spel zelf, elke week andere */ vanzelf: number;
   /** procent van de gewone beloning voor die opdrachten */ maal: number;
   /** opdrachten van het beheer zelf, die blijven tot het beheer ze weghaalt */ eigen: Opdracht[];
+  /** procent erbij per trede van het korps, voor wat het spel kiest */ stijgt?: number;
 }
 export const STANDAARDWEEK: WeekRegels = { aan: true, vanzelf: 3, maal: 100, eigen: [] };
 export const MAXWEEKEIGEN = 5;
@@ -108,15 +109,17 @@ export interface Weekregel {
   nu: number;
   op?: number;
 }
-type MetWeek = { wagens: { rol: Rol }[]; opdr?: Weekstand };
+type MetWeek = { wagens: { rol: Rol }[]; opdr?: Weekstand; /** hoe groot het korps is */ trede?: number };
 const lopend = (k: MetWeek, r: WeekRegels, week: number): Opdracht[] => {
   if (!r.aan) return [];
+  // Bij een groter korps is alles duurder. Zo blijft een opdracht de moeite waard.
+  const maal = (r.maal * (100 + (r.stijgt ?? 0) * ((k.trede ?? 1) - 1))) / 100;
   const ids = k.opdr?.w === week && k.opdr.kies.length ? k.opdr.kies : gekozen(week, k.wagens, r.vanzelf);
   return [
     ...r.eigen,
     ...ids.slice(0, r.vanzelf).flatMap((id) => {
       const o = BAK.find((x) => x.id === id);
-      return o ? [{ id: o.id, tel: o.tel, n: o.n, min: o.min, geld: Math.round((o.geld * r.maal) / 100) }] : [];
+      return o ? [{ id: o.id, tel: o.tel, n: o.n, min: o.min, geld: Math.round((o.geld * maal) / 1000) * 10 }] : [];
     }),
   ];
 };

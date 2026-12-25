@@ -158,6 +158,7 @@ export const ui = {
     wat: 'nodigt' | 'vraagt';
   } | null,
   /** eretekens die er net bij kwamen */ ere: [] as string[],
+  /** trede die je korps net haalde, of 0 */ trede: 0,
   /** weekopdrachten die er net bij kwamen */ weekklaar: [] as {
     tel: Weeksoort;
     n: number;

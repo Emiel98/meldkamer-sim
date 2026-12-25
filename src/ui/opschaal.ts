@@ -134,8 +134,16 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-25q';
+export const NIEUWS = '2026-12-25r';
 const NIEUW: [string, string][] = [
+  [
+    'Je korps groeit in treden',
+    'Van dorp tot de hele meldkamer, in acht treden. Met elke betaalde melding komt er plek voor meer posten en voertuigen, en een nieuwe trede geeft een voertuig naar keuze gratis. Elke volgende post, elk voertuig en elke persoon is wel iets duurder. Weekopdrachten leveren meer op naarmate je korps groeit. Wat je al had, houd je. Je ziet het bij Voortgang.',
+  ],
+  [
+    'Een eerlijke ranglijst',
+    'De server controleert nu of je meldingen kloppen met hoe lang je speelt. Bij samen spelen verdien je mee vanaf het moment dat je instapt.',
+  ],
   [
     'Niveaus',
     'Je begint in je proeftijd, met een balk die toont bij welke stap je bent. Na 15 betaalde meldingen met gemiddeld een 7 doe je het zonder. Na 100 met gemiddeld een 7,5 ben je ervaren centralist en krijg je ook lastige meldingen. Speelde je al, dan tellen je meldingen mee. Je ziet het bij Voortgang.',

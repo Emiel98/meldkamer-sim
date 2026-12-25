@@ -4,6 +4,7 @@ import { DUREN, type Kopie, type SpelerInfo, type Waarschuwing } from '../spel/a
 import type { Spelcijfers } from '../spel/cijfers';
 import { DIENST, DIENSTEN, type Dienst } from '../spel/eenheden';
 import { eventLoopt, eventTekst, EVENTWEER, type Evenement } from '../spel/event';
+import { REDEN } from '../spel/controle';
 import { euro, type Korps } from '../spel/korps';
 import { PROBLEEM, STAND, type Probleem, type Stand } from '../spel/probleem';
 import type { Systeemstatus } from '../spel/status';
@@ -469,7 +470,19 @@ function open(a: SpelerInfo): <T>(x: Record<string, unknown>) => Promise<T> {
 }
 export function toezicht(a: SpelerInfo): TemplateResult {
   const vraag = open(a);
-  return html`<section class="vak"><h2>Waarschuwen<span>${d.waarsch.length || ''}</span></h2><div class="blok">${tekstvak(
+  return html`${
+    a.verdacht?.length
+      ? html`<section class="vak"><h2>Controle<span>Niet op de ranglijst</span></h2><p class="in2">De server vond iets dat niet kan kloppen. Dat is geen bewijs. Kijk ernaar en beslis zelf.</p>${a.verdacht.map((x) => html`<div class="doerij"><span>${REDEN[x.reden]}<small>${x.wat} ${datum(x.t)}</small></span></div>`)}<div class="blok"><button class="knop links ${zeker('inorde') ? 'groen' : ''}" ?disabled=${beheer.bezig} @click=${eerst(
+          'inorde',
+          () =>
+            void doe(async () => {
+              await vraag({ doe: 'inorde' });
+              await haalAccounts();
+              return `${a.naam} staat weer op de ranglijst.`;
+            }),
+        )}>${zeker('inorde') ? 'Zeker? Terug op de ranglijst' : 'Dit is in orde'}</button></div></section>`
+      : nothing
+  }<section class="vak"><h2>Waarschuwen<span>${d.waarsch.length || ''}</span></h2><div class="blok">${tekstvak(
     'Waarschuwing, de speler moet hem lezen',
     d.tekst,
     (t) => {

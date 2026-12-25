@@ -1,5 +1,6 @@
 import { afstandM, type LL } from './gebied';
 import { dezeWeek, type Korps, type Korpskort } from './korps';
+import type { Verdenking } from './controle';
 import { heeftPremium, type Premium } from './premium';
 import type { Regels } from './regels';
 import type { Niveauinfo } from './niveau';
@@ -63,6 +64,7 @@ export interface SpelerInfo {
   /** tijdelijk geblokkeerd, tot wanneer */ tot?: number;
   /** waarom, dat leest de speler ook */ reden?: string;
   /** aantal waarschuwingen */ waarsch?: number;
+  /** wat er volgens de server niet kan kloppen; staat dan niet op de ranglijst */ verdacht?: Verdenking[];
   /** wil niet op de ranglijst */ stil?: boolean;
   /** kreeg premium van het beheer */ premium?: Premium;
 }
@@ -79,10 +81,11 @@ export interface Ranglijst {
   lijst: Record<Lijst, Rang[]>;
   /** jouw plaats, 0 als je er niet op staat */ ik: Record<Lijst, number>;
   stil: boolean;
+  /** het beheer kijkt je diensten na */ nagekeken?: true;
 }
-/** Twintig beste korpsen: deze week, sinds het begin, en op cijfer. Wie niet mee wil doen of geblokkeerd is, staat er niet op. */
+/** Twintig beste korpsen: deze week, sinds het begin, en op cijfer. Wie niet mee wil doen, geblokkeerd is of wordt nagekeken, staat er niet op. */
 export function ranglijst(alle: SpelerInfo[], ik: string, nu: number): Ranglijst {
-  const mee = alle.filter((a) => a.korps && !a.dicht && !a.stil),
+  const mee = alle.filter((a) => a.korps && !a.dicht && !a.stil && !a.verdacht?.length),
     maak = (f: (a: SpelerInfo) => { x: number; n: number }): [Rang[], number] => {
       const l = mee
         .map((a) => ({ a, ...f(a) }))
@@ -103,6 +106,7 @@ export function ranglijst(alle: SpelerInfo[], ik: string, nu: number): Ranglijst
     lijst: { week: w[0], altijd: t[0], cijfer: c[0] },
     ik: { week: w[1], altijd: t[1], cijfer: c[1] },
     stil: !!alle.find((a) => a.sleutel === ik)?.stil,
+    ...(alle.find((a) => a.sleutel === ik)?.verdacht?.length ? { nagekeken: true as const } : {}),
   };
 }
 /** Korpsen in de buurt die een voertuig kunnen uitlenen. */
@@ -160,11 +164,12 @@ export function welkeDienst(
 }
 
 /* ---------- De spelerslijst van het beheer ---------- */
-export type Spelersoort = 'alle' | 'nu' | 'premium' | 'dicht' | 'waarsch' | 'nieuw' | 'weg' | 'leeg';
+export type Spelersoort = 'alle' | 'nu' | 'premium' | 'verdacht' | 'dicht' | 'waarsch' | 'nieuw' | 'weg' | 'leeg';
 export const SPELERSOORT: Record<Spelersoort, string> = {
   alle: 'Alle',
   nu: 'Speelt nu',
   premium: 'Premium',
+  verdacht: 'Na te kijken',
   dicht: 'Geblokkeerd',
   waarsch: 'Gewaarschuwd',
   nieuw: 'Nieuw deze week',
@@ -178,6 +183,8 @@ export function pastSoort(a: SpelerInfo, w: Spelersoort, nu: number, speelt: boo
       return speelt;
     case 'premium':
       return heeftPremium(a.premium, nu);
+    case 'verdacht':
+      return !!a.verdacht?.length;
     case 'dicht':
       return a.dicht;
     case 'waarsch':

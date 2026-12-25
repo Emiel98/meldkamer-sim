@@ -2,6 +2,7 @@ import type { Waar } from '../spel/vrienden';
 import { DurableObject } from 'cloudflare:workers';
 import { MELDINGEN, WAREN } from '../spel/meldingen';
 
+import { kamerVanDienst, REDEN, samenVerdacht, type Verdenking } from '../spel/controle';
 import { buren, isDicht, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
 import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
@@ -358,6 +359,14 @@ export class Zaal extends DurableObject<ZaalEnv> {
         );
         await log(`${a.naam}: ${weg ? 'premium gestopt' : `premium${eind || ' zonder einddatum'}`}`);
         await this.seintje(a.naam);
+        return json({ ok: true });
+      }
+      if (d!.doe === 'inorde') {
+        if (!a.verdacht?.length) return json({ fout: 'Hier staat niets meer open.' }, 400);
+        const { verdacht, ...rest } = a;
+        await s.inOrde(verdacht.map((x) => x.reden));
+        await this.ctx.storage.put(`account:${a.sleutel}`, rest satisfies SpelerInfo);
+        await log(`${a.naam}: nagekeken en in orde, ${verdacht.map((x) => REDEN[x.reden].toLowerCase()).join(', ')}`);
         return json({ ok: true });
       }
       if (d!.doe === 'waarschuw') {
@@ -746,6 +755,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
       ...(!x.gemaakt && oud?.tot ? { tot: oud.tot } : {}),
       ...(!x.gemaakt && oud?.reden ? { reden: oud.reden } : {}),
       ...(!x.gemaakt && oud?.waarsch ? { waarsch: oud.waarsch } : {}),
+      ...(!x.gemaakt && oud?.verdacht ? { verdacht: oud.verdacht } : {}),
       korps: x.gemaakt ? null : korps,
     } satisfies SpelerInfo);
   }
@@ -815,7 +825,27 @@ export class Zaal extends DurableObject<ZaalEnv> {
   /** De meldkamer van een korps staat niet in de lijst, maar is wel op te halen met zijn nummer. */
   async zetKorpsKamer(k: Kamer, weg: string): Promise<void> {
     await this.ctx.storage.put(`kdata:${k.id}`, k);
-    if (weg) await this.ctx.storage.delete(`kdata:${weg}`);
+    if (weg) await this.ctx.storage.delete([`kdata:${weg}`, `loopt:${weg}`]);
+  }
+  /** De dienst die in deze meldkamer loopt, zodat ook wie meespeelt betaald krijgt vanaf het moment dat hij instapt. */
+  async zetDienst(kamer: string, d: { id: string; op: number; per: number }): Promise<void> {
+    await this.ctx.storage.put(`loopt:${kamer}`, d);
+  }
+  async dienst(id: string): Promise<{ op: number; per: number } | null> {
+    const k = kamerVanDienst(id),
+      d = k ? await this.ctx.storage.get<{ id: string; op: number; per: number }>(`loopt:${k}`) : undefined;
+    return d?.id === id ? { op: d.op, per: d.per } : null;
+  }
+  /** Er klopt iets niet. Deze speler staat niet op de ranglijst tot het beheer ernaar keek. */
+  async verdenk(sleutel: string, l: Verdenking[]): Promise<void> {
+    const a = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`);
+    if (!a) return;
+    const nieuw = l.filter((x) => !a.verdacht?.some((o) => o.reden === x.reden && x.t - o.t < 600_000));
+    if (nieuw.length)
+      await this.ctx.storage.put(`account:${sleutel}`, {
+        ...a,
+        verdacht: samenVerdacht(a.verdacht, nieuw),
+      } satisfies SpelerInfo);
   }
   /* ---------- Vrienden: wie er nu is ---------- */
   /** Vraagt een speler dit, dan is hij zelf op het beginscherm of in het spel. Wie dat niet laat zien, is voor anderen altijd weg. */

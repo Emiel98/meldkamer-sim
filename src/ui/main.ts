@@ -76,6 +76,7 @@ import { openRit, ritOpen, werkRitBij } from './rit';
 import { gesprekGsm, incidentenGsm, luisterTerug, terugknop, toestelBij, vult } from './gsm';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
+import { groeitoast } from './groei';
 import { weektoast } from './weekopdrachten';
 import { haalVrienden, vriendbalk } from './vrienden';
 import { eretoast } from './eretekens';
@@ -274,7 +275,9 @@ const toast = (x: Spel): TemplateResult | typeof nothing =>
       ? eretoast()
       : ui.weekklaar.length && !ui.oordeel && HOOFD
         ? weektoast()
-        : nothing;
+        : ui.trede && !ui.oordeel && HOOFD
+          ? groeitoast(acc.info?.korps)
+          : nothing;
 opNeem(neemOp);
 let regelTel = '',
   kladTel = '',

@@ -33,7 +33,23 @@ import {
 } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import { NL, type Nederland, type Plaats } from '../spel/nederland';
-import { heeftPremium, premiumMag, type Premium, type Premiumdeel } from '../spel/premium';
+import { heeftPremium, hoogsteTempo, premiumMag, type Premium, type Premiumdeel } from '../spel/premium';
+import {
+  controleer,
+  dienstNummer,
+  inOrde,
+  LEGECONTROLE,
+  losBewijs,
+  magTot,
+  metBewijs,
+  nieuwBewijs,
+  perUurMax,
+  telLos,
+  type Bewijs,
+  type Controle,
+  type Reden,
+  type Verdenking,
+} from '../spel/controle';
 import { beginNiveau, niveauInfo, telNiveau, type Niveauinfo, type Niveaustand } from '../spel/niveau';
 import {
   keurVriendActie,
@@ -688,33 +704,85 @@ export class Speler extends DurableObject<AccountEnv> {
     await this.wek();
     return { korps: JSON.stringify(u.k) };
   }
+  /**
+   * Betaalt afgeronde meldingen uit, maar niet meer dan er in de tijd van de dienst kunnen zijn.
+   * Kent deze speler de dienst nog niet, dan komt er `onbekend` terug. De aanroeper zoekt hem dan op en geeft hem mee.
+   */
   async betaalUit(
     token: string,
     dienst: string,
     van: number,
     items: { m: string; c: number; e?: string[]; p?: number }[],
     regels: string,
-  ): Promise<{ korps: string; erbij: number; n: number; per: number[]; niveau: Niveauinfo } | Nee> {
+    gezocht?: { op: number; per: number } | null,
+  ): Promise<
+    | { korps: string; erbij: number; n: number; per: number[]; niveau: Niveauinfo; verdacht: Verdenking[] }
+    | { onbekend: true }
+    | Nee
+  > {
     const m = await this.binnen(token);
     if ('fout' in m) return m;
     if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429);
     const oud = await this.ctx.storage.get<Korps>('korps');
     if (!oud) return nee('Je hebt nog geen korps.', 400);
+    let controle = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
+    let bewijs = controle.l.find((x) => x.id === dienst);
+    if (!bewijs) {
+      if (gezocht === undefined) return { onbekend: true };
+      const nu = Date.now(),
+        al = oud.betaald.find((x) => x.id === dienst)?.n ?? 0;
+      // Een dienst van een ander telt vanaf het moment dat je instapt.
+      if (gezocht) bewijs = nieuwBewijs({ id: dienst, op: nu, per: gezocht.per, vanaf: al || van });
+      else {
+        bewijs = losBewijs(dienst, nu, al);
+        controle = telLos(controle, nu);
+      }
+    }
     await this.bewaarKopie(oud, 'Dagelijks');
     metRegels(regels);
+    const nu = Date.now(),
+      tempo = hoogsteTempo(regelsNu().premium, m.premium, nu);
+    // Koopt iemand er voertuigen bij, dan komen er ook meer meldingen.
+    if (bewijs.eigen) bewijs = { ...bewijs, per: Math.max(bewijs.per, perUurMax(oud.wagens, tempo)) };
     const r = betaal(
-      cadeaus(oud, Date.now()) ?? oud,
+      cadeaus(oud, nu) ?? oud,
       dienst,
       van,
       items,
-      Date.now(),
-      premiumMag(regelsNu().premium, 'onderhoud', m.premium, Date.now()),
+      nu,
+      premiumMag(regelsNu().premium, 'onderhoud', m.premium, nu),
+      { tot: magTot(bewijs, nu), uur: Math.round(bewijs.per * 1.25), vanaf: bewijs.vanaf },
     );
+    const betaald = items.filter((_, i) => r.per[i] >= 0);
     const was = await this.niveau();
     const stand = items.reduce((a, x, i) => (r.per[i] > 0 ? telNiveau(a, x.c) : a), was);
-    await this.ctx.storage.put('korps', r.k);
+    const oordeel = controleer(
+      controle,
+      bewijs,
+      {
+        totaal: van + items.length,
+        betaald,
+        laatste: stand.l,
+        rollen: oud.wagens.map((w) => w.rol),
+        altijd: regelsNu().acties.flatMap((a) => (a.m ? [a.m] : [])),
+      },
+      nu,
+    );
+    await this.ctx.storage.put<unknown>({ korps: r.k, controle: oordeel.c });
     if (stand !== was) await this.ctx.storage.put('niveau', stand);
-    return { korps: JSON.stringify(r.k), erbij: r.erbij, n: r.n, per: r.per, niveau: niveauInfo(stand) };
+    return {
+      korps: JSON.stringify(r.k),
+      erbij: r.erbij,
+      n: r.n,
+      per: r.per,
+      niveau: niveauInfo(stand),
+      verdacht: oordeel.l,
+    };
+  }
+  /** Het beheer keek naar een verdenking en vindt het in orde. */
+  async inOrde(redenen: Reden[]): Promise<void> {
+    const c = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
+    await this.ctx.storage.put('controle', inOrde(c, redenen, Date.now()));
   }
   /** Een andere speler leende een voertuig. Geeft het nieuwe overzicht, of `null` als het vandaag genoeg was. */
   async leendeUit(aan: string, regels: string): Promise<string | null> {
@@ -725,15 +793,33 @@ export class Speler extends DurableObject<AccountEnv> {
     if (n) await this.ctx.storage.put('korps', n);
     return n ? JSON.stringify(n) : null;
   }
-  async kamerKlaar(token: string, id: string, nr: number): Promise<{ korps: string } | Nee> {
+  /** Er begint een dienst met dit korps. De server geeft hem een nummer en onthoudt wanneer hij begon. */
+  async kamerKlaar(
+    token: string,
+    id: string,
+    nr: number,
+    dienst: string,
+    regels: string,
+  ): Promise<{ korps: string; per: number; op: number } | Nee> {
     const m = await this.binnen(token);
     if ('fout' in m) return m;
     const k = await this.ctx.storage.get<Korps>('korps');
     if (!k) return nee('Je hebt nog geen korps.', 400);
     k.kamer = id;
     k.kamernr = nr;
-    await this.ctx.storage.put('korps', k);
-    return { korps: JSON.stringify(werkBij(k, Date.now())) };
+    metRegels(regels);
+    const op = Date.now(),
+      per = perUurMax(k.wagens, hoogsteTempo(regelsNu().premium, m.premium, op)),
+      bewijs: Bewijs = nieuwBewijs({
+        id: dienst,
+        op,
+        per,
+        eigen: true,
+        rollen: [...new Set(k.wagens.map((w) => w.rol))],
+      }),
+      controle = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
+    await this.ctx.storage.put<unknown>({ korps: k, controle: metBewijs(controle, bewijs) });
+    return { korps: JSON.stringify(werkBij(k, op)), per, op };
   }
 
   private teVaak(): boolean {
@@ -1270,8 +1356,13 @@ export async function accountApi(
         van = Number(d.van);
       if (typeof d.dienst !== 'string' || !/^[\w-]{8,40}$/.test(d.dienst) || !Number.isInteger(van) || van < 0)
         return json({ fout: VREEMD }, 400);
-      const r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, await haalRegels(env));
+      const regels = await haalRegels(env);
+      let r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, regels);
+      if ('onbekend' in r)
+        r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, regels, await zaal.dienst(d.dienst));
+      if ('onbekend' in r) return json({ fout: VREEMD }, 400);
       if ('fout' in r) return uit(r);
+      if (r.verdacht.length) await zaal.verdenk(naamSleutel(k.naam), r.verdacht);
       if (r.erbij) await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps));
       return json({ korps: JSON.parse(r.korps) as Korps, erbij: r.erbij, n: r.n, per: r.per, niveau: r.niveau });
     }
@@ -1292,8 +1383,11 @@ export async function accountApi(
         kamer = kamerVan(ko, nl, [...straten, ...plekken], id);
       if ('fout' in kamer) return json(kamer, 400);
       await zaal.zetKorpsKamer(kamer, nr > 3 ? id.replace(/_\d+$/, `_${nr - 3}`) : '');
-      const r = await speler(k.naam).kamerKlaar(k.token, id, nr);
-      return 'fout' in r ? uit(r) : json({ kamer, korps: JSON.parse(r.korps) as Korps });
+      const dienst = dienstNummer(id, los(9)),
+        r = await speler(k.naam).kamerKlaar(k.token, id, nr, dienst, regels);
+      if ('fout' in r) return uit(r);
+      await zaal.zetDienst(id, { id: dienst, op: r.op, per: r.per });
+      return json({ kamer, dienst, korps: JSON.parse(r.korps) as Korps });
     }
     // Een post die tijdens de dienst is geopend, komt ook in de bewaarde meldkamer. Anders kent de route hem niet.
     case '/api/account/erbij': {

@@ -35,6 +35,7 @@ import {
   schoolVoor,
   SPECS,
   wagenPrijs,
+  vol,
   WAGEN,
   werkBij,
   zitOp,
@@ -58,6 +59,7 @@ import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { Landkaart, type Merk, type Punt } from './landkaart';
 import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, type Deel } from './staat';
 import { tekening } from './voertuig';
+import { groeivak, volregel } from './groei';
 import { weekregel, weekvak } from './weekopdrachten';
 import { erevak } from './eretekens';
 import { openVoorstel, sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
@@ -189,10 +191,10 @@ async function stuur(a: KorpsActie, goed = ''): Promise<boolean> {
   if (ok) naWijziging();
   return ok;
 }
-export async function kamerVoorDienst(): Promise<Kamer> {
-  const r = await vraag<{ kamer: Kamer; korps: Korps }>('/api/account/start', {});
+export async function kamerVoorDienst(): Promise<{ kamer: Kamer; dienst: string }> {
+  const r = await vraag<{ kamer: Kamer; dienst: string; korps: Korps }>('/api/account/start', {});
   zetKorps(r.korps);
-  return r.kamer;
+  return { kamer: r.kamer, dienst: r.dienst };
 }
 
 /* ---------- Tekst ---------- */
@@ -676,9 +678,9 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
         : deel === 'samen'
           ? html`<div class="overzicht">${wat.mee ? html`<div>${wat.mee}</div>` : nothing}<div>${ranglijstvak()}</div></div>`
           : deel === 'voortgang'
-            ? html`<div class="overzicht"><div>${niveauvak()}${weekvak(k)}
+            ? html`<div class="overzicht"><div>${groeivak(k)}${weekvak(k)}
       <section class="vak los2"><h2>Geld<span>Verdiend: ${euro(k.verdiend)}</span></h2>${k.boek.length ? k.boek.slice(0, 6).map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}, ${new Date(x.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${euro(Math.abs(x.b))}</em></div>`) : html`<p class="in2">Je krijgt salaris voor elke melding die je afrondt. Hoe beter je cijfer, hoe meer je verdient.</p>`}</section>
-      ${b.length ? html`<p class="in2 cijferregel">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div><div>${erevak(k)}</div></div>`
+      ${b.length ? html`<p class="in2 cijferregel">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div><div>${niveauvak()}${erevak(k)}</div></div>`
             : html`<div class="overzicht">${wat.instel ? html`<div>${wat.instel}</div>` : nothing}<div><section class="vak los2"><h2>Inzetvoorstel</h2><button class="doerij" @click=${() => openVoorstel()}><span>Bepaal zelf wat je standaard stuurt<small>${Object.keys(k.inzet ?? {}).length ? `Bij ${Object.keys(k.inzet!).length} ${Object.keys(k.inzet!).length === 1 ? 'soort' : 'soorten'} aangepast` : 'Bijvoorbeeld bij een woningbrand'}</small></span>${ic.verder}</button></section>
       <section class="vak los2"><h2>Snelkiesnummers</h2>${bewerkt() ? html`<div class="in2">${snelbewerken()}</div>` : html`<div class="snelkort">${(k.nummers ?? STANDAARDSNEL).map((q) => html`<span><i>${q.toets}</i>${q.naam}</span>`)}</div><button class="doerij" @click=${klik(beginBewerken)}>Pas je nummers aan${ic.verder}</button>`}</section></div></div>`
     }${wat.voet ?? nothing}`;
@@ -764,7 +766,7 @@ function teOpenen(k: Korps, n: Nederland): TemplateResult {
       .sort((a, b) => a.d - b.d)
       .slice(0, 8),
     prijs = postPrijs(st.d, undefined, k);
-  return html`<h3>Nog te openen</h3><p>Je begon met drie posten. Elke volgende koop je zelf. ${POSTSOORT[st.d].naam} kost nu ${prijs ? euro(prijs) : 'niets'}, en jij hebt ${euro(k.geld)}.</p>${dienstkeuze(() => 0)}${l.map(
+  return html`<h3>Nog te openen</h3><p>${POSTSOORT[st.d].naam} kost nu ${prijs ? euro(prijs) : 'niets'}, en jij hebt ${euro(k.geld)}. Elke volgende post is duurder.</p>${volregel(k, 'post')}${dienstkeuze(() => 0)}${l.map(
     ({ p }) =>
       html`<button class="doerij" @click=${klik(() => {
         st.kies = { w: 'post', id: p.id };
@@ -818,7 +820,7 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     prijs = postPrijs(p.soort, undefined, k),
     mag = p.soort === 'he' || n.mk[k.mk].regios.includes(p.regio);
   if (!mijn)
-    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p><button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij een andere meldkamer. Je kunt hem niet openen.</p>`}${terug}`;
+    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}<button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij een andere meldkamer. Je kunt hem niet openen.</p>`}${terug}`;
   const w = k.wagens.filter((x) => x.post === p.id),
     m = k.mensen.filter((x) => x.post === p.id);
   return html`${kop(p.soort, p.naam, adres(p))}<p>${w.length} ${w.length === 1 ? 'voertuig' : 'voertuigen'} en ${mensen(m.length)}.</p><div class="opdrachten"><button class="knop groen" @click=${() => {
@@ -888,7 +890,7 @@ function ranglijstvak(): TemplateResult | typeof nothing {
     ik = r.ik[rl.tab],
     toon = rl.alles ? l : l.slice(0, 5),
     waarde = (x: Rang): string => (rl.tab === 'cijfer' ? getal(x.x) : euro(x.x));
-  return html`<section class="vak los2 rang"><h2>Ranglijst<span>${ik ? `Jij staat op ${ik}` : r.stil ? 'Je doet niet mee' : ''}</span></h2><div class="in2">${segment(
+  return html`<section class="vak los2 rang"><h2>Ranglijst<span>${ik ? `Jij staat op ${ik}` : r.nagekeken ? 'We kijken je diensten na' : r.stil ? 'Je doet niet mee' : ''}</span></h2><div class="in2">${segment(
     'Ranglijst',
     LIJST,
     rl.tab,
@@ -983,7 +985,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                     'Komt te staan op',
                   )
                 : nothing
-            }<p class="in2">${k.gratis.w ? `De volgende ${k.gratis.w === 1 ? 'is' : `${k.gratis.w} zijn`} gratis. Een gratis voertuig levert bij verkoop niets op.` : 'Verkoop je een voertuig later weer, dan krijg je de helft terug.'}</p>
+            }<p class="in2">${k.gratis.w ? `De volgende ${k.gratis.w === 1 ? 'is' : `${k.gratis.w} zijn`} gratis. Een gratis voertuig levert bij verkoop niets op.` : 'Elk volgend voertuig is duurder. Verkoop je er later een, dan krijg je de helft van de gewone prijs terug.'}</p>${volregel(k, 'wagen')}
       <div class="winkel">${rollen.map((r) => {
         const x = WAGEN[r],
           p = doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
@@ -994,7 +996,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
           wacht
             ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
             : p
-              ? html`<button class="knop ${prijs <= k.geld ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld} aria-label="${ROL[r]}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, post: p.id }, `Nieuw op ${p.naam}: ${ROL[r].toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>`
+              ? html`<button class="knop ${prijs <= k.geld && !vol(k, 'wagen') ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || !!vol(k, 'wagen')} aria-label="${ROL[r]}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, post: p.id }, `Nieuw op ${p.naam}: ${ROL[r].toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>`
               : html`<button class="knop" @click=${() => {
                   st.lagen.add('he');
                   naarTab('kaart');

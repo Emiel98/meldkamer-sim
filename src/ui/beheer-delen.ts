@@ -34,6 +34,7 @@ import {
   type Regels,
 } from '../spel/regels';
 import type { Recht } from '../spel/beheerders';
+import { REDEN } from '../spel/controle';
 import {
   beheer,
   haalAccounts,
@@ -51,6 +52,7 @@ import {
 import { pinvenster, haalBeheerders, toegang, toegangscherm } from './beheer-toegang';
 import { cijfers, evenementen, reservekopieen, toezicht, haalCijfers, haalStatus, inbox, status } from './beheer-meer';
 import { bewerk, bewerkt, meldingvorm, merk, nieuweMelding } from './beheer-melding';
+import { groeibeheer } from './beheer-groei';
 import { weekopdrachten } from './beheer-week';
 import { premium, premiumgeven } from './beheer-premium';
 import { heeftPremium } from '../spel/premium';
@@ -71,6 +73,7 @@ const TABS: [Tab, string, TemplateResult][] = [
   ['posten', 'Posten', ic.gebouw],
   ['prijzen', 'Prijzen', ic.geld],
   ['begin', 'Begin', ic.speel],
+  ['groei', 'Groei', ic.groei],
   ['meldingen', 'Meldingen', ic.uitleg],
   ['drone', 'Drone', ic.drone],
   ['acties', 'Acties', ic.ster],
@@ -87,7 +90,7 @@ const ONDERIN: Tab[] = ['nu', 'inbox', 'spelers', 'premium'],
   GROEPEN: [string, Tab[]][] = [
     ['Spelers', ['kaart', 'berichten', 'cijfers', 'toegang']],
     ['Wat er gebeurt', ['meldingen', 'acties', 'evenementen', 'week']],
-    ['Regels', ['prijzen', 'begin', 'posten', 'drone']],
+    ['Regels', ['prijzen', 'begin', 'groei', 'posten', 'drone']],
     ['Het spel zelf', ['status', 'kamers', 'log']],
   ];
 /** Onderdelen die je alleen ziet als je er iets mag. */
@@ -101,6 +104,7 @@ const NODIG: Partial<Record<Tab, Recht>> = {
     posten: 'regels',
     prijzen: 'regels',
     begin: 'regels',
+    groei: 'regels',
     drone: 'regels',
     meldingen: 'regels',
     acties: 'regels',
@@ -280,7 +284,7 @@ export function beheerraam(): TemplateResult {
       acties: beheer.regels.acties.filter((a) => loopt(a, nu)).length,
     };
   return html`<div class="beheerraam"><header class="beheerkop"><h1>Meldkamer beheer</h1><div class="opdrachten"><button class="knop dof" title="Je account" @click=${() => naarTab('toegang')}>${ic.mens}<span>${beheer.ik?.naam}</span></button><a class="knop dof" href="/">Naar het spel</a></div></header><nav class="bzij" aria-label="Beheer">${TABS.filter(([k]) => zichtbaar(k)).map(([k, naam, i]) => html`<button aria-current=${t === k ? 'page' : 'false'} @click=${() => naarTab(k)}>${i}<span>${k === 'toegang' && !beheer.ik?.hoofd ? 'Mijn account' : naam}</span>${tel[k] ? html`<em>${tel[k]}</em>` : nothing}</button>`)}</nav>
-    <main class="beheerin ${v.speler ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'drone' ? drone() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main>${telefoonmenu(t, tel)}</div>${beheer.pin ? pinvenster() : nothing}
+    <main class="beheerin ${v.speler ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main>${telefoonmenu(t, tel)}</div>${beheer.pin ? pinvenster() : nothing}
     ${
       beheer.open
         ? venster(
@@ -297,6 +301,18 @@ export function beheerraam(): TemplateResult {
 /* ---------- Overzicht ---------- */
 const nuLijst = (): TemplateResult =>
   html`<section class="vak"><h2>Nu aan het spelen<span>${isOpen() ? beheer.spelers.length : 'Geen verbinding'}</span></h2>${beheer.spelers.map((p) => html`<div class="spelerrij"><div><b>${p.naam}</b><small>${p.kort ? `${p.kort.klok}${p.kort.vaart === 0 ? ', geen nieuwe meldingen' : p.kort.gesprek ? `, in gesprek met ${p.kort.gesprek}` : ''}. ${p.kort.open} open, ${p.kort.klaar} afgerond${p.kort.samen > 1 && p.bij === undefined ? `, met ${p.kort.samen} spelers` : ''}.${p.bij ? ` Speelt mee met ${p.bij}.` : ''} ${p.kort.kamer}` : 'Net begonnen'}</small></div>${cijfer(p.kort?.gem ?? 0)}${mag('meekijken') ? html`<button class="knop aan" @click=${() => kijk(p.id)}>${ic.oog} Kijk mee</button>` : html`<span></span>`}</div>`)}${beheer.spelers.length ? nothing : leeg('Er speelt nu niemand. Zodra iemand een dienst begint, zie je die hier.')}</section>`;
+/** Spelers bij wie de server iets vond dat niet kan kloppen. */
+function verdachten(): TemplateResult | typeof nothing {
+  const l = beheer.accounts.filter((a) => a.verdacht?.length);
+  if (!l.length || !mag('spelers')) return nothing;
+  return html`<section class="vak"><h2>Na te kijken<span>${l.length}</span></h2>${l.map(
+    (a) =>
+      html`<button class="spelerrij" @click=${() => {
+        openSpeler(a.sleutel);
+        naarBlad('streng')();
+      }}><div><b>${a.naam}</b><small>${a.verdacht!.map((x) => REDEN[x.reden]).join('. ')}</small></div><span></span>${ic.verder}</button>`,
+  )}</section>`;
+}
 function overzicht(): TemplateResult {
   const dag = new Date().toDateString(),
     k = beheer.accounts.filter((a) => a.korps),
@@ -304,7 +320,7 @@ function overzicht(): TemplateResult {
     l = beheer.regels.acties.filter((a) => loopt(a, nu)),
     d = beheer.diensten.slice(0, v.meerDiensten ? 60 : 8);
   return html`<h2>Overzicht</h2>${melding()}<section class="stand"><div><b>${beheer.spelers.length}</b><small>nu aan het spelen</small></div><div><b>${beheer.accounts.length}</b><small>${beheer.accounts.length === 1 ? 'account' : 'accounts'}</small></div><div><b>${k.length}</b><small>${k.length === 1 ? 'korps' : 'korpsen'}</small></div><div><b>${beheer.diensten.filter((x) => new Date(x.op).toDateString() === dag).length}</b><small>diensten vandaag</small></div></section>
-    ${nuLijst()}${l.length ? html`<section class="vak"><h2>Acties die nu lopen<span>${l.length}</span></h2>${l.map(actierij)}</section>` : nothing}
+    ${verdachten()}${nuLijst()}${l.length ? html`<section class="vak"><h2>Acties die nu lopen<span>${l.length}</span></h2>${l.map(actierij)}</section>` : nothing}
     <section class="vak"><h2>Laatste diensten<span>${beheer.diensten.length || ''}</span></h2>${d.map(
       (x) =>
         html`<button class="spelerrij" @click=${klik(() => {
@@ -367,7 +383,7 @@ function spelers(): TemplateResult {
       v.orde = x;
     },
   )}
-    <section class="vak">${l.slice(0, v.tot).map((a) => html`<button class="spelerrij" @click=${() => openSpeler(a.sleutel)}><div><b>${a.naam}</b>${speelt(a.naam) ? html` <span class="kan speelt">Speelt nu</span>` : nothing}${a.dicht ? html` <span class="kan dicht">${a.tot ? `Dicht tot ${datum(a.tot)}` : 'Geblokkeerd'}</span>` : nothing}${heeftPremium(a.premium, Date.now()) ? html` <span class="kan premium">Premium</span>` : nothing}${a.waarsch ? html` <span class="kan">${a.waarsch} ${a.waarsch === 1 ? 'waarschuwing' : 'waarschuwingen'}</span>` : nothing}<small>${a.korps ? `Korps ${a.korps.basis}, ${euro(a.korps.geld)}, ${a.korps.wagens} voertuigen, ${mensen(a.korps.mensen)}` : 'Nog geen korps'}. Gezien ${datum(a.gezien)}</small></div>${cijfer(a.gem)}${ic.verder}</button>`)}${l.length ? nothing : leeg(z || v.wie !== 'alle' ? 'Geen speler gevonden.' : 'Nog niemand heeft een account.')}${
+    <section class="vak">${l.slice(0, v.tot).map((a) => html`<button class="spelerrij" @click=${() => openSpeler(a.sleutel)}><div><b>${a.naam}</b>${speelt(a.naam) ? html` <span class="kan speelt">Speelt nu</span>` : nothing}${a.dicht ? html` <span class="kan dicht">${a.tot ? `Dicht tot ${datum(a.tot)}` : 'Geblokkeerd'}</span>` : nothing}${heeftPremium(a.premium, Date.now()) ? html` <span class="kan premium">Premium</span>` : nothing}${a.verdacht?.length ? html` <span class="kan dicht">Na te kijken</span>` : nothing}${a.waarsch ? html` <span class="kan">${a.waarsch} ${a.waarsch === 1 ? 'waarschuwing' : 'waarschuwingen'}</span>` : nothing}<small>${a.korps ? `Korps ${a.korps.basis}, ${euro(a.korps.geld)}, ${a.korps.wagens} voertuigen, ${mensen(a.korps.mensen)}` : 'Nog geen korps'}. Gezien ${datum(a.gezien)}</small></div>${cijfer(a.gem)}${ic.verder}</button>`)}${l.length ? nothing : leeg(z || v.wie !== 'alle' ? 'Geen speler gevonden.' : 'Nog niemand heeft een account.')}${
       l.length > v.tot
         ? html`<button class="knop meer" @click=${klik(() => {
             v.tot += 80;
@@ -475,7 +491,7 @@ function kortblad(a: SpelerInfo, k: Korps | null, n: ReturnType<typeof laadNL>, 
       ? html`<button class="doerij feitrij" @click=${naarBlad(naar)}><span>${naam}</span><b>${tekst}</b>${ic.verder}</button>`
       : html`<div class="doerij feitrij"><span>${naam}</span><b>${tekst}</b><i></i></div>`;
   return html`${k && bez ? html`<section class="stand"><div><b>${euro(k.geld)}</b><small>te besteden</small></div><div><b>${euro(k.verdiend)}</b><small>ooit verdiend</small></div><div><b>${k.missies}</b><small>${k.missies === 1 ? 'melding' : 'meldingen'} betaald</small></div><div><b>${a.gem ? getal(a.gem) : '-'}</b><small>gemiddeld cijfer</small></div></section>` : html`<p class="in0">${p ? 'Deze speler heeft nog geen eigen korps, maar speelt nu wel mee met een ander.' : 'Deze speler heeft nog geen korps gekozen.'}</p>`}
-    <div class="tweekolom"><div><section class="vak"><h2>In het kort</h2>${k && n && bez ? html`${rij('Korps', `${k.basis.naam}, ${n.mk[k.mk].naam}`, 'korps')}${rij('Voertuigen', ((m) => (!k.wagens.length ? 'Geen' : m ? `${k.wagens.length}, ${m} niet klaar` : `${k.wagens.length}, allemaal klaar`))([...bez.values()].filter((x) => x.mist).length), 'korps')}${rij('Mensen', String(k.mensen.length), 'korps')}` : nothing}${rij('Premium', heeftPremium(a.premium, nu) ? (a.premium!.tot ? `Tot en met ${new Date(a.premium!.tot).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Zonder einddatum') : 'Geen', 'premium')}${rij('Waarschuwingen', String(a.waarsch ?? 0), 'streng')}${rij('Geblokkeerd', a.dicht ? (a.tot ? `Tot ${datum(a.tot)}` : 'Voorgoed') : 'Nee', 'streng')}
+    <div class="tweekolom"><div><section class="vak"><h2>In het kort</h2>${k && n && bez ? html`${rij('Korps', `${k.basis.naam}, ${n.mk[k.mk].naam}`, 'korps')}${rij('Voertuigen', ((m) => (!k.wagens.length ? 'Geen' : m ? `${k.wagens.length}, ${m} niet klaar` : `${k.wagens.length}, allemaal klaar`))([...bez.values()].filter((x) => x.mist).length), 'korps')}${rij('Mensen', String(k.mensen.length), 'korps')}` : nothing}${rij('Premium', heeftPremium(a.premium, nu) ? (a.premium!.tot ? `Tot en met ${new Date(a.premium!.tot).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Zonder einddatum') : 'Geen', 'premium')}${rij('Waarschuwingen', String(a.waarsch ?? 0), 'streng')}${a.verdacht?.length ? rij('Controle', 'Na te kijken', 'streng') : nothing}${rij('Geblokkeerd', a.dicht ? (a.tot ? `Tot ${datum(a.tot)}` : 'Voorgoed') : 'Nee', 'streng')}
       <div class="doerij feitrij"><span>Laatst gezien</span><b>${datum(a.gezien)}</b><i></i></div><div class="doerij feitrij"><span>Account sinds</span><b>${new Date(a.gemaakt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}</b><i></i></div></section></div>
     <div>${
       k && mag('spelers')

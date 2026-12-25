@@ -1,7 +1,18 @@
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
-import { STANDAARDWEEK, telWeek, type Opdracht, type Weekstand } from './opdrachten';
+import {
+  duurder,
+  groeistand,
+  MAXPOSTEN,
+  MAXWAGENS,
+  plekNa,
+  TREDENAAM,
+  tredeBij,
+  tredeVan,
+  type Groeistand,
+} from './groei';
+import { telWeek, type Opdracht, type Weekstand } from './opdrachten';
 import { keurInzet, type Belasting, type Kamer } from './kamer';
 import { vindMelding, type Inzet } from './meldingen';
 import type { Bedden } from './zorg';
@@ -14,7 +25,9 @@ import {
   prioKost,
   actief,
   droneRegels,
+  groeiRegels,
   regels,
+  weekRegels,
   type BeheerActie,
   type Gewoon,
 } from './regels';
@@ -181,6 +194,7 @@ export interface Korps {
   /** hoe vaak iets gelukt is, voor de eretekens */ tel?: Tellen;
   /** behaalde eretekens, met wanneer */ ere?: Record<string, number>;
   /** weekopdrachten van deze week */ opdr?: Weekstand;
+  /** hoogste trede die dit korps haalde, zie `groei.ts` */ trede?: number;
 }
 export type KorpsActie =
   | { d: 'begin'; mk: number; plaats: number; posten: string[] }
@@ -409,9 +423,23 @@ const kost = (b: number, nu: number): number => {
 };
 const vast_ = (rol: Rol): number => regels().wagen[rol] ?? WAGEN[rol].prijs,
   les_ = (s: Spec): number => regels().les[s] ?? OPLEIDING[s].prijs;
-export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number => (k.gratis.w > 0 ? 0 : kost(vast_(rol), nu)),
+/** Hoe groot dit korps mag zijn. Staat groeien uit in het beheer, dan is er alleen de vaste grens. */
+export const groei = (k: Korps): Groeistand | null => (groeiRegels().aan ? groeistand(groeiRegels(), k) : null);
+/** Wat een korps al bijkocht bovenop zijn begin, want daarvan stijgt de prijs. */
+const bijgekocht = (k: Korps, wat: 'post' | 'wagen' | 'mens'): number => {
+  const b = beginRegels();
+  return wat === 'post'
+    ? k.posten.length - 3 - b.posten
+    : wat === 'wagen'
+      ? k.wagens.length - b.wagens
+      : k.mensen.length - b.mensen.po - b.mensen.br - b.mensen.am;
+};
+const metGroei = (b: number, k: Korps | undefined, wat: 'post' | 'wagen' | 'mens'): number =>
+  k && groeiRegels().aan ? duurder(b, bijgekocht(k, wat), groeiRegels()[wat]) : b;
+export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number =>
+    k.gratis.w > 0 ? 0 : kost(metGroei(vast_(rol), k, 'wagen'), nu),
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
-    k?.gratis.p && s !== 'he' ? 0 : kost(regels().post[s] ?? POSTSOORT[s].prijs, nu),
+    k?.gratis.p && s !== 'he' ? 0 : kost(metGroei(regels().post[s] ?? POSTSOORT[s].prijs, k, 'post'), nu),
   lesPrijs = (s: Spec, nu = Date.now()): number => kost(les_(s), nu);
 /** Een eigen drone vliegt als er iemand is met de opleiding dronepiloot, die niet op school zit. */
 export const dronePrijs = (nu = Date.now()): number => kost(droneRegels().prijs, nu),
@@ -425,7 +453,43 @@ export const lesDuur = (s: Spec, nu = Date.now()): number =>
     ),
   );
 export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number =>
-  k.gratis[d] > 0 ? 0 : kost(regels().mens + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu);
+  k.gratis[d] > 0 ? 0 : kost(metGroei(regels().mens, k, 'mens') + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu);
+/** Waarom er nu geen post of voertuig bij kan, of leeg als het mag. Wat gratis is, mag altijd. */
+export function vol(k: Korps, wat: 'post' | 'wagen'): string {
+  const post = wat === 'post',
+    n = post ? k.posten.length : k.wagens.length,
+    top = post ? MAXPOSTEN : MAXWAGENS,
+    naam = post ? 'posten' : 'voertuigen',
+    g = groei(k);
+  if (n >= top) return `Meer dan ${top} ${naam} kan niet.`;
+  if (!g || (post ? k.gratis.p : k.gratis.w)) return '';
+  const mag = post ? g.posten : g.wagens;
+  if (n < mag) return '';
+  const nog = plekNa(groeiRegels(), post ? 'posten' : 'wagens', n + 1) - k.missies;
+  return Number.isFinite(nog)
+    ? `Je korps heeft nu plek voor ${mag} ${naam}. Na nog ${nog} betaalde ${nog === 1 ? 'melding' : 'meldingen'} mag er een bij.`
+    : `Meer dan ${mag} ${naam} kan niet.`;
+}
+/** Zet een korps op de trede die bij zijn meldingen hoort. Een nieuwe trede geeft een cadeau en een bericht. */
+function groeit(k: Korps, was: number, nu: number): void {
+  const g = groeiRegels();
+  if (!g.aan) return;
+  // Korpsen van voor de treden krijgen hun plek zonder bericht, naar wat ze al deden.
+  const van = k.trede ?? tredeBij(g, was),
+    nr = tredeVan(g, { ...k, trede: van });
+  k.trede = nr;
+  if (nr <= van) return;
+  const t = groeistand(g, k),
+    n = g.cadeau * (nr - van);
+  k.gratis.w += n;
+  k.nieuws = [
+    {
+      t: nu,
+      tekst: `Je korps groeit: ${TREDENAAM[nr - 1].toLowerCase()}. Je mag nu ${t.posten} posten en ${t.wagens} voertuigen hebben.${n ? ` Je krijgt ${n === 1 ? 'een voertuig' : `${n} voertuigen`} naar keuze gratis.` : ''}`,
+    },
+    ...(k.nieuws ?? []),
+  ].slice(0, 5);
+}
 /** Hoeveel betaalde meldingen er nog nodig zijn voor dit voertuig. Nul is vrij. */
 export const nogTot = (k: Korps, rol: Rol): number => Math.max(0, (beginRegels().vanaf[rol] ?? 0) - k.missies);
 export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
@@ -678,7 +742,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Deze post ligt buiten het gebied van je meldkamer.');
       if (k.posten.includes(a.id)) return f('Deze post is al van jou.');
       if (!nl.post.includes(p)) return f('Deze post is er niet meer.');
-      if (k.posten.length >= 60) return f('Meer dan zestig posten kan niet.');
+      if (vol(k, 'post')) return f(vol(k, 'post'));
       const b = postPrijs(p.soort, nu, k);
       if (k.geld < b) return arm(b);
       if (!b && k.gratis.p && p.soort !== 'he') {
@@ -701,7 +765,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!p || !Object.hasOwn(WAGEN, a.rol)) return f('Kies eerst een post.');
       if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`);
       if (nogTot(k, a.rol)) return f(`${ROL[a.rol]} komt vrij na nog ${nogTot(k, a.rol)} betaalde meldingen.`);
-      if (k.wagens.length >= 120) return f('Meer dan 120 voertuigen kan niet.');
+      if (vol(k, 'wagen')) return f(vol(k, 'wagen'));
       const b = wagenPrijs(k, a.rol, nu);
       if (k.geld < b) return arm(b);
       const w = nieuweWagen(k, a.rol, p, !b);
@@ -865,7 +929,8 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
   }
 }
 
-/** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. `vanzelf` is of het onderhoud vanzelf mag gaan. */
+/** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. `vanzelf` is of het onderhoud vanzelf mag gaan.
+ * `grens` komt uit de controle van de server: tot welke melding van deze dienst hij betaalt, en hoeveel in een uur. */
 export function betaal(
   oud: Korps,
   dienst: string,
@@ -878,22 +943,27 @@ export function betaal(
   }[],
   nu: number,
   vanzelf = true,
+  grens: { tot: number; uur: number; /** eerdere meldingen horen niet bij deze speler */ vanaf?: number } = {
+    tot: Infinity,
+    uur: 400,
+  },
 ): { k: Korps; erbij: number; n: number; per: number[] } {
   const k = werkBij(oud, nu);
   let b = k.betaald.find((x) => x.id === dienst);
   if (!b) {
-    b = { id: dienst, n: 0 };
+    b = { id: dienst, n: grens.vanaf ?? 0 };
     k.betaald = [...k.betaald, b].slice(-8);
   }
   const h = Math.floor(nu / 3_600_000);
   if (k.uur.h !== h) k.uur = { h, n: 0 };
   let erbij = 0,
     aantal = 0;
-  const gehaald: Opdracht[] = [],
+  const voor = k.missies,
+    gehaald: Opdracht[] = [],
     per: number[] = [],
     bez = bemanning(k);
   for (const [i, x] of items.slice(0, 200).entries()) {
-    if (van + i !== b.n || k.uur.n >= 400) continue;
+    if (van + i !== b.n || b.n >= grens.tot || k.uur.n >= grens.uur) continue;
     b.n++;
     k.uur.n++;
     const s = salaris(x.m, x.c, nu, x.p);
@@ -903,10 +973,11 @@ export function betaal(
       aantal++;
       k.missies++;
       telMee((k.tel ??= {}), (k.ere ??= {}), x, k.missies, nu);
-      gehaald.push(...telWeek(k, x, regels().week ?? STANDAARDWEEK, weekVan(nu), nu));
+      gehaald.push(...telWeek(k, x, weekRegels(), weekVan(nu), nu));
       if (x.e?.length) gebruikt(k, x.e, x.c, bez);
     }
   }
+  if (aantal) groeit(k, voor, nu);
   for (const o of gehaald) {
     boekt(k, nu, 'Weekopdracht gehaald', o.geld);
     k.verdiend += o.geld;
@@ -947,6 +1018,9 @@ export const nieuweEre = (was: Korps | null | undefined, nu: Korps): string[] =>
 /** Weekopdrachten die er tussen twee standen van een korps bij kwamen. */
 export const nieuweOpdr = (was: Korps | null | undefined, nu: Korps): string[] =>
   was ? Object.keys(nu.opdr?.klaar ?? {}).filter((id) => !(was.opdr?.w === nu.opdr!.w && id in was.opdr.klaar)) : [];
+/** De trede die er tussen twee standen van een korps bij kwam, of 0. */
+export const nieuweTrede = (was: Korps | null | undefined, nu: Korps): number =>
+  was?.trede && (nu.trede ?? 0) > was.trede ? nu.trede! : 0;
 export interface Korpskort {
   mk: number;
   basis: string;
