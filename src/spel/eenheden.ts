@@ -81,7 +81,7 @@ export interface Vast {
   thuis: string;
   /** seconden tussen alarm en wegrijden */ uitruk: number;
   /** diensttijd in uren, bijvoorbeeld [7, 23] */ uren?: [number, number];
-  /** geleend van dit korps, tot het incident klaar is */ leen?: string;
+  /** geleend van dit korps; komt alleen nog voor in een oude dienst */ leen?: string;
   /** voor welke melding je hem leende */ voor?: string;
   /** weer terug bij zijn eigen korps */ weg?: boolean;
   /** kans dat hij onderweg stilvalt, als het onderhoud blijft liggen */ pech?: number;
@@ -141,7 +141,7 @@ export const zetVloot = (l: Vast[] | undefined): void => {
   opId = new Map(alle.map((x) => [x.id, x]));
 };
 export const vloot = (): Vast[] => nu;
-/** Je eigen voertuigen, zonder wat je leent. Met `zaak` telt ook mee wat je voor die melding leende. */
+/** Je eigen voertuigen. In een oude dienst kan er nog een geleend voertuig bij staan; met `zaak` telt dat mee voor die melding. */
 export const eigenVloot = (zaak?: string): Vast[] =>
   nu.filter((v) => !v.leen || (zaak !== undefined && v.voor === zaak && !v.weg));
 export const vast = (id: string): Vast => {

@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { MELDINGEN, WAREN } from '../spel/meldingen';
 
 import { kamerVanDienst, REDEN, samenVerdacht, type Verdenking } from '../spel/controle';
-import { buren, isDicht, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
+import { isDicht, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
 import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
 import {
@@ -803,24 +803,6 @@ export class Zaal extends DurableObject<ZaalEnv> {
   async zetStil(ik: string, stil: boolean): Promise<void> {
     const a = await this.ctx.storage.get<SpelerInfo>(`account:${ik}`);
     if (a) await this.ctx.storage.put(`account:${ik}`, { ...a, stil } satisfies SpelerInfo);
-  }
-  /** Zoekt een korps in de buurt dat een voertuig uitleent. Die speler krijgt er wat geld voor en hoort het. */
-  async leen(ik: string): Promise<string> {
-    const alle = await this.accounts(),
-      a = alle.find((x) => x.sleutel === ik);
-    if (!a?.korps) return '';
-    const l = buren(alle, ik, a.korps.ll, Date.now()),
-      b = l[crypto.getRandomValues(new Uint32Array(1))[0] % Math.max(1, l.length)];
-    if (!b) return '';
-    const k = await this.env.SPELER.get(this.env.SPELER.idFromName(b.sleutel)).leendeUit(
-      a.naam,
-      await this.regelTekst(),
-    );
-    if (k) {
-      await this.korpsGezien(b.sleutel, kortKorps(JSON.parse(k) as Korps));
-      await this.seintje(b.naam);
-    }
-    return b.naam;
   }
   /** De meldkamer van een korps staat niet in de lijst, maar is wel op te halen met zijn nummer. */
   async zetKorpsKamer(k: Kamer, weg: string): Promise<void> {

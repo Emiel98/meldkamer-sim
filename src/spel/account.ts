@@ -1,4 +1,3 @@
-import { afstandM, type LL } from './gebied';
 import { dezeWeek, type Korps, type Korpskort } from './korps';
 import type { Verdenking } from './controle';
 import { heeftPremium, type Premium } from './premium';
@@ -109,18 +108,6 @@ export function ranglijst(alle: SpelerInfo[], ik: string, nu: number): Ranglijst
     ...(alle.find((a) => a.sleutel === ik)?.verdacht?.length ? { nagekeken: true as const } : {}),
   };
 }
-/** Korpsen in de buurt die een voertuig kunnen uitlenen. */
-export const buren = (alle: SpelerInfo[], ik: string, ll: LL, nu: number): SpelerInfo[] =>
-  alle.filter(
-    (a) =>
-      a.sleutel !== ik &&
-      !a.dicht &&
-      a.korps &&
-      a.korps.wagens > 2 &&
-      nu - a.gezien < 45 * 86_400_000 &&
-      afstandM(a.korps.ll, ll) < 80_000,
-  );
-
 const BEZET = ['beheer', 'beheerder', 'admin', 'meldkamer', 'centralist'];
 /** Geeft de nette spelnaam, of null als hij niet mag. */
 export function keurNaam(v: unknown): string | null {

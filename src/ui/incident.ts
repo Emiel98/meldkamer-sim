@@ -13,7 +13,6 @@ import {
   type Eenheid,
   type Rol,
 } from '../spel/eenheden';
-import { geleend, LEENROLLEN, MAXLEEN } from '../spel/bijzonder';
 import { soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
 import { AFD, EXTERN, GEVAREN, KLEUR, type ExternId, type Patient } from '../spel/zorg';
@@ -26,7 +25,6 @@ import {
   patienten,
   schatting,
   uitleg,
-  VERVANGT,
   verwacht,
   vrij,
   wieDoet,
@@ -255,7 +253,7 @@ const belhulp = (x: Spel, i: Incident): TemplateResult => {
 };
 /** Van deze voertuigen zie je aan de roepnaam al wat het zijn. */
 const GEWOON: Rol[] = ['NH', 'AMB', 'TS'];
-/** Na een voorstel of bijstand hoort de lijst weer bovenaan te staan, want daar staat wie is gekozen. */
+/** Na een voorstel hoort de lijst weer bovenaan te staan, want daar staat wie is gekozen. */
 export const inzetlijst = { omhoog: false };
 /** Wat er nog heen moet terwijl daar niemand voor vrij is, en ook niemand voor klaarstaat. */
 export function mistNu(x: Spel, i: Incident): Rol[] {
@@ -272,25 +270,13 @@ export function mistNu(x: Spel, i: Incident): Rol[] {
   return l.filter((r) => mijn.includes(ROLDIENST[r]));
 }
 const kort = (r: Rol): string => (KORT[r] ?? ROL[r]).toLowerCase();
-/** Is er niemand vrij, dan leen je hier meteen een voertuig van een ander korps. */
-function leenvak(x: Spel, i: Incident): TemplateResult | typeof nothing {
+/** Zegt wie er nu niet vrij is, en dat je alvast iemand kunt klaarzetten. */
+function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
   const mist = [...new Set(mistNu(x, i))],
-    leenbaar = (r: Rol): Rol | undefined => (LEENROLLEN.includes(r) ? r : VERVANGT[r]),
-    kan = [...new Set(mist.flatMap((r) => leenbaar(r) ?? []))],
-    vol = geleend(x).length >= MAXLEEN,
     kanLater = x.eenheden.some((e) => mist.includes(vast(e.id).rol) && kanHierna(i, e));
-  if (!mist.length) return nothing;
-  return html`<div class="leenvak" role="status"><p><b>Nu niet vrij: ${mist.map(kort).join(', ')}.</b> ${vol ? 'Je leent al vier voertuigen, meer kan niet tegelijk.' : ''}${kanLater ? ' Hieronder kun je ook iemand kiezen die hierna gaat.' : ''}</p>${
-    vol || !kan.length
-      ? nothing
-      : html`<div class="leenknoppen">${kan.map(
-          (r) =>
-            html`<button class="knop groen" @click=${() => {
-              inzetlijst.omhoog = true;
-              stuur({ d: 'bijstand', incident: i.id, rol: r });
-            }}>Vraag bijstand${kan.length > 1 || kan[0] !== mist[0] ? `: ${kort(r)}` : ''}</button>`,
-        )}</div>`
-  }</div>`;
+  return mist.length
+    ? html`<p class="hint"><b>Nu niet vrij: ${mist.map(kort).join(', ')}.</b>${kanLater ? ' Kies hieronder wie er na zijn melding heen gaat.' : ''}</p>`
+    : nothing;
 }
 /** Eenheden die nog bezig zijn. Tik erop, dan gaan ze hierna naar dit incident. */
 function bezet(x: Spel, i: Incident, d: Dienst): TemplateResult[] {
@@ -339,7 +325,7 @@ export function inzetDelen(
         ? belhulp(x, i)
         : i.status === 'open' && !stuurt
           ? html`<p class="hint">Je collega's sturen de eenheden. Jij vult het incident goed in.</p>`
-          : leenvak(x, i),
+          : nietVrij(x, i),
     extra: bezig ? `${i.eenheden.length} ingezet` : nothing,
     lijst: html`${
       bezig

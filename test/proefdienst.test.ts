@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { bijstand } from '../src/spel/bijzonder';
 import { gebruik, STANDAARD } from '../src/spel/kamer';
 import { melding, MELDINGEN } from '../src/spel/meldingen';
 import { getalwoord, leeftijdVan, sekseVan } from '../src/spel/persoon';
@@ -68,15 +67,8 @@ describe('hulp die later nodig blijkt', () => {
     expect(nodigNu(z).some((x) => x.rol.includes('HG'))).toBe(false);
     gebruik();
   });
-  it('maakt een geleende hond alleen verplicht bij de melding waarvoor je hem leende', () => {
-    const s = nieuwSpel({ drukte: 'normaal', duur: 7200, kamer: zonder('HG') }, 5),
-      a = incident(s, 'overval'),
-      b = incident(s, 'schoten');
-    s.zaken[a.zaak].laterGemeld = s.zaken[b.zaak].laterGemeld = 1;
-    bijstand(s, R, a, 'HG', '1');
-    expect(nodigNu(s.zaken[a.zaak]).some((x) => x.rol.includes('HG'))).toBe(true);
-    expect(nodigNu(s.zaken[b.zaak]).some((x) => x.rol.includes('HG'))).toBe(false);
-    // Lenen maakt je korps ook niet groter: er komen geen meldingen bij waar die hond meteen voor nodig is.
+  it('geeft geen melding waar je het voertuig niet voor hebt', () => {
+    nieuwSpel({ drukte: 'normaal', duur: 7200, kamer: zonder('HG') }, 5);
     expect(past(melding('wandelaar'))).toBe(false);
     gebruik();
   });

@@ -187,7 +187,6 @@ export interface Korps {
   /** cadeaus die al zijn uitgedeeld */ gehad?: string[];
   /** onderhoud gaat vanzelf */ auto?: boolean;
   /** wat er deze week is verdiend, voor de ranglijst */ week?: { w: number; b: number; n: number };
-  /** hulp aan andere spelers vandaag */ hulp?: { dag: number; n: number };
   /** eigen drone, werkt zodra er een piloot is */ drone?: true;
   /** eigen snelkiesnummers */ nummers?: Snel[];
   /** eigen inzetvoorstel per soort melding */ inzet?: Inzet;
@@ -609,22 +608,6 @@ function naarGarage(k: Korps, l: Wagen[], nu: number): number {
   }
   if (som) boekt(k, nu, `Onderhoud, ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}`, -som);
   return n;
-}
-export const HULPGELD = 250,
-  MAXHULP = 8;
-/** Een andere speler leende een voertuig van dit korps. Een paar keer per dag levert dat geld op. */
-export function hielp(oud: Korps, wie: string, nu: number): Korps | null {
-  const dag = Math.floor(nu / 86_400_000),
-    n = oud.hulp?.dag === dag ? oud.hulp.n : 0;
-  if (n >= MAXHULP) return null;
-  const k = structuredClone(oud);
-  k.hulp = { dag, n: n + 1 };
-  boekt(k, nu, `Bijstand aan ${wie}`, HULPGELD);
-  k.nieuws = [
-    { t: nu, tekst: `${wie} leende een voertuig van je. Je kreeg ${euro(HULPGELD)}.`, buur: true as const },
-    ...(k.nieuws ?? []),
-  ].slice(0, 5);
-  return k;
 }
 
 /* ---------- Kiezen en kopen ---------- */

@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { betrouwbaar } from '../src/spel/sync';
 import {
-  bijstand,
   extraDruk,
-  geleend,
   isOudNieuw,
   jaagt,
   kanNu,
   keurWeer,
-  leenTip,
   leesMet,
-  MAXLEEN,
   rijMaal,
   schaalNaam,
   weerUit,
@@ -160,40 +156,29 @@ describe('opschalen', () => {
 });
 
 describe('hulp van anderen', () => {
-  it('bij een klein korps wijst het spel bijstand aan', () => {
-    const s = met('bedrijf'),
-      i = begin(s);
-    for (const e of s.eenheden) if (vast(e.id).rol === 'TS' && !i.eenheden.includes(e.id)) e.status = 'BD';
-    i.keuze = [];
-    doe(s, { d: 'schaal', incident: i.id, x: 3 }, R);
-    expect(leenTip(s, i)).toContain('TS');
-    doe(s, { d: 'bijstand', incident: i.id, rol: 'TS' }, R);
-    expect(geleend(s)).toHaveLength(1);
-  });
-  it('burenhulp komt van ver, helpt mee en verdwijnt daarna', () => {
+  it('een voertuig dat nog geleend was in een oude dienst, maakt zijn werk af en gaat naar huis', () => {
     try {
       const s = met('container', 0, eigen()),
-        i = begin(s);
-      doe(s, { d: 'bijstand', incident: i.id, rol: 'TS' }, R);
-      const v = geleend(s)[0];
-      expect(v.leen).toBeTruthy();
-      expect(i.keuze).toContain(v.id);
+        i = begin(s),
+        k = s.kamer!,
+        thuis = k.plekken.find((p) => p.soort === 'post')!,
+        id = 'TS 99-01';
+      s.kamer = {
+        ...k,
+        plekken: [...k.plekken, { ...thuis, id: 'buur-1', straat: 'Post Limburg', plaats: 'Limburg' }],
+        eenheden: [
+          ...k.eenheden,
+          { id, dienst: 'br', rol: 'TS', naam: 'Tankautospuit', thuis: 'buur-1', uitruk: 60, leen: 'Limburg' },
+        ],
+      };
+      gebruik(s.kamer);
+      s.eenheden.push({ id, status: 'OP', ll: thuis.ll, hoek: 0, plek: 'buur-1' });
+      i.keuze = [id];
       expect(betrouwbaar(s)).toBe(true);
       doe(s, { d: 'alarmeer', incident: i.id }, R);
-      loop(s, 600, () => eenheid(s, v.id).status === 'AR');
-      expect(eenheid(s, v.id).status).toBe('AR');
-      expect(eenheid(s, v.id).rit!.duur).toBeGreaterThan(400);
-      loop(s, 9000, () => eenheid(s, v.id).status === 'BD');
-      expect(eenheid(s, v.id).status).toBe('BD');
-      expect(geleend(s)).toHaveLength(0);
-      expect(vloot().some((x) => x.id === v.id)).toBe(false);
-      expect(vast(v.id).naam).toContain('bijstand');
-      const t = met('container', 0, eigen()),
-        k = begin(t);
-      for (let n = 0; n < 9; n++) bijstand(t, R, k, 'TS', '1', n ? '' : 'Bas<b>');
-      expect(geleend(t)).toHaveLength(MAXLEEN);
-      expect(geleend(t)[0].leen).toBe('Basb');
-      expect(new Set(geleend(t).map((x) => x.id)).size).toBe(MAXLEEN);
+      loop(s, 9000, () => eenheid(s, id).status === 'BD');
+      expect(eenheid(s, id).status).toBe('BD');
+      expect(vloot().some((x) => x.id === id)).toBe(false);
     } finally {
       gebruik();
     }

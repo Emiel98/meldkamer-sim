@@ -6880,26 +6880,7 @@ kbd {
   accent-color: #2aa757;
 }
 
-/* Niemand vrij: meteen bijstand vragen. */
-.leenvak {
-  padding: 10px 12px;
-  background: #5a3f14;
-  color: #fff;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.leenvak p {
-  margin: 0;
-  flex: 1 1 260px;
-  font-size: 14px;
-}
-.leenknoppen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+/* Een mislukte alarmering valt op. */
 .hint.mis {
   background: #8f2b24;
   color: #fff;

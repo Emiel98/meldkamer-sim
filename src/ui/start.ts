@@ -212,7 +212,7 @@ function dienstblok(k: Korps): TemplateResult {
           ververs();
         }}>Sla over</button></div>`
       : nothing
-  }${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Is alles bezig of mis je iets, vraag dan bijstand.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
+  }${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
 const samenmet = (): TemplateResult => html`${vriendenvak()}${meedoen()}`;
 export function beginscherm(): TemplateResult {

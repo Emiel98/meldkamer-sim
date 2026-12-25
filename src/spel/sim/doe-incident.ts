@@ -1,5 +1,5 @@
 /** Wat de speler doet. Een incident: gegevens, eenheden kiezen, alarmeren, opschalen en sluiten. */
-import { bijstand, burgerhulp, doorrijden, gripOp, schaalOp, staak, verzamel, waarschuw } from '../bijzonder';
+import { burgerhulp, doorrijden, gripOp, schaalOp, staak, verzamel, waarschuw } from '../bijzonder';
 import { doeDrone } from '../drone';
 import { vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
@@ -152,9 +152,6 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       break;
     case 'staak':
       if (i) staak(s, r, i, wie);
-      break;
-    case 'bijstand':
-      if (i) bijstand(s, r, i, a.rol, wie, typeof a.van === 'string' ? a.van : '');
       break;
     default:
       return false;

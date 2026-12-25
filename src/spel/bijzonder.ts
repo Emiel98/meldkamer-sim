@@ -1,6 +1,6 @@
 import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
-import { adressen, afstandM, plek, plekNaam, type LL, type Plek } from './gebied';
-import { gebruik, STANDAARD, type Kamer } from './kamer';
+import { adressen, afstandM, plek, plekNaam, type LL } from './gebied';
+import { gebruik } from './kamer';
 import { wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
 import { duur as ritDuur, opRit, type Routes } from './route';
 import {
@@ -442,67 +442,9 @@ export function doorrijden(s: Spel, r: Routes, i: Incident, wie: string): void {
 /** Waar een eenheid heen rijdt. De politie gaat altijd door, want die maakt het veilig. */
 export const doelVan = (i: Incident, e: Eenheid): string => (i.ugs && vast(e.id).dienst !== 'po' ? i.ugs : i.plek!);
 
-/* ---------- Burenhulp ---------- */
-/** De politieregio's met ongeveer hun midden, zodat hulp uit de buurt komt. */
-const BUREN: [string, LL][] = [
-  ['Oost-Nederland', [6.3, 52.2]],
-  ['Midden-Nederland', [5.2, 52.15]],
-  ['Oost-Brabant', [5.5, 51.55]],
-  ['Zeeland en West-Brabant', [4.3, 51.5]],
-  ['Limburg', [5.95, 51.1]],
-  ['Rotterdam', [4.4, 51.9]],
-  ['Den Haag', [4.3, 52.1]],
-  ['Amsterdam', [4.9, 52.37]],
-  ['Noord-Holland', [4.85, 52.65]],
-  ['Noord-Nederland', [6.3, 53]],
-];
-const LEENNAAM: Partial<Record<Rol, string>> = {
-    TS: 'Tankautospuit',
-    HW: 'Hoogwerker',
-    HV: 'Hulpverlening',
-    AMB: 'Ambulance',
-    NH: 'Noodhulp',
-    HG: 'Hondengeleider',
-    WO: 'Waterongevallen',
-  },
-  LEENCODE: Partial<Record<Rol, string>> = { TS: 'TS', HW: 'HW', HV: 'HV', AMB: 'AMB', NH: 'PO', HG: 'PO', WO: 'WO' };
-export const LEENROLLEN = Object.keys(LEENNAAM) as Rol[],
-  MAXLEEN = 4;
-export const geleend = (s: Spel): Vast[] => s.kamer?.eenheden.filter((v) => v.leen && !v.weg) ?? [];
-/** Een eenheid van een korps in de buurt. Hij komt van ver, en gaat na afloop weer weg. `van` is de naam van dat korps. */
-export function bijstand(s: Spel, r: Routes, i: Incident, rol: Rol, wie: string, van = ''): void {
-  const k = s.kamer ?? STANDAARD;
-  if (i.status !== 'open' || !i.plek || !LEENNAAM[rol] || geleend(s).length >= MAXLEEN) return;
-  const hier = plek(i.plek),
-    hoek = kans(s) * Math.PI * 2,
-    ver = tussen(s, 9000, 14000),
-    ll: LL = [hier.ll[0] + (Math.cos(hoek) * ver) / 68000, hier.ll[1] + (Math.sin(hoek) * ver) / 111000],
-    dichtbij = [...BUREN].sort((a, b) => afstandM(a[1], hier.ll) - afstandM(b[1], hier.ll)).map(([n]) => n),
-    eigen = (
-      dichtbij.some((n) => k.naam.includes(n)) ? dichtbij.filter((n) => !k.naam.includes(n)) : dichtbij.slice(1)
-    ).slice(0, 3),
-    buur = van.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 24) || eigen[Math.floor(kans(s) * eigen.length)];
-  let nr = 1;
-  const code = LEENCODE[rol]!;
-  while (s.eenheden.some((e) => e.id === `${code} 99-0${nr}`)) nr++;
-  const p: Plek = { id: `buur-${++s.volg}`, soort: 'post', straat: `Post ${buur}`, plaats: buur, ll } as Plek,
-    v: Vast = {
-      id: `${code} 99-0${nr}`,
-      dienst: rol === 'AMB' ? 'am' : rol === 'NH' || rol === 'HG' ? 'po' : 'br',
-      rol,
-      naam: `${LEENNAAM[rol]}, bijstand uit ${buur}`,
-      thuis: p.id,
-      uitruk: 60,
-      leen: buur,
-      voor: i.zaak,
-    };
-  s.kamer = { ...k, plekken: [...k.plekken, p], eenheden: [...k.eenheden, v] } as Kamer;
-  gebruik(s.kamer);
-  s.eenheden.push({ id: v.id, status: 'OP', ll, hoek: 0, plek: p.id });
-  noteer(s, i, wieNr(wie), `Bijstand gevraagd aan ${buur}: ${v.id}, ${LEENNAAM[rol]!.toLowerCase()}`);
-  if (!i.keuze.includes(v.id)) i.keuze.push(v.id);
-  void r;
-}
+/* ---------- Geleende voertuigen van een oude dienst ---------- */
+/** Lenen kan niet meer. Wie in een oude dienst nog een voertuig leende, maakt daar de melding gewoon mee af. */
+const geleend = (s: Spel): Vast[] => s.kamer?.eenheden.filter((v) => v.leen && !v.weg) ?? [];
 /** Wie klaar is met helpen en weer thuis staat, hoort er niet meer bij. */
 export function leenWeg(s: Spel): void {
   const k = s.kamer;
@@ -803,15 +745,4 @@ export function stapJacht(s: Spel, r: Routes): void {
         1,
       );
   }
-}
-/** Wat er bij deze maat nog mist en een ander korps kan leveren. */
-export function leenTip(s: Spel, i: Incident): Rol[] {
-  const l = (i.soort && HULP.includes(i.soort) ? ZWAAR : SCHAALINZET)[i.schaal ?? 0] ?? [];
-  const er = [...i.eenheden, ...i.keuze, ...s.zaken[i.zaak].geweest].map((x) => vast(x).rol);
-  return tekort(
-    l.filter(([rol]) => LEENROLLEN.includes(rol)).map(([rol, n]) => ({ rol: [rol], n })),
-    er,
-  )
-    .flatMap((x) => Array<Rol>(x.n).fill(x.rol[0]))
-    .filter((rol) => !s.eenheden.some((e) => vast(e.id).rol === rol && vrij(e) && !i.keuze.includes(e.id)));
 }

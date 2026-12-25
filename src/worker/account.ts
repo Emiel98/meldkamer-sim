@@ -19,7 +19,6 @@ import {
   cadeaus,
   doeBeheer,
   doeKorps,
-  hielp,
   kamerVan,
   kortKorps,
   nieuwePosten,
@@ -783,15 +782,6 @@ export class Speler extends DurableObject<AccountEnv> {
   async inOrde(redenen: Reden[]): Promise<void> {
     const c = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
     await this.ctx.storage.put('controle', inOrde(c, redenen, Date.now()));
-  }
-  /** Een andere speler leende een voertuig. Geeft het nieuwe overzicht, of `null` als het vandaag genoeg was. */
-  async leendeUit(aan: string, regels: string): Promise<string | null> {
-    const k = await this.ctx.storage.get<Korps>('korps');
-    if (!k) return null;
-    metRegels(regels);
-    const n = hielp(k, aan, Date.now());
-    if (n) await this.ctx.storage.put('korps', n);
-    return n ? JSON.stringify(n) : null;
   }
   /** Er begint een dienst met dit korps. De server geeft hem een nummer en onthoudt wanneer hij begon. */
   async kamerKlaar(

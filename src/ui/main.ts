@@ -1,6 +1,7 @@
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import './werkplek.css';
 import {
+  allesVol,
   looptAf,
   vanAnder,
   gebied,
@@ -160,7 +161,7 @@ function hintbalk(x: Spel): TemplateResult {
       keur.nieuws = NIEUWS;
       bewaarKeur();
     };
-    return html`<div class="hint taak" role="status"><span>Er is nieuws, zoals een knop om bijstand te vragen.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Er is nieuws: je krijgt nooit meer meldingen dan je aankunt.</span><button @click=${() => {
       weg();
       ui.venster = 'nieuw';
       ververs();
@@ -170,6 +171,8 @@ function hintbalk(x: Spel): TemplateResult {
     }}>${ic.sluit}</button></div>`;
   }
   if (metStappen() && !(opGsm() && ui.scherm === 1 && gesprekNu(x, st.ik) && wachtrij(x).length)) return stappenbalk(x);
+  if (allesVol(x) && !gesprekNu(x, st.ik) && !wachtrij(x).length)
+    return html`<div class="hint" role="status">Al je diensten hebben het druk. Een nieuwe melding komt pas als er iets klaar is.</div>`;
   return html`<div class="wis"></div>`;
 }
 function belbalk(x: Spel): TemplateResult | typeof nothing {

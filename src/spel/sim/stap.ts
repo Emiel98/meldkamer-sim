@@ -22,6 +22,7 @@ import { maakPatienten, overdracht, patienten, verzorg } from './patient';
 import { bezorg, praat, zend } from './porto';
 import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
 import { kanRol, opnieuwPlannen, past, plan, rust, verseWaar } from './rooster';
+import { ruimte, volgende } from './ruimte';
 import type { Incident, Spel, Zaak } from './types';
 import { afgeleverd, CELROL, haalOp, maakVervolg } from './verdachte';
 
@@ -76,7 +77,7 @@ function tweedeErbij(s: Spel, m: Melding): void {
   const rollen = vloot().map((v) => v.rol);
   const kan = (m.lastig?.tegelijk ?? [])
     .flatMap((x) => vindMelding(x) ?? [])
-    .filter((x) => !x.uit && past(x) && !tekort([...m.nodig, ...x.nodig], rollen).length);
+    .filter((x) => !x.uit && past(x) && ruimte(s, x) && !tekort([...m.nodig, ...x.nodig], rollen).length);
   if (!kan.length) return;
   const x = kan[Math.floor(kans(s) * kan.length)];
   s.rooster = [{ t: s.tijd + TWEEDE, m: x.id, w: verseWaar(s, x) }, ...s.rooster];
@@ -334,10 +335,7 @@ export function stap(s: Spel, dt: number, r: Routes): void {
   }
   if (s.gepland < s.inst.duur - 240 && s.tijd > s.gepland - 1800) plan(s);
   if (s.les) lesTik(s);
-  while (s.rooster.length && s.rooster[0].t <= s.tijd) {
-    const x = s.rooster.shift()!;
-    komtBinnen(s, r, x.m, x.w);
-  }
+  for (let x = volgende(s); x; x = volgende(s)) komtBinnen(s, r, x.m, x.w);
   bezorg(s);
   for (const p of s.porto)
     if (p.open && s.tijd - p.t >= 2) {

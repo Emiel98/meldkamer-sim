@@ -154,15 +154,6 @@ opActie((a) => {
 export function voerUit(a: Actie, wie: string): void {
   const s = st.s;
   if (!s) return;
-  if (a.d === 'bijstand' && a.van === undefined && ACCOUNT) {
-    void vraagServer<{ van: string }>('/api/bijstand', {})
-      .then((r) => r.van)
-      .catch(() => '')
-      .then((van) => {
-        if (st.s === s) voerUit({ ...a, van: van ? `korps ${van}` : '' }, wie);
-      });
-    return;
-  }
   if (wie !== st.ik && LEIDERACTIES.includes(a.d)) return;
   if (a.d === 'alarmeer' && wie === st.ik && s.incidenten.find((i) => i.id === a.incident)?.keuze.length)
     geluid.alarm();

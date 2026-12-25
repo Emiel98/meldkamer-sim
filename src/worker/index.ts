@@ -42,7 +42,6 @@ type Soort =
   | 'drone'
   | 'vak'
   | 'weer'
-  | 'leen'
   | 'route'
   | 'samen'
   | 'kamer'
@@ -61,7 +60,6 @@ const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = {
     minuut: 90,
   },
   weer: { dag: 3000, eigen: 3000, minuut: 60 },
-  leen: { dag: 600, eigen: 16, minuut: 5 },
   route: { dag: 3000, eigen: 1500, minuut: 120 },
   samen: { dag: 4000, eigen: 500, minuut: 20 },
   kamer: { dag: 200, eigen: 60, minuut: 10 },
@@ -402,7 +400,7 @@ async function route(
   return bewaar(d);
 }
 
-const MET_LOGIN = /^\/api\/(probleem|drone|vak|weer|ranglijst|bijstand|live|sessies?|kamers?|kamer\/weg)$/;
+const MET_LOGIN = /^\/api\/(probleem|drone|vak|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => {
   const r = new Request(adres, req);
@@ -579,9 +577,6 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         await zaal(env).meldProbleem(ik!, JSON.stringify(p));
         return json({ lijst: await zaal(env).mijnProblemen(ik!) });
       }
-      // Te vaak geleend is geen fout: dan komt de hulp van een regio in plaats van een speler.
-      if (pad === '/api/bijstand')
-        return json({ van: (await mag('leen')()) ? await zaal(env).leen(naamSleutel(ik!)) : '' });
       if (url.pathname === '/api/kamer' || url.pathname === '/api/kamer/weg') {
         if (Number(req.headers.get('content-length') ?? 0) > 120_000)
           return json({ fout: 'Deze meldkamer is te groot.' }, 413);

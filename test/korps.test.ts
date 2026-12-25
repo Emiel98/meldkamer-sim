@@ -3,10 +3,9 @@ import { afstandM } from '../src/spel/gebied';
 import { gebruik, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
-import { buren, ranglijst } from '../src/spel/account';
+import { ranglijst } from '../src/spel/account';
 import {
   beurtPrijs,
-  hielp,
   kortKorps,
   moetNaGarage,
   rangNaam,
@@ -546,14 +545,6 @@ describe('ervaring, onderhoud en ranglijst', () => {
     expect(stil).toBe(1);
     gebruik();
   });
-  it('wie uitleent krijgt geld, maar niet eindeloos', () => {
-    let k = vol();
-    const g = k.geld;
-    for (let i = 0; i < 20; i++) k = hielp(k, 'Bas', T) ?? k;
-    expect(k.geld).toBe(g + 8 * 250);
-    expect(k.nieuws![0].buur).toBe(true);
-    expect(hielp(k, 'Bas', T + 86_400_000)).not.toBeNull();
-  });
   it('de ranglijst telt per week en laat weg wie niet wil', () => {
     const mk = (naam: string, b: number, o: object = {}) => ({
         sleutel: naam.toLowerCase(),
@@ -580,8 +571,6 @@ describe('ervaring, onderhoud en ranglijst', () => {
     expect(ranglijst(l, 'bas', T + 8 * 86_400_000).lijst.week).toEqual([]);
     expect(ranglijst(l, 'bas', T + 8 * 86_400_000).lijst.altijd).toHaveLength(3);
     expect(JSON.stringify(r)).not.toContain('sleutel');
-    expect(buren(l, 'bas', l[0].korps.ll, T).map((x) => x.naam)).toEqual(['Emiel', 'Stil', 'Nieuw']);
-    expect(buren(l, 'bas', [5, 40], T)).toEqual([]);
   });
 });
 

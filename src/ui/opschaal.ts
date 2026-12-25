@@ -1,16 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import {
-  geleend,
-  GRIP,
-  isOudNieuw,
-  jaagt,
-  LEENROLLEN,
-  leenTip,
-  MAXLEEN,
-  schaalNaam,
-  WEERTEKST,
-} from '../spel/bijzonder';
-import { ROLVRAAG, type Rol } from '../spel/eenheden';
+import { GRIP, isOudNieuw, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
+import type { Rol } from '../spel/eenheden';
 import { plek } from '../spel/gebied';
 import { soort } from '../spel/meldingen';
 import { eenheid, klok, uurNu, type Incident, type Porto, type Spel } from '../spel/sim';
@@ -73,25 +63,16 @@ export function opschalen(x: Spel, i: Incident): TemplateResult {
   const z = x.zaken[i.zaak],
     j = jaagt(x, i),
     s = i.soort ? soort(i.soort) : undefined,
-    leen = geleend(x),
     wil = (soort: string): boolean =>
       x.porto.some((p) => p.incident === i.id && p.soort === soort && p.vraag && p.antwoord === undefined),
     b = z.burgernet;
-  const mist = i.schaal ? leenTip(x, i) : [],
-    leenknop = (r: Rol, voor = false): TemplateResult =>
-      html`<button class="knop ${voor ? 'groen' : ''}" ?disabled=${leen.length >= MAXLEEN} @click=${() => stuur({ d: 'bijstand', incident: i.id, rol: r })}>${voor ? 'Leen ' : ''}${voor ? KORT[r]!.toLowerCase() : KORT[r]}</button>`;
-  const bijstand = blok(
-    'Bijstand van een ander korps',
-    html`<p>Zij komen van ver en rijden na afloop weer naar huis. Handig als er bij jou niemand vrij is.</p><div class="opdrachten">${LEENROLLEN.filter((r) => !j || r === 'NH' || r === 'HG').map((r) => leenknop(r))}</div>${leen.length ? html`<p class="klein">Nu te leen: ${leen.map((v) => `${v.id} uit ${v.leen}`).join(', ')}.</p>` : nothing}`,
-    `${leen.length} van ${MAXLEEN}`,
-  );
   if (j) {
     const n = i.eenheden.filter((e) => eenheid(x, e).status === 'AV').length,
       p = plek(j.naar);
-    return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p>Stuur er minstens drie eenheden heen. Wie eerder aankomt dan de auto, kan hem opwachten.</p><button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button></section>${bijstand}</div>`;
+    return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p>Stuur er minstens drie eenheden heen. Wie eerder aankomt dan de auto, kan hem opwachten.</p><button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button></section></div>`;
   }
   return html`<div class="groot">
-    ${s?.dienst === 'br' ? blok('Hoe groot is het?', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(schaalNaam(n, i.soort), n === (i.schaal ?? 0) + 1 ? 'Kies meteen wie erbij moet' : n <= (i.schaal ?? 0) ? 'Opgeschaald' : ['', 'Twee tot drie voertuigen', 'Drie tot vier voertuigen', 'Alles wat kan'][n], () => stuur({ d: 'schaal', incident: i.id, x: n }), { klaar: n <= (i.schaal ?? 0), wil: wil('schaal') && n === (i.schaal ?? 0) + 1 }))}</div>${mist.length ? html`<p>Hierbij hoort nog ${mist.map((r) => ROLVRAAG[r]).join(' en ')}. Jij hebt er geen vrij, dus vraag bijstand.</p><div class="opdrachten">${[...new Set(mist)].map((r) => leenknop(r, true))}</div>` : nothing}`, i.keuze.length ? `${i.keuze.length} klaar om te alarmeren` : nothing) : nothing}
+    ${s?.dienst === 'br' ? blok('Hoe groot is het?', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(schaalNaam(n, i.soort), n === (i.schaal ?? 0) + 1 ? 'Kies meteen wie erbij moet' : n <= (i.schaal ?? 0) ? 'Opgeschaald' : ['', 'Twee tot drie voertuigen', 'Drie tot vier voertuigen', 'Alles wat kan'][n], () => stuur({ d: 'schaal', incident: i.id, x: n }), { klaar: n <= (i.schaal ?? 0), wil: wil('schaal') && n === (i.schaal ?? 0) + 1 }))}</div>`, i.keuze.length ? `${i.keuze.length} klaar om te alarmeren` : nothing) : nothing}
     ${blok(
       'Waarschuw de omgeving',
       html`<div class="grootrij">${knop('NL-Alert', i.alert !== undefined ? `Verstuurd om ${klok(x, i.alert, false)}` : 'Iedereen in de buurt krijgt een bericht: ramen en deuren dicht', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' }), { klaar: i.alert !== undefined, wil: wil('alert') })}
@@ -99,8 +80,7 @@ export function opschalen(x: Spel, i: Incident): TemplateResult {
       ${s?.dienst === 'am' || z.aed ? knop('Burgerhulp met AED', z.aed ? (z.aed.er ? 'Is ter plaatse' : 'Onderweg') : 'Buren met een AED bij een reanimatie', () => stuur({ d: 'aed', incident: i.id }), { klaar: !!z.aed }) : nothing}</div>`,
     )}
     ${blok('Overleg (GRIP)', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(`GRIP ${n}`, GRIP[n], () => stuur({ d: 'grip', incident: i.id, x: n }), { klaar: n <= (i.grip ?? 0), wil: wil('grip') && n === 1 }))}</div>`, i.grip ? `GRIP ${i.grip}` : nothing)}
-    ${blok('Veilig aanrijden', i.ugs ? html`<p>Brandweer en ambulance wachten bij de ${plek(i.ugs).straat} in ${plek(i.ugs).plaats}. De politie rijdt door.</p><button class="knop groen" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: false })}>Het is veilig, rijd door</button>` : html`<p>Is het nog niet veilig? Laat brandweer en ambulance dan om de hoek wachten. De politie gaat voor.</p><button class="knop" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: true })}>Kies een verzamelplek</button>`)}
-    ${bijstand}</div>`;
+    ${blok('Veilig aanrijden', i.ugs ? html`<p>Brandweer en ambulance wachten bij de ${plek(i.ugs).straat} in ${plek(i.ugs).plaats}. De politie rijdt door.</p><button class="knop groen" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: false })}>Het is veilig, rijd door</button>` : html`<p>Is het nog niet veilig? Laat brandweer en ambulance dan om de hoek wachten. De politie gaat voor.</p><button class="knop" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: true })}>Kies een verzamelplek</button>`)}</div>`;
 }
 
 /* ---------- Weer en bijzondere avond ---------- */
@@ -134,11 +114,11 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-25s';
+export const NIEUWS = '2026-12-25t';
 const NIEUW: [string, string][] = [
   [
-    'Bijstand vragen bij de inzet',
-    'Is er bij een incident niemand vrij, dan staat daar nu meteen de knop Vraag bijstand. Er komt dan een voertuig van een ander korps.',
+    'Nooit meer dan je aankunt',
+    "Per dienst krijg je hooguit één melding meer dan je voertuigen hebt. Met 7 politieauto's zijn dat er dus nooit meer dan 8 tegelijk. Voertuigen lenen van een ander korps kan niet meer.",
   ],
   [
     'Minder snel iets missen',
@@ -278,7 +258,7 @@ const NIEUW: [string, string][] = [
   ],
   [
     'Opschalen',
-    'Bij elk incident staat een tabblad Opschalen: middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, een verzamelplek en bijstand van een ander korps.',
+    'Bij elk incident staat een tabblad Opschalen: middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet en een verzamelplek.',
   ],
   ['Echt weer', 'Het weer buiten telt mee. Bij gladheid duren ritten langer en gebeuren er meer ongelukken.'],
   [

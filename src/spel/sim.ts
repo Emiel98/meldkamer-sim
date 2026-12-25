@@ -46,6 +46,7 @@ export {
   noteer,
 } from './sim/basis';
 export { BEGIN, nieuwSpel, kanRol, heeftPlek, past, perUurNu, zelfdeTempo, verseWaar } from './sim/rooster';
+export { allesVol, dienstenVan, ruimte, werk } from './sim/ruimte';
 export { beller, gebied, nummerVan, zoekNummer, RINKEL, rinkelt, vanAnder, wachtrij } from './sim/bellers';
 export { adresKeuzes, spoedKeuze, ritKeuze, antwoordOp, straksGezegd, nieuwIncident } from './sim/gesprek';
 export { nogOpen } from './sim/buiten';

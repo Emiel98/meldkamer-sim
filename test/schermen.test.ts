@@ -81,19 +81,16 @@ for (const scherm of SCHERMEN)
       expect(v.tekst()).toContain(e.id);
     });
 
-    it('niemand vrij: je vraagt meteen bijstand bij de inzet', async () => {
+    it('niemand vrij: dat staat bij de inzet, en lenen kan niet', async () => {
       const v = await openSpel(scherm);
       await maakIncident(v);
       if (!v.knop('voorstel'))
         await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
-      expect(v.metTekst('Vraag bijstand')).toBeNull();
+      expect(v.tekst()).not.toContain('Nu niet vrij');
       for (const e of v.spel().eenheden) if (e.id.startsWith('AMB')) e.status = 'BD';
       await v.voerUit({ d: 'kies', incident: v.spel().incidenten[0].id });
-      await v.klik(v.metTekst('Vraag bijstand'), 'bijstand vragen');
-      await v.later(2);
-      const [i] = v.spel().incidenten;
-      expect(v.spel().kamer!.eenheden.some((x) => x.leen && x.voor === i.zaak && i.keuze.includes(x.id))).toBe(true);
-      expect(v.metTekst('Vraag bijstand')).toBeNull();
+      expect(v.tekst()).toContain('Nu niet vrij: ambulance');
+      expect(v.tekst()).not.toMatch(/bijstand/i);
     });
 
     it('een mislukte alarmering en een incident dat nog loopt', async () => {

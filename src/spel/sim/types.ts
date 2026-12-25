@@ -277,7 +277,7 @@ export interface Spel {
   gepland: number;
   recent: string[];
   zaken: Record<string, Zaak>;
-  rooster: { t: number; m: string; w: number }[];
+  rooster: { t: number; m: string; w: number; /** wilde al bellen, maar er was geen ruimte */ sinds?: number }[];
   gesprekken: Gesprek[];
   incidenten: Incident[];
   eenheden: Eenheid[];
@@ -388,7 +388,6 @@ export type Actie =
     }
   | { d: 'ugs'; incident: string; aan: boolean }
   | { d: 'staak'; incident: string }
-  | /** eenheid lenen van een ander korps */ { d: 'bijstand'; incident: string; rol: Rol; van?: string }
   | /** rondjes rijden in de buurt van waar hij nu is; `po` is alle politie */ {
       d: 'surveilleer';
       eenheid: string;
