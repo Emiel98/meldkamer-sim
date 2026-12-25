@@ -17,6 +17,7 @@ import { ic } from './icons';
 import { premiumblok } from './premium';
 import { magVoorstel, openVoorstel } from './voorstel';
 import { probleemknop } from './probleem';
+import { metToetsen, toetskeuze } from './sneltoetsen';
 
 export const vink = (aan: boolean, titel: string, uitleg: string, zet: (x: boolean) => void): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${aan} @change=${(e: Event) => { zet((e.target as HTMLInputElement).checked); ververs(); }} /><span>${titel}<small>${uitleg}</small></span></label>`;
 /** Twee tekeningetjes, zodat je ziet wat je kiest. */
@@ -76,9 +77,9 @@ function geluiden(): TemplateResult {
 const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div class="kleuren">${(Object.keys(STATUS) as Status[]).map((k) => html`<label><input type="color" .value=${statusKleur(k)} @change=${(e: Event) => { keur.kleuren = { ...keur.kleuren, [k]: (e.target as HTMLInputElement).value }; bewaarKeur(); ververs(); }} />${STATUS[k].naam}</label>`)}</div>${Object.keys(keur.kleuren).length ? html`<button class="knop" @click=${() => { keur.kleuren = {}; bewaarKeur(); ververs(); }}>Zet de kleuren terug</button>` : nothing}`;
 
 export function instellingen(x: Spel): TemplateResult {
-  const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
+  const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(metToetsen() ? [['toetsen', 'Sneltoetsen']] as [typeof ui.instelTab, string][] : []), ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = tabs.some(([k]) => k === ui.instelTab) ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? html`${magVoorstel() ? html`<button class="doerij" @click=${() => { ui.venster = ''; openVoorstel(); }}><span>Jouw inzetvoorstel<small>Bepaal zelf wat je standaard stuurt per soort melding</small></span>${ic.verder}</button>` : nothing}${optieVinken(x.opties, (o) => stuur({ d: 'optie', o }))}` : druktetab(x)}
+    ${tab === 'jij' ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'toetsen' ? toetskeuze() : tab === 'spel' ? html`${magVoorstel() ? html`<button class="doerij" @click=${() => { ui.venster = ''; openVoorstel(); }}><span>Jouw inzetvoorstel<small>Bepaal zelf wat je standaard stuurt per soort melding</small></span>${ic.verder}</button>` : nothing}${optieVinken(x.opties, (o) => stuur({ d: 'optie', o }))}` : druktetab(x)}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

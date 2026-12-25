@@ -257,5 +257,4 @@ export function start(na: () => void = () => {}): void {
     const n = VENSTER as Scherm, hallo = () => kanaal.postMessage({ t: 'hallo', n, plek: { x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight } }); let waar = ''; hallo(); addEventListener('pagehide', () => kanaal.postMessage({ t: 'dag', n }));
     setInterval(() => { const w = `${window.screenX},${window.screenY},${window.innerWidth},${window.innerHeight}`; if (sindsLaatst() > 3000 || w !== waar) { if (sindsLaatst() > 3000) { ui.geenHoofd = true; if (!st.s) ververs(); } waar = w; hallo(); } }, 1500);
   }
-  addEventListener('keydown', (e) => { if (e.key !== 'F1' || !st.s || BEHEER) return; e.preventDefault(); if (!mijnTaken(st.s).includes('bel')) return; const b = wachtrij(st.s)[0] ?? st.s.gesprekken.find((g) => g.status === 'wacht'); if (b) { neemOp(b.id); if (HOOFD && b.lijn !== 'oms' && !(ui.los & 2)) ui.scherm = 1; ververs(); } });
 }

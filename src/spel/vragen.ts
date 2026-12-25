@@ -14,6 +14,8 @@ export const VRAGEN: Vraag[] = [
 ];
 /** Bij welk onderwerp een vraag hoort. */
 export const groepVan = (id: string): Groep | undefined => VRAGEN.find((v) => v.id === id)?.groep;
+/** De vragen van één tabblad, in de volgorde van de knoppen. */
+export const vragenIn = (groep: Groep): Vraag[] => VRAGEN.filter((v) => v.groep === groep);
 /** Hoeveel vragen van dit onderwerp al zijn gesteld. Elke vraag telt één keer. */
 export const gevraagdIn = (groep: Groep, gevraagd: string[]): number =>
   VRAGEN.filter((v) => v.groep === groep && gevraagd.includes(v.id)).length;

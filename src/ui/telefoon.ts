@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, type Rol, type Spraak } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
-import { gevraagdIn, GROEPEN, VRAGEN, type Groep, type Vraag } from '../spel/vragen';
+import { gevraagdIn, GROEPEN, vragenIn, type Groep, type Vraag } from '../spel/vragen';
 import { EXTERN, type ExternId } from '../spel/zorg';
 import { adresKeuzes, beller, gebied, gesprekNu, nummerVan, klok, nogOpen, portoVoor, ritKeuze, spoedKeuze, uurNu, vanAnder, wachtrij, wieDoet, type Gesprek, type Porto, type Spel, type Voor } from '../spel/sim';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from '../spel/instantie';
@@ -13,6 +13,8 @@ import { grootknop, naarOpschalen } from './opschaal';
 import { jaagt } from '../spel/bijzonder';
 import { kanPraten } from './opname';
 import { neemOp, praatAan, praatUit } from './regie';
+import type { Actie } from '../spel/sneltoets';
+import { opneemtoets, toetsje } from './sneltoetsen';
 import { BEHEER, celKeuze, duurTekst, mijnTaken, naarScherm, openEenheid, opGsm, opWerkplek, prioKeuze, plekNaam, smal, st, stuur, ui, vak, ververs, waarTekst } from './staat';
 import { plekKeuze, soortKeuze } from './zoekveld';
 
@@ -36,7 +38,7 @@ export function telefoon(x: Spel): TemplateResult {
       ${!g && !belt.length && !wacht.length && !bezig.length ? html`<p class="leeg">Niemand aan de lijn.</p>` : nothing}</div>
       <div class="actierij"><button data-les="telefoon" class="knop" @click=${() => { ui.venster = 'bellen'; ververs(); }}>${ic.bel} Telefoon</button></div>`, belt.length || nothing)}
     ${portofoon(x)}
-    ${g ? gesprek(x, g) : mee ? meelezen(x, mee) : opGsm() ? (vorige.length ? vak('gesprek', 'Eerdere gesprekken', html`<div class="rol">${vorige}</div>`) : nothing) : vak('gesprek', 'Gesprek', html`<div class="rol">${belt.length ? !mijnBel ? html`<p class="leeg">Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.</p>` : html`<p class="leeg">De telefoon gaat. Neem de bovenste beller eerst${smal.matches ? '' : ', of druk op F1'}.</p>` : wacht.length ? html`<p class="leeg">Er staat iemand in de wacht. Haal de beller links terug.</p>` : html`<p class="leeg">Geen gesprek. Nieuwe bellers komen links binnen.</p>`}${eerder(x)}</div>`)}
+    ${g ? gesprek(x, g) : mee ? meelezen(x, mee) : opGsm() ? (vorige.length ? vak('gesprek', 'Eerdere gesprekken', html`<div class="rol">${vorige}</div>`) : nothing) : vak('gesprek', 'Gesprek', html`<div class="rol">${belt.length ? !mijnBel ? html`<p class="leeg">Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.</p>` : html`<p class="leeg">De telefoon gaat. Neem de bovenste beller eerst${smal.matches ? '' : `, of druk op ${opneemtoets()}`}.</p>` : wacht.length ? html`<p class="leeg">Er staat iemand in de wacht. Haal de beller links terug.</p>` : html`<p class="leeg">Geen gesprek. Nieuwe bellers komen links binnen.</p>`}${eerder(x)}</div>`)}
     ${g?.extern ? buitenvragen(x, g, g.extern) : opGsm() && !g ? nothing : vak('uitvraag', 'Vragen', vragenlijst(g, mee), g && !g.extern ? `${g.gevraagd.length} gevraagd` : mee && !mee.extern ? `${wie(x, mee)} vroeg er ${mee.gevraagd.length}` : nothing)}
   </main>`;
 }
@@ -51,13 +53,13 @@ export function vragenlijst(g?: Gesprek, mee?: Gesprek): TemplateResult {
     const kies = (): void => { ui.vraaggroep = groep; ververs(); };
     return html`<button role="tab" class="knop ${nu ? 'aan' : ''}" aria-selected=${nu} aria-label="${titel}${n ? `, ${n} gevraagd` : ''}" title=${titel} @click=${kies}><span class="voluit">${titel}</span><span class="kort">${KORT[groep]}</span>${n ? html`<em title="${n} gevraagd">${n}</em>` : nothing}</button>`;
   };
-  const vraag = (v: Vraag): TemplateResult => {
+  const vraag = (v: Vraag, i: number): TemplateResult => {
     const uit = !g || g.bezig || !!g.extern;
-    return html`<button data-les="vraag-${v.id}" class="knop ${gevraagd.includes(v.id) ? 'klaar' : ''}" ?disabled=${uit} title=${v.zin} @click=${() => stuur({ d: 'vraag', id: v.id })}>${v.kort}</button>`;
+    return html`<button data-les="vraag-${v.id}" class="knop ${gevraagd.includes(v.id) ? 'klaar' : ''}" ?disabled=${uit} title=${v.zin} @click=${() => stuur({ d: 'vraag', id: v.id })}>${g && i < 6 ? toetsje(`vraag${i + 1}` as Actie) : nothing}${v.kort}</button>`;
   };
   const titel = GROEPEN.find(([k]) => k === ui.vraaggroep)?.[1] ?? '';
   return html`<div class="vraagtabs" role="tablist" aria-label="Onderwerpen">${GROEPEN.map(tab)}</div>
-    <div class="rol" role="tabpanel" aria-label=${titel}><div class="vraaggroep"><div class="vragen">${VRAGEN.filter((v) => v.groep === ui.vraaggroep).map(vraag)}</div></div></div>`;
+    <div class="rol" role="tabpanel" aria-label=${titel}><div class="vraaggroep"><div class="vragen">${vragenIn(ui.vraaggroep).map(vraag)}</div></div></div>`;
 }
 /** De laatste gesprekken. */
 export const eerder = (x: Spel): TemplateResult[] => [...x.gesprekken].reverse().filter((q) => !q.chat && (q.status === 'klaar' || q.status === 'gemist')).slice(0, 10).map((q) => html`<div class="oproep oud"><b>${klok(x, q.begon, false)}</b><div>${gebied(x, q)}<small>${q.status === 'gemist' ? 'Niet opgenomen' : q.lijn === 'oms' ? 'Brandmelder' : `${LIJN[q.lijn]}, ${naam(x, q)}, ${duurTekst(q.einde! - q.opgenomen!)}`}</small></div><span></span></div>`);

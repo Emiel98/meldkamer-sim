@@ -17,6 +17,7 @@ import { korpsNu, korpsscherm } from './korps';
 import { NIEUWS, nieuwvenster, weervenster } from './opschaal';
 import { oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
+import { beginToetsen } from './sneltoetsen';
 import { betaaldVoor, klaarMelden, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
@@ -117,6 +118,6 @@ function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.ope
 export function open(): void {
   app.textContent = ''; opTeken(toon); luisterTerug(); document.addEventListener('visibilitychange', ververs); opRoute(ververs); opVriend(() => void haalVrienden(true)); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
   zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); alsWeg(() => void kijkVersie());
-  if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) { beginStemmen(); beginBord(); } start(gaVerder); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
+  if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) { beginStemmen(); beginBord(); } beginToetsen(); start(gaVerder); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
 }
 if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, rit: openRit, samen, spraak: { stemmen, proefzin }, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), waar: (s: Spel, z: { id: string }) => { const { m, w } = zaakVan(s, z.id); return { ...w, soort: m.soort[0], prio: m.prio }; }, versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });

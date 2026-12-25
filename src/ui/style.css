@@ -308,3 +308,12 @@ textarea { background: #2c4d68; border: 1px solid var(--rand); color: var(--t); 
 @media (min-width: 921px) and (max-width: 1190px) { .tafel .balk .tempo button:not(.stop, .wissel) { display: none; } .tafel .balk .tempo .wissel { display: grid; } .tafel .balk h1 { display: none; } }
 @media (min-width: 921px) and (max-width: 1080px) { .tafel .balk { gap: 1px; padding: 4px 5px; } .tafel .balk .tabs { gap: 1px; } .tafel .balk .tabs button { padding: 4px 6px; } .tafel .balk .knop { padding-left: 5px; padding-right: 5px; } .tafel .balk time { font-size: 20px; } .tafel .balk [aria-label='Schermen verdelen'] { display: none; } .tafel .balk .ruimte { flex: 1 1 0; } }
 .layoutvraag .blok { display: grid; gap: 12px; } .layoutvraag .blok > .knop { justify-self: start; min-width: 150px; }
+kbd { min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid currentcolor; border-radius: 3px; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px; text-align: center; opacity: .7; flex: none; }
+.vragen .knop > kbd { margin-right: 7px; }
+.toetskeus { display: grid; gap: 12px; }
+.toetsrijen { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+.toetsrijen > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.toetsrijen > .breed { grid-column: 1 / -1; }
+.toetsrijen .knop { min-width: 160px; }
+.toetsrijen .knop.wacht { background: #f2b134; border-color: #f2b134; color: #1c1300; }
+.toetskeus > .knop { justify-self: start; }
