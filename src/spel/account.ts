@@ -37,6 +37,8 @@ export const naamSleutel = (n: string): string => n.normalize('NFC').toLowerCase
 
 /** Voegt cijfers van twee toestellen samen. Dezelfde dienst telt één keer. */
 export function voegSamen(a: Dienstcijfer[], b: Dienstcijfer[]): Dienstcijfer[] { const m = new Map<number, Dienstcijfer>(); for (const x of [...a, ...b]) m.set(x.op, x); return [...m.values()].sort((x, y) => x.op - y.op).slice(-MAXBOEK); }
+/** Is er al een dienst uitgespeeld, met minstens één afgeronde melding? De leerdienst telt niet mee, want die komt niet in het boek. */
+export const eersteDienstKlaar = (boek: Dienstcijfer[]): boolean => boek.some((d) => d.n > 0);
 export const samenvatting = (b: Dienstcijfer[]): { diensten: number; meldingen: number; gem: number; beste: number } => { const n = b.reduce((a, x) => a + x.n, 0); return { diensten: b.length, meldingen: n, gem: n ? Math.round((b.reduce((a, x) => a + x.gem * x.n, 0) / n) * 10) / 10 : 0, beste: b.reduce((a, x) => Math.max(a, x.gem), 0) }; };
 
 /**

@@ -3,7 +3,8 @@ import { CAT, CATS } from '../spel/meldingen';
 import type { Opties } from '../spel/kamer';
 import { STATUS, type Status } from '../spel/eenheden';
 import { EINDELOOS, klok, looptAf, perUurNu, VAART, type Spel } from '../spel/sim';
-import { accountregel, pinblok } from './account';
+import { eersteDienstKlaar } from '../spel/account';
+import { accountregel, mijnBoek, pinblok } from './account';
 import * as geluid from './geluid';
 import { KLEIN, kiesStemsoort, STEMMB, stemmen, stemVoor, zeg, zwijg } from './spraak';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
@@ -25,6 +26,19 @@ const tekening = (v: Layout): TemplateResult => v === 'werkplek'
 const LAYOUTS: [Layout, string, string][] = [['werkplek', 'Werkplek', 'Zes schermen aan de wand, met telefoon en porto op je bureau. Op een telefoon één scherm tegelijk.'], ['klassiek', 'Klassiek', 'Eén scherm tegelijk, met tabbladen bovenin. Zoals het altijd was.']];
 /** Elke speler kiest zelf hoe zijn meldkamer eruitziet. Met een account geldt het op elk toestel. */
 export const layoutkeuze = (): TemplateResult => html`<div class="layouts" role="group" aria-label="Layout">${LAYOUTS.map(([v, n, t]) => { const aan = (keur.layout || 'klassiek') === v; return html`<button aria-pressed=${aan} @click=${() => { kiesLayout(v); if (ui.venster === 'layout') { ui.venster = ''; ververs(); } }}>${tekening(v)}<b>${n}</b><small>${t}</small></button>`; })}</div>`;
+/** Een nieuwe speler heeft eerst genoeg aan het spel zelf. Pas na zijn eerste dienst vraagt het spel welke layout hij wil. */
+export const vraagtLayout = (): boolean => HOOFD && !keur.layout && eersteDienstKlaar(mijnBoek());
+/** De vraag op het rapport van de dienst. Na het kiezen blijft hij staan, zodat je ziet wat je koos. */
+let gevraagdBij: Spel | null = null;
+export function layoutvraag(x: Spel): TemplateResult | typeof nothing {
+  if (vraagtLayout()) gevraagdBij = x;
+  if (gevraagdBij !== x) return nothing;
+  return html`<section class="vak layoutvraag"><h2>Hoe wil je je scherm?</h2><div class="blok">
+    <p>${keur.layout ? 'Je keuze is bewaard. Wisselen kan altijd bij Instellingen.' : 'Het spel blijft hetzelfde, alleen de indeling verandert.'}</p>
+    ${layoutkeuze()}
+    ${keur.layout ? nothing : html`<button class="knop" @click=${() => kiesLayout('klassiek')}>Zo laten</button>`}
+  </div></section>`;
+}
 const keurVink = (k: 'geluid' | 'voorlezen' | 'hulp' | 'portostem' | 'wakker' | 'tril', titel: string, uitleg: string): TemplateResult => vink(keur[k], titel, uitleg, (v) => { keur[k] = v; geluid.zet(keur.geluid); if (!keur.geluid || !keur.voorlezen) zwijg(); bewaarKeur(); });
 const PROEF = [['Er is brand in de keuken! Kom alstublieft snel, het hele huis staat vol rook!', true, 34, 'paniek', 'Paniek'], ['Goedenavond. Mijn buren maken al uren ruzie, kunt u iemand sturen?', false, 52, 'boos', 'Boos'], ['Hallo, met wie spreek ik? Ik ben gevallen, geloof ik.', true, 81, 'verward', 'Verward'], ['Wij zijn ter plaatse, één verdachte aangehouden.', false, 36, 'gehaast', 'Porto']] as const;
 /** Kiezen hoe bellers en eenheden klinken. De natuurlijke stemmen haal je één keer op. */

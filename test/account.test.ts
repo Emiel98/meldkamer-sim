@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keurBoek, keurNaam, MAXBOEK, naamSleutel, pastSoort, samenvatting, SPELERSOORT, voegSamen, welkeDienst, type SpelerInfo, type Spelersoort } from '../src/spel/account';
+import { eersteDienstKlaar, keurBoek, keurNaam, MAXBOEK, naamSleutel, pastSoort, samenvatting, SPELERSOORT, voegSamen, welkeDienst, type SpelerInfo, type Spelersoort } from '../src/spel/account';
 
 describe('account', () => {
   it('spelnaam: letters, cijfers, streepjes, en geen naam die op beheer lijkt', () => {
@@ -10,6 +10,11 @@ describe('account', () => {
     const a = [{ op: 1, gem: 6, n: 2 }, { op: 3, gem: 8, n: 2 }], b = [{ op: 2, gem: 9, n: 1 }, { op: 3, gem: 8, n: 2 }], s = voegSamen(a, b); expect(s.map((x) => x.op)).toEqual([1, 2, 3]); expect(voegSamen(s, a)).toEqual(s);
     expect(samenvatting(s)).toEqual({ diensten: 3, meldingen: 5, gem: 7.4, beste: 9 }); expect(samenvatting([])).toEqual({ diensten: 0, meldingen: 0, gem: 0, beste: 0 });
     expect(voegSamen([], Array.from({ length: 400 }, (_, i) => ({ op: i + 1, gem: 7, n: 1 })))).toHaveLength(MAXBOEK);
+  });
+  it('de vraag over het scherm komt pas na een uitgespeelde dienst', () => {
+    expect(eersteDienstKlaar([])).toBe(false);
+    expect(eersteDienstKlaar([{ op: 1, gem: 0, n: 0 }])).toBe(false);
+    expect(eersteDienstKlaar([{ op: 1, gem: 6.5, n: 1 }])).toBe(true);
   });
   it('onzin in de cijfers valt eruit', () => { expect(keurBoek([{ op: 1, gem: 99, n: 1 }, null, { op: 'x', gem: 5, n: 1 }, { op: 5, gem: 7.26, n: 3 }, { op: 6, gem: NaN, n: 1 }])).toEqual([{ op: 5, gem: 7.3, n: 3 }]); expect(keurBoek('nee')).toEqual([]); });
   it('welke dienst telt', () => {
