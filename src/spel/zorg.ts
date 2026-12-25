@@ -1,5 +1,5 @@
 import type { Rol } from './eenheden';
-import { NOGEXTERN, NOGPAT } from './nog';
+import { NOGEXTERN, NOGPAT } from './reeks';
 
 /** Afdelingen waar een patiënt heen kan. */
 export type Afd = 'SEH' | 'TRAUMA' | 'HART' | 'STROKE' | 'IC' | 'KIND' | 'VERLOS' | 'AFD';

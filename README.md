@@ -45,7 +45,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 
 ## Zo zit het in elkaar
 
-- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts`, `meer.ts` en `nog.ts` bevatten de bellers, `bijzonder.ts` het weer, opschalen, bijstand en achtervolgingen, `instantie.ts` wat instanties willen weten, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
+- `src/spel`: de regels van het spel, zonder scherm. `sim.ts` rekent de wereld door, `meldingen.ts`, `meer.ts`, `nog.ts` en `reeks.ts` bevatten de bellers, `bijzonder.ts` het weer, opschalen, bijstand en achtervolgingen, `instantie.ts` wat instanties willen weten, `zorg.ts` de patiënten en instanties, `kamer.ts` een meldkamer met al zijn instellingen, `korps.ts` de regels voor posten, mensen, opleidingen en geld, `regels.ts` wat de beheerder daaraan kan aanpassen, `nederland.ts` de posten en plaatsen, `sync.ts` stuurt alleen verschillen door.
 - `src/ui`: de schermen. `regie.ts` laat de klok lopen en praat met losse vensters, medespelers en beheer.
 - `src/worker`: de server op Cloudflare. Routes over echte wegen, `zaal.ts` voor beheer en meldkamers, `sessie.ts` voor samen spelen, `account.ts` voor accounts en korpsen (één object per speler), `beheerders.ts` voor inloggen in het beheer, `straten.ts` voor de straten rond je posten.
 - `scripts/nederland`: maakt `src/spel/nederland.json` uit gegevens van OpenStreetMap en de grenzen van de veiligheidsregio's.
