@@ -319,7 +319,7 @@ kbd { min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid currentco
 .toetskeus > .knop { justify-self: start; }
 .hint.stappen { gap: 6px 14px; }
 .stappen ol { display: flex; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
-.stappen li { display: flex; align-items: center; gap: 6px; color: var(--s); white-space: nowrap; }
+.stappen li { display: flex; align-items: center; gap: 6px; color: #c6d9e8; white-space: nowrap; }
 .stappen li i, .trede > i { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentcolor; border-radius: 50%; font-style: normal; font-size: 13px; font-weight: 700; flex: none; }
 .stappen li.af { color: #bfe6cd; }
 .stappen li.nu { color: #fff; font-weight: 700; }
