@@ -1,0 +1,76 @@
+/** Berichten over de porto, van en naar eenheden. */
+import { type Eenheid, type Spraak, vast } from '../eenheden';
+import { id, kans, logt, noteer, wieNr } from './basis';
+import type { Porto, Spel } from './types';
+
+/** Kan de speler hier nog op antwoorden? Alleen op het laatste bericht van die eenheid. */
+export const magAntwoord = (x: Spel, p: Porto): boolean =>
+  p.van === 'e' &&
+  !p.vraag &&
+  p.antwoord === undefined &&
+  x.tijd - p.t < 900 &&
+  !x.porto.some((q) => q.eenheid === p.eenheid && q.van === 'e' && q.t > p.t);
+
+type Zeg = Partial<Pick<Spraak, 'vraag' | 'incident' | 'urgent' | 'pat' | 'soort' | 'x' | 'rol' | 'extern'>> & {
+  /** een kort antwoord, waar je niets op hoeft te zeggen */ af?: boolean;
+};
+
+/** Een eenheid wil iets melden. Met spraakaanvragen wacht hij tot je hem oproept. */
+export function praat(s: Spel, e: Eenheid, tekst: string, x: Zeg = {}): void {
+  if (!x.vraag && !x.urgent && s.opties.meldt < 100 && kans(s) * 100 > s.opties.meldt) return;
+  if (e.sa?.some((q) => q.tekst === tekst)) return;
+  const q: Spraak = { t: s.tijd, urgent: false, vraag: false, ...x, tekst };
+  if (s.opties.spraak) {
+    (e.sa ??= []).push(q);
+    logt(s, e.id, x.urgent ? 'Spraakaanvraag, dringend' : 'Spraakaanvraag', { eenheid: e.id, incident: x.incident });
+  } else zend(s, e, q);
+}
+
+/** Op een kanaal praat er maar één tegelijk, dus berichten wachten op elkaar. */
+export function zend(s: Spel, e: Eenheid, q: Zeg & { tekst: string }, na = 0): void {
+  const d = vast(e.id).dienst,
+    t = s.opties.spraak || na ? Math.max(s.tijd + na, s.kanaal[d]) : s.tijd;
+  s.kanaal[d] = t + 2.5;
+  s.straks.push({
+    eenheid: e.id,
+    van: 'e',
+    t,
+    tekst: q.tekst,
+    vraag: !!q.vraag,
+    incident: q.incident ?? e.incident,
+    pat: q.pat,
+    soort: q.soort,
+    ...(q.x ? { x: q.x } : {}),
+    rol: q.rol,
+    extern: q.extern,
+    ...(q.af ? { antwoord: t } : {}),
+  });
+}
+
+export const roep = (s: Spel, e: Eenheid, wie: string, tekst: string): void => {
+  s.porto.push({
+    id: id(s, 'p'),
+    eenheid: e.id,
+    dienst: vast(e.id).dienst,
+    van: 'm',
+    door: wie,
+    t: s.tijd,
+    tekst,
+    vraag: false,
+    incident: e.incident,
+  });
+  logt(s, wieNr(wie), `${e.id}: ${tekst}`, { eenheid: e.id, incident: e.incident });
+};
+
+export function bezorg(s: Spel): void {
+  const klaar = s.straks.filter((p) => p.t <= s.tijd);
+  if (!klaar.length) return;
+  s.straks = s.straks.filter((p) => p.t > s.tijd);
+  for (const p of klaar) {
+    s.porto.push({ ...p, id: id(s, 'p'), dienst: vast(p.eenheid).dienst });
+    const i = s.incidenten.find((x) => x.id === p.incident);
+    if (i) noteer(s, i, p.eenheid, p.tekst);
+    else logt(s, p.eenheid, p.tekst, { eenheid: p.eenheid });
+  }
+  if (s.porto.length > 90) s.porto.splice(0, s.porto.length - 90);
+}

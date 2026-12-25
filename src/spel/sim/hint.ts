@@ -1,0 +1,258 @@
+/** Aanwijzingen voor de leerdienst, en alles wat nog aandacht vraagt. */
+import { type Dienst, DIENST, ROLDIENST, vast } from '../eenheden';
+import { INFO } from '../instantie';
+import { soort } from '../meldingen';
+import { wachtOp } from './alarm';
+import { EERST, gesprekNu, incidentNu, klok, portoVoor, takenVan, zaakVan } from './basis';
+import { wachtrij } from './bellers';
+import { nogOpen } from './buiten';
+import { isRit, patCode } from './patient';
+import { kanRol } from './rooster';
+import type { Incident, Spel } from './types';
+
+/** Wat een nieuwe speler nu het beste kan doen. */
+export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | null {
+  const g = gesprekNu(s, wie),
+    i = incidentNu(s, wie),
+    t = takenVan(s, wie),
+    ander = t.includes('bel') ? wachtrij(s)[0] : undefined,
+    stuurt = t.some((x) => x !== 'bel');
+  if (g?.extern) {
+    const o = s.zaken[g.zaak].extern[g.extern]?.af ? [] : nogOpen(s, g);
+    return {
+      scherm: 1,
+      tekst: o.length
+        ? `Geef door: ${INFO[o[0]].kort.toLowerCase()}.`
+        : s.zaken[g.zaak].extern[g.extern]?.af
+          ? 'Er komt niemand. Je kunt ophangen.'
+          : 'Zij weten genoeg. Je kunt ophangen.',
+    };
+  }
+  if (g && g.incident && ander)
+    return { scherm: 1, tekst: 'Er belt nog iemand. Neem op, dan gaat je beller even in de wacht.' };
+  if (g) {
+    const { m } = zaakVan(s, g.zaak);
+    if (g.soort === 'dubbel' && !g.incident)
+      return { scherm: 1, tekst: 'Dit lijkt op een melding die je al hebt. Koppel het gesprek aan dat incident.' };
+    if (!g.gevraagd.includes('adres') && !g.gevraagd.includes('paal') && !g.incident)
+      return { scherm: 1, tekst: 'Vraag eerst het adres.' };
+    if (!g.gevraagd.includes('gebeurd') && g.gevraagd.length < 2)
+      return { scherm: 1, tekst: 'Vraag wat er is gebeurd.' };
+    if (m.geen && g.gevraagd.includes('gebeurd'))
+      return { scherm: 1, tekst: 'Klinkt dit als spoed? Zo niet, verwijs de beller door en hang op.' };
+    if (m.rit && (!g.gevraagd.includes('waarheen') || !g.gevraagd.includes('hoelaat')))
+      return { scherm: 1, tekst: `Vraag waar de ${m.cel ? 'verdachte' : 'patiënt'} heen moet en hoe laat.` };
+    if (!g.incident)
+      return {
+        scherm: 1,
+        tekst: 'Je weet genoeg om te beginnen. Kies plaats, soort en prioriteit en maak een incident.',
+      };
+  }
+  if (
+    i &&
+    i.status === 'open' &&
+    !i.ingezet.length &&
+    i.plek &&
+    i.soort &&
+    i.prio &&
+    !soort(i.soort).bel &&
+    !soort(i.soort).inzet.some(([q]) => t.includes(ROLDIENST[q]))
+  ) {
+    if (!stuurt) return { scherm: 2, tekst: "Het incident staat klaar. Je collega's sturen de eenheden." };
+  } else if (i && i.status === 'open' && !i.ingezet.length)
+    return !i.plek || !i.soort || !i.prio
+      ? { scherm: 2, tekst: 'Vul plaats, soort en prioriteit in.' }
+      : soort(i.soort).bel
+        ? { scherm: 2, tekst: 'Hier hoeft geen eenheid heen. Bel een instantie, of stuur ze een bericht.' }
+        : i.keuze.length
+          ? { scherm: 2, tekst: 'Controleer je keuze en druk op Alarmeer.' }
+          : { scherm: 2, tekst: 'Druk op Voorstel, of kies zelf eenheden.' };
+  if (i && i.status === 'open' && i.ingezet.length && i.keuze.some((q) => t.includes(vast(q).dienst)))
+    return {
+      scherm: 2,
+      tekst: `Er ${i.keuze.length === 1 ? 'staat een eenheid' : `staan ${i.keuze.length} eenheden`} klaar voor ${i.id}. Druk op Alarmeer.`,
+    };
+  if (g) return { scherm: 1, tekst: 'Hulp rijdt al. Stel nog wat vragen en help de beller. Daarna kun je ophangen.' };
+  if (ander)
+    return {
+      scherm: 1,
+      tekst: ander.lijn === 'oms' ? 'Een brandmelder gaat af. Neem de melding aan.' : 'De telefoon gaat. Neem op.',
+    };
+  if (t.includes('bel') && s.gesprekken.some((x) => x.status === 'wacht'))
+    return { scherm: 1, tekst: 'Er staat nog iemand in de wacht. Haal de beller terug.' };
+  const sa = s.eenheden.find((e) => e.sa?.length && t.includes(vast(e.id).dienst));
+  if (sa) return { scherm: 1, tekst: `${sa.id} wil iets zeggen. Druk op Kom maar.` };
+  const p = s.porto.find((x) => x.vraag && x.antwoord === undefined && portoVoor(x, t));
+  if (p)
+    return {
+      scherm: 1,
+      tekst:
+        p.soort === 'schaal'
+          ? `${p.eenheid} vraagt je om op te schalen.`
+          : p.soort === 'grip'
+            ? `${p.eenheid} vraagt om GRIP ${p.x ?? 1}.`
+            : p.soort === 'alert'
+              ? `${p.eenheid} vraagt om een NL-Alert.`
+              : p.soort === 'bestemming'
+                ? `${p.eenheid} wil weten naar welk ziekenhuis.`
+                : `${p.eenheid} wacht op je antwoord.`,
+    };
+  if (s.incidenten.some((x) => x.status === 'afgehandeld'))
+    return { scherm: 2, tekst: 'Een incident is afgehandeld. Sluit het om je cijfer te zien.' };
+  return null;
+}
+
+/** Alles wat nog aandacht vraagt, het dringendste eerst. */
+export interface Punt {
+  id: string;
+  tekst: string;
+  sub: string;
+  ernst: 1 | 2 | 3;
+  t: number;
+  incident?: string;
+  eenheid?: string;
+  pat?: string;
+  soort: 'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg';
+}
+
+/** Met `wie` alleen de punten die bij de taken van die speler horen. */
+export function punten(s: Spel, wie?: string): Punt[] {
+  const uit: Punt[] = [];
+  for (const e of s.eenheden) {
+    const q = e.sa?.find((x) => x.urgent) ?? e.sa?.[0];
+    if (q)
+      uit.push({
+        id: `sa${e.id}`,
+        tekst: `${e.id} wil iets zeggen`,
+        sub: q.urgent ? 'Dringend' : vast(e.id).naam,
+        ernst: q.urgent ? 1 : 2,
+        t: q.t,
+        eenheid: e.id,
+        incident: q.incident,
+        soort: 'spraak',
+      });
+    if (e.mislukt && e.incident)
+      uit.push({
+        id: `al${e.id}`,
+        tekst: `Alarmering ${e.id} mislukt`,
+        sub: 'Alarmeer opnieuw of kies een andere eenheid',
+        ernst: 1,
+        t: s.tijd,
+        eenheid: e.id,
+        incident: e.incident,
+        soort: 'alarm',
+      });
+  }
+  for (const p of s.porto)
+    if (p.vraag && p.antwoord === undefined && p.soort !== 'bestemming')
+      uit.push({
+        id: p.id,
+        tekst: `${p.eenheid} wacht op antwoord`,
+        sub: p.tekst,
+        ernst: 2,
+        t: p.t,
+        eenheid: p.eenheid,
+        incident: p.incident,
+        soort: 'vraag',
+      });
+  for (const p of s.patienten)
+    if (p.status === 'plaats' && p.mee && p.gemeld !== undefined && !p.naar && !isRit(s, p) && s.opties.zorg !== 'auto')
+      uit.push({
+        id: `zh${p.id}`,
+        tekst: `Kies een ziekenhuis voor ${patCode(p)}`,
+        sub:
+          s.opties.zorg === 'zelf' ? `${p.eenheid ?? 'De ambulance'} wacht hierop` : 'Anders kiest de ambulance zelf',
+        ernst: s.opties.zorg === 'zelf' ? 1 : 3,
+        t: p.gemeld,
+        pat: p.id,
+        eenheid: p.eenheid,
+        soort: 'ziekenhuis',
+      });
+  for (const i of s.incidenten) {
+    if (i.status === 'afgehandeld')
+      uit.push({
+        id: `di${i.id}`,
+        tekst: `Incident ${i.id} kan dicht`,
+        sub: i.soort ? soort(i.soort).naam : '',
+        ernst: 3,
+        t: i.klaarOp ?? s.tijd,
+        incident: i.id,
+        soort: 'dicht',
+      });
+    if (i.status !== 'open' || i.eenheden.length) continue;
+    if (i.ingezet.length && s.patienten.some((p) => p.zaak === i.zaak && p.status === 'plaats' && p.mee)) {
+      uit.push({
+        id: `pa${i.id}`,
+        tekst: `Er wacht nog een patiënt bij ${i.id}`,
+        sub: 'Stuur een ambulance',
+        ernst: 1,
+        t: i.gemaakt,
+        incident: i.id,
+        soort: 'leeg',
+      });
+      continue;
+    }
+    if (i.rit?.op !== undefined && !i.ingezet.length && i.rit.op - s.tijd < 1200)
+      uit.push({
+        id: `ri${i.id}`,
+        tekst: `Rit ${i.id} vertrekt om ${klok(s, i.rit.op, false)}`,
+        sub: 'Er is nog geen eenheid ingedeeld',
+        ernst: i.rit.op - s.tijd < 420 ? 1 : 2,
+        t: i.gemaakt,
+        incident: i.id,
+        soort: 'rit',
+      });
+    else if (i.rit?.op === undefined && !i.ingezet.length && !wachtOp(s, i).length && s.tijd - i.gemaakt > 60)
+      uit.push({
+        id: `le${i.id}`,
+        tekst:
+          i.soort && soort(i.soort).bel ? `Bel een instantie voor ${i.id}` : `Incident ${i.id} heeft nog geen eenheid`,
+        sub: i.soort ? soort(i.soort).naam : 'Soort nog niet gekozen',
+        ernst: 2,
+        t: i.gemaakt,
+        incident: i.id,
+        soort: 'leeg',
+      });
+  }
+  if (wie === undefined) return uit.sort((a, b) => a.ernst - b.ernst || a.t - b.t);
+  const t = takenVan(s, wie),
+    inc = (x?: string): Incident | undefined => s.incidenten.find((i) => i.id === x),
+    nodig = (i: Incident): Dienst[] => (i.soort ? [...new Set(soort(i.soort).inzet.map(([q]) => ROLDIENST[q]))] : []);
+  // Verdeel je het werk, dan ziet iedereen wat zijn eigen dienst nog moet sturen.
+  if (Object.keys(s.plekken).length > 1)
+    for (const i of s.incidenten)
+      if (i.status === 'open' && i.plek && i.ingezet.length && !s.zaken[i.zaak].vervolg)
+        for (const d of nodig(i))
+          if (
+            t.includes(d) &&
+            !i.ingezet.some((x) => vast(x).dienst === d) &&
+            soort(i.soort!).inzet.some(([q]) => ROLDIENST[q] === d && kanRol([q]))
+          )
+            uit.push({
+              id: `nd${d}${i.id}`,
+              tekst: `${DIENST[d]} nog niet gestuurd naar ${i.id}`,
+              sub: soort(i.soort!).naam,
+              ernst: 2,
+              t: i.gemaakt,
+              incident: i.id,
+              soort: 'leeg',
+            });
+  const mijn = (p: Punt): boolean => {
+    const i = inc(p.incident),
+      v = p.soort === 'vraag' ? s.porto.find((x) => x.id === p.id) : undefined;
+    return p.soort === 'ziekenhuis'
+      ? t.includes('am')
+      : v
+        ? portoVoor(v, t)
+        : p.eenheid
+          ? t.includes(vast(p.eenheid).dienst)
+          : p.id.startsWith('nd') || !i
+            ? true
+            : p.soort === 'dicht'
+              ? t.includes('bel') || i.ingezet.some((x) => t.includes(vast(x).dienst))
+              : nodig(i).length
+                ? nodig(i).some((d) => t.includes(d))
+                : t.includes('bel');
+  };
+  return uit.filter(mijn).sort((a, b) => a.ernst - b.ernst || a.t - b.t);
+}

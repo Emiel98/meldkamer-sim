@@ -1,0 +1,77 @@
+/** Wie er belt, vanwaar, en wie er het eerst aan de beurt is. */
+import { plek } from '../gebied';
+import { kaal, mobiel, type Snel, snelVan, STANDAARDSNEL, vastNummer } from '../nummers';
+import { EXTERN } from '../zorg';
+import { EERST, zaakVan } from './basis';
+import type { Gesprek, Regel, Spel } from './types';
+
+export const beller = (s: Spel, g: Gesprek): { naam: string; stem: 'v' | 'm' } => {
+  if (g.extern) return { naam: g.naam ?? EXTERN[g.extern].naam, stem: 'v' };
+  const { m, w } = zaakVan(s, g.zaak);
+  return g.soort === 'dubbel' && m.dubbel ? m.dubbel : { naam: w.naam, stem: w.stem ?? m.stem };
+};
+
+/** Waar de telefoon ongeveer is. */
+export const gebied = (s: Spel, g: Gesprek): string => {
+  if (g.extern) return g.naam ?? EXTERN[g.extern].naam;
+  const { m, w } = zaakVan(s, g.zaak);
+  return m.terrein === 'snelweg'
+    ? `${w.detail} bij ${plek(w.plek).plaats}`
+    : m.lijn === 'oms'
+      ? `${w.detail}, ${plek(w.plek).plaats}`
+      : plek(w.plek).plaats;
+};
+
+/** Het nummer waarmee iemand belt, of dat jij belt. Een instantie en iemand binnen belt vaak met een vaste lijn. */
+export function nummerVan(s: Spel, g: Gesprek): string {
+  if (g.extern) {
+    const l = snelVan(s.kamer);
+    return (
+      l.find((x) => x.wie === g.extern && x.naam === g.naam) ??
+      l.find((x) => x.wie === g.extern) ??
+      STANDAARDSNEL.find((x) => x.wie === g.extern)!
+    ).nr;
+  }
+  const { m, w } = zaakVan(s, g.zaak),
+    wie = `${g.zaak}${beller(s, g).naam}${w.plek}`,
+    p = plek(w.plek);
+  return g.lijn === 'zorg' || g.lijn === 'politie' || m.lijn
+    ? vastNummer(`${m.lijn}${p.id}`, p.ll)
+    : m.terrein === 'snelweg' || p.aard || [...wie].reduce((a, c) => a + c.charCodeAt(0), 0) % 4
+      ? mobiel(wie)
+      : vastNummer(wie, p.ll);
+}
+
+/** Wie hoort er bij een ingetoetst nummer of een sneltoets? */
+export function zoekNummer(s: Spel, t: string): { snel?: Snel; gesprek?: Gesprek } | null {
+  const k = kaal(t);
+  if (!k) return null;
+  const l = snelVan(s.kamer),
+    kort = k.length <= 2 ? l.find((x) => x.toets === Number(k)) : undefined;
+  if (kort) return { snel: kort };
+  const vol = l.find((x) => kaal(x.nr) === k);
+  if (vol) return { snel: vol };
+  const g = s.gesprekken.findLast((x) => !x.extern && kaal(nummerVan(s, x)) === k);
+  return g ? { gesprek: g } : null;
+}
+
+const RUSTIG = (g: Gesprek): boolean => g.lijn === 'zorg' || g.lijn === 'politie';
+
+/** Zoveel seconden hoor je de telefoon. Daarna blijft de beller stil in de wachtrij staan. */
+export const RINKEL = 5;
+
+export const rinkelt = (s: Spel): boolean => s.gesprekken.some((g) => g.status === 'belt' && s.tijd - g.begon < RINKEL);
+
+/** Gesprekken die een ander nu voert. */
+export const vanAnder = (s: Spel, wie: string): Gesprek[] =>
+  s.gesprekken.filter((g) => g.status === 'gesprek' && !g.chat && (g.door ?? EERST) !== wie);
+
+/** Volgorde waarin je opneemt: 112 en brandmelders eerst, daarna de zorglijn, en dan wie het langst wacht. */
+export const wachtrij = (s: Spel): Gesprek[] =>
+  s.gesprekken
+    .filter((g) => g.status === 'belt')
+    .sort((a, b) => Number(RUSTIG(a)) - Number(RUSTIG(b)) || a.begon - b.begon);
+
+export const zegt = (s: Spel, g: Gesprek, w: Regel['w'], t: string): void => {
+  g.regels.push({ id: ++s.volg, w, t });
+};

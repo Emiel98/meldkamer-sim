@@ -1,0 +1,223 @@
+/** Een nieuwe dienst, en welke meldingen er wanneer komen. */
+import { extraDruk, kanNu } from '../bijzonder';
+import { type Eenheid, heeftDienst, type Rol, type Vast, vloot } from '../eenheden';
+import { gebruikEigen } from '../eigen';
+import { plek, plekken, ziekenhuizen } from '../gebied';
+import { type Belasting, drukteNaar, gebruik, OPTIES, perUur, STANDAARD } from '../kamer';
+import { LASTIGKANS } from '../lastig';
+import { nieuweLes } from '../les';
+import { type Cat, CATS, catVan, celKan, melding, type Melding, MELDINGEN, VERS, waarVan, WAREN } from '../meldingen';
+import { keurGrens } from '../premium';
+import type { Afd } from '../zorg';
+import { dagNu, EERST, id, kans, looptAf, START, tussen, twee, uurNu, VAART } from './basis';
+import { tekort } from './kiezen';
+import type { Instelling, Spel } from './types';
+
+/** Overzichtelijke meldingen om een dienst mee te beginnen, van alle drie de diensten. */
+export const BEGIN = ['valtrap', 'winkeldief', 'container', 'kat', 'burenruzie', 'vermist'];
+
+export function nieuwSpel(inst: Instelling, zaad: number): Spel {
+  const { kamer, les, eigen, grens: g, ...rest } = inst,
+    grens = keurGrens(g),
+    k = kamer ?? STANDAARD;
+  gebruik(kamer);
+  gebruikEigen(les ? undefined : eigen);
+  const vandaag = new Date(),
+    s: Spel = {
+      versie: 2,
+      tijd: 0,
+      begin: inst.begin ?? START,
+      datum: inst.datum ?? `${vandaag.getFullYear()}-${twee(vandaag.getMonth() + 1)}-${twee(vandaag.getDate())}`,
+      inst: rest,
+      vaart: Math.min(VAART.includes(inst.vaart ?? 1) ? (inst.vaart ?? 1) : 1, grens?.max ?? 8),
+      ...(grens ? { grens } : {}),
+      ...(inst.lastig && !les ? { lastig: true as const } : {}),
+      ...(inst.belasting ? {} : { druk: inst.drukte }),
+      zaad: zaad & 0x7fffffff || 1,
+      volg: 1000,
+      ...(kamer ? { kamer } : {}),
+      ...(eigen?.length && !les ? { eigen } : {}),
+      ...(inst.feest === 'oudnieuw' ? { feest: inst.feest } : {}),
+      opties: { ...OPTIES, ...k.opties, ...inst.opties },
+      belasting: inst.belasting ?? (kamer ? kamer.belasting : drukteNaar(inst.drukte)),
+      gepland: 0,
+      recent: [],
+      zaken: {},
+      rooster: [],
+      gesprekken: [],
+      incidenten: [],
+      patienten: [],
+      bedden: [],
+      porto: [],
+      straks: [],
+      kanaal: { po: 0, br: 0, am: 0 },
+      cijfers: [],
+      log: [],
+      actief: {},
+      plekken: { [EERST]: { naam: '', rol: 'Alles' } },
+      eenheden: [],
+    };
+  for (const v of vloot())
+    s.eenheden.push({
+      id: v.id,
+      status: heeftDienst(v, uurNu(s)) ? rust(v) : 'BD',
+      ll: plek(v.thuis).ll,
+      hoek: 0,
+      plek: v.thuis,
+    });
+  if (s.opties.vol) {
+    const deel = uurNu(s) > 7 && uurNu(s) < 20 ? 0.62 : 0.45;
+    for (const z of ziekenhuizen())
+      for (const [a, n] of Object.entries(k.bedden[z.id] ?? {}) as [Afd, number][])
+        for (let j = 0; j < n; j++)
+          if (kans(s) < deel)
+            s.bedden.push({
+              id: id(s, 'b'),
+              plek: z.id,
+              afd: a,
+              naam: 'Eigen patiënt',
+              van: 0,
+              tot: tussen(s, 900, a === 'AFD' ? 40000 : 11000),
+            });
+  }
+  if (les) {
+    s.les = nieuweLes();
+    s.vaart = 0;
+    Object.assign(s.opties, {
+      spraak: true,
+      pager: false,
+      uitmelden: false,
+      meldt: 100,
+      weer: false,
+      zorg: 'samen',
+      rijtijd: 70,
+    });
+    s.gepland = s.inst.duur;
+    return s;
+  }
+  // De eerste melding is rustig, zodat je kunt wennen.
+  const eerst = BEGIN.filter((m) => !melding(m).uit && past(melding(m)));
+  if (eerst.length) zetKlaar(s, melding(eerst[Math.floor(kans(s) * eerst.length)]), 6);
+  plan(s, 150);
+  return s;
+}
+
+export const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
+
+/** Alleen wat deze meldkamer kan sturen, telt als nodig. */
+export const kanRol = (l: Rol[]): boolean => vloot().some((v) => l.includes(v.rol));
+
+/** Is er in dit gebied een plek voor deze melding? */
+export const heeftPlek = (m: Melding): boolean =>
+  (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) &&
+  (!m.rit || !!m.cel || ziekenhuizen().length > 1) &&
+  celKan(m) &&
+  (!m.jacht || kanRol(JAAGT));
+
+/** Een melding komt vanzelf alleen als je de eerste inzet helemaal zelf kunt sturen. Het beheer mag hem ook geven als dat niet kan. */
+export const past = (m: Melding): boolean =>
+  !tekort(
+    m.nodig,
+    vloot().map((v) => v.rol),
+  ).length && heeftPlek(m);
+
+/** Zoveel meldingen van deze soort komen er nu ongeveer per uur, met de gekozen snelheid erbij. */
+export const perUurNu = (s: Spel, cat: Cat): number =>
+  looptAf(s)
+    ? 0
+    : perUur(s.belasting, cat, uurNu(s)) *
+      extraDruk(s, cat) *
+      (s.vaart ?? 1) *
+      ([0, 6].includes(dagNu(s).getUTCDay()) ? s.opties.weekend / 100 : 1);
+
+/** De snelheid die bij een andere verdeling minstens zoveel meldingen geeft als de speler nu had ingesteld. */
+export function zelfdeTempo(s: Spel, b: Belasting): number {
+  const som = (x: Belasting) => CATS.reduce((n, c) => n + perUur(x, c, uurNu(s)), 0),
+    wil = som(s.belasting) * (s.vaart || s.naStil || 1),
+    kan = som(b);
+  return VAART.find((x) => x * kan >= wil * 0.95) ?? VAART[VAART.length - 1];
+}
+
+/** Vult het rooster tot een uur vooruit, volgens de ingestelde drukte. */
+export function plan(s: Spel, vanaf = s.gepland): void {
+  const eind = Math.min(s.inst.duur - 240, s.tijd + 3600),
+    weekend = [0, 6].includes(dagNu(s).getUTCDay()) ? s.opties.weekend / 100 : 1;
+  if (vanaf >= eind) {
+    s.gepland = Math.max(s.gepland, vanaf);
+    return;
+  }
+  for (const cat of CATS) {
+    const n =
+        perUur(s.belasting, cat, uurNu(s, vanaf)) *
+        extraDruk(s, cat, vanaf) *
+        weekend *
+        (s.vaart ?? 1) *
+        ((eind - vanaf) / 3600),
+      heel = Math.floor(n) + (kans(s) < n % 1 ? 1 : 0);
+    for (let i = 0; i < heel; i++) kies(s, cat, tussen(s, vanaf, eind));
+  }
+  s.gepland = eind;
+  s.rooster.sort((a, b) => a.t - b.t);
+}
+
+/** Na een andere drukte of snelheid: wat nog niet belde vervalt, en er komt een nieuw rooster. */
+export function opnieuwPlannen(s: Spel): void {
+  s.rooster = s.rooster.filter((x) => x.t <= s.tijd + 1);
+  s.gepland = s.tijd;
+  plan(s, s.tijd + 20);
+}
+
+function kies(s: Spel, cat: Cat, t: number): void {
+  if (cat === 'po' && kans(s) < 0.08 && vloot().filter((v) => JAAGT.includes(v.rol)).length > 2) {
+    s.rooster.push({ t, m: 'achtervolging', w: 0 });
+    return;
+  }
+  if (s.lastig && kans(s) < LASTIGKANS) {
+    const l = MELDINGEN.filter((m) => m.lastig && !m.uit && catVan(m) === cat && past(m) && !s.recent.includes(m.id));
+    if (l.length) {
+      zetKlaar(s, l[Math.floor(kans(s) * l.length)], t);
+      return;
+    }
+  }
+  // Op een bijzondere avond of bij slecht weer komen de meldingen die daarbij horen het vaakst.
+  let pot = MELDINGEN.filter((m) => catVan(m) === cat && past(m) && kanNu(s, m));
+  const nu = pot.filter((m) => m.feest),
+    weer = pot.filter((m) => m.weer);
+  if (nu.length && kans(s) < 0.6) pot = nu;
+  else if (weer.length && kans(s) < 0.4) pot = weer;
+  if (!pot.length) return;
+  const vers = pot.filter((m) => !s.recent.includes(m.id)),
+    lijst = vers.length ? vers : pot;
+  zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
+}
+
+const JAAGT: Rol[] = ['NH', 'VK'];
+
+/** Kiest een nummer waarvan het adres deze dienst nog niet is geweest. Is alles geweest, dan het adres dat het langst geleden is. `plaats` houdt hem in dezelfde stad of hetzelfde dorp. */
+export function verseWaar(s: Spel, m: Melding, plaats?: string): number {
+  const was = new Map(
+    [
+      ...Object.values(s.zaken).map((z) => z.waar ?? waarVan(melding(z.m), z.w)),
+      ...s.rooster.map((x) => waarVan(melding(x.m), x.w)),
+    ].map((w, i) => [w.plek, i]),
+  );
+  let beste = VERS,
+    oud = Infinity;
+  for (let i = 0; i < 90 && oud >= 0; i++) {
+    const w = VERS + Math.floor(kans(s) * (WAREN - VERS)),
+      p = waarVan(m, w).plek,
+      op = was.get(p) ?? -1;
+    if (op < oud && (!plaats || plek(p).plaats === plaats)) {
+      beste = w;
+      oud = op;
+    }
+  }
+  return beste;
+}
+
+function zetKlaar(s: Spel, m: Melding, t: number): void {
+  const w = verseWaar(s, m);
+  s.rooster.push({ t, m: m.id, w });
+  s.recent.push(m.id);
+  if (s.recent.length > 14) s.recent.shift();
+}

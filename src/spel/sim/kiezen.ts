@@ -1,0 +1,136 @@
+/** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
+import { rijMaal } from '../bijzonder';
+import { type Eenheid, type Rol, vast, type Vast, vloot } from '../eenheden';
+import { afstandM, plek } from '../gebied';
+import { melding, type Nodig, soort, type Waar } from '../meldingen';
+import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
+import { eenheid, zaakVan } from './basis';
+import { kanRol } from './rooster';
+import type { Incident, Spel, Zaak } from './types';
+
+export const vrij = (e: Eenheid): boolean => ['VR', 'OP', 'TR', 'SB'].includes(e.status);
+
+export const mag = (s: Spel, e: Eenheid): boolean =>
+  vrij(e) ||
+  (s.opties.azMee && e.status === 'AZ') ||
+  (s.opties.buitenMee && e.status === 'BD' && !vast(e.id).weg && !e.stuk);
+
+/** Geschatte tijd tot aankomst, inclusief uitrukken. Met een echte route als die er is, en bij de gekozen prioriteit. */
+export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, rijtijd = 100): number {
+  const v = vast(e.id),
+    op = (e.status === 'OP' || e.status === 'BD' ? v.uitruk : 10) * VERTREKT[prio],
+    ll = plek(naar).ll;
+  if (v.rol === 'MMT') return op + afstandM(e.ll, ll) / 61;
+  const rt = r && !e.rit && e.plek !== naar ? r(e.plek, naar) : null;
+  const w = { prio, soort: wagensoort(v.rol) };
+  return op + (rt ? ritSec(rt, w) : schatRit(e.ll, ll, w)) * (rijtijd / 100);
+}
+
+export interface Keus {
+  rol: Rol;
+  eenheid?: string;
+  tijd?: number;
+  uitruk?: number;
+  echt?: boolean;
+  anders: { id: string; tijd: number }[];
+}
+
+/** Heb je een soort voertuig niet, of is er geen vrij, dan doet een ander het ook. */
+const VERVANGT: Partial<Record<Rol, Rol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
+
+/** Het voorstel, met uitleg per regel: wie, hoe snel, en wie de volgende keuze was. */
+export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[] {
+  if ((!i.soort && !rollen) || !i.plek) return [];
+  const uit: Keus[] = [],
+    waar = i.plek,
+    op = new Set<string>(),
+    pr = i.prio ?? 2;
+  const lijst: [Rol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
+  for (const [eigen, n] of lijst) {
+    const kan = (x: Rol): boolean => s.eenheden.some((e) => vast(e.id).rol === x && mag(s, e) && !op.has(e.id)),
+      ander = VERVANGT[eigen],
+      rol = !rollen && ander && !kan(eigen) && kan(ander) ? ander : eigen;
+    if (!rollen && !kanRol([rol])) continue;
+    const over = rollen ? 1 : n - i.eenheden.filter((x) => vast(x).rol === rol).length;
+    const goed = (x: Vast) => (rollen ? rollen.includes(x.rol) : x.rol === rol),
+      kand = s.eenheden
+        .filter((x) => mag(s, x) && goed(vast(x.id)) && !op.has(x.id))
+        .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s) * 100) }))
+        .sort((a, b) => a.grof - b.grof)
+        .slice(0, 6)
+        .map(({ x }) => ({
+          id: x.id,
+          tijd: schatting(x, waar, r, pr, rijMaal(s) * 100),
+          echt: !!r && !x.rit && !!r(x.plek, waar),
+          uitruk: (x.status === 'OP' || x.status === 'BD' ? vast(x.id).uitruk : 10) * VERTREKT[pr],
+        }))
+        .sort((a, b) => a.tijd - b.tijd);
+    for (let k = 0; k < over; k++) {
+      const c = kand[k];
+      if (c) op.add(c.id);
+      uit.push({
+        rol,
+        eenheid: c?.id,
+        tijd: c?.tijd,
+        uitruk: c?.uitruk,
+        echt: c?.echt,
+        anders: kand.slice(over, over + 3).map(({ id: q, tijd }) => ({ id: q, tijd })),
+      });
+    }
+  }
+  return uit;
+}
+
+export const voorstel = (s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): string[] =>
+  uitleg(s, i, r, rollen).flatMap((x) => (x.eenheid ? [x.eenheid] : []));
+
+/** Hoeveel van wat nodig is, er nog niet is. */
+export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
+  const over = [...rollen],
+    uit: Nodig[] = [];
+  for (const x of [...nodig].sort((a, b) => a.rol.length - b.rol.length)) {
+    let k = x.n;
+    for (const rol of x.rol)
+      while (k > 0) {
+        const j = over.indexOf(rol);
+        if (j < 0) break;
+        over.splice(j, 1);
+        k--;
+      }
+    if (k > 0) uit.push({ rol: x.rol, n: k });
+  }
+  return uit;
+}
+
+/** Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. */
+export const samen = (l: Nodig[]): Nodig[] => {
+  const m = new Map<string, Nodig>();
+  for (const x of l) {
+    const k = [...x.rol].sort().join(),
+      o = m.get(k);
+    if (!o || o.n < x.n) m.set(k, x);
+  }
+  return [...m.values()].flatMap((x) => {
+    const n = Math.min(x.n, vloot().filter((v) => x.rol.includes(v.rol)).length);
+    return n ? [n === x.n ? x : { ...x, n }] : [];
+  });
+};
+
+export const nodigNu = (z: Zaak): Nodig[] => {
+  const m = melding(z.m);
+  return samen([...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : []), ...z.extra]);
+};
+
+export const goedePlek = (i: Incident, w: Waar): boolean => i.plek === w.plek;
+
+/** Wie er is geweest of er nu staat. Een ambulance die met een patiënt vertrok, telt mee. */
+export const aanwezig = (s: Spel, z: Zaak): Rol[] =>
+  [
+    ...new Set([
+      ...s.incidenten
+        .filter((x) => x.zaak === z.id && goedePlek(x, zaakVan(s, z.id).w))
+        .flatMap((x) => x.eenheden)
+        .filter((x) => eenheid(s, x).status === 'TP'),
+      ...z.geweest,
+    ]),
+  ].map((x) => vast(x).rol);

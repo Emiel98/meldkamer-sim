@@ -1,0 +1,294 @@
+/** Het gesprek met een beller: antwoorden, ophangen en terugbellen. */
+import { afstandM, plek, plekken, plekNaam, ziekenhuizen } from '../gebied';
+import { kamerNu } from '../kamer';
+import { antwoordNu, antwVan, draaitVanzelf, feitVan, straks as straksZegt } from '../lastig';
+import { adresTekst, JA, melding, type Melding, vul, WEETNIET } from '../meldingen';
+import { gewoonweg, GEWOONWEG, NIETBEGREPEN, NIETS, pastBij, vragenUit } from '../praat';
+import { vraag, VRAGEN } from '../vragen';
+import { EERST, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
+import { beller, nummerVan, zegt } from './bellers';
+import { beoordeel } from './cijfer';
+import type { Gesprek, Incident, Lijn, Rijd, Spel, Voor } from './types';
+
+/** Een beller zonder incident terugbellen. Is er nog niemand geholpen, dan gaat het gesprek gewoon verder. */
+export function belAf(s: Spel, g: Gesprek, wie: string): void {
+  const { z, m, w } = zaakVan(s, g.zaak);
+  if (s.gesprekken.some((x) => x.zaak === g.zaak && ['belt', 'gesprek', 'wacht'].includes(x.status))) return;
+  const open = !z.klaar && !m.geen && !s.incidenten.some((x) => x.zaak === g.zaak),
+    nooit = !s.gesprekken.some((x) => x.zaak === g.zaak && x.opgenomen !== undefined);
+  const n: Gesprek = {
+    id: id(s, 'g'),
+    zaak: g.zaak,
+    lijn: open ? lijnVan(m) : 'uit',
+    soort: open ? 'terug' : 'terugbel',
+    begon: open && nooit ? g.begon : s.tijd,
+    opgenomen: s.tijd,
+    status: 'gesprek',
+    door: wie,
+    regels: [],
+    gevraagd: [...g.gevraagd],
+    bezig: false,
+    voor: { ...g.voor },
+  };
+  s.gesprekken.push(n);
+  zegt(s, n, 's', `Je belt ${nummerVan(s, g)}`);
+  logt(s, wieNr(wie), `Belt ${nummerVan(s, g)}`);
+  if (!open) {
+    zegt(s, n, 's', 'Er wordt niet opgenomen');
+    n.status = 'klaar';
+    n.einde = s.tijd;
+    return;
+  }
+  z.terugOp = undefined;
+  zegt(s, n, 'j', 'Hallo, met de meldkamer. U belde ons net.');
+  zegt(s, n, 'b', `Ja! ${vul(m.opening, w)}`);
+}
+
+export function ophangen(s: Spel, g: Gesprek): void {
+  g.status = 'klaar';
+  g.einde = s.tijd;
+  g.bezig = false;
+  if (g.extern || g.soort === 'terugbel') return;
+  const { z, m } = zaakVan(s, g.zaak),
+    i = s.incidenten.find((x) => x.zaak === g.zaak);
+  if (m.geen) {
+    if (!i?.ingezet.length) beoordeel(s, g.zaak);
+  } else if (!i && g.soort !== 'dubbel') {
+    z.gemist++;
+    if (z.gemist === 1) z.terugOp = s.tijd + 35;
+    else beoordeel(s, g.zaak);
+  }
+}
+
+const lijnVan = (m: Melding): Lijn => m.lijn ?? '112';
+
+export function bel(s: Spel, zid: string, sm: Gesprek['soort']): void {
+  s.gesprekken.push({
+    id: id(s, 'g'),
+    zaak: zid,
+    lijn: lijnVan(melding(s.zaken[zid].m)),
+    soort: sm,
+    begon: s.tijd,
+    status: 'belt',
+    regels: [],
+    gevraagd: [],
+    bezig: false,
+    voor: {},
+  });
+  if (s.gesprekken.length > 80) {
+    const k = s.gesprekken.findIndex((g) => (g.status === 'klaar' || g.status === 'gemist') && s.zaken[g.zaak].klaar);
+    if (k >= 0) s.gesprekken.splice(k, 1);
+  }
+}
+
+/** Plaatsen die passen bij wat de beller tot nu toe zei. Een straatnaam kan in meer plaatsen bestaan. */
+export function adresKeuzes(s: Spel, g: Gesprek): { plek: string; nr?: string; tekst: string }[] {
+  if (g.extern || (!g.gevraagd.includes('adres') && !g.gevraagd.includes('paal'))) return [];
+  const { m, w } = zaakVan(s, g.zaak),
+    p = plek(w.plek),
+    zeker = p.soort !== 'adres' || g.gevraagd.includes('plaats') || /\{plaats\}/.test(m.antw.adres ?? ''),
+    nr = m.antw.paal && m.terrein === 'snelweg' && !g.gevraagd.includes('paal') ? undefined : w.nr;
+  return plekken()
+    .filter(
+      (x) =>
+        (x.soort === 'adres' || x.soort === 'ziekenhuis' || x.id === p.id) &&
+        (zeker ? x.id === p.id : x.straat === p.straat),
+    )
+    .map((x) => ({
+      plek: x.id,
+      nr,
+      tekst: x.soort !== 'adres' ? `${plekNaam(x.id)}, ${nr ?? ''}` : `${adresTekst(x.id, nr)}, ${x.plaats}`,
+    }));
+}
+
+/** Wat de beller vertelde over een rit: bestemming en tijd. */
+/** Het dichtstbijzijnde ziekenhuis met spoedeisende hulp. */
+const spoedhuis = (van: string): string | undefined =>
+  ziekenhuizen()
+    .filter((z) => (kamerNu().bedden[z.id]?.SEH ?? 0) > 0)
+    .sort((a, b) => afstandM(a.ll, plek(van).ll) - afstandM(b.ll, plek(van).ll))[0]?.id;
+
+/** Een spoedrit van de huisarts klinkt als vervoer, maar heeft een eigen soort. */
+export const spoedKeuze = (s: Spel, g: Gesprek): boolean =>
+  !g.extern &&
+  g.lijn === 'zorg' &&
+  melding(s.zaken[g.zaak].m).soort[0] === 'huisarts' &&
+  ['spoed', 'hoelaat', 'waarheen', 'gebeurd'].some((v) => g.gevraagd.includes(v));
+
+export function ritKeuze(s: Spel, g: Gesprek): Rijd | null {
+  if (g.extern) return null;
+  const { z, m, w } = zaakVan(s, g.zaak),
+    soortNu = g.incident ? s.incidenten.find((i) => i.id === g.incident)?.soort : g.voor.soort;
+  if (!m.rit && !(g.lijn === 'zorg' && !m.geen && soortNu === 'vervoer')) return null;
+  const x: Rijd = {
+    ...(g.gevraagd.includes('waarheen') ? { naar: m.rit ? w.naar : spoedhuis(w.plek) } : {}),
+    ...(g.gevraagd.includes('hoelaat') ? { op: m.rit ? z.op : g.opgenomen } : {}),
+  };
+  return x.naar || x.op !== undefined ? x : null;
+}
+
+/** Wat de beller zegt op een vaste vraag. Bij `niets` weet je het daarna nog steeds niet. */
+export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; niets?: true } {
+  const { z, m, w } = zaakVan(s, g.zaak),
+    dub = g.soort === 'dubbel' ? m.dubbel : undefined,
+    b = beller(s, g);
+  const lastig = dub ? null : antwoordNu(z, m, v);
+  if (lastig?.om) verhaalOm(s, g, m);
+  if (lastig) return { tekst: vul(lastig.tekst, w, b.naam), ...(lastig.niets ? { niets: true as const } : {}) };
+  const bron = dub?.antw ?? antwVan(z, m);
+  if (bron[v]) return { tekst: vul(bron[v], w, b.naam) };
+  const lijst = vraag(v)?.groep === 'zeg' ? JA[m.gemoed] : WEETNIET[m.gemoed],
+    k = Math.floor(kans(s) * lijst.length);
+  return { tekst: lijst[k] };
+}
+
+/** Het verhaal van de beller is veranderd: wat je eerder hoorde, moet je opnieuw vragen. */
+function verhaalOm(s: Spel, g: Gesprek, m: Melding): void {
+  const weg = m.lastig!.draai!.weer;
+  for (const x of s.gesprekken)
+    if (x.zaak === g.zaak && !x.extern) x.gevraagd = x.gevraagd.filter((v) => !weg.includes(v));
+}
+
+/** De beller antwoordt op eigen tekst van de speler. */
+export function zegtBeller(s: Spel, g: Gesprek): void {
+  g.bezig = false;
+  delete g.vraagOp;
+  const { z, m, w } = zaakVan(s, g.zaak),
+    bron = (g.soort === 'dubbel' ? m.dubbel : undefined)?.antw ?? antwVan(z, m),
+    t = g.regels.findLast((r) => r.w === 'j')?.t ?? '',
+    een = (l: string[]): string => l[Math.floor(kans(s) * l.length)],
+    zeg = (x: string): void => zegt(s, g, 'b', x);
+  let l = vragenUit(t, (v) => v in bron);
+  const los = l.length ? undefined : gewoonweg(t);
+  if (los === 'herhaal') {
+    zeg(g.regels.findLast((r) => r.w === 'b' && !NIETS.has(r.t))?.t ?? een(NIETBEGREPEN[m.gemoed]));
+    return;
+  }
+  if (los) {
+    zeg(een(GEWOONWEG[los][m.gemoed]));
+    return;
+  }
+  if (!l.length) {
+    const p = pastBij(
+      t,
+      Object.entries(bron)
+        .filter(([v]) => vraag(v))
+        .map(([v, x]) => [v, vul(x, w, beller(s, g).naam)]),
+    );
+    if (p) l = [p];
+  }
+  if (!l.length) {
+    zeg(een(NIETBEGREPEN[m.gemoed]));
+    return;
+  }
+  if (m.lastig && g.soort !== 'dubbel') {
+    zegtLastig(s, g, l);
+    return;
+  }
+  // Wat hij weet eerst. Van alles wat hij niet weet of alleen beaamt, blijft één zin over.
+  const goed = l.filter((v) => bron[v]),
+    rest = l.filter((v) => !bron[v]);
+  zeg(
+    [
+      ...new Set([
+        ...goed.map((v) => antwoordOp(s, g, v).tekst),
+        ...(rest.length && goed.length < 2 ? [antwoordOp(s, g, rest[0]).tekst] : []),
+      ]),
+    ].join(' '),
+  );
+  bekend(s, g, l);
+}
+
+/** Eigen tekst aan een lastige beller. Alleen wat hij echt beantwoordt, is daarna bekend. */
+function zegtLastig(s: Spel, g: Gesprek, l: string[]): void {
+  const uit = l.map((v) => ({ v, ...antwoordOp(s, g, v) })),
+    weet = uit.filter((x) => !x.niets);
+  zegt(s, g, 'b', [...new Set((weet.length ? weet : uit.slice(0, 1)).map((x) => x.tekst))].join(' '));
+  bekend(
+    s,
+    g,
+    weet.map((x) => x.v),
+  );
+}
+
+/** Wat deze beller straks waarschijnlijk zegt, het eerste eerst. Zo kan zijn stem vast worden gemaakt. */
+export function straksGezegd(s: Spel, g: Gesprek, n = 4): string[] {
+  if (g.extern || g.lijn === 'oms' || g.chat) return [];
+  const { z, m, w } = zaakVan(s, g.zaak),
+    dub = g.soort === 'dubbel' ? m.dubbel : undefined,
+    bron = dub?.antw ?? antwVan(z, m);
+  if (g.status === 'belt') {
+    const t = vul(dub ? dub.opening : m.opening, w);
+    return [g.soort === 'terug' ? `Ik belde net ook al. Er is nog niemand! ${t}` : t];
+  }
+  if (g.status !== 'gesprek') return [];
+  return VRAGEN.filter((v) => bron[v.id] && !g.gevraagd.includes(v.id))
+    .slice(0, n)
+    .map((v) => vul((dub ? undefined : straksZegt(z, m, v.id)) ?? bron[v.id], w, beller(s, g).naam));
+}
+
+export const feiten = (s: Spel, g: Gesprek, v: string): string | null => {
+  const { z, m, w } = zaakVan(s, g.zaak);
+  return v === 'hoelaat' && m.rit
+    ? `Ophalen om ${klok(s, z.op, false)}`
+    : feitVan(z, m)[v]
+      ? vul(feitVan(z, m)[v], w)
+      : null;
+};
+
+export function bekend(s: Spel, g: Gesprek, vs: string[]): void {
+  const i = s.incidenten.find((x) => x.id === g.incident);
+  if (i && vs.includes('naam') && i.melder === 'Melder onbekend') i.melder = beller(s, g).naam;
+  for (const v of vs) {
+    if (!vraag(v)) continue;
+    if (!g.gevraagd.includes(v)) g.gevraagd.push(v);
+    const f = feiten(s, g, v);
+    if (i && f && g.soort !== 'dubbel') noteer(s, i, wieNr(g.door ?? EERST), f);
+  }
+}
+
+export function nieuwIncident(s: Spel, zid: string, wie: string, melder: string, veld: Voor, actief = true): Incident {
+  const n: Incident = {
+    id: id(s, 'i').replace('i', '14-'),
+    zaak: zid,
+    gemaakt: s.tijd,
+    door: wie,
+    melder,
+    gevaren: [],
+    kladblok: [],
+    keuze: [],
+    eenheden: [],
+    alarmen: [],
+    taken: [],
+    terplaatse: {},
+    status: 'open',
+    overbodig: 0,
+    ingezet: [],
+    ...veld,
+  };
+  s.incidenten.push(n);
+  if (actief) s.actief[wie] = n.id;
+  if (s.incidenten.length > 70) {
+    const k = s.incidenten.findIndex(
+      (x) => x.status === 'gesloten' && s.zaken[x.zaak].klaar && !Object.values(s.actief).includes(x.id),
+    );
+    if (k >= 0) s.incidenten.splice(k, 1);
+  }
+  return n;
+}
+
+/** Wie lang genoeg aan de lijn blijft, hoort vanzelf dat het verhaal verandert. */
+export function draaiVerhaal(s: Spel, g: Gesprek): void {
+  const { z, m, w } = zaakVan(s, g.zaak);
+  if (!m.lastig) return;
+  const t = draaitVanzelf(z, m, s.tijd - g.opgenomen!);
+  if (!t) return;
+  verhaalOm(s, g, m);
+  zegt(s, g, 'b', vul(t, w));
+  const i = s.incidenten.find((x) => x.id === g.incident);
+  if (i)
+    for (const v of m.lastig.draai!.weer) {
+      const f = feiten(s, g, v);
+      if (f) noteer(s, i, wieNr(g.door ?? EERST), f);
+    }
+}

@@ -1,0 +1,409 @@
+/** Alles wat er in een dienst bestaat: de vorm van een spel, een gesprek, een incident en elke actie. */
+import type { Jacht, Weer } from '../bijzonder';
+import type { Drone } from '../drone';
+import type { Dienst, Eenheid, Rol, Spraak, Vast } from '../eenheden';
+import type { EigenMelding } from '../eigen';
+import type { EventNu } from '../event';
+import type { Plek } from '../gebied';
+import type { Buitenvraag, Info } from '../instantie';
+import type { Belasting, Kamer, Opties } from '../kamer';
+import type { Lastigstand } from '../lastig';
+import type { Les } from '../les';
+import type { Inzet, Nodig, SoortId, Waar } from '../meldingen';
+import type { Snel } from '../nummers';
+import type { Grens } from '../premium';
+import type { Prio } from '../route';
+import type { Taak as Werk } from '../taken';
+import type { Afd, ExternId, Patient } from '../zorg';
+
+/** Een echte gebeurtenis in de wereld. De speler ziet hem alleen via bellers en eenheden. */
+export interface Zaak {
+  id: string;
+  m: string;
+  w: number;
+  begon: number;
+  dubbelOp?: number;
+  terugOp?: number;
+  /** aantal keer opgehangen zonder hulp */ gemist: number;
+  laterGemeld?: number;
+  klaar?: boolean;
+  /** hulp die pas ter plaatse bleek */ extra: Nodig[];
+  extern: Partial<
+    Record<
+      ExternId,
+      {
+        gevraagd?: number;
+        keer: number;
+        gebeld?: number;
+        komt?: number;
+        er?: number;
+        op?: boolean;
+        /** wat je al hebt doorgegeven */ info?: Info[];
+        /** je vroeg al of het sneller kan */ snel?: boolean;
+        /** je zei dat ze niet hoeven te komen */ af?: boolean;
+      }
+    >
+  >;
+  /** eenheden die hun werk hebben gedaan en weer weg zijn */ geweest: string[];
+  /** afgesproken ophaaltijd */ op?: number;
+  fout?: string;
+  /** gemaakt door een eenheid, als vervolg op dit incident */ vervolg?: string;
+  /** eigen plek van een vervolg */ waar?: Waar;
+  /** de verdachte die mee moet */ boef?: {
+    wie: string;
+    eenheid?: string;
+    sinds?: number;
+    weg?: number;
+    over?: number;
+  };
+  /** instanties die hier niets mee konden */ mis?: ExternId[];
+  /** groot incident: hoe groot het nu echt is, en sinds wanneer; en wanneer om NL-Alert of GRIP is gevraagd */ groot?: {
+    fase: number;
+    op: number;
+    alert?: number;
+    grip?: number;
+  };
+  burgernet?: { t: number; op: number; /** er was een signalement */ weet: boolean; uit?: 'tip' | 'niets' };
+  aed?: { op: number; er?: boolean };
+  /** de drone boven dit incident */ drone?: Drone;
+  /** wat een lastige beller al deed */ lastig?: Lastigstand;
+  /** hoe een achtervolging afliep */ jacht?: { hoe: 'gepakt' | 'crash' | 'weg' | 'gestaakt'; duur: number; n: number };
+}
+
+export interface Regel {
+  id: number;
+  w: 'j' | 'b' | 's';
+  t: string;
+}
+
+export type Lijn = '112' | 'zorg' | 'politie' | 'oms' | 'uit';
+
+export interface Gesprek {
+  id: string;
+  zaak: string;
+  lijn: Lijn;
+  soort: 'eerste' | 'dubbel' | 'terug' | 'terugbel' | 'extern';
+  extern?: ExternId;
+  /** eigen naam uit de snelkieslijst */ naam?: string;
+  /** getypt in de chat, houdt geen lijn bezet */ chat?: boolean;
+  /** wanneer de speler eigen tekst zei; het antwoord komt even later */ vraagOp?: number;
+  begon: number;
+  status: 'belt' | 'gesprek' | 'wacht' | 'klaar' | 'gemist';
+  /** werkplek die het gesprek voert */ door?: string;
+  /** sinds wanneer de beller in de wacht staat */ wachtOp?: number;
+  opgenomen?: number;
+  einde?: number;
+  regels: Regel[];
+  gevraagd: string[];
+  bezig: boolean;
+  incident?: string;
+  /** wat al is ingevuld voordat er een incident is */ voor: Voor;
+}
+
+export interface Rijd {
+  op?: number;
+  naar?: string;
+}
+
+export type Voor = Partial<Pick<Incident, 'soort' | 'prio' | 'plek' | 'nr' | 'rit'>>;
+
+export interface Notitie {
+  t: number;
+  wie: string;
+  tekst: string;
+}
+
+export interface Run {
+  t: number;
+  op: number;
+  wie: string;
+  hoe: 'auto' | 'hand';
+  goed: boolean;
+  uit?: 'ok' | 'mis';
+}
+
+/** Eén alarmering van één eenheid. */
+export interface Taak {
+  id: string;
+  alarm: number;
+  eenheid: string;
+  runs: Run[];
+  weg?: boolean;
+}
+
+export interface Incident {
+  id: string;
+  zaak: string;
+  gemaakt: number;
+  door: string;
+  soort?: SoortId;
+  prio?: 1 | 2 | 3;
+  plek?: string;
+  nr?: string;
+  rit?: Rijd;
+  melder: string;
+  gevaren: string[];
+  kladblok: Notitie[];
+  keuze: string[];
+  eenheden: string[];
+  alarm?: number;
+  alarmPrio?: number;
+  /** prioriteit toen de eerste eenheid aankwam: daarna telt een wijziging niet meer */ aankomstPrio?: Prio;
+  alarmen: { nr: number; t: number; wie: string; eenheden: string[] }[];
+  taken: Taak[];
+  terplaatse: Record<string, number>;
+  compleet?: number;
+  klaarOp?: number;
+  status: 'open' | 'afgehandeld' | 'gesloten';
+  gesloten?: number;
+  laatsteVraag?: number;
+  /** aantal keer om hulp gevraagd */ keer?: number;
+  /** eenheden gaan zonder de rest verder */ zonder?: boolean;
+  overbodig: number;
+  ingezet: string[];
+  /** je gaf door wat de melder vertelde */ gebrieft?: boolean;
+  /** gekozen maat: 1 middel, 2 groot, 3 zeer groot */ schaal?: number;
+  grip?: number;
+  /** wanneer het NL-Alert uitging */ alert?: number;
+  /** plek waar brandweer en ambulance wachten tot het veilig is */ ugs?: string;
+}
+
+export interface Porto {
+  id: string;
+  eenheid: string;
+  dienst: Dienst;
+  van: 'e' | 'm';
+  door?: string;
+  t: number;
+  tekst: string;
+  /** wacht op antwoord van de centralist */ vraag: boolean;
+  incident?: string;
+  antwoord?: number;
+  pat?: string;
+  soort?: Spraak['soort'];
+  x?: number;
+  rol?: Rol[];
+  extern?: string;
+  /** eigen vraag die nog op antwoord wacht */ open?: boolean;
+}
+
+export interface Cijfer {
+  zaak: string;
+  titel: string;
+  plaats: string;
+  cijfer: number;
+  verhaal: string;
+  goed: string[];
+  beter: string[];
+  aanrij?: number;
+  /** gekozen prioriteit, als die meetelt voor het salaris */ prio?: Prio;
+}
+
+export interface Bed {
+  id: string;
+  plek: string;
+  afd: Afd;
+  naam: string;
+  van: number;
+  tot: number;
+  pat?: string;
+}
+
+export interface Logregel {
+  id: number;
+  t: number;
+  wie: string;
+  tekst: string;
+  incident?: string;
+  eenheid?: string;
+}
+
+export interface Instelling {
+  duur: number;
+  drukte: 'rustig' | 'normaal' | 'druk';
+  /** begintijd in seconden na middernacht */ begin?: number;
+  /** jjjj-mm-dd */ datum?: string;
+  belasting?: Belasting;
+  /** hoe snel meldingen komen: 1, 2, 4 of 8 */ vaart?: number;
+  opties?: Partial<Opties>;
+  kamer?: Kamer;
+  /** bijzondere avond */ feest?: 'oudnieuw';
+  /** leerdienst met uitleg */ les?: boolean;
+  /** meldingen van het beheer */ eigen?: EigenMelding[];
+  /** wat zonder premium niet kan */ grens?: Grens;
+  /** er komen ook lastige meldingen */ lastig?: true;
+}
+
+export interface Werkplek {
+  naam: string;
+  rol: string;
+  /** wat deze speler doet; leeg is alles */ taken?: Werk[];
+  leider?: boolean;
+}
+
+export interface Spel {
+  versie: 2;
+  /** wie de dienst begon heeft het hoogste niveau, dus er komen lastige meldingen */ lastig?: true;
+  /** meldingen die het beheer maakte of veranderde, zoals ze in deze dienst gelden */ eigen?: EigenMelding[];
+  /** avond die het beheer plande */ event?: EventNu;
+  /** wat in deze dienst niet kan, omdat wie hem begon geen premium heeft */ grens?: Grens;
+  /** leerdienst: welke stappen klaar zijn */ les?: Les;
+  /** bijzondere avond met eigen meldingen */ feest?: 'oudnieuw';
+  /** wie dat het laatst aan- of uitzette */ feestDoor?: 'klok' | 'speler';
+  /** het echte weer in het gebied */ weer?: Weer;
+  jachten?: Jacht[];
+  /** nummer van de dienst, voor het salaris */ nr?: string;
+  /** deze dienst betaalt salaris */ loon?: boolean;
+  /** acties van de beheerder die deze dienst al had */ acties?: string[];
+  tijd: number;
+  begin: number;
+  datum: string;
+  inst: Omit<Instelling, 'kamer'>;
+  /** hoe snel nieuwe meldingen komen: 0 is geen, 1 gewoon, 8 acht keer zoveel. De klok loopt altijd gelijk met de echte tijd. */ vaart?: number;
+  /** meldingen staan stil: vanaf wanneer ze vanzelf weer komen, en hoe snel dan */ stilTot?: number;
+  naStil?: number;
+  /** wie de pauze aanzette */ stilDoor?: string;
+  /** gekozen drukte, leeg als de speler zelf schuift */ druk?: Instelling['drukte'];
+  /** momenten waarop het spel dicht was: vanaf dan loopt de klok zoveel seconden voor op de speeltijd */ sprong?: [
+    number,
+    number,
+  ][];
+  zaad: number;
+  volg: number;
+  afgelopen?: boolean;
+  kamer?: Kamer;
+  opties: Opties;
+  belasting: Belasting;
+  gepland: number;
+  recent: string[];
+  zaken: Record<string, Zaak>;
+  rooster: { t: number; m: string; w: number }[];
+  gesprekken: Gesprek[];
+  incidenten: Incident[];
+  eenheden: Eenheid[];
+  patienten: Patient[];
+  bedden: Bed[];
+  porto: Porto[];
+  straks: Omit<Porto, 'id' | 'dienst'>[];
+  kanaal: Record<Dienst, number>;
+  cijfers: Cijfer[];
+  log: Logregel[];
+  actief: Record<string, string | undefined>;
+  plekken: Record<string, Werkplek>;
+}
+
+/** Vaste vragen en opdrachten over de porto. */
+export type Opdracht =
+  | 'omkeren'
+  | 'zien'
+  | 'gewonden'
+  | 'nodig'
+  | 'duurt'
+  | 'veilig'
+  | 'verdachte'
+  | 'info'
+  | 'voorzichtig'
+  | 'sitrep'
+  | 'positie'
+  | 'code'
+  | 'arts'
+  | 'volgrit'
+  | 'post'
+  | 'terugzet'
+  | 'uit'
+  | 'in';
+
+export type Actie =
+  | /** een eenheid die nog bezig is, krijgt alvast zijn volgende melding; nog een keer haalt hem eraf */ {
+      d: 'hierna';
+      incident: string;
+      eenheid: string;
+    }
+  | /** deze voertuigen zijn nagekeken en vallen niet meer stil */ { d: 'heel'; ids: string[] }
+  | /** een voertuig krijgt een andere post; staat het stil, dan rijdt het er meteen heen */ {
+      d: 'stal';
+      id: string;
+      post: string;
+      naam: string;
+    }
+  | /** nieuwe meldingen op pauze of weer aan; dat mag iedereen die meespeelt */ {
+      d: 'stil';
+      aan: boolean;
+      duur?: number;
+    }
+  | /** de dienst gaat door: zoveel seconden erbij, of 0 voor zonder einde */ { d: 'langer'; x: number }
+  | { d: 'vaart'; x: number; /** bij 0: na zoveel seconden vanzelf weer meldingen */ duur?: number }
+  | /** nieuwe voertuigen en posten tijdens de dienst */ {
+      d: 'erbij';
+      eenheden: Vast[];
+      plekken: Plek[];
+      b?: Belasting;
+      /** het korps heeft nu een eigen drone */ drone?: true;
+    }
+  | { d: 'neemop'; id: string }
+  | { d: 'ophangen' }
+  | { d: 'vraag'; id: string }
+  | { d: 'zeg'; tekst: string }
+  | { d: 'voor'; veld: Voor }
+  | { d: 'maak' }
+  | { d: 'koppel'; incident: string }
+  | { d: 'kies'; incident: string }
+  | { d: 'form'; incident: string; veld: Voor }
+  | { d: 'gevaar'; incident: string; wat: string }
+  | { d: 'notitie'; incident: string; tekst: string }
+  | { d: 'keuze'; incident: string; eenheid: string }
+  | { d: 'voorstel'; incident: string; rol?: Rol[] }
+  | { d: 'leeg'; incident: string }
+  | { d: 'alarmeer'; incident: string }
+  | { d: 'opnieuw'; incident: string; eenheid: string }
+  | { d: 'terugroep'; incident: string; eenheid: string }
+  | { d: 'sluit'; incident: string }
+  | { d: 'kom'; eenheid: string }
+  | { d: 'porto'; id: string; /** in plaats van Begrepen */ zeg?: 'goed' | 'hoogte' }
+  | { d: 'opdracht'; eenheid: string; wat: Opdracht }
+  | { d: 'vrijuit'; eenheid: string; tekst: string }
+  | { d: 'voorpost'; eenheid: string; plek: string }
+  | { d: 'bestemming'; pat: string; plek: string; afd?: Afd; toch?: boolean }
+  | { d: 'bedweg'; bed: string }
+  | { d: 'bel'; wie: ExternId; incident: string; /** sneltoets, voor de eigen naam */ toets?: number }
+  | /** nieuwe snelkieslijst van het korps */ { d: 'snel'; lijst: Snel[] | null }
+  | /** nieuwe inzetvoorstellen van het korps */ { d: 'inzet'; lijst: Inzet | null }
+  | { d: 'geefdoor'; /** leeg: alles wat zij willen weten */ wat?: Info }
+  | { d: 'vraagbuiten'; wat: Buitenvraag }
+  | { d: 'chat'; wie: ExternId; incident: string; wat?: Info; vraag?: Buitenvraag; tekst?: string }
+  | /** over een incident, of een beller uit de lijst met gesprekken */ {
+      d: 'terugbel';
+      incident?: string;
+      gesprek?: string;
+    }
+  | { d: 'schaal'; incident: string; x: number }
+  | { d: 'grip'; incident: string; x: number }
+  | { d: 'waarschuw'; incident: string; soort: 'burgernet' | 'nl' }
+  | { d: 'aed'; incident: string }
+  | /** meekijken met de drone, rondvliegen, of doorgeven wat je ziet */ {
+      d: 'drone';
+      incident: string;
+      wat: 'kijk' | 'vlieg' | 'meld' | 'stuk';
+      x?: string;
+    }
+  | { d: 'ugs'; incident: string; aan: boolean }
+  | { d: 'staak'; incident: string }
+  | /** eenheid lenen van een ander korps */ { d: 'bijstand'; incident: string; rol: Rol; van?: string }
+  | /** rondjes rijden in de buurt van waar hij nu is; `po` is alle politie */ {
+      d: 'surveilleer';
+      eenheid: string;
+      aan: boolean;
+    }
+  | { d: 'weer'; w: Weer | null }
+  | { d: 'feest'; aan: boolean; /** oudejaarsavond begon of eindigde */ vanzelf?: boolean }
+  | { d: 'belasting'; b: Belasting; druk?: Instelling['drukte'] }
+  | { d: 'optie'; o: Partial<Opties> }
+  | { d: 'werkplek'; wie: string; plek?: Werkplek }
+  | { d: 'extra'; m: string; w: number }
+  | /** in de leerdienst: deze uitleg is gelezen, of verder zonder uitleg */ { d: 'les'; stap: string }
+  | { d: 'lesdoor' }
+  | /** nieuwe lijst met meldingen van het beheer */ { d: 'eigen'; l: EigenMelding[] }
+  | { d: 'grens'; g: Grens | null }
+  | /** lastige meldingen aan of uit */ { d: 'lastig'; aan: boolean }
+  | /** een geplande avond begint of stopt */ { d: 'event'; e: EventNu | null }
+  | { d: 'stop' };
