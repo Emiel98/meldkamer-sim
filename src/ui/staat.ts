@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { AARD, adressen, buiten, type Aard, plek, plekken, plekNaam, ziekenhuizen, bureaus, gevangenissen } from '../spel/gebied';
 import { DIENST, DIENSTEN, STATUS, vast, type Dienst, type Status } from '../spel/eenheden';
-import { adresTekst, soort, SOORTEN, type SoortId } from './soorten';
+import { adresTekst, soort } from './soorten';
 import { verwacht, wachtOp, eenheid, klok, takenVan, type Actie, type Cijfer, type Incident, type Spel } from '../spel/sim';
 import { jaagt } from '../spel/bijzonder';
 import { TAKEN, type Taak } from '../spel/taken';
@@ -76,7 +76,6 @@ export const statusKleur = (s: Status): string => keur.kleuren[s] ?? (opWerkplek
 export const vak = (naam: string, titel: unknown, inhoud: unknown, extra: unknown = nothing): TemplateResult => html`<section class="vak ${naam}"><h2>${titel}${extra === nothing ? nothing : html`<span>${extra}</span>`}</h2>${inhoud}</section>`;
 export const venster = (titel: string, dicht: () => void, inhoud: unknown, breed = false): TemplateResult => html`<dialog class=${breed ? 'breed' : ''} @cancel=${(e: Event) => { e.preventDefault(); dicht(); ververs(); }} aria-label=${titel}><div class="kop"><b>${titel}</b><button class="knop" aria-label="Sluit" @click=${() => { dicht(); ververs(); }}>${ic.sluit}</button></div><div class="in">${inhoud}</div></dialog>`;
 export const segment = <T extends string | number>(naam: string, opties: [T, string][], nu: T, zet: (x: T) => void, stil = false): TemplateResult => html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment">${opties.map(([w, t]) => html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => { zet(w); ververs(); }}>${t}</button>`)}</div></fieldset>`;
-export const soortKeuze = (nu: SoortId | undefined, kies: (x: SoortId) => void): TemplateResult => html`<select @change=${(e: Event) => { const v = (e.target as HTMLSelectElement).value as SoortId; if (v) kies(v); }} aria-label="Soort melding"><option value="" ?selected=${!nu}>Kies soort</option>${(['br', 'am', 'po'] as Dienst[]).map((d) => html`<optgroup label=${DIENST[d]}>${(Object.entries(SOORTEN) as [SoortId, (typeof SOORTEN)[SoortId]][]).filter(([, x]) => x.dienst === d).map(([k, x]) => html`<option value=${k} ?selected=${nu === k}>${x.naam}</option>`)}</optgroup>`)}</select>`;
 export const prioKeuze = (nu: number | undefined, kies: (x: 1 | 2 | 3) => void): TemplateResult => html`<div class="prio" role="group" aria-label="Prioriteit">${([1, 2, 3] as const).map((p) => html`<button type="button" class="p${p}" aria-pressed=${nu === p} title=${`${PRIOHULP[p]}. ${RIJWIJZE[p]}`} @click=${() => kies(p)}>${p}</button>`)}</div><small class="rijwijze">${nu ? `${PRIOHULP[nu as Prio]}. ${RIJWIJZE[nu as Prio]}` : 'Kies zelf hoe dringend het is'}</small>`;
 /** Wanneer een prioriteit past. */
 export const PRIOHULP: Record<Prio, string> = { 1: 'Direct gevaar voor mensen', 2: 'Snel nodig, geen direct gevaar', 3: 'Kan even wachten' };

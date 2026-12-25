@@ -12,7 +12,8 @@ import { ic } from './icons';
 import { grootknop, naarOpschalen } from './opschaal';
 import { jaagt } from '../spel/bijzonder';
 import { neemOp, praatAan, praatUit } from './regie';
-import { BEHEER, celKeuze, duurTekst, mijnTaken, naarScherm, openEenheid, opWerkplek, plekKeuze, prioKeuze, plekNaam, smal, soortKeuze, st, stuur, ui, vak, ververs, waarTekst } from './staat';
+import { BEHEER, celKeuze, duurTekst, mijnTaken, naarScherm, openEenheid, opWerkplek, plekKeuze, prioKeuze, plekNaam, smal, st, stuur, ui, vak, ververs, waarTekst } from './staat';
+import { soortKeuze } from './zoekveld';
 
 export const LIJN = { 112: '112', zorg: 'Zorglijn', politie: 'Politielijn', oms: 'Brandmelder', uit: 'Jij belt' } as const;
 export const naam = (x: Spel, g: Gesprek): string => (g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : 'Naam onbekend');
@@ -83,7 +84,7 @@ export function invulvelden(x: Spel, g: Gesprek): TemplateResult {
       ${keuzes.length && (!veld.plek || !veld.nr) ? html`<div class="heel">Neem over: ${keuzes.map((k) => html`<button class="chip ${veld.plek === k.plek ? 'gekozen' : ''}" @click=${() => zet({ plek: k.plek, nr: k.nr })}>${k.tekst}</button>`)}</div>` : nothing}
       ${spoedKeuze(x, g) && veld.soort !== 'huisarts' ? html`<div class="heel">Neem over: <button class="chip" @click=${() => zet({ soort: 'huisarts' })}>${soort('huisarts').naam}</button></div>` : nothing}
       ${ritOver ? html`<div class="heel">Neem over: <button class="chip" @click=${() => zet({ rit: { ...veld.rit, ...rit }, ...(veld.soort ? {} : { soort: g.lijn === 'politie' ? 'arrestant' : 'vervoer' }) })}>${[rit!.naar ? `naar ${plekNaam(rit!.naar)}` : '', rit!.op !== undefined ? `om ${klok(x, rit!.op, false)}` : ''].filter(Boolean).join(', ')}</button></div>` : nothing}
-      <label>Plaats${plekKeuze(veld.plek, (p) => zet({ plek: p }))}</label><label>Soort${soortKeuze(veld.soort, (k) => zet({ soort: k }))}</label><div class="veld">Prioriteit${prioKeuze(veld.prio, (p) => zet({ prio: p }))}</div>${isRit ? ritVelden(x, veld, zet) : nothing}
+      <label>Plaats${plekKeuze(veld.plek, (p) => zet({ plek: p }))}</label><label>Soort${soortKeuze(`g${g.id}`, veld.soort, (k) => zet({ soort: k }))}</label><div class="veld">Prioriteit${prioKeuze(veld.prio, (p) => zet({ prio: p }))}</div>${isRit ? ritVelden(x, veld, zet) : nothing}
       <div class="heel doe">${inc ? html`<button class="knop aan" @click=${() => { stuur({ d: 'kies', incident: inc.id }); naarScherm(2); }}>${inc.ingezet.length ? 'Bekijk de inzet' : 'Kies eenheden'}</button>` : html`<button class="knop groen" ?disabled=${!veld.plek || !veld.soort} @click=${() => { stuur({ d: 'maak' }); naarScherm(2); }}>${ic.plus} Maak incident</button>${open.slice(-6).map((i) => html`<button class="knop" @click=${() => stuur({ d: 'koppel', incident: i.id })}>Koppel aan ${i.id}, ${i.soort ? soort(i.soort).naam : 'incident'}</button>`)}`}</div></div>`;
 }
 function gesprek(x: Spel, g: Gesprek): TemplateResult {

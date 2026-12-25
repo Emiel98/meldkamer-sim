@@ -13,10 +13,11 @@ import { ic } from './icons';
 import { ritknop } from './rit';
 import { toonOpKaart } from './kaartscherm';
 import { routes } from './net';
-import { celKeuze, cijferKlas, diensten, duurTekst, getal, mijnTaken, minuten, openEenheid, opWerkplek, over, plekKeuze, plekNaam, prioKeuze, soortKeuze, st, statusVlak, stuur, toestand, ui, vak, ververs, waarTekst } from './staat';
+import { celKeuze, cijferKlas, diensten, duurTekst, getal, mijnTaken, minuten, openEenheid, opWerkplek, over, plekKeuze, plekNaam, prioKeuze, st, statusVlak, stuur, toestand, ui, vak, ververs, waarTekst } from './staat';
 import { kanGroot, opschalen, vraagtGroot } from './opschaal';
 import { ritVelden } from './telefoon';
 import { jaagt } from '../spel/bijzonder';
+import { soortKeuze } from './zoekveld';
 
 export function incidenten(x: Spel): TemplateResult {
   const i = incidentNu(x, st.ik), rang = { afgehandeld: 1, open: 0, gesloten: 2 }, lijst = [...x.incidenten].filter((q) => q.status !== 'gesloten').sort((a, b) => rang[a.status] - rang[b.status] || (a.prio ?? 9) - (b.prio ?? 9) || a.gemaakt - b.gemaakt);
@@ -41,7 +42,7 @@ export function patientenVan(x: Spel, i: Incident): TemplateResult | TemplateRes
 /** Waar het is, wat er speelt en wat bijzonder is. */
 export function gegevens(x: Spel, i: Incident): TemplateResult {
   const zet = (veld: Voor) => stuur({ d: 'form', incident: i.id, veld }), isRit = i.soort === 'vervoer' || i.soort === 'arrestant';
-  return html`<div class="velden"><label class="heel">Straat en plaats${plekKeuze(i.plek, (p) => zet({ plek: p }))}</label><label>Nummer of aanwijzing<input .value=${i.nr ?? ''} maxlength="60" @change=${(e: Event) => zet({ nr: (e.target as HTMLInputElement).value.trim() })} /></label><div class="veld">Prioriteit${prioKeuze(i.prio, (p) => zet({ prio: p }))}</div><label class="heel">Soort melding${soortKeuze(i.soort, (k) => zet({ soort: k }))}</label>${x.zaken[i.zaak].vervolg ? html`<label class="heel">Bestemming${celKeuze(i.rit?.naar, (p) => zet({ rit: { ...i.rit, naar: p } }))}</label>` : isRit ? ritVelden(x, i, zet) : nothing}
+  return html`<div class="velden"><label class="heel">Straat en plaats${plekKeuze(i.plek, (p) => zet({ plek: p }))}</label><label>Nummer of aanwijzing<input .value=${i.nr ?? ''} maxlength="60" @change=${(e: Event) => zet({ nr: (e.target as HTMLInputElement).value.trim() })} /></label><div class="veld">Prioriteit${prioKeuze(i.prio, (p) => zet({ prio: p }))}</div><label class="heel">Soort melding${soortKeuze(`i${i.id}`, i.soort, (k) => zet({ soort: k }))}</label>${x.zaken[i.zaak].vervolg ? html`<label class="heel">Bestemming${celKeuze(i.rit?.naar, (p) => zet({ rit: { ...i.rit, naar: p } }))}</label>` : isRit ? ritVelden(x, i, zet) : nothing}
         <div class="heel veld">Bijzonderheden<div class="chips">${GEVAREN.map(([k, n]) => html`<button class="chip ${i.gevaren.includes(k) ? 'gevaar' : ''}" aria-pressed=${i.gevaren.includes(k)} @click=${() => stuur({ d: 'gevaar', incident: i.id, wat: k })}>${n}</button>`)}</div></div>
         ${externen(x, i)}</div>`;
 }
