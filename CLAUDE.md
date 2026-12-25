@@ -33,6 +33,7 @@
 - Een nieuwe instantie krijgt teksten in `src/spel/instantie.ts` en minstens één melding in `EXTERNBIJ`. Bellen en chatten gebruiken dezelfde `geefInfo()`.
 - Eigen tekst aan bellers, eenheden en instanties krijgt na een of twee tellen antwoord in `stap()` (`zegtBeller()`, `noteert()`, `zegtEenheid()`); een bericht blijft nooit zonder antwoord.
 - Nieuwe voertuigen tijdens een dienst komen erbij via de actie `erbij`. Wat een speler verkoopt of verplaatst, rijdt die dienst nog mee.
+- Een nieuw onderdeel in het beheer staat in `TABS` en, voor het menu op de telefoon, ook in `GROEPEN` (`src/ui/beheer-delen.ts`). Dat menu past zonder schuiven in één scherm.
 - De schermen van het beheer staan in `src/ui/beheer-delen.ts` en laden apart, zodat een speler ze niet ophaalt.
 - `src/spel/nederland.json` komt uit `scripts/nederland`. Pas het script aan, niet het bestand. De vermelding van OpenStreetMap op de kaart is verplicht.
 - Van Meldkamerspel is alleen het idee gebruikt. Neem daar geen teksten of beelden van over.
