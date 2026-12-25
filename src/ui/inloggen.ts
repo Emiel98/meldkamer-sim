@@ -47,12 +47,13 @@ export function meeVink(): TemplateResult | typeof nothing {
   return html`<label class="vink"><input type="checkbox" .checked=${live(acc.mee)} @change=${(e: Event) => { acc.mee = (e.target as HTMLInputElement).checked; ververs(); }} /><span>Neem mee wat op dit toestel staat<small>${l.join(', ').replace(/, ([^,]*)$/, ' en $1')}</small></span></label>`;
 }
 export const dicht = (): void => { if (acc.vorm === 'code' && !ACCOUNT) { location.reload(); return; } acc.vorm = ''; acc.ww = acc.nieuw = acc.herstel = ''; };
+export const regellinks = (): TemplateResult => html`<p class="regellinks"><a href="/spelregels">Spelregels</a><a href="/privacy">Privacy</a></p>`;
 /** Het eerste scherm: zonder account begint het spel niet. */
 export function inlogscherm(code: string): TemplateResult {
   if (!acc.vorm) { acc.naam ||= eerder; open(eerder ? 'in' : 'maak'); } const v = acc.vorm as Vormin, [t, x] = vormIn(v);
   return html`<main class="begin"><div class="links"><h1>Meldkamer</h1><p>Kies waar in Nederland je begint. Open posten, neem mensen aan en stuur politie, brandweer en ambulance de weg op.</p>${acc.bericht ? html`<p class="hint">${acc.bericht}</p>` : nothing}${code ? html`<p class="hint">Je bent uitgenodigd voor een dienst. Log in of maak een account om mee te doen.</p>` : nothing}
     <section class="inlog">${v === 'in' || v === 'maak' ? html`<div class="segment" role="group" aria-label="Account"><button class="knop ${v === 'maak' ? 'aan' : ''}" aria-pressed=${v === 'maak'} @click=${() => open('maak')}>Nieuw account</button><button class="knop ${v === 'in' ? 'aan' : ''}" aria-pressed=${v === 'in'} @click=${() => open('in')}>Log in</button></div>` : html`<h2>${t}</h2>`}${x}</section>
-    <p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.</p></div><figure><img src="/werkplek.webp" srcset="/werkplek-klein.webp 960w, /werkplek.webp 1600w" sizes="(max-width: 920px) 100vw, 65vw" alt="Een centralist aan een bureau met drie schermen" /></figure></main>`;
+    <p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.</p>${regellinks()}</div><figure><img src="/werkplek.webp" srcset="/werkplek-klein.webp 960w, /werkplek.webp 1600w" sizes="(max-width: 920px) 100vw, 65vw" alt="Een centralist aan een bureau met drie schermen" /></figure></main>`;
 }
 export type Vormin = 'in' | 'maak' | 'herstel' | 'code';
 export function vormIn(v: Vormin): [string, TemplateResult] {

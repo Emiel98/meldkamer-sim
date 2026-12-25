@@ -89,7 +89,7 @@ export class Speler extends DurableObject<AccountEnv> {
     const r = krijgtVraag(v, van); if (r.v !== v) await leg(r.v); if (r.wat === 'nieuw') await roep(`${van.naam} wil vrienden worden`, 'Je vindt het verzoek op het beginscherm.'); return uit(r.wat);
   }
   /** Wie zijn account verwijdert, verdwijnt ook bij zijn vrienden. */
-  private async zegVaarwel(): Promise<void> { const m = await this.mens(), v = await this.vr(); if (!m) return; const ik: Vriend = { s: naamSleutel(m.naam), naam: m.naam, t: 0 }; await Promise.allSettled([...new Set([...v.l, ...v.in, ...v.uit].map((x) => x.s))].map((s) => this.bij(s).vriendBij(ik, 'weg'))); }
+  private async zegVaarwel(): Promise<void> { const m = await this.mens(), v = await this.vr(); if (!m) return; const ik: Vriend = { s: naamSleutel(m.naam), naam: m.naam, t: 0 }; await Promise.allSettled([...[...new Set([...v.l, ...v.in, ...v.uit].map((x) => x.s))].map((s) => this.bij(s).vriendBij(ik, 'weg')), ...(await this.push()).maten.map((s) => this.bij(s).kent([m.naam], true))]); }
   private tik = { m: 0, n: 0 };
   private mens = (): Promise<Mens | undefined> => this.ctx.storage.get<Mens>('mens');
   private async nieuweSessie(): Promise<string> {

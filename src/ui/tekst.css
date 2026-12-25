@@ -1,0 +1,9 @@
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+:root { color-scheme: dark; --grond: #0f1d2b; --lijn: #2c475d; --t: #eef5fa; --s: #b4c9d8; --a: #9fd0ff; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--grond); color: var(--t); font: 400 17px/1.55 'IBM Plex Sans', system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 20px; } header { padding-top: 18px; } nav { display: flex; flex-wrap: wrap; gap: 4px 22px; } nav a { min-height: 44px; display: inline-flex; align-items: center; }
+a { color: var(--a); text-underline-offset: 3px; } a[aria-current] { color: var(--t); font-weight: 600; text-decoration: none; } :focus-visible { outline: 3px solid var(--a); outline-offset: 3px; }
+dl + p { margin-top: 16px; } h1 { font-size: clamp(32px, 7vw, 44px); line-height: 1.1; letter-spacing: -.015em; margin: 22px 0 10px; } .intro { font-size: 19px; color: #d5e2eb; margin: 0 0 8px; } h2 { font-size: 22px; line-height: 1.25; margin: 38px 0 8px; } p { margin: 0 0 12px; }
+ul { margin: 0 0 12px; padding-left: 22px; } li { margin-bottom: 7px; } dl { margin: 0; border-top: 1px solid var(--lijn); } dl div { padding: 12px 0; border-bottom: 1px solid var(--lijn); } dt { font-weight: 600; } dd { margin: 2px 0 0; color: #d5e2eb; }
+@media (min-width: 640px) { dl div { display: grid; grid-template-columns: 200px 1fr; gap: 20px; } dd { margin: 0; } } footer { margin-top: 44px; padding-top: 16px; padding-bottom: 48px; border-top: 1px solid var(--lijn); color: var(--s); font-size: 15px; }

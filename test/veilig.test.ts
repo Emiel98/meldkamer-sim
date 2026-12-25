@@ -26,7 +26,7 @@ describe('veilig', () => {
     const csp = KOPPEN['Content-Security-Policy']; expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval';"); expect(csp.replace("'wasm-unsafe-eval'", '')).not.toMatch(/unsafe-eval|script-src[^;]*unsafe|\*/); for (const k of ["default-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"]) expect(csp).toContain(k);
     const r = metKoppen(new Response('x', { status: 404 })); expect(r.status).toBe(404); expect(r.headers.get('x-frame-options')).toBe('DENY');
   });
-  it('de startpagina heeft geen code in de pagina zelf', () => { for (const m of readFileSync('index.html', 'utf8').matchAll(/<script([^>]*)>([^<]*)/g)) { expect(m[1]).toContain('src='); expect(m[2].trim()).toBe(''); } });
+  it('de startpagina heeft geen code in de pagina zelf', () => { for (const f of ['privacy.html', 'spelregels.html']) expect(readFileSync(f, 'utf8')).not.toMatch(/<script|<style| style=|onclick/); for (const m of readFileSync('index.html', 'utf8').matchAll(/<script([^>]*)>([^<]*)/g)) { expect(m[1]).toContain('src='); expect(m[2].trim()).toBe(''); } });
   it('adressen uit hetzelfde blok tellen als één bezoeker', () => {
     expect(bezoeker('2001:db8:1:2:3:4:5:6')).toBe(bezoeker('2001:0db8:0001:0002:ffff::1')); expect(bezoeker('2001:db8:1:2::1')).toBe('2001:db8:1:2'); expect(bezoeker('2001:db8:1:3::1')).not.toBe(bezoeker('2001:db8:1:2::1')); expect(bezoeker('::1')).toBe('0:0:0:0'); expect(bezoeker('10.0.0.1')).toBe('10.0.0.1'); expect(bezoeker(null)).toBe('onbekend');
   });
