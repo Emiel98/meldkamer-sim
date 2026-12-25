@@ -6,7 +6,7 @@ import { ui, ververs } from './staat';
 
 /** De eretekens van een korps, met een plaatje per onderwerp. */
 const BEELD: Record<Tel, TemplateResult> = { alles: ic.belbel, po: ic.wagen, br: ic.wagen, am: ic.zorg, brand: ic.vuur, reanimatie: ic.hart, bevalling: ic.mens, kwijt: ic.zoek, water: ic.golf, dier: ic.poot, groot: ic.mensen, jacht: ic.stuur, nacht: ic.maan, top: ic.ster, reeks: ic.lijst };
-const penning = (t: Tel, heb: boolean, klein = false): TemplateResult => html`<i class="penning ${t} ${heb ? '' : 'nog'} ${klein ? 'klein' : ''}" aria-hidden="true">${BEELD[t]}</i>`;
+export const penning = (t: Tel, heb: boolean, klein = false): TemplateResult => html`<i class="penning ${t} ${heb ? '' : 'nog'} ${klein ? 'klein' : ''}" aria-hidden="true">${BEELD[t]}</i>`;
 let alles = false;
 const rij = (s: Stand): TemplateResult => html`<div class="ererij">${penning(s.e.tel, s.op !== undefined)}<span><b>${s.e.naam}</b><small>${s.e.uitleg}${s.op === undefined ? '' : `. Behaald op ${new Date(s.op).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}`}</small>${s.op === undefined && s.e.n > 1 ? html`<span class="slijt"><i><b class="xp" style="width:${Math.round((s.nu / s.e.n) * 100)}%"></b></i><strong>${s.nu} van ${s.e.n}</strong></span>` : nothing}</span></div>`;
 /** Blok op het overzicht van je korps. */

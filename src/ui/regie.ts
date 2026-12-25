@@ -1,10 +1,11 @@
 import { isOudNieuw, type Weer } from '../spel/bijzonder';
 import { drukteNaar, gebruik, kamerNu, STANDAARD, type Kamer } from '../spel/kamer';
-import { actief, eventsNu, regels } from '../spel/regels';
+import { weeklijst } from '../spel/opdrachten';
+import { actief, eventsNu, regels, weekRegels } from '../spel/regels';
 import { gebruikEigen } from '../spel/eigen';
 import { eventTekst, eventWeer, voorDienst } from '../spel/event';
 import { lesNu } from '../spel/les';
-import { droneKlaar, drukteVoor, inDienst, nieuweEre, nieuweWagens, pechKans, vanMij, type Korps } from '../spel/korps';
+import { droneKlaar, drukteVoor, inDienst, nieuweEre, nieuweOpdr, nieuweWagens, pechKans, vanMij, type Korps } from '../spel/korps';
 import { melding, vindMelding, WAREN } from '../spel/meldingen';
 import { beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, past, portoVoor, rinkelt, stap, straksGezegd, uurNu, wachtrij, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
@@ -142,7 +143,7 @@ const LOON = 'meldkamer-loon', loon = { dienst: '', n: 0, bezig: false, na: 0, p
 /** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
 export const betaaldVoor = (s: Spel, i: number): number | undefined => (loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined); type Loon = { dienst: string; items: { m: string; c: number; e?: string[]; p?: number }[] };
 const loonVan = (s: Spel): Loon => ({ dienst: s.nr!, items: s.cijfers.map((c) => ({ m: s.zaken[c.zaak]?.m ?? '', c: c.cijfer, ...(c.prio ? { p: c.prio } : {}), e: vanMij(acc.info?.korps, s.kamer, [...new Set(s.incidenten.filter((i) => i.zaak === c.zaak).flatMap((i) => i.ingezet))]).slice(0, 16) })) });
-async function stuurLoon(l: Loon, van: number): Promise<number> { const r = await vraag<{ korps: Korps; n: number; per: number[] }>('/api/account/loon', { dienst: l.dienst, van, items: l.items.slice(van, van + 200) }); const ere = nieuweEre(acc.info?.korps, r.korps); if (ere.length) { ui.ere = [...ui.ere, ...ere]; ereTot = Math.max(Date.now(), ui.toast ? toastTot : 0) + 12000; } zetKorps(r.korps); if (l.dienst === loon.dienst) r.per.forEach((b, i) => { if (b >= 0) loon.per[van + i] = b; }); return r.n; }
+async function stuurLoon(l: Loon, van: number): Promise<number> { const r = await vraag<{ korps: Korps; n: number; per: number[] }>('/api/account/loon', { dienst: l.dienst, van, items: l.items.slice(van, van + 200) }); const ere = nieuweEre(acc.info?.korps, r.korps); if (ere.length) { ui.ere = [...ui.ere, ...ere]; ereTot = Math.max(Date.now(), ui.toast ? toastTot : 0) + 12000; } const wk = nieuweOpdr(acc.info?.korps, r.korps); if (wk.length) { ui.weekklaar = [...ui.weekklaar, ...weeklijst(r.korps, weekRegels(), r.korps.opdr!.w).filter((x) => wk.includes(x.o.id)).map((x) => x.o)]; weekTot = Math.max(Date.now(), ui.toast ? toastTot : 0, ui.ere.length ? ereTot : 0) + 14000; } zetKorps(r.korps); if (l.dienst === loon.dienst) r.per.forEach((b, i) => { if (b >= 0) loon.per[van + i] = b; }); return r.n; }
 async function haalLoon(): Promise<void> {
   const s = st.s; if (!s?.loon || !s.nr || !ACCOUNT || !acc.info?.korps || loon.bezig) return; if (loon.dienst !== s.nr) { loon.dienst = s.nr; loon.n = 0; loon.na = 0; loon.per = []; } if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;
   const l = loonVan(s); loon.bezig = true; try { const n = await stuurLoon(l, loon.n); if (n > loon.n) loon.n = n; else loon.na = performance.now() + 60_000; if (s.afgelopen && loon.n >= l.items.length) schrijf(LOON, null); } catch (e) { if (!uitgezet(e)) loon.na = performance.now() + 10_000; } loon.bezig = false; ververs();
@@ -191,7 +192,7 @@ function buiten(nu: number): void {
 }
 
 /* ---------- De klok ---------- */
-let vorigePorto = 0, vorigeCijfers = 0, vorigeMis = 0, laatst = 0, bewaard = 0, toastTot = 0, ereTot = 0;
+let vorigePorto = 0, vorigeCijfers = 0, vorigeMis = 0, laatst = 0, bewaard = 0, toastTot = 0, ereTot = 0, weekTot = 0;
 export const sindsLaatst = (): number => performance.now() - laatst;
 function omgeving(): void {
   const s = st.s; if (!s) return; const g = gesprekNu(s, st.ik), actief = !s.afgelopen && keur.geluid;
@@ -201,7 +202,7 @@ function omgeving(): void {
   // Op oudejaarsavond knalt het buiten, het meest rond middernacht.
   if (actief && s.feest && Math.random() < (uurNu(s) >= 23.95 || uurNu(s) < 0.6 ? 0.16 : 0.012)) geluid.knal();
 }
-function cijferToast(): void { const s = st.s; if (!s) return; if (s.cijfers.length > vorigeCijfers) { ui.toast = s.cijfers[s.cijfers.length - 1]; toastTot = Date.now() + 14000; } vorigeCijfers = s.cijfers.length; if (ui.toast && Date.now() > toastTot) ui.toast = null; if (ui.ere.length && Date.now() > ereTot) ui.ere = []; }
+function cijferToast(): void { const s = st.s; if (!s) return; if (s.cijfers.length > vorigeCijfers) { ui.toast = s.cijfers[s.cijfers.length - 1]; toastTot = Date.now() + 14000; } vorigeCijfers = s.cijfers.length; if (ui.toast && Date.now() > toastTot) ui.toast = null; if (ui.ere.length && Date.now() > ereTot) ui.ere = []; if (ui.weekklaar.length && Date.now() > weekTot) ui.weekklaar = []; }
 /** Seconden na middernacht, volgens de klok van dit toestel. */
 const echteTijd = (): number => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000; };
 let echt = 0;

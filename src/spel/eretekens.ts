@@ -21,11 +21,15 @@ const uur = new Intl.DateTimeFormat('nl-NL', { hour: 'numeric', hourCycle: 'h23'
 const vind = vindMelding;
 /** De diensten die er echt voor nodig waren. */
 const dienstenVan = (m: Melding): Dienst[] => [...new Set([SOORTEN[m.soort[0]].dienst, ...m.nodig.map((x) => ROLDIENST[x.rol[0]])])];
+/** Waar een melding over ging, los van het cijfer. */
+export function kenmerken(mid: string, nu: number): Tel[] {
+  const m = vind(mid), uit: Tel[] = []; if (Number(uur.format(nu)) < 6) uit.push('nacht'); if (mid === 'achtervolging' || m?.jacht) uit.push('jacht'); if (!m) return uit; const s = m.soort[0];
+  uit.push(...dienstenVan(m)); if (BRAND.test(s)) uit.push('brand'); if (s === 'reanimatie') uit.push('reanimatie'); if (s === 'bevalling') uit.push('bevalling'); if (KWIJT.includes(s)) uit.push('kwijt'); if (s === 'water' || m.terrein === 'water') uit.push('water'); if (DIER.includes(s)) uit.push('dier'); if (m.groot) uit.push('groot'); return uit;
+}
 /** Telt één betaalde melding mee. `missies` is het nieuwe totaal van het korps. Geeft terug welke eretekens er nu bij komen. */
 export function telMee(t: Tellen, had: Record<string, number>, x: { m: string; c: number }, missies: number, nu: number): string[] {
-  const erbij = (k: Tel): void => { t[k] = (t[k] ?? 0) + 1; }, m = vind(x.m); t.alles = missies; if (x.c >= 8) erbij('reeks'); else delete t.reeks; if (x.c >= 9.5) erbij('top');
-  if (x.c >= GOED) { if (Number(uur.format(nu)) < 6) erbij('nacht'); if (x.m === 'achtervolging' || m?.jacht) erbij('jacht');
-    if (m) { const s = m.soort[0]; for (const d of dienstenVan(m)) erbij(d); if (BRAND.test(s)) erbij('brand'); if (s === 'reanimatie') erbij('reanimatie'); if (s === 'bevalling') erbij('bevalling'); if (KWIJT.includes(s)) erbij('kwijt'); if (s === 'water' || m.terrein === 'water') erbij('water'); if (DIER.includes(s)) erbij('dier'); if (m.groot) erbij('groot'); } }
+  const erbij = (k: Tel): void => { t[k] = (t[k] ?? 0) + 1; }; t.alles = missies; if (x.c >= 8) erbij('reeks'); else delete t.reeks; if (x.c >= 9.5) erbij('top');
+  if (x.c >= GOED) for (const k of kenmerken(x.m, nu)) erbij(k);
   const nieuw = ERETEKENS.filter((e) => !(e.id in had) && (t[e.tel] ?? 0) >= e.n).map((e) => e.id); for (const id of nieuw) had[id] = nu; return nieuw;
 }
 export interface Stand { e: Ereteken; /** wanneer je hem kreeg */ op?: number; nu: number }

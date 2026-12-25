@@ -68,6 +68,7 @@
 - Laadt een los deel van het spel niet omdat er een nieuwe versie staat, dan ververst `oudeVersie()` het spel en gaat het beeld daarna weer open. Een nieuw los deel dat een speler opent, gebruikt dat ook.
 - De plaats kiest een speler ook door te typen (`plekKeuze()` in `src/ui/zoekveld.ts`, `zoekPlek()` in `src/spel/zoek.ts`). Toon nooit de hele lijst; een getypt huisnummer gaat mee.
 - Eretekens staan in `src/spel/eretekens.ts`. Alleen de server telt, in `betaal()`; het scherm toont `k.ere` en `k.tel`. Verander de id van een ereteken nooit, want korpsen bewaren hem.
+- Weekopdrachten staan in `src/spel/opdrachten.ts`, instellingen in `Regels.week` (`weekRegels()`), de stand in `opdr` van het korps. Alleen de server telt, in `betaal()`. Het spel kiest elke week uit `BAK`, voor iedereen dezelfde, zonder wat een korps niet kan; vanaf de eerste betaalde melding ligt die keuze vast. Verander de id van een opdracht nooit.
 - Een eigen inzetvoorstel hoort bij het korps (`inzet` in `Korps`, gekeurd met `keurInzet()`) en reist mee in `Kamer.inzet`. Tijdens een dienst verandert het met de actie `inzet`. Het telt nergens mee voor het cijfer.
 - De dekking op de kaart (`src/spel/dekking.ts`) is een schatting zonder routes op te vragen. De streeftijden staan in `STREEF`.
 - De leerdienst staat in `src/spel/les.ts`. Welke stap aan de beurt is, volgt uit de stand van het spel (`lesNu()`); een knop die wordt aangewezen heeft `data-les`. Een test speelt hem van begin tot eind. Hij telt niet mee voor cijfers, geld of eretekens.
