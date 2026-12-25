@@ -7,241 +7,1264 @@ import { vindMelding, type Inzet } from './meldingen';
 import type { Bedden } from './zorg';
 import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
 import { keurSnel, type Snel } from './nummers';
-import { eventsNu, beginRegels, STANDAARDBEGIN, prioKost, actief, droneRegels, regels, type BeheerActie, type Gewoon } from './regels';
+import {
+  eventsNu,
+  beginRegels,
+  STANDAARDBEGIN,
+  prioKost,
+  actief,
+  droneRegels,
+  regels,
+  type BeheerActie,
+  type Gewoon,
+} from './regels';
 
 /** Je eigen korps: posten, voertuigen, mensen, opleidingen en geld. Alles hier is zuiver rekenwerk; de server voert het uit en bewaart het. */
 export type Spec = 'verkeer' | 'hond' | 'ovdp' | 'hoogte' | 'hv' | 'duik' | 'ovdb' | 'solo' | 'ovdg' | 'mmt' | 'drone';
-export interface Opleiding { naam: string; /** zo heet iemand die het kan */ titel: string; d: Dienst; prijs: number; /** seconden echte tijd */ duur: number; voor: Rol }
-const MIN = 60, UUR = 3600;
+export interface Opleiding {
+  naam: string;
+  /** zo heet iemand die het kan */ titel: string;
+  d: Dienst;
+  prijs: number;
+  /** seconden echte tijd */ duur: number;
+  voor: Rol;
+}
+const MIN = 60,
+  UUR = 3600;
 export const OPLEIDING: Record<Spec, Opleiding> = {
-  verkeer: { naam: 'Verkeer op de snelweg', titel: 'Verkeersagent', d: 'po', prijs: 1500, duur: 30 * MIN, voor: 'VK' }, hond: { naam: 'Werken met een politiehond', titel: 'Hondengeleider', d: 'po', prijs: 3000, duur: 90 * MIN, voor: 'HG' }, ovdp: { naam: 'Officier van dienst politie', titel: 'Officier van dienst', d: 'po', prijs: 5000, duur: 2 * UUR, voor: 'OVDP' }, drone: { naam: 'Vliegen met een drone', titel: 'Dronepiloot', d: 'po', prijs: 2000, duur: 45 * MIN, voor: 'NH' },
-  hv: { naam: 'Technische hulpverlening', titel: 'Hulpverlener techniek', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'HV' }, hoogte: { naam: 'Werken op hoogte', titel: 'Bediener hoogwerker', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'HW' }, duik: { naam: 'Brandweerduiker', titel: 'Duiker', d: 'br', prijs: 3500, duur: 2 * UUR, voor: 'WO' }, ovdb: { naam: 'Officier van dienst brandweer', titel: 'Officier van dienst', d: 'br', prijs: 5000, duur: 2 * UUR, voor: 'OVD' },
-  solo: { naam: 'Alleen op pad', titel: 'Snelle hulpverlener', d: 'am', prijs: 2000, duur: 45 * MIN, voor: 'RR' }, ovdg: { naam: 'Officier van dienst geneeskundig', titel: 'Officier van dienst', d: 'am', prijs: 5000, duur: 2 * UUR, voor: 'OVDG' }, mmt: { naam: 'Medisch team traumahelikopter', titel: 'Arts traumahelikopter', d: 'am', prijs: 8000, duur: 3 * UUR, voor: 'MMT' },
+  verkeer: { naam: 'Verkeer op de snelweg', titel: 'Verkeersagent', d: 'po', prijs: 1500, duur: 30 * MIN, voor: 'VK' },
+  hond: {
+    naam: 'Werken met een politiehond',
+    titel: 'Hondengeleider',
+    d: 'po',
+    prijs: 3000,
+    duur: 90 * MIN,
+    voor: 'HG',
+  },
+  ovdp: {
+    naam: 'Officier van dienst politie',
+    titel: 'Officier van dienst',
+    d: 'po',
+    prijs: 5000,
+    duur: 2 * UUR,
+    voor: 'OVDP',
+  },
+  drone: { naam: 'Vliegen met een drone', titel: 'Dronepiloot', d: 'po', prijs: 2000, duur: 45 * MIN, voor: 'NH' },
+  hv: {
+    naam: 'Technische hulpverlening',
+    titel: 'Hulpverlener techniek',
+    d: 'br',
+    prijs: 1500,
+    duur: 30 * MIN,
+    voor: 'HV',
+  },
+  hoogte: { naam: 'Werken op hoogte', titel: 'Bediener hoogwerker', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'HW' },
+  duik: { naam: 'Brandweerduiker', titel: 'Duiker', d: 'br', prijs: 3500, duur: 2 * UUR, voor: 'WO' },
+  ovdb: {
+    naam: 'Officier van dienst brandweer',
+    titel: 'Officier van dienst',
+    d: 'br',
+    prijs: 5000,
+    duur: 2 * UUR,
+    voor: 'OVD',
+  },
+  solo: { naam: 'Alleen op pad', titel: 'Snelle hulpverlener', d: 'am', prijs: 2000, duur: 45 * MIN, voor: 'RR' },
+  ovdg: {
+    naam: 'Officier van dienst geneeskundig',
+    titel: 'Officier van dienst',
+    d: 'am',
+    prijs: 5000,
+    duur: 2 * UUR,
+    voor: 'OVDG',
+  },
+  mmt: {
+    naam: 'Medisch team traumahelikopter',
+    titel: 'Arts traumahelikopter',
+    d: 'am',
+    prijs: 8000,
+    duur: 3 * UUR,
+    voor: 'MMT',
+  },
 };
 export const SPECS = Object.keys(OPLEIDING) as Spec[];
 /** Prijs en bemanning. `met` is hoeveel daarvan de opleiding `spec` nodig hebben. */
 export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; met: number; uitruk: number }> = {
-  NH: { prijs: 6000, bemand: 2, met: 0, uitruk: 12 }, VK: { prijs: 8000, bemand: 2, spec: 'verkeer', met: 1, uitruk: 12 }, HG: { prijs: 7000, bemand: 1, spec: 'hond', met: 1, uitruk: 15 }, OVDP: { prijs: 7000, bemand: 1, spec: 'ovdp', met: 1, uitruk: 20 },
-  TS: { prijs: 20000, bemand: 4, met: 0, uitruk: 90 }, HW: { prijs: 28000, bemand: 2, spec: 'hoogte', met: 1, uitruk: 90 }, HV: { prijs: 22000, bemand: 2, spec: 'hv', met: 1, uitruk: 100 }, WO: { prijs: 18000, bemand: 3, spec: 'duik', met: 2, uitruk: 100 }, OVD: { prijs: 7000, bemand: 1, spec: 'ovdb', met: 1, uitruk: 60 },
-  AMB: { prijs: 12000, bemand: 2, met: 0, uitruk: 45 }, RR: { prijs: 6000, bemand: 1, spec: 'solo', met: 1, uitruk: 30 }, ZA: { prijs: 8000, bemand: 2, met: 0, uitruk: 60 }, OVDG: { prijs: 7000, bemand: 1, spec: 'ovdg', met: 1, uitruk: 60 }, MMT: { prijs: 60000, bemand: 2, spec: 'mmt', met: 1, uitruk: 150 },
+  NH: { prijs: 6000, bemand: 2, met: 0, uitruk: 12 },
+  VK: { prijs: 8000, bemand: 2, spec: 'verkeer', met: 1, uitruk: 12 },
+  HG: { prijs: 7000, bemand: 1, spec: 'hond', met: 1, uitruk: 15 },
+  OVDP: { prijs: 7000, bemand: 1, spec: 'ovdp', met: 1, uitruk: 20 },
+  TS: { prijs: 20000, bemand: 4, met: 0, uitruk: 90 },
+  HW: { prijs: 28000, bemand: 2, spec: 'hoogte', met: 1, uitruk: 90 },
+  HV: { prijs: 22000, bemand: 2, spec: 'hv', met: 1, uitruk: 100 },
+  WO: { prijs: 18000, bemand: 3, spec: 'duik', met: 2, uitruk: 100 },
+  OVD: { prijs: 7000, bemand: 1, spec: 'ovdb', met: 1, uitruk: 60 },
+  AMB: { prijs: 12000, bemand: 2, met: 0, uitruk: 45 },
+  RR: { prijs: 6000, bemand: 1, spec: 'solo', met: 1, uitruk: 30 },
+  ZA: { prijs: 8000, bemand: 2, met: 0, uitruk: 60 },
+  OVDG: { prijs: 7000, bemand: 1, spec: 'ovdg', met: 1, uitruk: 60 },
+  MMT: { prijs: 60000, bemand: 2, spec: 'mmt', met: 1, uitruk: 150 },
 };
-export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: number }> = { po: { naam: 'Politiebureau', d: 'po', prijs: 10000 }, br: { naam: 'Kazerne', d: 'br', prijs: 12000 }, am: { naam: 'Ambulancepost', d: 'am', prijs: 10000 }, he: { naam: 'Basis traumahelikopter', d: 'am', prijs: 40000 } };
+export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: number }> = {
+  po: { naam: 'Politiebureau', d: 'po', prijs: 10000 },
+  br: { naam: 'Kazerne', d: 'br', prijs: 12000 },
+  am: { naam: 'Ambulancepost', d: 'am', prijs: 10000 },
+  he: { naam: 'Basis traumahelikopter', d: 'am', prijs: 40000 },
+};
 /** Wat een nieuwe speler gewoon gratis krijgt. De beheerder kan dat aanpassen: `beginRegels()`. */
-export const GRATISWAGENS = STANDAARDBEGIN.wagens, GRATISMENSEN = STANDAARDBEGIN.mensen.po;
+export const GRATISWAGENS = STANDAARDBEGIN.wagens,
+  GRATISMENSEN = STANDAARDBEGIN.mensen.po;
 /** Welke voertuigen op welke post mogen staan. */
-export const magOp = (rol: Rol, p: Postsoort): boolean => (rol === 'MMT' ? p === 'he' : p !== 'he' && ROLDIENST[rol] === p);
+export const magOp = (rol: Rol, p: Postsoort): boolean =>
+  rol === 'MMT' ? p === 'he' : p !== 'he' && ROLDIENST[rol] === p;
 
-export interface Mens { id: string; naam: string; d: Dienst; spec: Spec[]; post: string; /** vaste plek: een voertuig, of `-` voor reserve. Leeg: het spel verdeelt */ wagen?: string; les?: { spec: Spec; klaar: number; school: string }; /** ervaring: elke melding telt mee met zijn cijfer */ xp?: number }
-export interface Wagen { id: string; rol: Rol; post: string; /** staat uit dienst */ uit?: boolean; /** kreeg je bij de start */ gratis?: boolean; /** slijtage in procent */ slijt?: number }
-export interface Sollicitant { id: string; naam: string; spec?: Spec }
-export interface Boeking { t: number; wat: string; b: number }
-export interface Korps { v: 1; mk: number; basis: { naam: string; ll: LL }; geld: number; posten: string[]; mensen: Mens[]; wagens: Wagen[]; gratis: Record<Dienst, number> & { w: number; /** extra posten */ p?: number }; soll: Record<Dienst, Sollicitant[]>; blok: number; zaad: number; teller: number; boek: Boeking[]; missies: number; verdiend: number; betaald: { id: string; n: number }[]; uur: { h: number; n: number }; kamer: string; kamernr: number; drukte: 'rustig' | 'normaal' | 'druk'; /** berichten van de beheerder, tot de speler ze wegklikt */ nieuws?: { t: number; tekst: string; /** komt van een andere speler */ buur?: true }[]; /** cadeaus die al zijn uitgedeeld */ gehad?: string[]; /** onderhoud gaat vanzelf */ auto?: boolean; /** wat er deze week is verdiend, voor de ranglijst */ week?: { w: number; b: number; n: number }; /** hulp aan andere spelers vandaag */ hulp?: { dag: number; n: number }; /** eigen drone, werkt zodra er een piloot is */ drone?: true; /** eigen snelkiesnummers */ nummers?: Snel[]; /** eigen inzetvoorstel per soort melding */ inzet?: Inzet; /** hoe vaak iets gelukt is, voor de eretekens */ tel?: Tellen; /** behaalde eretekens, met wanneer */ ere?: Record<string, number>; /** weekopdrachten van deze week */ opdr?: Weekstand }
-export type KorpsActie = { d: 'begin'; mk: number; plaats: number; posten: string[] } | { d: 'snel' } | { d: 'post'; id: string } | { d: 'sluit'; id: string } | { d: 'wagen'; rol: Rol; post: string } | { d: 'verkoop'; id: string } | { d: 'uit'; id: string; uit: boolean } | { d: 'aanname'; dienst: Dienst; id: string; post: string } | { d: 'ontsla'; id: string } | { d: 'zet'; wat: 'mens' | 'wagen'; id: string; post: string } | /** een persoon op een voertuig, op reserve (`-`), of laat het spel kiezen (leeg) */ { d: 'plaats'; id: string; wagen: string; /** wie er dan afgaat, en in de plek van de ander komt */ voor?: string; post?: string } | { d: 'les'; ids: string[]; spec: Spec } | { d: 'drukte'; x: Korps['drukte'] } | /** voertuigen nakijken in de garage */ { d: 'beurt'; ids: string[] } | { d: 'auto'; aan: boolean } | /** koop een eigen drone */ { d: 'drone' } | /** eigen snelkiesnummers; leeg is de gewone lijst */ { d: 'nummers'; lijst: Snel[] | null } | /** eigen inzetvoorstellen; leeg is overal het gewone */ { d: 'inzet'; lijst: Inzet | null } | { d: 'gelezen' } | { d: 'opnieuw' };
+export interface Mens {
+  id: string;
+  naam: string;
+  d: Dienst;
+  spec: Spec[];
+  post: string;
+  /** vaste plek: een voertuig, of `-` voor reserve. Leeg: het spel verdeelt */ wagen?: string;
+  les?: { spec: Spec; klaar: number; school: string };
+  /** ervaring: elke melding telt mee met zijn cijfer */ xp?: number;
+}
+export interface Wagen {
+  id: string;
+  rol: Rol;
+  post: string;
+  /** staat uit dienst */ uit?: boolean;
+  /** kreeg je bij de start */ gratis?: boolean;
+  /** slijtage in procent */ slijt?: number;
+}
+export interface Sollicitant {
+  id: string;
+  naam: string;
+  spec?: Spec;
+}
+export interface Boeking {
+  t: number;
+  wat: string;
+  b: number;
+}
+export interface Korps {
+  v: 1;
+  mk: number;
+  basis: { naam: string; ll: LL };
+  geld: number;
+  posten: string[];
+  mensen: Mens[];
+  wagens: Wagen[];
+  gratis: Record<Dienst, number> & { w: number; /** extra posten */ p?: number };
+  soll: Record<Dienst, Sollicitant[]>;
+  blok: number;
+  zaad: number;
+  teller: number;
+  boek: Boeking[];
+  missies: number;
+  verdiend: number;
+  betaald: { id: string; n: number }[];
+  uur: { h: number; n: number };
+  kamer: string;
+  kamernr: number;
+  drukte: 'rustig' | 'normaal' | 'druk';
+  /** berichten van de beheerder, tot de speler ze wegklikt */ nieuws?: {
+    t: number;
+    tekst: string;
+    /** komt van een andere speler */ buur?: true;
+  }[];
+  /** cadeaus die al zijn uitgedeeld */ gehad?: string[];
+  /** onderhoud gaat vanzelf */ auto?: boolean;
+  /** wat er deze week is verdiend, voor de ranglijst */ week?: { w: number; b: number; n: number };
+  /** hulp aan andere spelers vandaag */ hulp?: { dag: number; n: number };
+  /** eigen drone, werkt zodra er een piloot is */ drone?: true;
+  /** eigen snelkiesnummers */ nummers?: Snel[];
+  /** eigen inzetvoorstel per soort melding */ inzet?: Inzet;
+  /** hoe vaak iets gelukt is, voor de eretekens */ tel?: Tellen;
+  /** behaalde eretekens, met wanneer */ ere?: Record<string, number>;
+  /** weekopdrachten van deze week */ opdr?: Weekstand;
+}
+export type KorpsActie =
+  | { d: 'begin'; mk: number; plaats: number; posten: string[] }
+  | { d: 'snel' }
+  | { d: 'post'; id: string }
+  | { d: 'sluit'; id: string }
+  | { d: 'wagen'; rol: Rol; post: string }
+  | { d: 'verkoop'; id: string }
+  | { d: 'uit'; id: string; uit: boolean }
+  | { d: 'aanname'; dienst: Dienst; id: string; post: string }
+  | { d: 'ontsla'; id: string }
+  | { d: 'zet'; wat: 'mens' | 'wagen'; id: string; post: string }
+  | /** een persoon op een voertuig, op reserve (`-`), of laat het spel kiezen (leeg) */ {
+      d: 'plaats';
+      id: string;
+      wagen: string;
+      /** wie er dan afgaat, en in de plek van de ander komt */ voor?: string;
+      post?: string;
+    }
+  | { d: 'les'; ids: string[]; spec: Spec }
+  | { d: 'drukte'; x: Korps['drukte'] }
+  | /** voertuigen nakijken in de garage */ { d: 'beurt'; ids: string[] }
+  | { d: 'auto'; aan: boolean }
+  | /** koop een eigen drone */ { d: 'drone' }
+  | /** eigen snelkiesnummers; leeg is de gewone lijst */ { d: 'nummers'; lijst: Snel[] | null }
+  | /** eigen inzetvoorstellen; leeg is overal het gewone */ { d: 'inzet'; lijst: Inzet | null }
+  | { d: 'gelezen' }
+  | { d: 'opnieuw' };
 type Uit = { k: Korps | null } | { fout: string };
 
 /* ---------- Toeval dat overal hetzelfde uitvalt ---------- */
-export const hash = (...l: number[]): (() => number) => { let a = 2166136261; for (const x of l) { a = Math.imul(a ^ (x & 0xffff), 16777619); a = Math.imul(a ^ ((x >>> 16) & 0xffff), 16777619); } return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const VOOR = ['Anouk', 'Bram', 'Cem', 'Daan', 'Eline', 'Fatima', 'Gijs', 'Hamza', 'Ilse', 'Jeroen', 'Karima', 'Lars', 'Mees', 'Naomi', 'Omar', 'Puck', 'Quinten', 'Roos', 'Sem', 'Tess', 'Ufuk', 'Vera', 'Wout', 'Xandra', 'Yara', 'Zoë', 'Marit', 'Thijs', 'Soraya', 'Joris', 'Lieke', 'Noah', 'Femke', 'Sven', 'Amira', 'Koen'];
-const ACHTER = ['Aarts', 'Bakker', 'Çelik', 'Dekker', 'Evers', 'Faber', 'Geerts', 'Haddad', 'Idema', 'Jacobs', 'Kok', 'van Loon', 'Mulder', 'Nijhuis', 'Ouali', 'Prins', 'Quist', 'de Ruiter', 'Smit', 'Tromp', 'van Uden', 'Visser', 'Wolters', 'Yildiz', 'Zijlstra', 'de Boer', 'Peeters', 'Hoekstra', 'van Dijk', 'Santos', 'Kaya', 'de Graaf'];
-const SPECVAN: Record<Dienst, Spec[]> = { po: ['verkeer', 'verkeer', 'hond', 'ovdp'], br: ['hv', 'hv', 'hoogte', 'duik', 'ovdb'], am: ['solo', 'solo', 'ovdg', 'mmt'] };
-function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollicitant { const r = hash(zaad, blok, nr, d.charCodeAt(0)), naam = `${VOOR[Math.floor(r() * VOOR.length)]} ${ACHTER[Math.floor(r() * ACHTER.length)]}`, spec = r() < 0.28 ? SPECVAN[d][Math.floor(r() * SPECVAN[d].length)] : undefined; return { id: `${blok.toString(36)}${nr.toString(36)}`, naam, ...(spec ? { spec } : {}) }; }
-const BLOK = 3 * UUR * 1000, DIENSTEN: Dienst[] = ['po', 'br', 'am'];
+export const hash = (...l: number[]): (() => number) => {
+  let a = 2166136261;
+  for (const x of l) {
+    a = Math.imul(a ^ (x & 0xffff), 16777619);
+    a = Math.imul(a ^ ((x >>> 16) & 0xffff), 16777619);
+  }
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+const VOOR = [
+  'Anouk',
+  'Bram',
+  'Cem',
+  'Daan',
+  'Eline',
+  'Fatima',
+  'Gijs',
+  'Hamza',
+  'Ilse',
+  'Jeroen',
+  'Karima',
+  'Lars',
+  'Mees',
+  'Naomi',
+  'Omar',
+  'Puck',
+  'Quinten',
+  'Roos',
+  'Sem',
+  'Tess',
+  'Ufuk',
+  'Vera',
+  'Wout',
+  'Xandra',
+  'Yara',
+  'Zoë',
+  'Marit',
+  'Thijs',
+  'Soraya',
+  'Joris',
+  'Lieke',
+  'Noah',
+  'Femke',
+  'Sven',
+  'Amira',
+  'Koen',
+];
+const ACHTER = [
+  'Aarts',
+  'Bakker',
+  'Çelik',
+  'Dekker',
+  'Evers',
+  'Faber',
+  'Geerts',
+  'Haddad',
+  'Idema',
+  'Jacobs',
+  'Kok',
+  'van Loon',
+  'Mulder',
+  'Nijhuis',
+  'Ouali',
+  'Prins',
+  'Quist',
+  'de Ruiter',
+  'Smit',
+  'Tromp',
+  'van Uden',
+  'Visser',
+  'Wolters',
+  'Yildiz',
+  'Zijlstra',
+  'de Boer',
+  'Peeters',
+  'Hoekstra',
+  'van Dijk',
+  'Santos',
+  'Kaya',
+  'de Graaf',
+];
+const SPECVAN: Record<Dienst, Spec[]> = {
+  po: ['verkeer', 'verkeer', 'hond', 'ovdp'],
+  br: ['hv', 'hv', 'hoogte', 'duik', 'ovdb'],
+  am: ['solo', 'solo', 'ovdg', 'mmt'],
+};
+function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollicitant {
+  const r = hash(zaad, blok, nr, d.charCodeAt(0)),
+    naam = `${VOOR[Math.floor(r() * VOOR.length)]} ${ACHTER[Math.floor(r() * ACHTER.length)]}`,
+    spec = r() < 0.28 ? SPECVAN[d][Math.floor(r() * SPECVAN[d].length)] : undefined;
+  return { id: `${blok.toString(36)}${nr.toString(36)}`, naam, ...(spec ? { spec } : {}) };
+}
+const BLOK = 3 * UUR * 1000,
+  DIENSTEN: Dienst[] = ['po', 'br', 'am'];
 /** Werkt bij wat vanzelf gaat: opleidingen die klaar zijn, en elke drie uur nieuwe sollicitanten. Geeft een kopie. */
 export function werkBij(k: Korps, nu: number): Korps {
-  const u = structuredClone(k); for (const m of u.mensen) if (m.les && m.les.klaar <= nu) { if (!m.spec.includes(m.les.spec)) m.spec.push(m.les.spec); delete m.les; }
-  const blok = Math.floor(nu / BLOK); if (u.blok !== blok) { u.blok = blok; for (const d of DIENSTEN) u.soll[d] = Array.from({ length: 6 }, (_, i) => sollicitant(d, u.zaad, blok, i)); } return u;
+  const u = structuredClone(k);
+  for (const m of u.mensen)
+    if (m.les && m.les.klaar <= nu) {
+      if (!m.spec.includes(m.les.spec)) m.spec.push(m.les.spec);
+      delete m.les;
+    }
+  const blok = Math.floor(nu / BLOK);
+  if (u.blok !== blok) {
+    u.blok = blok;
+    for (const d of DIENSTEN) u.soll[d] = Array.from({ length: 6 }, (_, i) => sollicitant(d, u.zaad, blok, i));
+  }
+  return u;
 }
 
 /* ---------- Bemanning ---------- */
-export interface Bezet { mensen: Mens[]; /** leeg als het voertuig kan rijden */ mist: string; /** wie er al wel zit als er nog iemand mist */ deel?: Mens[] }
+export interface Bezet {
+  mensen: Mens[];
+  /** leeg als het voertuig kan rijden */ mist: string;
+  /** wie er al wel zit als er nog iemand mist */ deel?: Mens[];
+}
 /** Iedereen die nu bij dit voertuig hoort, ook als de bemanning nog niet compleet is. */
-export const zitOp = (k: Korps, w: Wagen, b = bemanning(k)): Mens[] => { const q = b.get(w.id); return w.uit ? k.mensen.filter((m) => m.wagen === w.id) : q?.mensen.length ? q.mensen : q?.deel ?? []; };
-const SOLO = (r: Rol): boolean => WAGEN[r].bemand === WAGEN[r].met, volgorde = (r: Rol): number => (SOLO(r) ? 0 : !WAGEN[r].spec && r !== 'ZA' ? 1 : r === 'ZA' ? 3 : 2);
+export const zitOp = (k: Korps, w: Wagen, b = bemanning(k)): Mens[] => {
+  const q = b.get(w.id);
+  return w.uit ? k.mensen.filter((m) => m.wagen === w.id) : q?.mensen.length ? q.mensen : (q?.deel ?? []);
+};
+const SOLO = (r: Rol): boolean => WAGEN[r].bemand === WAGEN[r].met,
+  volgorde = (r: Rol): number => (SOLO(r) ? 0 : !WAGEN[r].spec && r !== 'ZA' ? 1 : r === 'ZA' ? 3 : 2);
 /** Verdeelt de mensen per post over de voertuigen. Wie een vaste plek heeft, houdt die. Wie iets bijzonders kan, gaat eerst op zijn eigen voertuig. Wat in `eerst` staat, rijdt al en houdt zijn mensen. */
 export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
   const uit = new Map<string, Bezet>();
   for (const post of k.posten) {
-    const hier = k.mensen.filter((m) => m.post === post && !m.les), staat = new Set(k.wagens.filter((w) => w.post === post).map((w) => w.id)), vrij = new Set(hier.filter((m) => m.wagen !== '-' && !(m.wagen && staat.has(m.wagen)))), pak = (n: number, mag: (m: Mens) => boolean): Mens[] => [...vrij].filter(mag).sort((a, b) => a.spec.length - b.spec.length).slice(0, n);
-    for (const w of k.wagens.filter((x) => x.post === post).sort((a, b) => Number(eerst?.has(b.id) ?? false) - Number(eerst?.has(a.id) ?? false) || volgorde(a.rol) - volgorde(b.rol))) {
-      if (w.uit) { uit.set(w.id, { mensen: [], mist: 'Uit dienst' }); continue; } const x = WAGEN[w.rol], vast = hier.filter((m) => m.wagen === w.id), kan = (m: Mens) => m.spec.includes(x.spec!), sv = x.spec ? vast.filter(kan).slice(0, x.met) : [], sp = [...sv, ...(x.spec ? pak(x.met - sv.length, kan) : [])], rv = vast.filter((m) => !sp.includes(m)).slice(0, x.bemand - x.met), rest = [...rv, ...pak(x.bemand - x.met - rv.length, (m) => !sp.includes(m))], deel = [...sv, ...vast.filter((m) => !sv.includes(m))].slice(0, x.bemand);
-      if (sp.length < x.met) { const n = x.met - sp.length; uit.set(w.id, { mensen: [], deel, mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} met de opleiding ${OPLEIDING[x.spec!].naam.toLowerCase()} nodig` }); continue; }
-      if (rest.length < x.bemand - x.met) { const n = x.bemand - x.met - rest.length; uit.set(w.id, { mensen: [], deel, mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} nodig` }); continue; }
-      const l = [...sp, ...rest]; for (const m of l) vrij.delete(m); uit.set(w.id, { mensen: l, mist: '' });
+    const hier = k.mensen.filter((m) => m.post === post && !m.les),
+      staat = new Set(k.wagens.filter((w) => w.post === post).map((w) => w.id)),
+      vrij = new Set(hier.filter((m) => m.wagen !== '-' && !(m.wagen && staat.has(m.wagen)))),
+      pak = (n: number, mag: (m: Mens) => boolean): Mens[] =>
+        [...vrij]
+          .filter(mag)
+          .sort((a, b) => a.spec.length - b.spec.length)
+          .slice(0, n);
+    for (const w of k.wagens
+      .filter((x) => x.post === post)
+      .sort(
+        (a, b) =>
+          Number(eerst?.has(b.id) ?? false) - Number(eerst?.has(a.id) ?? false) || volgorde(a.rol) - volgorde(b.rol),
+      )) {
+      if (w.uit) {
+        uit.set(w.id, { mensen: [], mist: 'Uit dienst' });
+        continue;
+      }
+      const x = WAGEN[w.rol],
+        vast = hier.filter((m) => m.wagen === w.id),
+        kan = (m: Mens) => m.spec.includes(x.spec!),
+        sv = x.spec ? vast.filter(kan).slice(0, x.met) : [],
+        sp = [...sv, ...(x.spec ? pak(x.met - sv.length, kan) : [])],
+        rv = vast.filter((m) => !sp.includes(m)).slice(0, x.bemand - x.met),
+        rest = [...rv, ...pak(x.bemand - x.met - rv.length, (m) => !sp.includes(m))],
+        deel = [...sv, ...vast.filter((m) => !sv.includes(m))].slice(0, x.bemand);
+      if (sp.length < x.met) {
+        const n = x.met - sp.length;
+        uit.set(w.id, {
+          mensen: [],
+          deel,
+          mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} met de opleiding ${OPLEIDING[x.spec!].naam.toLowerCase()} nodig`,
+        });
+        continue;
+      }
+      if (rest.length < x.bemand - x.met) {
+        const n = x.bemand - x.met - rest.length;
+        uit.set(w.id, { mensen: [], deel, mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} nodig` });
+        continue;
+      }
+      const l = [...sp, ...rest];
+      for (const m of l) vrij.delete(m);
+      uit.set(w.id, { mensen: l, mist: '' });
     }
   }
   return uit;
 }
-export const inzetbaar = (k: Korps): Wagen[] => { const b = bemanning(k); return k.wagens.filter((w) => b.get(w.id)?.mist === ''); };
+export const inzetbaar = (k: Korps): Wagen[] => {
+  const b = bemanning(k);
+  return k.wagens.filter((w) => b.get(w.id)?.mist === '');
+};
 
 /* ---------- Prijzen ---------- */
 /** De prijzen zoals ze zijn als de beheerder niets heeft aangepast. */
-export const GEWOON: Gewoon = { wagen: Object.fromEntries(Object.entries(WAGEN).map(([k, x]) => [k, x.prijs])) as Gewoon['wagen'], post: Object.fromEntries(Object.entries(POSTSOORT).map(([k, x]) => [k, x.prijs])) as Gewoon['post'], les: Object.fromEntries(Object.entries(OPLEIDING).map(([k, x]) => [k, x.prijs])) as Gewoon['les'] };
+export const GEWOON: Gewoon = {
+  wagen: Object.fromEntries(Object.entries(WAGEN).map(([k, x]) => [k, x.prijs])) as Gewoon['wagen'],
+  post: Object.fromEntries(Object.entries(POSTSOORT).map(([k, x]) => [k, x.prijs])) as Gewoon['post'],
+  les: Object.fromEntries(Object.entries(OPLEIDING).map(([k, x]) => [k, x.prijs])) as Gewoon['les'],
+};
 /** Korting van een lopende actie. De hoogste telt, ze worden niet opgeteld. */
-const kost = (b: number, nu: number): number => { const k = Math.max(0, ...actief('korting', nu).map((a) => a.x)); return k ? Math.round((b * (100 - k)) / 1000) * 10 : b; };
-const vast_ = (rol: Rol): number => regels().wagen[rol] ?? WAGEN[rol].prijs, les_ = (s: Spec): number => regels().les[s] ?? OPLEIDING[s].prijs;
-export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number => (k.gratis.w > 0 ? 0 : kost(vast_(rol), nu)), postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number => k?.gratis.p && s !== 'he' ? 0 : kost(regels().post[s] ?? POSTSOORT[s].prijs, nu), lesPrijs = (s: Spec, nu = Date.now()): number => kost(les_(s), nu);
+const kost = (b: number, nu: number): number => {
+  const k = Math.max(0, ...actief('korting', nu).map((a) => a.x));
+  return k ? Math.round((b * (100 - k)) / 1000) * 10 : b;
+};
+const vast_ = (rol: Rol): number => regels().wagen[rol] ?? WAGEN[rol].prijs,
+  les_ = (s: Spec): number => regels().les[s] ?? OPLEIDING[s].prijs;
+export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number => (k.gratis.w > 0 ? 0 : kost(vast_(rol), nu)),
+  postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
+    k?.gratis.p && s !== 'he' ? 0 : kost(regels().post[s] ?? POSTSOORT[s].prijs, nu),
+  lesPrijs = (s: Spec, nu = Date.now()): number => kost(les_(s), nu);
 /** Een eigen drone vliegt als er iemand is met de opleiding dronepiloot, die niet op school zit. */
-export const dronePrijs = (nu = Date.now()): number => kost(droneRegels().prijs, nu), dronePiloot = (k: Korps): Mens | undefined => k.mensen.find((m) => m.spec.includes('drone') && !m.les), droneKlaar = (k: Korps): boolean => !!k.drone && !!dronePiloot(k);
-export const lesDuur = (s: Spec, nu = Date.now()): number => Math.max(60, Math.round((OPLEIDING[s].duur * regels().lestijd * Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) / 10_000));
-export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number => (k.gratis[d] > 0 ? 0 : kost(regels().mens + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu));
+export const dronePrijs = (nu = Date.now()): number => kost(droneRegels().prijs, nu),
+  dronePiloot = (k: Korps): Mens | undefined => k.mensen.find((m) => m.spec.includes('drone') && !m.les),
+  droneKlaar = (k: Korps): boolean => !!k.drone && !!dronePiloot(k);
+export const lesDuur = (s: Spec, nu = Date.now()): number =>
+  Math.max(
+    60,
+    Math.round(
+      (OPLEIDING[s].duur * regels().lestijd * Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) / 10_000,
+    ),
+  );
+export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number =>
+  k.gratis[d] > 0 ? 0 : kost(regels().mens + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu);
 /** Hoeveel betaalde meldingen er nog nodig zijn voor dit voertuig. Nul is vrij. */
 export const nogTot = (k: Korps, rol: Rol): number => Math.max(0, (beginRegels().vanaf[rol] ?? 0) - k.missies);
 export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
-export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School => nl.school.filter((s) => s.d === d).reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
+export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
+  nl.school
+    .filter((s) => s.d === d)
+    .reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
 const PRIO = { 1: 2000, 2: 1200, 3: 700 };
 /** Bij ritten, andere instanties en meldingen zonder spoed telt je prioriteit niet mee. */
-export const metPrio = (m: { geen?: unknown; buiten?: unknown; rit?: unknown; jacht?: unknown }): boolean => !m.geen && !m.buiten && !m.rit && !m.jacht;
+export const metPrio = (m: { geen?: unknown; buiten?: unknown; rit?: unknown; jacht?: unknown }): boolean =>
+  !m.geen && !m.buiten && !m.rit && !m.jacht;
 /** Salaris voor één melding. Onder een 3 krijg je niets, een 7,5 levert het volle bedrag op en een 10 anderhalf keer zoveel. */
 export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?: number): number {
-  const m = melding === 'vervolg' ? undefined : vindMelding(melding); if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0; const basis = m.loon ?? (m.geen ? 300 : m.buiten ? 500 : m.cel ? 1200 : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1));
-  const extra = Math.max(100, ...actief('salaris', nu).map((a) => a.x), ...eventsNu(nu).map((e) => e.loon), ...regels().acties.filter((a) => a.soort === 'ramp' && a.m === melding && a.van <= nu && a.tot > nu - 2 * UUR * 1000).map((a) => a.x));
-  return Math.round((basis * (0.1 + (cijfer - 3) * 0.2) * (regels().loon / 100) * (extra / 100) * (1 - (metPrio(m) ? prioKost(m.prio, prio) : 0) / 100)) / 10) * 10;
+  const m = melding === 'vervolg' ? undefined : vindMelding(melding);
+  if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0;
+  const basis =
+    m.loon ??
+    (m.geen
+      ? 300
+      : m.buiten
+        ? 500
+        : m.cel
+          ? 1200
+          : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1));
+  const extra = Math.max(
+    100,
+    ...actief('salaris', nu).map((a) => a.x),
+    ...eventsNu(nu).map((e) => e.loon),
+    ...regels()
+      .acties.filter((a) => a.soort === 'ramp' && a.m === melding && a.van <= nu && a.tot > nu - 2 * UUR * 1000)
+      .map((a) => a.x),
+  );
+  return (
+    Math.round(
+      (basis *
+        (0.1 + (cijfer - 3) * 0.2) *
+        (regels().loon / 100) *
+        (extra / 100) *
+        (1 - (metPrio(m) ? prioKost(m.prio, prio) : 0) / 100)) /
+        10,
+    ) * 10
+  );
 }
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
 /* ---------- Ervaring en onderhoud ---------- */
 /** Vijf rangen per dienst. Hoe hoger, hoe sneller de ploeg in de wagen zit. */
-export const RANG: Record<Dienst, string[]> = { po: ['Aspirant', 'Agent', 'Hoofdagent', 'Brigadier', 'Inspecteur'], br: ['Aspirant', 'Brandwacht', 'Hoofdbrandwacht', 'Onderbrandmeester', 'Brandmeester'], am: ['Starter', 'Medewerker', 'Ervaren medewerker', 'Senior', 'Praktijkbegeleider'] };
-export const RANGXP = [0, 40, 160, 420, 900], SLIJT = 3, BEURT = 70, PECH = 85;
+export const RANG: Record<Dienst, string[]> = {
+  po: ['Aspirant', 'Agent', 'Hoofdagent', 'Brigadier', 'Inspecteur'],
+  br: ['Aspirant', 'Brandwacht', 'Hoofdbrandwacht', 'Onderbrandmeester', 'Brandmeester'],
+  am: ['Starter', 'Medewerker', 'Ervaren medewerker', 'Senior', 'Praktijkbegeleider'],
+};
+export const RANGXP = [0, 40, 160, 420, 900],
+  SLIJT = 3,
+  BEURT = 70,
+  PECH = 85;
 export const rang = (m: Pick<Mens, 'xp'>): number => RANGXP.findLastIndex((x) => (m.xp ?? 0) >= x);
 export const rangNaam = (m: Mens): string => RANG[m.d][rang(m)];
 /** Ervaring tot de volgende rang, van 0 tot 1. Bij de hoogste rang altijd 1. */
-export const naarRang = (m: Mens): number => { const r = rang(m), v = RANGXP[r + 1]; return v === undefined ? 1 : ((m.xp ?? 0) - RANGXP[r]) / (v - RANGXP[r]); };
+export const naarRang = (m: Mens): number => {
+  const r = rang(m),
+    v = RANGXP[r + 1];
+  return v === undefined ? 1 : ((m.xp ?? 0) - RANGXP[r]) / (v - RANGXP[r]);
+};
 /** Zo snel vertrekt dit voertuig: per rang vijf procent sneller, en trager als het onderhoud nodig heeft. */
-export const uitrukVan = (w: Wagen, ploeg: Mens[]): number => Math.max(5, Math.round(WAGEN[w.rol].uitruk * (1 - 0.05 * (ploeg.length ? ploeg.reduce((a, m) => a + rang(m), 0) / ploeg.length : 0)) * ((w.slijt ?? 0) >= BEURT ? 1.2 : 1)));
+export const uitrukVan = (w: Wagen, ploeg: Mens[]): number =>
+  Math.max(
+    5,
+    Math.round(
+      WAGEN[w.rol].uitruk *
+        (1 - 0.05 * (ploeg.length ? ploeg.reduce((a, m) => a + rang(m), 0) / ploeg.length : 0)) *
+        ((w.slijt ?? 0) >= BEURT ? 1.2 : 1),
+    ),
+  );
 /** Kans dat het voertuig onderweg stilvalt. Alleen als je het onderhoud lang laat liggen. */
 export const pechKans = (w: Wagen): number => ((w.slijt ?? 0) >= 100 ? 0.14 : (w.slijt ?? 0) >= PECH ? 0.06 : 0);
-export const beurtPrijs = (w: Wagen, nu = Date.now()): number => ((w.slijt ?? 0) > 0 ? Math.max(50, kost(Math.round((vast_(w.rol) * 0.08 * w.slijt!) / 1000) * 10, nu)) : 0);
+export const beurtPrijs = (w: Wagen, nu = Date.now()): number =>
+  (w.slijt ?? 0) > 0 ? Math.max(50, kost(Math.round((vast_(w.rol) * 0.08 * w.slijt!) / 1000) * 10, nu)) : 0;
 export const moetNaGarage = (k: Korps): Wagen[] => k.wagens.filter((w) => (w.slijt ?? 0) >= BEURT);
 export const weekVan = (nu: number): number => Math.floor((nu / 86_400_000 + 3) / 7);
 /** Wat er deze week is verdiend. Elke maandag begint de telling opnieuw. */
-export const dezeWeek = (k: Pick<Korps, 'week'>, nu: number): { b: number; n: number } => (k.week?.w === weekVan(nu) ? { b: k.week.b, n: k.week.n } : { b: 0, n: 0 });
+export const dezeWeek = (k: Pick<Korps, 'week'>, nu: number): { b: number; n: number } =>
+  k.week?.w === weekVan(nu) ? { b: k.week.b, n: k.week.n } : { b: 0, n: 0 };
 /** De voertuigen uit deze lijst die echt van dit korps zijn. Speel je mee met een ander, dan rijden zijn voertuigen, ook als ze hetzelfde roepnummer hebben. Geleende voertuigen horen bij niemand. */
-export function vanMij(k: Pick<Korps, 'kamer'> | null | undefined, kamer: Pick<Kamer, 'id' | 'eenheden'> | undefined, ids: string[]): string[] {
-  const huis = (id: string): string => id.replace(/_\d+$/, ''); if (!k?.kamer || !kamer || huis(k.kamer) !== huis(kamer.id)) return []; const leen = new Set(kamer.eenheden.filter((v) => v.leen).map((v) => v.id)); return ids.filter((id) => !leen.has(id));
+export function vanMij(
+  k: Pick<Korps, 'kamer'> | null | undefined,
+  kamer: Pick<Kamer, 'id' | 'eenheden'> | undefined,
+  ids: string[],
+): string[] {
+  const huis = (id: string): string => id.replace(/_\d+$/, '');
+  if (!k?.kamer || !kamer || huis(k.kamer) !== huis(kamer.id)) return [];
+  const leen = new Set(kamer.eenheden.filter((v) => v.leen).map((v) => v.id));
+  return ids.filter((id) => !leen.has(id));
 }
 /** De mensen en voertuigen die een melding deden, worden ervaren en slijten. */
-function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): void { for (const id of new Set(ids.slice(0, 16))) { const w = k.wagens.find((x) => x.id === id); if (!w) continue; w.slijt = Math.min(100, (w.slijt ?? 0) + SLIJT); for (const m of bez.get(id)?.mensen ?? []) { const p = k.mensen.find((x) => x.id === m.id); if (p) p.xp = Math.min(9999, (p.xp ?? 0) + Math.max(1, Math.round(c))); } } }
-function naarGarage(k: Korps, l: Wagen[], nu: number): number { let som = 0, n = 0; for (const w of l) { const b = beurtPrijs(w, nu); if (!b || k.geld - som < b) continue; som += b; n++; delete w.slijt; } if (som) boekt(k, nu, `Onderhoud, ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}`, -som); return n; }
-export const HULPGELD = 250, MAXHULP = 8;
+function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): void {
+  for (const id of new Set(ids.slice(0, 16))) {
+    const w = k.wagens.find((x) => x.id === id);
+    if (!w) continue;
+    w.slijt = Math.min(100, (w.slijt ?? 0) + SLIJT);
+    for (const m of bez.get(id)?.mensen ?? []) {
+      const p = k.mensen.find((x) => x.id === m.id);
+      if (p) p.xp = Math.min(9999, (p.xp ?? 0) + Math.max(1, Math.round(c)));
+    }
+  }
+}
+function naarGarage(k: Korps, l: Wagen[], nu: number): number {
+  let som = 0,
+    n = 0;
+  for (const w of l) {
+    const b = beurtPrijs(w, nu);
+    if (!b || k.geld - som < b) continue;
+    som += b;
+    n++;
+    delete w.slijt;
+  }
+  if (som) boekt(k, nu, `Onderhoud, ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}`, -som);
+  return n;
+}
+export const HULPGELD = 250,
+  MAXHULP = 8;
 /** Een andere speler leende een voertuig van dit korps. Een paar keer per dag levert dat geld op. */
 export function hielp(oud: Korps, wie: string, nu: number): Korps | null {
-  const dag = Math.floor(nu / 86_400_000), n = oud.hulp?.dag === dag ? oud.hulp.n : 0; if (n >= MAXHULP) return null; const k = structuredClone(oud); k.hulp = { dag, n: n + 1 }; boekt(k, nu, `Bijstand aan ${wie}`, HULPGELD); k.nieuws = [{ t: nu, tekst: `${wie} leende een voertuig van je. Je kreeg ${euro(HULPGELD)}.`, buur: true as const }, ...(k.nieuws ?? [])].slice(0, 5); return k;
+  const dag = Math.floor(nu / 86_400_000),
+    n = oud.hulp?.dag === dag ? oud.hulp.n : 0;
+  if (n >= MAXHULP) return null;
+  const k = structuredClone(oud);
+  k.hulp = { dag, n: n + 1 };
+  boekt(k, nu, `Bijstand aan ${wie}`, HULPGELD);
+  k.nieuws = [
+    { t: nu, tekst: `${wie} leende een voertuig van je. Je kreeg ${euro(HULPGELD)}.`, buur: true as const },
+    ...(k.nieuws ?? []),
+  ].slice(0, 5);
+  return k;
 }
 
 /* ---------- Kiezen en kopen ---------- */
-const boekt = (k: Korps, nu: number, wat: string, b: number): void => { if (!b) return; k.geld += b; k.boek = [{ t: nu, wat, b }, ...k.boek].slice(0, 60); };
-const VOORVOEGSEL: Partial<Record<Rol, string>> = { NH: 'PO', VK: 'VK', HG: 'HG', OVDP: 'OVD-P', OVD: 'OVD-B', OVDG: 'OVD-G' };
-function nieuweWagen(k: Korps, rol: Rol, p: Post, gratis: boolean): Wagen { const v = `${VOORVOEGSEL[rol] ?? rol} ${String(p.regio).padStart(2, '0')}-`; let n = 1; while (k.wagens.some((w) => w.id === v + String(n).padStart(2, '0'))) n++; const w: Wagen = { id: v + String(n).padStart(2, '0'), rol, post: p.id, ...(gratis ? { gratis } : {}) }; k.wagens.push(w); return w; }
-function neemAan(k: Korps, d: Dienst, s: Sollicitant, post: string): void { k.mensen.push({ id: `m${++k.teller}`, naam: s.naam, d, spec: s.spec ? [s.spec] : [], post }); k.soll[d] = k.soll[d].map((x) => (x.id === s.id ? sollicitant(d, k.zaad, k.blok, 6 + ++k.teller) : x)); }
+const boekt = (k: Korps, nu: number, wat: string, b: number): void => {
+  if (!b) return;
+  k.geld += b;
+  k.boek = [{ t: nu, wat, b }, ...k.boek].slice(0, 60);
+};
+const VOORVOEGSEL: Partial<Record<Rol, string>> = {
+  NH: 'PO',
+  VK: 'VK',
+  HG: 'HG',
+  OVDP: 'OVD-P',
+  OVD: 'OVD-B',
+  OVDG: 'OVD-G',
+};
+function nieuweWagen(k: Korps, rol: Rol, p: Post, gratis: boolean): Wagen {
+  const v = `${VOORVOEGSEL[rol] ?? rol} ${String(p.regio).padStart(2, '0')}-`;
+  let n = 1;
+  while (k.wagens.some((w) => w.id === v + String(n).padStart(2, '0'))) n++;
+  const w: Wagen = { id: v + String(n).padStart(2, '0'), rol, post: p.id, ...(gratis ? { gratis } : {}) };
+  k.wagens.push(w);
+  return w;
+}
+function neemAan(k: Korps, d: Dienst, s: Sollicitant, post: string): void {
+  k.mensen.push({ id: `m${++k.teller}`, naam: s.naam, d, spec: s.spec ? [s.spec] : [], post });
+  k.soll[d] = k.soll[d].map((x) => (x.id === s.id ? sollicitant(d, k.zaad, k.blok, 6 + ++k.teller) : x));
+}
 
 export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: number, zaad = 1): Uit {
   const f = (fout: string): Uit => ({ fout });
   if (a.d === 'begin') {
-    if (oud) return f('Je hebt al een korps.'); const mk = Number.isInteger(a.mk) ? nl.mk[a.mk] : undefined, pl = Number.isInteger(a.plaats) ? nl.plaats[a.plaats] : undefined; if (!mk || !pl) return f('Kies een meldkamer en een plaats.'); if (!mk.regios.includes(pl.regio)) return f(`${pl.naam} hoort niet bij meldkamer ${mk.naam}.`);
-    const p = (Array.isArray(a.posten) ? a.posten : []).map((id) => nl.opPost.get(id)); if (p.length !== 3 || p.some((x) => !x || !nl.post.includes(x) || !mk.regios.includes(x.regio)) || !['po', 'br', 'am'].every((s) => p.some((x) => x!.soort === s))) return f('Kies één politiebureau, één kazerne en één ambulancepost in het gebied van je meldkamer.');
-    const bg = beginRegels(), k: Korps = { v: 1, mk: a.mk, basis: { naam: pl.naam, ll: pl.ll }, geld: regels().start, posten: p.map((x) => x!.id), mensen: [], wagens: [], gratis: { w: bg.wagens, ...bg.mensen, ...(bg.posten ? { p: bg.posten } : {}) }, soll: { po: [], br: [], am: [] }, blok: 0, zaad: zaad >>> 0, teller: 0, boek: [], missies: 0, verdiend: 0, betaald: [], uur: { h: 0, n: 0 }, kamer: '', kamernr: 0, drukte: 'rustig', ...(bg.drone ? { drone: true as const } : {}), ...(bg.welkom ? { nieuws: [{ t: nu, tekst: bg.welkom }] } : {}) };
+    if (oud) return f('Je hebt al een korps.');
+    const mk = Number.isInteger(a.mk) ? nl.mk[a.mk] : undefined,
+      pl = Number.isInteger(a.plaats) ? nl.plaats[a.plaats] : undefined;
+    if (!mk || !pl) return f('Kies een meldkamer en een plaats.');
+    if (!mk.regios.includes(pl.regio)) return f(`${pl.naam} hoort niet bij meldkamer ${mk.naam}.`);
+    const p = (Array.isArray(a.posten) ? a.posten : []).map((id) => nl.opPost.get(id));
+    if (
+      p.length !== 3 ||
+      p.some((x) => !x || !nl.post.includes(x) || !mk.regios.includes(x.regio)) ||
+      !['po', 'br', 'am'].every((s) => p.some((x) => x!.soort === s))
+    )
+      return f('Kies één politiebureau, één kazerne en één ambulancepost in het gebied van je meldkamer.');
+    const bg = beginRegels(),
+      k: Korps = {
+        v: 1,
+        mk: a.mk,
+        basis: { naam: pl.naam, ll: pl.ll },
+        geld: regels().start,
+        posten: p.map((x) => x!.id),
+        mensen: [],
+        wagens: [],
+        gratis: { w: bg.wagens, ...bg.mensen, ...(bg.posten ? { p: bg.posten } : {}) },
+        soll: { po: [], br: [], am: [] },
+        blok: 0,
+        zaad: zaad >>> 0,
+        teller: 0,
+        boek: [],
+        missies: 0,
+        verdiend: 0,
+        betaald: [],
+        uur: { h: 0, n: 0 },
+        kamer: '',
+        kamernr: 0,
+        drukte: 'rustig',
+        ...(bg.drone ? { drone: true as const } : {}),
+        ...(bg.welkom ? { nieuws: [{ t: nu, tekst: bg.welkom }] } : {}),
+      };
     return { k: werkBij(k, nu) };
   }
-  if (!oud) return f('Kies eerst een meldkamer en een basis.'); if (a.d === 'opnieuw') return { k: null }; const k = werkBij(oud, nu), mk = nl.mk[k.mk], post = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined), arm = (b: number): Uit => f(`Daar heb je ${euro(b)} voor nodig. Je hebt ${euro(k.geld)}.`);
+  if (!oud) return f('Kies eerst een meldkamer en een basis.');
+  if (a.d === 'opnieuw') return { k: null };
+  const k = werkBij(oud, nu),
+    mk = nl.mk[k.mk],
+    post = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined),
+    arm = (b: number): Uit => f(`Daar heb je ${euro(b)} voor nodig. Je hebt ${euro(k.geld)}.`);
   switch (a.d) {
-    case 'gelezen': delete k.nieuws; return { k };
-    case 'snel': { // vult de gratis plekken met een begin dat meteen rijdt
-      const op = (s: Postsoort) => k.posten.map((x) => nl.opPost.get(x)!).find((x) => x.soort === s), erbij = (rol: Rol, s: Postsoort, n: number): void => { const p = op(s); if (p && !nogTot(k, rol) && k.gratis.w > 0 && k.wagens.filter((w) => w.rol === rol).length < n) { nieuweWagen(k, rol, p, true); k.gratis.w--; } };
-      for (const s of ['po', 'am', 'br'] as const) { const p = op(s); if (!p) continue; while (k.gratis[s] > 0 && k.mensen.length < 300) { neemAan(k, s, k.soll[s].find((x) => x.spec) ?? k.soll[s][0], p.id); k.gratis[s]--; } }
+    case 'gelezen':
+      delete k.nieuws;
+      return { k };
+    case 'snel': {
+      // vult de gratis plekken met een begin dat meteen rijdt
+      const op = (s: Postsoort) => k.posten.map((x) => nl.opPost.get(x)!).find((x) => x.soort === s),
+        erbij = (rol: Rol, s: Postsoort, n: number): void => {
+          const p = op(s);
+          if (p && !nogTot(k, rol) && k.gratis.w > 0 && k.wagens.filter((w) => w.rol === rol).length < n) {
+            nieuweWagen(k, rol, p, true);
+            k.gratis.w--;
+          }
+        };
+      for (const s of ['po', 'am', 'br'] as const) {
+        const p = op(s);
+        if (!p) continue;
+        while (k.gratis[s] > 0 && k.mensen.length < 300) {
+          neemAan(k, s, k.soll[s].find((x) => x.spec) ?? k.soll[s][0], p.id);
+          k.gratis[s]--;
+        }
+      }
       // Om de beurt, zodat elke dienst iets heeft als er weinig gratis is.
-      const kan = (x: Spec) => k.mensen.some((m) => m.d === 'br' && m.spec.includes(x)); erbij('NH', 'po', 1); erbij('AMB', 'am', 1); erbij('TS', 'br', 1); erbij('NH', 'po', 2); erbij('AMB', 'am', 2); erbij(kan('hv') ? 'HV' : kan('hoogte') ? 'HW' : kan('ovdb') ? 'OVD' : 'HV', 'br', 1); erbij('NH', 'po', 3); erbij('AMB', 'am', 3);
+      const kan = (x: Spec) => k.mensen.some((m) => m.d === 'br' && m.spec.includes(x));
+      erbij('NH', 'po', 1);
+      erbij('AMB', 'am', 1);
+      erbij('TS', 'br', 1);
+      erbij('NH', 'po', 2);
+      erbij('AMB', 'am', 2);
+      erbij(kan('hv') ? 'HV' : kan('hoogte') ? 'HW' : kan('ovdb') ? 'OVD' : 'HV', 'br', 1);
+      erbij('NH', 'po', 3);
+      erbij('AMB', 'am', 3);
       return { k };
     }
-    case 'post': { const p = nl.opPost.get(a.id); if (!p || !(p.soort === 'he' || mk.regios.includes(p.regio))) return f('Deze post ligt buiten het gebied van je meldkamer.'); if (k.posten.includes(a.id)) return f('Deze post is al van jou.'); if (!nl.post.includes(p)) return f('Deze post is er niet meer.'); if (k.posten.length >= 60) return f('Meer dan zestig posten kan niet.'); const b = postPrijs(p.soort, nu, k); if (k.geld < b) return arm(b); if (!b && k.gratis.p && p.soort !== 'he') { if (!--k.gratis.p) delete k.gratis.p; } else boekt(k, nu, p.naam, -b); k.posten.push(p.id); return { k }; }
-    case 'sluit': { const p = post(a.id); if (!p) return f('Deze post is niet van jou.'); if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id)) return f('Verplaats eerst de voertuigen en mensen van deze post.'); if (k.posten.length <= 1) return f('Je hebt minstens één post nodig.'); k.posten = k.posten.filter((x) => x !== p.id); return { k }; }
-    case 'wagen': { const p = post(a.post); if (!p || !Object.hasOwn(WAGEN, a.rol)) return f('Kies eerst een post.'); if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`); if (nogTot(k, a.rol)) return f(`${ROL[a.rol]} komt vrij na nog ${nogTot(k, a.rol)} betaalde meldingen.`); if (k.wagens.length >= 120) return f('Meer dan 120 voertuigen kan niet.'); const b = wagenPrijs(k, a.rol, nu); if (k.geld < b) return arm(b); const w = nieuweWagen(k, a.rol, p, !b); if (b) boekt(k, nu, `${ROL[a.rol]} ${w.id}`, -b); else k.gratis.w--; return { k }; }
-    case 'verkoop': { const w = k.wagens.find((x) => x.id === a.id); if (!w) return f('Dit voertuig is niet van jou.'); k.wagens = k.wagens.filter((x) => x !== w); for (const m of k.mensen) if (m.wagen === w.id) delete m.wagen; boekt(k, nu, `Verkocht: ${w.id}`, inruil(w)); return { k }; }
-    case 'uit': { const w = k.wagens.find((x) => x.id === a.id); if (!w) return f('Dit voertuig is niet van jou.'); if (a.uit) w.uit = true; else delete w.uit; return { k }; }
-    case 'aanname': { const p = post(a.post), s = DIENSTEN.includes(a.dienst) ? k.soll[a.dienst].find((x) => x.id === a.id) : undefined; if (!s) return f('Deze sollicitant is er niet meer.'); if (!p || POSTSOORT[p.soort].d !== a.dienst) return f(`Kies een post van de dienst ${DIENST[a.dienst].toLowerCase()}.`); if (k.mensen.length >= 300) return f('Meer dan 300 mensen kan niet.'); const b = mensPrijs(k, a.dienst, s, nu); if (k.geld < b) return arm(b); neemAan(k, a.dienst, s, p.id); if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b); else k.gratis[a.dienst]--; return { k }; }
-    case 'ontsla': { if (!k.mensen.some((m) => m.id === a.id)) return f('Deze persoon werkt hier niet meer.'); k.mensen = k.mensen.filter((m) => m.id !== a.id); return { k }; }
-    case 'zet': { const p = post(a.post); if (!p) return f('Kies een post die van jou is.'); if (a.wat === 'wagen') { const w = k.wagens.find((x) => x.id === a.id); if (!w || !magOp(w.rol, p.soort)) return f('Dit voertuig kan niet op die post staan.'); if (w.post === p.id) return { k }; const mee = zitOp(k, w); w.post = p.id; for (const m of mee) { m.post = p.id; m.wagen = w.id; } } else { const m = k.mensen.find((x) => x.id === a.id); if (!m || POSTSOORT[p.soort].d !== m.d) return f('Deze persoon hoort bij een andere dienst.'); if (m.post !== p.id) { m.post = p.id; if (m.wagen !== '-') delete m.wagen; } } return { k }; }
-    case 'plaats': {
-      const m = k.mensen.find((x) => x.id === a.id); if (!m) return f('Deze persoon werkt hier niet meer.');
-      if (!a.wagen || a.wagen === '-') { if (a.post) { const p = post(a.post); if (!p || POSTSOORT[p.soort].d !== m.d) return f('Deze persoon hoort bij een andere dienst.'); m.post = p.id; } if (a.wagen) m.wagen = '-'; else delete m.wagen; return { k }; }
-      const w = k.wagens.find((x) => x.id === a.wagen); if (!w) return f('Dit voertuig is niet van jou.'); if (ROLDIENST[w.rol] !== m.d) return f('Deze persoon hoort bij een andere dienst.'); if (m.les) return f(`${m.naam} is nog op opleiding.`);
-      const b = bemanning(k), nu = zitOp(k, w, b), ander = nu.filter((x) => x !== m), weg = a.voor ? ander.find((x) => x.id === a.voor) : undefined, was = k.wagens.find((x) => x !== w && zitOp(k, x, b).includes(m)); if (ander.length - (weg ? 1 : 0) >= WAGEN[w.rol].bemand) return f('Dit voertuig zit vol. Kies met wie je wisselt.');
-      for (const x of ander) if (x !== weg) x.wagen = w.id; if (weg) { weg.post = m.post; if (was) weg.wagen = was.id; else delete weg.wagen; } m.post = w.post; m.wagen = w.id; return { k };
+    case 'post': {
+      const p = nl.opPost.get(a.id);
+      if (!p || !(p.soort === 'he' || mk.regios.includes(p.regio)))
+        return f('Deze post ligt buiten het gebied van je meldkamer.');
+      if (k.posten.includes(a.id)) return f('Deze post is al van jou.');
+      if (!nl.post.includes(p)) return f('Deze post is er niet meer.');
+      if (k.posten.length >= 60) return f('Meer dan zestig posten kan niet.');
+      const b = postPrijs(p.soort, nu, k);
+      if (k.geld < b) return arm(b);
+      if (!b && k.gratis.p && p.soort !== 'he') {
+        if (!--k.gratis.p) delete k.gratis.p;
+      } else boekt(k, nu, p.naam, -b);
+      k.posten.push(p.id);
+      return { k };
     }
-    case 'les': { const o = Object.hasOwn(OPLEIDING, a.spec) ? OPLEIDING[a.spec] : null, l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id)); if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.'); if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec))) return f('Niet iedereen kan deze opleiding nu volgen.'); const b = lesPrijs(a.spec, nu) * l.length; if (k.geld < b) return arm(b); const s = schoolVoor(k, nl, o.d); for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: s.naam }; boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b); return { k }; }
-    case 'beurt': { const ids = new Set(Array.isArray(a.ids) ? a.ids : []), l = k.wagens.filter((w) => ids.has(w.id) && w.slijt); if (!l.length) return f('Deze voertuigen hebben nog geen onderhoud nodig.'); const b = Math.min(...l.map((w) => beurtPrijs(w, nu))); if (k.geld < b) return arm(b); naarGarage(k, l.sort((x, y) => (y.slijt ?? 0) - (x.slijt ?? 0)), nu); return { k }; }
-    case 'auto': if (a.aan) { k.auto = true; naarGarage(k, moetNaGarage(k), nu); } else delete k.auto; return { k };
-    case 'inzet': { const l = keurInzet(a.lijst); if (Object.keys(l).length) k.inzet = l; else delete k.inzet; return { k }; }
-    case 'nummers': { if (a.lijst === null) { delete k.nummers; return { k }; } const r = keurSnel(a.lijst); if ('fout' in r) return f(r.fout); k.nummers = r.lijst; return { k }; }
-    case 'drone': { if (k.drone) return f('Je hebt al een eigen drone.'); if (!droneRegels().aan) return f('Drones vliegen nu niet.'); const b = dronePrijs(nu); if (k.geld < b) return arm(b); k.drone = true; if (b) boekt(k, nu, 'Eigen drone', -b); return { k }; }
-    case 'drukte': if (['rustig', 'normaal', 'druk'].includes(a.x)) k.drukte = a.x; return { k };
-    default: return f('Onbekende opdracht.');
+    case 'sluit': {
+      const p = post(a.id);
+      if (!p) return f('Deze post is niet van jou.');
+      if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id))
+        return f('Verplaats eerst de voertuigen en mensen van deze post.');
+      if (k.posten.length <= 1) return f('Je hebt minstens één post nodig.');
+      k.posten = k.posten.filter((x) => x !== p.id);
+      return { k };
+    }
+    case 'wagen': {
+      const p = post(a.post);
+      if (!p || !Object.hasOwn(WAGEN, a.rol)) return f('Kies eerst een post.');
+      if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`);
+      if (nogTot(k, a.rol)) return f(`${ROL[a.rol]} komt vrij na nog ${nogTot(k, a.rol)} betaalde meldingen.`);
+      if (k.wagens.length >= 120) return f('Meer dan 120 voertuigen kan niet.');
+      const b = wagenPrijs(k, a.rol, nu);
+      if (k.geld < b) return arm(b);
+      const w = nieuweWagen(k, a.rol, p, !b);
+      if (b) boekt(k, nu, `${ROL[a.rol]} ${w.id}`, -b);
+      else k.gratis.w--;
+      return { k };
+    }
+    case 'verkoop': {
+      const w = k.wagens.find((x) => x.id === a.id);
+      if (!w) return f('Dit voertuig is niet van jou.');
+      k.wagens = k.wagens.filter((x) => x !== w);
+      for (const m of k.mensen) if (m.wagen === w.id) delete m.wagen;
+      boekt(k, nu, `Verkocht: ${w.id}`, inruil(w));
+      return { k };
+    }
+    case 'uit': {
+      const w = k.wagens.find((x) => x.id === a.id);
+      if (!w) return f('Dit voertuig is niet van jou.');
+      if (a.uit) w.uit = true;
+      else delete w.uit;
+      return { k };
+    }
+    case 'aanname': {
+      const p = post(a.post),
+        s = DIENSTEN.includes(a.dienst) ? k.soll[a.dienst].find((x) => x.id === a.id) : undefined;
+      if (!s) return f('Deze sollicitant is er niet meer.');
+      if (!p || POSTSOORT[p.soort].d !== a.dienst)
+        return f(`Kies een post van de dienst ${DIENST[a.dienst].toLowerCase()}.`);
+      if (k.mensen.length >= 300) return f('Meer dan 300 mensen kan niet.');
+      const b = mensPrijs(k, a.dienst, s, nu);
+      if (k.geld < b) return arm(b);
+      neemAan(k, a.dienst, s, p.id);
+      if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b);
+      else k.gratis[a.dienst]--;
+      return { k };
+    }
+    case 'ontsla': {
+      if (!k.mensen.some((m) => m.id === a.id)) return f('Deze persoon werkt hier niet meer.');
+      k.mensen = k.mensen.filter((m) => m.id !== a.id);
+      return { k };
+    }
+    case 'zet': {
+      const p = post(a.post);
+      if (!p) return f('Kies een post die van jou is.');
+      if (a.wat === 'wagen') {
+        const w = k.wagens.find((x) => x.id === a.id);
+        if (!w || !magOp(w.rol, p.soort)) return f('Dit voertuig kan niet op die post staan.');
+        if (w.post === p.id) return { k };
+        const mee = zitOp(k, w);
+        w.post = p.id;
+        for (const m of mee) {
+          m.post = p.id;
+          m.wagen = w.id;
+        }
+      } else {
+        const m = k.mensen.find((x) => x.id === a.id);
+        if (!m || POSTSOORT[p.soort].d !== m.d) return f('Deze persoon hoort bij een andere dienst.');
+        if (m.post !== p.id) {
+          m.post = p.id;
+          if (m.wagen !== '-') delete m.wagen;
+        }
+      }
+      return { k };
+    }
+    case 'plaats': {
+      const m = k.mensen.find((x) => x.id === a.id);
+      if (!m) return f('Deze persoon werkt hier niet meer.');
+      if (!a.wagen || a.wagen === '-') {
+        if (a.post) {
+          const p = post(a.post);
+          if (!p || POSTSOORT[p.soort].d !== m.d) return f('Deze persoon hoort bij een andere dienst.');
+          m.post = p.id;
+        }
+        if (a.wagen) m.wagen = '-';
+        else delete m.wagen;
+        return { k };
+      }
+      const w = k.wagens.find((x) => x.id === a.wagen);
+      if (!w) return f('Dit voertuig is niet van jou.');
+      if (ROLDIENST[w.rol] !== m.d) return f('Deze persoon hoort bij een andere dienst.');
+      if (m.les) return f(`${m.naam} is nog op opleiding.`);
+      const b = bemanning(k),
+        nu = zitOp(k, w, b),
+        ander = nu.filter((x) => x !== m),
+        weg = a.voor ? ander.find((x) => x.id === a.voor) : undefined,
+        was = k.wagens.find((x) => x !== w && zitOp(k, x, b).includes(m));
+      if (ander.length - (weg ? 1 : 0) >= WAGEN[w.rol].bemand)
+        return f('Dit voertuig zit vol. Kies met wie je wisselt.');
+      for (const x of ander) if (x !== weg) x.wagen = w.id;
+      if (weg) {
+        weg.post = m.post;
+        if (was) weg.wagen = was.id;
+        else delete weg.wagen;
+      }
+      m.post = w.post;
+      m.wagen = w.id;
+      return { k };
+    }
+    case 'les': {
+      const o = Object.hasOwn(OPLEIDING, a.spec) ? OPLEIDING[a.spec] : null,
+        l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id));
+      if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.');
+      if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec)))
+        return f('Niet iedereen kan deze opleiding nu volgen.');
+      const b = lesPrijs(a.spec, nu) * l.length;
+      if (k.geld < b) return arm(b);
+      const s = schoolVoor(k, nl, o.d);
+      for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: s.naam };
+      boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b);
+      return { k };
+    }
+    case 'beurt': {
+      const ids = new Set(Array.isArray(a.ids) ? a.ids : []),
+        l = k.wagens.filter((w) => ids.has(w.id) && w.slijt);
+      if (!l.length) return f('Deze voertuigen hebben nog geen onderhoud nodig.');
+      const b = Math.min(...l.map((w) => beurtPrijs(w, nu)));
+      if (k.geld < b) return arm(b);
+      naarGarage(
+        k,
+        l.sort((x, y) => (y.slijt ?? 0) - (x.slijt ?? 0)),
+        nu,
+      );
+      return { k };
+    }
+    case 'auto':
+      if (a.aan) {
+        k.auto = true;
+        naarGarage(k, moetNaGarage(k), nu);
+      } else delete k.auto;
+      return { k };
+    case 'inzet': {
+      const l = keurInzet(a.lijst);
+      if (Object.keys(l).length) k.inzet = l;
+      else delete k.inzet;
+      return { k };
+    }
+    case 'nummers': {
+      if (a.lijst === null) {
+        delete k.nummers;
+        return { k };
+      }
+      const r = keurSnel(a.lijst);
+      if ('fout' in r) return f(r.fout);
+      k.nummers = r.lijst;
+      return { k };
+    }
+    case 'drone': {
+      if (k.drone) return f('Je hebt al een eigen drone.');
+      if (!droneRegels().aan) return f('Drones vliegen nu niet.');
+      const b = dronePrijs(nu);
+      if (k.geld < b) return arm(b);
+      k.drone = true;
+      if (b) boekt(k, nu, 'Eigen drone', -b);
+      return { k };
+    }
+    case 'drukte':
+      if (['rustig', 'normaal', 'druk'].includes(a.x)) k.drukte = a.x;
+      return { k };
+    default:
+      return f('Onbekende opdracht.');
   }
 }
 
 /** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. `vanzelf` is of het onderhoud vanzelf mag gaan. */
-export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number; /** voertuigen die erheen gingen */ e?: string[]; /** gekozen prioriteit */ p?: number }[], nu: number, vanzelf = true): { k: Korps; erbij: number; n: number; per: number[] } {
-  const k = werkBij(oud, nu); let b = k.betaald.find((x) => x.id === dienst); if (!b) { b = { id: dienst, n: 0 }; k.betaald = [...k.betaald, b].slice(-8); } const h = Math.floor(nu / 3_600_000); if (k.uur.h !== h) k.uur = { h, n: 0 }; let erbij = 0, aantal = 0; const gehaald: Opdracht[] = [], per: number[] = [], bez = bemanning(k);
-  for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c, nu, x.p); per[i] = s; if (s) { erbij += s; aantal++; k.missies++; telMee(k.tel ??= {}, k.ere ??= {}, x, k.missies, nu); gehaald.push(...telWeek(k, x, regels().week ?? STANDAARDWEEK, weekVan(nu), nu)); if (x.e?.length) gebruikt(k, x.e, x.c, bez); } }
-  for (const o of gehaald) { boekt(k, nu, 'Weekopdracht gehaald', o.geld); k.verdiend += o.geld; }
-  if (erbij) { const v = dezeWeek(k, nu); k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal }; k.verdiend += erbij; const top = k.boek[0]; if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) { k.geld += erbij; k.boek = [{ t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij }, ...k.boek.slice(1)]; } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij); if (k.auto && vanzelf) naarGarage(k, moetNaGarage(k), nu); }
+export function betaal(
+  oud: Korps,
+  dienst: string,
+  van: number,
+  items: {
+    m: string;
+    c: number;
+    /** voertuigen die erheen gingen */ e?: string[];
+    /** gekozen prioriteit */ p?: number;
+  }[],
+  nu: number,
+  vanzelf = true,
+): { k: Korps; erbij: number; n: number; per: number[] } {
+  const k = werkBij(oud, nu);
+  let b = k.betaald.find((x) => x.id === dienst);
+  if (!b) {
+    b = { id: dienst, n: 0 };
+    k.betaald = [...k.betaald, b].slice(-8);
+  }
+  const h = Math.floor(nu / 3_600_000);
+  if (k.uur.h !== h) k.uur = { h, n: 0 };
+  let erbij = 0,
+    aantal = 0;
+  const gehaald: Opdracht[] = [],
+    per: number[] = [],
+    bez = bemanning(k);
+  for (const [i, x] of items.slice(0, 200).entries()) {
+    if (van + i !== b.n || k.uur.n >= 400) continue;
+    b.n++;
+    k.uur.n++;
+    const s = salaris(x.m, x.c, nu, x.p);
+    per[i] = s;
+    if (s) {
+      erbij += s;
+      aantal++;
+      k.missies++;
+      telMee((k.tel ??= {}), (k.ere ??= {}), x, k.missies, nu);
+      gehaald.push(...telWeek(k, x, regels().week ?? STANDAARDWEEK, weekVan(nu), nu));
+      if (x.e?.length) gebruikt(k, x.e, x.c, bez);
+    }
+  }
+  for (const o of gehaald) {
+    boekt(k, nu, 'Weekopdracht gehaald', o.geld);
+    k.verdiend += o.geld;
+  }
+  if (erbij) {
+    const v = dezeWeek(k, nu);
+    k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal };
+    k.verdiend += erbij;
+    const top = k.boek[0];
+    if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) {
+      k.geld += erbij;
+      k.boek = [
+        { t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij },
+        ...k.boek.slice(1),
+      ];
+    } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij);
+    if (k.auto && vanzelf) naarGarage(k, moetNaGarage(k), nu);
+  }
   return { k, erbij, n: b.n, per: Array.from(per, (x) => x ?? -1) };
 }
 
 /** Deelt lopende cadeaus uit, elk één keer per korps. Geeft `null` als er niets te halen valt. */
 export function cadeaus(oud: Korps, nu: number): Korps | null {
-  const l = actief('cadeau', nu).filter((a) => !oud.gehad?.includes(a.id)); if (!l.length) return null; const k = structuredClone(oud);
-  for (const a of l) { boekt(k, nu, a.naam, a.x); k.gehad = [...(k.gehad ?? []), a.id].slice(-40); k.nieuws = [{ t: nu, tekst: `${a.naam}: je kreeg ${euro(a.x)}.` }, ...(k.nieuws ?? [])].slice(0, 5); } return k;
+  const l = actief('cadeau', nu).filter((a) => !oud.gehad?.includes(a.id));
+  if (!l.length) return null;
+  const k = structuredClone(oud);
+  for (const a of l) {
+    boekt(k, nu, a.naam, a.x);
+    k.gehad = [...(k.gehad ?? []), a.id].slice(-40);
+    k.nieuws = [{ t: nu, tekst: `${a.naam}: je kreeg ${euro(a.x)}.` }, ...(k.nieuws ?? [])].slice(0, 5);
+  }
+  return k;
 }
 /** Kort overzicht voor het beheer. */
 /** Eretekens die er tussen twee standen van een korps bij kwamen. */
-export const nieuweEre = (was: Korps | null | undefined, nu: Korps): string[] => (was ? Object.keys(nu.ere ?? {}).filter((id) => !(id in (was.ere ?? {}))) : []);
+export const nieuweEre = (was: Korps | null | undefined, nu: Korps): string[] =>
+  was ? Object.keys(nu.ere ?? {}).filter((id) => !(id in (was.ere ?? {}))) : [];
 /** Weekopdrachten die er tussen twee standen van een korps bij kwamen. */
-export const nieuweOpdr = (was: Korps | null | undefined, nu: Korps): string[] => (was ? Object.keys(nu.opdr?.klaar ?? {}).filter((id) => !(was.opdr?.w === nu.opdr!.w && id in was.opdr.klaar)) : []);
-export interface Korpskort { mk: number; basis: string; ll: LL; geld: number; verdiend: number; posten: number; wagens: number; mensen: number; missies: number; week?: Korps['week'] }
-export const kortKorps = (k: Korps): Korpskort => ({ ...(k.week ? { week: k.week } : {}), mk: k.mk, basis: k.basis.naam, ll: k.basis.ll, geld: k.geld, verdiend: k.verdiend, posten: k.posten.length, wagens: k.wagens.length, mensen: k.mensen.length, missies: k.missies });
+export const nieuweOpdr = (was: Korps | null | undefined, nu: Korps): string[] =>
+  was ? Object.keys(nu.opdr?.klaar ?? {}).filter((id) => !(was.opdr?.w === nu.opdr!.w && id in was.opdr.klaar)) : [];
+export interface Korpskort {
+  mk: number;
+  basis: string;
+  ll: LL;
+  geld: number;
+  verdiend: number;
+  posten: number;
+  wagens: number;
+  mensen: number;
+  missies: number;
+  week?: Korps['week'];
+}
+export const kortKorps = (k: Korps): Korpskort => ({
+  ...(k.week ? { week: k.week } : {}),
+  mk: k.mk,
+  basis: k.basis.naam,
+  ll: k.basis.ll,
+  geld: k.geld,
+  verdiend: k.verdiend,
+  posten: k.posten.length,
+  wagens: k.wagens.length,
+  mensen: k.mensen.length,
+  missies: k.missies,
+});
 /** Wat de beheerder aan een korps verandert. De speler krijgt er bericht van. */
-export function doeBeheer(oud: Korps, a: BeheerActie, nl: Nederland, nu: number): { k: Korps | null; wat: string } | { fout: string } {
-  const k = werkBij(oud, nu), f = (fout: string) => ({ fout }), mijn = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined), nieuws = (tekst: string): void => { k.nieuws = [{ t: nu, tekst }, ...(k.nieuws ?? [])].slice(0, 5); };
+export function doeBeheer(
+  oud: Korps,
+  a: BeheerActie,
+  nl: Nederland,
+  nu: number,
+): { k: Korps | null; wat: string } | { fout: string } {
+  const k = werkBij(oud, nu),
+    f = (fout: string) => ({ fout }),
+    mijn = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined),
+    nieuws = (tekst: string): void => {
+      k.nieuws = [{ t: nu, tekst }, ...(k.nieuws ?? [])].slice(0, 5);
+    };
   switch (a?.d) {
-    case 'geld': { const b = Math.round(Number(a.b)), reden = String(a.reden ?? '').replace(/[<>\p{Cc}]/gu, '').trim().slice(0, 80); if (!b || Math.abs(b) > 10_000_000) return f('Vul een bedrag in, met een min ervoor om geld af te nemen.'); const echt = Math.max(-k.geld, b); if (!echt) return f('Deze speler heeft geen geld meer.'); boekt(k, nu, reden || 'Van de beheerder', echt); nieuws(`${echt > 0 ? `Je kreeg ${euro(echt)} van de beheerder.` : `De beheerder nam ${euro(-echt)} terug.`}${reden ? ` ${reden}` : ''}`); return { k, wat: `${echt > 0 ? 'Geld gegeven' : 'Geld afgenomen'}: ${euro(Math.abs(echt))}${reden ? `, ${reden}` : ''}` }; }
-    case 'wagen': { const p = mijn(a.post); if (!p || !Object.hasOwn(WAGEN, a.rol) || !magOp(a.rol, p.soort)) return f('Dit voertuig kan niet op die post staan.'); if (k.wagens.length >= 120) return f('Deze speler heeft al 120 voertuigen.'); const w = nieuweWagen(k, a.rol, p, true); nieuws(`Je kreeg een voertuig van de beheerder: ${w.id}, ${ROL[a.rol].toLowerCase()}.`); return { k, wat: `Voertuig gegeven: ${w.id}` }; }
-    case 'wagenweg': { const w = k.wagens.find((x) => x.id === a.id); if (!w) return f('Dit voertuig is er niet meer.'); k.wagens = k.wagens.filter((x) => x !== w); nieuws(`De beheerder haalde ${w.id} weg.`); return { k, wat: `Voertuig weggehaald: ${w.id}` }; }
-    case 'mens': { const p = mijn(a.post), s = a.spec && Object.hasOwn(OPLEIDING, a.spec) ? a.spec : undefined; if (!p || POSTSOORT[p.soort].d !== a.dienst || (s && OPLEIDING[s].d !== a.dienst)) return f('Deze persoon past niet bij die post.'); if (k.mensen.length >= 300) return f('Deze speler heeft al 300 mensen.'); const n = ++k.teller, naam = sollicitant(a.dienst, k.zaad ^ 7, k.blok, 900 + n).naam; k.mensen.push({ id: `m${n}`, naam, d: a.dienst, spec: s ? [s] : [], post: p.id }); nieuws(`${naam} werkt nu voor je, gestuurd door de beheerder.`); return { k, wat: `Persoon gegeven: ${naam}${s ? `, ${OPLEIDING[s].titel.toLowerCase()}` : ''}` }; }
-    case 'mensweg': { const m = k.mensen.find((x) => x.id === a.id); if (!m) return f('Deze persoon is er niet meer.'); k.mensen = k.mensen.filter((x) => x !== m); nieuws(`${m.naam} werkt niet meer voor je, door de beheerder.`); return { k, wat: `Persoon weggehaald: ${m.naam}` }; }
-    case 'post': { const p = nl.opPost.get(a.id); if (!p || k.posten.includes(p.id)) return f('Kies een post die deze speler nog niet heeft.'); if (!(p.soort === 'he' || nl.mk[k.mk].regios.includes(p.regio))) return f('Deze post ligt buiten het gebied van deze speler.'); if (k.posten.length >= 60) return f('Deze speler heeft al zestig posten.'); k.posten.push(p.id); nieuws(`Je kreeg een post van de beheerder: ${p.naam}.`); return { k, wat: `Post gegeven: ${p.naam}` }; }
-    case 'postweg': { const p = mijn(a.id); if (!p) return f('Deze speler heeft die post niet.'); if (k.posten.length <= 1) return f('Een korps houdt minstens één post.'); if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id)) return f('Haal eerst de voertuigen en mensen van deze post weg.'); k.posten = k.posten.filter((x) => x !== p.id); nieuws(`De beheerder sloot ${p.naam}.`); return { k, wat: `Post weggehaald: ${p.naam}` }; }
-    case 'lesklaar': { const l = k.mensen.filter((m) => m.les); if (!l.length) return f('Er is niemand op opleiding.'); for (const m of l) m.les!.klaar = nu; const u = werkBij(k, nu); u.nieuws = [{ t: nu, tekst: `De beheerder heeft ${l.length === 1 ? 'de opleiding' : 'alle opleidingen'} afgerond.` }, ...(k.nieuws ?? [])].slice(0, 5); return { k: u, wat: `Opleidingen afgerond: ${l.length}` }; }
-    case 'opnieuw': return { k: null, wat: 'Korps gewist, de speler begint opnieuw' };
-    default: return f('Onbekende opdracht.');
+    case 'geld': {
+      const b = Math.round(Number(a.b)),
+        reden = String(a.reden ?? '')
+          .replace(/[<>\p{Cc}]/gu, '')
+          .trim()
+          .slice(0, 80);
+      if (!b || Math.abs(b) > 10_000_000) return f('Vul een bedrag in, met een min ervoor om geld af te nemen.');
+      const echt = Math.max(-k.geld, b);
+      if (!echt) return f('Deze speler heeft geen geld meer.');
+      boekt(k, nu, reden || 'Van de beheerder', echt);
+      nieuws(
+        `${echt > 0 ? `Je kreeg ${euro(echt)} van de beheerder.` : `De beheerder nam ${euro(-echt)} terug.`}${reden ? ` ${reden}` : ''}`,
+      );
+      return {
+        k,
+        wat: `${echt > 0 ? 'Geld gegeven' : 'Geld afgenomen'}: ${euro(Math.abs(echt))}${reden ? `, ${reden}` : ''}`,
+      };
+    }
+    case 'wagen': {
+      const p = mijn(a.post);
+      if (!p || !Object.hasOwn(WAGEN, a.rol) || !magOp(a.rol, p.soort))
+        return f('Dit voertuig kan niet op die post staan.');
+      if (k.wagens.length >= 120) return f('Deze speler heeft al 120 voertuigen.');
+      const w = nieuweWagen(k, a.rol, p, true);
+      nieuws(`Je kreeg een voertuig van de beheerder: ${w.id}, ${ROL[a.rol].toLowerCase()}.`);
+      return { k, wat: `Voertuig gegeven: ${w.id}` };
+    }
+    case 'wagenweg': {
+      const w = k.wagens.find((x) => x.id === a.id);
+      if (!w) return f('Dit voertuig is er niet meer.');
+      k.wagens = k.wagens.filter((x) => x !== w);
+      nieuws(`De beheerder haalde ${w.id} weg.`);
+      return { k, wat: `Voertuig weggehaald: ${w.id}` };
+    }
+    case 'mens': {
+      const p = mijn(a.post),
+        s = a.spec && Object.hasOwn(OPLEIDING, a.spec) ? a.spec : undefined;
+      if (!p || POSTSOORT[p.soort].d !== a.dienst || (s && OPLEIDING[s].d !== a.dienst))
+        return f('Deze persoon past niet bij die post.');
+      if (k.mensen.length >= 300) return f('Deze speler heeft al 300 mensen.');
+      const n = ++k.teller,
+        naam = sollicitant(a.dienst, k.zaad ^ 7, k.blok, 900 + n).naam;
+      k.mensen.push({ id: `m${n}`, naam, d: a.dienst, spec: s ? [s] : [], post: p.id });
+      nieuws(`${naam} werkt nu voor je, gestuurd door de beheerder.`);
+      return { k, wat: `Persoon gegeven: ${naam}${s ? `, ${OPLEIDING[s].titel.toLowerCase()}` : ''}` };
+    }
+    case 'mensweg': {
+      const m = k.mensen.find((x) => x.id === a.id);
+      if (!m) return f('Deze persoon is er niet meer.');
+      k.mensen = k.mensen.filter((x) => x !== m);
+      nieuws(`${m.naam} werkt niet meer voor je, door de beheerder.`);
+      return { k, wat: `Persoon weggehaald: ${m.naam}` };
+    }
+    case 'post': {
+      const p = nl.opPost.get(a.id);
+      if (!p || k.posten.includes(p.id)) return f('Kies een post die deze speler nog niet heeft.');
+      if (!(p.soort === 'he' || nl.mk[k.mk].regios.includes(p.regio)))
+        return f('Deze post ligt buiten het gebied van deze speler.');
+      if (k.posten.length >= 60) return f('Deze speler heeft al zestig posten.');
+      k.posten.push(p.id);
+      nieuws(`Je kreeg een post van de beheerder: ${p.naam}.`);
+      return { k, wat: `Post gegeven: ${p.naam}` };
+    }
+    case 'postweg': {
+      const p = mijn(a.id);
+      if (!p) return f('Deze speler heeft die post niet.');
+      if (k.posten.length <= 1) return f('Een korps houdt minstens één post.');
+      if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id))
+        return f('Haal eerst de voertuigen en mensen van deze post weg.');
+      k.posten = k.posten.filter((x) => x !== p.id);
+      nieuws(`De beheerder sloot ${p.naam}.`);
+      return { k, wat: `Post weggehaald: ${p.naam}` };
+    }
+    case 'lesklaar': {
+      const l = k.mensen.filter((m) => m.les);
+      if (!l.length) return f('Er is niemand op opleiding.');
+      for (const m of l) m.les!.klaar = nu;
+      const u = werkBij(k, nu);
+      u.nieuws = [
+        { t: nu, tekst: `De beheerder heeft ${l.length === 1 ? 'de opleiding' : 'alle opleidingen'} afgerond.` },
+        ...(k.nieuws ?? []),
+      ].slice(0, 5);
+      return { k: u, wat: `Opleidingen afgerond: ${l.length}` };
+    }
+    case 'opnieuw':
+      return { k: null, wat: 'Korps gewist, de speler begint opnieuw' };
+    default:
+      return f('Onbekende opdracht.');
   }
 }
 
 /* ---------- Van korps naar meldkamer ---------- */
-export interface Straat { straat: string; plaats: string; ll: LL; /** echt huisnummer op deze plek */ nr?: string; /** water, natuur, sport of camping in plaats van een straat */ aard?: Aard }
-const BED: Partial<Record<Zorgsoort, Bedden[string]>> = { zu: { SEH: 14, TRAUMA: 3, HART: 3, STROKE: 2, IC: 4, KIND: 4, VERLOS: 2, AFD: 22 }, zs: { SEH: 10, HART: 1, STROKE: 1, IC: 2, KIND: 2, VERLOS: 2, AFD: 16 }, zp: { AFD: 12 }, rv: { AFD: 14 } };
-const DRUK = { rustig: 0.7, normaal: 1, druk: 1.5 }, VORM = { am: [0.7, 1, 1.1, 1.2], po: [0.9, 0.7, 1, 1.4], br: [0.7, 0.9, 1.1, 1.3], vervoer: [0.1, 1.5, 1.5, 0.9], oms: [0.6, 1.2, 1.2, 1], overig: [0.5, 1, 1.2, 1.3], arrest: [0.2, 1.4, 1.4, 1], instantie: [0.4, 1.2, 1.4, 1] };
+export interface Straat {
+  straat: string;
+  plaats: string;
+  ll: LL;
+  /** echt huisnummer op deze plek */ nr?: string;
+  /** water, natuur, sport of camping in plaats van een straat */ aard?: Aard;
+}
+const BED: Partial<Record<Zorgsoort, Bedden[string]>> = {
+  zu: { SEH: 14, TRAUMA: 3, HART: 3, STROKE: 2, IC: 4, KIND: 4, VERLOS: 2, AFD: 22 },
+  zs: { SEH: 10, HART: 1, STROKE: 1, IC: 2, KIND: 2, VERLOS: 2, AFD: 16 },
+  zp: { AFD: 12 },
+  rv: { AFD: 14 },
+};
+const DRUK = { rustig: 0.7, normaal: 1, druk: 1.5 },
+  VORM = {
+    am: [0.7, 1, 1.1, 1.2],
+    po: [0.9, 0.7, 1, 1.4],
+    br: [0.7, 0.9, 1.1, 1.3],
+    vervoer: [0.1, 1.5, 1.5, 0.9],
+    oms: [0.6, 1.2, 1.2, 1],
+    overig: [0.5, 1, 1.2, 1.3],
+    arrest: [0.2, 1.4, 1.4, 1],
+    instantie: [0.4, 1.2, 1.4, 1],
+  };
 /** Zoveel meldingen per uur als je voertuigen aankunnen. Een groter korps krijgt het dus vanzelf drukker. */
 export function drukteVoor(l: { rol: Rol }[], x: Korps['drukte']): Belasting {
-  const n = (...r: Rol[]) => l.filter((w) => r.includes(w.rol)).length, f = DRUK[x], per = { am: n('AMB', 'RR') * 1.15, po: n('NH', 'VK', 'HG') * 1.1, br: n('TS') * 1.1, vervoer: n('ZA') * 1.5 + n('AMB') * 0.25, oms: n('TS') * 0.35, overig: 0.6 + l.length * 0.05, arrest: n('NH', 'VK') * 0.35, instantie: 0.7 + l.length * 0.05 };
-  return (Object.keys(per) as (keyof typeof per)[]).flatMap((cat) => [0, 6, 12, 18].map((uur, i) => ({ cat, uur, aantal: per[cat] ? Math.max(1, Math.round(per[cat] * f * VORM[cat][i] * 6)) : 0 })));
+  const n = (...r: Rol[]) => l.filter((w) => r.includes(w.rol)).length,
+    f = DRUK[x],
+    per = {
+      am: n('AMB', 'RR') * 1.15,
+      po: n('NH', 'VK', 'HG') * 1.1,
+      br: n('TS') * 1.1,
+      vervoer: n('ZA') * 1.5 + n('AMB') * 0.25,
+      oms: n('TS') * 0.35,
+      overig: 0.6 + l.length * 0.05,
+      arrest: n('NH', 'VK') * 0.35,
+      instantie: 0.7 + l.length * 0.05,
+    };
+  return (Object.keys(per) as (keyof typeof per)[]).flatMap((cat) =>
+    [0, 6, 12, 18].map((uur, i) => ({
+      cat,
+      uur,
+      aantal: per[cat] ? Math.max(1, Math.round(per[cat] * f * VORM[cat][i] * 6)) : 0,
+    })),
+  );
 }
-const dichtst = <T extends { ll: LL }>(l: T[], ll: LL, n: number): T[] => l.map((x) => ({ x, d: afstandM(x.ll, ll) })).sort((a, b) => a.d - b.d).slice(0, n).map((q) => q.x);
+const dichtst = <T extends { ll: LL }>(l: T[], ll: LL, n: number): T[] =>
+  l
+    .map((x) => ({ x, d: afstandM(x.ll, ll) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, n)
+    .map((q) => q.x);
 /** Plaatsen waar je meldingen krijgt: rond elke post, de grootste eerst. */
-export function werkgebied(k: Korps, nl: Nederland): Nederland['plaats'] { const p = k.posten.map((id) => nl.opPost.get(id)!).filter((x) => x.soort !== 'he'), regios = nl.mk[k.mk].regios, l = nl.plaats.filter((x) => regios.includes(x.regio) && (x.naam === k.basis.naam && afstandM(x.ll, k.basis.ll) < 500 || p.some((q) => afstandM(q.ll, x.ll) < 7500))); return l.sort((a, b) => b.inwoners - a.inwoners).slice(0, 18); }
-const postPlek = (p: Post): Plek => ({ id: p.id, straat: p.straat || p.plaats, plaats: p.plaats, ll: p.ll, soort: 'post', naam: p.naam, ...(p.soort === 'po' ? { politie: true as const } : {}) }), celPlek = (c: Gevangenis): Plek => ({ id: c.id, straat: c.straat || c.plaats, plaats: c.plaats, ll: c.ll, soort: 'gevangenis', naam: c.naam }), vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[]): Vast => ({ id: w.id, rol: w.rol, dienst: ROLDIENST[w.rol], naam: `${ROL[w.rol]} ${nl.opPost.get(w.post)!.plaats}`, thuis: w.post, uitruk: uitrukVan(w, ploeg), ...(pechKans(w) ? { pech: pechKans(w) } : {}) });
+export function werkgebied(k: Korps, nl: Nederland): Nederland['plaats'] {
+  const p = k.posten.map((id) => nl.opPost.get(id)!).filter((x) => x.soort !== 'he'),
+    regios = nl.mk[k.mk].regios,
+    l = nl.plaats.filter(
+      (x) =>
+        regios.includes(x.regio) &&
+        ((x.naam === k.basis.naam && afstandM(x.ll, k.basis.ll) < 500) || p.some((q) => afstandM(q.ll, x.ll) < 7500)),
+    );
+  return l.sort((a, b) => b.inwoners - a.inwoners).slice(0, 18);
+}
+const postPlek = (p: Post): Plek => ({
+    id: p.id,
+    straat: p.straat || p.plaats,
+    plaats: p.plaats,
+    ll: p.ll,
+    soort: 'post',
+    naam: p.naam,
+    ...(p.soort === 'po' ? { politie: true as const } : {}),
+  }),
+  celPlek = (c: Gevangenis): Plek => ({
+    id: c.id,
+    straat: c.straat || c.plaats,
+    plaats: c.plaats,
+    ll: c.ll,
+    soort: 'gevangenis',
+    naam: c.naam,
+  }),
+  vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[]): Vast => ({
+    id: w.id,
+    rol: w.rol,
+    dienst: ROLDIENST[w.rol],
+    naam: `${ROL[w.rol]} ${nl.opPost.get(w.post)!.plaats}`,
+    thuis: w.post,
+    uitruk: uitrukVan(w, ploeg),
+    ...(pechKans(w) ? { pech: pechKans(w) } : {}),
+  });
 /** De gevangenissen waar dit korps verdachten heen brengt: de twee dichtst bij de basis. */
 export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => dichtst(nl.cel, k.basis.ll, 2);
 /** Eigen posten en gevangenissen die nog niet in de lopende meldkamer staan. */
-export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => { const mist = (id: string) => !kamer.plekken.some((p) => p.id === id); return [...k.posten.filter(mist).map((id) => postPlek(nl.opPost.get(id)!)), ...celVoor(k, nl).filter((c) => mist(c.id)).map(celPlek)]; };
+export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
+  const mist = (id: string) => !kamer.plekken.some((p) => p.id === id);
+  return [
+    ...k.posten.filter(mist).map((id) => postPlek(nl.opPost.get(id)!)),
+    ...celVoor(k, nl)
+      .filter((c) => mist(c.id))
+      .map(celPlek),
+  ];
+};
 /** Voertuigen die er tijdens de dienst bij kwamen en genoeg mensen hebben. Wat al rijdt, houdt zijn bemanning. */
-export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] { const rijdt = new Set(kamer.eenheden.map((e) => e.id)); if (k.wagens.every((w) => rijdt.has(w.id))) return []; const b = bemanning(k, rijdt); return k.wagens.filter((w) => !rijdt.has(w.id) && b.get(w.id)?.mist === ''); }
-export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => { const b = bemanning(k); return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? [])); };
+export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] {
+  const rijdt = new Set(kamer.eenheden.map((e) => e.id));
+  if (k.wagens.every((w) => rijdt.has(w.id))) return [];
+  const b = bemanning(k, rijdt);
+  return k.wagens.filter((w) => !rijdt.has(w.id) && b.get(w.id)?.mist === '');
+}
+export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => {
+  const b = bemanning(k);
+  return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? []));
+};
 export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string): Kamer | { fout: string } {
-  const rijdt = inzetbaar(k); if (!rijdt.length) return { fout: 'Geen enkel voertuig heeft genoeg mensen. Neem eerst personeel aan.' }; if (straten.filter((s) => !s.aard).length < 8) return { fout: 'De straten in je gebied konden niet worden opgehaald. Probeer het zo nog eens.' };
-  const posten = k.posten.map((x) => nl.opPost.get(x)!), grond = posten.filter((p) => p.soort !== 'he'), mid = k.basis.ll, zorg = [...new Set([...dichtst(nl.zorg.filter((z) => z.soort === 'zu'), mid, 1), ...dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), mid, 4), ...grond.flatMap((p) => dichtst(nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'), p.ll, 2)), ...dichtst(nl.zorg.filter((z) => z.soort === 'zp'), mid, 2), ...dichtst(nl.zorg.filter((z) => z.soort === 'rv'), mid, 2)])].slice(0, 16);
-  const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14), plekken: Plek[] = [...posten.map(postPlek), ...celVoor(k, nl).map(celPlek), ...zorg.map((z): Plek => ({ id: z.id, straat: z.straat || z.plaats, plaats: z.plaats, ll: z.ll, soort: 'ziekenhuis', naam: z.naam })), ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })), ...straten.map((s, i): Plek => ({ id: `s${i}`, straat: s.straat, plaats: s.plaats, ll: s.ll, soort: 'adres', ...(s.aard ? { aard: s.aard } : s.nr ? { nrs: [s.nr] } : {}) }))];
-  const eenheden = inDienst(rijdt, nl, k), bedden: Bedden = {}; for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
-  return { id, naam: `Korps ${k.basis.naam}`, uitleg: '', midden: mid, plekken, eenheden, inzet: k.inzet ?? {}, bedden, belasting: drukteVoor(rijdt, 'normaal'), opties: {}, ...(droneKlaar(k) ? { drone: true as const } : {}), ...(k.nummers ? { snel: k.nummers } : {}) };
+  const rijdt = inzetbaar(k);
+  if (!rijdt.length) return { fout: 'Geen enkel voertuig heeft genoeg mensen. Neem eerst personeel aan.' };
+  if (straten.filter((s) => !s.aard).length < 8)
+    return { fout: 'De straten in je gebied konden niet worden opgehaald. Probeer het zo nog eens.' };
+  const posten = k.posten.map((x) => nl.opPost.get(x)!),
+    grond = posten.filter((p) => p.soort !== 'he'),
+    mid = k.basis.ll,
+    zorg = [
+      ...new Set([
+        ...dichtst(
+          nl.zorg.filter((z) => z.soort === 'zu'),
+          mid,
+          1,
+        ),
+        ...dichtst(
+          nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
+          mid,
+          4,
+        ),
+        ...grond.flatMap((p) =>
+          dichtst(
+            nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
+            p.ll,
+            2,
+          ),
+        ),
+        ...dichtst(
+          nl.zorg.filter((z) => z.soort === 'zp'),
+          mid,
+          2,
+        ),
+        ...dichtst(
+          nl.zorg.filter((z) => z.soort === 'rv'),
+          mid,
+          2,
+        ),
+      ]),
+    ].slice(0, 16);
+  const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14),
+    plekken: Plek[] = [
+      ...posten.map(postPlek),
+      ...celVoor(k, nl).map(celPlek),
+      ...zorg.map((z): Plek => ({
+        id: z.id,
+        straat: z.straat || z.plaats,
+        plaats: z.plaats,
+        ll: z.ll,
+        soort: 'ziekenhuis',
+        naam: z.naam,
+      })),
+      ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })),
+      ...straten.map((s, i): Plek => ({
+        id: `s${i}`,
+        straat: s.straat,
+        plaats: s.plaats,
+        ll: s.ll,
+        soort: 'adres',
+        ...(s.aard ? { aard: s.aard } : s.nr ? { nrs: [s.nr] } : {}),
+      })),
+    ];
+  const eenheden = inDienst(rijdt, nl, k),
+    bedden: Bedden = {};
+  for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
+  return {
+    id,
+    naam: `Korps ${k.basis.naam}`,
+    uitleg: '',
+    midden: mid,
+    plekken,
+    eenheden,
+    inzet: k.inzet ?? {},
+    bedden,
+    belasting: drukteVoor(rijdt, 'normaal'),
+    opties: {},
+    ...(droneKlaar(k) ? { drone: true as const } : {}),
+    ...(k.nummers ? { snel: k.nummers } : {}),
+  };
 }

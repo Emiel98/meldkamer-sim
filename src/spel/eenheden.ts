@@ -2,38 +2,201 @@ import type { LL } from './gebied';
 export type Dienst = 'po' | 'br' | 'am';
 export const DIENSTEN: Dienst[] = ['po', 'br', 'am'];
 export const DIENST: Record<Dienst, string> = { po: 'Politie', br: 'Brandweer', am: 'Ambulance' };
-export type Rol = 'NH' | 'VK' | 'HG' | 'OVDP' | 'TS' | 'HW' | 'HV' | 'WO' | 'OVD' | 'AMB' | 'RR' | 'ZA' | 'MMT' | 'OVDG';
-export const ROL: Record<Rol, string> = { NH: 'Noodhulp', VK: 'Verkeer', HG: 'Hondengeleider', OVDP: 'Officier van dienst politie', TS: 'Tankautospuit', HW: 'Hoogwerker', HV: 'Hulpverlening', WO: 'Waterongevallen', OVD: 'Officier van dienst brandweer', AMB: 'Ambulance', RR: 'Snelle hulpverlener', ZA: 'Zorgambulance', MMT: 'Traumahelikopter', OVDG: 'Officier van dienst geneeskundig' };
-export const ROLDIENST: Record<Rol, Dienst> = { NH: 'po', VK: 'po', HG: 'po', OVDP: 'po', TS: 'br', HW: 'br', HV: 'br', WO: 'br', OVD: 'br', AMB: 'am', RR: 'am', ZA: 'am', MMT: 'am', OVDG: 'am' };
+export type Rol =
+  'NH' | 'VK' | 'HG' | 'OVDP' | 'TS' | 'HW' | 'HV' | 'WO' | 'OVD' | 'AMB' | 'RR' | 'ZA' | 'MMT' | 'OVDG';
+export const ROL: Record<Rol, string> = {
+  NH: 'Noodhulp',
+  VK: 'Verkeer',
+  HG: 'Hondengeleider',
+  OVDP: 'Officier van dienst politie',
+  TS: 'Tankautospuit',
+  HW: 'Hoogwerker',
+  HV: 'Hulpverlening',
+  WO: 'Waterongevallen',
+  OVD: 'Officier van dienst brandweer',
+  AMB: 'Ambulance',
+  RR: 'Snelle hulpverlener',
+  ZA: 'Zorgambulance',
+  MMT: 'Traumahelikopter',
+  OVDG: 'Officier van dienst geneeskundig',
+};
+export const ROLDIENST: Record<Rol, Dienst> = {
+  NH: 'po',
+  VK: 'po',
+  HG: 'po',
+  OVDP: 'po',
+  TS: 'br',
+  HW: 'br',
+  HV: 'br',
+  WO: 'br',
+  OVD: 'br',
+  AMB: 'am',
+  RR: 'am',
+  ZA: 'am',
+  MMT: 'am',
+  OVDG: 'am',
+};
 export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
 export const LEIDING: Rol[] = ['OVD', 'OVDP', 'OVDG'];
-export const ROLVRAAG: Record<Rol, string> = { NH: 'politie', VK: 'een verkeerseenheid', HG: 'een hondengeleider', OVDP: 'een officier van dienst politie', TS: 'een tankautospuit', HW: 'een hoogwerker', HV: 'een hulpverleningsvoertuig', WO: 'een duikteam', OVD: 'een officier van dienst', AMB: 'een ambulance', RR: 'een snelle hulpverlener', ZA: 'een zorgambulance', MMT: 'de traumahelikopter', OVDG: 'een officier van dienst geneeskundig' };
+export const ROLVRAAG: Record<Rol, string> = {
+  NH: 'politie',
+  VK: 'een verkeerseenheid',
+  HG: 'een hondengeleider',
+  OVDP: 'een officier van dienst politie',
+  TS: 'een tankautospuit',
+  HW: 'een hoogwerker',
+  HV: 'een hulpverleningsvoertuig',
+  WO: 'een duikteam',
+  OVD: 'een officier van dienst',
+  AMB: 'een ambulance',
+  RR: 'een snelle hulpverlener',
+  ZA: 'een zorgambulance',
+  MMT: 'de traumahelikopter',
+  OVDG: 'een officier van dienst geneeskundig',
+};
 /** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, UG op de verzamelplek, AV achtervolgt, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, VV rijdt met verdachte, OV draagt de verdachte over, TR terug naar post, BD buiten dienst */
 export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'UG' | 'AV' | 'TP' | 'NZ' | 'AZ' | 'VV' | 'OV' | 'TR' | 'BD';
 export const STATUS: Record<Status, { naam: string; kleur: string }> = {
-  VR: { naam: 'Vrij', kleur: '#35c46a' }, OP: { naam: 'Op post', kleur: '#35c46a' }, SB: { naam: 'Voorpost', kleur: '#4fd3b0' }, AL: { naam: 'Gealarmeerd', kleur: '#ffa63d' }, AR: { naam: 'Aanrijdend', kleur: '#ffd43b' }, UG: { naam: 'Op verzamelplek', kleur: '#ffbf80' }, AV: { naam: 'Achtervolgt', kleur: '#ff8fce' },
-  TP: { naam: 'Ter plaatse', kleur: '#ff6552' }, NZ: { naam: 'Rijdt met patiënt', kleur: '#5fc3e8' }, AZ: { naam: 'Bij ziekenhuis', kleur: '#8fa9ff' }, VV: { naam: 'Rijdt met verdachte', kleur: '#c79bff' }, OV: { naam: 'Draagt verdachte over', kleur: '#a7b4ff' }, TR: { naam: 'Vrij, naar post', kleur: '#8fdcac' }, BD: { naam: 'Buiten dienst', kleur: '#8b9aa6' },
+  VR: { naam: 'Vrij', kleur: '#35c46a' },
+  OP: { naam: 'Op post', kleur: '#35c46a' },
+  SB: { naam: 'Voorpost', kleur: '#4fd3b0' },
+  AL: { naam: 'Gealarmeerd', kleur: '#ffa63d' },
+  AR: { naam: 'Aanrijdend', kleur: '#ffd43b' },
+  UG: { naam: 'Op verzamelplek', kleur: '#ffbf80' },
+  AV: { naam: 'Achtervolgt', kleur: '#ff8fce' },
+  TP: { naam: 'Ter plaatse', kleur: '#ff6552' },
+  NZ: { naam: 'Rijdt met patiënt', kleur: '#5fc3e8' },
+  AZ: { naam: 'Bij ziekenhuis', kleur: '#8fa9ff' },
+  VV: { naam: 'Rijdt met verdachte', kleur: '#c79bff' },
+  OV: { naam: 'Draagt verdachte over', kleur: '#a7b4ff' },
+  TR: { naam: 'Vrij, naar post', kleur: '#8fdcac' },
+  BD: { naam: 'Buiten dienst', kleur: '#8b9aa6' },
 };
-export interface Vast { id: string; dienst: Dienst; rol: Rol; naam: string; thuis: string; /** seconden tussen alarm en wegrijden */ uitruk: number; /** diensttijd in uren, bijvoorbeeld [7, 23] */ uren?: [number, number]; /** geleend van dit korps, tot het incident klaar is */ leen?: string; /** weer terug bij zijn eigen korps */ weg?: boolean; /** kans dat hij onderweg stilvalt, als het onderhoud blijft liggen */ pech?: number }
+export interface Vast {
+  id: string;
+  dienst: Dienst;
+  rol: Rol;
+  naam: string;
+  thuis: string;
+  /** seconden tussen alarm en wegrijden */ uitruk: number;
+  /** diensttijd in uren, bijvoorbeeld [7, 23] */ uren?: [number, number];
+  /** geleend van dit korps, tot het incident klaar is */ leen?: string;
+  /** weer terug bij zijn eigen korps */ weg?: boolean;
+  /** kans dat hij onderweg stilvalt, als het onderhoud blijft liggen */ pech?: number;
+}
 
-const v = (id: string, rol: Rol, naam: string, thuis: string, uitruk: number, uren?: [number, number]): Vast => ({ id, dienst: ROLDIENST[rol], rol, naam, thuis, uitruk, ...(uren ? { uren } : {}) });
+const v = (id: string, rol: Rol, naam: string, thuis: string, uitruk: number, uren?: [number, number]): Vast => ({
+  id,
+  dienst: ROLDIENST[rol],
+  rol,
+  naam,
+  thuis,
+  uitruk,
+  ...(uren ? { uren } : {}),
+});
 export const VLOOT: Vast[] = [
-  v('PO 24-01', 'NH', 'Noodhulp Elst', 'elst-dorp', 10), v('PO 24-02', 'NH', 'Noodhulp Huissen', 'huissen-lang', 10), v('PO 24-03', 'NH', 'Noodhulp Zevenaar', 'zevenaar-markt', 10), v('PO 24-05', 'NH', 'Noodhulp Arnhem', 'post-arnhem', 15), v('PO 24-06', 'NH', 'Noodhulp Arnhem-Zuid', 'arnhem-kronen', 10), v('PO 24-07', 'NH', 'Noodhulp Nijmegen', 'post-nijmegen', 15), v('PO 24-08', 'NH', 'Noodhulp Nijmegen-Noord', 'nijm-singel', 10), v('PO 24-09', 'NH', 'Noodhulp uitgaan', 'arnhem-koren', 10, [20, 5]), v('PO 24-11', 'HG', 'Hondengeleider', 'post-arnhem', 15), v('PO 24-20', 'VK', 'Verkeer snelweg', 'a50-heteren', 10), v('OVD-P 24', 'OVDP', 'Officier van dienst politie', 'post-arnhem', 20),
-  v('TS 31-1', 'TS', 'Tankautospuit Elst', 'post-elst', 200), v('OVD 39', 'OVD', 'Officier van dienst brandweer', 'post-elst', 60), v('TS 32-1', 'TS', 'Tankautospuit Bemmel', 'post-bemmel', 210), v('HV 32-2', 'HV', 'Hulpverlening Bemmel', 'post-bemmel', 210), v('TS 33-1', 'TS', 'Tankautospuit Zetten', 'post-zetten', 210), v('TS 30-1', 'TS', 'Tankautospuit Arnhem', 'post-arnhem', 60), v('HW 30-2', 'HW', 'Hoogwerker Arnhem', 'post-arnhem', 60), v('TS 40-1', 'TS', 'Tankautospuit Nijmegen', 'post-nijmegen', 60), v('HW 40-2', 'HW', 'Hoogwerker Nijmegen', 'post-nijmegen', 60), v('WO 40-3', 'WO', 'Waterongevallen Nijmegen', 'post-nijmegen', 70), v('WO 30-3', 'WO', 'Waterongevallen Arnhem', 'post-arnhem', 70), v('TS 35-1', 'TS', 'Tankautospuit Velp', 'post-velp', 200),
-  v('AMB 07-11', 'AMB', 'Ambulance Elst', 'post-elst', 45), v('AMB 07-14', 'AMB', 'Ambulance Arnhem', 'post-arnhem', 45), v('AMB 07-15', 'AMB', 'Ambulance Arnhem', 'rijnstate', 45), v('AMB 07-16', 'AMB', 'Ambulance Nijmegen', 'post-nijmegen', 45), v('AMB 07-17', 'AMB', 'Ambulance Nijmegen', 'radboud', 45), v('AMB 07-18', 'AMB', 'Ambulance Bemmel', 'post-bemmel', 45), v('AMB 07-19', 'AMB', 'Ambulance Zevenaar', 'post-zevenaar', 45),
-  v('RR 07-31', 'RR', 'Snelle hulpverlener', 'post-elst', 30, [7, 23]), v('ZA 07-51', 'ZA', 'Zorgambulance Arnhem', 'rijnstate', 60), v('ZA 07-52', 'ZA', 'Zorgambulance Nijmegen', 'radboud', 60, [7, 23]), v('OVD-G 07', 'OVDG', 'Officier van dienst geneeskundig', 'post-arnhem', 60), v('MMT 03', 'MMT', 'Traumahelikopter', 'post-volkel', 150),
+  v('PO 24-01', 'NH', 'Noodhulp Elst', 'elst-dorp', 10),
+  v('PO 24-02', 'NH', 'Noodhulp Huissen', 'huissen-lang', 10),
+  v('PO 24-03', 'NH', 'Noodhulp Zevenaar', 'zevenaar-markt', 10),
+  v('PO 24-05', 'NH', 'Noodhulp Arnhem', 'post-arnhem', 15),
+  v('PO 24-06', 'NH', 'Noodhulp Arnhem-Zuid', 'arnhem-kronen', 10),
+  v('PO 24-07', 'NH', 'Noodhulp Nijmegen', 'post-nijmegen', 15),
+  v('PO 24-08', 'NH', 'Noodhulp Nijmegen-Noord', 'nijm-singel', 10),
+  v('PO 24-09', 'NH', 'Noodhulp uitgaan', 'arnhem-koren', 10, [20, 5]),
+  v('PO 24-11', 'HG', 'Hondengeleider', 'post-arnhem', 15),
+  v('PO 24-20', 'VK', 'Verkeer snelweg', 'a50-heteren', 10),
+  v('OVD-P 24', 'OVDP', 'Officier van dienst politie', 'post-arnhem', 20),
+  v('TS 31-1', 'TS', 'Tankautospuit Elst', 'post-elst', 200),
+  v('OVD 39', 'OVD', 'Officier van dienst brandweer', 'post-elst', 60),
+  v('TS 32-1', 'TS', 'Tankautospuit Bemmel', 'post-bemmel', 210),
+  v('HV 32-2', 'HV', 'Hulpverlening Bemmel', 'post-bemmel', 210),
+  v('TS 33-1', 'TS', 'Tankautospuit Zetten', 'post-zetten', 210),
+  v('TS 30-1', 'TS', 'Tankautospuit Arnhem', 'post-arnhem', 60),
+  v('HW 30-2', 'HW', 'Hoogwerker Arnhem', 'post-arnhem', 60),
+  v('TS 40-1', 'TS', 'Tankautospuit Nijmegen', 'post-nijmegen', 60),
+  v('HW 40-2', 'HW', 'Hoogwerker Nijmegen', 'post-nijmegen', 60),
+  v('WO 40-3', 'WO', 'Waterongevallen Nijmegen', 'post-nijmegen', 70),
+  v('WO 30-3', 'WO', 'Waterongevallen Arnhem', 'post-arnhem', 70),
+  v('TS 35-1', 'TS', 'Tankautospuit Velp', 'post-velp', 200),
+  v('AMB 07-11', 'AMB', 'Ambulance Elst', 'post-elst', 45),
+  v('AMB 07-14', 'AMB', 'Ambulance Arnhem', 'post-arnhem', 45),
+  v('AMB 07-15', 'AMB', 'Ambulance Arnhem', 'rijnstate', 45),
+  v('AMB 07-16', 'AMB', 'Ambulance Nijmegen', 'post-nijmegen', 45),
+  v('AMB 07-17', 'AMB', 'Ambulance Nijmegen', 'radboud', 45),
+  v('AMB 07-18', 'AMB', 'Ambulance Bemmel', 'post-bemmel', 45),
+  v('AMB 07-19', 'AMB', 'Ambulance Zevenaar', 'post-zevenaar', 45),
+  v('RR 07-31', 'RR', 'Snelle hulpverlener', 'post-elst', 30, [7, 23]),
+  v('ZA 07-51', 'ZA', 'Zorgambulance Arnhem', 'rijnstate', 60),
+  v('ZA 07-52', 'ZA', 'Zorgambulance Nijmegen', 'radboud', 60, [7, 23]),
+  v('OVD-G 07', 'OVDG', 'Officier van dienst geneeskundig', 'post-arnhem', 60),
+  v('MMT 03', 'MMT', 'Traumahelikopter', 'post-volkel', 150),
 ];
-let nu: Vast[] = VLOOT, opId = new Map(VLOOT.map((x) => [x.id, x]));
-export const zetVloot = (l: Vast[] | undefined): void => { const alle = l?.length ? l : VLOOT; nu = alle.filter((x) => !x.weg); opId = new Map(alle.map((x) => [x.id, x])); };
+let nu: Vast[] = VLOOT,
+  opId = new Map(VLOOT.map((x) => [x.id, x]));
+export const zetVloot = (l: Vast[] | undefined): void => {
+  const alle = l?.length ? l : VLOOT;
+  nu = alle.filter((x) => !x.weg);
+  opId = new Map(alle.map((x) => [x.id, x]));
+};
 export const vloot = (): Vast[] => nu;
-export const vast = (id: string): Vast => { const x = opId.get(id); if (!x) throw new Error(`Onbekende eenheid ${id}`); return x; };
+export const vast = (id: string): Vast => {
+  const x = opId.get(id);
+  if (!x) throw new Error(`Onbekende eenheid ${id}`);
+  return x;
+};
 /** Heeft deze eenheid dienst op dit uur (0 tot 24)? */
-export const heeftDienst = (x: Vast, uur: number): boolean => !x.uren || (x.uren[0] < x.uren[1] ? uur >= x.uren[0] && uur < x.uren[1] : uur >= x.uren[0] || uur < x.uren[1]);
+export const heeftDienst = (x: Vast, uur: number): boolean =>
+  !x.uren || (x.uren[0] < x.uren[1] ? uur >= x.uren[0] && uur < x.uren[1] : uur >= x.uren[0] || uur < x.uren[1]);
 
 /** Een stuk van een vaste route: van fractie `a` naar fractie `b`. Bij b < a rijdt de eenheid terug. Een helikopter vliegt recht vanaf `los`. */
-export interface Deel { van: string; naar: string; a: number; b: number; los?: LL }
-export interface Rit { delen: Deel[]; naar: string; begon: number; duur: number; /** rijwijze; ontbreekt bij ritten van voor deze keuze */ prio?: 1 | 2 | 3; /** licht als het ontbreekt */ soort?: 'licht' | 'zwaar' | 'motor' }
+export interface Deel {
+  van: string;
+  naar: string;
+  a: number;
+  b: number;
+  los?: LL;
+}
+export interface Rit {
+  delen: Deel[];
+  naar: string;
+  begon: number;
+  duur: number;
+  /** rijwijze; ontbreekt bij ritten van voor deze keuze */ prio?: 1 | 2 | 3;
+  /** licht als het ontbreekt */ soort?: 'licht' | 'zwaar' | 'motor';
+}
 /** De eenheid wil iets zeggen en wacht tot je hem oproept. */
-export interface Spraak { t: number; urgent: boolean; tekst: string; vraag: boolean; incident?: string; pat?: string; soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert'; /** gevraagde maat of GRIP */ x?: number; /** gevraagde eenheden */ rol?: Rol[]; /** gevraagde instantie */ extern?: string }
-export interface Eenheid { id: string; status: Status; ll: LL; hoek: number; /** snelheid nu, in kilometers per uur */ kmu?: number; /** laatste vaste plek waar hij stond */ plek: string; rit?: Rit; incident?: string; /** tijd waarop de huidige stap klaar is */ tot?: number; /** wachtende spraakaanvragen, de oudste eerst */ sa?: Spraak[]; /** patiënt aan boord, of bij wie de arts meerijdt */ pat?: string; /** voorpost waar hij heen moet */ voorpost?: string; mislukt?: boolean; /** er wacht een volgende melding, dus hij maakt het kort */ volgrit?: boolean; /** waar hij heen gaat zodra hij vrij is, de eerste vooraan */ hierna?: { i: string; wie: string }[]; /** surveilleert rond deze plek */ surv?: string; survOp?: number; /** is al eens op pad geweest */ geweest?: boolean; /** valt op dit moment stil, als hij dan nog rijdt */ pech?: number; /** staat in de garage tot dan */ stuk?: number }
+export interface Spraak {
+  t: number;
+  urgent: boolean;
+  tekst: string;
+  vraag: boolean;
+  incident?: string;
+  pat?: string;
+  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert';
+  /** gevraagde maat of GRIP */ x?: number;
+  /** gevraagde eenheden */ rol?: Rol[];
+  /** gevraagde instantie */ extern?: string;
+}
+export interface Eenheid {
+  id: string;
+  status: Status;
+  ll: LL;
+  hoek: number;
+  /** snelheid nu, in kilometers per uur */ kmu?: number;
+  /** laatste vaste plek waar hij stond */ plek: string;
+  rit?: Rit;
+  incident?: string;
+  /** tijd waarop de huidige stap klaar is */ tot?: number;
+  /** wachtende spraakaanvragen, de oudste eerst */ sa?: Spraak[];
+  /** patiënt aan boord, of bij wie de arts meerijdt */ pat?: string;
+  /** voorpost waar hij heen moet */ voorpost?: string;
+  mislukt?: boolean;
+  /** er wacht een volgende melding, dus hij maakt het kort */ volgrit?: boolean;
+  /** waar hij heen gaat zodra hij vrij is, de eerste vooraan */ hierna?: { i: string; wie: string }[];
+  /** surveilleert rond deze plek */ surv?: string;
+  survOp?: number;
+  /** is al eens op pad geweest */ geweest?: boolean;
+  /** valt op dit moment stil, als hij dan nog rijdt */ pech?: number;
+  /** staat in de garage tot dan */ stuk?: number;
+}

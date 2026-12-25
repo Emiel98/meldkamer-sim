@@ -1,5 +1,15 @@
 /** Sneltoetsen: wat ze doen, welke toets erbij hoort en welke toetsen mogen. Zonder browser, zodat een test het kan nagaan. */
-export const ACTIES = ['opnemen', 'vraag1', 'vraag2', 'vraag3', 'vraag4', 'vraag5', 'vraag6', 'terug', 'verder'] as const;
+export const ACTIES = [
+  'opnemen',
+  'vraag1',
+  'vraag2',
+  'vraag3',
+  'vraag4',
+  'vraag5',
+  'vraag6',
+  'terug',
+  'verder',
+] as const;
 export type Actie = (typeof ACTIES)[number];
 export type Toetsen = Record<Actie, string>;
 
@@ -81,7 +91,8 @@ export function keurToetsen(x: unknown): Toetsen {
   }
   return new Set(Object.values(uit)).size === ACTIES.length ? uit : { ...STANDAARDTOETSEN };
 }
-export const actieVan = (toetsen: Toetsen, toets: string): Actie | undefined => ACTIES.find((a) => toetsen[a] === toets);
+export const actieVan = (toetsen: Toetsen, toets: string): Actie | undefined =>
+  ACTIES.find((a) => toetsen[a] === toets);
 /** Een andere toets kiezen. Had een andere actie hem al, dan ruilen ze, zodat alles een toets houdt. */
 export function zetToets(oud: Toetsen, actie: Actie, toets: string): { toetsen: Toetsen; ruil?: Actie } {
   const ander = actieVan(oud, toets);

@@ -7,50 +7,176 @@ import { keurEventNu } from './event';
 import { keurGrens } from './premium';
 import type { Spel } from './sim';
 /** Verschil tussen twee standen, zodat er weinig over de lijn gaat. `vol` begint opnieuw. */
-export interface Lap { vol?: true; zet: [string, unknown][]; weg: string[]; orde: Record<string, (string | number)[]> }
-const LIJSTEN = ['gesprekken', 'incidenten', 'eenheden', 'patienten', 'bedden', 'porto', 'log'] as const, KAARTEN = ['zaken'] as const;
+export interface Lap {
+  vol?: true;
+  zet: [string, unknown][];
+  weg: string[];
+  orde: Record<string, (string | number)[]>;
+}
+const LIJSTEN = ['gesprekken', 'incidenten', 'eenheden', 'patienten', 'bedden', 'porto', 'log'] as const,
+  KAARTEN = ['zaken'] as const;
 type Los = Record<string, unknown>;
 
 /**
  * Een stand van een ander toestel is nooit te vertrouwen: iemand kan er van alles in zetten.
  * Klopt iets niet dat het scherm als vaste waarde gebruikt, dan telt de hele stand niet.
  */
-const naam = (v: unknown): boolean => typeof v === 'string' && /^[\p{L}\p{N} ._:'()-]{1,60}$/u.test(v), rij = (v: unknown): v is Los[] => Array.isArray(v) && v.every((x) => !!x && typeof x === 'object');
-const soms = (v: unknown, goed: (v: unknown) => boolean): boolean => v === undefined || v === null || goed(v), maat = (v: unknown): boolean => v === 1 || v === 2 || v === 3, punt = (v: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
+const naam = (v: unknown): boolean => typeof v === 'string' && /^[\p{L}\p{N} ._:'()-]{1,60}$/u.test(v),
+  rij = (v: unknown): v is Los[] => Array.isArray(v) && v.every((x) => !!x && typeof x === 'object');
+const soms = (v: unknown, goed: (v: unknown) => boolean): boolean => v === undefined || v === null || goed(v),
+  maat = (v: unknown): boolean => v === 1 || v === 2 || v === 3,
+  punt = (v: unknown): boolean =>
+    Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && Number.isFinite(x));
 /** Dezelfde lijst komt elke keer langs, dus één keer nakijken is genoeg. */
-const gezien = new WeakMap<object, boolean>(), eigenGoed = (l: unknown): boolean => { if (!rij(l)) return false; let g = gezien.get(l); if (g === undefined) gezien.set(l, g = l.length <= 200 && keurLijst(l).length === l.length); return g; };
+const gezien = new WeakMap<object, boolean>(),
+  eigenGoed = (l: unknown): boolean => {
+    if (!rij(l)) return false;
+    let g = gezien.get(l);
+    if (g === undefined) gezien.set(l, (g = l.length <= 200 && keurLijst(l).length === l.length));
+    return g;
+  };
 export function betrouwbaar(s: Spel): boolean {
-  const o = s as unknown as Los, k = o.kamer as Los | undefined | null; if (!rij(o.eenheden) || !rij(o.incidenten) || !rij(o.gesprekken) || typeof o.tijd !== 'number') return false;
-  if (!o.eenheden.every((e) => naam(e.id) && typeof e.status === 'string' && Object.hasOwn(STATUS, e.status) && punt(e.ll))) return false;
-  if (!o.incidenten.every((i) => naam(i.id) && soms(i.prio, (p) => p === 1 || p === 2 || p === 3) && soms(i.schaal, maat) && soms(i.grip, maat) && Array.isArray(i.eenheden) && Array.isArray(i.kladblok))) return false;
+  const o = s as unknown as Los,
+    k = o.kamer as Los | undefined | null;
+  if (!rij(o.eenheden) || !rij(o.incidenten) || !rij(o.gesprekken) || typeof o.tijd !== 'number') return false;
+  if (
+    !o.eenheden.every(
+      (e) => naam(e.id) && typeof e.status === 'string' && Object.hasOwn(STATUS, e.status) && punt(e.ll),
+    )
+  )
+    return false;
+  if (
+    !o.incidenten.every(
+      (i) =>
+        naam(i.id) &&
+        soms(i.prio, (p) => p === 1 || p === 2 || p === 3) &&
+        soms(i.schaal, maat) &&
+        soms(i.grip, maat) &&
+        Array.isArray(i.eenheden) &&
+        Array.isArray(i.kladblok),
+    )
+  )
+    return false;
   if (!soms(o.feest, (f) => f === 'oudnieuw') || !soms(o.weer, (w) => !!keurWeer(w))) return false;
-  if (!soms(o.zaken, (z) => typeof z === 'object' && Object.values(z as Los).every((x) => !x || soms((x as Los).drone, keurDrone)))) return false;
-  if (!soms(o.event, (e) => !!keurEventNu(e)) || !soms(o.eigen, eigenGoed) || !soms(o.grens, (g) => !!keurGrens(g))) return false;
-  if (!soms(o.jachten, (l) => rij(l) && l.length < 20 && l.every((j) => naam(j.id) && naam(j.incident) && typeof j.auto === 'string' && typeof j.kenteken === 'string' && typeof j.hoek === 'number' && punt(j.ll)))) return false;
-  if (!k) return true; if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
-  return k.eenheden.every((v) => naam(v.id) && DIENSTEN.includes(v.dienst as never) && typeof v.rol === 'string' && Object.hasOwn(ROL, v.rol) && typeof v.naam === 'string') && k.plekken.every((p) => naam(p.id) && punt(p.ll) && ['adres', 'post', 'ziekenhuis', 'gevangenis'].includes(p.soort as string) && soms(p.aard, isAard) && soms(p.nrs, (l) => Array.isArray(l) && l.every(isNr)));
+  if (
+    !soms(
+      o.zaken,
+      (z) => typeof z === 'object' && Object.values(z as Los).every((x) => !x || soms((x as Los).drone, keurDrone)),
+    )
+  )
+    return false;
+  if (!soms(o.event, (e) => !!keurEventNu(e)) || !soms(o.eigen, eigenGoed) || !soms(o.grens, (g) => !!keurGrens(g)))
+    return false;
+  if (
+    !soms(
+      o.jachten,
+      (l) =>
+        rij(l) &&
+        l.length < 20 &&
+        l.every(
+          (j) =>
+            naam(j.id) &&
+            naam(j.incident) &&
+            typeof j.auto === 'string' &&
+            typeof j.kenteken === 'string' &&
+            typeof j.hoek === 'number' &&
+            punt(j.ll),
+        ),
+    )
+  )
+    return false;
+  if (!k) return true;
+  if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
+  return (
+    k.eenheden.every(
+      (v) =>
+        naam(v.id) &&
+        DIENSTEN.includes(v.dienst as never) &&
+        typeof v.rol === 'string' &&
+        Object.hasOwn(ROL, v.rol) &&
+        typeof v.naam === 'string',
+    ) &&
+    k.plekken.every(
+      (p) =>
+        naam(p.id) &&
+        punt(p.ll) &&
+        ['adres', 'post', 'ziekenhuis', 'gevangenis'].includes(p.soort as string) &&
+        soms(p.aard, isAard) &&
+        soms(p.nrs, (l) => Array.isArray(l) && l.every(isNr)),
+    )
+  );
 }
 
 export class Zender {
-  private oud = new Map<string, string>(); private orde = new Map<string, string>();
-  leeg(): void { this.oud.clear(); this.orde.clear(); }
+  private oud = new Map<string, string>();
+  private orde = new Map<string, string>();
+  leeg(): void {
+    this.oud.clear();
+    this.orde.clear();
+  }
   maak(s: Spel): Lap | null {
-    const vol = !this.oud.size, zet: Lap['zet'] = [], orde: Lap['orde'] = {}, nu = new Set<string>(), o = s as unknown as Los;
-    const kijk = (k: string, v: unknown) => { nu.add(k); const j = JSON.stringify(v) ?? 'null'; if (this.oud.get(k) !== j) { this.oud.set(k, j); zet.push([k, v === undefined ? null : JSON.parse(j)]); } };
+    const vol = !this.oud.size,
+      zet: Lap['zet'] = [],
+      orde: Lap['orde'] = {},
+      nu = new Set<string>(),
+      o = s as unknown as Los;
+    const kijk = (k: string, v: unknown) => {
+      nu.add(k);
+      const j = JSON.stringify(v) ?? 'null';
+      if (this.oud.get(k) !== j) {
+        this.oud.set(k, j);
+        zet.push([k, v === undefined ? null : JSON.parse(j)]);
+      }
+    };
     for (const k of Object.keys(o)) {
-      if ((LIJSTEN as readonly string[]).includes(k)) { const l = o[k] as { id: string | number }[], ids = l.map((x) => x.id), j = ids.join(); for (const x of l) kijk(`${k}/${x.id}`, x); if (this.orde.get(k) !== j) { this.orde.set(k, j); orde[k] = ids; } }
-      else if ((KAARTEN as readonly string[]).includes(k)) for (const [i, x] of Object.entries(o[k] as Los)) kijk(`${k}/${i}`, x); else kijk(k, o[k]);
+      if ((LIJSTEN as readonly string[]).includes(k)) {
+        const l = o[k] as { id: string | number }[],
+          ids = l.map((x) => x.id),
+          j = ids.join();
+        for (const x of l) kijk(`${k}/${x.id}`, x);
+        if (this.orde.get(k) !== j) {
+          this.orde.set(k, j);
+          orde[k] = ids;
+        }
+      } else if ((KAARTEN as readonly string[]).includes(k))
+        for (const [i, x] of Object.entries(o[k] as Los)) kijk(`${k}/${i}`, x);
+      else kijk(k, o[k]);
     }
-    const weg = [...this.oud.keys()].filter((k) => !nu.has(k)); for (const k of weg) this.oud.delete(k); if (!vol && !zet.length && !weg.length && !Object.keys(orde).length) return null; return { ...(vol ? { vol: true as const } : {}), zet, weg, orde };
+    const weg = [...this.oud.keys()].filter((k) => !nu.has(k));
+    for (const k of weg) this.oud.delete(k);
+    if (!vol && !zet.length && !weg.length && !Object.keys(orde).length) return null;
+    return { ...(vol ? { vol: true as const } : {}), zet, weg, orde };
   }
 }
 /** Bouwt de stand weer op bij de ontvanger. Zonder begin wacht hij op een volle stand. */
 export class Ontvanger {
-  private delen = new Map<string, unknown>(); private orde = new Map<string, (string | number)[]>(); private klaar = false;
-  leeg(): void { this.delen.clear(); this.orde.clear(); this.klaar = false; }
+  private delen = new Map<string, unknown>();
+  private orde = new Map<string, (string | number)[]>();
+  private klaar = false;
+  leeg(): void {
+    this.delen.clear();
+    this.orde.clear();
+    this.klaar = false;
+  }
   neem(p: Lap): Spel | null {
-    if (!p || !Array.isArray(p.zet) || !Array.isArray(p.weg)) return null; if (p.vol) { this.leeg(); this.klaar = true; } if (!this.klaar) return null;
-    for (const [k, v] of p.zet) this.delen.set(k, v); for (const k of p.weg) this.delen.delete(k); for (const [k, l] of Object.entries(p.orde ?? {})) this.orde.set(k, l);
-    const uit: Los = {}; for (const [k, v] of this.delen) if (!k.includes('/')) uit[k] = v ?? undefined; for (const k of LIJSTEN) uit[k] = (this.orde.get(k) ?? []).map((i) => this.delen.get(`${k}/${i}`)).filter(Boolean); for (const k of KAARTEN) { const m: Los = {}; for (const [q, v] of this.delen) if (q.startsWith(`${k}/`)) m[q.slice(k.length + 1)] = v; uit[k] = m; } const s = uit as unknown as Spel; return betrouwbaar(s) ? s : null;
+    if (!p || !Array.isArray(p.zet) || !Array.isArray(p.weg)) return null;
+    if (p.vol) {
+      this.leeg();
+      this.klaar = true;
+    }
+    if (!this.klaar) return null;
+    for (const [k, v] of p.zet) this.delen.set(k, v);
+    for (const k of p.weg) this.delen.delete(k);
+    for (const [k, l] of Object.entries(p.orde ?? {})) this.orde.set(k, l);
+    const uit: Los = {};
+    for (const [k, v] of this.delen) if (!k.includes('/')) uit[k] = v ?? undefined;
+    for (const k of LIJSTEN) uit[k] = (this.orde.get(k) ?? []).map((i) => this.delen.get(`${k}/${i}`)).filter(Boolean);
+    for (const k of KAARTEN) {
+      const m: Los = {};
+      for (const [q, v] of this.delen) if (q.startsWith(`${k}/`)) m[q.slice(k.length + 1)] = v;
+      uit[k] = m;
+    }
+    const s = uit as unknown as Spel;
+    return betrouwbaar(s) ? s : null;
   }
 }

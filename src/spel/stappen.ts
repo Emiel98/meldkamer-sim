@@ -5,12 +5,20 @@ import type { Taak } from './taken';
 
 /** De stappenbalk van de proeftijd. Hij noemt alleen de stap, voor elke melding hetzelfde: nooit de soort, de prioriteit of een vraag. */
 export const STAPPEN = ['Opnemen', 'Vragen', 'Incident maken', 'Hulp sturen', 'Afronden'] as const;
-export interface Stapnu { /** 1 tot 5, of 0 als er niets te doen is */ nr: number; tekst: string; scherm?: 1 | 2 }
+export interface Stapnu {
+  /** 1 tot 5, of 0 als er niets te doen is */ nr: number;
+  tekst: string;
+  scherm?: 1 | 2;
+}
 
 const RUST: Stapnu = { nr: 0, tekst: 'Even rustig. De volgende beller komt vanzelf.' };
 const OPNEMEN: Stapnu = { nr: 1, tekst: 'Er wacht iemand aan de telefoon.', scherm: 1 };
 const VRAGEN: Stapnu = { nr: 2, tekst: 'Stel vragen tot je genoeg weet om te kiezen.', scherm: 1 };
-const MAKEN: Stapnu = { nr: 3, tekst: 'Is er hulp nodig? Vul alles in en maak een incident. Zo niet, verwijs de beller door.', scherm: 1 };
+const MAKEN: Stapnu = {
+  nr: 3,
+  tekst: 'Is er hulp nodig? Vul alles in en maak een incident. Zo niet, verwijs de beller door.',
+  scherm: 1,
+};
 const INVULLEN: Stapnu = { nr: 3, tekst: 'Vul het incident verder in.', scherm: 2 };
 const STUREN: Stapnu = { nr: 4, tekst: 'Bepaal wie erheen moet, of wie je belt.', scherm: 2 };
 const OPHANGEN: Stapnu = { nr: 5, tekst: 'Vraag nog wat je wilt weten en hang dan op.', scherm: 1 };
@@ -27,7 +35,9 @@ function moetNogHulp(s: Spel, i: Incident | undefined, taken: Taak[]): i is Inci
 }
 /** Bij welke stap ben je? Volgt uit wat je zelf deed, niet uit wat er echt aan de hand is. */
 export function stapNu(s: Spel, wie = EERST): Stapnu {
-  const g = gesprekNu(s, wie), i = incidentNu(s, wie), taken = takenVan(s, wie);
+  const g = gesprekNu(s, wie),
+    i = incidentNu(s, wie),
+    taken = takenVan(s, wie);
   if (g?.extern) return STUREN;
   if (g && !g.incident) return g.gevraagd.length < GENOEG ? VRAGEN : MAKEN;
   if (moetNogHulp(s, i, taken)) return i.plek && i.soort && i.prio ? STUREN : INVULLEN;
