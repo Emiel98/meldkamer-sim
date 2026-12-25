@@ -1,3 +1,4 @@
+import type { Waar } from '../spel/vrienden';
 import { DurableObject } from 'cloudflare:workers';
 import { MELDINGEN, WAREN } from '../spel/meldingen';
 
@@ -170,7 +171,17 @@ export class Zaal extends DurableObject<ZaalEnv> {
   }
   /** De meldkamer van een korps staat niet in de lijst, maar is wel op te halen met zijn nummer. */
   async zetKorpsKamer(k: Kamer, weg: string): Promise<void> { await this.ctx.storage.put(`kdata:${k.id}`, k); if (weg) await this.ctx.storage.delete(`kdata:${weg}`); }
-  async wisAccount(sleutel: string, kamersleutel: string, kamer = ''): Promise<void> { await this.ctx.storage.delete(`account:${sleutel}`); if (kamer) for (const k of (await this.ctx.storage.list({ prefix: `kdata:${kamer.replace(/\d+$/, '')}` })).keys()) await this.ctx.storage.delete(k); if (!kamersleutel) return; for (const k of await this.van(kamersleutel)) await this.ctx.storage.delete([`kamer:${k.id}`, `kdata:${k.id}`]); }
+  /* ---------- Vrienden: wie er nu is ---------- */
+  /** Vraagt een speler dit, dan is hij zelf op het beginscherm of in het spel. Wie dat niet laat zien, is voor anderen altijd weg. */
+  async waar(ik: string, l: string[]): Promise<{ waar: Waar; op?: number }[]> {
+    const nu = Date.now(), leeft = new Map<string, Waar>(); for (const w of this.spelers()) { const x = this.wie(w); if (x?.r === 'speler' && x.id && x.acc) leeft.set(x.acc.normalize('NFC').toLowerCase(), x.code ? 'samen' : 'speelt'); }
+    if (nu - ((await this.ctx.storage.get<number>(`hier:${ik}`)) ?? 0) > 60_000) await this.ctx.storage.put(`hier:${ik}`, nu); if (!l.length) return []; const s = l.slice(0, 60), [hier, stil, acc] = await Promise.all([this.ctx.storage.get<number>(s.map((x) => `hier:${x}`)), this.ctx.storage.get<true>(s.map((x) => `onzien:${x}`)), this.ctx.storage.get<SpelerInfo>(s.map((x) => `account:${x}`))]);
+    return s.map((x) => { if (stil.has(`onzien:${x}`)) return { waar: 'weg' }; const op = Math.max(hier.get(`hier:${x}`) ?? 0, acc.get(`account:${x}`)?.gezien ?? 0); return { waar: leeft.get(x) ?? (nu - (hier.get(`hier:${x}`) ?? 0) < 130_000 ? 'hier' : 'weg'), ...(op ? { op } : {}) }; });
+  }
+  async zetZien(ik: string, zien: boolean): Promise<void> { if (zien) await this.ctx.storage.delete(`onzien:${ik}`); else await this.ctx.storage.put(`onzien:${ik}`, true); }
+  /** Zet een uitnodiging of verzoek in beeld bij iemand die nu speelt. */
+  async seinVriend(naar: string, van: string, wat: 'nodigt' | 'vraagt'): Promise<void> { for (const w of this.spelers()) { const x = this.wie(w); if (x?.r === 'speler' && x.id && x.acc && x.acc.normalize('NFC').toLowerCase() === naar) this.stuur(w, { t: 'vriend', van, wat }); } }
+  async wisAccount(sleutel: string, kamersleutel: string, kamer = ''): Promise<void> { await this.ctx.storage.delete([`account:${sleutel}`, `hier:${sleutel}`, `onzien:${sleutel}`]); if (kamer) for (const k of (await this.ctx.storage.list({ prefix: `kdata:${kamer.replace(/\d+$/, '')}` })).keys()) await this.ctx.storage.delete(k); if (!kamersleutel) return; for (const k of await this.van(kamersleutel)) await this.ctx.storage.delete([`kamer:${k.id}`, `kdata:${k.id}`]); }
   private async van(sleutel: string): Promise<Bewaard[]> { const slot = await sha(sleutel); return (await this.kamers()).filter((k) => k.slot === slot); }
   async mijnKamers(sleutel: string): Promise<{ id: string; naam: string }[]> { return (await this.van(sleutel)).sort((a, b) => b.op - a.op).map(({ id, naam }) => ({ id, naam })); }
   async verhuisKamers(oud: string, nieuw: string): Promise<number> { const l = await this.van(oud), slot = await sha(nieuw); for (const k of l) await this.ctx.storage.put(`kamer:${k.id}`, { ...k, slot }); return l.length; }

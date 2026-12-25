@@ -17,7 +17,7 @@ import { korpsNu, korpsscherm } from './korps';
 import { NIEUWS, nieuwvenster, weervenster } from './opschaal';
 import { oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
-import { betaaldVoor, klaarMelden, naarBegin, neemOp, start, voerUit } from './regie';
+import { betaaldVoor, klaarMelden, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
@@ -32,6 +32,7 @@ import { openRit, ritOpen, werkRitBij } from './rit';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
 import { weektoast } from './weekopdrachten';
+import { haalVrienden, vriendbalk } from './vrienden';
 import { eretoast } from './eretekens';
 import { openProbleem, probleemOpen, probleemvenster } from './probleem';
 import { sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
@@ -41,7 +42,7 @@ const app = document.getElementById('app')!;
 function hintbalk(x: Spel): TemplateResult {
   if (ui.leiding) return html`<div class="hint leiding" role="alert"><b>Beheerder:</b> ${ui.leiding}<button class="weg altijd" aria-label="Sluit bericht" @click=${() => { ui.leiding = ''; ververs(); }}>${ic.sluit}</button></div>`; if (BEHEER) return html`<div class="wis"></div>`;
   if (ui.pinvraag) return html`<div class="hint leiding" role="alert"><span>Beheerder ${ui.pinvraag.wie} wil met je meekijken. Vind je dat goed? Geef dan je service-pin door: <b class="pin">${pinTekst(ui.pinvraag.pin)}</b></span><button class="weg altijd" aria-label="Sluit" @click=${() => { ui.pinvraag = null; ververs(); }}>${ic.sluit}</button></div>`;
-  if (inLes(x)) return lesbalk(x, () => { stuur({ d: 'stop' }); klaarMelden(); naarBegin(); });
+  if (ui.vriend && HOOFD) return vriendbalk() as TemplateResult; if (inLes(x)) return lesbalk(x, () => { stuur({ d: 'stop' }); klaarMelden(); naarBegin(); });
   if (samen.nieuws) return html`<div class="hint taak" role="status"><span>${samen.nieuws}</span><button @click=${() => { samen.nieuws = ''; ui.venster = 'samen'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit bericht" @click=${() => { samen.nieuws = ''; ververs(); }}>${ic.sluit}</button></div>`;
   if (ui.versie && HOOFD && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt()) return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
@@ -51,7 +52,7 @@ function hintbalk(x: Spel): TemplateResult {
   if (HOOFD && !keur.layout && !gesprekNu(x, st.ik)) return html`<div class="hint taak keus" role="status"><span><b>Hoe wil je je scherm?</b> ${matchMedia('(max-width: 900px)').matches ? 'Je kunt kiezen uit de gewone indeling en een die lijkt op de schermen in een echte meldkamer.' : 'Nu speel je met tabbladen. Je kunt ook alles tegelijk in beeld zetten, zoals aan een bureau in een echte meldkamer.'}</span><button @click=${() => { ui.venster = 'layout'; ververs(); }}>Laat het verschil zien</button><button class="tweede" @click=${() => kiesLayout('klassiek')}>Zo laten</button></div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => { ui.venster = 'instel'; ui.instelTab = 'jij'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { keur.stem = 'toestel'; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
   if (HOOFD && x.feest && !gesprekNu(x, st.ik) && uurNu(x) < 0.05) return html`<div class="hint taak" role="status"><span>Gelukkig nieuwjaar! Nu wordt het het drukst.</span></div>`;
-  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: elke week opdrachten waar je geld mee verdient, en vrijer praten met bellers en eenheden.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
+  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: vrienden uitnodigen zonder code, en elke week opdrachten waar je geld mee verdient.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
   const h = HOOFD && keur.hulp ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
   return html`<div class="hint" role="status">${h.tekst}${n !== ui.scherm && !aanDeWand() && !(ui.los & (1 << n)) ? html`<button @click=${() => naarScherm(n)}>Ga ernaartoe</button>` : nothing}<button class="weg" aria-label="Zet de hulp uit" @click=${() => { keur.hulp = false; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
 }
@@ -102,7 +103,7 @@ function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.ope
 
 /** Opent het spel. `deur.ts` roept dit aan zodra je bent ingelogd. */
 export function open(): void {
-  app.textContent = ''; opTeken(toon); opRoute(ververs); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
+  app.textContent = ''; opTeken(toon); opRoute(ververs); opVriend(() => void haalVrienden(true)); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
   zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); alsWeg(() => void kijkVersie());
   if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) beginStemmen(); start(gaVerder); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
 }

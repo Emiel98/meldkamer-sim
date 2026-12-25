@@ -1,3 +1,4 @@
+import { nodigvak } from './vrienden';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { klok, punten, type Punt, type Spel } from '../spel/sim';
@@ -33,13 +34,14 @@ function lid(l: Lid, leid: boolean): TemplateResult {
 }
 /** Wie er meespeelt, wat ieder doet, en hoe anderen erbij komen. */
 export function samenvenster(x: Spel): TemplateResult {
-  if (!samen.code) return html`<p>Speel deze dienst samen met maximaal vijf anderen. Ieder voert zijn eigen gesprekken, en je kunt die van een ander live meelezen. Jullie zien dezelfde incidenten.</p>${samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing}<div class="actierij"><button class="knop groen" @click=${() => openSamen(false)}>Maak een code voor vrienden</button><button class="knop" @click=${() => openSamen(true)}>Iedereen mag meedoen</button></div>`;
+  if (!samen.code) return html`<p>Speel deze dienst samen met maximaal vijf anderen. Ieder voert zijn eigen gesprekken, en je kunt die van een ander live meelezen. Jullie zien dezelfde incidenten.</p>${samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing}<div class="actierij"><button class="knop groen" @click=${() => openSamen(false)}>Maak een code voor vrienden</button><button class="knop" @click=${() => openSamen(true)}>Iedereen mag meedoen</button></div>${nodigvak()}`;
   // Zonder verbinding is een code niets waard, dus die staat er pas als de server hem kent.
   if (!samen.verbonden && st.rol !== 'gast') return html`<p role="status">${samen.gemist > 1 ? `${GEENLIJN} Je dienst loopt gewoon door en het spel blijft het proberen.` : samen.gemist && samen.leden.length ? 'De verbinding is even weg. Het spel zoekt hem weer op.' : 'Verbinding maken.'}</p>${st.rol === 'venster' ? nothing : html`<div class="actierij"><button class="knop" @click=${() => { verlaat(); }}>Speel alleen verder</button></div>`}`;
   const leid = leidt(), over = TAKEN.filter((t) => !samen.leden.some((l) => (l.taken ?? TAKEN).includes(t))), link = `${location.origin}/?code=${samen.code}`;
   return html`<div class="codevak"><span>Code</span><b class="code">${samen.code}</b><button class="knop" @click=${async () => { try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Meldkamer', text: 'Speel mee in mijn meldkamer', url: link }); else { await navigator.clipboard.writeText(link); samen.fout = 'De link is gekopieerd.'; ververs(); } } catch { /* geannuleerd */ } }}>Deel de link</button></div>
     ${samen.fout ? html`<p role="status">${samen.fout}</p>` : nothing}
     <div class="ledenlijst"><h3>Wie doet wat?</h3>${samen.leden.map((l) => lid(l, leid))}</div>
+    ${nodigvak()}
     ${over.length ? html`<p class="klein">Nog niemand gekozen voor: ${taakTekst(over).toLowerCase()}. Dat komt bij ${samen.leden.find((l) => l.leider)?.naam ?? 'de leider'}.</p>` : nothing}
     ${leid && st.rol !== 'venster' ? html`<label class="vink"><input type="checkbox" .checked=${samen.openbaar} @change=${(e: Event) => zetOpenbaar((e.target as HTMLInputElement).checked)} /><span>Iedereen mag meedoen<small>Je dienst staat dan in de lijst op het beginscherm</small></span></label>` : nothing}
     ${st.rol === 'venster' ? nothing : html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; verlaat(); }}>${leid ? 'Stop met samen spelen' : 'Verlaat deze dienst'}</button></div>`}<p class="klein">Spelregels voor de chat: blijf aardig en deel geen privégegevens. Dienst begonnen om ${klok(x, 0, false)}.</p>`;

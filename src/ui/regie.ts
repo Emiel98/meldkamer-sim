@@ -93,7 +93,7 @@ let lijn: Lijn<NaarSpeler, VanSpeler> | null = null, kortOp = -1e9, standOp = -1
 function gaLive(): void {
   lijn?.sluit(); vorigKort = '';
   lijn = new Lijn<NaarSpeler, VanSpeler>('/api/live', () => { lijn!.stuur({ t: 'ik', id: keur.id, naam: keur.naam || 'Centralist' }); kortOp = -1e9; vorigKort = ''; }, (d) => {
-    if (d.t === 'kijkers') { ui.kijkers = d.n + (d.mee ?? 0); if (d.n !== kijkt) { kijkt = d.n; standOp = -1e9; voorBeheer.leeg(); } } if (d.t === 'pin') { ui.pinvraag = d.pin ? { pin: d.pin, wie: d.wie } : null; if (d.pin && keur.geluid) geluid.porto(true); } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
+    if (d.t === 'kijkers') { ui.kijkers = d.n + (d.mee ?? 0); if (d.n !== kijkt) { kijkt = d.n; standOp = -1e9; voorBeheer.leeg(); } } if (d.t === 'pin') { ui.pinvraag = d.pin ? { pin: d.pin, wie: d.wie } : null; if (d.pin && keur.geluid) geluid.porto(true); } if (d.t === 'vriend') { ui.vriend = { van: d.van, wat: d.wat }; if (keur.geluid) geluid.porto(false); bijVriend(); } if (d.t === 'bericht') { ui.leiding = d.tekst; if (keur.geluid) geluid.porto(true); } if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
     if (d.t === 'regels') { const oud = acc.info?.korps?.nieuws?.[0]?.t ?? 0; void ververRegels(true, d.v).then(() => { const n = acc.info?.korps?.nieuws?.filter((x) => x.t > oud) ?? []; const b = n.filter((x) => x.buur); if (b.length) nieuws(b[0].tekst); if (n.length > b.length) { ui.leiding = n.filter((x) => !x.buur).map((x) => x.tekst).reverse().join(' '); if (keur.geluid) geluid.porto(false); } bijwerken(); ververs(); }); } ververs();
   }, () => { ui.kijkers = kijkt = 0; ververs(); });
 }
@@ -216,6 +216,9 @@ export function tik(): void {
 const NU = 'meldkamer-bezig'; let nuOp = -1e9;
 function onthoud(nu: number): void { if (nu - nuOp < 2000) return; nuOp = nu; const s = st.s; try { if (s && !s.afgelopen) sessionStorage.setItem(NU, JSON.stringify({ t: Date.now(), gast: st.rol === 'gast' || !samen.baas, code: samen.code })); else sessionStorage.removeItem(NU); } catch { /* dan niet */ } }
 const vergeet = (): void => { nuOp = -1e9; try { sessionStorage.removeItem(NU); } catch { /* dan niet */ } };
+/** Laat je eigen dienst even liggen en doe mee met een ander. Hij is bewaard, en staat daarna weer op het beginscherm. */
+export function stapOver(code: string): void { if (!st.s || samen.code) return; leg(true); gemeld = true; nuOp = Infinity; try { sessionStorage.setItem(NU, JSON.stringify({ t: Date.now(), gast: true, code })); } catch { location.href = `/?code=${code}`; return; } location.href = '/'; }
+let bijVriend: () => void = () => {}; export const opVriend = (f: () => void): void => { bijVriend = f; };
 /** Wat er liep vlak voor het verversen. Werkt één keer. */
 export function wasBezig(): { gast: boolean; code: string } | null { try { const b = JSON.parse(sessionStorage.getItem(NU) ?? 'null') as { t: number; gast: boolean; code: string } | null; vergeet(); return b && Date.now() - b.t < 120_000 ? b : null; } catch { return null; } }
 function boekDienst(): void { const s = st.s!; if (!s.cijfers.length || s.les) return; boek({ op: Date.now(), gem: gemiddeld(s), n: s.cijfers.length }); if (s.loon && s.nr && ACCOUNT) { schrijf(LOON, loonVan(s)); loon.na = 0; void haalLoon(); } }
