@@ -12,6 +12,9 @@ import { bewaarKeur, HOOFD, keur, kiesLayout, leidt, SCHERMEN, segment, st, stat
 import { avondVinken } from './opschaal';
 import { pushkeuze } from './push';
 import { ZORGKEUZE } from './zorg';
+import { ic } from './icons';
+import { magVoorstel, openVoorstel } from './voorstel';
+import { probleemknop } from './probleem';
 
 export const vink = (aan: boolean, titel: string, uitleg: string, zet: (x: boolean) => void): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${aan} @change=${(e: Event) => { zet((e.target as HTMLInputElement).checked); ververs(); }} /><span>${titel}<small>${uitleg}</small></span></label>`;
 /** Twee tekeningetjes, zodat je ziet wat je kiest. */
@@ -60,7 +63,7 @@ const kleuren = (): TemplateResult => html`<h3>Kleuren van de statussen</h3><div
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(), tabs: [typeof ui.instelTab, string][] = [['jij', 'Voor jou'], ...(leid ? [['spel', 'Spelregels'], ['drukte', 'Drukte']] as [typeof ui.instelTab, string][] : [])], tab = leid ? ui.instelTab : 'jij';
   return html`<div class="tabrij" role="tablist">${tabs.map(([k, n]) => html`<button role="tab" aria-selected=${tab === k} @click=${() => { ui.instelTab = k; ververs(); }}>${n}</button>`)}</div>
-    ${tab === 'jij' ? html`${HOOFD ? html`${accountregel()}${pinblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? optieVinken(x.opties, (o) => stuur({ d: 'optie', o })) : druktetab(x)}
+    ${tab === 'jij' ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}` : tab === 'spel' ? html`${magVoorstel() ? html`<button class="doerij" @click=${() => { ui.venster = ''; openVoorstel(); }}><span>Jouw inzetvoorstel<small>Bepaal zelf wat je standaard stuurt per soort melding</small></span>${ic.verder}</button>` : nothing}${optieVinken(x.opties, (o) => stuur({ d: 'optie', o }))}` : druktetab(x)}
     ${leid && HOOFD ? html`<div class="actierij"><button class="knop rood" @click=${() => { ui.venster = ''; stuur({ d: 'stop' }); if (st.rol === 'leider') klaarMelden(); }}>Beëindig dienst</button></div>` : nothing}`;
 }
 

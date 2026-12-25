@@ -66,4 +66,10 @@
 - De voertuigen in 3D maakt `scripts/wagens/bouw.py`: eigen ontwerp, geen bestaand merk of model en geen logo. Pas het script aan, niet de bestanden in `src/ui/drone/vorm`. `src/ui/drone/autos.ts` geeft ze lak en striping, `vormen.ts` leest ze in. Roep `laadDienst()` aan voordat je `dienstwagen()` gebruikt, of vraag het met `dienstMag()`. Verkeer gebruikt de lichte versies (`laag`, `ver`). Laadt een vorm niet, dan tekent `wagens.ts` een eenvoudige versie.
 - Op het beeld van de drone doet een dienst pas iets als hij er is: blussen kan alleen met een voertuig uit `BLUST`. De lijn op de kaart komt uit `nogTeRijden()`, over alle stukken van de rit.
 - Laadt een los deel van het spel niet omdat er een nieuwe versie staat, dan ververst `oudeVersie()` het spel en gaat het beeld daarna weer open. Een nieuw los deel dat een speler opent, gebruikt dat ook.
+- De plaats kiest een speler ook door te typen (`plekKeuze()` in `src/ui/zoekveld.ts`, `zoekPlek()` in `src/spel/zoek.ts`). Toon nooit de hele lijst; een getypt huisnummer gaat mee.
+- Eretekens staan in `src/spel/eretekens.ts`. Alleen de server telt, in `betaal()`; het scherm toont `k.ere` en `k.tel`. Verander de id van een ereteken nooit, want korpsen bewaren hem.
+- Een eigen inzetvoorstel hoort bij het korps (`inzet` in `Korps`, gekeurd met `keurInzet()`) en reist mee in `Kamer.inzet`. Tijdens een dienst verandert het met de actie `inzet`. Het telt nergens mee voor het cijfer.
+- De dekking op de kaart (`src/spel/dekking.ts`) is een schatting zonder routes op te vragen. De streeftijden staan in `STREEF`.
+- De leerdienst staat in `src/spel/les.ts`. Welke stap aan de beurt is, volgt uit de stand van het spel (`lesNu()`); een knop die wordt aangewezen heeft `data-les`. Een test speelt hem van begin tot eind. Hij telt niet mee voor cijfers, geld of eretekens.
+- Een probleem van een speler gaat via `/api/probleem` naar `Zaal`. `feitenVan()` stuurt nooit mee wat er in een gesprek, chat of notitie staat, en wat in `VERBORGEN` staat ziet de speler niet.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

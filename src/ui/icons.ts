@@ -36,5 +36,12 @@ export const ic = {
   klok: i(svg`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>`),
   zoek: i(svg`<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>`),
   verder: i(svg`<path d="m9 5 7 7-7 7"/>`),
+  vuur: i(svg`<path d="M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0C7 11 8.500 10 9 8c1.200.600 2 1.500 2.200 2.800C12.500 9 12.600 6 12 3z"/>`),
+  hart: i(svg`<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11zM7 12h3l1.500-2.500L13 14l1-2h3"/>`),
+  golf: i(svg`<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>`),
+  poot: i(svg`<circle cx="7" cy="10" r="1.600"/><circle cx="10.500" cy="6.500" r="1.600"/><circle cx="14.500" cy="6.500" r="1.600"/><circle cx="18" cy="10" r="1.600"/><path d="M12.500 11.500c2.500 0 4.500 3 4.500 5 0 3-3 1.700-4.500 1.700S8 19.500 8 16.500c0-2 2-5 4.500-5z"/>`),
+  maan: i(svg`<path d="M19 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9 10.300z"/>`),
+  dekking: i(svg`<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>`),
+  vlag: i(svg`<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>`),
   ok: i(svg`<path d="m5 12 5 5 9-10"/>`),
 };

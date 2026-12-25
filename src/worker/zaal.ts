@@ -12,6 +12,7 @@ import type { Sessie } from './sessie';
 import { nieuweVapid, type Vapid } from './push';
 import { Rem, toestelVan } from './veilig';
 import { Beheerders, type Wie } from './beheerders';
+import type { MijnProbleem, Probleem } from '../spel/probleem';
 import type { Aanwezig, Dienst, Kort, NaarBeheer, NaarSpeler, Openbaar, VanBeheer, VanSpeler } from '../spel/live';
 
 /** Wat iedereen van een eigen meldkamer ziet in de lijst. */
@@ -78,6 +79,10 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     if (pad === '/api/beheer/live') { const r = this.open('beheer', { r: 'beheer', kijkt: null, toestel: toestelVan(req), ik }, req); if (r.status === 101) { const l = await this.diensten(); for (const b of this.beheer()) this.stuur(b, { t: 'diensten', lijst: l }); this.meld(); } return r; }
     return json({ fout: 'Niet gevonden' }, 404);
   }
+  /* Problemen die spelers melden, voor de inbox van het beheer. De oudste vallen eraf. */
+  private async problemen(): Promise<Probleem[]> { return [...(await this.ctx.storage.list<Probleem>({ prefix: 'prob:', reverse: true, limit: 400 })).values()]; }
+  async meldProbleem(wie: string, t: string): Promise<void> { const op = Date.now(), id = `${op}-${b64(crypto.getRandomValues(new Uint8Array(4))).replace(/[^\w]/g, 'x')}`; await this.ctx.storage.put(`prob:${id}`, { ...(JSON.parse(t) as Pick<Probleem, 'soort' | 'tekst' | 'feiten'>), id, op, wie, stand: 'nieuw' } satisfies Probleem); const l = [...(await this.ctx.storage.list({ prefix: 'prob:', limit: 500 })).keys()]; if (l.length > 400) await this.ctx.storage.delete(l.slice(0, Math.min(128, l.length - 400))); }
+  async mijnProblemen(wie: string): Promise<MijnProbleem[]> { const s = naamSleutel(wie); return (await this.problemen()).filter((p) => naamSleutel(p.wie) === s).slice(0, 8).map(({ id, op, soort, tekst, stand, antwoord }) => ({ id, op, soort, tekst, stand, ...(antwoord ? { antwoord } : {}) })); }
   /* Openbare diensten: wie een dienst openzet, staat in de lijst op het beginscherm. */
   async sessie(code: string, x: Openbaar | null): Promise<void> { if (x) await this.ctx.storage.put(`sessie-open:${code}`, { ...x, op: Date.now() }); else await this.ctx.storage.delete(`sessie-open:${code}`); }
   async sessies(): Promise<Openbaar[]> { const uit: Openbaar[] = []; for (const [k, v] of await this.ctx.storage.list<Openbaar & { op: number }>({ prefix: 'sessie-open:', limit: 60 })) if (Date.now() - v.op > 8 * 3600_000) await this.ctx.storage.delete(k); else uit.push({ code: v.code, titel: v.titel, leden: v.leden, kamer: v.kamer }); return uit; }

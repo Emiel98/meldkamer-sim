@@ -8,11 +8,13 @@ import { soort } from '../spel/meldingen';
 import { jaagt } from '../spel/bijzonder';
 import { routes } from './net';
 import { nogTeRijden } from '../spel/route';
+import type { Dekking, Tijdklas } from '../spel/dekking';
 import { openEenheid, st, statusKleur } from './staat';
 
 /** Tekst van spelers komt nooit als opmaak op de kaart. */
 const esc = (t: string): string => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+const DEKKLEUR: Record<Tijdklas, string> = { op: '#2bab5b', net: '#ff9d1f', laat: '#e0301e' };
 const KLEUR = { po: '#2670d8', br: '#e0301e', am: '#e0a800' };
 const achtergrond = (lucht: boolean): L.TileLayer => lucht ? L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg', { maxZoom: 19, attribution: 'Luchtfoto: <a href="https://www.beeldmateriaal.nl">Beeldmateriaal.nl</a>, CC BY 4.0' }) : L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Kaart: <a href="https://www.kadaster.nl">Kadaster</a>, CC BY 4.0' });
 /** Een voertuig van boven, met de neus omhoog. */
@@ -43,6 +45,12 @@ export class Kaart {
   private gebouwen(): void {
     const k = kamerNu(), sl = `${k.id}|${k.plekken.length}`; if (this.kamer === sl) return; const ander = !!this.kamer && this.kamer.split('|')[0] !== k.id; this.kamer = sl; this.vast!.clearLayers(); if (ander) this.alles();
     for (const z of plekken()) if (z.soort !== 'adres' && !z.id.startsWith('buur-')) L.marker([z.ll[1], z.ll[0]], { icon: L.divIcon({ className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh', html: this.klein ? '<b></b>' : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.vast!);
+  }
+  private dekvlak?: L.LayerGroup; private dekdoek?: L.Canvas; private dekSleutel = '';
+  /** Kleurt vakken op de kaart: op tijd, net te laat of te laat. Zonder vakken gaat de laag weg. */
+  dek(sleutel: string, vakken: () => Dekking['vakken']): void {
+    if (!this.map || this.dekSleutel === sleutel) return; this.dekSleutel = sleutel; this.dekvlak?.remove(); this.dekvlak = undefined; if (!sleutel) return; this.dekdoek ??= L.canvas({ padding: 0.3 }); const g = L.layerGroup();
+    for (const v of vakken()) L.rectangle([[v.zw[1], v.zw[0]], [v.no[1], v.no[0]]], { renderer: this.dekdoek, stroke: false, fillColor: DEKKLEUR[v.k], fillOpacity: v.k === 'op' ? 0.26 : 0.42, interactive: false }).addTo(g); this.dekvlak = g.addTo(this.map);
   }
   teken(s: Spel, filter: Set<string>): void {
     if (!this.el.isConnected || !this.el.clientWidth) return; if (!this.map) this.maak(); const m = this.map!, nu = incidentNu(s, st.ik), maat = m.getSize(); if (maat.x !== this.el.clientWidth || maat.y !== this.el.clientHeight) { const c = this.vorig; m.invalidateSize({ pan: false }); if (c) m.setView(c.m, c.z, { animate: false }); } this.gebouwen();

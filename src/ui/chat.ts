@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, vast, type Eenheid } from '../spel/eenheden';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS, WIL } from '../spel/instantie';
-import { incidentNu, klok, vrij, type Opdracht, type Porto, type Spel } from '../spel/sim';
+import { incidentNu, klok, vrij, type Opdracht, type Porto, type Spel, magAntwoord } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { EXTERN, EXTERNEN, type ExternId } from '../spel/zorg';
 import { ic } from './icons';
@@ -17,7 +17,7 @@ export function vragenknoppen(e: Eenheid): TemplateResult {
   return html`<div class="opdrachten">${VRAGEN.filter(([k]) => mag(k)).map(([k, n]) => html`<button class="knop" @click=${() => stuur({ d: 'opdracht', eenheid: e.id, wat: k })}>${n}</button>`)}</div>`;
 }
 /** Het nieuwste bericht van deze eenheid waar je nog niets op zei. Na een kwartier hoeft dat niet meer. */
-export const magAntwoord = (x: Spel, p: Porto): boolean => p.van === 'e' && !p.vraag && p.antwoord === undefined && x.tijd - p.t < 900 && !x.porto.some((q) => q.eenheid === p.eenheid && q.van === 'e' && q.t > p.t);
+export { magAntwoord };
 export const antwoorden = (p: Porto): TemplateResult => html`<button class="knop groen" @click=${() => stuur({ d: 'porto', id: p.id })}>Begrepen</button><button class="knop" @click=${() => stuur({ d: 'porto', id: p.id, zeg: 'hoogte' })}>Houd me op de hoogte</button><button class="knop" @click=${() => stuur({ d: 'porto', id: p.id, zeg: 'goed' })}>Goed gedaan</button>`;
 
 /** `wie` is een roepnaam, een instantie met `x:` ervoor, of `samen` voor de medespelers. */

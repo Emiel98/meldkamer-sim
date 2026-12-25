@@ -11,8 +11,9 @@ import { patient } from './incident';
 import { acc } from './account';
 import { antwoorden, magAntwoord, openChat, vragenknoppen } from './chat';
 import { ic } from './icons';
+import { plekKeuze } from './zoekveld';
 import { openWagens } from './korps';
-import { HOOFD, naarScherm, openEenheid, over, plekKeuze, plekNaam, segment, st, statusKleur, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
+import { HOOFD, naarScherm, openEenheid, over, plekNaam, segment, st, statusKleur, statusVlak, stuur, ui, vak, ververs, waarTekst } from './staat';
 
 const past = (e: Eenheid): boolean => !vast(e.id).weg && (ui.stand === 'alle' || (ui.stand === 'vrij' ? vrij(e) : ui.stand === 'sa' ? !!e.sa || !!e.mislukt : !vrij(e) && e.status !== 'BD'));
 /** Politie die rondjes kan rijden. */
@@ -50,5 +51,5 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
       ${vrij(e) && !e.surv && (e.voorpost || e.plek !== v.thuis) ? html`<button class="knop" @click=${doe('post')}>Terug naar post</button>` : nothing}
       ${vrij(e) ? html`<button class="knop" @click=${doe('uit')}>Uit dienst</button>` : uit ? html`<button class="knop" @click=${doe('in')}>Vraag in dienst</button>` : nothing}
       ${uit || vrij(e) ? nothing : html`<button class="knop dof" title="Alleen als een eenheid vastzit" @click=${doe('terugzet')}>Zet met de hand terug</button>`}</div>
-    ${vrij(e) ? html`<label class="los">Stuur naar een voorpost${plekKeuze(e.voorpost, (q) => stuur({ d: 'voorpost', eenheid: id, plek: q }), 'Voorpost', 'Kies een plek', true)}</label>` : nothing}`;
+    ${vrij(e) ? html`<label class="los">Stuur naar een voorpost${plekKeuze(`v${id}`, e.voorpost, (q) => stuur({ d: 'voorpost', eenheid: id, plek: q }), { label: 'Voorpost', posten: true })}</label>` : nothing}`;
 }

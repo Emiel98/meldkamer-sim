@@ -18,6 +18,8 @@ import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { Landkaart, type Merk, type Punt } from './landkaart';
 import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs } from './staat';
 import { tekening } from './voertuig';
+import { erevak } from './eretekens';
+import { openVoorstel, sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
 
 /* ---------- Gegevens ---------- */
 type Tab = 'start' | 'kaart' | 'wagens' | 'mensen' | 'indeling' | 'les';
@@ -115,7 +117,7 @@ function overzicht(k: Korps, n: Nederland, begin: TemplateResult, mee: TemplateR
       <section class="stand vier"><div><b>${rijdt}</b><small>${rijdt === 1 ? 'voertuig klaar' : 'voertuigen klaar'}</small></div><div><b>${k.mensen.length}</b><small>mensen</small></div><div><b>${k.posten.length}</b><small>${k.posten.length === 1 ? 'post' : 'posten'}</small></div><div><b>${k.missies}</b><small>meldingen betaald</small></div></section>
       ${doen.length && !leeg ? html`<section class="vak los2"><h2>Nog te doen</h2>${doen.map(([t, f]) => html`<button class="doerij" @click=${klik(f)}>${t}${ic.verder}</button>`)}</section>` : nothing}
       ${les.length ? html`<section class="vak los2"><h2>Op opleiding</h2>${les.map((m) => html`<div class="doerij"><span>${m.naam}<small>${OPLEIDING[m.les!.spec].naam}</small></span><em>${klaarOm(m.les!.klaar)}</em></div>`)}</section>` : nothing}
-      ${leeg ? nothing : ranglijstvak()}${leeg ? nothing : html`<section class="vak los2"><h2>Snelkiesnummers</h2>${bewerkt() ? html`<div class="in2">${snelbewerken()}</div>` : html`<div class="snelkort">${(k.nummers ?? STANDAARDSNEL).map((q) => html`<span><i>${q.toets}</i>${q.naam}</span>`)}</div><button class="doerij" @click=${klik(beginBewerken)}>Pas je nummers aan${ic.verder}</button>`}</section>`}
+      ${leeg ? nothing : erevak(k)}${leeg ? nothing : ranglijstvak()}${leeg ? nothing : html`<section class="vak los2"><h2>Inzetvoorstel</h2><button class="doerij" @click=${() => openVoorstel()}><span>Bepaal zelf wat je standaard stuurt<small>${Object.keys(k.inzet ?? {}).length ? `Bij ${Object.keys(k.inzet!).length} ${Object.keys(k.inzet!).length === 1 ? 'soort' : 'soorten'} aangepast` : 'Bijvoorbeeld bij een woningbrand'}</small></span>${ic.verder}</button></section>`}${leeg ? nothing : html`<section class="vak los2"><h2>Snelkiesnummers</h2>${bewerkt() ? html`<div class="in2">${snelbewerken()}</div>` : html`<div class="snelkort">${(k.nummers ?? STANDAARDSNEL).map((q) => html`<span><i>${q.toets}</i>${q.naam}</span>`)}</div><button class="doerij" @click=${klik(beginBewerken)}>Pas je nummers aan${ic.verder}</button>`}</section>`}
       <section class="vak los2"><h2>Geld<span>Verdiend: ${euro(k.verdiend)}</span></h2>${k.boek.length ? k.boek.slice(0, 8).map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}, ${new Date(x.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${euro(Math.abs(x.b))}</em></div>`) : html`<p class="in2">Je krijgt salaris voor elke melding die je afrondt. Hoe beter je cijfer, hoe meer je verdient.</p>`}</section>
       ${b.length ? html`<p class="in2">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div></div>${onder}`;
 }
@@ -218,6 +220,7 @@ function lestab(k: Korps, n: Nederland): TemplateResult {
 /* ---------- Vensters ---------- */
 function dialoog(k: Korps, n: Nederland): TemplateResult | typeof nothing {
   const dicht = () => { st.wagen = st.mens = st.zit = st.zitNu = st.zeker = ''; st.fout = ''; }, zeker = (tekst: string, knop: string, a: KorpsActie, goed: string) => html`<p>${tekst}</p>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<div class="opdrachten"><button class="knop rood" ?disabled=${st.bezig} @click=${() => void stuur(a, goed).then((ok) => { if (ok) { dicht(); ververs(); } })}>${knop}</button><button class="knop" @click=${klik(() => { st.zeker = ''; })}>Toch niet</button></div>`;
+  if (voorstelOpen()) return venster('Jouw inzetvoorstel', sluitVoorstel, voorstelbewerken());
   if (st.zeker === 'opnieuw') return venster('Opnieuw beginnen', dicht, zeker('Je posten, voertuigen, mensen en geld gaan verloren. Daarna kies je weer een meldkamer en een basis. Je account en cijfers blijven bestaan.', 'Begin opnieuw', { d: 'opnieuw' }, ''));
   if (st.zeker === 'sluit' && st.kies?.w === 'post') { const p = n.opPost.get(st.kies.id)!; return venster(`Sluit ${p.naam}`, dicht, zeker('Je krijgt er geen geld voor terug.', 'Sluit deze post', { d: 'sluit', id: p.id }, 'De post is gesloten.')); }
   const z = st.zit ? k.wagens.find((x) => x.id === st.zit) : undefined; if (z) return venster(`${z.id}, ${ROL[z.rol].toLowerCase()}`, dicht, zitvenster(k, z));

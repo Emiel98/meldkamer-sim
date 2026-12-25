@@ -1,7 +1,7 @@
 import { isOudNieuw, type Weer } from '../spel/bijzonder';
 import { drukteNaar, gebruik, kamerNu, STANDAARD, type Kamer } from '../spel/kamer';
 import { actief } from '../spel/regels';
-import { droneKlaar, drukteVoor, inDienst, nieuweWagens, pechKans, type Korps } from '../spel/korps';
+import { droneKlaar, drukteVoor, inDienst, nieuweEre, nieuweWagens, pechKans, type Korps } from '../spel/korps';
 import { melding, WAREN } from '../spel/meldingen';
 import { antwoordOp, beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, nogOpen, past, portoVoor, rinkelt, stap, straksGezegd, uurNu, wachtrij, weet, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
@@ -155,7 +155,7 @@ const LOON = 'meldkamer-loon', loon = { dienst: '', n: 0, bezig: false, na: 0, p
 /** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
 export const betaaldVoor = (s: Spel, i: number): number | undefined => (loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined); type Loon = { dienst: string; items: { m: string; c: number; e?: string[]; p?: number }[] };
 const loonVan = (s: Spel): Loon => ({ dienst: s.nr!, items: s.cijfers.map((c) => ({ m: s.zaken[c.zaak]?.m ?? '', c: c.cijfer, ...(c.prio ? { p: c.prio } : {}), e: [...new Set(s.incidenten.filter((i) => i.zaak === c.zaak).flatMap((i) => i.ingezet))].slice(0, 16) })) });
-async function stuurLoon(l: Loon, van: number): Promise<number> { const r = await vraag<{ korps: Korps; n: number; per: number[] }>('/api/account/loon', { dienst: l.dienst, van, items: l.items.slice(van, van + 200) }); zetKorps(r.korps); if (l.dienst === loon.dienst) r.per.forEach((b, i) => { if (b >= 0) loon.per[van + i] = b; }); return r.n; }
+async function stuurLoon(l: Loon, van: number): Promise<number> { const r = await vraag<{ korps: Korps; n: number; per: number[] }>('/api/account/loon', { dienst: l.dienst, van, items: l.items.slice(van, van + 200) }); const ere = nieuweEre(acc.info?.korps, r.korps); if (ere.length) { ui.ere = [...ui.ere, ...ere]; ereTot = Math.max(Date.now(), ui.toast ? toastTot : 0) + 12000; } zetKorps(r.korps); if (l.dienst === loon.dienst) r.per.forEach((b, i) => { if (b >= 0) loon.per[van + i] = b; }); return r.n; }
 async function haalLoon(): Promise<void> {
   const s = st.s; if (!s?.loon || !s.nr || !ACCOUNT || !acc.info?.korps || loon.bezig) return; if (loon.dienst !== s.nr) { loon.dienst = s.nr; loon.n = 0; loon.na = 0; loon.per = []; } if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;
   const l = loonVan(s); loon.bezig = true; try { const n = await stuurLoon(l, loon.n); if (n > loon.n) loon.n = n; else loon.na = performance.now() + 60_000; if (s.afgelopen && loon.n >= l.items.length) schrijf(LOON, null); } catch (e) { if (!uitgezet(e)) loon.na = performance.now() + 10_000; } loon.bezig = false; ververs();
@@ -195,7 +195,7 @@ function buiten(nu: number): void {
 }
 
 /* ---------- De klok ---------- */
-let vorigePorto = 0, vorigeCijfers = 0, vorigeMis = 0, laatst = 0, bewaard = 0, toastTot = 0;
+let vorigePorto = 0, vorigeCijfers = 0, vorigeMis = 0, laatst = 0, bewaard = 0, toastTot = 0, ereTot = 0;
 export const sindsLaatst = (): number => performance.now() - laatst;
 function omgeving(): void {
   const s = st.s; if (!s) return; const g = gesprekNu(s, st.ik), actief = !s.afgelopen && keur.geluid;
@@ -205,7 +205,7 @@ function omgeving(): void {
   // Op oudejaarsavond knalt het buiten, het meest rond middernacht.
   if (actief && s.feest && Math.random() < (uurNu(s) >= 23.95 || uurNu(s) < 0.6 ? 0.16 : 0.012)) geluid.knal();
 }
-function cijferToast(): void { const s = st.s; if (!s) return; if (s.cijfers.length > vorigeCijfers) { ui.toast = s.cijfers[s.cijfers.length - 1]; toastTot = Date.now() + 14000; } vorigeCijfers = s.cijfers.length; if (ui.toast && Date.now() > toastTot) ui.toast = null; }
+function cijferToast(): void { const s = st.s; if (!s) return; if (s.cijfers.length > vorigeCijfers) { ui.toast = s.cijfers[s.cijfers.length - 1]; toastTot = Date.now() + 14000; } vorigeCijfers = s.cijfers.length; if (ui.toast && Date.now() > toastTot) ui.toast = null; if (ui.ere.length && Date.now() > ereTot) ui.ere = []; }
 /** Seconden na middernacht, volgens de klok van dit toestel. */
 const echteTijd = (): number => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000; };
 let echt = 0;
@@ -221,7 +221,7 @@ function onthoud(nu: number): void { if (nu - nuOp < 2000) return; nuOp = nu; co
 const vergeet = (): void => { nuOp = -1e9; try { sessionStorage.removeItem(NU); } catch { /* dan niet */ } };
 /** Wat er liep vlak voor het verversen. Werkt één keer. */
 export function wasBezig(): { gast: boolean; code: string } | null { try { const b = JSON.parse(sessionStorage.getItem(NU) ?? 'null') as { t: number; gast: boolean; code: string } | null; vergeet(); return b && Date.now() - b.t < 120_000 ? b : null; } catch { return null; } }
-function boekDienst(): void { const s = st.s!; if (!s.cijfers.length) return; boek({ op: Date.now(), gem: gemiddeld(s), n: s.cijfers.length }); if (s.loon && s.nr && ACCOUNT) { schrijf(LOON, loonVan(s)); loon.na = 0; void haalLoon(); } }
+function boekDienst(): void { const s = st.s!; if (!s.cijfers.length || s.les) return; boek({ op: Date.now(), gem: gemiddeld(s), n: s.cijfers.length }); if (s.loon && s.nr && ACCOUNT) { schrijf(LOON, loonVan(s)); loon.na = 0; void haalLoon(); } }
 /** Bewaart de dienst op dit toestel, en met een account ook op de server. */
 function leg(nu = false): void { const s = st.s; if (!s || s.afgelopen || st.rol !== 'leider' || !samen.baas) return; const b: Bewaarde = { ...s, ...(samen.code ? { code: samen.code, sid } : { code: undefined }) }; schrijf(BEWAAR, metVersie(b)); dienstNaarAccount(b, nu); }
 /** Op een ander toestel is verder gespeeld. Dit toestel stopt dan, anders lopen er twee diensten door elkaar. */
@@ -230,12 +230,12 @@ let gemeld = false;
 export function klaarMelden(): void { const s = st.s; if (!s || gemeld) return; gemeld = true; spraak.zwijg(); geluid.bellen(false); geluid.achtergrond(''); if (sessie?.open) { const p = zender.maak(s); if (p) sessie.stuur({ t: 'stand', p }); } if (s.cijfers.length) lijn?.stuur({ t: 'klaar', dienst: { duur: s.tijd, drukte: s.inst.drukte, lijst: vat(s.cijfers) } }); stopLive(); boekDienst(); if (samen.baas) { schrijf(BEWAAR, null); dienstVanAccount(); } deel(true); }
 
 /** Begint een nieuwe dienst, of gaat verder met een bewaarde. */
-export async function begin(oud: Bewaarde | null, opts: { samen?: boolean; openbaar?: boolean; /** je korps als meldkamer, dan krijg je salaris */ korps?: Kamer } = {}): Promise<void> {
+export async function begin(oud: Bewaarde | null, opts: { samen?: boolean; openbaar?: boolean; /** je korps als meldkamer, dan krijg je salaris */ korps?: Kamer; /** leerdienst met uitleg, in de vaste meldkamer */ les?: boolean } = {}): Promise<void> {
   geluid.start(); geluid.zet(keur.geluid); void geluid.laadEigen(); gemeld = false; ui.fout = ''; acc.bericht = ''; sid = oud?.sid ?? keur.id; const code = oud?.code;
   if (oud) { for (const k of ['code', 'sid', 'basis', 'los'] as const) delete oud[k]; neemStand(oud); }
   else {
-    let kamer = opts.korps; if (!kamer && keur.kamer) try { kamer = (await vraagServer<{ kamer: Kamer }>(`/api/kamer?id=${encodeURIComponent(keur.kamer)}&speel`)).kamer; } catch (e) { ui.fout = e instanceof Error ? e.message : ''; keur.kamer = ''; bewaarKeur(); ververs(); return; }
-    await nieuweDienst(); const d = new Date(), inst: Instelling = { duur: keur.lengte || EINDELOOS, drukte: 'normaal', vaart: keur.vaart, begin: Math.floor(echteTijd()), datum: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, opties: { zorg: keur.zorg }, ...(kamer ? { kamer } : {}), ...(keur.feest || isOudNieuw(d) ? { feest: 'oudnieuw' as const } : {}) };
+    let kamer = opts.korps; if (!kamer && keur.kamer && !opts.les) try { kamer = (await vraagServer<{ kamer: Kamer }>(`/api/kamer?id=${encodeURIComponent(keur.kamer)}&speel`)).kamer; } catch (e) { ui.fout = e instanceof Error ? e.message : ''; keur.kamer = ''; bewaarKeur(); ververs(); return; }
+    await nieuweDienst(); const d = new Date(), inst: Instelling = { duur: keur.lengte || EINDELOOS, drukte: 'normaal', vaart: keur.vaart, begin: Math.floor(echteTijd()), datum: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, opties: { zorg: keur.zorg }, ...(kamer ? { kamer } : {}), ...(opts.les ? { les: true, duur: EINDELOOS } : keur.feest || isOudNieuw(d) ? { feest: 'oudnieuw' as const } : {}) };
     neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0)); if (kamer) gebruikt = kamer; if (opts.korps) Object.assign(st.s!, { nr: crypto.randomUUID(), loon: true }); if (isOudNieuw(d)) st.s!.feestDoor = 'klok'; keur.feest = false;
   }
   const s = st.s!; st.rol = 'leider'; samen.baas = true; st.ik = '1'; s.plekken = { 1: { naam: keur.naam || 'Centralist', rol: 'Alles' } }; if (oud && !oud.actief['1']) oud.actief['1'] = Object.values(oud.actief).find(Boolean); for (const g of s.gesprekken) if (g.door && g.door !== '1' && g.status === 'gesprek') { g.status = 'wacht'; g.wachtOp = s.tijd; }

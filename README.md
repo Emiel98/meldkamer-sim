@@ -31,6 +31,12 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Indeling:** kies zelf wie op welk voertuig rijdt en op welke post een voertuig staat, ook tijdens een dienst.
 - **Nieuwe versie:** het spel merkt het zelf, en na het verversen gaat je dienst meteen verder.
 - **Samen spelen:** met een code of openbaar, tot zes spelers, met chat. De leider kiest per persoon wie de aanname doet en wie de uitgifte van politie, brandweer en ambulance. Wat niemand doet, komt bij de leider. Het gesprek van een ander kun je live meelezen. Wie de dienst begon, blijft de baas. Is hij even weg, dan neemt een ander waar tot hij terug is. Iedereen mag nieuwe meldingen op pauze zetten.
+- **Leerdienst:** drie meldingen in ongeveer tien minuten, met uitleg bij elke stap en een gele rand om de knop die aan de beurt is.
+- **Eretekens:** voor wat je goed doet, zoals een eerste reanimatie, honderd branden of tien keer een 8 of hoger op rij.
+- **Eigen inzetvoorstel:** per soort melding bepalen wat de knop Voorstel klaarzet.
+- **Dekking:** de kaart kleurt waar je op tijd bent en waar niet, vanaf de posten of met wie nu vrij is.
+- **Zoeken door te typen:** plaats en soort melding vind je met een stuk van het woord, ook met een tikfout.
+- **Probleem melden:** met de gegevens van het incident erbij, en met antwoord van het beheer.
 - **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
 - **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
 - **Berichten op je telefoon:** als een opleiding klaar is, of als iemand met wie je eerder speelde een dienst begint. Je zet het zelf aan, per toestel.

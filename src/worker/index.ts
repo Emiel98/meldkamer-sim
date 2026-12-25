@@ -22,14 +22,15 @@ import { naamSleutel } from '../spel/account';
 import { keurWeer, weerUit, type Weer } from '../spel/bijzonder';
 import { vakGoed } from '../spel/rd';
 import { haalFoto, haalPlek, haalVak, plekSleutel } from './drone';
+import { keurProbleem } from '../spel/probleem';
 import { openbaar, type Regels } from '../spel/regels';
 
 export { Sessie, Speler, Zaal };
 
 interface Env { ASSETS: Fetcher; OPSLAG: KVNamespace; AI: Ai; TELLER: DurableObjectNamespace<Teller>; ZAAL: DurableObjectNamespace<Zaal>; SESSIE: DurableObjectNamespace<Sessie>; SPELER: DurableObjectNamespace<Speler>; /** 'aan' als er tegoed is voor de betaalde stem */ STEM: string; PDOK?: string; TOP10?: string; DRONE?: string; /** snelle grens op alle aanvragen van één bezoeker */ RATE?: RateLimit }
-type Soort = 'drone' | 'vak' | 'weer' | 'leen' | 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
+type Soort = 'probleem' | 'drone' | 'vak' | 'weer' | 'leen' | 'bel' | 'hoor' | 'stem' | 'route' | 'samen' | 'kamer' | 'nieuw' | 'inlog' | 'straten';
 /** Grenzen per dag voor alle spelers samen, en per speler of bezoeker per dag en per minuut. Zo kan één iemand niet het tegoed van iedereen opmaken. Stem telt in letters. */
-const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { /** eigen plek en twee foto's: drie per incident */ drone: { dag: 6000, eigen: 600, minuut: 24 }, /** een stukje straat voor wie meerijdt; wat al bekend is, telt niet mee */ vak: { dag: 9000, eigen: 3000, minuut: 90 }, weer: { dag: 3000, eigen: 3000, minuut: 60 }, leen: { dag: 600, eigen: 16, minuut: 5 }, bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
+const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = { probleem: { dag: 400, eigen: 15, minuut: 3 }, /** eigen plek en twee foto's: drie per incident */ drone: { dag: 6000, eigen: 600, minuut: 24 }, /** een stukje straat voor wie meerijdt; wat al bekend is, telt niet mee */ vak: { dag: 9000, eigen: 3000, minuut: 90 }, weer: { dag: 3000, eigen: 3000, minuut: 60 }, leen: { dag: 600, eigen: 16, minuut: 5 }, bel: { dag: 450, eigen: 250, minuut: 20 }, hoor: { dag: 500, eigen: 250, minuut: 20 }, stem: { dag: 20000, eigen: 10000, minuut: 3000 }, route: { dag: 3000, eigen: 1500, minuut: 120 }, samen: { dag: 4000, eigen: 500, minuut: 20 }, kamer: { dag: 200, eigen: 60, minuut: 10 }, nieuw: { dag: 300, eigen: 10, minuut: 3 }, inlog: { dag: 20000, eigen: 300, minuut: 10 }, straten: { dag: 4000, eigen: 1500, minuut: 60 } };
 
 export class Teller extends DurableObject<Env> {
   private lucht = new Map<string, { op: number; w: Promise<Weer | null> }>();
@@ -152,7 +153,7 @@ async function stem(env: Env, mag: (n: number) => Promise<boolean>, sleutel: str
   await env.OPSLAG.put(`stem1:${sleutel}`, buf, vast ? undefined : { expirationTtl: 900 }); return new Response(buf, { headers: kop });
 }
 
-const MET_LOGIN = /^\/api\/(drone|vak|weer|ranglijst|bijstand|live|sessies?|bel|praat|hoor|stem|kamers?|kamer\/weg)$/;
+const MET_LOGIN = /^\/api\/(probleem|drone|vak|weer|ranglijst|bijstand|live|sessies?|bel|praat|hoor|stem|kamers?|kamer\/weg)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => { const r = new Request(adres, req); r.headers.set('x-speler', encodeURIComponent(naam)); return r; };
 async function antwoord(req: Request, env: Env): Promise<Response> {
@@ -168,6 +169,7 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return await accountApi(req, env, url, mag, { adressen: async (l, zaad) => await env.TELLER.get(env.TELLER.idFromName('buiten')).adressen(l, zaad) as unknown as Straat[], buiten: async (l, zaad) => (await mag('straten')()) ? await env.TELLER.get(env.TELLER.idFromName('buiten')).buiten(l, zaad) as unknown as Straat[] : [] });
       if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (pad === '/api/weer' && req.method === 'GET') { const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!(x >= 3 && x <= 7.5 && y >= 50.5 && y <= 54) || x * 4 % 1 || y * 4 % 1) return json({ fout: 'Buiten Nederland' }, 400); return json({ weer: await env.TELLER.get(env.TELLER.idFromName('alles')).weer(x, y) }); }
+      if (pad === '/api/probleem' && req.method === 'GET') return json({ lijst: await zaal(env).mijnProblemen(ik!) });
       if (pad === '/api/ranglijst' && req.method === 'GET') return json(await zaal(env).ranglijst(naamSleutel(ik!)));
       // Hoe ver de lijst met water, bos, sportterreinen en campings van heel Nederland is. Alleen aantallen en een paar namen van de kaart.
       if (pad === '/api/buiten' && req.method === 'GET') { if (!vulling || Date.now() - vulling.op > 20_000) vulling = { op: Date.now(), t: JSON.stringify(await env.TELLER.get(env.TELLER.idFromName('buiten')).vul()) }; return new Response(vulling.t, { headers: { 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } }); }
@@ -193,6 +195,7 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         return json({ kamer: x }); }
       if (url.pathname === '/api/stem' && req.method === 'GET') return await stem(env, mag('stem'), url.searchParams.get('zin') ?? '');
       if (req.method === 'POST') { const o = req.headers.get('origin'); if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); if (pad === '/api/ranglijst') { const d = await req.json().catch(() => null) as { stil?: unknown } | null; await zaal(env).zetStil(naamSleutel(ik!), d?.stil === true); return json(await zaal(env).ranglijst(naamSleutel(ik!))); }
+        if (pad === '/api/probleem') { const t = await req.text(); if (t.length > 30_000) return json({ fout: 'Dit is te veel tekst.' }, 413); let d: unknown; try { d = JSON.parse(t); } catch { return json({ fout: 'Onleesbaar' }, 400); } const p = keurProbleem(d); if ('fout' in p) return json(p, 400); if (!(await mag('probleem')())) return json({ fout: 'Je hebt al veel gemeld. Probeer het later weer.' }, 429); await zaal(env).meldProbleem(ik!, JSON.stringify(p)); return json({ lijst: await zaal(env).mijnProblemen(ik!) }); }
         // Te vaak geleend is geen fout: dan komt de hulp van een regio in plaats van een speler.
         if (pad === '/api/bijstand') return json({ van: (await mag('leen')()) ? await zaal(env).leen(naamSleutel(ik!)) : '' });
         if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));

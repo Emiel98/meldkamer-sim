@@ -1,3 +1,4 @@
+import { AARD, bureaus, plekken, type Plek } from './gebied';
 import { SOORTEN, type SoortId } from './meldingen';
 
 /** Andere woorden waarmee iemand een soort zoekt. De naam zelf staat er niet bij, die telt altijd mee. */
@@ -31,4 +32,23 @@ function zoek(tekst: string, hoogst: number, extra: number): SoortId[] {
   const minst = Math.min(...l.map((x) => x.mis)), goed = l.filter((x) => x.mis === minst).sort((a, b) => a.score - b.score || a.i - b.i), best = goed[0]?.score ?? 0;
   // Past iets goed, dan hoeven de gokken met tikfouten er niet bij.
   return goed.filter((x) => best >= 3 * woorden.length || x.score < best + 3).slice(0, hoogst).map((x) => x.id);
+}
+
+/* ---------- Plaatsen ---------- */
+export interface Gevonden { /** de beste, goed voor de lijst */ lijst: Plek[]; /** hoeveel er nog meer passen */ meer: number; /** het huisnummer dat iemand erbij typte */ nr?: string }
+/** Hoe mensen een ziekenhuis, bureau of ander soort plek noemen. */
+const plekOok = (p: Plek): string[] => (p.aard ? vlak(AARD[p.aard]) : p.soort === 'ziekenhuis' ? 'ziekenhuis hospitaal' : p.soort === 'gevangenis' ? 'gevangenis cel' : p.politie ? 'politiebureau bureau' : p.soort === 'post' ? 'post kazerne' : '').split(' ').filter((w) => w && w !== 'en');
+let register: { van: Plek[]; l: { p: Plek; naam: string[]; heel: string; plaats: string[]; ook: string[] }[] } | null = null;
+function alles(): NonNullable<typeof register>['l'] { const van = plekken(); if (register?.van !== van) register = { van, l: van.map((p) => { const n = vlak(p.naam ?? p.straat); return { p, naam: [...n.split(' '), ...(p.naam ? vlak(p.straat).split(' ') : [])], heel: n.replace(/ /g, ''), plaats: vlak(p.plaats).split(' '), ook: plekOok(p) }; }) }; return register!.l; }
+/** Straten, plekken, ziekenhuizen en bureaus die passen bij wat iemand typt, ook met een tikfout. Met `posten` ook de posten van je korps. */
+export function zoekPlek(tekst: string, posten = false, hoogst = 7): Gevonden {
+  const ruw = vlak(tekst).split(' ').filter(Boolean), nr = ruw.length > 1 ? ruw.find((w, i) => i > 0 && /^[1-9]\d{0,4}$/.test(w)) : undefined, zonder = ruw.filter((w) => w !== nr), t = zonder.filter((w) => !LEEG.has(w)), woorden = t.length ? t : zonder; if (!woorden.length) return { lijst: [], meer: 0 };
+  const cel = new Set(bureaus().map((p) => p.id)), mag = alles().filter(({ p }) => posten || p.soort !== 'post' || cel.has(p.id)), los = [woorden, ...woorden.slice(1).map((_, i) => [...woorden.slice(0, i), woorden[i] + woorden[i + 1], ...woorden.slice(i + 2)])];
+  const zoekMet = (w: string[], extra: number): { p: Plek; mis: number; score: number }[] => mag.map((x) => { const n = w.map((q) => Math.min(...x.naam.map((y, k) => past(q, y, extra) + Math.min(k, 3) * 0.1), past(q, x.heel, extra) + 0.05, ...x.plaats.map((y) => past(q, y, extra) + 0.5), ...x.ook.map((y) => past(q, y, 0) + 1))), raak = n.filter(Number.isFinite); return { p: x.p, mis: n.length - raak.length, score: raak.reduce((a, b) => a + b, 0) }; }).filter((x) => x.mis < w.length);
+  for (const extra of [0, 1]) {
+    // Wie een straatnaam in tweeën typt, bedoelt hem aan elkaar. De lezing waarin het meeste klopt, wint.
+    const l = los.map((w) => { const g = zoekMet(w, extra), mis = Math.min(...g.map((x) => x.mis)), beste = g.filter((x) => x.mis === mis).sort((a, b) => a.score - b.score || a.p.plaats.localeCompare(b.p.plaats) || a.p.straat.localeCompare(b.p.straat)); return { beste, mis, n: w.length }; }).filter((x) => x.beste.length).sort((a, b) => a.mis - b.mis || a.beste[0].score - b.beste[0].score)[0];
+    if (!l) continue; const best = l.beste[0].score, goed = l.beste.filter((x) => (best < 3 ? x.score < 3 * l.n && x.score < best + 3 : true)); return { lijst: goed.slice(0, hoogst).map((x) => x.p), meer: Math.max(0, goed.length - hoogst), ...(nr ? { nr } : {}) };
+  }
+  return { lijst: [], meer: 0 };
 }

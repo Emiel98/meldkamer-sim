@@ -18,7 +18,8 @@ import { korpsNu, korpsscherm } from './korps';
 import { NIEUWS, nieuwvenster, weervenster } from './opschaal';
 import { oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
-import { betaaldVoor, neemOp, start, voerUit } from './regie';
+import { betaaldVoor, klaarMelden, naarBegin, neemOp, start, voerUit } from './regie';
+import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
 import { kijkVersie, verversPagina, volgVersie, weerOpen } from './versie';
@@ -31,12 +32,16 @@ import { dronebalk, droneOpen, openDrone, opNeem, werkDroneBij } from './drone';
 import { openRit, ritOpen, werkRitBij } from './rit';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
+import { eretoast } from './eretekens';
+import { openProbleem, probleemOpen, probleemvenster } from './probleem';
+import { sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
 
 const app = document.getElementById('app')!;
 
 function hintbalk(x: Spel): TemplateResult {
   if (ui.leiding) return html`<div class="hint leiding" role="alert"><b>Beheerder:</b> ${ui.leiding}<button class="weg altijd" aria-label="Sluit bericht" @click=${() => { ui.leiding = ''; ververs(); }}>${ic.sluit}</button></div>`; if (BEHEER) return html`<div class="wis"></div>`;
   if (ui.pinvraag) return html`<div class="hint leiding" role="alert"><span>Beheerder ${ui.pinvraag.wie} wil met je meekijken. Vind je dat goed? Geef dan je service-pin door: <b class="pin">${pinTekst(ui.pinvraag.pin)}</b></span><button class="weg altijd" aria-label="Sluit" @click=${() => { ui.pinvraag = null; ververs(); }}>${ic.sluit}</button></div>`;
+  if (inLes(x)) return lesbalk(x, () => { stuur({ d: 'stop' }); klaarMelden(); naarBegin(); });
   if (samen.nieuws) return html`<div class="hint taak" role="status"><span>${samen.nieuws}</span><button @click=${() => { samen.nieuws = ''; ui.venster = 'samen'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit bericht" @click=${() => { samen.nieuws = ''; ververs(); }}>${ic.sluit}</button></div>`;
   if (ui.versie && HOOFD && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt()) return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
@@ -46,7 +51,7 @@ function hintbalk(x: Spel): TemplateResult {
   if (HOOFD && !keur.layout && !gesprekNu(x, st.ik)) return html`<div class="hint taak keus" role="status"><span><b>Hoe wil je je scherm?</b> ${matchMedia('(max-width: 900px)').matches ? 'Je kunt kiezen uit de gewone indeling en een die lijkt op de schermen in een echte meldkamer.' : 'Nu speel je met tabbladen. Je kunt ook alles tegelijk in beeld zetten, zoals aan een bureau in een echte meldkamer.'}</span><button @click=${() => { ui.venster = 'layout'; ververs(); }}>Laat het verschil zien</button><button class="tweede" @click=${() => kiesLayout('klassiek')}>Zo laten</button></div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => { ui.venster = 'instel'; ui.instelTab = 'jij'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { keur.stem = 'toestel'; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
   if (HOOFD && x.feest && !gesprekNu(x, st.ik) && uurNu(x) < 0.05) return html`<div class="hint taak" role="status"><span>Gelukkig nieuwjaar! Nu wordt het het drukst.</span></div>`;
-  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Nieuw: kijk met een drone mee boven de echte straat, bij branden, ongelukken en zoekacties.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
+  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: een leerdienst, eretekens, je eigen inzetvoorstel en dekking op de kaart.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
   const h = HOOFD && keur.hulp ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
   return html`<div class="hint" role="status">${h.tekst}${n !== ui.scherm && !aanDeWand() && !(ui.los & (1 << n)) ? html`<button @click=${() => naarScherm(n)}>Ga ernaartoe</button>` : nothing}<button class="weg" aria-label="Zet de hulp uit" @click=${() => { keur.hulp = false; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
 }
@@ -59,7 +64,9 @@ function belbalk(x: Spel): TemplateResult | typeof nothing {
   return b ? html`<div class="belbalk gaat"><b>${b.lijn === 'zorg' ? 'Zorglijn' : b.lijn === 'politie' ? 'Politielijn' : b.lijn === 'oms' ? 'Brandmelder' : '112'}</b><p>${b.lijn === 'oms' ? '' : 'Beller uit '}${gebied(x, b)}${b.status === 'wacht' ? ' staat in de wacht' : ''}</p><button class="knop groen" @click=${() => { ui.korps = false; neemOp(b.id); if (b.lijn !== 'oms') naarScherm(1); }}>${ic.bel} ${b.status === 'wacht' ? 'Haal terug' : b.lijn === 'oms' ? 'Neem aan' : 'Neem op'}</button>${kom}</div>` : nothing;
 }
 function dialoog(x: Spel): TemplateResult | typeof nothing {
-  const dicht = () => { ui.venster = ''; ui.fout = ''; }, i = incidentNu(x, st.ik); if (ui.oordeel) return venster('Zo ging het', () => { ui.oordeel = null; }, oordeel(ui.oordeel));
+  const dicht = () => { ui.venster = ''; ui.fout = ''; }, i = incidentNu(x, st.ik); if (ui.oordeel) return venster('Zo ging het', () => { ui.oordeel = null; }, html`${oordeel(ui.oordeel)}${BEHEER ? nothing : html`<div class="actierij los"><button class="knop" @click=${() => { const c = ui.oordeel; ui.oordeel = null; openProbleem(x.incidenten.find((q) => q.zaak === c?.zaak)?.id ?? '', 'cijfer'); }}>${ic.vlag} Klopt dit niet? Meld het</button></div>`}`);
+  if (probleemOpen()) return probleemvenster();
+  if (voorstelOpen()) return venster('Jouw inzetvoorstel', sluitVoorstel, voorstelbewerken());
   switch (ui.venster) {
     case 'instel': return venster('Instellingen', dicht, instellingen(x)); case 'schermen': return venster('Schermen verdelen', dicht, schermenvenster()); case 'samen': return venster('Samen spelen', dicht, samenvenster(x)); case 'bellen': return venster('Telefoon', () => { stopBewerken(); dicht(); }, toestelvenster(x, () => openChat()), true);
     case 'eenheid': return venster(ui.eenheid, dicht, eenheidvenster(x, ui.eenheid)); case 'layout': return venster('Hoe wil je je scherm?', dicht, html`<p>Het spel blijft hetzelfde, alleen de indeling verandert. Je kunt altijd wisselen bij Instellingen.</p>${layoutkeuze()}`); case 'weer': return venster('Weer en avond', dicht, weervenster(x)); case 'nieuw': return venster('Nieuw in Meldkamer', dicht, nieuwvenster(() => { dicht(); ververs(); })); case 'uitleg': return i ? venster('Uitleg bij het voorstel', dicht, uitlegvenster(x, i), true) : nothing; default: return nothing;
@@ -67,7 +74,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
 }
 
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing { const b = x.loon && acc.info?.korps ? betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio) : 0; return b ? html` <b class="plus">+${euro(b)}</b>` : x.loon && acc.info?.korps ? ' Geen salaris.' : nothing; }
-const toast = (x: Spel): TemplateResult | typeof nothing => ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => { ui.oordeel = ui.toast; ui.toast = null; ververs(); }}>Bekijk waarom</button></div></div>` : nothing;
+const toast = (x: Spel): TemplateResult | typeof nothing => ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => { ui.oordeel = ui.toast; ui.toast = null; ververs(); }}>Bekijk waarom</button></div></div>` : ui.ere.length && !ui.oordeel && HOOFD ? eretoast() : nothing;
 opNeem(neemOp); let regelTel = '', kladTel = '', chatTel = 0; let praatTel = '';
 function toon(): void {
   if (ritOpen()) { werkRitBij(st.s); if (ritOpen()) return; }
@@ -83,7 +90,7 @@ function toon(): void {
   }
   const wand = aanDeWand(); if (wand) { render(html`${werkplek(x, hintbalk(x))}${toast(x)}${dialoog(x)}`, app); } else render(html`<div class="tafel ${balkje === nothing ? '' : 'heeftbel'} ${BEHEER ? 'meekijk' : ''} ${ui.paneel ? 'metpaneel' : ''}">${BEHEER ? kijkbalk() : nothing}${balk(x)}${hintbalk(x)}<div class="werk">${ui.scherm === 1 ? telefoon(x) : ui.scherm === 2 ? incidenten(x) : ui.scherm === 3 ? kaart(x) : ui.scherm === 4 ? overzicht(x) : zorg(x)}${ui.paneel ? paneel(x) : nothing}</div>${balkje}</div>
     ${toast(x)}${dialoog(x)}`, app);
-  modaal(); if (wand || ui.scherm === 3) tekenKaart(x);
+  modaal(); if (wand || ui.scherm === 3) tekenKaart(x); if (x.les) wijsAan(x);
   const r = document.getElementById('regels'), g = gesprekNu(x, st.ik) ?? vanAnder(x, st.ik).find((q) => q.id === ui.lees) ?? vanAnder(x, st.ik)[0], t = g ? `${g.id}${g.regels.length}${g.bezig}` : ''; if (r && t !== regelTel) r.scrollTop = r.scrollHeight; regelTel = t;
   const k = document.getElementById('klad'), i = incidentNu(x, st.ik), n = i ? `${i.id}${i.kladblok.length}` : ''; if (k && n !== kladTel) k.scrollTop = k.scrollHeight; kladTel = n;
   const c = document.getElementById('chat'); if (c && chatTel !== samen.praat.length) c.scrollTop = c.scrollHeight; chatTel = c ? samen.praat.length : -1;
