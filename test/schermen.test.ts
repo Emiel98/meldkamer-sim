@@ -1,0 +1,105 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openSpel, SCHERMEN, type Venster } from './hulp-scherm';
+
+vi.setConfig({ testTimeout: 30_000 });
+afterEach(() => { vi.unstubAllGlobals(); });
+const veld = (naam: string): HTMLInputElement | null => document.querySelector(`[data-les="${naam}"] input`);
+/** Op een telefoon staan vragen en invullen in twee delen onder het gesprek. */
+async function naarDeel(v: Venster, deel: 'Vragen' | 'Invullen'): Promise<void> {
+  const b = [...document.querySelectorAll<HTMLButtonElement>('.gtabs button')].find((x) => x.textContent?.includes(deel));
+  if (b) await v.klik(b, deel);
+}
+async function neemOp(v: Venster): Promise<void> {
+  await v.belt('hart');
+  await v.klik(v.knop('opnemen'), 'opnemen');
+}
+async function maakIncident(v: Venster): Promise<void> {
+  await neemOp(v);
+  await naarDeel(v, 'Vragen');
+  await v.klik(v.knop('vraag-adres'), 'de vraag naar het adres');
+  await v.klik(v.knop('vraag-gebeurd'), 'de vraag wat er is gebeurd');
+  await v.klik(v.knop('neemover'), 'het adres overnemen');
+  await naarDeel(v, 'Invullen');
+  await v.typ(veld('soort'), 'pijn op de borst');
+  await v.toets('Enter', veld('soort')!);
+  await v.klik(v.knop('prio'), 'prioriteit 1');
+  await v.klik(v.knop('maak'), 'incident maken');
+}
+
+for (const scherm of SCHERMEN) describe(scherm.naam, () => {
+  it('opnemen: de beller komt aan de lijn, en er is nog niets ingevuld', async () => {
+    const v = await openSpel(scherm);
+    await v.belt('hart');
+    expect(v.spel().gesprekken[0].status).toBe('belt');
+    await v.klik(v.knop('opnemen'), 'opnemen');
+    const g = v.spel().gesprekken[0];
+    expect(g.status).toBe('gesprek');
+    expect(v.tekst()).toContain('112 meldkamer, waarmee kan ik u helpen?');
+    expect(v.tekst()).toContain(g.regels[1].t);
+    // Het spel mag niets voorzeggen.
+    expect(g.voor).toEqual({});
+    await naarDeel(v, 'Invullen');
+    expect(document.querySelectorAll('.prio [aria-pressed="true"]')).toHaveLength(0);
+    expect(veld('soort')!.value).toBe('');
+    expect(veld('plaats')!.value).toBe('');
+  });
+
+  it('incident maken: wat je vraagt en invult, staat in het incident', async () => {
+    const v = await openSpel(scherm);
+    await maakIncident(v);
+    const [i] = v.spel().incidenten;
+    expect(i).toBeDefined();
+    expect(i.soort).toBe('hart');
+    expect(i.prio).toBe(1);
+    expect(i.plek).toBeTruthy();
+    expect(i.eenheden).toEqual([]);
+    expect(v.spel().gesprekken[0].gevraagd).toEqual(['adres', 'gebeurd']);
+    // Op een telefoon staat de soort erboven, op de computer het nummer.
+    expect(v.tekst()).toMatch(new RegExp(`${i.id}|Pijn op de borst`));
+  });
+
+  it('eenheid sturen: pas na Alarmeer rijdt er iemand', async () => {
+    const v = await openSpel(scherm);
+    await maakIncident(v);
+    if (!v.knop('voorstel')) await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
+    await v.klik(v.knop('voorstel'), 'een voorstel');
+    const [i] = v.spel().incidenten;
+    expect(i.keuze.length).toBeGreaterThan(0);
+    expect(i.ingezet).toEqual([]);
+    await v.klik(v.knop('alarmeer'), 'alarmeren');
+    expect(i.ingezet.length).toBeGreaterThan(0);
+    await v.later(300);
+    const e = v.spel().eenheden.find((x) => x.id === i.ingezet[0])!;
+    expect(['AR', 'TP']).toContain(e.status);
+    expect(v.tekst()).toContain(e.id);
+  });
+});
+
+describe('niveau op het scherm', () => {
+  it('proeftijd: wel een stappenbalk, geen sneltoetsen', async () => {
+    const v = await openSpel(SCHERMEN[0], 1);
+    await v.belt('hart');
+    expect(document.querySelector('.stappen .nu')?.textContent).toContain('Opnemen');
+    await v.toets('F1');
+    expect(v.spel().gesprekken[0].status).toBe('belt');
+    await v.klik(v.knop('opnemen'), 'opnemen');
+    expect(document.querySelector('.stappen .nu')?.textContent).toContain('Vragen');
+    expect(document.querySelectorAll('.vragen kbd')).toHaveLength(0);
+  });
+  it('daarna: geen balk, wel sneltoetsen, maar niet terwijl je typt', async () => {
+    const v = await openSpel(SCHERMEN[0], 2);
+    await v.belt('hart');
+    expect(document.querySelector('.stappen')).toBeNull();
+    await v.toets('F1');
+    const g = v.spel().gesprekken[0];
+    expect(g.status).toBe('gesprek');
+    await v.toets('1');
+    expect(g.gevraagd).toEqual(['adres']);
+    await v.toets('ArrowRight');
+    expect(document.querySelector('.vraagtabs [aria-selected="true"]')?.textContent).toContain('Brand');
+    await v.later(3);
+    await v.toets('2', document.getElementById('zeg')!);
+    expect(g.gevraagd).toEqual(['adres']);
+  });
+});
