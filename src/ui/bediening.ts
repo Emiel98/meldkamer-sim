@@ -15,13 +15,15 @@ const D: Record<Beeldje | 'groot' | 'volg', string> = {
 const beeldje = (k: keyof typeof D): TemplateResult => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg`<path d=${D[k] ?? ''}/>`}</svg>`;
 
 type Fase = 'zoekt' | 'los' | 'bezig' | 'aan' | 'elders' | 'dicht' | 'premium';
-const p = { fase: 'zoekt' as Fase, pc: false, d: null as Dek | null, w: '', blad: 'meer' as BladId, hand: 0, volg: true, code: '', fout: '', druk: '', blokje: false }; let lijn: Lijn<NaarPaneel, VanPaneel> | null = null, keer = 0, wegOp = 0, drukKlok = 0, straks = 0;
+const p = { fase: 'zoekt' as Fase, pc: false, d: null as Dek | null, w: '', blad: 'meer' as BladId, hand: 0, volg: true, code: '', fout: '', druk: '', blokje: false }; let lijn: Lijn<NaarPaneel, VanPaneel> | null = null, keer = 0, /** keren achter elkaar geen verbinding */ mis = 0, poging = 0, wegOp = 0, drukKlok = 0, straks = 0;
 try { p.volg = localStorage.getItem(KEUS) !== 'nee'; } catch { /* geen opslag */ }
 
-function verbind(): void {
-  lijn?.sluit(); if (p.fase !== 'aan') p.fase = 'zoekt'; lijn = new Lijn<NaarPaneel, VanPaneel>('/api/paneel', () => { p.fase = 'aan'; if (keer++) void nieuweVersie(); teken(); }, (d) => {
+async function verbind(): Promise<void> {
+  const mijn = ++poging; lijn?.sluit(); lijn = null; mis = 0; if (p.fase !== 'aan') p.fase = 'zoekt'; teken();
+  const r = await fetch('/api/paneel', { cache: 'no-store' }).then((x) => (x.ok ? x.json() as Promise<{ gekoppeld: boolean }> : null)).catch(() => null); if (mijn !== poging) return; if (r && !r.gekoppeld) { p.fase = 'los'; p.d = null; p.pc = false; teken(); return; }
+  lijn = new Lijn<NaarPaneel, VanPaneel>('/api/paneel', () => { p.fase = 'aan'; mis = 0; if (keer++) void nieuweVersie(); teken(); }, (d) => {
     if (d.t === 'pc') { p.pc = d.aan; if (!d.aan) p.d = null; } if (d.t === 'dek') { if (d.d && d.d.v !== 1) { location.reload(); return; } p.pc = true; p.w = d.w ?? ''; neem(d.d); } teken();
-  }, (code) => { p.pc = false; if (code === 4001) { p.fase = 'los'; p.d = null; } else if (code === 4002) p.fase = 'elders'; else if (code === 4006) p.fase = 'premium'; else if (code >= 4000) p.fase = 'dicht'; else p.fase = 'zoekt'; teken(); });
+  }, (code) => { p.pc = false; mis++; if (code === 4001) { p.fase = 'los'; p.d = null; } else if (code === 4002) p.fase = 'elders'; else if (code === 4006) p.fase = 'premium'; else if (code >= 4000) p.fase = 'dicht'; else p.fase = 'zoekt'; teken(); });
 }
 /** Een nieuw beeld van de pc. Vraagt iets anders je aandacht, dan gaat het blad mee, tenzij je zelf net koos. */
 function neem(d: Dek | null): void {
@@ -31,9 +33,9 @@ function neem(d: Dek | null): void {
 async function nieuweVersie(): Promise<void> { const mijn = /\/assets\/(paneel-[\w-]+\.js)/.exec(document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src ?? '')?.[1]; if (!mijn) return; try { const r = await fetch('/paneel', { cache: 'no-store' }), v = r.ok ? /\/assets\/(paneel-[\w-]+\.js)/.exec(await r.text())?.[1] : ''; if (v && v !== mijn && sessionStorage.getItem('paneelversie') !== v) { sessionStorage.setItem('paneelversie', v); location.reload(); } } catch { /* straks weer */ } }
 async function koppel(ruw: string): Promise<void> {
   const code = keurKoppelcode(ruw); if (!code) { p.fout = 'Een code heeft acht tekens.'; teken(); return; } p.fase = 'bezig'; p.fout = ''; teken();
-  try { const r = await fetch('/api/paneel/koppel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }), d = await r.json().catch(() => ({})) as { fout?: string }; if (!r.ok) throw new Error(d.fout ?? 'Koppelen lukt nu niet.'); p.code = ''; verbind(); } catch (e) { p.fase = 'los'; p.fout = e instanceof TypeError ? 'Er is geen verbinding. Probeer het nog eens.' : (e as Error).message; teken(); }
+  try { const r = await fetch('/api/paneel/koppel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }), d = await r.json().catch(() => ({})) as { fout?: string }; if (!r.ok) throw new Error(d.fout ?? 'Koppelen lukt nu niet.'); p.code = ''; void verbind(); } catch (e) { p.fase = 'los'; p.fout = e instanceof TypeError ? 'Er is geen verbinding. Probeer het nog eens.' : (e as Error).message; teken(); }
 }
-async function ontkoppel(): Promise<void> { p.blokje = false; lijn?.sluit(); lijn = null; await fetch('/api/paneel/weg', { method: 'POST' }).catch(() => null); p.fase = 'los'; p.d = null; teken(); }
+async function ontkoppel(): Promise<void> { p.blokje = false; poging++; lijn?.sluit(); lijn = null; await fetch('/api/paneel/weg', { method: 'POST' }).catch(() => null); p.fase = 'los'; p.d = null; teken(); }
 
 /* ---------- Wat je ziet ---------- */
 const kies = (b: BladId) => (): void => { p.blad = b; p.hand = Date.now(); clearTimeout(straks); teken(); };
@@ -52,9 +54,9 @@ function kop(): TemplateResult {
 const melding = (titel: string, tekst: string, onder: unknown = nothing): TemplateResult => html`<main class="los"><section><h1>${titel}</h1><p>${tekst}</p>${onder}</section></main>`;
 function scherm(): TemplateResult {
   if (p.fase === 'los' || p.fase === 'bezig') return html`<main class="los"><section><h1>Koppel met je pc</h1><p>Open Meldkamer op je pc en klik bovenin op het telefoontje. Scan de code die daar staat, of typ hem hier.</p><form @submit=${(e: Event) => { e.preventDefault(); void koppel(p.code); }}><label for="code">Code van acht tekens</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" .value=${p.code} @input=${(e: Event) => { p.code = (e.target as HTMLInputElement).value; }} />${p.fout ? html`<p class="fout" role="alert">${p.fout}</p>` : nothing}<button class="toets groen" ?disabled=${p.fase === 'bezig'}>${p.fase === 'bezig' ? 'Even wachten' : 'Koppel'}</button></form></section></main>`;
-  if (p.fase === 'elders') return melding('Dit paneel staat ergens anders open', 'Er is een ander tabblad op dit toestel.', html`<button class="toets groen" @click=${verbind}>Gebruik dit tabblad</button>`);
-  if (p.fase === 'premium') return melding('Dit hoort bij premium', 'Het bedieningspaneel werkt alleen met premium.', html`<button class="toets gewoon" @click=${verbind}>Probeer opnieuw</button>`); if (p.fase === 'dicht') return melding('Dit account is geblokkeerd', 'Kijk op je pc voor meer uitleg.');
-  const d = p.d, b = d?.b[p.blad], [titel, uitleg] = d ? ['', ''] : p.fase !== 'aan' ? ['Verbinden', 'Dit duurt meestal maar even.'] : !p.pc ? ['Open Meldkamer op je pc', 'Zodra het spel daar openstaat, komen je knoppen hier.'] : p.w === 'geen' ? ['Begin een dienst op je pc', 'Dan komen je knoppen vanzelf in beeld.'] : p.w === 'premium' ? ['Dit hoort bij premium', 'Het bedieningspaneel werkt alleen met premium.'] : ['Wacht op je pc', 'De knoppen komen eraan.'];
+  if (p.fase === 'elders') return melding('Dit paneel staat ergens anders open', 'Er is een ander tabblad op dit toestel.', html`<button class="toets groen" @click=${() => void verbind()}>Gebruik dit tabblad</button>`);
+  if (p.fase === 'premium') return melding('Dit hoort bij premium', 'Het bedieningspaneel werkt alleen met premium.', html`<button class="toets gewoon" @click=${() => void verbind()}>Probeer opnieuw</button>`); if (p.fase === 'dicht') return melding('Dit account is geblokkeerd', 'Kijk op je pc voor meer uitleg.');
+  const d = p.d, b = d?.b[p.blad], [titel, uitleg] = d ? ['', ''] : p.fase !== 'aan' ? mis > 2 ? ['Er komt geen verbinding', 'Dit netwerk houdt hem misschien tegen. Probeer een ander wifi-netwerk, of mobiel internet.'] : ['Verbinden', 'Dit duurt meestal maar even.'] : !p.pc ? ['Open Meldkamer op je pc', 'Zodra het spel daar openstaat, komen je knoppen hier.'] : p.w === 'geen' ? ['Begin een dienst op je pc', 'Dan komen je knoppen vanzelf in beeld.'] : p.w === 'premium' ? ['Dit hoort bij premium', 'Het bedieningspaneel werkt alleen met premium.'] : ['Wacht op je pc', 'De knoppen komen eraan.'];
   return html`<main class="paneel ${d && b ? '' : 'stil'}">${kop()}${p.blokje ? html`<div class="blokje"><p>Dit toestel hoort bij je pc.</p><button class="toets rood" @click=${() => void ontkoppel()}>Ontkoppel</button><button class="toets gewoon" @click=${() => { p.blokje = false; teken(); }}>Sluit</button></div>` : nothing}
     ${d && b ? html`<section class="beeld ${b.toon}" aria-live="polite"><div><span>${b.kop}</span>${b.sinds ? html`<b>${duur(b.sinds)}</b>` : nothing}</div><h1 class=${b.groot.length > 58 ? 'klein' : ''}>${b.groot}</h1>${b.klein ? html`<p>${b.klein}</p>` : nothing}</section>
       <div class="inclijst">${d.inc.length ? d.inc.map((k) => html`<button class="inc ${k.lamp ?? ''} ${k.k ?? ''}" @click=${drukop(k)}><b>${k.t}</b><small>${k.s}</small></button>`) : html`<p>Geen open incidenten</p>`}</div>
@@ -65,6 +67,8 @@ let ruim = false; function teken(): void { if (!ruim) { ruim = true; app.textCon
 
 /* ---------- Het toestel ---------- */
 let slot: WakeLockSentinel | null = null; async function wakker(): Promise<void> { if (slot || document.hidden || !('wakeLock' in navigator)) return; try { slot = await navigator.wakeLock.request('screen'); slot.addEventListener('release', () => { slot = null; }); } catch { /* lege accu */ } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { wegOp = Date.now(); return; } void wakker(); if (lijn && p.fase !== 'los' && p.fase !== 'elders' && (!lijn.open || Date.now() - wegOp > 15_000)) verbind(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { wegOp = Date.now(); return; } void wakker(); if (lijn && p.fase !== 'los' && p.fase !== 'elders' && (!lijn.open || Date.now() - wegOp > 15_000)) void verbind(); });
 addEventListener('pointerdown', () => void wakker(), { passive: true }); setInterval(teken, 1000); void wakker(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
-const uitQr = keurKoppelcode(location.hash.slice(1)); if (location.hash) history.replaceState(null, '', location.pathname); if (uitQr) void koppel(uitQr); else verbind(); teken();
+/** De code uit de QR staat achter het hekje. Zo gaat hij nooit naar de server mee in het adres. */
+const uitQr = (): boolean => { const c = keurKoppelcode(location.hash.slice(1)); if (location.hash) history.replaceState(null, '', location.pathname); if (c) void koppel(c); return !!c; };
+addEventListener('hashchange', uitQr); if (!uitQr()) void verbind(); teken();

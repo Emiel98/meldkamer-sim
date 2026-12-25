@@ -51,6 +51,7 @@ export class Speler extends DurableObject<AccountEnv> {
   async webSocketClose(ws: WebSocket): Promise<void> { await this.paneel.weggevallen(ws); }
   async webSocketError(ws: WebSocket): Promise<void> { await this.paneel.weggevallen(ws); }
   async koppelPaneel(toestel: string): Promise<string | null> { const m = await this.mens(); return !m || dichtNu(m) ? null : this.paneel.maak(toestel); }
+  async kentPaneel(token: string): Promise<boolean> { return !!(await this.mens()) && !!(await this.paneel.ken(token)); }
   async ontkoppelPaneel(token: string): Promise<void> { await this.paneel.vergeetToken(token); }
 
   /* ---------- Berichten op je telefoon ---------- */
@@ -244,7 +245,10 @@ export async function magPremium(env: AccountEnv, naam: string, deel: Premiumdee
 }
 /** Alles onder `/api/paneel`. Een paneel heeft een eigen koekje, dat alleen hier werkt en niet bij het account kan. */
 export async function paneelApi(req: Request, env: AccountEnv, url: URL, mag: () => Promise<boolean>): Promise<Response> {
-  if (req.headers.get('origin') !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); const speler = (s: string) => env.SPELER.get(env.SPELER.idFromName(naamSleutel(s))), zaal = env.ZAAL.get(env.ZAAL.idFromName('zaal')), k = leesKoek(req, PKOEK), GEEN = 'Een bedieningspaneel hoort bij premium.';
+  const speler = (s: string) => env.SPELER.get(env.SPELER.idFromName(naamSleutel(s))), zaal = env.ZAAL.get(env.ZAAL.idFromName('zaal')), k = leesKoek(req, PKOEK), GEEN = 'Een bedieningspaneel hoort bij premium.';
+  // Hoort dit toestel bij een account? Een gewone vraag, die ook werkt waar een netwerk live verbindingen tegenhoudt.
+  if (url.pathname === '/api/paneel' && req.method === 'GET' && req.headers.get('upgrade') !== 'websocket') return json({ gekoppeld: !!k && (await speler(k.naam).kentPaneel(k.token)) });
+  if (req.headers.get('origin') !== url.origin) return json({ fout: 'Niet toegestaan' }, 403);
   if (url.pathname === '/api/paneel' && req.headers.get('upgrade') === 'websocket') {
     const pc = url.searchParams.has('pc'), w = pc ? leesKoek(req) : k; if (!w) return weiger(4001, 'Niet gekoppeld'); if (!(await magPremium(env, naamSleutel(w.naam), 'paneel'))) return weiger(4006, 'Premium');
     const r = new Request(req.url, req); r.headers.set('x-als', pc ? 'pc' : 'paneel'); r.headers.set('x-token', w.token); return speler(w.naam).fetch(r);
