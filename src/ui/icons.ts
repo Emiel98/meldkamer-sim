@@ -45,5 +45,6 @@ export const ic = {
   kroon: i(svg`<path d="M4 18 3 7l5 4 4-6 4 6 5-4-1 11zM4 21h16"/>`),
   balken: i(svg`<path d="M4 21V11M10 21V4M16 21v-7M22 21H2"/>`),
   vlag: i(svg`<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>`),
+  gsm: i(svg`<rect x="6" y="2.500" width="12" height="19" rx="2"/><path d="M9 7h2.500M12.500 7H15M9 11h2.500M12.500 11H15M9 15h6M11 18.500h2"/>`),
   ok: i(svg`<path d="m5 12 5 5 9-10"/>`),
 };

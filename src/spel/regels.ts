@@ -5,7 +5,7 @@ import { gebruikEigen, isNieuw, keurEigen, MAXEIGEN, MAXTEKENS, vasteMelding, ty
 import { eventBekend, eventLoopt, keurEvent, type Evenement } from './event';
 import { MELDINGEN, soort } from './meldingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
-import { PREMIUMDEEL, PREMIUMDELEN, STANDAARDPREMIUM, TEMPI, type Premiumdeel, type PremiumRegels } from './premium';
+import { PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type Premiumdeel, type PremiumRegels } from './premium';
 import type { Nederland, Post, Postsoort } from './nederland';
 
 /** Alles wat de beheerder zelf kan instellen: prijzen, salaris, acties, posten en een mededeling. */
@@ -93,7 +93,7 @@ export function doeRegels(oud: Regels, a: RegelActie, nl: Nederland, gewoon: Gew
     case 'weekeigen': { const o = oud.week ?? STANDAARDWEEK, e = keurOpdracht(a.opdracht, id); if ('fout' in e) return e; if (o.eigen.length >= MAXWEEKEIGEN) return { fout: `Er zijn al ${MAXWEEKEIGEN} eigen opdrachten. Haal er eerst een weg.` }; if (o.eigen.some((x) => x.tel === e.tel && x.n === e.n && x.min === e.min)) return { fout: 'Deze opdracht staat er al.' }; r.week = { ...o, eigen: [...o.eigen, e] }; return { r, wat: `Weekopdracht erbij: ${opdrachtTekst(e)}, ${euro(e.geld)}` }; }
     case 'weekweg': { const o = oud.week ?? STANDAARDWEEK, e = o.eigen.find((x) => x.id === a.id); if (!e) return { fout: 'Deze opdracht is al weg.' }; r.week = { ...o, eigen: o.eigen.filter((x) => x !== e) }; return { r, wat: `Weekopdracht weg: ${opdrachtTekst(e)}` }; }
     case 'premium': {
-      const o = oud.premium ?? STANDAARDPREMIUM, w = (a.deel ?? {}) as Record<string, unknown>, deel = Object.fromEntries(PREMIUMDELEN.map((k) => [k, w[k] === true])) as Record<Premiumdeel, boolean>, max = TEMPI.includes(a.max as number) ? (a.max as number) : null; if (max === null) return { fout: 'Kies de hoogste snelheid zonder premium.' };
+      const o = volledig(oud.premium), w = (a.deel ?? {}) as Record<string, unknown>, deel = Object.fromEntries(PREMIUMDELEN.map((k) => [k, w[k] === true])) as Record<Premiumdeel, boolean>, max = TEMPI.includes(a.max as number) ? (a.max as number) : null; if (max === null) return { fout: 'Kies de hoogste snelheid zonder premium.' };
       const n: PremiumRegels = { aan: a.aan === true, deel, max }; if (n.aan && !PREMIUMDELEN.some((k) => deel[k])) return { fout: 'Kies eerst wat er bij premium hoort.' }; const wat = [n.aan !== o.aan ? (n.aan ? 'verschil staat aan' : 'verschil staat uit, iedereen heeft alles') : '', ...PREMIUMDELEN.map((k) => (deel[k] !== o.deel[k] ? `${PREMIUMDEEL[k].naam.toLowerCase().replace('3d', '3D')} ${deel[k] ? 'alleen voor premium' : 'voor iedereen'}` : '')), max !== o.max ? `zonder premium tot ${max}x` : ''].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' }; r.premium = n; return { r, wat: `Premium: ${wat.join(', ')}` };
     }

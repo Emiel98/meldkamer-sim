@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GEWOON } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
-import { grensVan, heeftPremium, hoogsteTempo, keurGrens, keurTot, premiumMag, PREMIUMDELEN, STANDAARDPREMIUM, type PremiumRegels } from '../src/spel/premium';
+import { grensVan, heeftPremium, hoogsteTempo, keurGrens, keurTot, premiumMag, PREMIUMDELEN, STANDAARDPREMIUM, volledig, type PremiumRegels } from '../src/spel/premium';
 import { doeRegels, openbaar, STANDAARDREGELS, type RegelActie, type Regels } from '../src/spel/regels';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, nieuwSpel } from '../src/spel/sim';
@@ -15,7 +15,8 @@ describe('premium', () => {
     for (const d of PREMIUMDELEN) { expect(premiumMag(aan, d, null, T)).toBe(false); expect(premiumMag(aan, d, p, T)).toBe(true); expect(premiumMag(aan, d, p, T + 2 * DAG)).toBe(false); expect(premiumMag(aan, d, { sinds: T, tot: 0 }, T + 9999 * DAG)).toBe(true); }
     expect(heeftPremium(undefined, T)).toBe(false); expect(grensVan(aan, null, T)).toEqual({ max: 2, geenDrone: true }); expect(grensVan(aan, p, T)).toBeNull();
   });
-  it('het beheer kiest per onderdeel', () => { const r = { ...aan, max: 4, deel: { tempo: true, drone: false, rit: true, onderhoud: false } }; expect(premiumMag(r, 'drone', null, T)).toBe(true); expect(premiumMag(r, 'rit', null, T)).toBe(false); expect(grensVan(r, null, T)).toEqual({ max: 4 }); expect(grensVan({ ...r, deel: { ...r.deel, tempo: false } }, null, T)).toBeNull(); });
+  it('het beheer kiest per onderdeel', () => { const r = { ...aan, max: 4, deel: { tempo: true, drone: false, rit: true, onderhoud: false, paneel: true } }; expect(premiumMag(r, 'drone', null, T)).toBe(true); expect(premiumMag(r, 'rit', null, T)).toBe(false); expect(grensVan(r, null, T)).toEqual({ max: 4 }); expect(grensVan({ ...r, deel: { ...r.deel, tempo: false } }, null, T)).toBeNull(); });
+  it('een nieuw onderdeel hoort meteen bij premium, ook als de regels van eerder zijn', () => { const { paneel: _, ...deel } = aan.deel, oud = { ...aan, deel } as PremiumRegels; expect(premiumMag(oud, 'paneel', null, T)).toBe(false); expect(premiumMag(oud, 'paneel', p, T)).toBe(true); expect(volledig(oud)).toEqual(aan); expect(volledig({ ...oud, deel: { ...deel, drone: false } as PremiumRegels['deel'] }).deel).toMatchObject({ drone: false, paneel: true }); expect(volledig(undefined)).toEqual(STANDAARDPREMIUM); });
   it('aanzetten en veranderen komt in het logboek, onzin niet', () => {
     const u = doeAan(STANDAARDREGELS, { aan: true, max: 1 }); if ('fout' in u) throw new Error(u.fout); expect(u.r.premium).toEqual({ ...aan, max: 1 }); expect(u.wat).toBe('Premium: verschil staat aan, zonder premium tot 1x'); expect(openbaar(u.r, T).premium).toEqual(u.r.premium);
     expect(doeAan(u.r, { aan: true, max: 1 })).toHaveProperty('fout'); expect(doeAan(STANDAARDREGELS, {})).toHaveProperty('fout'); expect(doeAan(STANDAARDREGELS, { aan: true, max: 3 })).toHaveProperty('fout'); expect(doeAan(STANDAARDREGELS, { aan: true, deel: {} })).toHaveProperty('fout');

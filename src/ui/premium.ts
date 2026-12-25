@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { grensVan, heeftPremium, hoogsteTempo, HOOGSTE, PREMIUMDEEL, PREMIUMDELEN, premiumMag, type Grens, type Premiumdeel } from '../spel/premium';
+import { grensVan, heeftPremium, hoogsteTempo, HOOGSTE, PREMIUMDEEL, PREMIUMDELEN, premiumMag, volledig, type Grens, type Premiumdeel } from '../spel/premium';
 import { regels } from '../spel/regels';
 import { acc } from './account';
 import { BEHEER } from './staat';
@@ -14,7 +14,7 @@ const dag = (t: number): string => new Date(t).toLocaleDateString('nl-NL', { day
 const som = (l: string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} en ${l[l.length - 1]}`);
 /** Wat er bij premium hoort, en tot wanneer je het hebt. */
 export function premiumblok(): TemplateResult | typeof nothing {
-  const r = regels().premium, p = mijn(), tot = p?.tot ?? 0, ja = heeftPremium(p, Date.now()), wat = r?.aan ? PREMIUMDELEN.filter((d) => r.deel[d]).map((d) => PREMIUMDEEL[d].zin) : []; if (!ja && !wat.length) return nothing;
+  const r = regels().premium, p = mijn(), tot = p?.tot ?? 0, ja = heeftPremium(p, Date.now()), wat = r?.aan ? PREMIUMDELEN.filter((d) => volledig(r).deel[d]).map((d) => PREMIUMDEEL[d].zin) : []; if (!ja && !wat.length) return nothing;
   return html`<div class="premiumblok ${ja ? 'heeft' : ''}"><b>${ja ? `Je hebt premium${tot ? ` tot en met ${dag(tot)}` : ''}` : 'Premium'}</b>${wat.length ? html`<p>${ja ? 'Daar hoort bij' : 'Bij premium hoort'}: ${som(wat)}.</p>` : nothing}${ja ? nothing : html`<p class="klein">${tot ? `Je premium liep tot en met ${dag(tot)}. ` : ''}Premium is nog niet te koop. De beheerder kan het je geven.</p>`}</div>`;
 }
 /** Een week van tevoren op het beginscherm, zodat het einde niet als verrassing komt. */

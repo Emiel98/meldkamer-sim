@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { SpelerInfo } from '../spel/account';
-import { heeftPremium, PREMIUMDEEL, PREMIUMDELEN, STANDAARDPREMIUM, TEMPI, type PremiumRegels } from '../spel/premium';
+import { heeftPremium, PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type PremiumRegels } from '../spel/premium';
 import { beheer, haalAccounts, mag } from './beheer';
 import { doe, eerst, klik, melding, openSpeler, regel, zeker } from './beheer-delen';
 import { ic } from './icons';
@@ -12,7 +12,7 @@ import { segment, ververs } from './staat';
 const dag = (t: number): string => new Date(t).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }), einde = (tot: number): string => (tot ? `Tot en met ${dag(tot)}` : 'Zonder einddatum'), twee = (n: number): string => String(n).padStart(2, '0');
 let f: PremiumRegels | null = null;
 export function premium(): TemplateResult {
-  const nu = beheer.regels.premium ?? STANDAARDPREMIUM, w = (f ??= structuredClone(nu)), anders = JSON.stringify(w) !== JSON.stringify(nu), t = Date.now(), heeft = beheer.accounts.filter((a) => heeftPremium(a.premium, t)).sort((a, b) => (a.premium!.tot || Infinity) - (b.premium!.tot || Infinity)), was = beheer.accounts.filter((a) => a.premium && !heeftPremium(a.premium, t)), zonder = beheer.accounts.length - heeft.length;
+  const nu = volledig(beheer.regels.premium), w = (f ??= structuredClone(nu)), anders = JSON.stringify(w) !== JSON.stringify(nu), t = Date.now(), heeft = beheer.accounts.filter((a) => heeftPremium(a.premium, t)).sort((a, b) => (a.premium!.tot || Infinity) - (b.premium!.tot || Infinity)), was = beheer.accounts.filter((a) => a.premium && !heeftPremium(a.premium, t)), zonder = beheer.accounts.length - heeft.length;
   const rij = (a: SpelerInfo): TemplateResult => html`<button class="spelerrij" @click=${() => openSpeler(a.sleutel)}><div><b>${a.naam}</b><small>${heeftPremium(a.premium, t) ? einde(a.premium!.tot) : `Liep tot en met ${dag(a.premium!.tot)}`}</small></div><span></span>${ic.verder}</button>`;
   return html`<h2>Premium</h2>${melding()}<p class="in0">${nu.aan ? 'Het verschil staat aan. Wat hieronder is aangevinkt, is alleen voor spelers met premium.' : 'Het verschil staat uit. Iedereen heeft nu alles, ook zonder premium.'}</p>
     <section class="vak"><h2>Wat hoort bij premium?</h2><div class="blok">${segment<number>('Verschil tussen gewoon en premium', [[0, 'Uit, iedereen heeft alles'], [1, 'Aan']], w.aan ? 1 : 0, (x) => { w.aan = x === 1; })}

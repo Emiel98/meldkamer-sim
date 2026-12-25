@@ -161,6 +161,9 @@ export class Zaal extends DurableObject<ZaalEnv> {
   async korpsGezien(sleutel: string, korps: Korpskort | null): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`); if (oud) await this.ctx.storage.put(`account:${sleutel}`, { ...oud, korps } satisfies SpelerInfo); }
   /** De sleutel waarmee berichten worden ondertekend. Eén keer gemaakt, en hij verlaat de server nooit. */
   private sleutel?: Promise<Vapid>;
+  /** Een code om een telefoon te koppelen: drie minuten geldig, één keer te gebruiken, en één per speler. */
+  async koppelcode(s: string): Promise<{ code: string; tot: number }> { const nu = Date.now(), weg = [...(await this.ctx.storage.list<{ s: string; tot: number }>({ prefix: 'koppel:' }))].filter(([, x]) => x.tot < nu || x.s === s).map(([k]) => k); if (weg.length) await this.ctx.storage.delete(weg.slice(0, 128)); const code = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b & 31]).join(''), tot = nu + 180_000; await this.ctx.storage.put(`koppel:${code}`, { s, tot }); return { code, tot }; }
+  async neemKoppelcode(code: string): Promise<string | null> { const k = `koppel:${code}`, x = await this.ctx.storage.get<{ s: string; tot: number }>(k); if (!x) return null; await this.ctx.storage.delete(k); return x.tot > Date.now() ? x.s : null; }
   async vapid(): Promise<string> { return JSON.stringify(await (this.sleutel ??= (async () => { const oud = await this.ctx.storage.get<Vapid>('vapid'); if (oud) return oud; const v = await nieuweVapid(); await this.ctx.storage.put('vapid', v); return v; })())); }
   async ranglijst(ik: string): Promise<Ranglijst> { return ranglijst(await this.accounts(), ik, Date.now()); }
   async zetStil(ik: string, stil: boolean): Promise<void> { const a = await this.ctx.storage.get<SpelerInfo>(`account:${ik}`); if (a) await this.ctx.storage.put(`account:${ik}`, { ...a, stil } satisfies SpelerInfo); }

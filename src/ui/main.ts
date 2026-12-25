@@ -25,6 +25,7 @@ import { kijkVersie, verversPagina, weerOpen } from './versie';
 import { alsWeg } from './live';
 import { aanDeWand, opGsm, kiesLayout, mijnTaken, ruim, zetLayout, BEHEER, ACCOUNT, cijferKlas, duurTekst, EDITOR, getal, HOOFD, keur, bewaarKeur, leidt, naarScherm, opTeken, samen, SCHERMEN, smal, st, stuur, ui, VENSTER, venster, ververs, type Scherm } from './staat';
 import { openChat } from './chat';
+import { beginBord, koppelvak } from './bord';
 import { stopBewerken, toestelvenster } from './toestel';
 import { portoNu, telefoon } from './telefoon';
 import { dronebalk, droneOpen, openDrone, opNeem, werkDroneBij } from './drone';
@@ -53,7 +54,7 @@ function hintbalk(x: Spel): TemplateResult {
   if (HOOFD && !keur.layout && !gesprekNu(x, st.ik)) return html`<div class="hint taak keus" role="status"><span><b>Hoe wil je je scherm?</b> ${matchMedia('(max-width: 900px)').matches ? 'Je kunt kiezen uit de gewone indeling en een die lijkt op de schermen in een echte meldkamer.' : 'Nu speel je met tabbladen. Je kunt ook alles tegelijk in beeld zetten, zoals aan een bureau in een echte meldkamer.'}</span><button @click=${() => { ui.venster = 'layout'; ververs(); }}>Laat het verschil zien</button><button class="tweede" @click=${() => kiesLayout('klassiek')}>Zo laten</button></div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik)) return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => { ui.venster = 'instel'; ui.instelTab = 'jij'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { keur.stem = 'toestel'; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
   if (HOOFD && x.feest && !gesprekNu(x, st.ik) && uurNu(x) < 0.05) return html`<div class="hint taak" role="status"><span>Gelukkig nieuwjaar! Nu wordt het het drukst.</span></div>`;
-  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: makkelijker spelen op je telefoon, een overzichtelijker beginscherm, vrienden en weekopdrachten.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
+  if (HOOFD && keur.nieuws !== NIEUWS && !gesprekNu(x, st.ik)) { const weg = (): void => { keur.nieuws = NIEUWS; bewaarKeur(); }; return html`<div class="hint taak" role="status"><span>Er is nieuws: je telefoon als bedieningspaneel naast je pc, en makkelijker spelen op je telefoon.</span><button @click=${() => { weg(); ui.venster = 'nieuw'; ververs(); }}>Bekijk</button><button class="weg altijd" aria-label="Sluit" @click=${() => { weg(); ververs(); }}>${ic.sluit}</button></div>`; }
   const h = HOOFD && keur.hulp && !(opGsm() && ui.scherm === 1 && gesprekNu(x, st.ik) && wachtrij(x).length) ? hint(x, st.ik) : null; if (!h) return html`<div class="wis"></div>`; const n = h.scherm as Scherm;
   return html`<div class="hint" role="status">${h.tekst}${n !== ui.scherm && !aanDeWand() && !(ui.los & (1 << n)) ? html`<button @click=${() => naarScherm(n)}>Ga ernaartoe</button>` : nothing}<button class="weg" aria-label="Zet de hulp uit" @click=${() => { keur.hulp = false; bewaarKeur(); ververs(); }}>${ic.sluit}</button></div>`;
 }
@@ -71,7 +72,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
   if (voorstelOpen()) return venster('Jouw inzetvoorstel', sluitVoorstel, voorstelbewerken());
   switch (ui.venster) {
     case 'instel': return venster('Instellingen', dicht, instellingen(x)); case 'schermen': return venster('Schermen verdelen', dicht, schermenvenster()); case 'samen': return venster('Samen spelen', dicht, samenvenster(x)); case 'bellen': return venster('Telefoon', () => { stopBewerken(); dicht(); }, toestelvenster(x, () => openChat()), true);
-    case 'eenheid': return venster(ui.eenheid, dicht, eenheidvenster(x, ui.eenheid)); case 'layout': return venster('Hoe wil je je scherm?', dicht, html`<p>Het spel blijft hetzelfde, alleen de indeling verandert. Je kunt altijd wisselen bij Instellingen.</p>${layoutkeuze()}`); case 'weer': return venster('Weer en avond', dicht, weervenster(x)); case 'nieuw': return venster('Nieuw in Meldkamer', dicht, nieuwvenster(() => { dicht(); ververs(); })); case 'uitleg': return i ? venster('Uitleg bij het voorstel', dicht, uitlegvenster(x, i), true) : nothing; default: return nothing;
+    case 'eenheid': return venster(ui.eenheid, dicht, eenheidvenster(x, ui.eenheid)); case 'layout': return venster('Hoe wil je je scherm?', dicht, html`<p>Het spel blijft hetzelfde, alleen de indeling verandert. Je kunt altijd wisselen bij Instellingen.</p>${layoutkeuze()}`); case 'weer': return venster('Weer en avond', dicht, weervenster(x)); case 'paneel': return venster('Koppel je telefoon', dicht, koppelvak()); case 'nieuw': return venster('Nieuw in Meldkamer', dicht, nieuwvenster(() => { dicht(); ververs(); })); case 'uitleg': return i ? venster('Uitleg bij het voorstel', dicht, uitlegvenster(x, i), true) : nothing; default: return nothing;
   }
 }
 
@@ -107,6 +108,6 @@ function modaal(): void { const d = app.querySelector('dialog'); if (d && !d.ope
 export function open(): void {
   app.textContent = ''; opTeken(toon); luisterTerug(); document.addEventListener('visibilitychange', ververs); opRoute(ververs); opVriend(() => void haalVrienden(true)); toon(); try { sessionStorage.removeItem('laadpoging'); } catch { /* mag niet, dan niet */ }
   zetLayout(); smal.addEventListener('change', ververs); ruim.addEventListener('change', ververs); alsWeg(() => void kijkVersie());
-  if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) beginStemmen(); start(gaVerder); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
+  if (EDITOR) { if (ACCOUNT) startEditor(); } else if (BEHEER) void startBeheer(); else { if (HOOFD) { beginStemmen(); beginBord(); } start(gaVerder); if (VENSTER) document.title = `Meldkamer, ${SCHERMEN[VENSTER as Scherm] ?? 'scherm'}`; }
 }
 if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { mk: { get s() { return st.s; }, st, rit: openRit, samen, spraak: { stemmen, proefzin }, voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik), waar: (s: Spel, z: { id: string }) => { const { m, w } = zaakVan(s, z.id); return { ...w, soort: m.soort[0], prio: m.prio }; }, versnel: (sec: number) => { for (let i = 0; i < sec; i++) if (st.s) stap(st.s, 1, routes); } } });

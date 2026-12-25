@@ -11,13 +11,16 @@ import { metPosten, openbaar, regels as regelsNu, zetRegels, type BeheerActie, t
 import { stratenVoor, type StratenEnv } from './straten';
 import { keurWil, MAXMATEN, MAXTOESTEL, WIL, type PushStand, type Wil } from '../spel/bericht';
 import { bezorg, keurAbonnement, type Abonnement, type Bericht, type Vapid } from './push';
+import { keurKoppelcode } from '../spel/toets';
+import { Koppelingen, weiger } from './paneel';
+import { toestelVan } from './veilig';
 import type { Zaal } from './zaal';
 
 /**
  * Spelersaccounts. Het wachtwoord komt nooit op de server: de browser maakt er eerst met PBKDF2 een sleutel van,
  * en van die sleutel bewaart de server alleen een hash met zout. Elke speler heeft een eigen object met zijn gegevens.
  */
-const KOEK = '__Host-meldkamer-speler', DUUR = 180 * 86400, te = new TextEncoder(), MAXDIENST = 500_000, MAXSESSIES = 12;
+const KOEK = '__Host-meldkamer-speler', PKOEK = '__Host-meldkamer-paneel', DUUR = 180 * 86400, te = new TextEncoder(), MAXDIENST = 500_000, MAXSESSIES = 12;
 const b64 = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha = async (s: string): Promise<string> => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
 const los = (n: number): string => b64(crypto.getRandomValues(new Uint8Array(n)));
@@ -36,6 +39,20 @@ const dichtNu = (m: Mens): boolean => isDicht(m, Date.now()), DICHT = (m: Mens):
 
 interface Push { l: Abonnement[]; wil: Wil; maten: string[]; dag?: { d: number; n: number }; riep?: number }
 export class Speler extends DurableObject<AccountEnv> {
+  /* ---------- Een telefoon als bedieningspaneel ---------- */
+  private paneel = new Koppelingen(this.ctx, { sha, los, code: async () => { const m = await this.mens(); return m ? this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).koppelcode(naamSleutel(m.naam)) : null; } });
+  /** Alleen de Worker komt hier, met wie het is en zijn sleutel. */
+  async fetch(req: Request): Promise<Response> {
+    if (req.headers.get('upgrade') !== 'websocket') return new Response('Niet gevonden', { status: 404 }); const token = req.headers.get('x-token') ?? '';
+    if (req.headers.get('x-als') === 'pc') { const m = await this.binnen(token); return 'fout' in m ? weiger(m.status === 403 ? 4003 : 4001, 'Niet ingelogd') : this.paneel.open('pc', 'pc'); }
+    const m = await this.mens(), r = await this.paneel.ken(token); return !m || !r ? weiger(4001, 'Niet gekoppeld') : dichtNu(m) ? weiger(4003, 'Geblokkeerd') : this.paneel.open('paneel', r.id);
+  }
+  async webSocketMessage(ws: WebSocket, d: string | ArrayBuffer): Promise<void> { await this.paneel.bericht(ws, d); }
+  async webSocketClose(ws: WebSocket): Promise<void> { await this.paneel.weggevallen(ws); }
+  async webSocketError(ws: WebSocket): Promise<void> { await this.paneel.weggevallen(ws); }
+  async koppelPaneel(toestel: string): Promise<string | null> { const m = await this.mens(); return !m || dichtNu(m) ? null : this.paneel.maak(toestel); }
+  async ontkoppelPaneel(token: string): Promise<void> { await this.paneel.vergeetToken(token); }
+
   /* ---------- Berichten op je telefoon ---------- */
   private vapid?: Vapid;
   private push = async (): Promise<Push> => ({ l: [], maten: [], wil: WIL, ...(await this.ctx.storage.get<Push>('push')) });
@@ -97,7 +114,7 @@ export class Speler extends DurableObject<AccountEnv> {
     if (weg.length) await this.ctx.storage.delete(weg.slice(0, 128)); await this.ctx.storage.put(`sessie:${await sha(t)}`, nu + DUUR * 1000); return t;
   }
   /** Overal uitloggen: dan komen er ook nergens meer berichten binnen. Een toestel dat weer inlogt, meldt zich opnieuw aan. */
-  private async wisSessies(): Promise<void> { const p = await this.push(); if (p.l.length) { await this.ctx.storage.put('push', { ...p, l: [] }); await this.wek(); } const k = [...(await this.ctx.storage.list({ prefix: 'sessie:' })).keys()]; if (k.length) await this.ctx.storage.delete(k.slice(0, 128)); }
+  private async wisSessies(): Promise<void> { const p = await this.push(); if (p.l.length) { await this.ctx.storage.put('push', { ...p, l: [] }); await this.wek(); } await this.paneel.leeg(); const k = [...(await this.ctx.storage.list({ prefix: 'sessie:' })).keys()]; if (k.length) await this.ctx.storage.delete(k.slice(0, 128)); }
   /** Na twaalf keer mis in een kwartier gaat het account even op slot. */
   private async mis(nog = false): Promise<boolean> { const nu = Date.now(), f = await this.ctx.storage.get<{ n: number; tot: number }>('mis'), n = f && f.tot > nu ? f.n : 0; if (nog) await this.ctx.storage.put('mis', { n: n + 1, tot: n && f ? f.tot : nu + 15 * 60_000 }); return n >= 12; }
   private async klopt(sleutel: string): Promise<Mens | Nee> {
@@ -129,7 +146,7 @@ export class Speler extends DurableObject<AccountEnv> {
     const zout = los(16); await this.ctx.storage.put('mens', { ...m, zout, hash: await sha(`${zout}:${nieuw}`) }); await this.wisSessies(); return { token: await this.nieuweSessie() };
   }
   async logUit(token: string, overal: boolean): Promise<void> { if ('fout' in (await this.binnen(token))) return; if (overal) await this.wisSessies(); else await this.ctx.storage.delete(`sessie:${await sha(token)}`); }
-  async wis(token: string, sleutel: string): Promise<{ kamersleutel: string; kamer: string } | Nee> { const b = await this.binnen(token); if ('fout' in b) return b; const m = await this.klopt(sleutel); if ('fout' in m) return m.status === 401 ? nee('Je wachtwoord klopt niet.', 400) : m; const kamer = (await this.ctx.storage.get<Korps>('korps'))?.kamer ?? ''; await this.zegVaarwel(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { kamersleutel: m.kamersleutel, kamer }; }
+  async wis(token: string, sleutel: string): Promise<{ kamersleutel: string; kamer: string } | Nee> { const b = await this.binnen(token); if ('fout' in b) return b; const m = await this.klopt(sleutel); if ('fout' in m) return m.status === 401 ? nee('Je wachtwoord klopt niet.', 400) : m; const kamer = (await this.ctx.storage.get<Korps>('korps'))?.kamer ?? ''; await this.zegVaarwel(); await this.paneel.leeg(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { kamersleutel: m.kamersleutel, kamer }; }
 
   async haal(token: string, regels: string): Promise<(Omit<AccountInfo, 'kamers' | 'keur' | 'korps' | 'regels'> & { keur: string | null; korps: string | null }) | Nee> { const m = await this.binnen(token); if ('fout' in m) return m; const s = (await this.ctx.storage.get<Stand>('stand')) ?? LEEG; return { naam: m.naam, keur: (await this.ctx.storage.get<string>('keur')) ?? null, boek: (await this.ctx.storage.get<Dienstcijfer[]>('boek')) ?? [], kamersleutel: m.kamersleutel, pin: (await this.kijkpin()).pin, versie: s.versie, dienst: s.dienst, korps: await this.korpsTekst(regels), waarschuwing: (await this.waarsch()).filter((x) => !x.gelezen).map(({ t, tekst }) => ({ t, tekst }))[0] ?? null, premium: m.premium ?? null }; }
   async bewaar(token: string, keur: string | null, boek: Dienstcijfer[]): Promise<{ boek: Dienstcijfer[]; naam: string; kamersleutel: string; dienst: boolean } | Nee> {
@@ -166,7 +183,7 @@ export class Speler extends DurableObject<AccountEnv> {
 
   /* Alleen voor beheer. De aanroeper heeft al gecontroleerd dat het de beheerder is. */
   async beheerCode(): Promise<string | null> { const m = await this.mens(); if (!m) return null; const c = nieuweCode(); await this.ctx.storage.put('mens', { ...m, herstel: await sha(schoon(c)) }); await this.ctx.storage.delete('mis'); return c; }
-  async beheerDicht(dicht: boolean, tot = 0, reden = ''): Promise<void> { const m = await this.mens(); if (!m) return; const { tot: _t, reden: _r, ...rest } = m; await this.ctx.storage.put('mens', { ...rest, dicht, ...(dicht && tot ? { tot } : {}), ...(dicht && reden ? { reden } : {}) }); }
+  async beheerDicht(dicht: boolean, tot = 0, reden = ''): Promise<void> { const m = await this.mens(); if (!m) return; const { tot: _t, reden: _r, ...rest } = m; await this.ctx.storage.put('mens', { ...rest, dicht, ...(dicht && tot ? { tot } : {}), ...(dicht && reden ? { reden } : {}) }); if (dicht) this.paneel.dicht(4003, 'Geblokkeerd'); }
   async beheerPremium(p: Premium | null): Promise<void> { const m = await this.mens(); if (!m) return; const { premium: _p, ...rest } = m; await this.ctx.storage.put('mens', { ...rest, ...(p ? { premium: p } : {}) }); }
   async premium(): Promise<Premium | null> { return (await this.mens())?.premium ?? null; }
   /** Een waarschuwing blijft in beeld tot de speler hem heeft gelezen. */
@@ -197,14 +214,14 @@ export class Speler extends DurableObject<AccountEnv> {
     const k = await this.ctx.storage.get<Korps>('korps'); if (!k) return a ? { fout: 'Deze speler heeft nog geen korps.' } : { korps: null, wat: '' }; const nl = metRegels(regels); if (!a) return { korps: JSON.stringify(werkBij(k, Date.now())), wat: '' };
     const u = doeBeheer(k, JSON.parse(a) as BeheerActie, nl, Date.now()); if ('fout' in u) return u; await this.bewaarKopie(k, 'Voor een wijziging door het beheer', true); if (u.k) await this.ctx.storage.put('korps', u.k); else await this.ctx.storage.delete('korps'); await this.wek(); return { korps: u.k ? JSON.stringify(u.k) : null, wat: u.wat };
   }
-  async beheerWis(): Promise<{ sleutel: string; kamer: string }> { const m = await this.mens(), k = await this.ctx.storage.get<Korps>('korps'); await this.zegVaarwel(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { sleutel: m?.kamersleutel ?? '', kamer: k?.kamer ?? '' }; }
+  async beheerWis(): Promise<{ sleutel: string; kamer: string }> { const m = await this.mens(), k = await this.ctx.storage.get<Korps>('korps'); await this.zegVaarwel(); await this.paneel.leeg(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return { sleutel: m?.kamersleutel ?? '', kamer: k?.kamer ?? '' }; }
 }
 
 export interface AccountEnv extends StratenEnv { SPELER: DurableObjectNamespace<Speler>; ZAAL: DurableObjectNamespace<Zaal> }
 type Mag = (soort: 'nieuw' | 'inlog' | 'straten' | 'vriend') => () => Promise<boolean>;
 const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Response => Response.json(d, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } });
-const koek = (naam: string, token: string, duur = DUUR): Record<string, string> => ({ 'set-cookie': `${KOEK}=${token ? `${b64(te.encode(naamSleutel(naam)))}.${token}` : ''}; Path=/; Max-Age=${duur}; HttpOnly; Secure; SameSite=Strict` });
-function leesKoek(req: Request): { naam: string; token: string } | null { const v = req.headers.get('cookie')?.split(/;\s*/).find((c) => c.startsWith(`${KOEK}=`))?.slice(KOEK.length + 1), m = /^([\w-]{2,120})\.([\w-]{43})$/.exec(v ?? ''); if (!m) return null; try { return { naam: new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))), token: m[2] }; } catch { return null; } }
+const koek = (naam: string, token: string, duur = DUUR, soort = KOEK): Record<string, string> => ({ 'set-cookie': `${soort}=${token ? `${b64(te.encode(naamSleutel(naam)))}.${token}` : ''}; Path=/; Max-Age=${duur}; HttpOnly; Secure; SameSite=Strict` });
+function leesKoek(req: Request, soort = KOEK): { naam: string; token: string } | null { const v = req.headers.get('cookie')?.split(/;\s*/).find((c) => c.startsWith(`${soort}=`))?.slice(soort.length + 1), m = /^([\w-]{2,120})\.([\w-]{43})$/.exec(v ?? ''); if (!m) return null; try { return { naam: new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))), token: m[2] }; } catch { return null; } }
 const isSleutel = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{43}$/.test(v);
 const VREEMD = 'Ongeldige aanvraag.', DRUK = 'Te veel pogingen. Wacht een minuut en probeer het opnieuw.';
 
@@ -224,6 +241,22 @@ const premiumTot = new Map<string, number>();
 export async function magPremium(env: AccountEnv, naam: string, deel: Premiumdeel): Promise<boolean> {
   const r = (JSON.parse(await haalRegels(env)) as Regels).premium, nu = Date.now(); if (premiumMag(r, deel, null, nu)) return true; if ((premiumTot.get(naam) ?? 0) > nu) return true; const p = await env.SPELER.get(env.SPELER.idFromName(naamSleutel(naam))).premium(); if (!heeftPremium(p, nu)) return false;
   if (premiumTot.size > 500) premiumTot.clear(); premiumTot.set(naam, Math.min(nu + 60_000, p.tot || Infinity)); return true;
+}
+/** Alles onder `/api/paneel`. Een paneel heeft een eigen koekje, dat alleen hier werkt en niet bij het account kan. */
+export async function paneelApi(req: Request, env: AccountEnv, url: URL, mag: () => Promise<boolean>): Promise<Response> {
+  if (req.headers.get('origin') !== url.origin) return json({ fout: 'Niet toegestaan' }, 403); const speler = (s: string) => env.SPELER.get(env.SPELER.idFromName(naamSleutel(s))), zaal = env.ZAAL.get(env.ZAAL.idFromName('zaal')), k = leesKoek(req, PKOEK), GEEN = 'Een bedieningspaneel hoort bij premium.';
+  if (url.pathname === '/api/paneel' && req.headers.get('upgrade') === 'websocket') {
+    const pc = url.searchParams.has('pc'), w = pc ? leesKoek(req) : k; if (!w) return weiger(4001, 'Niet gekoppeld'); if (!(await magPremium(env, naamSleutel(w.naam), 'paneel'))) return weiger(4006, 'Premium');
+    const r = new Request(req.url, req); r.headers.set('x-als', pc ? 'pc' : 'paneel'); r.headers.set('x-token', w.token); return speler(w.naam).fetch(r);
+  }
+  if (req.method !== 'POST') return json({ fout: 'Niet gevonden' }, 404);
+  if (url.pathname === '/api/paneel/koppel') {
+    if (!(await mag())) return json({ fout: DRUK }, 429); const d = await req.text().then((t) => (t.length < 200 ? JSON.parse(t) as { code?: unknown } : null)).catch(() => null), code = keurKoppelcode(d?.code); if (!code) return json({ fout: 'Een code heeft acht tekens.' }, 400);
+    const s = await zaal.neemKoppelcode(code); if (!s) return json({ fout: 'Deze code werkt niet meer. Maak op je pc een nieuwe.' }, 404); if (!(await magPremium(env, s, 'paneel'))) return json({ fout: GEEN }, 403);
+    if (k) await speler(k.naam).ontkoppelPaneel(k.token); const u = req.headers.get('user-agent') ?? '', soort = toestelVan(req), t = await speler(s).koppelPaneel(soort === 'Android' ? (/Mobile/.test(u) ? 'Android-telefoon' : 'Android-tablet') : soort === 'Mac' ? 'iPad of Mac' : soort); return t ? json({ ok: true }, 200, koek(s, t, DUUR, PKOEK)) : json({ fout: 'Dit account kan nu geen toestel koppelen.' }, 403);
+  }
+  if (url.pathname === '/api/paneel/weg') { if (k) await speler(k.naam).ontkoppelPaneel(k.token); return json({ ok: true }, 200, koek('', '', 0, PKOEK)); }
+  return json({ fout: 'Niet gevonden' }, 404);
 }
 /** Haalt adressen of plekken buiten de straten op. Duurt dat te lang of lukt het niet, dan begint de dienst zonder. */
 type Ophalen = (l: Plaats[], zaad: number) => Promise<Straat[]>;
