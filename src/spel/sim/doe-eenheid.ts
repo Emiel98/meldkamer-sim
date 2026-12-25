@@ -1,0 +1,134 @@
+/** Wat de speler doet. Eenheden, patiënten en de porto. */
+import { SURVROLLEN } from '../bijzonder';
+import { vast } from '../eenheden';
+import { plekNaam } from '../gebied';
+import { lesAf } from '../les';
+import { type Routes } from '../route';
+import { eenheid, logt, wieNr } from './basis';
+import { vrij } from './kiezen';
+import { herkenPorto, opdracht } from './opdracht';
+import { bestemming } from './patient';
+import { roep, zend } from './porto';
+import { buiten, naarHuis } from './rijden';
+import type { Actie, Spel } from './types';
+
+/** Geeft `false` als deze actie hier niet hoort. */
+export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
+  const nr = wieNr(wie);
+  switch (a.d) {
+    case 'kom': {
+      const e = eenheid(s, a.eenheid),
+        q = e?.sa?.find((x) => x.urgent) ?? e?.sa?.[0];
+      if (!q) break;
+      e.sa = e.sa!.filter((x) => x !== q);
+      if (!e.sa.length) e.sa = undefined;
+      roep(s, e, wie, `${e.id}, zegt u het maar.`);
+      zend(s, e, q, 2);
+      lesAf(s, 'kom');
+      break;
+    }
+    case 'porto': {
+      const p = s.porto.find((x) => x.id === a.id);
+      if (!p || p.antwoord !== undefined) break;
+      p.antwoord = s.tijd;
+      lesAf(s, 'begrepen');
+      const e = eenheid(s, p.eenheid);
+      for (const q of s.porto)
+        if (q.eenheid === p.eenheid && q.van === 'e' && !q.vraag && q.t <= p.t) q.antwoord ??= s.tijd;
+      roep(
+        s,
+        e,
+        wie,
+        p.soort === 'uitmelden'
+          ? 'Akkoord, tot de volgende keer.'
+          : a.zeg === 'goed'
+            ? 'Begrepen. Goed gedaan.'
+            : a.zeg === 'hoogte'
+              ? 'Begrepen, houd mij op de hoogte.'
+              : 'Begrepen.',
+      );
+      if (a.zeg === 'hoogte') zend(s, e, { tekst: 'Doen wij.', af: true }, 3);
+      if (p.soort === 'uitmelden' && vrij(e)) buiten(s, e);
+      break;
+    }
+    case 'opdracht':
+      opdracht(s, r, eenheid(s, a.eenheid), a.wat, wie);
+      break;
+    case 'vrijuit': {
+      const e = eenheid(s, a.eenheid),
+        t = a.tekst.trim().slice(0, 160);
+      if (!e || !t || e.status === 'BD') break;
+      const v = herkenPorto(t);
+      if (v) {
+        opdracht(s, r, e, v, wie, t);
+        break;
+      }
+      roep(s, e, wie, t);
+      s.porto[s.porto.length - 1].open = true;
+      break;
+    }
+    case 'voorpost': {
+      const e = eenheid(s, a.eenheid);
+      if (!e || !vrij(e)) break;
+      const thuis = vast(e.id).thuis === a.plek;
+      e.voorpost = thuis ? undefined : a.plek;
+      roep(s, e, wie, thuis ? 'Ga maar terug naar je post.' : `Rijd naar voorpost ${plekNaam(a.plek)}.`);
+      naarHuis(s, r, e);
+      zend(s, e, { tekst: 'Wij gaan die kant op.', af: true }, 3);
+      break;
+    }
+    case 'bestemming':
+      bestemming(s, r, a, wie);
+      break;
+    case 'bedweg': {
+      const b = s.bedden.find((x) => x.id === a.bed && x.pat);
+      if (!b) break;
+      s.bedden = s.bedden.filter((x) => x !== b);
+      const p = s.patienten.find((x) => x.bed === b.id);
+      if (p) p.bed = undefined;
+      logt(s, nr, `Aanmelding ${b.naam} bij ${plekNaam(b.plek)} ingetrokken`);
+      break;
+    }
+    case 'surveilleer': {
+      const l = s.eenheden.filter(
+          (x) =>
+            (a.eenheid === 'po' || x.id === a.eenheid) &&
+            SURVROLLEN.includes(vast(x.id).rol) &&
+            x.status !== 'BD' &&
+            !!x.surv !== a.aan,
+        ),
+        e = l.find(vrij) ?? l[0];
+      if (!e) break;
+      for (const [n, x] of l.entries()) {
+        x.surv = a.aan ? (a.eenheid === 'po' ? vast(x.id).thuis : (x.rit?.naar ?? x.plek)) : undefined;
+        x.survOp = s.tijd + 4 + n * 7;
+        if (a.aan) x.voorpost = undefined;
+        else if (vrij(x) && x.plek !== vast(x.id).thuis) naarHuis(s, r, x);
+      }
+      const allen = l.length > 1;
+      roep(
+        s,
+        e,
+        wie,
+        a.aan
+          ? allen
+            ? 'Aan alle politie: ga surveilleren.'
+            : `Surveilleer rond ${plekNaam(e.surv!)}.`
+          : `${allen ? 'Aan alle politie: s' : 'S'}top maar met surveilleren.`,
+      );
+      zend(
+        s,
+        e,
+        {
+          tekst: a.aan ? 'Begrepen, wij rijden rondjes door de buurt.' : 'Begrepen, wij gaan terug naar de post.',
+          af: true,
+        },
+        3,
+      );
+      break;
+    }
+    default:
+      return false;
+  }
+  return true;
+}
