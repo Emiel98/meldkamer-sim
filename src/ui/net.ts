@@ -1,22 +1,58 @@
 import { bouw, decodeer, type Route, type RouteData, type Routes } from '../spel/route';
 
 /** Routes over echte wegen, van de server. Zolang een route er nog niet is, rekent het spel met een schatting. */
-const klaar = new Map<string, Route>(), bezig = new Set<string>(), mislukt = new Map<string, number>();
-let bijNieuw: () => void = () => {}, kamer = '';
+const klaar = new Map<string, Route>(),
+  bezig = new Set<string>(),
+  mislukt = new Map<string, number>();
+let bijNieuw: () => void = () => {},
+  kamer = '';
 /** Een eigen meldkamer heeft eigen plaatsen, dus ook eigen routes. */
-export const routesVoor = (id: string): void => { if (id !== kamer) { kamer = id; klaar.clear(); mislukt.clear(); } };
-export const opRoute = (f: () => void): void => { bijNieuw = f; };
+export const routesVoor = (id: string): void => {
+  if (id !== kamer) {
+    kamer = id;
+    klaar.clear();
+    mislukt.clear();
+  }
+};
+export const opRoute = (f: () => void): void => {
+  bijNieuw = f;
+};
 export const routes: Routes = (van, naar) => {
-  const k = `${van}>${naar}`, r = klaar.get(k); if (r) return r; if (van === naar || van.startsWith('buur-') || naar.startsWith('buur-')) return null;
+  const k = `${van}>${naar}`,
+    r = klaar.get(k);
+  if (r) return r;
+  if (van === naar || van.startsWith('buur-') || naar.startsWith('buur-')) return null;
   // Niet te veel tegelijk, de routedienst is openbaar.
   if (bezig.size < 6 && !bezig.has(k) && (mislukt.get(k) ?? 0) < Date.now()) {
     bezig.add(k);
-    const hier = kamer; fetch(`/api/route?van=${encodeURIComponent(van)}&naar=${encodeURIComponent(naar)}&v=2${kamer ? `&kamer=${encodeURIComponent(kamer)}` : ''}`).then(async (x) => { if (!x.ok) throw new Error(String(x.status)); const d = await x.json() as RouteData; if (hier !== kamer) return; klaar.set(k, bouw(decodeer(d.lijn), d.sec, false, d.s, d.l, d.r)); bijNieuw(); }).catch(() => { mislukt.set(k, Date.now() + 60000); }).finally(() => bezig.delete(k));
+    const hier = kamer;
+    fetch(
+      `/api/route?van=${encodeURIComponent(van)}&naar=${encodeURIComponent(naar)}&v=2${kamer ? `&kamer=${encodeURIComponent(kamer)}` : ''}`,
+    )
+      .then(async (x) => {
+        if (!x.ok) throw new Error(String(x.status));
+        const d = (await x.json()) as RouteData;
+        if (hier !== kamer) return;
+        klaar.set(k, bouw(decodeer(d.lijn), d.sec, false, d.s, d.l, d.r));
+        bijNieuw();
+      })
+      .catch(() => {
+        mislukt.set(k, Date.now() + 60000);
+      })
+      .finally(() => bezig.delete(k));
   }
   return null;
 };
 
 /** Vraagt de server iets en geeft een nette fout terug als het misgaat. */
 export async function vraagServer<T>(pad: string, body?: unknown): Promise<T> {
-  const r = await fetch(pad, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null), d = (await r?.json().catch(() => null)) as (T & { fout?: string }) | null; if (!r?.ok || !d) throw new Error(d?.fout ?? 'Dit lukt nu even niet. Probeer het zo nog eens.'); return d;
+  const r = await fetch(
+      pad,
+      body === undefined
+        ? {}
+        : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+    ).catch(() => null),
+    d = (await r?.json().catch(() => null)) as (T & { fout?: string }) | null;
+  if (!r?.ok || !d) throw new Error(d?.fout ?? 'Dit lukt nu even niet. Probeer het zo nog eens.');
+  return d;
 }

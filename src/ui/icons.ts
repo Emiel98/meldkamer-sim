@@ -1,5 +1,6 @@
 import { svg, type TemplateResult } from 'lit-html';
-const i = (d: TemplateResult): TemplateResult => svg`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const i = (d: TemplateResult): TemplateResult =>
+  svg`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ic = {
   bel: i(svg`<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>`),
   op: i(svg`<path d="M3 14c5-5 13-5 18 0l-2.5 3-4-1.5v-3a10 10 0 0 0-5 0v3l-4 1.5z"/>`),
@@ -10,41 +11,61 @@ export const ic = {
   kaart: i(svg`<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>`),
   pauze: i(svg`<path d="M8 5v14M16 5v14"/>`),
   speel: i(svg`<path d="M7 5v14l12-7z"/>`),
-  schermen: i(svg`<rect x="2" y="6" width="9" height="8" rx="1"/><rect x="13" y="6" width="9" height="8" rx="1"/><path d="M5 18h3M16 18h3M6.500 14v4M17.500 14v4"/>`),
-  layout: i(svg`<rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/>`),
+  schermen: i(
+    svg`<rect x="2" y="6" width="9" height="8" rx="1"/><rect x="13" y="6" width="9" height="8" rx="1"/><path d="M5 18h3M16 18h3M6.500 14v4M17.500 14v4"/>`,
+  ),
+  layout: i(
+    svg`<rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="14" width="8" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/>`,
+  ),
   groot: i(svg`<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>`),
   porto: i(svg`<rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9.500 8V3M10.500 12h3"/>`),
-  meer: i(svg`<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>`),
+  meer: i(
+    svg`<circle cx="5" cy="12" r="1.400"/><circle cx="12" cy="12" r="1.400"/><circle cx="19" cy="12" r="1.400"/>`,
+  ),
   sluit: i(svg`<path d="M6 6l12 12M18 6 6 18"/>`),
   plus: i(svg`<path d="M12 5v14M5 12h14"/>`),
-  drone: i(svg`<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11 6 8M15 11l3-3M9 13l-3 3M15 13l3 3M3 7h6M15 7h6M3 17h6M15 17h6M11 17h2"/>`),
+  drone: i(
+    svg`<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11 6 8M15 11l3-3M9 13l-3 3M15 13l3 3M3 7h6M15 7h6M3 17h6M15 17h6M11 17h2"/>`,
+  ),
   oog: i(svg`<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>`),
   terug: i(svg`<path d="M20 12H5M11 6l-6 6 6 6"/>`),
   belbel: i(svg`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>`),
-  wagen: i(svg`<path d="M3 16V8h11v8M14 11h4l3 3v2h-7M3 16h2M9 16h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>`),
+  wagen: i(
+    svg`<path d="M3 16V8h11v8M14 11h4l3 3v2h-7M3 16h2M9 16h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>`,
+  ),
   zorg: i(svg`<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>`),
   mens: i(svg`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`),
-  mensen: i(svg`<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3.500 5.500"/>`),
+  mensen: i(
+    svg`<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3.500 5.500"/>`,
+  ),
   uitleg: i(svg`<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>`),
   druk: i(svg`<path d="M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>`),
   weg: i(svg`<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>`),
   gebouw: i(svg`<path d="M4 21V5l9-2v18M13 9h7v12M2 21h20M7.500 8h2M7.500 12h2M7.500 16h2M16 13h1M16 17h1"/>`),
-  ster: i(svg`<path d="m12 3 2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z"/>`),
+  ster: i(
+    svg`<path d="m12 3 2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z"/>`,
+  ),
   huis: i(svg`<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>`),
   geld: i(svg`<path d="M18 6.500A7 7 0 1 0 18 17.500M4 10.500h9M4 13.500h9"/>`),
   school: i(svg`<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.500 8.500 2.500 12 0v-5.500M22 9v6"/>`),
   klok: i(svg`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>`),
   zoek: i(svg`<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>`),
   verder: i(svg`<path d="m9 5 7 7-7 7"/>`),
-  vuur: i(svg`<path d="M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0C7 11 8.500 10 9 8c1.200.600 2 1.500 2.200 2.800C12.500 9 12.600 6 12 3z"/>`),
+  vuur: i(
+    svg`<path d="M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0C7 11 8.500 10 9 8c1.200.600 2 1.500 2.200 2.800C12.500 9 12.600 6 12 3z"/>`,
+  ),
   hart: i(svg`<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11zM7 12h3l1.500-2.500L13 14l1-2h3"/>`),
   golf: i(svg`<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>`),
-  poot: i(svg`<circle cx="7" cy="10" r="1.600"/><circle cx="10.500" cy="6.500" r="1.600"/><circle cx="14.500" cy="6.500" r="1.600"/><circle cx="18" cy="10" r="1.600"/><path d="M12.500 11.500c2.500 0 4.500 3 4.500 5 0 3-3 1.700-4.500 1.700S8 19.500 8 16.500c0-2 2-5 4.500-5z"/>`),
+  poot: i(
+    svg`<circle cx="7" cy="10" r="1.600"/><circle cx="10.500" cy="6.500" r="1.600"/><circle cx="14.500" cy="6.500" r="1.600"/><circle cx="18" cy="10" r="1.600"/><path d="M12.500 11.500c2.500 0 4.500 3 4.500 5 0 3-3 1.700-4.500 1.700S8 19.500 8 16.500c0-2 2-5 4.500-5z"/>`,
+  ),
   maan: i(svg`<path d="M19 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9 10.300z"/>`),
   dekking: i(svg`<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>`),
   kroon: i(svg`<path d="M4 18 3 7l5 4 4-6 4 6 5-4-1 11zM4 21h16"/>`),
   balken: i(svg`<path d="M4 21V11M10 21V4M16 21v-7M22 21H2"/>`),
   vlag: i(svg`<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>`),
-  gsm: i(svg`<rect x="6" y="2.500" width="12" height="19" rx="2"/><path d="M9 7h2.500M12.500 7H15M9 11h2.500M12.500 11H15M9 15h6M11 18.500h2"/>`),
+  gsm: i(
+    svg`<rect x="6" y="2.500" width="12" height="19" rx="2"/><path d="M9 7h2.500M12.500 7H15M9 11h2.500M12.500 11H15M9 15h6M11 18.500h2"/>`,
+  ),
   ok: i(svg`<path d="m5 12 5 5 9-10"/>`),
 };

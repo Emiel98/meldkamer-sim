@@ -10,9 +10,24 @@ import { ic } from './icons';
 
 export * from './basis';
 import { BEHEER, HOOFD, keur, opWerkplek, samen, smal, st, ui, ververs, type Scherm } from './basis';
-let doorgeef: (a: Actie) => void = () => {}; export const opActie = (f: (a: Actie) => void): void => { doorgeef = f; };
-export const stuur = (a: Actie): void => { if (!BEHEER) doorgeef(a); };
-export const naarScherm = (n: Scherm): void => { if (!HOOFD && !BEHEER) return; if (ui.los & (1 << n)) return; ui.scherm = n; ui.inclijst = false; if (n > 3) ui.bord = n === 5 ? 'zorg' : 'eenheden'; ui.menu = false; ui.korps = false; if (smal.matches) scrollTo({ top: 0 }); ververs(); };
+let doorgeef: (a: Actie) => void = () => {};
+export const opActie = (f: (a: Actie) => void): void => {
+  doorgeef = f;
+};
+export const stuur = (a: Actie): void => {
+  if (!BEHEER) doorgeef(a);
+};
+export const naarScherm = (n: Scherm): void => {
+  if (!HOOFD && !BEHEER) return;
+  if (ui.los & (1 << n)) return;
+  ui.scherm = n;
+  ui.inclijst = false;
+  if (n > 3) ui.bord = n === 5 ? 'zorg' : 'eenheden';
+  ui.menu = false;
+  ui.korps = false;
+  if (smal.matches) scrollTo({ top: 0 });
+  ververs();
+};
 /** Mag deze speler de klok en de drukte bedienen? */
 /** Wat jij doet. Wie meekijkt vanuit het beheer, ziet alles. */
 export const mijnTaken = (x: Spel): Taak[] => (BEHEER ? TAKEN : takenVan(x, st.ik));
@@ -21,25 +36,145 @@ export const leidt = (): boolean => samen.baas && (st.rol === 'venster' || st.ro
 /* ---------- Tekst en kleine onderdelen ---------- */
 export const duurTekst = (t: number): string => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export const minuten = (t: number): string => (t < 60 ? '1 min' : `${Math.round(t / 60)} min`);
-export const getal = (c: number): string => c.toFixed(1).replace('.', ','), cijferKlas = (c: number): string => (c >= 7.5 ? 'g' : c >= 5.5 ? 'm' : 's');
-export const gemiddeld = (x: Spel): number => Math.round((x.cijfers.reduce((a, c) => a + c.cijfer, 0) / Math.max(1, x.cijfers.length)) * 10) / 10;
-export const waarTekst = (i: { plek?: string; nr?: string }): string => { if (!i.plek) return 'Plaats nog niet ingevuld'; const p = plek(i.plek); return p.soort !== 'adres' ? `${plekNaam(p.id)}${i.nr ? `, ${i.nr}` : ''}` : `${adresTekst(i.plek, i.nr)}, ${p.plaats}`; };
+export const getal = (c: number): string => c.toFixed(1).replace('.', ','),
+  cijferKlas = (c: number): string => (c >= 7.5 ? 'g' : c >= 5.5 ? 'm' : 's');
+export const gemiddeld = (x: Spel): number =>
+  Math.round((x.cijfers.reduce((a, c) => a + c.cijfer, 0) / Math.max(1, x.cijfers.length)) * 10) / 10;
+export const waarTekst = (i: { plek?: string; nr?: string }): string => {
+  if (!i.plek) return 'Plaats nog niet ingevuld';
+  const p = plek(i.plek);
+  return p.soort !== 'adres'
+    ? `${plekNaam(p.id)}${i.nr ? `, ${i.nr}` : ''}`
+    : `${adresTekst(i.plek, i.nr)}, ${p.plaats}`;
+};
 export const diensten = (i: Incident): Dienst[] => [...new Set(i.ingezet.map((x) => vast(x).dienst))];
 /** Op de werkplek betekent een kleur bij een eenheid hetzelfde als bij een incident: groen vrij, oranje gealarmeerd, geel onderweg, blauw bezig. */
-const WERKKLEUR: Record<Status, string> = { VR: '#8fd883', OP: '#8fd883', SB: '#8fdcc0', TR: '#c2e9b9', AL: '#f8a838', AR: '#ffe15c', UG: '#ffd9a0', AV: '#ffe15c', TP: '#9fcaf3', NZ: '#bcc8f7', AZ: '#bcc8f7', VV: '#d6c0f3', OV: '#d6c0f3', BD: '#bac4cc' };
+const WERKKLEUR: Record<Status, string> = {
+  VR: '#8fd883',
+  OP: '#8fd883',
+  SB: '#8fdcc0',
+  TR: '#c2e9b9',
+  AL: '#f8a838',
+  AR: '#ffe15c',
+  UG: '#ffd9a0',
+  AV: '#ffe15c',
+  TP: '#9fcaf3',
+  NZ: '#bcc8f7',
+  AZ: '#bcc8f7',
+  VV: '#d6c0f3',
+  OV: '#d6c0f3',
+  BD: '#bac4cc',
+};
 export const statusKleur = (s: Status): string => keur.kleuren[s] ?? (opWerkplek() ? WERKKLEUR[s] : STATUS[s].kleur);
-export const vak = (naam: string, titel: unknown, inhoud: unknown, extra: unknown = nothing): TemplateResult => html`<section class="vak ${naam}"><h2>${titel}${extra === nothing ? nothing : html`<span>${extra}</span>`}</h2>${inhoud}</section>`;
-export const venster = (titel: string, dicht: () => void, inhoud: unknown, breed = false): TemplateResult => html`<dialog class=${breed ? 'breed' : ''} @cancel=${(e: Event) => { e.preventDefault(); dicht(); ververs(); }} aria-label=${titel}><div class="kop"><b>${titel}</b><button class="knop" aria-label="Sluit" @click=${() => { dicht(); ververs(); }}>${ic.sluit}</button></div><div class="in">${inhoud}</div></dialog>`;
-export const segment = <T extends string | number>(naam: string, opties: [T, string][], nu: T, zet: (x: T) => void, stil = false): TemplateResult => html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment">${opties.map(([w, t]) => html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => { zet(w); ververs(); }}>${t}</button>`)}</div></fieldset>`;
-export const prioKeuze = (nu: number | undefined, kies: (x: 1 | 2 | 3) => void): TemplateResult => html`<div class="prio" role="group" aria-label="Prioriteit">${([1, 2, 3] as const).map((p) => html`<button type="button" class="p${p}" aria-pressed=${nu === p} title=${`${PRIOHULP[p]}. ${RIJWIJZE[p]}`} @click=${() => kies(p)}>${p}</button>`)}</div><small class="rijwijze">${nu ? `${PRIOHULP[nu as Prio]}. ${RIJWIJZE[nu as Prio]}` : 'Kies zelf hoe dringend het is'}</small>`;
+export const vak = (naam: string, titel: unknown, inhoud: unknown, extra: unknown = nothing): TemplateResult =>
+  html`<section class="vak ${naam}"><h2>${titel}${extra === nothing ? nothing : html`<span>${extra}</span>`}</h2>${inhoud}</section>`;
+export const venster = (titel: string, dicht: () => void, inhoud: unknown, breed = false): TemplateResult =>
+  html`<dialog class=${breed ? 'breed' : ''} @cancel=${(e: Event) => {
+    e.preventDefault();
+    dicht();
+    ververs();
+  }} aria-label=${titel}><div class="kop"><b>${titel}</b><button class="knop" aria-label="Sluit" @click=${() => {
+    dicht();
+    ververs();
+  }}>${ic.sluit}</button></div><div class="in">${inhoud}</div></dialog>`;
+export const segment = <T extends string | number>(
+  naam: string,
+  opties: [T, string][],
+  nu: T,
+  zet: (x: T) => void,
+  stil = false,
+): TemplateResult =>
+  html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment">${opties.map(
+    ([w, t]) =>
+      html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => {
+        zet(w);
+        ververs();
+      }}>${t}</button>`,
+  )}</div></fieldset>`;
+export const prioKeuze = (nu: number | undefined, kies: (x: 1 | 2 | 3) => void): TemplateResult =>
+  html`<div class="prio" role="group" aria-label="Prioriteit">${([1, 2, 3] as const).map((p) => html`<button type="button" class="p${p}" aria-pressed=${nu === p} title=${`${PRIOHULP[p]}. ${RIJWIJZE[p]}`} @click=${() => kies(p)}>${p}</button>`)}</div><small class="rijwijze">${nu ? `${PRIOHULP[nu as Prio]}. ${RIJWIJZE[nu as Prio]}` : 'Kies zelf hoe dringend het is'}</small>`;
 /** Wanneer een prioriteit past. */
-export const PRIOHULP: Record<Prio, string> = { 1: 'Direct gevaar voor mensen', 2: 'Snel nodig, geen direct gevaar', 3: 'Kan even wachten' };
-export const statusVlak = (s: Status): TemplateResult => html`<span class="st" style="background:${statusKleur(s)}" title=${STATUS[s].naam}>${s}</span>`;
+export const PRIOHULP: Record<Prio, string> = {
+  1: 'Direct gevaar voor mensen',
+  2: 'Snel nodig, geen direct gevaar',
+  3: 'Kan even wachten',
+};
+export const statusVlak = (s: Status): TemplateResult =>
+  html`<span class="st" style="background:${statusKleur(s)}" title=${STATUS[s].naam}>${s}</span>`;
 /** Waar een verdachte heen kan. */
-export const celKeuze = (nu: string | undefined, kies: (x: string) => void): TemplateResult => html`<select @change=${(e: Event) => { const v = (e.target as HTMLSelectElement).value; if (v) kies(v); }} aria-label="Bestemming"><option value="" ?selected=${!nu}>Kies bestemming</option>${([['Politiebureaus', bureaus()], ['Gevangenissen', gevangenissen()]] as const).map(([n, l]) => (l.length ? html`<optgroup label=${n}>${l.map((p) => html`<option value=${p.id} ?selected=${nu === p.id}>${plekNaam(p.id)}</option>`)}</optgroup>` : nothing))}</select>`;
-const vraagt = (x: Spel, i: Incident): boolean => x.porto.some((p) => p.incident === i.id && p.soort === 'schaal' && p.vraag && p.antwoord === undefined);
+export const celKeuze = (nu: string | undefined, kies: (x: string) => void): TemplateResult =>
+  html`<select @change=${(e: Event) => {
+    const v = (e.target as HTMLSelectElement).value;
+    if (v) kies(v);
+  }} aria-label="Bestemming"><option value="" ?selected=${!nu}>Kies bestemming</option>${(
+    [
+      ['Politiebureaus', bureaus()],
+      ['Gevangenissen', gevangenissen()],
+    ] as const
+  ).map(([n, l]) =>
+    l.length
+      ? html`<optgroup label=${n}>${l.map((p) => html`<option value=${p.id} ?selected=${nu === p.id}>${plekNaam(p.id)}</option>`)}</optgroup>`
+      : nothing,
+  )}</select>`;
+const vraagt = (x: Spel, i: Incident): boolean =>
+  x.porto.some((p) => p.incident === i.id && p.soort === 'schaal' && p.vraag && p.antwoord === undefined);
 /** Waar een eenheid mee bezig is, kort. */
-export const over = (x: Spel, id: string): string => { const e = eenheid(x, id); return e.mislukt ? 'mislukt' : (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && e.rit ? minuten(Math.max(0, e.rit.begon + e.rit.duur - x.tijd)) : e.status === 'AL' ? 'rukt uit' : e.status === 'TP' ? 'ter plaatse' : e.status === 'AV' ? 'volgt' : e.status === 'UG' ? 'wacht' : ''; };
-export const openEenheid = (id: string): void => { ui.venster = 'eenheid'; ui.eenheid = id; ui.portotekst = ''; ververs(); };
-export const toestand = (x: Spel, i: Incident): string => { if (i.status === 'afgehandeld') return 'Afgehandeld, sluiten'; const e = i.eenheden.map((k) => eenheid(x, k)); if (jaagt(x, i)) { const n = e.filter((k) => k.status === 'AV').length; return n ? `Achtervolging, ${n} ${n === 1 ? 'volgt' : 'volgen'}` : 'Achtervolging, uit beeld'; } if (vraagt(x, i)) return 'Vraagt om opschalen'; if (e.some((k) => k.mislukt)) return 'Alarmering mislukt'; if (i.rit?.op !== undefined && !e.length && !i.ingezet.length) return `Rijdt om ${klok(x, i.rit.op, false)}`; if (!i.ingezet.length && i.soort && soort(i.soort).bel) { const h = Object.values(x.zaken[i.zaak]?.extern ?? {}).some((q) => q?.gebeld !== undefined); return h ? 'Instantie komt' : 'Bel een instantie'; } const w = i.ingezet.length ? [] : wachtOp(x, i); const eerst = w.map((k) => verwacht(x, k, i)?.aan ?? 1e9).sort((a, b) => a - b)[0]; return w.length ? `Wacht op ${w.map((k) => k.id).join(', ')}${eerst < 1e9 ? `, ± ${minuten(eerst)}` : ''}` : !i.ingezet.length ? 'Nog geen eenheid' : e.some((k) => k.status === 'VV') ? 'Rijdt met verdachte' : e.some((k) => k.status === 'OV') ? 'Draagt verdachte over' : e.some((k) => k.status === 'TP') ? 'Ter plaatse' : e.some((k) => k.status === 'UG') ? 'Op verzamelplek' : e.some((k) => k.status === 'AR') ? 'Aanrijdend' : e.some((k) => k.status === 'NZ' || k.status === 'AZ') ? 'Naar het ziekenhuis' : e.length ? 'Gealarmeerd' : 'Wacht op eenheid'; };
+export const over = (x: Spel, id: string): string => {
+  const e = eenheid(x, id);
+  return e.mislukt
+    ? 'mislukt'
+    : (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && e.rit
+      ? minuten(Math.max(0, e.rit.begon + e.rit.duur - x.tijd))
+      : e.status === 'AL'
+        ? 'rukt uit'
+        : e.status === 'TP'
+          ? 'ter plaatse'
+          : e.status === 'AV'
+            ? 'volgt'
+            : e.status === 'UG'
+              ? 'wacht'
+              : '';
+};
+export const openEenheid = (id: string): void => {
+  ui.venster = 'eenheid';
+  ui.eenheid = id;
+  ui.portotekst = '';
+  ververs();
+};
+export const toestand = (x: Spel, i: Incident): string => {
+  if (i.status === 'afgehandeld') return 'Afgehandeld, sluiten';
+  const e = i.eenheden.map((k) => eenheid(x, k));
+  if (jaagt(x, i)) {
+    const n = e.filter((k) => k.status === 'AV').length;
+    return n ? `Achtervolging, ${n} ${n === 1 ? 'volgt' : 'volgen'}` : 'Achtervolging, uit beeld';
+  }
+  if (vraagt(x, i)) return 'Vraagt om opschalen';
+  if (e.some((k) => k.mislukt)) return 'Alarmering mislukt';
+  if (i.rit?.op !== undefined && !e.length && !i.ingezet.length) return `Rijdt om ${klok(x, i.rit.op, false)}`;
+  if (!i.ingezet.length && i.soort && soort(i.soort).bel) {
+    const h = Object.values(x.zaken[i.zaak]?.extern ?? {}).some((q) => q?.gebeld !== undefined);
+    return h ? 'Instantie komt' : 'Bel een instantie';
+  }
+  const w = i.ingezet.length ? [] : wachtOp(x, i);
+  const eerst = w.map((k) => verwacht(x, k, i)?.aan ?? 1e9).sort((a, b) => a - b)[0];
+  return w.length
+    ? `Wacht op ${w.map((k) => k.id).join(', ')}${eerst < 1e9 ? `, ± ${minuten(eerst)}` : ''}`
+    : !i.ingezet.length
+      ? 'Nog geen eenheid'
+      : e.some((k) => k.status === 'VV')
+        ? 'Rijdt met verdachte'
+        : e.some((k) => k.status === 'OV')
+          ? 'Draagt verdachte over'
+          : e.some((k) => k.status === 'TP')
+            ? 'Ter plaatse'
+            : e.some((k) => k.status === 'UG')
+              ? 'Op verzamelplek'
+              : e.some((k) => k.status === 'AR')
+                ? 'Aanrijdend'
+                : e.some((k) => k.status === 'NZ' || k.status === 'AZ')
+                  ? 'Naar het ziekenhuis'
+                  : e.length
+                    ? 'Gealarmeerd'
+                    : 'Wacht op eenheid';
+};
 export { DIENST, DIENSTEN, plekNaam };

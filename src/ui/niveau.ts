@@ -11,7 +11,10 @@ export const niveau = (): Niveau => (HOOFD && acc.info?.niveau ? acc.info.niveau
 export function zetNiveau(x: Niveauinfo | undefined): void {
   if (!x || !acc.info) return;
   acc.info.niveau = x;
-  if (keur.niveau !== x.top) { keur.niveau = x.top; bewaarKeur(true); }
+  if (keur.niveau !== x.top) {
+    keur.niveau = x.top;
+    bewaarKeur(true);
+  }
 }
 
 /* ---------- De stappenbalk van de proeftijd ---------- */
@@ -19,7 +22,11 @@ export const metStappen = (): boolean => HOOFD && niveau() === 1 && keur.hulp;
 export function stappenbalk(x: Spel): TemplateResult {
   const { nr, tekst, scherm } = stapNu(x, st.ik);
   const elders = scherm && scherm !== ui.scherm && !aanDeWand() && !(ui.los & (1 << scherm));
-  const uit = (): void => { keur.hulp = false; bewaarKeur(); ververs(); };
+  const uit = (): void => {
+    keur.hulp = false;
+    bewaarKeur();
+    ververs();
+  };
   return html`<div class="hint stappen" role="status" aria-label=${nr ? `Stap ${nr} van ${STAPPEN.length}, ${STAPPEN[nr - 1]}. ${tekst}` : tekst}>
     <ol>${STAPPEN.map((naam, i) => html`<li class=${i + 1 === nr ? 'nu' : i + 1 < nr ? 'af' : ''} aria-current=${i + 1 === nr ? 'step' : nothing}><i>${i + 1}</i><span>${naam}</span></li>`)}</ol>
     <p class=${nr ? '' : 'rust'}>${tekst}</p>
@@ -36,8 +43,16 @@ const GEHAALD: Record<Niveau, string> = {
 export function niveaubericht(sneltoetsen: boolean): TemplateResult | null {
   const n = niveau();
   if (!HOOFD || !acc.info?.niveau || n <= keur.gehaald) return null;
-  const weg = (): void => { keur.gehaald = n; bewaarKeur(); ververs(); };
-  const toon = (): void => { weg(); ui.venster = 'instel'; ui.instelTab = 'toetsen'; };
+  const weg = (): void => {
+    keur.gehaald = n;
+    bewaarKeur();
+    ververs();
+  };
+  const toon = (): void => {
+    weg();
+    ui.venster = 'instel';
+    ui.instelTab = 'toetsen';
+  };
   return html`<div class="hint taak" role="status"><span><b>${GEHAALD[n]}</b>${sneltoetsen && keur.gehaald < 2 ? ' Je sneltoetsen staan aan.' : ''}</span>
     ${sneltoetsen && keur.gehaald < 2 ? html`<button @click=${toon}>Bekijk</button>` : nothing}
     <button class="weg altijd" aria-label="Sluit" @click=${weg}>${ic.sluit}</button></div>`;
@@ -45,9 +60,12 @@ export function niveaubericht(sneltoetsen: boolean): TemplateResult | null {
 
 /** Op het overzicht van je korps: waar je staat en wat er nodig is voor het volgende niveau. */
 export function niveauvak(): TemplateResult | typeof nothing {
-  const x = acc.info?.niveau; if (!x) return nothing;
+  const x = acc.info?.niveau;
+  if (!x) return nothing;
   const rij = (n: Niveau): TemplateResult => {
-    const t = TREDEN[n], heb = n <= x.top, volgt = n === x.top + 1;
+    const t = TREDEN[n],
+      heb = n <= x.top,
+      volgt = n === x.top + 1;
     const deel = Math.min(1, x.van / t.n);
     return html`<div class="trede ${heb ? 'heb' : ''} ${volgt ? 'volgt' : ''}"><i>${n < x.top ? ic.ok : n}</i><div><b>${t.naam}${n === x.top ? ' (nu)' : ''}</b><small>${t.wat}</small>
       ${n > 1 && !heb ? html`<small>${t.n} betaalde meldingen, met gemiddeld een ${t.gem.toLocaleString('nl-NL')}</small>` : nothing}

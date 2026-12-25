@@ -1,5 +1,15 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { geleend, GRIP, isOudNieuw, jaagt, LEENROLLEN, leenTip, MAXLEEN, schaalNaam, WEERTEKST } from '../spel/bijzonder';
+import {
+  geleend,
+  GRIP,
+  isOudNieuw,
+  jaagt,
+  LEENROLLEN,
+  leenTip,
+  MAXLEEN,
+  schaalNaam,
+  WEERTEKST,
+} from '../spel/bijzonder';
 import { ROLVRAAG, type Rol } from '../spel/eenheden';
 import { plek } from '../spel/gebied';
 import { soort } from '../spel/meldingen';
@@ -10,50 +20,269 @@ import { leidt, naarScherm, stuur, ui, ververs } from './staat';
 /* Alles wat een incident groter maakt dan een gewone inzet. Beide layouts tonen dit als tabblad bij het incident. */
 const GROOT = ['schaal', 'grip', 'alert'];
 /** Een eenheid vraagt om opschalen, GRIP of een NL-Alert en jij hebt nog niets gedaan. */
-export const vraagtGroot = (x: Spel, i: Incident): number => x.porto.filter((p) => p.incident === i.id && p.vraag && p.antwoord === undefined && GROOT.includes(p.soort ?? '')).length;
-export const kanGroot = (i: Incident): boolean => i.status === 'open' && !!i.plek && i.soort !== 'arrestant' && !(i.soort && soort(i.soort).bel);
-export const naarOpschalen = (i: Incident): void => { stuur({ d: 'kies', incident: i.id }); ui.incTab = 'groot'; ui.inctel = ''; ui.incvan = i.id; naarScherm(2); ververs(); };
+export const vraagtGroot = (x: Spel, i: Incident): number =>
+  x.porto.filter((p) => p.incident === i.id && p.vraag && p.antwoord === undefined && GROOT.includes(p.soort ?? ''))
+    .length;
+export const kanGroot = (i: Incident): boolean =>
+  i.status === 'open' && !!i.plek && i.soort !== 'arrestant' && !(i.soort && soort(i.soort).bel);
+export const naarOpschalen = (i: Incident): void => {
+  stuur({ d: 'kies', incident: i.id });
+  ui.incTab = 'groot';
+  ui.inctel = '';
+  ui.incvan = i.id;
+  naarScherm(2);
+  ververs();
+};
 /** De knop die past bij wat een eenheid over de porto vraagt. */
 export function grootknop(p: Porto, i: Incident | undefined): TemplateResult | typeof nothing {
-  if (!i || i.status !== 'open' || !p.soort || !GROOT.includes(p.soort)) return nothing; const n = p.x ?? 1;
-  return p.soort === 'schaal' ? html`<button class="knop groen" @click=${() => { stuur({ d: 'schaal', incident: i.id, x: n }); stuur({ d: 'kies', incident: i.id }); naarScherm(2); }}>Schaal op naar ${schaalNaam(n, i.soort).toLowerCase()}</button>`
-    : p.soort === 'grip' ? html`<button class="knop groen" @click=${() => { stuur({ d: 'grip', incident: i.id, x: n }); stuur({ d: 'kies', incident: i.id }); }}>Kondig GRIP ${n} af</button>` : html`<button class="knop groen" @click=${() => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' })}>Verstuur NL-Alert</button>`;
+  if (!i || i.status !== 'open' || !p.soort || !GROOT.includes(p.soort)) return nothing;
+  const n = p.x ?? 1;
+  return p.soort === 'schaal'
+    ? html`<button class="knop groen" @click=${() => {
+        stuur({ d: 'schaal', incident: i.id, x: n });
+        stuur({ d: 'kies', incident: i.id });
+        naarScherm(2);
+      }}>Schaal op naar ${schaalNaam(n, i.soort).toLowerCase()}</button>`
+    : p.soort === 'grip'
+      ? html`<button class="knop groen" @click=${() => {
+          stuur({ d: 'grip', incident: i.id, x: n });
+          stuur({ d: 'kies', incident: i.id });
+        }}>Kondig GRIP ${n} af</button>`
+      : html`<button class="knop groen" @click=${() => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' })}>Verstuur NL-Alert</button>`;
 }
-const knop = (naam: string, uitleg: unknown, doe: () => void, o: { klaar?: boolean; uit?: boolean; wil?: boolean } = {}): TemplateResult => html`<button class="grootknop ${o.klaar ? 'klaar' : ''} ${o.wil ? 'wil' : ''}" ?disabled=${o.klaar || o.uit} @click=${doe}><b>${o.klaar ? ic.ok : nothing}${naam}</b><small>${uitleg}</small></button>`;
-const blok = (titel: string, inhoud: unknown, rechts: unknown = nothing): TemplateResult => html`<section class="grootblok"><h3>${titel}<span>${rechts}</span></h3>${inhoud}</section>`;
-const KORT: Partial<Record<Rol, string>> = { TS: 'Tankautospuit', HW: 'Hoogwerker', HV: 'Hulpverlening', AMB: 'Ambulance', NH: 'Politie', HG: 'Hondengeleider', WO: 'Duikteam' };
+const knop = (
+  naam: string,
+  uitleg: unknown,
+  doe: () => void,
+  o: { klaar?: boolean; uit?: boolean; wil?: boolean } = {},
+): TemplateResult =>
+  html`<button class="grootknop ${o.klaar ? 'klaar' : ''} ${o.wil ? 'wil' : ''}" ?disabled=${o.klaar || o.uit} @click=${doe}><b>${o.klaar ? ic.ok : nothing}${naam}</b><small>${uitleg}</small></button>`;
+const blok = (titel: string, inhoud: unknown, rechts: unknown = nothing): TemplateResult =>
+  html`<section class="grootblok"><h3>${titel}<span>${rechts}</span></h3>${inhoud}</section>`;
+const KORT: Partial<Record<Rol, string>> = {
+  TS: 'Tankautospuit',
+  HW: 'Hoogwerker',
+  HV: 'Hulpverlening',
+  AMB: 'Ambulance',
+  NH: 'Politie',
+  HG: 'Hondengeleider',
+  WO: 'Duikteam',
+};
 
 export function opschalen(x: Spel, i: Incident): TemplateResult {
-  const z = x.zaken[i.zaak], j = jaagt(x, i), s = i.soort ? soort(i.soort) : undefined, leen = geleend(x), wil = (soort: string): boolean => x.porto.some((p) => p.incident === i.id && p.soort === soort && p.vraag && p.antwoord === undefined), b = z.burgernet;
-  const mist = i.schaal ? leenTip(x, i) : [], leenknop = (r: Rol, voor = false): TemplateResult => html`<button class="knop ${voor ? 'groen' : ''}" ?disabled=${leen.length >= MAXLEEN} @click=${() => stuur({ d: 'bijstand', incident: i.id, rol: r })}>${voor ? 'Leen ' : ''}${voor ? KORT[r]!.toLowerCase() : KORT[r]}</button>`;
-  const bijstand = blok('Bijstand van een ander korps', html`<p>Zij komen van ver en rijden na afloop weer naar huis. Handig als er bij jou niemand vrij is.</p><div class="opdrachten">${LEENROLLEN.filter((r) => !j || r === 'NH' || r === 'HG').map((r) => leenknop(r))}</div>${leen.length ? html`<p class="klein">Nu te leen: ${leen.map((v) => `${v.id} uit ${v.leen}`).join(', ')}.</p>` : nothing}`, `${leen.length} van ${MAXLEEN}`);
-  if (j) { const n = i.eenheden.filter((e) => eenheid(x, e).status === 'AV').length, p = plek(j.naar); return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p>Stuur er minstens drie eenheden heen. Wie eerder aankomt dan de auto, kan hem opwachten.</p><button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button></section>${bijstand}</div>`; }
+  const z = x.zaken[i.zaak],
+    j = jaagt(x, i),
+    s = i.soort ? soort(i.soort) : undefined,
+    leen = geleend(x),
+    wil = (soort: string): boolean =>
+      x.porto.some((p) => p.incident === i.id && p.soort === soort && p.vraag && p.antwoord === undefined),
+    b = z.burgernet;
+  const mist = i.schaal ? leenTip(x, i) : [],
+    leenknop = (r: Rol, voor = false): TemplateResult =>
+      html`<button class="knop ${voor ? 'groen' : ''}" ?disabled=${leen.length >= MAXLEEN} @click=${() => stuur({ d: 'bijstand', incident: i.id, rol: r })}>${voor ? 'Leen ' : ''}${voor ? KORT[r]!.toLowerCase() : KORT[r]}</button>`;
+  const bijstand = blok(
+    'Bijstand van een ander korps',
+    html`<p>Zij komen van ver en rijden na afloop weer naar huis. Handig als er bij jou niemand vrij is.</p><div class="opdrachten">${LEENROLLEN.filter((r) => !j || r === 'NH' || r === 'HG').map((r) => leenknop(r))}</div>${leen.length ? html`<p class="klein">Nu te leen: ${leen.map((v) => `${v.id} uit ${v.leen}`).join(', ')}.</p>` : nothing}`,
+    `${leen.length} van ${MAXLEEN}`,
+  );
+  if (j) {
+    const n = i.eenheden.filter((e) => eenheid(x, e).status === 'AV').length,
+      p = plek(j.naar);
+    return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p>Stuur er minstens drie eenheden heen. Wie eerder aankomt dan de auto, kan hem opwachten.</p><button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button></section>${bijstand}</div>`;
+  }
   return html`<div class="groot">
     ${s?.dienst === 'br' ? blok('Hoe groot is het?', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(schaalNaam(n, i.soort), n === (i.schaal ?? 0) + 1 ? 'Kies meteen wie erbij moet' : n <= (i.schaal ?? 0) ? 'Opgeschaald' : ['', 'Twee tot drie voertuigen', 'Drie tot vier voertuigen', 'Alles wat kan'][n], () => stuur({ d: 'schaal', incident: i.id, x: n }), { klaar: n <= (i.schaal ?? 0), wil: wil('schaal') && n === (i.schaal ?? 0) + 1 }))}</div>${mist.length ? html`<p>Hierbij hoort nog ${mist.map((r) => ROLVRAAG[r]).join(' en ')}. Jij hebt er geen vrij, dus vraag bijstand.</p><div class="opdrachten">${[...new Set(mist)].map((r) => leenknop(r, true))}</div>` : nothing}`, i.keuze.length ? `${i.keuze.length} klaar om te alarmeren` : nothing) : nothing}
-    ${blok('Waarschuw de omgeving', html`<div class="grootrij">${knop('NL-Alert', i.alert !== undefined ? `Verstuurd om ${klok(x, i.alert, false)}` : 'Iedereen in de buurt krijgt een bericht: ramen en deuren dicht', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' }), { klaar: i.alert !== undefined, wil: wil('alert') })}
+    ${blok(
+      'Waarschuw de omgeving',
+      html`<div class="grootrij">${knop('NL-Alert', i.alert !== undefined ? `Verstuurd om ${klok(x, i.alert, false)}` : 'Iedereen in de buurt krijgt een bericht: ramen en deuren dicht', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' }), { klaar: i.alert !== undefined, wil: wil('alert') })}
       ${knop('Burgernet', b ? (b.uit === 'tip' ? 'Er kwam een tip binnen' : b.uit ? 'Niemand heeft iets gezien' : `Loopt sinds ${klok(x, b.t, false)}`) : 'Buurtbewoners kijken uit. Werkt alleen met een signalement of voertuig', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'burgernet' }), { klaar: !!b })}
-      ${s?.dienst === 'am' || z.aed ? knop('Burgerhulp met AED', z.aed ? (z.aed.er ? 'Is ter plaatse' : 'Onderweg') : 'Buren met een AED bij een reanimatie', () => stuur({ d: 'aed', incident: i.id }), { klaar: !!z.aed }) : nothing}</div>`)}
+      ${s?.dienst === 'am' || z.aed ? knop('Burgerhulp met AED', z.aed ? (z.aed.er ? 'Is ter plaatse' : 'Onderweg') : 'Buren met een AED bij een reanimatie', () => stuur({ d: 'aed', incident: i.id }), { klaar: !!z.aed }) : nothing}</div>`,
+    )}
     ${blok('Overleg (GRIP)', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(`GRIP ${n}`, GRIP[n], () => stuur({ d: 'grip', incident: i.id, x: n }), { klaar: n <= (i.grip ?? 0), wil: wil('grip') && n === 1 }))}</div>`, i.grip ? `GRIP ${i.grip}` : nothing)}
     ${blok('Veilig aanrijden', i.ugs ? html`<p>Brandweer en ambulance wachten bij de ${plek(i.ugs).straat} in ${plek(i.ugs).plaats}. De politie rijdt door.</p><button class="knop groen" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: false })}>Het is veilig, rijd door</button>` : html`<p>Is het nog niet veilig? Laat brandweer en ambulance dan om de hoek wachten. De politie gaat voor.</p><button class="knop" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: true })}>Kies een verzamelplek</button>`)}
     ${bijstand}</div>`;
 }
 
 /* ---------- Weer en bijzondere avond ---------- */
-const aftel = (x: Spel): TemplateResult | string => { const u = uurNu(x); if (u < 6) return 'Nieuwjaarsnacht'; const m = Math.ceil((24 - u) * 60); return m > 360 ? 'Oud en nieuw' : html`Nog ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}<i> tot middernacht</i>`; };
+const aftel = (x: Spel): TemplateResult | string => {
+  const u = uurNu(x);
+  if (u < 6) return 'Nieuwjaarsnacht';
+  const m = Math.ceil((24 - u) * 60);
+  return m > 360
+    ? 'Oud en nieuw'
+    : html`Nog ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}<i> tot middernacht</i>`;
+};
 /** Klein knopje bij de klok: het echte weer, en op oudejaarsavond hoe lang het nog duurt. */
-export const weerknop = (x: Spel): TemplateResult | typeof nothing => (x.weer && x.opties.weer !== false) || x.feest ? html`<button class="weerknop ${x.weer?.soort ? 'let' : ''} ${x.feest ? 'feest' : ''}" title="Weer en avond" @click=${() => { ui.venster = 'weer'; ververs(); }}>${x.feest ? html`<b>${aftel(x)}</b>` : nothing}${x.weer && x.opties.weer !== false ? html`<span>${x.weer.temp}°<i> ${x.weer.tekst}</i></span>` : nothing}</button>` : nothing;
-const vink = (aan: boolean, titel: string, uitleg: string, zet: (v: boolean) => void): TemplateResult => html`<label class="vink"><input type="checkbox" .checked=${aan} ?disabled=${!leidt()} @change=${(e: Event) => { zet((e.target as HTMLInputElement).checked); ververs(); }} /><span>${titel}<small>${uitleg}</small></span></label>`;
+export const weerknop = (x: Spel): TemplateResult | typeof nothing =>
+  (x.weer && x.opties.weer !== false) || x.feest
+    ? html`<button class="weerknop ${x.weer?.soort ? 'let' : ''} ${x.feest ? 'feest' : ''}" title="Weer en avond" @click=${() => {
+        ui.venster = 'weer';
+        ververs();
+      }}>${x.feest ? html`<b>${aftel(x)}</b>` : nothing}${x.weer && x.opties.weer !== false ? html`<span>${x.weer.temp}°<i> ${x.weer.tekst}</i></span>` : nothing}</button>`
+    : nothing;
+const vink = (aan: boolean, titel: string, uitleg: string, zet: (v: boolean) => void): TemplateResult =>
+  html`<label class="vink"><input type="checkbox" .checked=${aan} ?disabled=${!leidt()} @change=${(e: Event) => {
+    zet((e.target as HTMLInputElement).checked);
+    ververs();
+  }} /><span>${titel}<small>${uitleg}</small></span></label>`;
 /** Aan of uit, tijdens de dienst. Alleen wie de dienst leidt, kan dit veranderen. */
-export const avondVinken = (x: Spel): TemplateResult => html`<div class="instel">${vink(x.opties.weer !== false, 'Het echte weer telt mee', 'Gladheid, mist, storm of regen maakt ritten langer en geeft andere meldingen', (v) => stuur({ d: 'optie', o: { weer: v } }))}${vink(!!x.feest, 'Oud en nieuw', isOudNieuw(new Date()) ? 'Vuurwerk, autobranden en vreugdevuren. Stopt vanzelf om zes uur' : 'Vuurwerk, autobranden en vreugdevuren, veel drukker rond middernacht', (v) => stuur({ d: 'feest', aan: v }))}</div>`;
+export const avondVinken = (x: Spel): TemplateResult =>
+  html`<div class="instel">${vink(x.opties.weer !== false, 'Het echte weer telt mee', 'Gladheid, mist, storm of regen maakt ritten langer en geeft andere meldingen', (v) => stuur({ d: 'optie', o: { weer: v } }))}${vink(!!x.feest, 'Oud en nieuw', isOudNieuw(new Date()) ? 'Vuurwerk, autobranden en vreugdevuren. Stopt vanzelf om zes uur' : 'Vuurwerk, autobranden en vreugdevuren, veel drukker rond middernacht', (v) => stuur({ d: 'feest', aan: v }))}</div>`;
 export function weervenster(x: Spel): TemplateResult {
-  const w = x.opties.weer !== false ? x.weer : undefined; return html`${w ? html`<div class="weer"><b>${w.temp}°</b><div><strong>${w.tekst}</strong><small>Windstoten tot ongeveer ${w.wind} kilometer per uur${w.regen ? `, ${w.regen.toLocaleString('nl-NL')} millimeter regen per uur` : ''}</small></div></div><p>${WEERTEKST[w.soort] || 'Dit weer verandert niets aan je dienst.'}${WEERTEKST[w.soort] ? '.' : ''}</p>` : nothing}${x.feest ? html`<p>Het is oud en nieuw. Er komen meldingen over vuurwerk, branden op straat en ruzies. Tussen middernacht en twee uur is het het drukst.</p>` : nothing}${avondVinken(x)}${w ? html`<p class="klein">Weer: <a class="koppeling" href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a>, CC BY 4.0. Windstoten zijn een schatting.</p>` : nothing}`;
+  const w = x.opties.weer !== false ? x.weer : undefined;
+  return html`${w ? html`<div class="weer"><b>${w.temp}°</b><div><strong>${w.tekst}</strong><small>Windstoten tot ongeveer ${w.wind} kilometer per uur${w.regen ? `, ${w.regen.toLocaleString('nl-NL')} millimeter regen per uur` : ''}</small></div></div><p>${WEERTEKST[w.soort] || 'Dit weer verandert niets aan je dienst.'}${WEERTEKST[w.soort] ? '.' : ''}</p>` : nothing}${x.feest ? html`<p>Het is oud en nieuw. Er komen meldingen over vuurwerk, branden op straat en ruzies. Tussen middernacht en twee uur is het het drukst.</p>` : nothing}${avondVinken(x)}${w ? html`<p class="klein">Weer: <a class="koppeling" href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a>, CC BY 4.0. Windstoten zijn een schatting.</p>` : nothing}`;
 }
 
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-25q';
 const NIEUW: [string, string][] = [
-  ['Niveaus', 'Je begint in je proeftijd, met een balk die toont bij welke stap je bent. Na 15 betaalde meldingen met gemiddeld een 7 doe je het zonder. Na 100 met gemiddeld een 7,5 ben je ervaren centralist en krijg je ook lastige meldingen. Speelde je al, dan tellen je meldingen mee. Je ziet het bij Voortgang.'],
-  ['Sneltoetsen op de computer', 'Na je proeftijd neem je op met F1, stel je vragen met 1 tot 6 en wissel je van tabblad met de pijltjes. Bij Instellingen kies je andere toetsen.'],
-  ['Vragen in tabbladen', 'De vragen staan nu ook op de computer per onderwerp in een tabblad. Een groen getal telt wat je al vroeg.'],
-  ['Je telefoon als bedieningspaneel', 'Klik op je pc bovenin op het telefoontje en scan de code met je telefoon of tablet. Je krijgt grote knoppen die meewisselen: opnemen, vragen, alarmeren en de porto. Inloggen hoeft niet. Dit hoort bij premium.'], ['Makkelijker op je telefoon', 'Gesprek, vragen en invullen staan nu samen op één scherm, en een incident ook. Je scherm blijft aan tijdens een dienst en je telefoon trilt als er iemand belt. Dat zet je uit bij Instellingen.'], ['Overzicht in vier delen', 'Het beginscherm is verdeeld in Dienst, Samen, Voortgang en Instellingen, zodat je niet meer zo ver hoeft te scrollen.'], ['Spelregels en privacy', 'Onderaan het beginscherm lees je wat er wel en niet mag, wat het spel van je bewaart en hoe je dat verwijdert.'], ['Nieuwe meldingen', 'Er zijn 31 nieuwe meldingen, elk met een eigen beller en verhaal. Van een brand in een parkeergarage tot een koe in de sloot en een auto die stilvalt op het spoor.'], ['Vrienden', 'Vraag iemand op zijn spelnaam. Zegt hij ja, dan zie je wie er is en nodig je hem uit bij Samen spelen, zonder code. Speelt hij al, dan wordt zijn eigen dienst bewaard. Je kunt ook verbergen dat je er bent.'], ['Weekopdrachten', 'Elke week een paar doelen, zoals drie branden met een 7 of hoger. Haal je er een, dan krijgt je korps geld. Je vindt ze bij Voortgang.'], ['Zelf vragen stellen', 'Bellers, eenheden en instanties begrijpen veel meer van wat je typt, ook twee vragen in één zin en tikfouten. Praten kan ook: houd de microfoon vast. Je browser maakt er tekst van en gebruikt daar soms een dienst van zijn eigen maker voor. In een browser die dit niet kan, zie je de knop niet.'], ['Evenementen', 'Soms is er een avond voor iedereen, zoals een stormavond met meer meldingen en meer salaris. Je leest het vooraf op het beginscherm, en hij begint vanzelf.'], ['Plaats typen', 'Je zoekt ook de plaats nu door te typen. Een stuk van de straat of een plaatsnaam is genoeg, en een tikfout maakt niet uit. Typ je het huisnummer erachter, dan gaat dat mee.'], ['Leerdienst', 'Een begeleide dienst van tien minuten, met uitleg bij elke stap. Je vindt hem op het beginscherm bij Oefenen.'], ['Eretekens', 'Je krijgt eretekens voor wat je goed doet, zoals je eerste reanimatie of honderd branden. Ze staan bij je korps.'], ['Jouw inzetvoorstel', 'Bepaal zelf wat de knop Voorstel klaarzet, per soort melding. Bij je korps, of met de knop met de i naast Voorstel.'], ['Dekking op de kaart', 'Zie op de kaart waar je op tijd bent en waar niet, per dienst. Zo weet je waar een post nodig is.'], ['Probleem melden', 'Klopt er iets niet? Tik op de vlag bij een incident. De gegevens gaan vanzelf mee, en je ziet later het antwoord.'], ['Soort melding typen', 'Je zoekt de soort melding nu door te typen. Je ziet alleen wat past, ook met een tikfout of een ander woord. Met Enter kies je de bovenste.'], ['Op het water en in het bos', 'Meldingen kunnen nu overal zijn: op en aan het water, in het bos, op campings en op sportterreinen, met hun echte naam. Heb je duikers, een hondengeleider of een hulpverleningsvoertuig, dan krijg je ook de meldingen die daarbij horen. Dit begint bij je volgende dienst.'], ['Alle straten van Nederland', 'Alle 245.000 straten en 8 miljoen huisnummers van Nederland doen mee, op hun echte plek. Elke dienst krijg je andere straten, tot je ze allemaal hebt gehad, en een adres komt pas terug als de rest is geweest. Dit begint bij je volgende dienst.'], ['Nieuwe voertuigen', 'Politie, brandweer en ambulance zijn helemaal opnieuw gemaakt, met een echt interieur, velgen, striping en lichtbalken. In het donker zie je ze nu ook goed.'], ['Echte snelheden', 'Voertuigen houden rekening met de echte limiet, bochten en verkeerslichten. Met prio 1 mogen politie en ambulance 40 km/u harder dan de limiet, een brandweerwagen 20.'], ['Blussen pas als de brandweer er is', 'Op het beeld van de drone blust er niemand meer voordat er een brandweerwagen staat.'], ['Een mooiere kaart', 'Je ziet de voertuigen van boven, met hun neus in de rijrichting. Met de knop Luchtfoto kijk je naar de echte omgeving. De grond onder de drone is scherper en er staan echte bomen.'], ['Echtere mensen en voertuigen', 'Bij de drone zie je nu echte lichamen met uniform, helm en kleding, die lopen, knielen en blussen. De voertuigen zijn dezelfde als bij het meerijden.'], ['Rijd mee in 3D', 'Open een eenheid die onderweg is en kies Rijd mee. Je rijdt over de echte route, achter het voertuig, in de cabine of van boven. Je ziet de prioriteit en bij prio 1 hoor je de sirene.'], ['Een echt telefoontoestel', 'Je ziet het nummer van elke beller en belt iedereen terug. Toets zelf een nummer in, of maak snelkiesnummers voor je korps.'], ['Zelf de prioriteit kiezen', 'Het spel vult de prioriteit niet meer voor je in. 1 is direct gevaar voor mensen, 2 is snel nodig, 3 kan even wachten. Zit je ernaast, dan loop je salaris mis. Tot de eerste eenheid er is, kun je hem nog verbeteren.'], ['Drone', 'Kijk van boven mee bij branden, ongelukken en zoekacties, boven de echte straat. Doe je een minuut niets, dan pakken je eenheden het zelf op en duurt het langer. Een eigen drone koop je bij Voertuigen, onder Politie.'], ['Achtervolgingen', 'Een auto kan doorrijden bij een stopteken. Je ziet hem live op de kaart en stuurt er eenheden bij.'], ['Opschalen', 'Bij elk incident staat een tabblad Opschalen: middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, een verzamelplek en bijstand van een ander korps.'], ['Echt weer', 'Het weer buiten telt mee. Bij gladheid duren ritten langer en gebeuren er meer ongelukken.'], ['Oud en nieuw', 'Op 31 december vanaf zes uur \'s avonds gaat het vanzelf los. Je kunt het nu al proberen, bij het begin van je dienst.'], ['Surveilleren', 'Laat de politie rondjes rijden in de buurt. Tik op een politiewagen, of gebruik de knop bij Eenheden.'], ['Ervaring en onderhoud', 'Je mensen krijgen rangen en vertrekken dan sneller. Voertuigen slijten en moeten soms naar de garage.'], ['Ranglijst', 'Op je korpspagina zie je wie deze week het meeste verdient.'], ['Berichten op je telefoon', 'Hoor het als een opleiding klaar is of als een medespeler begint. Zet het aan op je korpspagina, onder Berichten op je telefoon.'], ['Twee keer zoveel meldingen', 'Van een gaslucht en een vastzittende lift tot een vermist kind en een schietpartij.']];
-export const nieuwvenster = (dicht: () => void): TemplateResult => html`<div class="nieuw">${NIEUW.map(([n, t]) => html`<p><b>${n}</b><br />${t}</p>`)}</div><button class="knop groen groot" @click=${dicht}>Aan de slag</button>`;
+  [
+    'Niveaus',
+    'Je begint in je proeftijd, met een balk die toont bij welke stap je bent. Na 15 betaalde meldingen met gemiddeld een 7 doe je het zonder. Na 100 met gemiddeld een 7,5 ben je ervaren centralist en krijg je ook lastige meldingen. Speelde je al, dan tellen je meldingen mee. Je ziet het bij Voortgang.',
+  ],
+  [
+    'Sneltoetsen op de computer',
+    'Na je proeftijd neem je op met F1, stel je vragen met 1 tot 6 en wissel je van tabblad met de pijltjes. Bij Instellingen kies je andere toetsen.',
+  ],
+  [
+    'Vragen in tabbladen',
+    'De vragen staan nu ook op de computer per onderwerp in een tabblad. Een groen getal telt wat je al vroeg.',
+  ],
+  [
+    'Je telefoon als bedieningspaneel',
+    'Klik op je pc bovenin op het telefoontje en scan de code met je telefoon of tablet. Je krijgt grote knoppen die meewisselen: opnemen, vragen, alarmeren en de porto. Inloggen hoeft niet. Dit hoort bij premium.',
+  ],
+  [
+    'Makkelijker op je telefoon',
+    'Gesprek, vragen en invullen staan nu samen op één scherm, en een incident ook. Je scherm blijft aan tijdens een dienst en je telefoon trilt als er iemand belt. Dat zet je uit bij Instellingen.',
+  ],
+  [
+    'Overzicht in vier delen',
+    'Het beginscherm is verdeeld in Dienst, Samen, Voortgang en Instellingen, zodat je niet meer zo ver hoeft te scrollen.',
+  ],
+  [
+    'Spelregels en privacy',
+    'Onderaan het beginscherm lees je wat er wel en niet mag, wat het spel van je bewaart en hoe je dat verwijdert.',
+  ],
+  [
+    'Nieuwe meldingen',
+    'Er zijn 31 nieuwe meldingen, elk met een eigen beller en verhaal. Van een brand in een parkeergarage tot een koe in de sloot en een auto die stilvalt op het spoor.',
+  ],
+  [
+    'Vrienden',
+    'Vraag iemand op zijn spelnaam. Zegt hij ja, dan zie je wie er is en nodig je hem uit bij Samen spelen, zonder code. Speelt hij al, dan wordt zijn eigen dienst bewaard. Je kunt ook verbergen dat je er bent.',
+  ],
+  [
+    'Weekopdrachten',
+    'Elke week een paar doelen, zoals drie branden met een 7 of hoger. Haal je er een, dan krijgt je korps geld. Je vindt ze bij Voortgang.',
+  ],
+  [
+    'Zelf vragen stellen',
+    'Bellers, eenheden en instanties begrijpen veel meer van wat je typt, ook twee vragen in één zin en tikfouten. Praten kan ook: houd de microfoon vast. Je browser maakt er tekst van en gebruikt daar soms een dienst van zijn eigen maker voor. In een browser die dit niet kan, zie je de knop niet.',
+  ],
+  [
+    'Evenementen',
+    'Soms is er een avond voor iedereen, zoals een stormavond met meer meldingen en meer salaris. Je leest het vooraf op het beginscherm, en hij begint vanzelf.',
+  ],
+  [
+    'Plaats typen',
+    'Je zoekt ook de plaats nu door te typen. Een stuk van de straat of een plaatsnaam is genoeg, en een tikfout maakt niet uit. Typ je het huisnummer erachter, dan gaat dat mee.',
+  ],
+  [
+    'Leerdienst',
+    'Een begeleide dienst van tien minuten, met uitleg bij elke stap. Je vindt hem op het beginscherm bij Oefenen.',
+  ],
+  [
+    'Eretekens',
+    'Je krijgt eretekens voor wat je goed doet, zoals je eerste reanimatie of honderd branden. Ze staan bij je korps.',
+  ],
+  [
+    'Jouw inzetvoorstel',
+    'Bepaal zelf wat de knop Voorstel klaarzet, per soort melding. Bij je korps, of met de knop met de i naast Voorstel.',
+  ],
+  [
+    'Dekking op de kaart',
+    'Zie op de kaart waar je op tijd bent en waar niet, per dienst. Zo weet je waar een post nodig is.',
+  ],
+  [
+    'Probleem melden',
+    'Klopt er iets niet? Tik op de vlag bij een incident. De gegevens gaan vanzelf mee, en je ziet later het antwoord.',
+  ],
+  [
+    'Soort melding typen',
+    'Je zoekt de soort melding nu door te typen. Je ziet alleen wat past, ook met een tikfout of een ander woord. Met Enter kies je de bovenste.',
+  ],
+  [
+    'Op het water en in het bos',
+    'Meldingen kunnen nu overal zijn: op en aan het water, in het bos, op campings en op sportterreinen, met hun echte naam. Heb je duikers, een hondengeleider of een hulpverleningsvoertuig, dan krijg je ook de meldingen die daarbij horen. Dit begint bij je volgende dienst.',
+  ],
+  [
+    'Alle straten van Nederland',
+    'Alle 245.000 straten en 8 miljoen huisnummers van Nederland doen mee, op hun echte plek. Elke dienst krijg je andere straten, tot je ze allemaal hebt gehad, en een adres komt pas terug als de rest is geweest. Dit begint bij je volgende dienst.',
+  ],
+  [
+    'Nieuwe voertuigen',
+    'Politie, brandweer en ambulance zijn helemaal opnieuw gemaakt, met een echt interieur, velgen, striping en lichtbalken. In het donker zie je ze nu ook goed.',
+  ],
+  [
+    'Echte snelheden',
+    'Voertuigen houden rekening met de echte limiet, bochten en verkeerslichten. Met prio 1 mogen politie en ambulance 40 km/u harder dan de limiet, een brandweerwagen 20.',
+  ],
+  [
+    'Blussen pas als de brandweer er is',
+    'Op het beeld van de drone blust er niemand meer voordat er een brandweerwagen staat.',
+  ],
+  [
+    'Een mooiere kaart',
+    'Je ziet de voertuigen van boven, met hun neus in de rijrichting. Met de knop Luchtfoto kijk je naar de echte omgeving. De grond onder de drone is scherper en er staan echte bomen.',
+  ],
+  [
+    'Echtere mensen en voertuigen',
+    'Bij de drone zie je nu echte lichamen met uniform, helm en kleding, die lopen, knielen en blussen. De voertuigen zijn dezelfde als bij het meerijden.',
+  ],
+  [
+    'Rijd mee in 3D',
+    'Open een eenheid die onderweg is en kies Rijd mee. Je rijdt over de echte route, achter het voertuig, in de cabine of van boven. Je ziet de prioriteit en bij prio 1 hoor je de sirene.',
+  ],
+  [
+    'Een echt telefoontoestel',
+    'Je ziet het nummer van elke beller en belt iedereen terug. Toets zelf een nummer in, of maak snelkiesnummers voor je korps.',
+  ],
+  [
+    'Zelf de prioriteit kiezen',
+    'Het spel vult de prioriteit niet meer voor je in. 1 is direct gevaar voor mensen, 2 is snel nodig, 3 kan even wachten. Zit je ernaast, dan loop je salaris mis. Tot de eerste eenheid er is, kun je hem nog verbeteren.',
+  ],
+  [
+    'Drone',
+    'Kijk van boven mee bij branden, ongelukken en zoekacties, boven de echte straat. Doe je een minuut niets, dan pakken je eenheden het zelf op en duurt het langer. Een eigen drone koop je bij Voertuigen, onder Politie.',
+  ],
+  [
+    'Achtervolgingen',
+    'Een auto kan doorrijden bij een stopteken. Je ziet hem live op de kaart en stuurt er eenheden bij.',
+  ],
+  [
+    'Opschalen',
+    'Bij elk incident staat een tabblad Opschalen: middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, een verzamelplek en bijstand van een ander korps.',
+  ],
+  ['Echt weer', 'Het weer buiten telt mee. Bij gladheid duren ritten langer en gebeuren er meer ongelukken.'],
+  [
+    'Oud en nieuw',
+    "Op 31 december vanaf zes uur 's avonds gaat het vanzelf los. Je kunt het nu al proberen, bij het begin van je dienst.",
+  ],
+  [
+    'Surveilleren',
+    'Laat de politie rondjes rijden in de buurt. Tik op een politiewagen, of gebruik de knop bij Eenheden.',
+  ],
+  [
+    'Ervaring en onderhoud',
+    'Je mensen krijgen rangen en vertrekken dan sneller. Voertuigen slijten en moeten soms naar de garage.',
+  ],
+  ['Ranglijst', 'Op je korpspagina zie je wie deze week het meeste verdient.'],
+  [
+    'Berichten op je telefoon',
+    'Hoor het als een opleiding klaar is of als een medespeler begint. Zet het aan op je korpspagina, onder Berichten op je telefoon.',
+  ],
+  ['Twee keer zoveel meldingen', 'Van een gaslucht en een vastzittende lift tot een vermist kind en een schietpartij.'],
+];
+export const nieuwvenster = (dicht: () => void): TemplateResult =>
+  html`<div class="nieuw">${NIEUW.map(([n, t]) => html`<p><b>${n}</b><br />${t}</p>`)}</div><button class="knop groen groot" @click=${dicht}>Aan de slag</button>`;

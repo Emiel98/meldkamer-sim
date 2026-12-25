@@ -7,13 +7,36 @@ import type { Openbaar } from '../spel/live';
 import { regellinks } from './inloggen';
 import { acc, accountvenster, haalAccount, hervat, hervatbaar, inlogscherm, waarschuwing } from './account';
 import * as geluid from './geluid';
-import { avondkeuze, kamerVoorDienst, kiesscherm, korpsduur, korpsnaam, korpsNu, korpsscherm, snelheid, vraagOpnieuw } from './korps';
+import {
+  avondkeuze,
+  kamerVoorDienst,
+  kiesscherm,
+  korpsduur,
+  korpsnaam,
+  korpsNu,
+  korpsscherm,
+  snelheid,
+  vraagOpnieuw,
+} from './korps';
 import { vraagServer } from './net';
 import { begin, betaaldVoor, doeMee, naarBegin, wasBezig } from './regie';
 import { isOudNieuw } from '../spel/bijzonder';
 import { topTempo } from './premium';
 import { smal } from './basis';
-import { ACCOUNT, bewaarKeur, cijferKlas, gemiddeld, getal, keur, lees, samen, segment, st, ui, ververs } from './staat';
+import {
+  ACCOUNT,
+  bewaarKeur,
+  cijferKlas,
+  gemiddeld,
+  getal,
+  keur,
+  lees,
+  samen,
+  segment,
+  st,
+  ui,
+  ververs,
+} from './staat';
 import { jouwVinken, layoutkeuze, layoutvraag, stemkeuze } from './instel';
 import { stemmen } from './spraak';
 import { oordeel } from './oordeel';
@@ -24,42 +47,194 @@ import { koppelvak, paneelTekst } from './bord';
 import { probleemknop, probleemvenster } from './probleem';
 import { metToetsen, toetskeuze, toetsTekst } from './sneltoetsen';
 
-export interface KamerInfo { id: string; naam: string; uitleg: string; maker: string; eenheden: number; plekken: number; openbaar: boolean; op: number; keer: number }
-const lijst = { kamers: [] as KamerInfo[], sessies: [] as Openbaar[], op: 0, meer: '', bezig: false, code: new URLSearchParams(location.search).get('code') ?? '' };
-async function haal(): Promise<void> { lijst.op = Date.now(); const [k, s] = await Promise.allSettled([vraagServer<{ kamers: KamerInfo[] }>('/api/kamers'), vraagServer<{ sessies: Openbaar[] }>('/api/sessies')]); if (k.status === 'fulfilled') lijst.kamers = k.value.kamers; if (s.status === 'fulfilled') lijst.sessies = s.value.sessies; ververs(); }
-export interface Mijn { id: string; naam: string }
+export interface KamerInfo {
+  id: string;
+  naam: string;
+  uitleg: string;
+  maker: string;
+  eenheden: number;
+  plekken: number;
+  openbaar: boolean;
+  op: number;
+  keer: number;
+}
+const lijst = {
+  kamers: [] as KamerInfo[],
+  sessies: [] as Openbaar[],
+  op: 0,
+  meer: '',
+  bezig: false,
+  code: new URLSearchParams(location.search).get('code') ?? '',
+};
+async function haal(): Promise<void> {
+  lijst.op = Date.now();
+  const [k, s] = await Promise.allSettled([
+    vraagServer<{ kamers: KamerInfo[] }>('/api/kamers'),
+    vraagServer<{ sessies: Openbaar[] }>('/api/sessies'),
+  ]);
+  if (k.status === 'fulfilled') lijst.kamers = k.value.kamers;
+  if (s.status === 'fulfilled') lijst.sessies = s.value.sessies;
+  ververs();
+}
+export interface Mijn {
+  id: string;
+  naam: string;
+}
 export const mijnKamers = (): Mijn[] => lees('meldkamer-eigen', { lijst: [] as Mijn[] }).lijst;
 
-async function doe(f: () => Promise<void>): Promise<void> { if (lijst.bezig) return; lijst.bezig = true; ui.fout = ''; geluid.start(); ververs(); try { await f(); } catch (e) { ui.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.'; } lijst.bezig = false; ververs(); }
-const verder = (): void => void doe(async () => { const s = await hervat(); if (s) await begin(s); });
+async function doe(f: () => Promise<void>): Promise<void> {
+  if (lijst.bezig) return;
+  lijst.bezig = true;
+  ui.fout = '';
+  geluid.start();
+  ververs();
+  try {
+    await f();
+  } catch (e) {
+    ui.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.';
+  }
+  lijst.bezig = false;
+  ververs();
+}
+const verder = (): void =>
+  void doe(async () => {
+    const s = await hervat();
+    if (s) await begin(s);
+  });
 /** Vlak na verversen: ga zonder vragen verder waar je was, ook als je bij een ander meespeelt. */
-export function gaVerder(): void { const b = wasBezig(); if (!b || !ACCOUNT || st.s) return; if (b.gast) { if (b.code) doeMee(b.code); } else if (hervatbaar()) verder(); }
-const leer = (): void => void doe(() => begin(null, { les: true })), oefen = (): void => void doe(() => begin(null)), dienst = (samen: boolean): void => void doe(async () => begin(null, { samen, korps: await kamerVoorDienst() }));
-const zet = <T,>(f: (x: T) => void) => (x: T) => { f(x); bewaarKeur(); };
-const vouw = (id: string, titel: string, onder: string, inhoud: () => unknown): TemplateResult => html`<details ?open=${lijst.meer === id} @toggle=${(e: Event) => { const o = (e.target as HTMLDetailsElement).open; if (o !== (lijst.meer === id)) { lijst.meer = o ? id : ''; ververs(); } }}><summary><span>${titel}${onder ? html`<small>${onder}</small>` : nothing}</span></summary><div class="keuzes">${lijst.meer === id ? inhoud() : nothing}</div></details>`;
+export function gaVerder(): void {
+  const b = wasBezig();
+  if (!b || !ACCOUNT || st.s) return;
+  if (b.gast) {
+    if (b.code) doeMee(b.code);
+  } else if (hervatbaar()) verder();
+}
+const leer = (): void => void doe(() => begin(null, { les: true })),
+  oefen = (): void => void doe(() => begin(null)),
+  dienst = (samen: boolean): void => void doe(async () => begin(null, { samen, korps: await kamerVoorDienst() }));
+const zet =
+  <T>(f: (x: T) => void) =>
+  (x: T) => {
+    f(x);
+    bewaarKeur();
+  };
+const vouw = (id: string, titel: string, onder: string, inhoud: () => unknown): TemplateResult =>
+  html`<details ?open=${lijst.meer === id} @toggle=${(e: Event) => {
+    const o = (e.target as HTMLDetailsElement).open;
+    if (o !== (lijst.meer === id)) {
+      lijst.meer = o ? id : '';
+      ververs();
+    }
+  }}><summary><span>${titel}${onder ? html`<small>${onder}</small>` : nothing}</span></summary><div class="keuzes">${lijst.meer === id ? inhoud() : nothing}</div></details>`;
 
-function hervatknop(): TemplateResult | typeof nothing { const kan = hervatbaar(); return html`${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}${acc.bericht ? html`<p class="hint">${acc.bericht}</p>` : nothing}${kan ? html`<button class="knop groen groot" ?disabled=${lijst.bezig} @click=${verder}>Ga verder met je dienst van ${kan.klok}${kan.elders ? html`<small>Van je andere toestel</small>` : nothing}</button>` : nothing}`; }
-function meedoen(): TemplateResult { return html`<section class="mee"><h2>Speel mee met een ander</h2>${samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing}<form class="zeg" @submit=${(e: Event) => { e.preventDefault(); doeMee(lijst.code); }}><label class="wis" for="code">Code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="Code van vijf tekens" .value=${live(lijst.code)} @input=${(e: Event) => { lijst.code = (e.target as HTMLInputElement).value; ververs(); }} /><button class="knop ${lijst.code ? 'groen' : ''}">Doe mee</button></form>${lijst.sessies.map((s) => html`<div class="spelerrij"><div><b>${s.titel}</b><small>${s.leden} ${s.leden === 1 ? 'speler' : 'spelers'}, ${s.kamer}</small></div><button class="knop" @click=${() => doeMee(s.code)}>Doe mee</button></div>`)}</section>`; }
+function hervatknop(): TemplateResult | typeof nothing {
+  const kan = hervatbaar();
+  return html`${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}${acc.bericht ? html`<p class="hint">${acc.bericht}</p>` : nothing}${kan ? html`<button class="knop groen groot" ?disabled=${lijst.bezig} @click=${verder}>Ga verder met je dienst van ${kan.klok}${kan.elders ? html`<small>Van je andere toestel</small>` : nothing}</button>` : nothing}`;
+}
+function meedoen(): TemplateResult {
+  return html`<section class="mee"><h2>Speel mee met een ander</h2>${samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing}<form class="zeg" @submit=${(
+    e: Event,
+  ) => {
+    e.preventDefault();
+    doeMee(lijst.code);
+  }}><label class="wis" for="code">Code</label><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="Code van vijf tekens" .value=${live(lijst.code)} @input=${(
+    e: Event,
+  ) => {
+    lijst.code = (e.target as HTMLInputElement).value;
+    ververs();
+  }} /><button class="knop ${lijst.code ? 'groen' : ''}">Doe mee</button></form>${lijst.sessies.map((s) => html`<div class="spelerrij"><div><b>${s.titel}</b><small>${s.leden} ${s.leden === 1 ? 'speler' : 'spelers'}, ${s.kamer}</small></div><button class="knop" @click=${() => doeMee(s.code)}>Doe mee</button></div>`)}</section>`;
+}
 /** Een losse dienst in een vaste of eigen meldkamer. Die staat los van je korps en levert niets op. */
 function oefenen(): TemplateResult {
-  const mijn = mijnKamers(), ander = lijst.kamers.filter((k) => !mijn.some((m) => m.id === k.id)); if (keur.kamer && lijst.kamers.length && !mijn.some((m) => m.id === keur.kamer) && !lijst.kamers.some((k) => k.id === keur.kamer)) { keur.kamer = ''; bewaarKeur(); }
-  return html`<p>Met de leerdienst leer je in tien minuten hoe alles werkt.</p><button class="knop" ?disabled=${lijst.bezig} @click=${leer}>Begin de leerdienst</button><p>Of oefen zelf. Alle voertuigen staan klaar. Je verdient er niets mee.</p><label class="naamveld">Meldkamer<select @change=${(e: Event) => { keur.kamer = (e.target as HTMLSelectElement).value; bewaarKeur(); ververs(); }}><option value="" ?selected=${!keur.kamer}>${STANDAARD.naam}</option>${mijn.length ? html`<optgroup label="Van jou">${mijn.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}</option>`)}</optgroup>` : nothing}${ander.length ? html`<optgroup label="Van anderen">${ander.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}, door ${k.maker}</option>`)}</optgroup>` : nothing}</select></label>
+  const mijn = mijnKamers(),
+    ander = lijst.kamers.filter((k) => !mijn.some((m) => m.id === k.id));
+  if (
+    keur.kamer &&
+    lijst.kamers.length &&
+    !mijn.some((m) => m.id === keur.kamer) &&
+    !lijst.kamers.some((k) => k.id === keur.kamer)
+  ) {
+    keur.kamer = '';
+    bewaarKeur();
+  }
+  return html`<p>Met de leerdienst leer je in tien minuten hoe alles werkt.</p><button class="knop" ?disabled=${lijst.bezig} @click=${leer}>Begin de leerdienst</button><p>Of oefen zelf. Alle voertuigen staan klaar. Je verdient er niets mee.</p><label class="naamveld">Meldkamer<select @change=${(
+    e: Event,
+  ) => {
+    keur.kamer = (e.target as HTMLSelectElement).value;
+    bewaarKeur();
+    ververs();
+  }}><option value="" ?selected=${!keur.kamer}>${STANDAARD.naam}</option>${mijn.length ? html`<optgroup label="Van jou">${mijn.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}</option>`)}</optgroup>` : nothing}${ander.length ? html`<optgroup label="Van anderen">${ander.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}, door ${k.maker}</option>`)}</optgroup>` : nothing}</select></label>
     ${snelheid()}${avondkeuze()}
     <button class="knop groot" ?disabled=${lijst.bezig} @click=${oefen}>Begin met oefenen</button><a class="knop" href="/meldkamers">Maak of bekijk eigen meldkamers</a>`;
 }
-const keuzes = (): TemplateResult => html`${korpsduur()}${snelheid()}${avondkeuze()}`, keuzesom = (): string => `${{ 0: 'Tot ik stop', 1800: 'Half uur', 3600: 'Eén uur', 7200: 'Twee uur' }[keur.lengte] ?? 'Tot ik stop'}, ${Math.min(keur.vaart, topTempo())}x${keur.feest || isOudNieuw(new Date()) ? ', oud en nieuw' : ''}`;
+const keuzes = (): TemplateResult => html`${korpsduur()}${snelheid()}${avondkeuze()}`,
+  keuzesom = (): string =>
+    `${{ 0: 'Tot ik stop', 1800: 'Half uur', 3600: 'Eén uur', 7200: 'Twee uur' }[keur.lengte] ?? 'Tot ik stop'}, ${Math.min(keur.vaart, topTempo())}x${keur.feest || isOudNieuw(new Date()) ? ', oud en nieuw' : ''}`;
 function dienstblok(k: Korps): TemplateResult {
-  const n = inzetbaar(k).length, kan = !!hervatbaar(); return html`<h3>Begin je dienst</h3>${uitnodigingen()}${hervatknop()}${!keur.les && !kan ? html`<div class="lesbord"><div><b>Nieuw hier? Begin met de leerdienst</b><small>Tien minuten, met uitleg bij elke stap. Je korps verandert er niet door.</small></div><button class="knop ${k.missies ? '' : 'groen'}" ?disabled=${lijst.bezig} @click=${leer}>Begin de leerdienst</button><button class="knop dof" @click=${() => { keur.les = true; bewaarKeur(); ververs(); }}>Sla over</button></div>` : nothing}${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je gaat op pad met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Je krijgt alleen meldingen die je daarmee aankunt.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
+  const n = inzetbaar(k).length,
+    kan = !!hervatbaar();
+  return html`<h3>Begin je dienst</h3>${uitnodigingen()}${hervatknop()}${
+    !keur.les && !kan
+      ? html`<div class="lesbord"><div><b>Nieuw hier? Begin met de leerdienst</b><small>Tien minuten, met uitleg bij elke stap. Je korps verandert er niet door.</small></div><button class="knop ${k.missies ? '' : 'groen'}" ?disabled=${lijst.bezig} @click=${leer}>Begin de leerdienst</button><button class="knop dof" @click=${() => {
+          keur.les = true;
+          bewaarKeur();
+          ververs();
+        }}>Sla over</button></div>`
+      : nothing
+  }${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je gaat op pad met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Je krijgt alleen meldingen die je daarmee aankunt.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
 const samenmet = (): TemplateResult => html`${vriendenvak()}${meedoen()}`;
 export function beginscherm(): TemplateResult {
-  if (!ACCOUNT) return inlogscherm(lijst.code); if (Date.now() - lijst.op > 30_000) void haal();
-  if (!acc.info) return acc.storing ? html`<main class="korpsin smalvak"><h2>Geen verbinding</h2><p>Je korps staat op de server en is nu niet op te halen.</p>${hervatknop()}<button class="knop" @click=${() => { acc.storing = false; ververs(); void haalAccount(); }}>Probeer het nog eens</button></main>${accountvenster()}` : html`<p class="laadt">Je korps wordt opgehaald</p>`;
-  kijkPush(); const k = korpsNu(), uitn = uitnodigingen(), nodig = lijst.code || samen.fout || uitn !== nothing ? html`${uitn}${lijst.code || samen.fout ? meedoen() : nothing}` : nothing; if (!k) { const h = hervatbaar() || ui.fout || acc.bericht ? hervatknop() : nothing; return html`${kiesscherm(h === nothing && nodig === nothing ? nothing : html`<div class="kiesboven">${h}${nodig}</div>`)}${accountvenster()}`; }
-  return html`${korpsscherm(k, { begin: dienstblok(k), oefen: html`<div class="vouwen">${vouw('oefen', 'Oefenen', 'Zonder salaris, los van je korps', oefenen)}</div>`, mee: samenmet(), wacht: wachtend(), instel: html`<div class="vouwen">${vouw('layout', 'Layout', keur.layout === 'werkplek' ? 'Werkplek' : 'Klassiek', layoutkeuze)}${vouw('stem', 'Stemmen van bellers en eenheden', !keur.voorlezen ? 'Uit' : stemmen.stand === 'klaar' ? 'Natuurlijk' : stemmen.stand === 'laadt' ? `Ophalen, ${Math.round(stemmen.deel * 100)}%` : 'Van dit toestel', stemkeuze)}${metToetsen() ? vouw('toetsen', 'Sneltoetsen', toetsTekst(), toetskeuze) : nothing}${vouw('paneel', 'Telefoon als bedieningspaneel', paneelTekst(), koppelvak)}${vouw('push', 'Berichten op je telefoon', pushTekst(), pushkeuze)}${vouw('tijd', 'Ziekenhuizen en geluid', '', () => html`${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, keur.zorg, zet((x: typeof keur.zorg) => { keur.zorg = x; }))}${jouwVinken()}`)}${vouw('probleem', 'Probleem melden', 'De beheerder leest mee en laat iets weten', () => html`<p>Loopt er iets vast of klopt er iets niet? Schrijf het op, dan kijkt de beheerder ernaar. Hier zie je ook wat er met je eerdere meldingen is gebeurd.</p>${probleemknop('', 'vast', 'Meld een probleem')}`)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>`, voet: html`<div class="korpsvoet"><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.${ui.deel === 'instel' ? ' De adressen zijn echt, maar wat er gebeurt, de namen, prijzen en aantallen zijn verzonnen. Een beheerder kan alleen meekijken als jij je service-pin doorgeeft. Speel je samen, dan is de pin van één van jullie genoeg. Je ziet het als er iemand kijkt.' : ''}</p>${regellinks()}</div>` })}${accountvenster()}${probleemvenster()}${waarschuwing()}`;
+  if (!ACCOUNT) return inlogscherm(lijst.code);
+  if (Date.now() - lijst.op > 30_000) void haal();
+  if (!acc.info)
+    return acc.storing
+      ? html`<main class="korpsin smalvak"><h2>Geen verbinding</h2><p>Je korps staat op de server en is nu niet op te halen.</p>${hervatknop()}<button class="knop" @click=${() => {
+          acc.storing = false;
+          ververs();
+          void haalAccount();
+        }}>Probeer het nog eens</button></main>${accountvenster()}`
+      : html`<p class="laadt">Je korps wordt opgehaald</p>`;
+  kijkPush();
+  const k = korpsNu(),
+    uitn = uitnodigingen(),
+    nodig =
+      lijst.code || samen.fout || uitn !== nothing
+        ? html`${uitn}${lijst.code || samen.fout ? meedoen() : nothing}`
+        : nothing;
+  if (!k) {
+    const h = hervatbaar() || ui.fout || acc.bericht ? hervatknop() : nothing;
+    return html`${kiesscherm(h === nothing && nodig === nothing ? nothing : html`<div class="kiesboven">${h}${nodig}</div>`)}${accountvenster()}`;
+  }
+  return html`${korpsscherm(k, {
+    begin: dienstblok(k),
+    oefen: html`<div class="vouwen">${vouw('oefen', 'Oefenen', 'Zonder salaris, los van je korps', oefenen)}</div>`,
+    mee: samenmet(),
+    wacht: wachtend(),
+    instel: html`<div class="vouwen">${vouw('layout', 'Layout', keur.layout === 'werkplek' ? 'Werkplek' : 'Klassiek', layoutkeuze)}${vouw('stem', 'Stemmen van bellers en eenheden', !keur.voorlezen ? 'Uit' : stemmen.stand === 'klaar' ? 'Natuurlijk' : stemmen.stand === 'laadt' ? `Ophalen, ${Math.round(stemmen.deel * 100)}%` : 'Van dit toestel', stemkeuze)}${metToetsen() ? vouw('toetsen', 'Sneltoetsen', toetsTekst(), toetskeuze) : nothing}${vouw('paneel', 'Telefoon als bedieningspaneel', paneelTekst(), koppelvak)}${vouw('push', 'Berichten op je telefoon', pushTekst(), pushkeuze)}${vouw(
+      'tijd',
+      'Ziekenhuizen en geluid',
+      '',
+      () =>
+        html`${segment(
+          'Wie kiest het ziekenhuis?',
+          ZORGKEUZE,
+          keur.zorg,
+          zet((x: typeof keur.zorg) => {
+            keur.zorg = x;
+          }),
+        )}${jouwVinken()}`,
+    )}${vouw('probleem', 'Probleem melden', 'De beheerder leest mee en laat iets weten', () => html`<p>Loopt er iets vast of klopt er iets niet? Schrijf het op, dan kijkt de beheerder ernaar. Hier zie je ook wat er met je eerdere meldingen is gebeurd.</p>${probleemknop('', 'vast', 'Meld een probleem')}`)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>`,
+    voet: html`<div class="korpsvoet"><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.${ui.deel === 'instel' ? ' De adressen zijn echt, maar wat er gebeurt, de namen, prijzen en aantallen zijn verzonnen. Een beheerder kan alleen meekijken als jij je service-pin doorgeeft. Speel je samen, dan is de pin van één van jullie genoeg. Je ziet het als er iemand kijkt.' : ''}</p>${regellinks()}</div>`,
+  })}${accountvenster()}${probleemvenster()}${waarschuwing()}`;
 }
 export function rapport(x: Spel): TemplateResult {
-  const loon = x.loon && acc.info?.korps ? x.cijfers.map((c, i) => betaaldVoor(x, i) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio)) : null, som = loon?.reduce((a, b) => a + b, 0) ?? 0;
+  const loon =
+      x.loon && acc.info?.korps
+        ? x.cijfers.map((c, i) => betaaldVoor(x, i) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio))
+        : null,
+    som = loon?.reduce((a, b) => a + b, 0) ?? 0;
   return html`<main class="rapport"><h1>Je dienst zit erop</h1>${x.cijfers.length ? html`<div class="som"><span class="cijfer ${cijferKlas(gemiddeld(x))}">${getal(gemiddeld(x))}</span><p>${samen.leden.length > 1 ? 'Jullie handelden' : 'Je handelde'} ${x.cijfers.length} ${x.cijfers.length === 1 ? 'melding' : 'meldingen'} af tussen ${klok(x, 0, false)} en ${klok(x, x.tijd, false)}.${loon ? html`<br />Je korps verdiende <b>${euro(som)}</b>.` : nothing}</p></div>${layoutvraag(x)}${x.cijfers.map((c, i) => oordeel(c, loon?.[i]))}` : html`<p>Er zijn geen meldingen afgerond.</p>`}<button class="knop groen" @click=${naarBegin}>${loon ? `Terug naar ${korpsnaam()}` : 'Terug naar het begin'}</button></main>`;
 }
-export const wachtOpSamen = (): TemplateResult => html`<p class="laadt">${st.rol === 'gast' ? 'Je doet zo mee. Even wachten op de stand van de dienst.' : ''}</p>`;
+export const wachtOpSamen = (): TemplateResult =>
+  html`<p class="laadt">${st.rol === 'gast' ? 'Je doet zo mee. Even wachten op de stand van de dienst.' : ''}</p>`;

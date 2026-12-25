@@ -7,44 +7,194 @@ import { doeMee, openSamen, stapOver } from './regie';
 import { ACCOUNT, HOOFD, leidt, samen, st, ui, ververs } from './staat';
 
 /** Vrienden: wie er is, verzoeken, en uitnodigen voor een dienst zonder code over te typen. */
-const PAD = '/api/account/vrienden', f = { r: null as Vriendbeeld | null, op: -1e9, naam: '', fout: '', goed: '', bezig: false, zeker: '', meer: false, /** net uitgenodigd, met wanneer */ gevraagd: {} as Record<string, number>, straks: '' };
-export async function haalVrienden(nu = false): Promise<void> { if (!ACCOUNT || (!nu && performance.now() - f.op < 25_000)) return; f.op = performance.now(); try { f.r = await vraag<Vriendbeeld>(PAD); ververs(); } catch (e) { uitgezet(e); } }
-if (HOOFD && ACCOUNT) setInterval(() => { if (document.visibilityState === 'visible' && acc.info && !acc.vorm && (!st.s || ui.venster === 'samen')) void haalVrienden(); }, 30_000);
-async function doe(a: VriendActie, goed = ''): Promise<boolean> { if (f.bezig) return false; f.bezig = true; f.fout = f.goed = ''; ververs(); let ok = true; try { f.r = await vraag<Vriendbeeld>(PAD, a); f.op = performance.now(); f.goed = goed; } catch (e) { ok = false; if (!uitgezet(e)) f.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.'; } f.bezig = false; ververs(); return ok; }
-const geldig = (): Uitnodiging[] => (f.r?.nodig ?? []).filter((x) => Date.now() - x.t < NODIGT && x.code !== samen.code);
-const mee = (x: Uitnodiging): void => { ui.vriend = null; void doe({ d: 'nodigweg', s: x.s }).then(() => { if (st.s) stapOver(x.code); else doeMee(x.code); }); };
-const uitleg = (): TemplateResult => html`${f.fout ? html`<p class="fout" role="alert">${f.fout}</p>` : nothing}${f.goed ? html`<p class="goed" role="status">${f.goed}</p>` : nothing}`;
-let zekerKlok = 0; const eerst = (k: string, g: () => void) => (): void => { if (f.zeker === k) { f.zeker = ''; g(); } else { f.zeker = k; clearTimeout(zekerKlok); zekerKlok = window.setTimeout(() => { f.zeker = ''; ververs(); }, 4000); } ververs(); };
-const sinds = (t: number): string => { const m = Math.round((Date.now() - t) / 60_000); return m < 60 ? `${Math.max(1, m)} min geleden` : m < 1440 ? `${Math.round(m / 60)} uur geleden` : m < 2880 ? 'gisteren' : new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }); };
+const PAD = '/api/account/vrienden',
+  f = {
+    r: null as Vriendbeeld | null,
+    op: -1e9,
+    naam: '',
+    fout: '',
+    goed: '',
+    bezig: false,
+    zeker: '',
+    meer: false,
+    /** net uitgenodigd, met wanneer */ gevraagd: {} as Record<string, number>,
+    straks: '',
+  };
+export async function haalVrienden(nu = false): Promise<void> {
+  if (!ACCOUNT || (!nu && performance.now() - f.op < 25_000)) return;
+  f.op = performance.now();
+  try {
+    f.r = await vraag<Vriendbeeld>(PAD);
+    ververs();
+  } catch (e) {
+    uitgezet(e);
+  }
+}
+if (HOOFD && ACCOUNT)
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && acc.info && !acc.vorm && (!st.s || ui.venster === 'samen'))
+      void haalVrienden();
+  }, 30_000);
+async function doe(a: VriendActie, goed = ''): Promise<boolean> {
+  if (f.bezig) return false;
+  f.bezig = true;
+  f.fout = f.goed = '';
+  ververs();
+  let ok = true;
+  try {
+    f.r = await vraag<Vriendbeeld>(PAD, a);
+    f.op = performance.now();
+    f.goed = goed;
+  } catch (e) {
+    ok = false;
+    if (!uitgezet(e)) f.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.';
+  }
+  f.bezig = false;
+  ververs();
+  return ok;
+}
+const geldig = (): Uitnodiging[] =>
+  (f.r?.nodig ?? []).filter((x) => Date.now() - x.t < NODIGT && x.code !== samen.code);
+const mee = (x: Uitnodiging): void => {
+  ui.vriend = null;
+  void doe({ d: 'nodigweg', s: x.s }).then(() => {
+    if (st.s) stapOver(x.code);
+    else doeMee(x.code);
+  });
+};
+const uitleg = (): TemplateResult =>
+  html`${f.fout ? html`<p class="fout" role="alert">${f.fout}</p>` : nothing}${f.goed ? html`<p class="goed" role="status">${f.goed}</p>` : nothing}`;
+let zekerKlok = 0;
+const eerst = (k: string, g: () => void) => (): void => {
+  if (f.zeker === k) {
+    f.zeker = '';
+    g();
+  } else {
+    f.zeker = k;
+    clearTimeout(zekerKlok);
+    zekerKlok = window.setTimeout(() => {
+      f.zeker = '';
+      ververs();
+    }, 4000);
+  }
+  ververs();
+};
+const sinds = (t: number): string => {
+  const m = Math.round((Date.now() - t) / 60_000);
+  return m < 60
+    ? `${Math.max(1, m)} min geleden`
+    : m < 1440
+      ? `${Math.round(m / 60)} uur geleden`
+      : m < 2880
+        ? 'gisteren'
+        : new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
+};
 
 /** Uitnodigingen staan bovenaan het beginscherm, want die gelden maar even. */
 export function uitnodigingen(): TemplateResult | typeof nothing {
-  void haalVrienden(); const l = geldig(), v = f.r?.in ?? []; if (!l.length && !v.length) return nothing;
-  return html`<div class="uitnodiging">${v.length ? html`<button class="knop" @click=${() => { ui.deel = 'samen'; scrollTo({ top: 0 }); ververs(); }}>${v.length === 1 ? `${v[0].naam} wil vrienden worden` : `${v.length} spelers willen vrienden worden`}</button>` : nothing}${l.map((x) => html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`)}</div>`;
+  void haalVrienden();
+  const l = geldig(),
+    v = f.r?.in ?? [];
+  if (!l.length && !v.length) return nothing;
+  return html`<div class="uitnodiging">${
+    v.length
+      ? html`<button class="knop" @click=${() => {
+          ui.deel = 'samen';
+          scrollTo({ top: 0 });
+          ververs();
+        }}>${v.length === 1 ? `${v[0].naam} wil vrienden worden` : `${v.length} spelers willen vrienden worden`}</button>`
+      : nothing
+  }${l.map((x) => html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`)}</div>`;
 }
 /** Verzoeken en uitnodigingen die op je wachten. */
 export const wachtend = (): number => (f.r?.in.length ?? 0) + geldig().length;
 /** Blok op het beginscherm. */
 export function vriendenvak(): TemplateResult | typeof nothing {
-  void haalVrienden(); const r = f.r; if (!r) return nothing; const hier = r.l.filter((x) => x.waar !== 'weg').length;
+  void haalVrienden();
+  const r = f.r;
+  if (!r) return nothing;
+  const hier = r.l.filter((x) => x.waar !== 'weg').length;
   return html`<section class="mee vrienden"><h2>Vrienden${r.l.length ? html`<span>${hier ? `${hier} aanwezig` : 'Niemand aanwezig'}</span>` : nothing}</h2>${uitleg()}
     ${r.in.map((x) => html`<div class="vriend verzoek"><div><b>${x.naam}</b><small>Wil vrienden worden</small></div><button class="knop groen" ?disabled=${f.bezig} @click=${() => void doe({ d: 'ja', s: x.s }, `${x.naam} is nu je vriend.`)}>Ja</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nee', s: x.s })}>Nee</button><button class="knop dof ${f.zeker === `b${x.s}` ? 'rood' : ''}" ?disabled=${f.bezig} @click=${eerst(`b${x.s}`, () => void doe({ d: 'nee', s: x.s, blok: true }, `${x.naam} kan je niet meer vragen.`))}>${f.zeker === `b${x.s}` ? 'Zeker?' : 'Nooit meer'}</button></div>`)}
     ${r.l.map((x) => html`<div class="vriend"><i class="stip ${x.waar}" aria-hidden="true"></i><div><b>${x.naam}</b><small>${x.waar === 'weg' ? (x.op ? `Laatst gezien ${sinds(x.op)}` : 'Niet in het spel') : WAARTEKST[x.waar]}</small></div>${f.meer ? html`<button class="knop ${f.zeker === x.s ? 'rood' : ''}" ?disabled=${f.bezig} @click=${eerst(x.s, () => void doe({ d: 'weg', s: x.s }, `${x.naam} is geen vriend meer.`))}>${f.zeker === x.s ? 'Zeker?' : 'Haal weg'}</button>` : nothing}</div>`)}
     ${r.uit.map((x) => html`<div class="vriend"><i class="stip weg" aria-hidden="true"></i><div><b>${x.naam}</b><small>Heeft nog niet geantwoord</small></div><button class="knop dof" ?disabled=${f.bezig} @click=${() => void doe({ d: 'weg', s: x.s })}>Trek in</button></div>`)}
     ${r.l.length + r.in.length + r.uit.length ? nothing : html`<p>Vraag iemand op zijn spelnaam. Zegt hij ja, dan zien jullie van elkaar wie er is, en nodig je hem met één tik uit.</p>`}
-    <form class="zeg" @submit=${(e: Event) => { e.preventDefault(); const n = f.naam.trim(); if (n.length >= 3) void doe({ d: 'vraag', naam: n }).then((ok) => { if (!ok) return; f.naam = ''; f.goed = f.r?.l.some((x) => x.naam.toLowerCase() === n.toLowerCase()) ? `${n} is nu je vriend.` : `Je verzoek is naar ${n} gestuurd.`; ververs(); }); }}><label class="wis" for="vriend">Spelnaam van een vriend</label><input id="vriend" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Spelnaam" .value=${live(f.naam)} @input=${(e: Event) => { f.naam = (e.target as HTMLInputElement).value; f.fout = f.goed = ''; ververs(); }} /><button class="knop" ?disabled=${f.bezig || f.naam.trim().length < 3}>Vraag</button></form>
-    <button class="knop dof links" aria-expanded=${f.meer} @click=${() => { f.meer = !f.meer; ververs(); }}>${f.meer ? 'Klaar' : 'Beheer je vrienden'}</button>
+    <form class="zeg" @submit=${(e: Event) => {
+      e.preventDefault();
+      const n = f.naam.trim();
+      if (n.length >= 3)
+        void doe({ d: 'vraag', naam: n }).then((ok) => {
+          if (!ok) return;
+          f.naam = '';
+          f.goed = f.r?.l.some((x) => x.naam.toLowerCase() === n.toLowerCase())
+            ? `${n} is nu je vriend.`
+            : `Je verzoek is naar ${n} gestuurd.`;
+          ververs();
+        });
+    }}><label class="wis" for="vriend">Spelnaam van een vriend</label><input id="vriend" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Spelnaam" .value=${live(f.naam)} @input=${(
+      e: Event,
+    ) => {
+      f.naam = (e.target as HTMLInputElement).value;
+      f.fout = f.goed = '';
+      ververs();
+    }} /><button class="knop" ?disabled=${f.bezig || f.naam.trim().length < 3}>Vraag</button></form>
+    <button class="knop dof links" aria-expanded=${f.meer} @click=${() => {
+      f.meer = !f.meer;
+      ververs();
+    }}>${f.meer ? 'Klaar' : 'Beheer je vrienden'}</button>
     ${f.meer ? html`<div class="instel"><label class="vink"><input type="checkbox" .checked=${live(r.zien)} ?disabled=${f.bezig} @change=${() => void doe({ d: 'zet', zien: !r.zien })} /><span>Vrienden zien of ik er ben<small>Zet je dit uit, dan zien zij ook niet wanneer je er was</small></span></label><label class="vink"><input type="checkbox" .checked=${live(r.open)} ?disabled=${f.bezig} @change=${() => void doe({ d: 'zet', open: !r.open })} /><span>Anderen mogen mij vragen<small>Zet je dit uit, dan komt er geen nieuw verzoek binnen</small></span></label></div>${r.blok.map((x) => html`<div class="vriend"><div><b>${x.naam}</b><small>Kan je niet meer vragen</small></div><button class="knop dof" ?disabled=${f.bezig} @click=${() => void doe({ d: 'vrij', s: x.s })}>Sta weer toe</button></div>`)}` : nothing}</section>`;
 }
 /** In het venster Samen spelen: vrienden uitnodigen voor deze dienst. Loopt er nog geen gezamenlijke dienst, dan begint die vanzelf. */
-const stuur = (s: string, naam: string): void => { void doe({ d: 'nodig', s, code: samen.code }).then((ok) => { if (ok) { f.gevraagd[s] = Date.now(); f.goed = `${naam} krijgt je uitnodiging te zien.`; ververs(); } }); };
+const stuur = (s: string, naam: string): void => {
+  void doe({ d: 'nodig', s, code: samen.code }).then((ok) => {
+    if (ok) {
+      f.gevraagd[s] = Date.now();
+      f.goed = `${naam} krijgt je uitnodiging te zien.`;
+      ververs();
+    }
+  });
+};
 export function nodigvak(): TemplateResult | typeof nothing {
-  if (!ACCOUNT || st.rol === 'venster' || !leidt()) return nothing; void haalVrienden(); const l = (f.r?.l ?? []).filter((x) => !samen.leden.some((q) => q.naam === x.naam)); if (f.straks && samen.verbonden) { const x = l.find((q) => q.s === f.straks); f.straks = ''; if (x) queueMicrotask(() => stuur(x.s, x.naam)); }
-  return html`<div class="ledenlijst vrienden"><h3>Nodig een vriend uit</h3>${uitleg()}${l.map((x) => { const al = Date.now() - (f.gevraagd[x.s] ?? 0) < 60_000; return html`<div class="vriend"><i class="stip ${x.waar}" aria-hidden="true"></i><div><b>${x.naam}</b><small>${WAARTEKST[x.waar]}</small></div><button class="knop ${x.waar === 'weg' ? '' : 'groen'}" ?disabled=${f.bezig || al || !!f.straks} @click=${() => { if (samen.verbonden) stuur(x.s, x.naam); else { f.straks = x.s; if (!samen.code) openSamen(false); ververs(); } }}>${al ? 'Uitgenodigd' : f.straks === x.s ? 'Even wachten' : 'Nodig uit'}</button></div>`; })}${l.length ? nothing : html`<p class="klein">${f.r?.l.length ? 'Al je vrienden spelen al mee.' : 'Je hebt nog geen vrienden. Je voegt ze toe op het beginscherm, bij Samen.'}</p>`}</div>`;
+  if (!ACCOUNT || st.rol === 'venster' || !leidt()) return nothing;
+  void haalVrienden();
+  const l = (f.r?.l ?? []).filter((x) => !samen.leden.some((q) => q.naam === x.naam));
+  if (f.straks && samen.verbonden) {
+    const x = l.find((q) => q.s === f.straks);
+    f.straks = '';
+    if (x) queueMicrotask(() => stuur(x.s, x.naam));
+  }
+  return html`<div class="ledenlijst vrienden"><h3>Nodig een vriend uit</h3>${uitleg()}${l.map((x) => {
+    const al = Date.now() - (f.gevraagd[x.s] ?? 0) < 60_000;
+    return html`<div class="vriend"><i class="stip ${x.waar}" aria-hidden="true"></i><div><b>${x.naam}</b><small>${WAARTEKST[x.waar]}</small></div><button class="knop ${x.waar === 'weg' ? '' : 'groen'}" ?disabled=${f.bezig || al || !!f.straks} @click=${() => {
+      if (samen.verbonden) stuur(x.s, x.naam);
+      else {
+        f.straks = x.s;
+        if (!samen.code) openSamen(false);
+        ververs();
+      }
+    }}>${al ? 'Uitgenodigd' : f.straks === x.s ? 'Even wachten' : 'Nodig uit'}</button></div>`;
+  })}${l.length ? nothing : html`<p class="klein">${f.r?.l.length ? 'Al je vrienden spelen al mee.' : 'Je hebt nog geen vrienden. Je voegt ze toe op het beginscherm, bij Samen.'}</p>`}</div>`;
 }
 /** Balk tijdens je dienst. Je eigen dienst wordt bewaard als je overstapt. */
 export function vriendbalk(): TemplateResult | typeof nothing {
-  const v = ui.vriend; if (!v) return nothing; const weg = (): void => { ui.vriend = null; ververs(); }, sluit = html`<button class="weg altijd" aria-label="Sluit bericht" @click=${weg}>${ic.sluit}</button>`;
-  if (v.wat === 'vraagt') { const x = f.r?.in.find((q) => q.naam === v.van); return html`<div class="hint taak" role="status"><span><b>${v.van}</b> wil vrienden worden.</span>${x ? html`<button ?disabled=${f.bezig} @click=${() => { ui.vriend = null; void doe({ d: 'ja', s: x.s }); }}>Ja</button>` : nothing}${sluit}</div>`; }
-  const x = geldig().find((q) => q.naam === v.van); return html`<div class="hint taak" role="status"><span><b>${v.van}</b> nodigt je uit om mee te spelen. ${samen.code ? 'De uitnodiging blijft twintig minuten op je beginscherm staan.' : 'Je eigen dienst wordt bewaard.'}</span>${x && !samen.code ? html`<button class="nu" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button>` : nothing}${sluit}</div>`;
+  const v = ui.vriend;
+  if (!v) return nothing;
+  const weg = (): void => {
+      ui.vriend = null;
+      ververs();
+    },
+    sluit = html`<button class="weg altijd" aria-label="Sluit bericht" @click=${weg}>${ic.sluit}</button>`;
+  if (v.wat === 'vraagt') {
+    const x = f.r?.in.find((q) => q.naam === v.van);
+    return html`<div class="hint taak" role="status"><span><b>${v.van}</b> wil vrienden worden.</span>${
+      x
+        ? html`<button ?disabled=${f.bezig} @click=${() => {
+            ui.vriend = null;
+            void doe({ d: 'ja', s: x.s });
+          }}>Ja</button>`
+        : nothing
+    }${sluit}</div>`;
+  }
+  const x = geldig().find((q) => q.naam === v.van);
+  return html`<div class="hint taak" role="status"><span><b>${v.van}</b> nodigt je uit om mee te spelen. ${samen.code ? 'De uitnodiging blijft twintig minuten op je beginscherm staan.' : 'Je eigen dienst wordt bewaard.'}</span>${x && !samen.code ? html`<button class="nu" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button>` : nothing}${sluit}</div>`;
 }
