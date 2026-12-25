@@ -38,7 +38,12 @@ describe('niveaus', () => {
   });
   it('een bestaande speler neemt zijn meldingen en gemiddelde mee', () => {
     expect(beginNiveau(20, [{ op: 1, gem: 7.2, n: 20 }]).top).toBe(2);
-    expect(beginNiveau(120, [{ op: 1, gem: 8, n: 100 }, { op: 2, gem: 7, n: 20 }]).top).toBe(3);
+    expect(
+      beginNiveau(120, [
+        { op: 1, gem: 8, n: 100 },
+        { op: 2, gem: 7, n: 20 },
+      ]).top,
+    ).toBe(3);
     expect(beginNiveau(120, [{ op: 1, gem: 7.2, n: 120 }]).top).toBe(2);
     expect(beginNiveau(14, [{ op: 1, gem: 9, n: 14 }]).top).toBe(1);
     expect(tel(beginNiveau(14, [{ op: 1, gem: 9, n: 14 }]), 7).top).toBe(2);

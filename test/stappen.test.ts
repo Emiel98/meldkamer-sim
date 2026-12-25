@@ -5,7 +5,9 @@ import { doe, gesprekNu, incidentNu, nieuwSpel, stap, zaakVan, type Spel } from 
 import { STAPPEN, stapNu } from '../src/spel/stappen';
 
 const R: Routes = () => null;
-const loop = (s: Spel, t: number): void => { for (let k = 0; k < t; k++) stap(s, 1, R); };
+const loop = (s: Spel, t: number): void => {
+  for (let k = 0; k < t; k++) stap(s, 1, R);
+};
 function alleen(m: string): Spel {
   const s = nieuwSpel({ duur: 99999, drukte: 'rustig', opties: { spraak: false, pager: false, uitmelden: false } }, 5);
   s.rooster = [{ t: 1, m, w: 0 }];
@@ -21,16 +23,19 @@ describe('stappenbalk', () => {
     expect(STAPPEN[stapNu(s).nr - 1]).toBe('Opnemen');
     doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
     expect(STAPPEN[stapNu(s).nr - 1]).toBe('Vragen');
-    doe(s, { d: 'vraag', id: 'adres' }, R); loop(s, 3);
+    doe(s, { d: 'vraag', id: 'adres' }, R);
+    loop(s, 3);
     expect(STAPPEN[stapNu(s).nr - 1]).toBe('Vragen');
-    doe(s, { d: 'vraag', id: 'gebeurd' }, R); loop(s, 3);
+    doe(s, { d: 'vraag', id: 'gebeurd' }, R);
+    loop(s, 3);
     expect(STAPPEN[stapNu(s).nr - 1]).toBe('Incident maken');
     const { w } = zaakVan(s, gesprekNu(s)!.zaak);
     doe(s, { d: 'voor', veld: { plek: w.plek, nr: w.nr, soort: 'hart', prio: 1 } }, R);
     doe(s, { d: 'maak' }, R);
     expect(STAPPEN[stapNu(s).nr - 1]).toBe('Hulp sturen');
     const i = incidentNu(s)!;
-    doe(s, { d: 'voorstel', incident: i.id }, R); doe(s, { d: 'alarmeer', incident: i.id }, R);
+    doe(s, { d: 'voorstel', incident: i.id }, R);
+    doe(s, { d: 'alarmeer', incident: i.id }, R);
     expect(STAPPEN[stapNu(s).nr - 1]).toBe('Afronden');
     doe(s, { d: 'ophangen' }, R);
     for (let k = 0; k < 9000 && i.status !== 'afgehandeld'; k++) {
@@ -51,15 +56,21 @@ describe('stappenbalk', () => {
       const g = s.gesprekken[0];
       if (!g || g.lijn === 'oms') continue;
       const l = [stapNu(s)];
-      doe(s, { d: 'neemop', id: g.id }, R); l.push(stapNu(s));
-      for (const v of ['naam', 'waarmee', 'gebeurd', 'adres']) { doe(s, { d: 'vraag', id: v }, R); loop(s, 4); l.push(stapNu(s)); }
+      doe(s, { d: 'neemop', id: g.id }, R);
+      l.push(stapNu(s));
+      for (const v of ['naam', 'waarmee', 'gebeurd', 'adres']) {
+        doe(s, { d: 'vraag', id: v }, R);
+        loop(s, 4);
+        l.push(stapNu(s));
+      }
       gezien.add(JSON.stringify(l));
     }
     expect([...gezien]).toHaveLength(1);
   });
   it('ook een verkeerde soort verandert de balk niet', () => {
     const na = (soort: 'hart' | 'dier'): string => {
-      const s = alleen('hart'); loop(s, 4);
+      const s = alleen('hart');
+      loop(s, 4);
       doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
       const { w } = zaakVan(s, gesprekNu(s)!.zaak);
       doe(s, { d: 'voor', veld: { plek: w.plek, nr: w.nr, soort, prio: 3 } }, R);

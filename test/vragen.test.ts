@@ -24,13 +24,16 @@ describe('tabbladen met vragen', () => {
   });
 
   it('elke vraag die de leerdienst aanwijst, staat op een tabblad', () => {
-    const s = nieuwSpel({ duur: 1e6, drukte: 'normaal', les: true }, 7), gezien: string[] = [];
+    const s = nieuwSpel({ duur: 1e6, drukte: 'normaal', les: true }, 7),
+      gezien: string[] = [];
     doe(s, { d: 'les', stap: 'welkom' }, R);
     for (let t = 0; t < 60; t++) {
       stap(s, 1, R);
       const belt = s.gesprekken.find((g) => g.status === 'belt');
       if (belt) doe(s, { d: 'neemop', id: belt.id }, R);
-      const vraag = lesNu(s).stap?.wijs?.find((k) => k.startsWith('vraag-'))?.slice(6);
+      const vraag = lesNu(s)
+        .stap?.wijs?.find((k) => k.startsWith('vraag-'))
+        ?.slice(6);
       if (!vraag) continue;
       expect(groepVan(vraag), vraag).toBeDefined();
       gezien.push(vraag);
