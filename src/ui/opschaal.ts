@@ -59,7 +59,7 @@ const knop = (
   html`<button class="grootknop ${o.klaar ? 'klaar' : ''} ${o.wil ? 'wil' : ''}" ?disabled=${o.klaar || o.uit} @click=${doe}><b>${o.klaar ? ic.ok : nothing}${naam}</b><small>${uitleg}</small></button>`;
 const blok = (titel: string, inhoud: unknown, rechts: unknown = nothing): TemplateResult =>
   html`<section class="grootblok"><h3>${titel}<span>${rechts}</span></h3>${inhoud}</section>`;
-const KORT: Partial<Record<Rol, string>> = {
+export const KORT: Partial<Record<Rol, string>> = {
   TS: 'Tankautospuit',
   HW: 'Hoogwerker',
   HV: 'Hulpverlening',
@@ -134,8 +134,16 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-25r';
+export const NIEUWS = '2026-12-25s';
 const NIEUW: [string, string][] = [
+  [
+    'Bijstand vragen bij de inzet',
+    'Is er bij een incident niemand vrij, dan staat daar nu meteen de knop Vraag bijstand. Er komt dan een voertuig van een ander korps.',
+  ],
+  [
+    'Minder snel iets missen',
+    'Mislukt een alarmering, dan zie je dat bovenaan je scherm. Wat klaar is, staat bovenaan de lijst. Sluit je een incident dat nog loopt, dan vraagt het spel eerst of je dat zeker weet.',
+  ],
   [
     'Je korps groeit in treden',
     'Van dorp tot de hele meldkamer, in acht treden. Met elke betaalde melding komt er plek voor meer posten en voertuigen, en een nieuwe trede geeft een voertuig naar keuze gratis. Elke volgende post, elk voertuig en elke persoon is wel iets duurder. Weekopdrachten leveren meer op naarmate je korps groeit. Wat je al had, houd je. Je ziet het bij Voortgang.',

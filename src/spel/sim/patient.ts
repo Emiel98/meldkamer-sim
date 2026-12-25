@@ -4,6 +4,7 @@ import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
 import { STANDAARD } from '../kamer';
 import { korter } from '../les';
 import { melding, type Melding, type Waar, wortel } from '../meldingen';
+import { leeftijdVan, sekseVan } from '../persoon';
 import { type Prio, type Routes, schatRit } from '../route';
 import { type Afd, AFD, BEZET, type Patient, patientenBij } from '../zorg';
 import { eenheid, id, kans, logt, noteer, tussen, wieNr, zaakVan } from './basis';
@@ -79,7 +80,12 @@ function boek(s: Spel, p: Patient, zh: string, afd: Afd, van: number): void {
 export const isRit = (s: Spel, p: Patient): boolean => !!melding(s.zaken[p.zaak].m).rit;
 
 export function maakPatienten(s: Spel, z: Zaak): void {
-  for (const t of patientenBij(melding(z.m))) {
+  const m = melding(z.m),
+    l = patientenBij(m),
+    een = l.length === 1,
+    sekse = een ? sekseVan(m) : undefined,
+    jaren = een ? leeftijdVan(m) : undefined;
+  for (const t of l) {
     const [a, b] = t.oud ?? [20, 75],
       til =
         t.til && kans(s) < t.til && kanRol(['TS', 'HW']) ? (kans(s) < 0.4 && kanRol(['HW']) ? 'HW' : 'TS') : undefined;
@@ -88,17 +94,8 @@ export function maakPatienten(s: Spel, z: Zaak): void {
       zaak: z.id,
       code: t.code,
       wat: t.wat,
-      oud: Math.round(tussen(s, a, b)),
-      sekse:
-        z.m === 'bevalling'
-          ? 'v'
-          : ['valtrap', 'beroerte', 'motor', 'reanimatie', 'huisarts', 'dialyse'].includes(z.m)
-            ? 'm'
-            : ['woningbrand', 'omsecht', 'ontslag', 'opname'].includes(z.m)
-              ? 'v'
-              : kans(s) < 0.5
-                ? 'm'
-                : 'v',
+      oud: jaren ?? Math.round(tussen(s, a, b)),
+      sekse: sekse ?? (['woningbrand', 'omsecht'].includes(m.van ?? m.id) || kans(s) < 0.5 ? 'v' : 'm'),
       afd: ziekenhuizen().some((q) => capaciteit(s, q.id, t.afd)) ? t.afd : 'SEH',
       kleur: t.kleur,
       mee: t.mee !== false,

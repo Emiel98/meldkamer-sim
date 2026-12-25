@@ -35,6 +35,7 @@ import {
   segment,
   st,
   ui,
+  venster,
   ververs,
 } from './staat';
 import { jouwVinken, layoutkeuze, layoutvraag, stemkeuze } from './instel';
@@ -63,6 +64,7 @@ const lijst = {
   sessies: [] as Openbaar[],
   op: 0,
   meer: '',
+  /** wat je wilde beginnen terwijl er nog een dienst openstaat */ wil: null as (() => Promise<void>) | null,
   bezig: false,
   code: new URLSearchParams(location.search).get('code') ?? '',
 };
@@ -109,13 +111,38 @@ export function gaVerder(): void {
     if (b.code) doeMee(b.code);
   } else if (hervatbaar()) verder();
 }
-const leer = (): void => void doe(() => begin(null, { les: true })),
-  oefen = (): void => void doe(() => begin(null)),
+/** Staat er nog een dienst open, dan vraagt het spel eerst of je die echt kwijt wilt. */
+function eerstVragen(f: () => Promise<void>): void {
+  if (!hervatbaar()) return void doe(f);
+  lijst.wil = f;
+  ververs();
+}
+const leer = (): void => eerstVragen(() => begin(null, { les: true })),
+  oefen = (): void => eerstVragen(() => begin(null)),
   dienst = (samen: boolean): void =>
-    void doe(async () => {
+    eerstVragen(async () => {
       const { kamer, dienst: nr } = await kamerVoorDienst();
       await begin(null, { samen, korps: kamer, nr });
     });
+function wilNieuw(): TemplateResult | typeof nothing {
+  const kan = hervatbaar(),
+    f = lijst.wil,
+    dicht = (): void => {
+      lijst.wil = null;
+    };
+  if (!f || !kan) return nothing;
+  return venster(
+    'Je hebt nog een dienst open',
+    dicht,
+    html`<p>Je dienst van ${kan.klok} is nog niet klaar. Begin je iets nieuws, dan is die dienst weg. Voor incidenten die nog openstaan, krijg je dan geen salaris.</p><div class="actierij los"><button class="knop groen" @click=${() => {
+      dicht();
+      verder();
+    }}>Ga verder met die dienst</button><button class="knop rood" @click=${() => {
+      dicht();
+      void doe(f);
+    }}>Begin toch opnieuw</button></div>`,
+  );
+}
 const zet =
   <T>(f: (x: T) => void) =>
   (x: T) => {
@@ -185,7 +212,7 @@ function dienstblok(k: Korps): TemplateResult {
           ververs();
         }}>Sla over</button></div>`
       : nothing
-  }${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je gaat op pad met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Je krijgt alleen meldingen die je daarmee aankunt.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
+  }${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Is alles bezig of mis je iets, vraag dan bijstand.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
 const samenmet = (): TemplateResult => html`${vriendenvak()}${meedoen()}`;
 export function beginscherm(): TemplateResult {
@@ -208,7 +235,7 @@ export function beginscherm(): TemplateResult {
         : nothing;
   if (!k) {
     const h = hervatbaar() || ui.fout || acc.bericht ? hervatknop() : nothing;
-    return html`${kiesscherm(h === nothing && nodig === nothing ? nothing : html`<div class="kiesboven">${h}${nodig}</div>`)}${accountvenster()}`;
+    return html`${kiesscherm(h === nothing && nodig === nothing ? nothing : html`<div class="kiesboven">${h}${nodig}</div>`)}${accountvenster()}${wilNieuw()}`;
   }
   return html`${korpsscherm(k, {
     begin: dienstblok(k),
@@ -230,7 +257,7 @@ export function beginscherm(): TemplateResult {
         )}${jouwVinken()}`,
     )}${vouw('probleem', 'Probleem melden', 'De beheerder leest mee en laat iets weten', () => html`<p>Loopt er iets vast of klopt er iets niet? Schrijf het op, dan kijkt de beheerder ernaar. Hier zie je ook wat er met je eerdere meldingen is gebeurd.</p>${probleemknop('', 'vast', 'Meld een probleem')}`)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>`,
     voet: html`<div class="korpsvoet"><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.${ui.deel === 'instel' ? ' De adressen zijn echt, maar wat er gebeurt, de namen, prijzen en aantallen zijn verzonnen. Een beheerder kan alleen meekijken als jij je service-pin doorgeeft. Speel je samen, dan is de pin van één van jullie genoeg. Je ziet het als er iemand kijkt.' : ''}</p>${regellinks()}</div>`,
-  })}${accountvenster()}${probleemvenster()}${waarschuwing()}`;
+  })}${accountvenster()}${probleemvenster()}${waarschuwing()}${wilNieuw()}`;
 }
 export function rapport(x: Spel): TemplateResult {
   const loon =

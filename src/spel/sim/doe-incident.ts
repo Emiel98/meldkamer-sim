@@ -99,7 +99,10 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       break;
     case 'opnieuw': {
       const t = i?.taken.findLast((x) => x.eenheid === a.eenheid && !x.weg);
-      if (i && t && t.runs[t.runs.length - 1].uit === 'mis') run(s, t, wie, 'hand', true);
+      if (i && t && t.runs[t.runs.length - 1].uit === 'mis') {
+        run(s, t, wie, 'hand', true);
+        eenheid(s, a.eenheid).mislukt = undefined;
+      }
       break;
     }
     case 'terugroep':

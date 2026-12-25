@@ -25,6 +25,7 @@ import {
   inzetDelen,
   kladblok,
   patientenVan,
+  sluit,
   tabsVan,
 } from './incident';
 import { inLes } from './les';
@@ -190,7 +191,7 @@ export function incidentenGsm(x: Spel): TemplateResult {
       'Dit incident',
     )}
     ${tab === 'klad' ? kladblok(x, i) : html`<div class="rol ${tab}">${tab === 'inzet' ? html`${d.uitleg}${d.lijst}` : tab === 'patienten' ? patientenVan(x, i) : tab === 'groot' ? opschalen(x, i) : tab === 'alarm' ? alarmering(x, i) : gegevens(x, i)}</div>`}
-    ${klaar ? html`<div class="ivoet"><button data-les="sluit" class="knop groen" @click=${() => stuur({ d: 'sluit', incident: i.id })}>Sluit incident</button></div>` : tab === 'inzet' ? html`${i.prio ? nothing : html`<div class="iprio"><span>Hoe dringend is het?</span>${prioKeuze(undefined, (p) => stuur({ d: 'form', incident: i.id, veld: { prio: p } }))}</div>`}<div class="ivoet">${d.knoppen}${d.alarm}</div>` : nothing}</main>`;
+    ${klaar ? html`<div class="ivoet"><button data-les="sluit" class="knop groen" @click=${() => sluit(i)}>Sluit incident</button></div>` : tab === 'inzet' ? html`${i.prio ? nothing : html`<div class="iprio"><span>Hoe dringend is het?</span>${prioKeuze(undefined, (p) => stuur({ d: 'form', incident: i.id, veld: { prio: p } }))}</div>`}<div class="ivoet">${d.knoppen}${d.alarm}</div>` : nothing}</main>`;
 }
 
 /* ---------- Het toestel zelf ---------- */

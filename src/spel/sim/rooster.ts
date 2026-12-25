@@ -1,6 +1,6 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
 import { extraDruk, kanNu } from '../bijzonder';
-import { type Eenheid, heeftDienst, type Rol, type Vast, vloot } from '../eenheden';
+import { type Eenheid, eigenVloot, heeftDienst, type Rol, type Vast, vloot } from '../eenheden';
 import { gebruikEigen } from '../eigen';
 import { plek, plekken, ziekenhuizen } from '../gebied';
 import { type Belasting, drukteNaar, gebruik, OPTIES, perUur, STANDAARD } from '../kamer';
@@ -118,7 +118,7 @@ export const heeftPlek = (m: Melding): boolean =>
 export const past = (m: Melding): boolean =>
   !tekort(
     m.nodig,
-    vloot().map((v) => v.rol),
+    eigenVloot().map((v) => v.rol),
   ).length && heeftPlek(m);
 
 /** Zoveel meldingen van deze soort komen er nu ongeveer per uur, met de gekozen snelheid erbij. */
@@ -146,6 +146,7 @@ export function plan(s: Spel, vanaf = s.gepland): void {
     s.gepland = Math.max(s.gepland, vanaf);
     return;
   }
+  const wat: Cat[] = [];
   for (const cat of CATS) {
     const n =
         perUur(s.belasting, cat, uurNu(s, vanaf)) *
@@ -154,7 +155,13 @@ export function plan(s: Spel, vanaf = s.gepland): void {
         (s.vaart ?? 1) *
         ((eind - vanaf) / 3600),
       heel = Math.floor(n) + (kans(s) < n % 1 ? 1 : 0);
-    for (let i = 0; i < heel; i++) kies(s, cat, tussen(s, vanaf, eind));
+    for (let i = 0; i < heel; i++) wat.push(cat);
+  }
+  // Elke melding krijgt een eigen stukje van de tijd, zodat er geen lange stiltes en geen zeven tegelijk komen.
+  const stuk = (eind - vanaf) / wat.length;
+  for (let i = 0; wat.length; i++) {
+    const [cat] = wat.splice(Math.floor(kans(s) * wat.length), 1);
+    kies(s, cat, vanaf + stuk * (i + kans(s)));
   }
   s.gepland = eind;
   s.rooster.sort((a, b) => a.t - b.t);
@@ -162,7 +169,13 @@ export function plan(s: Spel, vanaf = s.gepland): void {
 
 /** Na een andere drukte of snelheid: wat nog niet belde vervalt, en er komt een nieuw rooster. */
 export function opnieuwPlannen(s: Spel): void {
+  const weg = s.rooster.filter((x) => x.t > s.tijd + 1);
   s.rooster = s.rooster.filter((x) => x.t <= s.tijd + 1);
+  // Wat nooit belde, mag gewoon nog komen.
+  for (const x of weg) {
+    const j = s.recent.lastIndexOf(x.m);
+    if (j >= 0) s.recent.splice(j, 1);
+  }
   s.gepland = s.tijd;
   plan(s, s.tijd + 20);
 }
@@ -180,15 +193,29 @@ function kies(s: Spel, cat: Cat, t: number): void {
     }
   }
   // Op een bijzondere avond of bij slecht weer komen de meldingen die daarbij horen het vaakst.
-  let pot = MELDINGEN.filter((m) => catVan(m) === cat && past(m) && kanNu(s, m));
+  let pot = MELDINGEN.filter(
+    (m) => catVan(m) === cat && past(m) && kanNu(s, m) && (!m.rit || t < s.inst.duur - RITTIJD),
+  );
   const nu = pot.filter((m) => m.feest),
     weer = pot.filter((m) => m.weer);
   if (nu.length && kans(s) < 0.6) pot = nu;
   else if (weer.length && kans(s) < 0.4) pot = weer;
   if (!pot.length) return;
-  const vers = pot.filter((m) => !s.recent.includes(m.id)),
-    lijst = vers.length ? vers : pot;
+  const lijst = langstGeleden(s, pot);
   zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
+}
+
+/** Zoveel tijd moet er nog zijn voor een gepland vervoer, anders loopt een korte dienst ver uit. */
+const RITTIJD = 2700;
+/** Zoveel meldingen onthoudt een dienst, om niet te snel dezelfde te geven. */
+const ONTHOUD = 120;
+/** Eerst wat deze dienst nog niet kwam. Is alles geweest, dan de helft die het langst geleden is. */
+function langstGeleden(s: Spel, pot: Melding[]): Melding[] {
+  const vers = pot.filter((m) => !s.recent.includes(m.id));
+  if (vers.length) return vers;
+  return [...pot]
+    .sort((a, b) => s.recent.lastIndexOf(a.id) - s.recent.lastIndexOf(b.id))
+    .slice(0, Math.ceil(pot.length / 2));
 }
 
 const JAAGT: Rol[] = ['NH', 'VK'];
@@ -219,5 +246,5 @@ function zetKlaar(s: Spel, m: Melding, t: number): void {
   const w = verseWaar(s, m);
   s.rooster.push({ t, m: m.id, w });
   s.recent.push(m.id);
-  if (s.recent.length > 14) s.recent.shift();
+  if (s.recent.length > ONTHOUD) s.recent.shift();
 }

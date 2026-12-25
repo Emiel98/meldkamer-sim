@@ -46,8 +46,20 @@ describe('een soort zoeken door te typen', () => {
     ['koe', 'dierlos'],
     ['mountainbiker', 'bosongeval'],
     ['stroomstoring', 'stroom'],
+    ['agressief', 'bedreiging'],
+    ['agressie', 'bedreiging'],
+    ['motor', 'verkeer'],
+    ['motorrijder', 'verkeer'],
+    ['verbrand', 'kind'],
+    ['brandwond', 'kind'],
+    ['hete thee', 'kind'],
+    ['koorts', 'kind'],
   ])('%s staat niet in de naam, maar hij snapt het', (t, k) => {
     expect(zoekSoort(t)).toContain(k);
+  });
+  it('een baby is eerder ziek dan dat hij nog geboren wordt', () => {
+    expect(zoekSoort('baby')[0]).toBe('kind');
+    expect(zoekSoort('baby')).toContain('bevalling');
   });
   it('telt tikfouten goed', () => {
     expect(fouten('brnad', 'brand', 2)).toBe(1);

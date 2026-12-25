@@ -32,6 +32,8 @@ describe('eigen vragen begrijpen', () => {
     ['Is de man gewapend', 'wapens'],
     ['Hoe ziet hij eruit?', 'signalement'],
     ['Wat draagt hij voor kleren', 'signalement'],
+    ['Hoe zagen ze eruit?', 'signalement'],
+    ['Kan het verkeer erlangs?', 'rijbaan'],
     ['Weet u het kenteken', 'voertuig'],
     ['Welke kant ging hij op?', 'vlucht'],
     ['Is de dader er nog', 'dader'],
@@ -74,6 +76,8 @@ describe('eigen vragen begrijpen', () => {
   });
   it('meer vragen in één zin, en tikfouten', () => {
     expect(vragenUit('Is hij aanspreekbaar en ademt hij?')).toEqual(['aanspreekbaar', 'ademt']);
+    expect(vragenUit('Hoeveel gewonden zijn er en bent u nu veilig?')).toEqual(['aantal', 'veilig']);
+    expect(vragenUit('Hoe zagen ze eruit en hadden ze wapens?')).toEqual(['signalement', 'wapens']);
     expect(vragenUit('Hallo, wat is er gebeurd? En op welk adres?')).toEqual(['gebeurd', 'adres']);
     expect(vragenUit('Wat is het adres? Hoe heet u? Is het veilig? Ziet u rook?')).toHaveLength(3);
     expect(vragenUit('aanspreekbar?')).toEqual(['aanspreekbaar']);

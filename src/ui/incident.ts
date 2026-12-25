@@ -1,7 +1,19 @@
 import { droneknop } from './drone';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, ROL, ROLDIENST, STATUS, vast, vloot, type Dienst, type Eenheid } from '../spel/eenheden';
+import {
+  DIENST,
+  DIENSTEN,
+  ROL,
+  ROLDIENST,
+  STATUS,
+  vast,
+  vloot,
+  type Dienst,
+  type Eenheid,
+  type Rol,
+} from '../spel/eenheden';
+import { geleend, LEENROLLEN, MAXLEEN } from '../spel/bijzonder';
 import { soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
 import { AFD, EXTERN, GEVAREN, KLEUR, type ExternId, type Patient } from '../spel/zorg';
@@ -14,8 +26,8 @@ import {
   patienten,
   schatting,
   uitleg,
+  VERVANGT,
   verwacht,
-  voorstel,
   vrij,
   wieDoet,
   wachtOp,
@@ -56,7 +68,7 @@ import {
   ververs,
   waarTekst,
 } from './staat';
-import { kanGroot, opschalen, vraagtGroot } from './opschaal';
+import { kanGroot, KORT, opschalen, vraagtGroot } from './opschaal';
 import { ritVelden } from './telefoon';
 import { jaagt } from '../spel/bijzonder';
 import { openProbleem } from './probleem';
@@ -70,16 +82,18 @@ export function incidentenlijst(x: Spel, na: () => void = () => {}): TemplateRes
       na();
       stuur({ d: 'kies', incident: q.id });
     },
-    rang = { afgehandeld: 1, open: 0, gesloten: 2 },
+    // Wat op jou wacht, staat bovenaan: een mislukte alarmering, en daarna wat dicht kan.
+    rang = (q: Incident): number =>
+      q.status === 'afgehandeld' ? 1 : q.eenheden.some((e) => eenheid(x, e).mislukt) ? 0 : 2,
     lijst = [...x.incidenten]
       .filter((q) => q.status !== 'gesloten')
-      .sort((a, b) => rang[a.status] - rang[b.status] || (a.prio ?? 9) - (b.prio ?? 9) || a.gemaakt - b.gemaakt);
+      .sort((a, b) => rang(a) - rang(b) || (a.prio ?? 9) - (b.prio ?? 9) || a.gemaakt - b.gemaakt);
   return vak(
     'lijst',
     'Openstaande incidenten',
     html`<div class="rol"><table><thead><tr><th>Prio</th><th>Tijd</th><th>Nummer</th><th>Diensten</th><th>Soort</th><th>Plaats</th><th>Eenheden</th><th>Toestand</th></tr></thead><tbody>${lijst.map(
       (q) =>
-        html`<tr class="kies k-${standkleur(x, q)} ${q.id === i?.id ? 'nu' : ''} ${q.status === 'afgehandeld' ? 'af' : ''}" tabindex="0" @click=${() => kies(q)} @keydown=${(
+        html`<tr class="kies k-${standkleur(x, q)} ${q.id === i?.id ? 'nu' : ''} ${q.status === 'afgehandeld' ? 'af' : rang(q) === 0 ? 'mis' : ''}" tabindex="0" @click=${() => kies(q)} @keydown=${(
           e: KeyboardEvent,
         ) => {
           if (e.key === 'Enter') kies(q);
@@ -144,9 +158,26 @@ export function patientenVan(x: Spel, i: Incident): TemplateResult | TemplateRes
 export function gegevens(x: Spel, i: Incident): TemplateResult {
   const zet = (veld: Voor) => stuur({ d: 'form', incident: i.id, veld }),
     isRit = i.soort === 'vervoer' || i.soort === 'arrestant';
-  return html`<div class="velden"><label class="heel">Straat en plaats${plekKeuze(`ip${i.id}`, i.plek, (p, nr) => zet({ plek: p, ...(nr ? { nr } : {}) }))}</label><label>Nummer of aanwijzing<input .value=${i.nr ?? ''} maxlength="60" @change=${(e: Event) => zet({ nr: (e.target as HTMLInputElement).value.trim() })} /></label><div class="veld">Prioriteit${prioKeuze(i.prio, (p) => zet({ prio: p }))}</div><label class="heel">Soort melding${soortKeuze(`i${i.id}`, i.soort, (k) => zet({ soort: k }))}</label>${x.zaken[i.zaak].vervolg ? html`<label class="heel">Bestemming${celKeuze(i.rit?.naar, (p) => zet({ rit: { ...i.rit, naar: p } }))}</label>` : isRit ? ritVelden(x, i, zet, i.id) : nothing}
+  return html`<div class="velden"><label class="heel">Straat en plaats${plekKeuze(`ip${i.id}`, i.plek, (p, nr) => zet({ plek: p, ...(nr ? { nr } : {}) }), { nr: i.nr })}</label><label>Nummer of aanwijzing<input .value=${i.nr ?? ''} maxlength="60" @change=${(e: Event) => zet({ nr: (e.target as HTMLInputElement).value.trim() })} /></label><div class="veld">Prioriteit${prioKeuze(i.prio, (p) => zet({ prio: p }))}</div><label class="heel">Soort melding${soortKeuze(`i${i.id}`, i.soort, (k) => zet({ soort: k }))}</label>${x.zaken[i.zaak].vervolg ? html`<label class="heel">Bestemming${celKeuze(i.rit?.naar, (p) => zet({ rit: { ...i.rit, naar: p } }))}</label>` : isRit ? ritVelden(x, i, zet, i.id) : nothing}
         <div class="heel veld">Bijzonderheden<div class="chips">${GEVAREN.map(([k, n]) => html`<button class="chip ${i.gevaren.includes(k) ? 'gevaar' : ''}" aria-pressed=${i.gevaren.includes(k)} @click=${() => stuur({ d: 'gevaar', incident: i.id, wat: k })}>${n}</button>`)}</div></div>
         ${externen(x, i)}</div>`;
+}
+/** Wat klaar is, gaat meteen dicht. Loopt het nog, dan vraagt het spel eerst of je dat echt wilt. */
+export function sluit(i: Incident): void {
+  if (i.status === 'afgehandeld') return stuur({ d: 'sluit', incident: i.id });
+  ui.venster = 'sluiten';
+  ververs();
+}
+export function sluitvenster(i: Incident, dicht: () => void): TemplateResult {
+  const n = i.eenheden.length,
+    weg = (): void => {
+      dicht();
+      ververs();
+    };
+  return html`<p>${i.soort ? soort(i.soort).naam : 'Dit incident'}, ${waarTekst(i)}.</p><p>${n ? `${n === 1 ? 'Er is nog een eenheid' : `Er zijn nog ${n} eenheden`} mee bezig. Sluit je nu, dan ${n === 1 ? 'stopt die' : 'stoppen ze'} en krijg je je cijfer voor wat er tot nu toe is gedaan.` : 'Dit incident is nog niet afgehandeld. Sluit je nu, dan komt er niemand meer.'}</p><div class="actierij los"><button class="knop groen" @click=${weg}>Laat open</button><button class="knop rood" @click=${() => {
+    stuur({ d: 'sluit', incident: i.id });
+    weg();
+  }}>Sluit toch</button></div>`;
 }
 export const incidentknoppen = (x: Spel, i: Incident): TemplateResult =>
   html`${droneknop(x, i)}${ritknop(x, i)}<button class="knop" ?disabled=${!i.plek} @click=${() => {
@@ -154,7 +185,7 @@ export const incidentknoppen = (x: Spel, i: Incident): TemplateResult =>
   }}>Op kaart</button><button class="knop" ?disabled=${i.status !== 'open' || !!gesprekNu(x, st.ik)} @click=${() => {
     ui.venster = 'bellen';
     ververs();
-  }}>${ic.bel} Bellen</button><button data-les=${i.status === 'afgehandeld' ? 'sluit' : nothing} class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" @click=${() => stuur({ d: 'sluit', incident: i.id })}>Sluit incident</button>${BEHEER ? nothing : html`<button class="knop smalknop" aria-label="Meld een probleem met dit incident" title="Meld een probleem met dit incident" @click=${() => openProbleem(i.id)}>${ic.vlag}</button>`}`;
+  }}>${ic.bel} Bellen</button><button data-les=${i.status === 'afgehandeld' ? 'sluit' : nothing} class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" @click=${() => sluit(i)}>Sluit incident</button>${BEHEER ? nothing : html`<button class="knop smalknop" aria-label="Meld een probleem met dit incident" title="Meld een probleem met dit incident" @click=${() => openProbleem(i.id)}>${ic.vlag}</button>`}`;
 
 function details(x: Spel, i: Incident): TemplateResult {
   const { tabs, tab } = tabsVan(x, i);
@@ -222,6 +253,45 @@ const belhulp = (x: Spel, i: Incident): TemplateResult => {
         }}>${ic.bel} Bel</button><button class="knop" @click=${() => openChat()}>Stuur een bericht</button></div>`
   }</div>`;
 };
+/** Van deze voertuigen zie je aan de roepnaam al wat het zijn. */
+const GEWOON: Rol[] = ['NH', 'AMB', 'TS'];
+/** Na een voorstel of bijstand hoort de lijst weer bovenaan te staan, want daar staat wie is gekozen. */
+export const inzetlijst = { omhoog: false };
+/** Wat er nog heen moet terwijl daar niemand voor vrij is, en ook niemand voor klaarstaat. */
+export function mistNu(x: Spel, i: Incident): Rol[] {
+  if (i.status !== 'open' || !i.plek) return [];
+  const mijn = mijnTaken(x),
+    komt = wachtOp(x, i).map((e) => vast(e.id).rol),
+    vrijeRol = (r: Rol): boolean => x.eenheden.some((e) => vast(e.id).rol === r && vrij(e)),
+    gevraagd = x.porto
+      .filter((p) => p.incident === i.id && p.rol && p.vraag && p.antwoord === undefined)
+      .flatMap((p) => (p.rol!.some((r) => vrijeRol(r as Rol)) ? [] : [p.rol![0] as Rol])),
+    l = i.soort ? uitleg(x, i).flatMap((r) => (r.eenheid ? [] : [r.rol])) : [];
+  for (const r of gevraagd) if (!l.includes(r)) l.push(r);
+  for (const r of komt) if (l.includes(r)) l.splice(l.indexOf(r), 1);
+  return l.filter((r) => mijn.includes(ROLDIENST[r]));
+}
+const kort = (r: Rol): string => (KORT[r] ?? ROL[r]).toLowerCase();
+/** Is er niemand vrij, dan leen je hier meteen een voertuig van een ander korps. */
+function leenvak(x: Spel, i: Incident): TemplateResult | typeof nothing {
+  const mist = [...new Set(mistNu(x, i))],
+    leenbaar = (r: Rol): Rol | undefined => (LEENROLLEN.includes(r) ? r : VERVANGT[r]),
+    kan = [...new Set(mist.flatMap((r) => leenbaar(r) ?? []))],
+    vol = geleend(x).length >= MAXLEEN,
+    kanLater = x.eenheden.some((e) => mist.includes(vast(e.id).rol) && kanHierna(i, e));
+  if (!mist.length) return nothing;
+  return html`<div class="leenvak" role="status"><p><b>Nu niet vrij: ${mist.map(kort).join(', ')}.</b> ${vol ? 'Je leent al vier voertuigen, meer kan niet tegelijk.' : ''}${kanLater ? ' Hieronder kun je ook iemand kiezen die hierna gaat.' : ''}</p>${
+    vol || !kan.length
+      ? nothing
+      : html`<div class="leenknoppen">${kan.map(
+          (r) =>
+            html`<button class="knop groen" @click=${() => {
+              inzetlijst.omhoog = true;
+              stuur({ d: 'bijstand', incident: i.id, rol: r });
+            }}>Vraag bijstand${kan.length > 1 || kan[0] !== mist[0] ? `: ${kort(r)}` : ''}</button>`,
+        )}</div>`
+  }</div>`;
+}
 /** Eenheden die nog bezig zijn. Tik erop, dan gaan ze hierna naar dit incident. */
 function bezet(x: Spel, i: Incident, d: Dienst): TemplateResult[] {
   return x.eenheden
@@ -234,7 +304,8 @@ function bezet(x: Spel, i: Incident, d: Dienst): TemplateResult[] {
     .map(({ e, aan, v }) => {
       const nu = x.incidenten.find((q) => q.id === e.incident),
         al = hierna(x, e).filter((q) => q !== i).length,
-        wat = nu?.soort ? soort(nu.soort).naam : STATUS[e.status].naam;
+        rol = vast(e.id).rol,
+        wat = `${GEWOON.includes(rol) ? '' : `${ROL[rol]}. `}${nu?.soort ? soort(nu.soort).naam : STATUS[e.status].naam}`;
       return html`<button class="een bezet" aria-pressed=${aan} title=${aan ? 'Tik om dit weer weg te halen' : 'Laat deze eenheid hierna naar dit incident gaan'} @click=${() => stuur({ d: 'hierna', incident: i.id, eenheid: e.id })}>${statusVlak(e.status)}<b>${e.id}</b><small>${wat}${al ? `, daarna nog ${al}` : ''}<br />${v ? `Aankomst ${klok(x, x.tijd + v.aan, false)}, vrij over ${minuten(v.vrij)}` : 'Tijd nog niet bekend'}</small><span>${v ? html`<b class="aankomst">± ${minuten(v.aan)}</b>` : nothing}${aan ? 'Komt hierna' : 'Hierna'}</span></button>`;
     });
 }
@@ -253,10 +324,12 @@ export function inzetDelen(
     bezig = i.eenheden.length > 0,
     mijn = mijnTaken(x),
     n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length,
-    stuurt = mijn.some((t) => t !== 'bel'),
-    rest = voorstel(x, i).filter((q) => mijn.includes(vast(q).dienst));
+    stuurt = mijn.some((t) => t !== 'bel');
   return {
-    knoppen: html`<button data-les="voorstel" class="knop" ?disabled=${!i.soort || !i.plek || i.status !== 'open' || !stuurt} @click=${() => stuur({ d: 'voorstel', incident: i.id })}>Voorstel</button><button class="knop" aria-label="Uitleg bij het voorstel" title="Uitleg bij het voorstel" ?disabled=${!i.soort || !i.plek} @click=${() => {
+    knoppen: html`<button data-les="voorstel" class="knop" ?disabled=${!i.soort || !i.plek || i.status !== 'open' || !stuurt} @click=${() => {
+      inzetlijst.omhoog = true;
+      stuur({ d: 'voorstel', incident: i.id });
+    }}>Voorstel</button><button class="knop" aria-label="Uitleg bij het voorstel" title="Uitleg bij het voorstel" ?disabled=${!i.soort || !i.plek} @click=${() => {
       ui.venster = 'uitleg';
       ververs();
     }}>${ic.uitleg}</button><button class="knop" ?disabled=${!i.keuze.length} @click=${() => stuur({ d: 'leeg', incident: i.id })}>Leeg</button>`,
@@ -266,15 +339,7 @@ export function inzetDelen(
         ? belhulp(x, i)
         : i.status === 'open' && !stuurt
           ? html`<p class="hint">Je collega's sturen de eenheden. Jij vult het incident goed in.</p>`
-          : i.status === 'open' &&
-              i.soort &&
-              i.plek &&
-              !i.keuze.length &&
-              !bezig &&
-              !rest.length &&
-              soort(i.soort).inzet.some(([q]) => mijn.includes(ROLDIENST[q]))
-            ? html`<p class="hint">Er is nu geen passend voertuig vrij. Kies hieronder wie er na zijn melding heen gaat.</p>`
-            : nothing,
+          : leenvak(x, i),
     extra: bezig ? `${i.eenheden.length} ingezet` : nothing,
     lijst: html`${
       bezig

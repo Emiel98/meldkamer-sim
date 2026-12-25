@@ -20,6 +20,7 @@ import {
   wachtrij,
   wieDoet,
   type Gesprek,
+  type Incident,
   type Porto,
   type Spel,
   type Voor,
@@ -196,10 +197,10 @@ export function portoNu(x: Spel): { mijn: Taak[]; wil: Wil[]; berichten: Porto[]
       .flatMap((e) => (e.sa?.length ? [{ e, q: e.sa.find((s) => s.urgent) ?? e.sa[0] }] : []))
       .filter(({ e }) => (ui.porto ? vast(e.id).dienst === ui.porto : mijn.includes(vast(e.id).dienst)))
       .sort((a, b) => Number(b.q.urgent) - Number(a.q.urgent) || a.q.t - b.q.t),
-    berichten = [...x.porto]
-      .reverse()
-      .filter((p) => (ui.porto ? p.dienst === ui.porto : portoVoor(p, mijn)))
-      .slice(0, 30),
+    alle = [...x.porto].reverse().filter((p) => (ui.porto ? p.dienst === ui.porto : portoVoor(p, mijn))),
+    wacht = (p: Porto): boolean => !!p.vraag && p.antwoord === undefined,
+    // Wat nog op jouw antwoord wacht, blijft bovenaan staan.
+    berichten = [...alle.filter(wacht), ...alle.filter((p) => !wacht(p))].slice(0, 30),
     open = x.porto.filter((p) => p.vraag && p.antwoord === undefined);
   return { mijn, wil, berichten, open };
 }
@@ -319,6 +320,12 @@ export function overnemen(x: Spel, g: Gesprek): TemplateResult | typeof nothing 
       ${spoedKeuze(x, g) && veld.soort !== 'huisarts' ? html`<div class="heel">Neem over: <button class="chip" @click=${() => zet({ soort: 'huisarts' })}>${soort('huisarts').naam}</button></div>` : nothing}
       ${ritOver ? html`<div class="heel">Neem over: <button class="chip" @click=${() => zet({ rit: { ...veld.rit, ...rit }, ...(veld.soort ? {} : { soort: g.lijn === 'politie' ? 'arrestant' : 'vervoer' }) })}>${[rit!.naar ? `naar ${plekNaam(rit!.naar)}` : '', rit!.op !== undefined ? `om ${klok(x, rit!.op, false)}` : ''].filter(Boolean).join(', ')}</button></div>` : nothing}`;
 }
+/** Belt iemand over iets wat al loopt? Alle open incidenten staan in de lijst, het nieuwste eerst. */
+const koppelkeuze = (open: Incident[]): TemplateResult =>
+  html`<select class="koppel" aria-label="Koppel aan een incident dat al loopt" @change=${(e: Event) => {
+    const v = (e.target as HTMLSelectElement).value;
+    if (v) stuur({ d: 'koppel', incident: v });
+  }}><option value="">Koppel aan een incident</option>${[...open].reverse().map((i) => html`<option value=${i.id}>${i.soort ? soort(i.soort).naam : 'Soort onbekend'}, ${waarTekst(i)}</option>`)}</select>`;
 /** Wat de beller vertelt, zet je hier in het incident. `los`: wat je kunt overnemen, staat al ergens anders. */
 export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
   const { inc, veld, zet } = invoer(x, g),
@@ -326,7 +333,7 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
     isRit = veld.soort === 'vervoer' || veld.soort === 'arrestant' || !!ritKeuze(x, g);
   return html`<div class="meld">
       ${los ? nothing : overnemen(x, g)}
-      <label data-les="plaats">Plaats${plekKeuze(`gp${g.id}`, veld.plek, (p, nr) => zet({ plek: p, ...(nr ? { nr } : {}) }))}</label><label data-les="soort">Soort${soortKeuze(`g${g.id}`, veld.soort, (k) => zet({ soort: k }))}</label><div class="veld" data-les="prio">Prioriteit${prioKeuze(veld.prio, (p) => zet({ prio: p }))}</div>${isRit ? ritVelden(x, veld, zet, g.id) : nothing}
+      <label data-les="plaats">Plaats${plekKeuze(`gp${g.id}`, veld.plek, (p, nr) => zet({ plek: p, ...(nr ? { nr } : {}) }), { nr: veld.nr })}</label><label data-les="soort">Soort${soortKeuze(`g${g.id}`, veld.soort, (k) => zet({ soort: k }))}</label><div class="veld" data-les="prio">Prioriteit${prioKeuze(veld.prio, (p) => zet({ prio: p }))}</div>${isRit ? ritVelden(x, veld, zet, g.id) : nothing}
       <div class="heel doe">${
         inc
           ? html`<button class="knop aan" @click=${() => {
@@ -336,7 +343,7 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
           : html`<button data-les="maak" class="knop groen" ?disabled=${!veld.plek || !veld.soort} @click=${() => {
               stuur({ d: 'maak' });
               naarScherm(2);
-            }}>${ic.plus} Maak incident</button>${open.slice(-6).map((i) => html`<button class="knop" @click=${() => stuur({ d: 'koppel', incident: i.id })}>Koppel aan ${i.id}, ${i.soort ? soort(i.soort).naam : 'incident'}</button>`)}`
+            }}>${ic.plus} Maak incident</button>${open.length ? koppelkeuze(open) : nothing}`
       }</div></div>`;
 }
 function gesprek(x: Spel, g: Gesprek): TemplateResult {

@@ -147,7 +147,18 @@ export const ui = {
   neemt: false,
   hoort: false,
   venster: '' as
-    '' | 'instel' | 'schermen' | 'bellen' | 'uitleg' | 'eenheid' | 'samen' | 'layout' | 'weer' | 'nieuw' | 'paneel',
+    | ''
+    | 'instel'
+    | 'schermen'
+    | 'bellen'
+    | 'uitleg'
+    | 'eenheid'
+    | 'samen'
+    | 'layout'
+    | 'weer'
+    | 'nieuw'
+    | 'paneel'
+    | 'sluiten',
   instelTab: 'jij' as 'jij' | 'toetsen' | 'spel' | 'drukte',
   eenheid: '',
   portotekst: '',

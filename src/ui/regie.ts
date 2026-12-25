@@ -88,6 +88,7 @@ import {
   ui,
   VENSTER,
   ververs,
+  opGsm,
   type Plaatsing,
   type Scherm,
 } from './staat';
@@ -1055,6 +1056,8 @@ function cijferToast(): void {
     toastTot = Date.now() + 14000;
   }
   vorigeCijfers = s.cijfers.length;
+  // Op een telefoon wacht je cijfer tot je hebt opgehangen, zodat het niets bedekt.
+  if (ui.toast && opGsm() && gesprekNu(s, st.ik)) toastTot = Math.max(toastTot, Date.now() + 9000);
   if (ui.toast && Date.now() > toastTot) ui.toast = null;
   if (ui.ere.length && Date.now() > ereTot) ui.ere = [];
   if (ui.weekklaar.length && Date.now() > weekTot) ui.weekklaar = [];

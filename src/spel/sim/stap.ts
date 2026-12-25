@@ -1,33 +1,22 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { droneMaal, stapDrone } from '../drone';
-import {
-  DIENST,
-  type Eenheid,
-  heeftDienst,
-  LEIDING,
-  type Rol,
-  ROLDIENST,
-  ROLVRAAG,
-  STATUS,
-  vast,
-  vloot,
-} from '../eenheden';
+import { DIENST, type Eenheid, heeftDienst, LEIDING, type Rol, ROLDIENST, STATUS, vast, vloot } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { TWEEDE } from '../lastig';
 import { korter, lesTik } from '../les';
-import { melding, type Melding, soort, vindMelding } from '../meldingen';
+import { melding, type Melding, soort, vindMelding, waarVan } from '../meldingen';
 import { zegtEenheid } from '../praat';
-import { opRit, type Routes, VERTREKT } from '../route';
+import { opRit, type Routes, schatRit, VERTREKT } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
-import { rijDoor } from './alarm';
+import { rijDoor, wachtOp } from './alarm';
 import { eenheid, groet, id, kans, logt, noteer, opKlok, twee, uurNu, zaakVan } from './basis';
 import { zegt } from './bellers';
 import { noteert } from './buiten';
 import { beoordeel } from './cijfer';
 import { doe } from './doen';
 import { bel, draaiVerhaal, ophangen, zegtBeller } from './gesprek';
-import { aanwezig, goedePlek, nodigNu, samen, tekort, vrij } from './kiezen';
+import { aanwezig, goedePlek, laterTekst, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
 import { weet } from './opdracht';
 import { maakPatienten, overdracht, patienten, verzorg } from './patient';
 import { bezorg, praat, zend } from './porto';
@@ -35,6 +24,15 @@ import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
 import { kanRol, opnieuwPlannen, past, plan, rust, verseWaar } from './rooster';
 import type { Incident, Spel, Zaak } from './types';
 import { afgeleverd, CELROL, haalOp, maakVervolg } from './verdachte';
+
+/** Een verdachte staat soms ver weg klaar. De afgesproken tijd laat genoeg ruimte om te rijden, plus tien minuten. */
+function aanrijtijd(s: Spel, m: Melding, w: number): number {
+  if (!m.cel) return 0;
+  const heen = plek(waarVan(m, w).plek).ll,
+    l = s.eenheden.filter((e) => vast(e.id).rol === 'NH' && !vast(e.id).leen);
+  if (!l.length) return 0;
+  return 600 + Math.min(...l.map((e) => schatRit(plek(vast(e.id).thuis).ll, heen, { prio: 3, soort: 'licht' })));
+}
 
 /** Een nieuwe melding: vanaf nu gaat de telefoon. */
 export function komtBinnen(s: Spel, r: Routes, mid: string, w: number): void {
@@ -50,7 +48,14 @@ export function komtBinnen(s: Spel, r: Routes, mid: string, w: number): void {
     extern: {},
     geweest: [],
     ...(m.dubbel ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}),
-    ...(m.rit ? { op: s.tijd + Math.ceil((opKlok(s, s.tijd) + m.rit.over) / 300) * 300 - opKlok(s, s.tijd) } : {}),
+    ...(m.rit
+      ? {
+          op:
+            s.tijd +
+            Math.ceil((opKlok(s, s.tijd) + Math.max(m.rit.over, aanrijtijd(s, m, w))) / 300) * 300 -
+            opKlok(s, s.tijd),
+        }
+      : {}),
     ...(m.cel ? { boef: { wie: '' } } : {}),
   };
   if (m.jacht) {
@@ -216,6 +221,14 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     }
   }
 }
+/** Wie er bij dit incident is of nog komt, ook wie eerst een andere melding afmaakt. */
+const komenEr = (s: Spel, i: Incident, z: Zaak): Rol[] =>
+  [
+    ...new Set([
+      ...i.eenheden,
+      ...s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => wachtOp(s, x).map((e) => e.id)),
+    ]),
+  ].map((x) => vast(x).rol);
 /** Eén incident: patiënten, extra hulp die nodig blijkt, en wanneer het klaar is. `gezien` onthoudt welke meldingen deze tel al aan de beurt waren. */
 function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<string>): void {
   if (i.status !== 'open') return;
@@ -244,11 +257,8 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (incs[0] === i) stapDrone(s, i, z, m, eerste, sinds);
   if (m.later && z.laterGemeld === undefined && eerste && sinds !== undefined && s.tijd - sinds > 70) {
     z.laterGemeld = s.tijd;
-    const mist = tekort(
-      nodigNu(z),
-      i.eenheden.map((x) => vast(x).rol),
-    );
-    praat(s, eerste, m.later.tekst, { vraag: mist.length > 0, incident: i.id, rol: mist[0]?.rol });
+    const mist = tekort(nodigNu(z), komenEr(s, i, z));
+    praat(s, eerste, laterTekst(z), { vraag: mist.length > 0, incident: i.id, rol: mist[0]?.rol });
     i.laatsteVraag = s.tijd;
   }
   if (m.later && z.laterGemeld === undefined) return;
@@ -276,19 +286,18 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     i.compleet = s.tijd;
     i.klaarOp = s.tijd + (alleenZorg ? 0 : m.duur * droneMaal(z) * korter(s));
   } else if (mist.length && eerste && !i.zonder && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
-    const komt = tekort(nodigNu(z), [...i.eenheden.map((x) => vast(x).rol), ...z.geweest.map((x) => vast(x).rol)]);
+    const komt = tekort(nodigNu(z), [...komenEr(s, i, z), ...z.geweest.map((x) => vast(x).rol)]);
     i.laatsteVraag = s.tijd;
     if (komt.length && (i.keer = (i.keer ?? 0) + 1) > 6) {
       i.zonder = true;
       i.klaarOp = s.tijd + 200;
       praat(s, eerste, 'Er komt niemand meer bij. Wij lossen het zelf zo goed mogelijk op.', { incident: i.id });
     } else if (komt.length)
-      praat(
-        s,
-        eerste,
-        `Wij hebben hier nog ${komt.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + ROLVRAAG[x.rol[0]]).join(' en ')} nodig.`,
-        { vraag: true, incident: i.id, rol: komt[0].rol },
-      );
+      praat(s, eerste, `Wij hebben hier nog ${opsomming(komt)} nodig.`, {
+        vraag: true,
+        incident: i.id,
+        rol: komt[0].rol,
+      });
   }
   const wachtPat = patienten(s, z.id).some((p) => p.status === 'plaats'),
     wachtExt = externen.some((x) => z.extern[x]?.er === undefined);
@@ -407,7 +416,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   const al = Object.keys(i.terplaatse).map((x) => vast(x).rol),
     pat = patienten(s, z.id),
     nodig = [
-      ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...z.extra]),
+      ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...z.extra], z.id),
       ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],

@@ -134,6 +134,13 @@ export function verwacht(s: Spel, e: Eenheid, i: Incident, r?: Routes): { vrij: 
   return { vrij: sec, aan: sec + 12 + rijSec(s, waar, i.plek!, i.prio ?? 2, vast(e.id).rol, r) };
 }
 
+/** Een vraag om dit soort eenheid is beantwoord zodra je er een stuurt of alvast klaarzet. */
+function beantwoord(s: Spel, i: Incident, mee: Eenheid[]): void {
+  for (const p of s.porto)
+    if (p.incident === i.id && p.rol && p.antwoord === undefined && mee.some((e) => p.rol!.includes(vast(e.id).rol)))
+      p.antwoord = s.tijd;
+}
+
 export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefined, wie: string): void {
   if (!i || !e) return;
   const l = (e.hierna ?? []).filter((q) => hierna(s, e).some((x) => x.id === q.i)),
@@ -167,6 +174,7 @@ export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefin
     3,
   );
   noteer(s, i, 'SYS', `${e.id} komt zodra hij vrij is`);
+  beantwoord(s, i, [e]);
 }
 
 /** Wie vrij is en al een volgende melding had, wordt daar meteen voor gealarmeerd. */
@@ -218,7 +226,5 @@ export function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: strin
     const l = mee.filter((e) => vast(e.id).dienst === d).map((e) => e.id);
     if (l.length) noteer(s, i, 'SYS', `Alarm ${nr}, ${DIENST[d].toLowerCase()}: ${l.join(', ')}`);
   }
-  for (const p of s.porto)
-    if (p.incident === i.id && p.rol && p.antwoord === undefined && mee.some((e) => p.rol!.includes(vast(e.id).rol)))
-      p.antwoord = s.tijd;
+  beantwoord(s, i, mee);
 }

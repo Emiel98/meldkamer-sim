@@ -124,12 +124,15 @@ export const WOORDEN: [RegExp, string][] = [
   [/ziekte|medicijn|allergi|voorgeschiedenis|zwanger|andere klachten|eerder gehad|\blast van/, 'klachten letsel'],
   [/bloed|letsel|gewond|pijn|wond|breuk|gebroken|mankeert|klacht/, 'letsel klachten'],
   [/wapen|\bmes(sen)?\b|pistool|gewapend/, 'wapens'],
-  [/uiterlijk|zie(t|n) .* eruit|signalement|kleding|draagt|kleren|lang is (hij|zij)|beschrijv/, 'signalement'],
+  [
+    /uiterlijk|(zie(t|n)|zag(en)?) .* eruit|signalement|kleding|draagt|kleren|lang is (hij|zij)|beschrijv/,
+    'signalement',
+  ],
   [/kenteken|welke auto|wat voor (auto|voertuig|scooter|fiets)|voertuig|in een auto/, 'voertuig'],
   [/welke kant|richting|gevlucht|waar ging|waarheen|weggerend/, 'vlucht'],
   [/dader|is (hij|zij|die|de man|de vrouw) (er|daar) nog|nog in de buurt|wie (deed|heeft)/, 'dader'],
   [/veilig|gevaar/, 'veilig'],
-  [/rijbaan|rijstrook|weg .*vrij|verkeer (nog )?(langs|door)|geblokkeerd/, 'rijbaan'],
+  [/rijbaan|rijstrook|weg .*vrij|verkeer (er )?(nog )?(langs|door|erlangs|erdoor)|geblokkeerd/, 'rijbaan'],
   [
     /onderweg|kom(t|en) eraan|(stuur|sturen|gestuurd)|(hulp|ambulance|politie|brandweer|iemand|collega.?s?) .*(komt|komen|rijdt|rijden)/,
     'onderweg',

@@ -50,7 +50,7 @@ export { beller, gebied, nummerVan, zoekNummer, RINKEL, rinkelt, vanAnder, wacht
 export { adresKeuzes, spoedKeuze, ritKeuze, antwoordOp, straksGezegd, nieuwIncident } from './sim/gesprek';
 export { nogOpen } from './sim/buiten';
 export { magAntwoord, praat, zend, roep } from './sim/porto';
-export { vrij, schatting, type Keus, uitleg, voorstel, tekort, nodigNu } from './sim/kiezen';
+export { vrij, schatting, type Keus, uitleg, voorstel, tekort, nodigNu, VERVANGT } from './sim/kiezen';
 export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';
 export { hierna, wachtOp, kanHierna, verwacht } from './sim/alarm';

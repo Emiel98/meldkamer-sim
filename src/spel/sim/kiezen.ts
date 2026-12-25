@@ -1,6 +1,6 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
 import { rijMaal } from '../bijzonder';
-import { type Eenheid, type Rol, vast, type Vast, vloot } from '../eenheden';
+import { type Eenheid, eigenVloot, type Rol, ROLVRAAG, vast, type Vast } from '../eenheden';
 import { afstandM, plek } from '../gebied';
 import { melding, type Nodig, soort, type Waar } from '../meldingen';
 import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
@@ -36,7 +36,7 @@ export interface Keus {
 }
 
 /** Heb je een soort voertuig niet, of is er geen vrij, dan doet een ander het ook. */
-const VERVANGT: Partial<Record<Rol, Rol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
+export const VERVANGT: Partial<Record<Rol, Rol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
 
 /** Het voorstel, met uitleg per regel: wie, hoe snel, en wie de volgende keuze was. */
 export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[] {
@@ -102,24 +102,45 @@ export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
   return uit;
 }
 
-/** Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. */
-export const samen = (l: Nodig[]): Nodig[] => {
-  const m = new Map<string, Nodig>();
+/** Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. Wat je niet hebt, is nooit verplicht; iets lenen voor een andere melding verandert dat niet. */
+export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
+  const heb = eigenVloot(zaak),
+    m = new Map<string, Nodig>();
   for (const x of l) {
     const k = [...x.rol].sort().join(),
       o = m.get(k);
     if (!o || o.n < x.n) m.set(k, x);
   }
   return [...m.values()].flatMap((x) => {
-    const n = Math.min(x.n, vloot().filter((v) => x.rol.includes(v.rol)).length);
+    const n = Math.min(x.n, heb.filter((v) => x.rol.includes(v.rol)).length);
     return n ? [n === x.n ? x : { ...x, n }] : [];
   });
 };
 
 export const nodigNu = (z: Zaak): Nodig[] => {
   const m = melding(z.m);
-  return samen([...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : []), ...z.extra]);
+  return samen([...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : []), ...z.extra], z.id);
 };
+
+/** Een zin waarin een eenheid om hulp vraagt. */
+const VRAAGT = /\bgraag\b|\bnodig\b|\bkan\b/i;
+export const opsomming = (l: Nodig[]): string =>
+  l.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + ROLVRAAG[x.rol[0]]).join(' en ');
+/** Wat een eenheid later nog meldt. Hij vraagt alleen om wat jij zelf hebt of voor deze melding leende. */
+export function laterTekst(z: Zaak): string {
+  const { tekst, nodig } = melding(z.m).later!,
+    heb = samen(nodig, z.id);
+  if (
+    tekort(
+      nodig,
+      heb.flatMap((x) => Array<Rol>(x.n).fill(x.rol[0])),
+    ).length === 0
+  )
+    return tekst;
+  const verhaal = tekst.split(/(?<=[.!?]) /).filter((q) => !VRAAGT.test(q));
+  if (heb.length) verhaal.push(`Graag ${opsomming(heb)}.`);
+  return verhaal.join(' ') || 'Wij lossen het hier zelf op.';
+}
 
 export const goedePlek = (i: Incident, w: Waar): boolean => i.plek === w.plek;
 

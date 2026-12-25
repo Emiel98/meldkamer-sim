@@ -29,7 +29,7 @@ export function verbeter(t: string): string {
 const deelIn = (t: string): string[] =>
   t
     .split(
-      /[?.!,;:]+|\ben (?=(?:is|zijn|wat|waar|hoe|heeft|hebt|heb|kunt|kun|kan|wie|welke|ziet|zit|staat|ademt|blijf|ga|wacht|houd)\b)/,
+      /[?.!,;:]+|\ben (?=(?:is|zijn|wat|waar|hoe|heeft|hebt|heb|kunt|kun|kan|wie|welke|ziet|zag|zagen|zit|zaten|staat|staan|ademt|ben|bent|was|waren|had|hadden|draagt|droeg|droegen|gaat|gaan|ging|gingen|mag|moet|blijf|ga|wacht|houd|leg|pak|doe)\b)/,
     )
     .map((x) => x.trim())
     .filter(Boolean);

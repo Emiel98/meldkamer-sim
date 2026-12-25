@@ -494,6 +494,7 @@ export function bijstand(s: Spel, r: Routes, i: Incident, rol: Rol, wie: string,
       thuis: p.id,
       uitruk: 60,
       leen: buur,
+      voor: i.zaak,
     };
   s.kamer = { ...k, plekken: [...k.plekken, p], eenheden: [...k.eenheden, v] } as Kamer;
   gebruik(s.kamer);

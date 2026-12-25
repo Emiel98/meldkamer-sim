@@ -20,7 +20,8 @@ import { acc, pinTekst, waarschuwing } from './account';
 import { editor, startEditor } from './editor';
 import { eenheidvenster, overzicht } from './eenheden';
 import { ic } from './icons';
-import { incidenten, uitlegvenster } from './incident';
+import { vast } from '../spel/eenheden';
+import { incidenten, inzetlijst, sluitvenster, uitlegvenster } from './incident';
 import { instellingen, layoutkeuze, schermenvenster, vraagtLayout } from './instel';
 import { beginStemmen, proefzin, STEMMB, stemmen } from './spraak';
 import { kaart, tekenKaart } from './kaartscherm';
@@ -85,6 +86,13 @@ import { sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
 
 const app = document.getElementById('app')!;
 
+/** Een dienst stopt pas als alles is afgerond. */
+function nogOpen(x: Spel): string {
+  const n = x.incidenten.filter((i) => i.status !== 'gesloten').length;
+  return n
+    ? `Rond ${n === 1 ? 'het incident af dat' : `de ${n} incidenten af die`} nog ${n === 1 ? 'openstaat' : 'openstaan'}, dan zit je dienst erop.`
+    : 'Je dienst zit er bijna op.';
+}
 function hintbalk(x: Spel): TemplateResult {
   if (ui.leiding)
     return html`<div class="hint leiding" role="alert"><b>Beheerder:</b> ${ui.leiding}<button class="weg altijd" aria-label="Sluit bericht" @click=${() => {
@@ -117,10 +125,13 @@ function hintbalk(x: Spel): TemplateResult {
     return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt())
     return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
+  const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(vast(e.id).dienst));
+  if (mis && !(opGsm() && gesprekNu(x, st.ik)))
+    return html`<div class="hint taak mis" role="alert"><span><b>${mis.id} kreeg het alarm niet.</b> Dit voertuig rijdt nog niet.</span><button @click=${() => stuur({ d: 'opnieuw', incident: mis.incident!, eenheid: mis.id })}>Alarmeer opnieuw</button></div>`;
   const vliegt = gesprekNu(x, st.ik) && !samen.code ? null : dronebalk(x);
   if (vliegt) return vliegt;
   if (looptAf(x) && !gesprekNu(x, st.ik))
-    return html`<div class="hint stil"><span>Je dienst zit er bijna op. Er komen geen nieuwe meldingen meer.</span>${leidt() ? html`<button class="nu" @click=${() => stuur({ d: 'langer', x: 0 })}>Speel door</button><button @click=${() => stuur({ d: 'langer', x: 3600 })}>Nog een uur</button>` : nothing}</div>`;
+    return html`<div class="hint stil"><span>Er komen geen nieuwe meldingen meer. ${nogOpen(x)}</span>${leidt() ? html`<button class="nu" @click=${() => stuur({ d: 'langer', x: 0 })}>Speel door</button><button @click=${() => stuur({ d: 'langer', x: 3600 })}>Nog een uur</button>` : nothing}</div>`;
   if (samen.stil)
     return html`<div class="hint">${samen.van || 'De leider'} is even weg. Duurt het langer, dan neemt een ander zolang waar.</div>`;
   if (x.vaart === 0 && !gesprekNu(x, st.ik))
@@ -149,7 +160,7 @@ function hintbalk(x: Spel): TemplateResult {
       keur.nieuws = NIEUWS;
       bewaarKeur();
     };
-    return html`<div class="hint taak" role="status"><span>Er is nieuws: niveaus, sneltoetsen en vragen in tabbladen.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Er is nieuws, zoals een knop om bijstand te vragen.</span><button @click=${() => {
       weg();
       ui.venster = 'nieuw';
       ververs();
@@ -250,6 +261,8 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
           ververs();
         }),
       );
+    case 'sluiten':
+      return i && i.status !== 'gesloten' ? venster('Incident sluiten?', dicht, sluitvenster(i, dicht)) : nothing;
     case 'uitleg':
       return i ? venster('Uitleg bij het voorstel', dicht, uitlegvenster(x, i), true) : nothing;
     default:
@@ -265,7 +278,7 @@ function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing {
   return b ? html` <b class="plus">+${euro(b)}</b>` : x.loon && acc.info?.korps ? ' Geen salaris.' : nothing;
 }
 const toast = (x: Spel): TemplateResult | typeof nothing =>
-  ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2)
+  ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) && !(opGsm() && gesprekNu(x, st.ik))
     ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => {
         ui.oordeel = ui.toast;
         ui.toast = null;
@@ -280,6 +293,8 @@ const toast = (x: Spel): TemplateResult | typeof nothing =>
           : nothing;
 opNeem(neemOp);
 let regelTel = '',
+  rijTel = '',
+  keuzeTel = '',
   kladTel = '',
   chatTel = 0;
 let praatTel = '';
@@ -379,8 +394,16 @@ function teken(): void {
     t = g && r ? `${g.id}|${g.regels.length}|${g.bezig}|${r.clientHeight}` : '';
   if (r && t !== regelTel) r.scrollTop = r.scrollHeight;
   regelTel = t;
+  const i = incidentNu(x, st.ik),
+    gekozen = i ? `${i.id}|${i.keuze.join()}` : '';
+  if (!gsm && i && i.id !== rijTel) document.querySelector('tr.kies.nu')?.scrollIntoView({ block: 'nearest' });
+  rijTel = i?.id ?? '';
+  if (inzetlijst.omhoog && gekozen !== keuzeTel) {
+    document.querySelector('button.een')?.closest('.rol')?.scrollTo({ top: 0 });
+    inzetlijst.omhoog = false;
+  }
+  keuzeTel = gekozen;
   const k = document.getElementById('klad'),
-    i = incidentNu(x, st.ik),
     n = i ? `${i.id}${i.kladblok.length}` : '';
   if (k && n !== kladTel) k.scrollTop = k.scrollHeight;
   kladTel = n;

@@ -4,7 +4,7 @@ import { DIENST } from '../spel/eenheden';
 import { AARD, plekNaam, ziekenhuizen, type Plek } from '../spel/gebied';
 import { zoekPlek, zoekSoort } from '../spel/zoek';
 import { SOORTEN, type SoortId } from './soorten';
-import { ververs } from './staat';
+import { ververs, waarTekst } from './staat';
 
 /** Het zoekveld waar nu in wordt getypt. Er is er altijd hooguit één open. */
 let nu: { sleutel: string; tekst: string; op: number; el: HTMLInputElement } | null = null;
@@ -102,7 +102,7 @@ export const plekKeuze = (
   sleutel: string,
   nu: string | undefined,
   kies: (id: string, nr?: string) => void,
-  o: { label?: string; leeg?: string; posten?: boolean; zh?: boolean } = {},
+  o: { label?: string; leeg?: string; posten?: boolean; zh?: boolean; nr?: string } = {},
 ): TemplateResult => {
   const keus = (p: Plek, nr?: string): Keus => ({
     naam: p.naam ?? `${p.straat}${nr ? ` ${nr}` : ''}`,
@@ -112,7 +112,7 @@ export const plekKeuze = (
   return veld({
     sleutel,
     label: o.label ?? 'Straat en plaats',
-    waarde: nu ? plekNaam(nu) : '',
+    waarde: nu ? (o.nr ? waarTekst({ plek: nu, nr: o.nr }) : plekNaam(nu)) : '',
     leeg: o.leeg ?? 'Typ een straat of plaats',
     niets: 'Niets gevonden. Probeer een ander stuk van de naam.',
     zoek: (t) => {
@@ -132,6 +132,21 @@ export const plekKeuze = (
     },
   });
 };
+/**
+ * Tik je op een knop terwijl een veld open staat, dan mag het toetsenbord pas dicht als de tik is aangekomen.
+ * Anders verschuift het scherm onder je vinger en gaat de tik verloren.
+ */
+addEventListener(
+  'mousedown',
+  (e) => {
+    const el = document.activeElement,
+      knop = e.target instanceof Element ? e.target.closest<HTMLElement>('button') : null;
+    if (!knop || !(el instanceof HTMLInputElement) || !(nu || el.closest('.gsm'))) return;
+    e.preventDefault();
+    knop.addEventListener('click', () => el.blur(), { once: true });
+  },
+  true,
+);
 addEventListener('resize', mee);
 addEventListener('scroll', mee, { capture: true, passive: true });
 window.visualViewport?.addEventListener('resize', mee);

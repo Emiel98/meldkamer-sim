@@ -80,6 +80,48 @@ for (const scherm of SCHERMEN)
       expect(['AR', 'TP']).toContain(e.status);
       expect(v.tekst()).toContain(e.id);
     });
+
+    it('niemand vrij: je vraagt meteen bijstand bij de inzet', async () => {
+      const v = await openSpel(scherm);
+      await maakIncident(v);
+      if (!v.knop('voorstel'))
+        await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
+      expect(v.metTekst('Vraag bijstand')).toBeNull();
+      for (const e of v.spel().eenheden) if (e.id.startsWith('AMB')) e.status = 'BD';
+      await v.voerUit({ d: 'kies', incident: v.spel().incidenten[0].id });
+      await v.klik(v.metTekst('Vraag bijstand'), 'bijstand vragen');
+      await v.later(2);
+      const [i] = v.spel().incidenten;
+      expect(v.spel().kamer!.eenheden.some((x) => x.leen && x.voor === i.zaak && i.keuze.includes(x.id))).toBe(true);
+      expect(v.metTekst('Vraag bijstand')).toBeNull();
+    });
+
+    it('een mislukte alarmering en een incident dat nog loopt', async () => {
+      const v = await openSpel(scherm);
+      await maakIncident(v);
+      if (!v.knop('voorstel'))
+        await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
+      await v.klik(v.knop('voorstel'), 'een voorstel');
+      await v.klik(v.knop('alarmeer'), 'alarmeren');
+      const [i] = v.spel().incidenten,
+        e = v.spel().eenheden.find((x) => x.id === i.ingezet[0])!;
+      await v.voerUit({ d: 'ophangen' });
+      i.taken[0].runs[0].goed = false;
+      await v.later(20);
+      expect(v.tekst()).toContain('kreeg het alarm niet');
+      await v.klik(v.metTekst('Alarmeer opnieuw'), 'opnieuw alarmeren');
+      expect(e.mislukt).toBeFalsy();
+      expect(v.tekst()).not.toContain('kreeg het alarm niet');
+      // Sluiten van iets wat nog loopt, vraagt eerst. Een dubbele tik sluit dus niets.
+      const knop = v.metTekst('Sluit incident') ?? document.querySelector<HTMLButtonElement>('[data-les="sluit"]');
+      await v.klik(knop, 'sluiten');
+      expect(i.status).toBe('open');
+      await v.klik(v.metTekst('Laat open'), 'open laten');
+      expect(i.status).toBe('open');
+      await v.klik(knop, 'sluiten');
+      await v.klik(v.metTekst('Sluit toch'), 'toch sluiten');
+      expect(i.status).toBe('gesloten');
+    });
   });
 
 describe('niveau op het scherm', () => {

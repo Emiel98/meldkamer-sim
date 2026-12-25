@@ -85,6 +85,7 @@ export interface Venster {
   /** laat precies deze melding binnenkomen, en verder niets */ belt: (melding: string) => Promise<void>;
   typ: (veld: HTMLInputElement | null, tekst: string) => Promise<void>;
   toets: (key: string, op?: HTMLElement) => Promise<void>;
+  /** een actie zonder knop, als die knop er hier niet toe doet */ voerUit: (a: object) => Promise<void>;
   /** wat het spel naar de server stuurde */ gestuurd: string[];
 }
 interface Proefmk {
@@ -209,10 +210,17 @@ export async function openSpel(scherm: Proefscherm, niveau: 1 | 2 | 3 = 1): Prom
       op.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       await teken();
     },
+    voerUit: async (a) => {
+      mk.voerUit(a);
+      await teken();
+    },
     gestuurd,
   };
   for (let i = 0; i < 50 && !v.metTekst('Begin alleen'); i++) await teken();
   await v.klik(v.metTekst('Begin alleen'), 'een dienst beginnen');
+  // Een vorige test kan nog een open dienst bewaren. Dan vraagt het spel eerst of die weg mag.
+  const opnieuw = v.metTekst('Begin toch opnieuw');
+  if (opnieuw) await v.klik(opnieuw, 'opnieuw beginnen');
   for (let i = 0; i < 50 && !mk.s; i++) await teken();
   if (!mk.s) throw new Error('De dienst begint niet');
   await teken();
