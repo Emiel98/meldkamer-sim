@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adressen, afstandM, isNr, plek, PLEKKEN } from '../src/spel/gebied';
 import { gebruik, keurKamer, STANDAARD, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN, VERS, WAREN, waarVan } from '../src/spel/meldingen';
@@ -10,7 +10,9 @@ import { NL, type Plaats } from '../src/spel/nederland';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const R: Routes = (a, b) => schat(a, b), GROOT: Kamer = { ...STANDAARD, id: 'korps_proef', eenheden: STANDAARD.eenheden.map((e) => (PLEKKEN.find((p) => p.id === e.thuis)!.soort === 'adres' ? { ...e, thuis: 'post-elst' } : e)), plekken: [...PLEKKEN.filter((p) => p.soort !== 'adres' || /^[AN]\d/.test(p.straat)), ...Array.from({ length: 160 }, (_, i) => ({ id: `s${i}`, straat: `Proefstraat${i}`, plaats: ['Elst', 'Arnhem', 'Epe', 'Velp'][i % 4], ll: [5.8 + (i % 13) * 0.01, 51.9 + (i % 11) * 0.008] as [number, number], soort: 'adres' as const, nrs: [String(3 + (i * 7) % 90)] }))] };
-afterEach(() => { gebruik(); vi.unstubAllGlobals(); });
+// Deze tests laten de kaartdienst expres mislukken. Die meldingen horen niet in het logboek van de bouw.
+beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+afterEach(() => { gebruik(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('echte adressen', () => {
   it('vaste straten hebben echte huisnummers, op één na zonder huizen', () => { const l = PLEKKEN.filter((p) => p.soort === 'adres' && !p.aard && !/^[AN]\d/.test(p.straat)); expect(l.filter((p) => !p.nrs).map((p) => p.id)).toEqual(['nijm-singel']); for (const p of l) for (const n of p.nrs ?? []) expect(isNr(n), `${p.id} ${n}`).toBe(true); });

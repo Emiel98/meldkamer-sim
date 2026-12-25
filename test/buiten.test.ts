@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AARD, adressen, afstandM, buiten, plek, type Aard, type LL, type Plek } from '../src/spel/gebied';
 import { gebruik, keurKamer, STANDAARD, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN, VERS, WAREN, waarVan } from '../src/spel/meldingen';
@@ -12,7 +12,9 @@ import { buitenVoor, isVol, keurGebieden, keurWater, LEEG, rand, soortGebied, vu
 const R: Routes = (a, b) => schat(a, b), SOORT = Object.keys(AARD) as Aard[];
 const b = (i: number, aard: Aard): Plek => ({ id: `b${aard}${i}`, straat: `${AARD[aard]} ${'abcdef'[i]}`, plaats: ['Epe', 'Velp'][i % 2], ll: [5.8 + i * 0.01, 51.95 + i * 0.01], soort: 'adres', aard });
 const MET: Kamer = { ...STANDAARD, id: 'korps_buiten', plekken: [...STANDAARD.plekken.filter((p) => !p.aard), ...SOORT.flatMap((a) => Array.from({ length: 5 }, (_, i) => b(i, a)))] }, ZONDER: Kamer = { ...MET, plekken: MET.plekken.filter((p) => !p.aard) };
-afterEach(() => { gebruik(); vi.unstubAllGlobals(); });
+// Deze tests laten de kaartdienst expres mislukken. Die meldingen horen niet in het logboek van de bouw.
+beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+afterEach(() => { gebruik(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('meldingen op het water, in het bos en op sportterreinen', () => {
   const l = MELDINGEN.filter((m) => m.terrein && m.terrein !== 'snelweg');
