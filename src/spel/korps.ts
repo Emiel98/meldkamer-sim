@@ -175,11 +175,11 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
   }
 }
 
-/** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. */
-export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number; /** voertuigen die erheen gingen */ e?: string[]; /** gekozen prioriteit */ p?: number }[], nu: number): { k: Korps; erbij: number; n: number; per: number[] } {
+/** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. `vanzelf` is of het onderhoud vanzelf mag gaan. */
+export function betaal(oud: Korps, dienst: string, van: number, items: { m: string; c: number; /** voertuigen die erheen gingen */ e?: string[]; /** gekozen prioriteit */ p?: number }[], nu: number, vanzelf = true): { k: Korps; erbij: number; n: number; per: number[] } {
   const k = werkBij(oud, nu); let b = k.betaald.find((x) => x.id === dienst); if (!b) { b = { id: dienst, n: 0 }; k.betaald = [...k.betaald, b].slice(-8); } const h = Math.floor(nu / 3_600_000); if (k.uur.h !== h) k.uur = { h, n: 0 }; let erbij = 0, aantal = 0; const per: number[] = [], bez = bemanning(k);
   for (const [i, x] of items.slice(0, 200).entries()) { if (van + i !== b.n || k.uur.n >= 400) continue; b.n++; k.uur.n++; const s = salaris(x.m, x.c, nu, x.p); per[i] = s; if (s) { erbij += s; aantal++; k.missies++; telMee(k.tel ??= {}, k.ere ??= {}, x, k.missies, nu); if (x.e?.length) gebruikt(k, x.e, x.c, bez); } }
-  if (erbij) { const v = dezeWeek(k, nu); k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal }; k.verdiend += erbij; const top = k.boek[0]; if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) { k.geld += erbij; k.boek = [{ t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij }, ...k.boek.slice(1)]; } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij); if (k.auto) naarGarage(k, moetNaGarage(k), nu); }
+  if (erbij) { const v = dezeWeek(k, nu); k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal }; k.verdiend += erbij; const top = k.boek[0]; if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) { k.geld += erbij; k.boek = [{ t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij }, ...k.boek.slice(1)]; } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij); if (k.auto && vanzelf) naarGarage(k, moetNaGarage(k), nu); }
   return { k, erbij, n: b.n, per: Array.from(per, (x) => x ?? -1) };
 }
 

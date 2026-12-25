@@ -37,7 +37,7 @@ export const droneSoort = (m: Melding): DroneSoort | undefined => bijVan(m)?.[0]
 /** Alle meldingen waar de drone bij kan helpen. */
 export const DRONEMELDINGEN = Object.keys(BIJ);
 /** Bij storm of mist blijft de drone aan de grond. */
-export const kanVliegen = (s: Spel): boolean => droneRegels().aan && s.weer?.soort !== 'storm' && s.weer?.soort !== 'mist';
+export const kanVliegen = (s: Spel): boolean => droneRegels().aan && !s.grens?.geenDrone && s.weer?.soort !== 'storm' && s.weer?.soort !== 'mist';
 const boven = (d: Drone): boolean => d.stand === 'wacht' || d.stand === 'kijkt';
 /** Zoveel keer de gewone tijd zijn de eenheden bezig. */
 export const droneMaal = (z: Zaak): number => (z.drone?.stand === 'zelf' ? 1 + z.drone.procent / 100 : 1);
@@ -63,6 +63,8 @@ export function stapDrone(s: Spel, i: Incident, z: Zaak, m: Melding, eerste: Een
     const zaad = Math.floor(hash(s.begin | 0, Number(z.id.replace(/\D/g, '')) || 1, z.w, m.id.length)() * 1e9); z.drone = { soort: bij[0], op: s.tijd, actie: s.tijd, stand: 'wacht', zaad, wat: [...bij[1]], gezien: [], minuut: r.minuut, procent: r.procent[bij[0]], ...(eigen ? { eigen: true as const } : {}) };
     noteer(s, i, 'SYS', eigen ? 'Jullie drone hangt boven het incident' : 'De drone van de regio hangt boven het incident'); zend(s, eerste, { tekst: 'De drone hangt boven ons. Kun je van boven meekijken?', af: true, incident: i.id }, 1); return;
   }
+  // Eindigt premium terwijl er een drone hangt, dan kost dat geen tijd.
+  if (s.grens?.geenDrone && boven(d)) d.procent = 0;
   if (!boven(d) || s.tijd - d.actie < d.minuut) return; const meer = d.gezien.length ? 'de rest' : 'dit'; d.stand = 'zelf';
   for (const x of s.incidenten) if (x.zaak === i.zaak && x.status === 'open' && x.klaarOp !== undefined) x.klaarOp += (m.duur * d.procent) / 100;
   noteer(s, i, 'SYS', d.procent ? `Niemand keek mee met de drone, de eenheden hebben ${d.procent}% meer tijd nodig` : 'Niemand keek mee met de drone, de eenheden doen het zelf'); const e = erBij(s, i); if (e) zend(s, e, { tekst: d.procent ? `Wij pakken ${meer} zelf op. Dat duurt iets langer.` : `Wij pakken ${meer} zelf op.`, af: true, incident: i.id }, 1);

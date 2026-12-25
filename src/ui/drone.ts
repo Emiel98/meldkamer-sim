@@ -6,6 +6,7 @@ import { melding, wortel } from '../spel/meldingen';
 import { eenheid, gesprekNu, wachtrij, type Incident, type Spel } from '../spel/sim';
 import type { Beeld } from './drone/beeld';
 import { ic } from './icons';
+import { heeft } from './premium';
 import { oudeVersie } from './versie';
 import { BEHEER, duurTekst, mijnTaken, naarScherm, st, stuur, ui, ververs } from './staat';
 
@@ -16,7 +17,7 @@ export const opNeem = (f: (id: string) => void): void => { neem = f; }, opNeemNu
 export const droneOpen = (): boolean => !!open;
 export function sluitDrone(): void { if (!open) return; const o = open; open = null; o.beeld?.stop(); o.el.remove(); document.documentElement.classList.remove('metdrone'); ververs(); }
 export function openDrone(i: Incident): void {
-  const s = st.s; if (!s || BEHEER || !i.plek || open || !droneBij(s, i)) return; ui.venster = ''; const zaak = i.zaak, id = i.id, z = s.zaken[zaak], p = plek(i.plek), kamer = s.kamer?.id, el = document.createElement('div'); el.className = 'dronescherm'; el.tabIndex = -1; document.body.appendChild(el); document.documentElement.classList.add('metdrone'); open = { zaak, incident: id, el, beeld: null };
+  const s = st.s; if (!s || BEHEER || !heeft('drone') || !i.plek || open || !droneBij(s, i)) return; ui.venster = ''; const zaak = i.zaak, id = i.id, z = s.zaken[zaak], p = plek(i.plek), kamer = s.kamer?.id, el = document.createElement('div'); el.className = 'dronescherm'; el.tabIndex = -1; document.body.appendChild(el); document.documentElement.classList.add('metdrone'); open = { zaak, incident: id, el, beeld: null };
   const nu = (): Spel => st.s ?? s, inc = (): Incident | undefined => nu().incidenten.find((x) => x.id === id && x.status === 'open'), drone = () => (inc() ? nu().zaken[zaak]?.drone : undefined), er = () => nu().incidenten.filter((x) => x.zaak === zaak).flatMap((x) => x.eenheden).filter((e) => eenheid(nu(), e).status === 'TP'); let laatst = '';
   void import('./drone/beeld').then(({ openBeeld }) => {
     if (open?.el !== el) return; open.beeld = openBeeld(el, { m: wortel(melding(z.m)), waar: `${metLid(p.straat)} in ${p.plaats}`, nacht: donker(s), wind: s.weer?.wind ?? 12, adres: (wat) => `/api/drone?plek=${encodeURIComponent(p.id)}&wat=${wat}${kamer && kamer !== 'gelderland' ? `&kamer=${encodeURIComponent(kamer)}` : ''}`, drone, rest: () => { const d = drone(); return d ? droneRest(nu(), d) : 0; }, tijd: () => nu().tijd,
@@ -30,7 +31,7 @@ export function werkDroneBij(x: Spel | null): void { if (!open) return; if (!x |
 export const metLid = (straat: string): string => (/^(de|het|'t|den|op|aan|in|onder|achter|bij)\s/i.test(straat) ? straat : `${/(plein|pad|erf|park|hof|bos|veld|eiland|kwartier)$/i.test(straat) ? 'het' : 'de'} ${straat}`);
 /** Balk bovenin zolang er een drone wacht, met de tijd die je nog hebt. */
 export function dronebalk(x: Spel): TemplateResult | null {
-  if (BEHEER) return null; const q = dronesNu(x)[0]; if (!q || !q.i.plek) return null; const rest = droneRest(x, q.d), p = plek(q.i.plek), n = dronesNu(x).length; return html`<div class="hint dronehint ${rest < 20 ? 'haast' : ''}" role="status">${ic.drone}<span>Drone boven ${metLid(p.straat)} in ${p.plaats}. Nog <b>${duurTekst(Math.ceil(rest))}</b>, daarna doen zij het zelf${q.d.procent ? ` en duurt het ${q.d.procent}% langer` : ''}.${n > 1 ? ` Er ${n === 2 ? 'wacht nog een drone' : `wachten nog ${n - 1} drones`}.` : ''}</span><button class="nu" @click=${() => openDrone(q.i)}>Kijk mee</button></div>`;
+  if (BEHEER || !heeft('drone')) return null; const q = dronesNu(x)[0]; if (!q || !q.i.plek) return null; const rest = droneRest(x, q.d), p = plek(q.i.plek), n = dronesNu(x).length; return html`<div class="hint dronehint ${rest < 20 ? 'haast' : ''}" role="status">${ic.drone}<span>Drone boven ${metLid(p.straat)} in ${p.plaats}. Nog <b>${duurTekst(Math.ceil(rest))}</b>, daarna doen zij het zelf${q.d.procent ? ` en duurt het ${q.d.procent}% langer` : ''}.${n > 1 ? ` Er ${n === 2 ? 'wacht nog een drone' : `wachten nog ${n - 1} drones`}.` : ''}</span><button class="nu" @click=${() => openDrone(q.i)}>Kijk mee</button></div>`;
 }
 /** Knop bij het incident zelf. */
-export const droneknop = (x: Spel, i: Incident): TemplateResult | typeof nothing => { const d = BEHEER ? undefined : droneBij(x, i); return d ? html`<button class="knop groen" @click=${() => openDrone(i)}>${ic.drone} Drone, ${duurTekst(Math.ceil(droneRest(x, d)))}</button>` : nothing; };
+export const droneknop = (x: Spel, i: Incident): TemplateResult | typeof nothing => { const d = BEHEER || !heeft('drone') ? undefined : droneBij(x, i); return d ? html`<button class="knop groen" @click=${() => openDrone(i)}>${ic.drone} Drone, ${duurTekst(Math.ceil(droneRest(x, d)))}</button>` : nothing; };

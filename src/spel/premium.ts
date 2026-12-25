@@ -1,0 +1,22 @@
+/** Regels voor premium die scherm, server en beheer delen. Zolang het uit staat, heeft iedereen alles. Betalen zit hier niet in: het beheer geeft premium met de hand. */
+export type Premiumdeel = 'tempo' | 'drone' | 'rit' | 'onderhoud';
+export const PREMIUMDEEL: Record<Premiumdeel, { naam: string; uitleg: string; /** zoals het in een zin staat */ zin: string }> = {
+  tempo: { naam: 'Meer meldingen', uitleg: 'Sneller dan de gewone snelheid, tot 8x', zin: 'meldingen tot 8x zo snel' }, drone: { naam: 'Meekijken met de drone', uitleg: 'Zonder premium komt er geen drone, en duurt het werk ook niet langer', zin: 'meekijken met de drone' },
+  rit: { naam: 'Meerijden in 3D', uitleg: 'De knop Rijd mee bij een voertuig', zin: 'meerijden in 3D' }, onderhoud: { naam: 'Onderhoud vanzelf', uitleg: 'Zonder premium stuur je voertuigen zelf naar de garage', zin: 'onderhoud dat vanzelf gaat' },
+};
+export const PREMIUMDELEN = Object.keys(PREMIUMDEEL) as Premiumdeel[], TEMPI = [1, 2, 4], HOOGSTE = 8;
+export interface PremiumRegels { /** het verschil geldt nu */ aan: boolean; /** wat alleen voor premium is */ deel: Record<Premiumdeel, boolean>; /** hoogste snelheid zonder premium */ max: number }
+export const STANDAARDPREMIUM: PremiumRegels = { aan: false, deel: { tempo: true, drone: true, rit: true, onderhoud: true }, max: 2 };
+/** `tot` is 0 als er geen einddatum is. */
+export interface Premium { sinds: number; tot: number }
+export const heeftPremium = (p: Premium | null | undefined, nu: number): p is Premium => !!p && (p.tot === 0 || p.tot > nu);
+/** Mag iemand dit onderdeel gebruiken? */
+export const premiumMag = (r: PremiumRegels | undefined, d: Premiumdeel, p: Premium | null | undefined, nu: number): boolean => !r?.aan || !r.deel[d] || heeftPremium(p, nu);
+export const hoogsteTempo = (r: PremiumRegels | undefined, p: Premium | null | undefined, nu: number): number => (premiumMag(r, 'tempo', p, nu) ? HOOGSTE : r!.max);
+/** Een einddatum die het beheer mag kiezen: 0 is zonder einde, anders in de toekomst en hooguit tien jaar ver. */
+export const keurTot = (v: unknown, nu: number): number | null => (v === 0 ? 0 : typeof v === 'number' && Number.isFinite(v) && v > nu && v < nu + 3660 * 86_400_000 ? Math.round(v) : null);
+
+/** Wat in een dienst niet kan, omdat wie hem begon geen premium heeft. Ontbreekt het, dan kan alles. */
+export interface Grens { max?: number; geenDrone?: true }
+export function grensVan(r: PremiumRegels | undefined, p: Premium | null | undefined, nu: number): Grens | null { const max = hoogsteTempo(r, p, nu), g: Grens = { ...(max < HOOGSTE ? { max } : {}), ...(premiumMag(r, 'drone', p, nu) ? {} : { geenDrone: true as const }) }; return g.max || g.geenDrone ? g : null; }
+export function keurGrens(v: unknown): Grens | null { const o = v as Grens | null; if (!o || typeof o !== 'object') return null; const g: Grens = { ...(TEMPI.includes(o.max as number) ? { max: o.max } : {}), ...(o.geenDrone === true ? { geenDrone: true as const } : {}) }; return g.max || g.geenDrone ? g : null; }

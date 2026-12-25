@@ -78,4 +78,5 @@
 - Een blokkade heeft een einde (`tot`) of is voorgoed; vraag het met `isDicht()`. Een waarschuwing blijft in beeld tot de speler hem leest.
 - De cijfers (`src/spel/cijfers.ts`) komen uit tellingen per dag in `Zaal` (`tel:<dag>`): wie speelde en hoeveel minuten, nooit wat iemand deed of zei.
 - Komt er een dienst van buiten bij, zet die dan ook in `src/worker/status.ts`.
+- Wat bij premium hoort, staat in `Regels.premium` (`src/spel/premium.ts`). Zolang `aan` uit staat, heeft iedereen alles; zet dat nooit in de code aan. Het beheer geeft premium per speler (`premium` in `Speler`, `tot` is 0 zonder einde). Er zit geen betaling in. Het scherm vraagt het met `heeft()`, de server met `premiumMag()` of `magPremium()`. Snelheid en drone gelden voor de hele dienst en hangen af van wie hem begon (`grens` in `Spel`); meekijken en meerijden vraagt ieder voor zich. Wie premium verliest, houdt wat hij kocht, en zonder drone duurt het werk nooit langer. Stemmen zijn voor iedereen gelijk.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

@@ -6,6 +6,7 @@ import { STANDAARD } from '../spel/kamer';
 import { zetRegels as zet_, type Regels } from '../spel/regels';
 import { gebruikEigen } from '../spel/eigen';
 import { klok, type Spel } from '../spel/sim';
+import { premiumblok } from './premium';
 import { ACCOUNT, BEWAAR, bewaarKeur, BOEK, getal, HOOFD, keur, lees, leesGast, MERK, opKeur, schrijf, schrijfBij, st, venster, ververs, wisGast, wisVan, zetLayout } from './staat';
 
 /** Je account op de server. Zonder account kun je niet spelen; ermee staat alles op elk toestel gelijk. */
@@ -48,7 +49,7 @@ export async function haalAccount(): Promise<void> {
   ververs();
 }
 /** Prijzen, acties en mededelingen van de beheerder. Tijdens een dienst haalt het spel ze af en toe op. */
-export async function ververRegels(ookKorps = false, v = 0): Promise<void> { if (!ACCOUNT) return; try { if (ookKorps) { const a = await vraag<AccountInfo>(`/api/account?v=${v}`); if (acc.info) { acc.info.korps = a.korps; acc.info.regels = a.regels; acc.info.waarschuwing = a.waarschuwing; } zetRegels(a.regels); } else { const { regels } = await vraag<{ regels: Regels }>('/api/regels'); if (acc.info) acc.info.regels = regels; zetRegels(regels); } ververs(); } catch { /* volgende keer beter */ } }
+export async function ververRegels(ookKorps = false, v = 0): Promise<void> { if (!ACCOUNT) return; try { if (ookKorps) { const a = await vraag<AccountInfo>(`/api/account?v=${v}`); if (acc.info) { acc.info.korps = a.korps; acc.info.regels = a.regels; acc.info.waarschuwing = a.waarschuwing; acc.info.premium = a.premium; } zetRegels(a.regels); } else { const { regels } = await vraag<{ regels: Regels }>('/api/regels'); if (acc.info) acc.info.regels = regels; zetRegels(regels); } ververs(); } catch { /* volgende keer beter */ } }
 let keurKlok = 0;
 async function stuurKeur(): Promise<void> { clearTimeout(keurKlok); if (!ACCOUNT) return; const stand = JSON.stringify(deelVan()); try { await vraag('/api/account/bewaar', { keur: JSON.parse(stand), boek: mijnBoek() }); if (stand === JSON.stringify(deelVan())) schrijf(SYNC, { keur: false }); acc.storing = false; } catch (e) { if (e instanceof Fout && e.status === 401) uitgelogd(); acc.storing = true; } }
 opKeur(() => { if (!ACCOUNT) return; schrijf(SYNC, { keur: true }); clearTimeout(keurKlok); keurKlok = window.setTimeout(() => void stuurKeur(), 1500); });
@@ -137,7 +138,7 @@ function vorm(v: Exclude<Vorm, ''>): [string, TemplateResult] {
     case 'nieuwecode': return ['Nieuwe herstelcode', html`<form class="account" @submit=${beveilig}><p>Je oude herstelcode werkt daarna niet meer.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Maak een nieuwe code')}${terug}</div></form>`];
     case 'wis': return ['Verwijder je account', html`<form class="account" @submit=${beveilig}><p>Je korps, geld, cijfers, instellingen, lopende dienst en eigen meldkamers worden voorgoed verwijderd. Dit kan niet worden teruggedraaid.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Verwijder voorgoed', 'rood')}${terug}</div></form>`];
     default: { const s = samenvatting(mijnBoek()); return [`Account van ${ACCOUNT}`, html`${melding()}${s.diensten ? html`<div class="stand"><div><b>${s.diensten}</b><small>${s.diensten === 1 ? 'dienst' : 'diensten'}</small></div><div><b>${s.meldingen}</b><small>${s.meldingen === 1 ? 'melding' : 'meldingen'}</small></div><div><b>${getal(s.gem)}</b><small>gemiddeld</small></div><div><b>${getal(s.beste)}</b><small>beste dienst</small></div></div>` : html`<p>Na je eerste dienst staan hier je cijfers.</p>`}
-      ${pinblok()}<div class="lijstknoppen">${link('Wijzig wachtwoord', 'wachtwoord')}${link('Nieuwe herstelcode', 'nieuwecode')}<a class="knop" href="/meldkamers">Eigen meldkamers</a><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(false)}>Log uit</button><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(true)}>Log uit op alle toestellen</button>${link('Verwijder account', 'wis')}</div>`]; }
+      ${pinblok()}${premiumblok()}<div class="lijstknoppen">${link('Wijzig wachtwoord', 'wachtwoord')}${link('Nieuwe herstelcode', 'nieuwecode')}<a class="knop" href="/meldkamers">Eigen meldkamers</a><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(false)}>Log uit</button><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(true)}>Log uit op alle toestellen</button>${link('Verwijder account', 'wis')}</div>`]; }
   }
 }
 if (HOOFD) addEventListener('storage', (e) => { if (e.key === MERK && !st.s) location.reload(); });

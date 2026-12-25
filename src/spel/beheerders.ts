@@ -1,8 +1,8 @@
 /** Regels voor beheeraccounts die scherm en server delen. Er is altijd precies één hoofdbeheerder; die mag alles. */
-export type Recht = 'meekijken' | 'berichten' | 'problemen' | 'cijfers' | 'spelers' | 'regels' | 'wissen';
+export type Recht = 'meekijken' | 'berichten' | 'problemen' | 'cijfers' | 'spelers' | 'regels' | 'premium' | 'wissen';
 export const RECHT: Record<Recht, { naam: string; uitleg: string }> = {
   meekijken: { naam: 'Meekijken', uitleg: 'Live meekijken met een speler' }, berichten: { naam: 'Berichten', uitleg: 'Berichten en meldingen naar spelers sturen' }, problemen: { naam: 'Problemen', uitleg: 'Problemen van spelers lezen en beantwoorden' }, cijfers: { naam: 'Cijfers en status', uitleg: 'Zien hoeveel er wordt gespeeld en of alles werkt' }, spelers: { naam: 'Spelers', uitleg: 'Korpsen aanpassen en herstellen, waarschuwen, blokkeren en herstelcodes maken' },
-  regels: { naam: 'Spelregels', uitleg: 'Prijzen, meldingen, acties, evenementen en posten wijzigen' }, wissen: { naam: 'Verwijderen', uitleg: 'Accounts en eigen meldkamers verwijderen' },
+  regels: { naam: 'Spelregels', uitleg: 'Prijzen, meldingen, acties, evenementen en posten wijzigen' }, premium: { naam: 'Premium', uitleg: 'Spelers premium geven en kiezen wat erbij hoort' }, wissen: { naam: 'Verwijderen', uitleg: 'Accounts en eigen meldkamers verwijderen' },
 };
 export const RECHTEN = Object.keys(RECHT) as Recht[], MINBEHEERWACHTWOORD = 12;
 /** Een service-pin is vier tot acht cijfers, en niet 1111 of 1234. */

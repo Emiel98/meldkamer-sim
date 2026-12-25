@@ -75,6 +75,7 @@ Op `/beheer` staan onder meer deze onderdelen:
 - **Prijzen:** alle prijzen, het startgeld, het salaris en de lestijd.
 - **Acties:** meer salaris, korting, snellere opleidingen, geld voor iedereen of een grote melding, met begin en einde.
 - **Evenementen:** een avond voor iedereen, zoals storm, met begin, einde en een aankondiging vooraf.
+- **Premium:** kiezen wat alleen voor premium is en een speler premium geven, met of zonder einddatum. Staat standaard uit; betalen kan nog niet.
 - **Berichten:** een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
 - **Meldkamers:** eigen meldkamers van spelers.
 - **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Alleen voor de hoofdbeheerder.
@@ -82,7 +83,7 @@ Op `/beheer` staan onder meer deze onderdelen:
 
 De speler ziet altijd dat je meekijkt en krijgt bericht als je iets aan zijn korps verandert. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
 
-Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, problemen, cijfers, spelers, spelregels en verwijderen.
+Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, problemen, cijfers, spelers, spelregels, premium en verwijderen.
 
 Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al was ingelogd. Zo'n code zet de eigenaar klaar in KV `OPSLAG`: sleutel `beheercode:<sha256 van de code in hoofdletters zonder streepjes, base64url>`, met een verlooptijd. Is het wachtwoord én de herstelcode van de hoofdbeheerder kwijt, dan werkt zo'n code ook als herstelcode.
 

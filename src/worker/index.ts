@@ -16,7 +16,7 @@ import { buitenVoor, isVol, LEEG, vulVerder, type Vulstand } from './buiten';
 import type { Straat } from '../spel/korps';
 import { NL, type Plaats } from '../spel/nederland';
 import { Zaal } from './zaal';
-import { accountApi, haalRegels, metRegels, Speler, spelerVan } from './account';
+import { accountApi, haalRegels, magPremium, metRegels, Speler, spelerVan } from './account';
 import { bezoeker, metKoppen } from './veilig';
 import { naamSleutel } from '../spel/account';
 import { keurWeer, weerUit, type Weer } from '../spel/bijzonder';
@@ -178,14 +178,14 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
       if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => { const l = kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN; return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const; }; let [a, b] = await zoek(); if (goed && (!a || !b)) [a, b] = await zoek(4000); return a && b && a !== b ? await route(env, ik ? mag('route') : null, a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
       if (pad === '/api/vak' && req.method === 'GET') {
-        const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!vakGoed(x, y)) return json({ fout: 'Onbekend vak' }, 400);
+        const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!vakGoed(x, y)) return json({ fout: 'Onbekend vak' }, 400); if (!(await magPremium(env, ik!, 'rit'))) return json({ fout: 'Meerijden hoort bij premium.' }, 403);
         // Een vak is voor iedereen gelijk. Wat al eens is opgehaald, komt uit de opslag en telt niet mee voor de grens.
         const kast = env.TELLER.get(env.TELLER.idFromName(`vak${(x * 7 + y) % 8}`)), kop = (n: number): Record<string, string> => ({ 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'cache-control': `private, max-age=${n}` }), al = await kast.vakKlaar(x, y); if (al) return new Response(al, { headers: kop(604800) });
         if (!(await mag('vak')())) return json({ fout: DRUK }, 429); const { t, heel } = await kast.vak(x, y); return new Response(t, { headers: kop(heel ? 604800 : 120) });
       }
       if (pad === '/api/drone' && req.method === 'GET') {
         const kid = url.searchParams.get('kamer'), id = url.searchParams.get('plek'), wat = url.searchParams.get('wat'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => (kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN).find((p) => p.id === id), p = (await zoek()) ?? (goed ? await zoek(4000) : undefined);
-        if (!p || !['plek', 'dicht', 'ver'].includes(wat ?? '')) return json({ fout: 'Onbekende plek' }, 400); if (!(await mag('drone')())) return json({ fout: 'De drone kan nu even niet vliegen.' }, 429); if (wat !== 'plek') return await haalFoto(env, p.ll, wat as 'dicht' | 'ver');
+        if (!p || !['plek', 'dicht', 'ver'].includes(wat ?? '')) return json({ fout: 'Onbekende plek' }, 400); if (!(await magPremium(env, ik!, 'drone'))) return json({ fout: 'De drone hoort bij premium.' }, 403); if (!(await mag('drone')())) return json({ fout: 'De drone kan nu even niet vliegen.' }, 429); if (wat !== 'plek') return await haalFoto(env, p.ll, wat as 'dicht' | 'ver');
         return new Response(await env.TELLER.get(env.TELLER.idFromName(`drone${Math.abs(Math.round(p.ll[0] * 1e4)) % 8}`)).dronePlek(p.ll[0], p.ll[1]), { headers: { 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=86400' } });
       }
       if (url.pathname === '/api/sessies' && req.method === 'GET') return json({ sessies: await zaal(env).sessies() });
