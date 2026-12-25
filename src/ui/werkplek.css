@@ -108,3 +108,5 @@
 @media (min-width: 921px) and (max-width: 1560px) { [data-layout='werkplek'] .tafel .tabs button { padding: 4px 9px; > svg { display: none; } } [data-layout='werkplek'] .tafel .balk .knop { padding-left: 9px; padding-right: 9px; } [data-layout='werkplek'] .tafel .terugwand { white-space: nowrap; } }
 @media (min-width: 921px) and (max-width: 1290px) { [data-layout='werkplek'] .tafel .tabs button { padding: 4px 6px; } [data-layout='werkplek'] .tafel .balk .knop { padding-left: 6px; padding-right: 6px; } }
 [data-layout='werkplek'] { .hoorn { background: #e3ebf3; border-color: #9db2c6; } .cijfers input { color: #0d1b2a; border-color: #1d4a80; } .cijfers button { color: #1d4a80; } .wiebel { color: #24384c; } .cijferblok button { background: #fff; color: #0d1b2a; border-color: #8fa6bb; } .cijferblok button:active { background: #c9dcee; } .belrij.gemist b { color: #b3200f; } .snelknop i, .snelkort i { background: #1d4a80; } }
+/* Onder de muis blijven de knoppen op de wand en in de balk donker, anders valt het icoon weg. */
+[data-layout='werkplek'] :is(.wp .wand, .tafel .balk) .knop:hover:not(:disabled, .live, .terugwand) { background: #000; }
