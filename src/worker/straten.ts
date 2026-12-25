@@ -30,17 +30,19 @@ export function keurAdressen(docs: Doc[], p: Pick<Plaats, 'naam' | 'll'>, ver = 
     const ll: LL = [Math.round(Number(m[1]) * 1e5) / 1e5, Math.round(Number(m[2]) * 1e5) / 1e5]; if (afstandM(ll, p.ll) < ver) uit.set(`${s} ${d.huis_nlt} ${w}`, [s, d.huis_nlt, ll[0], ll[1], w === naam ? p.naam : w]);
   } return [...uit.values()];
 }
-/** Zoveel verschillende voorraden per plaats. Elke voorraad heeft andere straten en andere huisnummers. */
-const VOORRADEN = 6, GEWOON = 'fq=type:adres&fq=-huisletter:[*%20TO%20*]&fq=-huisnummertoevoeging:[*%20TO%20*]&fl=straatnaam,woonplaatsnaam,huis_nlt,centroide_ll';
+/** Zoveel verschillende voorraden per plaats, meer in een grote stad. Elke voorraad ligt in een ander stuk van de plaats en heeft andere huisnummers, zodat elke straat een keer kan komen. */
+const BASIS = 6;
+export const voorraden = (p: Pick<Plaats, 'inwoners'>): number => Math.max(24, Math.min(600, Math.round(p.inwoners / 1200)));
+const GEWOON = 'fq=type:adres&fq=-huisletter:[*%20TO%20*]&fq=-huisnummertoevoeging:[*%20TO%20*]&fl=straatnaam,woonplaatsnaam,huis_nlt,centroide_ll';
 const KOP = { 'user-agent': 'Meldkamer-sim/0.4 (+https://github.com/Emiel98/meldkamer-sim)' };
 async function zoekAdres(env: StratenEnv, pad: string): Promise<Doc[]> { const r = await fetch(`${env.PDOK ?? 'https://api.pdok.nl/bzk/locatieserver/search/v3_1'}/free?q=*&${GEWOON}&${pad}`, { signal: AbortSignal.timeout(12000), headers: KOP }); if (!r.ok) throw new Error(`Adressen ${r.status}`); return (await r.json<{ response: { docs: Doc[] } }>()).response.docs; }
 /** Haalt een voorraad adressen op: rond twee punten in de plaats, met een mengsel van huisnummers. Elke voorraad heeft andere punten en andere nummers, dus na een tijdje kom je overal. */
 async function haalAdressen(env: StratenEnv, p: Plaats, v: number): Promise<Adres[]> {
-  const naam = encodeURIComponent(`"${ANDERS[p.naam] ?? p.naam}"`), straal = Math.min(5000, Math.sqrt(p.inwoners) * 6), nummers = (k: number): string => `fq=huisnummer:(${[2 + k, 11 + 2 * k, 24 + k, 37 + 3 * k, 58 + 2 * k].join('%20OR%20')})`;
+  const naam = encodeURIComponent(`"${ANDERS[p.naam] ?? p.naam}"`), straal = Math.min(10000, Math.sqrt(p.inwoners) * 11), aantal = voorraden(p), nummers = (k: number): string => `fq=huisnummer:(${[1 + (k % 30), 11 + ((2 * k) % 61), 24 + (k % 47), 37 + ((3 * k) % 101), 58 + ((2 * k) % 143)].join('%20OR%20')})`;
   const punt = (hoek: number, ver: number): string => { const h = (hoek * Math.PI) / 180; return `lat=${(p.ll[1] + (Math.sin(h) * ver) / 111320).toFixed(5)}&lon=${(p.ll[0] + (Math.cos(h) * ver) / (111320 * Math.cos((p.ll[1] * Math.PI) / 180))).toFixed(5)}`; };
-  const [heel, rond] = await Promise.allSettled([zoekAdres(env, `fq=woonplaatsnaam:${naam}&${nummers(v)}&${punt(v * 60, straal * 0.75)}&rows=100`), zoekAdres(env, `${nummers(v + VOORRADEN)}&${punt(v * 60 + 150, straal * 0.3)}&rows=100`)]); if (heel.status === 'rejected' && rond.status === 'rejected') throw heel.reason;
+  const [heel, rond] = await Promise.allSettled([zoekAdres(env, `fq=woonplaatsnaam:${naam}&${nummers(v)}&${punt(v * 137.5, Math.max(4000, straal) * Math.sqrt((v + 0.5) / aantal))}&rows=100`), zoekAdres(env, `${nummers(v + aantal)}&${punt(v * 137.5 + 180, straal * 0.9 * Math.sqrt((v + 0.5) / aantal))}&rows=100`)]); if (heel.status === 'rejected' && rond.status === 'rejected') throw heel.reason;
   // Zonder woonplaats in de vraag werkt het ook voor buurten. Wat dan van een ander dorp blijkt, houdt zijn eigen naam.
-  return [...new Map([...(heel.status === 'fulfilled' ? keurAdressen(heel.value, p) : []), ...(rond.status === 'fulfilled' ? keurAdressen(rond.value, p, straal * 0.3 + 2500) : [])].map((a) => [`${a[0]} ${a[1]} ${a[4]}`, a])).values()];
+  return [...new Map([...(heel.status === 'fulfilled' ? keurAdressen(heel.value, p, Math.max(8000, straal * 1.6)) : []), ...(rond.status === 'fulfilled' ? keurAdressen(rond.value, p, straal * 0.9 + 2500) : [])].map((a) => [`${a[0]} ${a[1]} ${a[4]}`, a])).values()];
 }
 const schud = <X>(l: X[], zaad: number): X[] => { let z = zaad >>> 0; return l.map((x) => { z = (Math.imul(z, 1664525) + 1013904223) >>> 0; return { x, z: Math.imul(z ^ (z >>> 15), 0x2c1b3c6d) >>> 0 }; }).sort((a, b) => a.z - b.z).map((q) => q.x); };
 const veel = (p: Plaats): number => Math.max(3, Math.min(40, Math.round(Math.sqrt(p.inwoners) / 6)));
@@ -50,11 +52,11 @@ export const ADRESSEN = 160;
 const PER_START = 22;
 /** Echte adressen in je gebied, elke dienst een andere greep. Lukt dat niet, dan vallen we terug op straten zonder nummer. */
 export async function adressenVoor(env: StratenEnv, l: Plaats[], zaad: number, mag: () => Promise<boolean>): Promise<Straat[]> {
-  const eigen = (p: Plaats): number => (zaad * 31 + Math.round(p.ll[0] * 1e4)) >>> 0, sleutel = (p: Plaats, v: number): string => `adres2:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}:${v}`;
+  const eigen = (p: Plaats): number => (zaad * 31 + Math.round(p.ll[0] * 1e4)) >>> 0, sleutel = (p: Plaats, v: number): string => `adres3:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}:${v}`;
   // Elke plaats één voorraad, een grotere plaats drie, zodat er meer wijken meedoen.
-  const wil = [0, 2, 4].flatMap((k) => l.filter((p) => !k || p.inwoners > 15_000).map((p) => ({ p, v: (eigen(p) + k) % VOORRADEN }))), had2 = await Promise.all(wil.map(({ p, v }) => env.OPSLAG.get<Adres[]>(sleutel(p, v), 'json'))); let ruimte = PER_START;
+  const wil = [0, 1, 2].flatMap((k) => schud(l, zaad).filter((p) => !k || p.inwoners > 15_000).map((p) => ({ p, v: (eigen(p) + k * Math.ceil(voorraden(p) / 3)) % voorraden(p) }))), had2 = await Promise.all(wil.map(({ p, v }) => env.OPSLAG.get<Adres[]>(sleutel(p, v), 'json'))); let ruimte = PER_START;
   const vol = await Promise.all(wil.map(async ({ p, v }, i): Promise<Adres[]> => {
-    if (had2[i]) return had2[i]; if (ruimte-- <= 0 || !(await mag())) return []; try { const s = await haalAdressen(env, p, v); await env.OPSLAG.put(sleutel(p, v), JSON.stringify(s), { expirationTtl: s.length ? 365 * 86400 : 86400 }); return s; } catch (e) { console.warn('Adressen', p.naam, String(e)); return []; }
+    if (had2[i]) return had2[i]; if (ruimte-- <= 0 || !(await mag())) return (await env.OPSLAG.get<Adres[]>(sleutel(p, v % BASIS), 'json')) ?? []; try { const s = await haalAdressen(env, p, v); await env.OPSLAG.put(sleutel(p, v), JSON.stringify(s), { expirationTtl: s.length ? 365 * 86400 : 86400 }).catch((e: unknown) => console.warn('Adressen bewaren', String(e))); return s; } catch (e) { console.warn('Adressen', p.naam, String(e)); return []; }
   }));
   // Elke straat hooguit één keer, anders weet je bij het invullen niet welke van de twee je moet kiezen.
   const per = l.map((p) => { const had = new Set<string>(); return schud(vol.filter((_, i) => wil[i].p === p).flat(), eigen(p)).filter(([straat, , , , w]) => { const q = `${straat}|${w}`; if (had.has(q)) return false; had.add(q); return true; }).slice(0, veel(p)); });

@@ -2,8 +2,10 @@ import { afstandM, type Aard, type LL } from '../spel/gebied';
 import type { Straat } from '../spel/korps';
 import type { Plaats } from '../spel/nederland';
 
-/** Echte namen en plekken van water, bos, sportterreinen en campings, uit de TOP10NL van het Kadaster (PDOK). Eén keer per plaats opgehaald, daarna een jaar bewaard. */
-export interface BuitenEnv { OPSLAG: KVNamespace; /** andere adressen, alleen om te testen */ PDOK?: string; TOP10?: string }
+/** Echte namen en plekken van water, bos, sportterreinen en campings, uit de TOP10NL van het Kadaster (PDOK). Eén keer per plaats opgehaald, daarna bewaard. */
+export interface BuitenEnv { /** andere adressen, alleen om te testen */ PDOK?: string; TOP10?: string }
+/** De opslag van de `Teller` waarin alles blijft staan. */
+export interface Kast { get<T>(k: string[]): Promise<Map<string, T>>; put(k: string, v: unknown): Promise<void> }
 export type Buitenplek = [aard: Aard, naam: string, lon: number, lat: number];
 interface Vorm { properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: unknown } }
 const NAAM = /^[\p{L}\d'’][\p{L}\p{M}\d .'’()-]{2,37}$/u, KOP = { 'user-agent': 'Meldkamer-sim/0.4 (+https://github.com/Emiel98/meldkamer-sim)' };
@@ -27,15 +29,17 @@ export function rand(g: Vorm['geometry'], midden: LL): { ll: LL; d: number; groo
   for (const r of ringen(g)) for (const p of r) { if (typeof p?.[0] !== 'number' || typeof p[1] !== 'number') continue; a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); e = Math.max(e, p[1]); const x = afstandM(p, midden); if (x < d) { d = x; ll = p; } }
   return ll ? { ll: [Math.round(ll[0] * 1e5) / 1e5, Math.round(ll[1] * 1e5) / 1e5], d, groot: afstandM([a, b], [c, e]) } : null;
 }
+/** In Friesland heeft een plek soms alleen een Friese naam. */
+const naamVan = (q: Record<string, unknown>): string => netjes(q.naamnl) || netjes(q.naamfries);
 const netjes = (v: unknown): string => { const n = String(v ?? '').split('|')[0].trim(); return NAAM.test(n) ? n : ''; };
 /** Plekken met een naam, de dichtstbijzijnde eerst. */
 export function keurGebieden(l: Vorm[], midden: LL): Buitenplek[] {
-  const uit = l.flatMap((f) => { const q = f.properties ?? {}, naam = netjes(q.naamnl), aard = soortGebied(String(q.typegeografischgebied ?? q.typefunctioneelgebied ?? '')), r = naam && aard ? rand(f.geometry, midden) : null; return r && aard && r.d < VER ? [{ p: [aard, naam, r.ll[0], r.ll[1]] as Buitenplek, d: r.d }] : []; }).sort((a, b) => a.d - b.d);
+  const uit = l.flatMap((f) => { const q = f.properties ?? {}, naam = naamVan(q), aard = soortGebied(String(q.typegeografischgebied ?? q.typefunctioneelgebied ?? '')), r = naam && aard ? rand(f.geometry, midden) : null; return r && aard && r.d < VER ? [{ p: [aard, naam, r.ll[0], r.ll[1]] as Buitenplek, d: r.d }] : []; }).sort((a, b) => a.d - b.d);
   const n: Record<Aard, number> = { water: 0, natuur: 0, sport: 0, camping: 0 }, had = new Set<string>(); return uit.filter(({ p }) => { if (had.has(p[1]) || n[p[0]] >= PER_PLAATS[p[0]]) return false; had.add(p[1]); n[p[0]]++; return true; }).map(({ p }) => p);
 }
 /** Plassen, kanalen en rivieren. Smalle sloten en plukjes water vallen af; een zonder naam krijgt straks de naam van de straat ernaast. */
 export function keurWater(l: Vorm[], midden: LL): { naam: string; ll: LL }[] {
-  const kan = l.flatMap((f) => { const q = f.properties ?? {}, r = Number(q.hoogteniveau ?? 0) < 0 ? null : rand(f.geometry, midden), naam = netjes(q.naamnl), breed = /^(12|50|>|125)/.test(String(q.breedteklasse ?? '').trim()), plas = /meer|plas/.test(String(q.typewater ?? '')); return r && r.d < VER && (naam || breed || plas) && r.groot > (plas ? 60 : 100) ? [{ naam, ll: r.ll, d: r.d - (naam ? 1500 : 0) }] : []; }).sort((a, b) => a.d - b.d);
+  const kan = l.flatMap((f) => { const q = f.properties ?? {}, r = Number(q.hoogteniveau ?? 0) < 0 ? null : rand(f.geometry, midden), naam = naamVan(q), breed = /^(12|50|>|125)/.test(String(q.breedteklasse ?? '').trim()), plas = /meer|plas/.test(String(q.typewater ?? '')); return r && r.d < VER && (naam || breed || plas) && r.groot > (plas ? 60 : 100) ? [{ naam, ll: r.ll, d: r.d - (naam ? 1500 : 0) }] : []; }).sort((a, b) => a.d - b.d);
   const uit: typeof kan = []; for (const k of kan) if (uit.length < PER_PLAATS.water && !uit.some((x) => (k.naam && x.naam === k.naam) || afstandM(x.ll, k.ll) < 400)) uit.push(k); return uit.map(({ naam, ll }) => ({ naam, ll }));
 }
 
@@ -55,12 +59,31 @@ async function haal(env: BuitenEnv, p: Plaats): Promise<Buitenplek[]> {
   return uit;
 }
 const schud = <X>(l: X[], zaad: number): X[] => { let z = zaad >>> 0; return l.map((x) => { z = (Math.imul(z, 1664525) + 1013904223) >>> 0; return { x, z: Math.imul(z ^ (z >>> 15), 0x2c1b3c6d) >>> 0 }; }).sort((a, b) => a.z - b.z).map((q) => q.x); };
+const sleutel = (p: Pick<Plaats, 'naam' | 'll'>): string => `b2:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}`;
 /** Een greep voor één dienst, om en om uit een aantal plaatsen. Wat nog niet is opgehaald en nu te veel is, komt bij een volgende dienst. */
-export async function buitenVoor(env: BuitenEnv, l: Plaats[], zaad: number): Promise<Straat[]> {
-  let ruimte = PER_START; const kies = schud(l, zaad).slice(0, PLAATSEN), sleutel = (p: Plaats): string => `buiten1:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}`, had = await Promise.all(kies.map((p) => env.OPSLAG.get<Buitenplek[]>(sleutel(p), 'json')));
+export async function buitenVoor(env: BuitenEnv, kast: Kast, l: Plaats[], zaad: number): Promise<Straat[]> {
+  let ruimte = PER_START; const kies = schud(l, zaad).slice(0, PLAATSEN), had = await kast.get<Buitenplek[]>(kies.map(sleutel));
   const per = await Promise.all(kies.map(async (p, i): Promise<Straat[]> => {
-    let q = had[i]; if (!q) { if (ruimte-- <= 0) return []; try { q = await haal(env, p); await env.OPSLAG.put(sleutel(p), JSON.stringify(q), { expirationTtl: q.length ? 365 * 86400 : 7 * 86400 }); } catch (e) { console.warn('Buiten', p.naam, String(e)); return []; } }
+    let q = had.get(sleutel(p)); if (!q) { if (ruimte-- <= 0) return []; try { q = await haal(env, p); await kast.put(sleutel(p), q); } catch (e) { console.warn('Buiten', p.naam, String(e)); return []; } }
     return schud(q, zaad + i).map(([aard, straat, lon, lat]) => ({ straat, plaats: p.naam, ll: [lon, lat], aard }));
   }));
   const uit: Straat[] = [], n: Record<Aard, number> = { water: 0, natuur: 0, sport: 0, camping: 0 }; for (let i = 0; i < 15; i++) for (const s of per) { const x = s[i]; if (!x?.aard || n[x.aard] >= PER_DIENST[x.aard] || uit.some((y) => y.straat === x.straat)) continue; n[x.aard]++; uit.push(x); } return uit;
+}
+
+/** Hoe ver het ophalen van heel Nederland is. `mist` zijn plaatsen waar het niet lukte; die komen aan het eind nog eens. */
+export interface Vulstand { op: number; klaar: number; mist: number[]; ronde: number; /** nog te doen in deze ronde */ over: number; per: Record<number, { n: number; leeg: number; voorbeeld: Partial<Record<Aard, string>> } & Record<Aard, number>> }
+export const LEEG: Vulstand = { op: 0, klaar: 0, mist: [], ronde: 0, over: 0, per: {} };
+/** Drie plaatsen per keer, want een aanroep mag maar een beperkt aantal adressen bezoeken en de kaarten zijn groot. */
+const PER_KEER = 3, RONDES = 4;
+export const isVol = (v: Vulstand, l: Plaats[]): boolean => v.op >= l.length && (!v.mist.length || (v.ronde >= RONDES && !v.over));
+/** Haalt de volgende plaatsen op. Geeft terug na hoeveel seconden het verder kan, of 0 als heel Nederland klaar is. */
+export async function vulVerder(env: BuitenEnv, kast: Kast, l: Plaats[], nu: Vulstand): Promise<{ stand: Vulstand; wacht: number }> {
+  const v: Vulstand = structuredClone(nu); if (isVol(v, l)) return { stand: v, wacht: 0 };
+  if (v.op >= l.length && !v.over) { v.ronde++; v.over = v.mist.length; }
+  const nog = v.op < l.length, kies = nog ? Array.from({ length: Math.min(PER_KEER, l.length - v.op) }, (_, i) => v.op + i) : v.mist.slice(0, Math.min(PER_KEER, v.over)), had = await kast.get<Buitenplek[]>(kies.map((i) => sleutel(l[i])));
+  const uit = await Promise.all(kies.map(async (i) => { const p = l[i], al = had.get(sleutel(p)); if (al) return al; try { const q = await haal(env, p); await kast.put(sleutel(p), q); return q; } catch (e) { console.warn('Buiten', p.naam, String(e)); return null; } }));
+  if (nog) v.op += kies.length; else { v.mist = v.mist.slice(kies.length); v.over -= kies.length; }
+  kies.forEach((i, k) => { const q = uit[k]; if (!q) { v.mist.push(i); return; } const r = (v.per[l[i].regio] ??= { n: 0, leeg: 0, water: 0, natuur: 0, sport: 0, camping: 0, voorbeeld: {} }); v.klaar++; r.n++; if (!q.length) r.leeg++; for (const [a, naam] of q) { r[a]++; r.voorbeeld[a] = `${naam}, ${l[i].naam}`; } });
+  // Lukt er niets, dan is de kaartdienst waarschijnlijk even weg.
+  return { stand: v, wacht: isVol(v, l) ? 0 : uit.every((q) => !q) ? 600 : 3 };
 }

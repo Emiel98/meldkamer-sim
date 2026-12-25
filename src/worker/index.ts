@@ -12,9 +12,9 @@ import { stemVan, TOONTEKEN, zin } from './wie';
 import { melding } from '../spel/meldingen';
 import { Sessie } from './sessie';
 import { zoekNummers } from './straten';
-import { buitenVoor } from './buiten';
+import { buitenVoor, isVol, LEEG, vulVerder, type Vulstand } from './buiten';
 import type { Straat } from '../spel/korps';
-import type { Plaats } from '../spel/nederland';
+import { NL, type Plaats } from '../spel/nederland';
 import { Zaal } from './zaal';
 import { accountApi, haalRegels, Speler, spelerVan } from './account';
 import { bezoeker, metKoppen } from './veilig';
@@ -52,7 +52,12 @@ export class Teller extends DurableObject<Env> {
     this.plekken.set(k, nieuw); void nieuw.catch(() => {}).finally(() => this.plekken.delete(k)); return nieuw;
   }
   /** Water, bos en recreatie voor een dienst. In een eigen `Teller`, want de kaartgegevens zijn groot. */
-  async buiten(l: Plaats[], zaad: number): Promise<Straat[]> { return buitenVoor(this.env, l, zaad); }
+  async buiten(l: Plaats[], zaad: number): Promise<Straat[]> { await this.vul(); return buitenVoor(this.env, this.ctx.storage, l, zaad); }
+  /** Haalt vooraf alle plaatsen van Nederland op, een paar per keer, en gaat vanzelf door tot alles er is. */
+  async vul(): Promise<{ klaar: number; mist: number; totaal: number; per: Vulstand['per'] }> {
+    const v = (await this.ctx.storage.get<Vulstand>('vulstand')) ?? LEEG; if (!isVol(v, NL.plaats) && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 1000); return { klaar: v.klaar, mist: v.mist.length, totaal: NL.plaats.length, per: v.per };
+  }
+  async alarm(): Promise<void> { const { stand, wacht } = await vulVerder(this.env, this.ctx.storage, NL.plaats, (await this.ctx.storage.get<Vulstand>('vulstand')) ?? LEEG); await this.ctx.storage.put('vulstand', stand); if (wacht) await this.ctx.storage.setAlarm(Date.now() + wacht * 1000); }
   /** Stukjes straat voor wie meerijdt, een kwartaal bewaard in de opslag van deze `Teller`. */
   private vakken = new Map<string, Promise<{ t: string; heel: boolean }>>();
   async vakKlaar(x: number, y: number): Promise<string | null> { const v = await this.ctx.storage.get<{ op: number; t: string }>(`vak2:${x}:${y}`); return v && Date.now() - v.op < 90 * 86400_000 ? v.t : null; }
@@ -73,6 +78,7 @@ export class Teller extends DurableObject<Env> {
 }
 
 const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Response => Response.json(d, { status, headers: { 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', ...extra } });
+let vulling: { op: number; t: string } | null = null;
 const DRUK = 'Het is nu te druk. Gebruik de vaste vragen, die werken altijd.';
 
 /** Plaatsen waar routes tussen mogen: die van het spel zelf, of die van een bewaarde meldkamer. */
@@ -161,6 +167,8 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       if (url.pathname === '/api/regels' && req.method === 'GET') return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
       if (pad === '/api/weer' && req.method === 'GET') { const x = Number(url.searchParams.get('x')), y = Number(url.searchParams.get('y')); if (!(x >= 3 && x <= 7.5 && y >= 50.5 && y <= 54) || x * 4 % 1 || y * 4 % 1) return json({ fout: 'Buiten Nederland' }, 400); return json({ weer: await env.TELLER.get(env.TELLER.idFromName('alles')).weer(x, y) }); }
       if (pad === '/api/ranglijst' && req.method === 'GET') return json(await zaal(env).ranglijst(naamSleutel(ik!)));
+      // Hoe ver de lijst met water, bos, sportterreinen en campings van heel Nederland is. Alleen aantallen en een paar namen van de kaart.
+      if (pad === '/api/buiten' && req.method === 'GET') { if (!vulling || Date.now() - vulling.op > 20_000) vulling = { op: Date.now(), t: JSON.stringify(await env.TELLER.get(env.TELLER.idFromName('buiten')).vul()) }; return new Response(vulling.t, { headers: { 'content-type': 'application/json', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } }); }
       if (url.pathname === '/api/status' && req.method === 'GET') return json({ stem: env.STEM === 'aan' });
       if (url.pathname === '/api/route' && req.method === 'GET') { const van = url.searchParams.get('van'), naar = url.searchParams.get('naar'), kid = url.searchParams.get('kamer'), goed = !!kid && /^[\w-]{4,40}$/.test(kid), zoek = async (vers?: number) => { const l = kid ? (goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? [] : PLEKKEN; return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const; }; let [a, b] = await zoek(); if (goed && (!a || !b)) [a, b] = await zoek(4000); return a && b && a !== b ? await route(env, ik ? mag('route') : null, a, b, !!kid) : json({ fout: 'Onbekende route' }, 400); }
       if (pad === '/api/vak' && req.method === 'GET') {
