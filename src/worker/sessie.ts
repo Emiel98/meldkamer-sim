@@ -7,82 +7,378 @@ import type { Speler } from './account';
 import type { Zaal } from './zaal';
 
 /** Eén dienst met meer spelers. De browser van de leider rekent; dit doorgeefluik weet alleen wie er is. */
-interface Wie { id: string; wie: string; naam: string; taken: Taak[]; /** de leider koos deze taken */ vast?: boolean; sinds: number }
-interface Info { titel: string; openbaar: boolean; kamer: string; /** wiens browser nu rekent */ leider: string; /** van wie de dienst is; die leidt altijd als hij er is */ baas?: string; van?: string }
-const schoon = (v: unknown, n: number, anders = ''): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[^\p{L}\p{N}\p{P}\p{Zs}+=]/gu, '').replace(/[<>]/g, '').trim().slice(0, n) : '') || anders;
+interface Wie {
+  id: string;
+  wie: string;
+  naam: string;
+  taken: Taak[];
+  /** de leider koos deze taken */ vast?: boolean;
+  sinds: number;
+}
+interface Info {
+  titel: string;
+  openbaar: boolean;
+  kamer: string;
+  /** wiens browser nu rekent */ leider: string;
+  /** van wie de dienst is; die leidt altijd als hij er is */ baas?: string;
+  van?: string;
+}
+const schoon = (v: unknown, n: number, anders = ''): string =>
+  (typeof v === 'string'
+    ? v
+        .normalize('NFC')
+        .replace(/[^\p{L}\p{N}\p{P}\p{Zs}+=]/gu, '')
+        .replace(/[<>]/g, '')
+        .trim()
+        .slice(0, n)
+    : '') || anders;
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
 
-export class Sessie extends DurableObject<{ ZAAL: DurableObjectNamespace<Zaal>; SPELER: DurableObjectNamespace<Speler> }> {
+export class Sessie extends DurableObject<{
+  ZAAL: DurableObjectNamespace<Zaal>;
+  SPELER: DurableObjectNamespace<Speler>;
+}> {
   private speler = (naam: string) => this.env.SPELER.get(this.env.SPELER.idFromName(naamSleutel(naam)));
   private rem = new Rem(250);
   /** Spelnaam van het account achter deze verbinding. */
-  private acc = (ws: WebSocket): string => { const t = this.ctx.getTags(ws).find((x) => x.startsWith('n:')); return t ? decodeURIComponent(t.slice(2)) : ''; };
+  private acc = (ws: WebSocket): string => {
+    const t = this.ctx.getTags(ws).find((x) => x.startsWith('n:'));
+    return t ? decodeURIComponent(t.slice(2)) : '';
+  };
   private wie = (ws: WebSocket): Wie | null => ws.deserializeAttachment() as Wie | null;
-  private alle = (): [WebSocket, Wie][] => this.ctx.getWebSockets().flatMap((w) => { const x = this.wie(w); return x?.wie ? [[w, x] as [WebSocket, Wie]] : []; });
-  private stuur(ws: WebSocket, d: NaarLid): void { try { ws.send(JSON.stringify(d)); } catch { /* al weg */ } }
-  private naarAllen(d: NaarLid, behalve?: WebSocket): void { const t = JSON.stringify(d); for (const [w] of this.alle()) if (w !== behalve) try { w.send(t); } catch { /* al weg */ } }
+  private alle = (): [WebSocket, Wie][] =>
+    this.ctx.getWebSockets().flatMap((w) => {
+      const x = this.wie(w);
+      return x?.wie ? [[w, x] as [WebSocket, Wie]] : [];
+    });
+  private stuur(ws: WebSocket, d: NaarLid): void {
+    try {
+      ws.send(JSON.stringify(d));
+    } catch {
+      /* al weg */
+    }
+  }
+  private naarAllen(d: NaarLid, behalve?: WebSocket): void {
+    const t = JSON.stringify(d);
+    for (const [w] of this.alle())
+      if (w !== behalve)
+        try {
+          w.send(t);
+        } catch {
+          /* al weg */
+        }
+  }
   /** Diensten van voor `baas` horen bij wie als eerste binnenkwam, op plek 1. */
-  private info = async (): Promise<Info | undefined> => { const i = await this.ctx.storage.get<Info>('info'); if (i && !i.baas) { const p = [...(await this.ctx.storage.list<string>({ prefix: 'plek:' })).entries()].filter(([, v]) => v === '1'); if (p.length === 1) { i.baas = p[0][0].slice(5); await this.ctx.storage.put('info', i); } } return i; };
+  private info = async (): Promise<Info | undefined> => {
+    const i = await this.ctx.storage.get<Info>('info');
+    if (i && !i.baas) {
+      const p = [...(await this.ctx.storage.list<string>({ prefix: 'plek:' })).entries()].filter(([, v]) => v === '1');
+      if (p.length === 1) {
+        i.baas = p[0][0].slice(5);
+        await this.ctx.storage.put('info', i);
+      }
+    }
+    return i;
+  };
   private baas = (i: Info): string => i.baas ?? i.leider;
   private ledenlijst = (i: Info): NaarLid => ({ t: 'leden', leden: this.leden(i), openbaar: i.openbaar, van: i.van });
-  private leden(i: Info): Lid[] { return this.alle().map(([, x]) => ({ wie: x.wie, naam: x.naam, rol: taakTekst(x.taken ?? TAKEN), taken: x.taken ?? TAKEN, leider: x.id === i.leider, baas: x.id === this.baas(i), ...(x.vast && x.id !== this.baas(i) ? { vast: true } : {}) })).sort((a, b) => a.wie.localeCompare(b.wie)); }
-  private praat(p: Omit<Praatje, 't'>): void { this.naarAllen({ t: 'chat', p: { ...p, t: Date.now() } }); }
-  private async meld(i: Info | undefined): Promise<void> { const n = this.alle().length, code = await this.ctx.storage.get<string>('code'); if (code) await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).sessie(code, i?.openbaar && n ? { code, titel: i.titel, leden: n, kamer: i.kamer } : null); }
+  private leden(i: Info): Lid[] {
+    return this.alle()
+      .map(([, x]) => ({
+        wie: x.wie,
+        naam: x.naam,
+        rol: taakTekst(x.taken ?? TAKEN),
+        taken: x.taken ?? TAKEN,
+        leider: x.id === i.leider,
+        baas: x.id === this.baas(i),
+        ...(x.vast && x.id !== this.baas(i) ? { vast: true } : {}),
+      }))
+      .sort((a, b) => a.wie.localeCompare(b.wie));
+  }
+  private praat(p: Omit<Praatje, 't'>): void {
+    this.naarAllen({ t: 'chat', p: { ...p, t: Date.now() } });
+  }
+  private async meld(i: Info | undefined): Promise<void> {
+    const n = this.alle().length,
+      code = await this.ctx.storage.get<string>('code');
+    if (code)
+      await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).sessie(
+        code,
+        i?.openbaar && n ? { code, titel: i.titel, leden: n, kamer: i.kamer } : null,
+      );
+  }
 
   async fetch(req: Request): Promise<Response> {
-    if (req.headers.get('upgrade') !== 'websocket') return Response.json({ bestaat: !!(await this.info()) && this.alle().length > 0 }); const code = new URL(req.url).searchParams.get('code')!; await this.ctx.storage.put('code', code);
-    if (this.ctx.getWebSockets().length > MAXLEDEN + 4) return new Response('Vol', { status: 503 }); const { 0: klant, 1: server } = new WebSocketPair(); this.ctx.acceptWebSocket(server, [`n:${req.headers.get('x-speler') ?? ''}`]); return new Response(null, { status: 101, webSocket: klant });
+    if (req.headers.get('upgrade') !== 'websocket')
+      return Response.json({ bestaat: !!(await this.info()) && this.alle().length > 0 });
+    const code = new URL(req.url).searchParams.get('code')!;
+    await this.ctx.storage.put('code', code);
+    if (this.ctx.getWebSockets().length > MAXLEDEN + 4) return new Response('Vol', { status: 503 });
+    const { 0: klant, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server, [`n:${req.headers.get('x-speler') ?? ''}`]);
+    return new Response(null, { status: 101, webSocket: klant });
   }
   async webSocketMessage(ws: WebSocket, ruw: string | ArrayBuffer): Promise<void> {
-    if (this.rem.teVeel(ws) || typeof ruw !== 'string' || ruw.length > 900_000) return; let d: VanLid; try { d = JSON.parse(ruw) as VanLid; } catch { return; } if (!d || typeof d !== 'object') return; let x = this.wie(ws), i = await this.info();
-    if (d.t === 'hoi') {
-      if (x || !isId(d.id)) return; const anderen = this.alle();
-      if (d.maak && !anderen.length) { i = { titel: schoon(d.maak.titel, 40, 'Dienst'), openbaar: !!d.maak.openbaar, kamer: schoon(d.maak.kamer, 50), leider: d.id, baas: d.id }; await this.ctx.storage.put('info', i); }
-      // Een plek hoort bij het account dat hem kreeg. Met alleen het nummer van een ander kom je er niet op.
-      const acc = this.acc(ws), van = await this.ctx.storage.get<string>(`van:${d.id}`); if (van !== undefined && van !== acc) { this.stuur(ws, { t: 'fout', tekst: 'Deze plek is van een andere speler.' }); ws.close(4004, 'Niet van jou'); return; }
-      // Wie er al bij was, mag terug, ook als hij na een storing als eerste weer binnen is.
-      const eigen = await this.ctx.storage.get<string>(`plek:${d.id}`); if (!i || (!anderen.length && !eigen && i.leider !== d.id)) { this.stuur(ws, { t: 'fout', tekst: 'Deze dienst bestaat niet meer. Controleer de code.' }); ws.close(4004, 'Bestaat niet'); return; }
-      for (const [w, y] of anderen) if (y.id === d.id) { w.serializeAttachment(null); w.close(4001, 'Ergens anders geopend'); }
-      const bezet = new Set(this.alle().map(([, y]) => y.wie)), wie = eigen && !bezet.has(eigen) ? eigen : ['1', '2', '3', '4', '5', '6'].find((n) => !bezet.has(n)); if (!wie) { this.stuur(ws, { t: 'fout', tekst: 'Deze dienst is vol.' }); ws.close(4003, 'Vol'); return; }
-      const terug = anderen.some(([, y]) => y.id === d.id) || eigen === wie; const taak = await this.ctx.storage.get<Pick<Wie, 'taken' | 'vast'>>(`taak:${d.id}`); x = { id: d.id, wie, naam: acc || schoon(d.naam, 24, `Speler ${wie}`), taken: taak?.taken ?? TAKEN, ...(taak?.vast ? { vast: true } : {}), sinds: Date.now() }; ws.serializeAttachment(x); await this.ctx.storage.put({ [`plek:${d.id}`]: wie, [`van:${d.id}`]: acc }); if (this.baas(i) === d.id) i.van = x.naam; if (this.baas(i) === d.id && d.heeft && !this.leider(i)) i.leider = d.id; await this.ctx.storage.put('info', i); if (this.leider(i)) await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Date.now() + 12000);
-      const leden = this.leden(i); this.stuur(ws, { t: 'welkom', ik: wie, leider: i.leider === d.id, baas: this.baas(i) === d.id, van: i.van, code: (await this.ctx.storage.get<string>('code')) ?? '', titel: i.titel, openbaar: i.openbaar, leden }); this.naarAllen(this.ledenlijst(i), ws); if (!terug && this.alle().length > 1) this.praat({ naam: '', tekst: `${x.naam} doet mee`, systeem: true }); this.vraagVol(i); await this.meld(i);
-      if (acc && !terug) { const bij = [...new Set(this.alle().flatMap(([w]) => (w !== ws && this.acc(w) && this.acc(w) !== acc ? [this.acc(w)] : [])))], code = (await this.ctx.storage.get<string>('code')) ?? ''; this.ctx.waitUntil(Promise.allSettled(bij.length ? [this.speler(acc).kent(bij), ...bij.map((n) => this.speler(n).kent([acc]))] : d.maak ? [this.speler(acc).roepMaten(code)] : [])); }
+    if (this.rem.teVeel(ws) || typeof ruw !== 'string' || ruw.length > 900_000) return;
+    let d: VanLid;
+    try {
+      d = JSON.parse(ruw) as VanLid;
+    } catch {
       return;
     }
-    if (!x || !i) return; const leider = x.id === i.leider, baas = x.id === this.baas(i);
+    if (!d || typeof d !== 'object') return;
+    let x = this.wie(ws),
+      i = await this.info();
+    if (d.t === 'hoi') {
+      if (x || !isId(d.id)) return;
+      const anderen = this.alle();
+      if (d.maak && !anderen.length) {
+        i = {
+          titel: schoon(d.maak.titel, 40, 'Dienst'),
+          openbaar: !!d.maak.openbaar,
+          kamer: schoon(d.maak.kamer, 50),
+          leider: d.id,
+          baas: d.id,
+        };
+        await this.ctx.storage.put('info', i);
+      }
+      // Een plek hoort bij het account dat hem kreeg. Met alleen het nummer van een ander kom je er niet op.
+      const acc = this.acc(ws),
+        van = await this.ctx.storage.get<string>(`van:${d.id}`);
+      if (van !== undefined && van !== acc) {
+        this.stuur(ws, { t: 'fout', tekst: 'Deze plek is van een andere speler.' });
+        ws.close(4004, 'Niet van jou');
+        return;
+      }
+      // Wie er al bij was, mag terug, ook als hij na een storing als eerste weer binnen is.
+      const eigen = await this.ctx.storage.get<string>(`plek:${d.id}`);
+      if (!i || (!anderen.length && !eigen && i.leider !== d.id)) {
+        this.stuur(ws, { t: 'fout', tekst: 'Deze dienst bestaat niet meer. Controleer de code.' });
+        ws.close(4004, 'Bestaat niet');
+        return;
+      }
+      for (const [w, y] of anderen)
+        if (y.id === d.id) {
+          w.serializeAttachment(null);
+          w.close(4001, 'Ergens anders geopend');
+        }
+      const bezet = new Set(this.alle().map(([, y]) => y.wie)),
+        wie = eigen && !bezet.has(eigen) ? eigen : ['1', '2', '3', '4', '5', '6'].find((n) => !bezet.has(n));
+      if (!wie) {
+        this.stuur(ws, { t: 'fout', tekst: 'Deze dienst is vol.' });
+        ws.close(4003, 'Vol');
+        return;
+      }
+      const terug = anderen.some(([, y]) => y.id === d.id) || eigen === wie;
+      const taak = await this.ctx.storage.get<Pick<Wie, 'taken' | 'vast'>>(`taak:${d.id}`);
+      x = {
+        id: d.id,
+        wie,
+        naam: acc || schoon(d.naam, 24, `Speler ${wie}`),
+        taken: taak?.taken ?? TAKEN,
+        ...(taak?.vast ? { vast: true } : {}),
+        sinds: Date.now(),
+      };
+      ws.serializeAttachment(x);
+      await this.ctx.storage.put({ [`plek:${d.id}`]: wie, [`van:${d.id}`]: acc });
+      if (this.baas(i) === d.id) i.van = x.naam;
+      if (this.baas(i) === d.id && d.heeft && !this.leider(i)) i.leider = d.id;
+      await this.ctx.storage.put('info', i);
+      if (this.leider(i)) await this.ctx.storage.deleteAlarm();
+      else await this.ctx.storage.setAlarm(Date.now() + 12000);
+      const leden = this.leden(i);
+      this.stuur(ws, {
+        t: 'welkom',
+        ik: wie,
+        leider: i.leider === d.id,
+        baas: this.baas(i) === d.id,
+        van: i.van,
+        code: (await this.ctx.storage.get<string>('code')) ?? '',
+        titel: i.titel,
+        openbaar: i.openbaar,
+        leden,
+      });
+      this.naarAllen(this.ledenlijst(i), ws);
+      if (!terug && this.alle().length > 1) this.praat({ naam: '', tekst: `${x.naam} doet mee`, systeem: true });
+      this.vraagVol(i);
+      await this.meld(i);
+      if (acc && !terug) {
+        const bij = [
+            ...new Set(
+              this.alle().flatMap(([w]) => (w !== ws && this.acc(w) && this.acc(w) !== acc ? [this.acc(w)] : [])),
+            ),
+          ],
+          code = (await this.ctx.storage.get<string>('code')) ?? '';
+        this.ctx.waitUntil(
+          Promise.allSettled(
+            bij.length
+              ? [this.speler(acc).kent(bij), ...bij.map((n) => this.speler(n).kent([acc]))]
+              : d.maak
+                ? [this.speler(acc).roepMaten(code)]
+                : [],
+          ),
+        );
+      }
+      return;
+    }
+    if (!x || !i) return;
+    const leider = x.id === i.leider,
+      baas = x.id === this.baas(i);
     // De baas is terug en heeft de stand van wie waarnam: vanaf nu rekent zijn browser weer.
     if (d.t === 'leid' && baas && !leider) {
-      const oud = this.leider(i); i.leider = x.id; await this.ctx.storage.put('info', i); await this.ctx.storage.deleteAlarm(); const leden = this.leden(i);
-      if (oud) this.stuur(oud, { t: 'welkom', ik: this.wie(oud)!.wie, leider: false, baas: false, van: i.van, code: (await this.ctx.storage.get<string>('code')) ?? '', titel: i.titel, openbaar: i.openbaar, leden });
-      this.stuur(ws, { t: 'leider' }); this.naarAllen(this.ledenlijst(i)); this.praat({ naam: '', tekst: `${x.naam} leidt de dienst weer`, systeem: true }); this.vraagVol(i); await this.meld(i); return;
+      const oud = this.leider(i);
+      i.leider = x.id;
+      await this.ctx.storage.put('info', i);
+      await this.ctx.storage.deleteAlarm();
+      const leden = this.leden(i);
+      if (oud)
+        this.stuur(oud, {
+          t: 'welkom',
+          ik: this.wie(oud)!.wie,
+          leider: false,
+          baas: false,
+          van: i.van,
+          code: (await this.ctx.storage.get<string>('code')) ?? '',
+          titel: i.titel,
+          openbaar: i.openbaar,
+          leden,
+        });
+      this.stuur(ws, { t: 'leider' });
+      this.naarAllen(this.ledenlijst(i));
+      this.praat({ naam: '', tekst: `${x.naam} leidt de dienst weer`, systeem: true });
+      this.vraagVol(i);
+      await this.meld(i);
+      return;
     }
-    if (d.t === 'dicht' && baas) { for (const [w, y] of this.alle()) if (y.id !== x.id) { this.stuur(w, { t: 'fout', tekst: `${x.naam} is gestopt met deze dienst.` }); w.serializeAttachment(null); w.close(4005, 'Gestopt'); } await this.meld(undefined); ws.serializeAttachment(null); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return; }
-    if (d.t === 'stand' && leider) { const t = `{"t":"stand","p":${JSON.stringify(d.p)}}`; for (const [w] of this.alle()) if (w !== ws) try { w.send(t); } catch { /* weg */ } }
-    if (d.t === 'actie' && !leider && d.a && typeof d.a === 'object' && !LEIDERACTIES.includes(d.a.d)) { const l = this.leider(i); if (l) this.stuur(l, { t: 'actie', a: d.a, wie: x.wie }); }
+    if (d.t === 'dicht' && baas) {
+      for (const [w, y] of this.alle())
+        if (y.id !== x.id) {
+          this.stuur(w, { t: 'fout', tekst: `${x.naam} is gestopt met deze dienst.` });
+          w.serializeAttachment(null);
+          w.close(4005, 'Gestopt');
+        }
+      await this.meld(undefined);
+      ws.serializeAttachment(null);
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    if (d.t === 'stand' && leider) {
+      const t = `{"t":"stand","p":${JSON.stringify(d.p)}}`;
+      for (const [w] of this.alle())
+        if (w !== ws)
+          try {
+            w.send(t);
+          } catch {
+            /* weg */
+          }
+    }
+    if (d.t === 'actie' && !leider && d.a && typeof d.a === 'object' && !LEIDERACTIES.includes(d.a.d)) {
+      const l = this.leider(i);
+      if (l) this.stuur(l, { t: 'actie', a: d.a, wie: x.wie });
+    }
     if (d.t === 'vol') this.vraagVol(i);
-    if (d.t === 'chat') { const tekst = schoon(d.tekst, 240); if (tekst) this.praat({ naam: x.naam, wie: x.wie, tekst }); }
+    if (d.t === 'chat') {
+      const tekst = schoon(d.tekst, 240);
+      if (tekst) this.praat({ naam: x.naam, wie: x.wie, tekst });
+    }
     if (d.t === 'rol') {
       // De baas kiest voor iedereen. Koos hij voor jou, dan kun je het zelf niet meer veranderen.
-      const doel = d.wie === undefined || d.wie === x.wie ? ([ws, x] as [WebSocket, Wie]) : this.alle().find(([, y]) => y.wie === d.wie); if (!doel) return; const ander = doel[1].id !== x.id; if (ander && !baas) return; if (!baas && x.vast) { this.stuur(ws, { t: 'fout', tekst: `${i.van ?? 'De leider'} kiest wat jij doet.` }); return; }
-      const taken = Array.isArray(d.taken) ? keurTaken(d.taken) : oudeWerkplek((d as { rol?: unknown }).rol); if (!taken) return; const n: Wie = { ...doel[1], taken: d.vrij ? doel[1].taken : taken, vast: ander ? !d.vrij : false }; doel[0].serializeAttachment(n); await this.ctx.storage.put(`taak:${n.id}`, { taken: n.taken, vast: n.vast }); this.naarAllen(this.ledenlijst(i)); return;
+      const doel =
+        d.wie === undefined || d.wie === x.wie
+          ? ([ws, x] as [WebSocket, Wie])
+          : this.alle().find(([, y]) => y.wie === d.wie);
+      if (!doel) return;
+      const ander = doel[1].id !== x.id;
+      if (ander && !baas) return;
+      if (!baas && x.vast) {
+        this.stuur(ws, { t: 'fout', tekst: `${i.van ?? 'De leider'} kiest wat jij doet.` });
+        return;
+      }
+      const taken = Array.isArray(d.taken) ? keurTaken(d.taken) : oudeWerkplek((d as { rol?: unknown }).rol);
+      if (!taken) return;
+      const n: Wie = { ...doel[1], taken: d.vrij ? doel[1].taken : taken, vast: ander ? !d.vrij : false };
+      doel[0].serializeAttachment(n);
+      await this.ctx.storage.put(`taak:${n.id}`, { taken: n.taken, vast: n.vast });
+      this.naarAllen(this.ledenlijst(i));
+      return;
     }
-    if (d.t === 'openbaar' && baas) { i.openbaar = !!d.aan; await this.ctx.storage.put('info', i); this.naarAllen(this.ledenlijst(i)); await this.meld(i); }
-    if (d.t === 'eruit' && baas) for (const [w, y] of this.alle()) if (y.wie === d.wie && y.id !== x.id) { const a = this.acc(ws), b = this.acc(w); if (a && b) this.ctx.waitUntil(Promise.allSettled([this.speler(a).kent([b], true), this.speler(b).kent([a], true)])); this.stuur(w, { t: 'fout', tekst: `${x.naam} heeft je uit de dienst gehaald.` }); w.close(4005, 'Verwijderd'); }
+    if (d.t === 'openbaar' && baas) {
+      i.openbaar = !!d.aan;
+      await this.ctx.storage.put('info', i);
+      this.naarAllen(this.ledenlijst(i));
+      await this.meld(i);
+    }
+    if (d.t === 'eruit' && baas)
+      for (const [w, y] of this.alle())
+        if (y.wie === d.wie && y.id !== x.id) {
+          const a = this.acc(ws),
+            b = this.acc(w);
+          if (a && b)
+            this.ctx.waitUntil(Promise.allSettled([this.speler(a).kent([b], true), this.speler(b).kent([a], true)]));
+          this.stuur(w, { t: 'fout', tekst: `${x.naam} heeft je uit de dienst gehaald.` });
+          w.close(4005, 'Verwijderd');
+        }
   }
   /** Een geblokkeerde speler gaat er meteen uit. */
-  async blokkeer(naam: string): Promise<void> { for (const w of this.ctx.getWebSockets()) if (this.acc(w) === naam) { this.stuur(w, { t: 'fout', tekst: 'Je account is geblokkeerd door de beheerder.' }); w.close(4005, 'Geblokkeerd'); } }
-  private leider(i: Info): WebSocket | undefined { return this.alle().find(([, y]) => y.id === i.leider)?.[0]; }
-  private vraagVol(i: Info): void { const l = this.leider(i); if (l && this.alle().length > 1) this.stuur(l, { t: 'vol' }); }
-  async webSocketClose(ws: WebSocket): Promise<void> { await this.weg(ws); }
-  async webSocketError(ws: WebSocket): Promise<void> { await this.weg(ws); }
+  async blokkeer(naam: string): Promise<void> {
+    for (const w of this.ctx.getWebSockets())
+      if (this.acc(w) === naam) {
+        this.stuur(w, { t: 'fout', tekst: 'Je account is geblokkeerd door de beheerder.' });
+        w.close(4005, 'Geblokkeerd');
+      }
+  }
+  private leider(i: Info): WebSocket | undefined {
+    return this.alle().find(([, y]) => y.id === i.leider)?.[0];
+  }
+  private vraagVol(i: Info): void {
+    const l = this.leider(i);
+    if (l && this.alle().length > 1) this.stuur(l, { t: 'vol' });
+  }
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.weg(ws);
+  }
+  async webSocketError(ws: WebSocket): Promise<void> {
+    await this.weg(ws);
+  }
   private async weg(ws: WebSocket): Promise<void> {
-    const x = this.wie(ws); if (!x) return; ws.serializeAttachment(null); const i = await this.info(); if (!i) return; const over = this.alle();
-    if (over.length) { this.naarAllen(this.ledenlijst(i)); this.praat({ naam: '', tekst: `${x.naam} is weg`, systeem: true }); }
+    const x = this.wie(ws);
+    if (!x) return;
+    ws.serializeAttachment(null);
+    const i = await this.info();
+    if (!i) return;
+    const over = this.alle();
+    if (over.length) {
+      this.naarAllen(this.ledenlijst(i));
+      this.praat({ naam: '', tekst: `${x.naam} is weg`, systeem: true });
+    }
     // De leider krijgt even de tijd om terug te komen, bijvoorbeeld na verversen.
-    if (x.id === i.leider) await this.ctx.storage.setAlarm(Date.now() + (over.length ? 9000 : 6 * 3600_000)); await this.meld(i);
+    if (x.id === i.leider) await this.ctx.storage.setAlarm(Date.now() + (over.length ? 9000 : 6 * 3600_000));
+    await this.meld(i);
   }
   async alarm(): Promise<void> {
-    const i = await this.info(); if (!i) return; const l = this.alle(); if (!l.length) { await this.meld(undefined); await this.ctx.storage.deleteAll(); return; } if (this.leider(i)) return;
-    const [w, x] = l.find(([, y]) => y.id === this.baas(i)) ?? l.sort((a, b) => a[1].sinds - b[1].sinds)[0]; i.leider = x.id; await this.ctx.storage.put('info', i); this.stuur(w, { t: 'leider' }); this.naarAllen(this.ledenlijst(i)); this.praat({ naam: '', tekst: x.id === this.baas(i) ? `${x.naam} leidt de dienst weer` : `${x.naam} neemt waar tot ${i.van ?? 'de leider'} terug is`, systeem: true }); await this.meld(i);
+    const i = await this.info();
+    if (!i) return;
+    const l = this.alle();
+    if (!l.length) {
+      await this.meld(undefined);
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    if (this.leider(i)) return;
+    const [w, x] = l.find(([, y]) => y.id === this.baas(i)) ?? l.sort((a, b) => a[1].sinds - b[1].sinds)[0];
+    i.leider = x.id;
+    await this.ctx.storage.put('info', i);
+    this.stuur(w, { t: 'leider' });
+    this.naarAllen(this.ledenlijst(i));
+    this.praat({
+      naam: '',
+      tekst:
+        x.id === this.baas(i)
+          ? `${x.naam} leidt de dienst weer`
+          : `${x.naam} neemt waar tot ${i.van ?? 'de leider'} terug is`,
+      systeem: true,
+    });
+    await this.meld(i);
   }
 }
