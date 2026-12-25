@@ -1,5 +1,5 @@
 import { ROLDIENST, type Dienst } from './eenheden';
-import { MELDINGEN, SOORTEN, type Melding, type SoortId } from './meldingen';
+import { SOORTEN, vindMelding, type Melding, type SoortId } from './meldingen';
 
 /** Eretekens: wat een korps heeft bereikt. De server telt mee bij elke betaalde melding; het scherm laat alleen zien wat er staat. */
 export type Tel = 'alles' | 'po' | 'br' | 'am' | 'brand' | 'reanimatie' | 'bevalling' | 'kwijt' | 'water' | 'dier' | 'groot' | 'jacht' | 'nacht' | 'top' | 'reeks';
@@ -18,7 +18,7 @@ export type Tellen = Partial<Record<Tel, number>>;
 const GOED = 5.5, BRAND = /^(brand|schuur|schoorsteen|vreugdevuur)/;
 const DIER: SoortId[] = ['dier', 'gewonddier', 'dierlos'], KWIJT: SoortId[] = ['vermist', 'kindkwijt', 'zoekbos'];
 const uur = new Intl.DateTimeFormat('nl-NL', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' });
-let opId: Map<string, Melding> | null = null; const vind = (m: string): Melding | undefined => (opId ??= new Map(MELDINGEN.map((x) => [x.id, x]))).get(m);
+const vind = vindMelding;
 /** De diensten die er echt voor nodig waren. */
 const dienstenVan = (m: Melding): Dienst[] => [...new Set([SOORTEN[m.soort[0]].dienst, ...m.nodig.map((x) => ROLDIENST[x.rol[0]])])];
 /** Telt één betaalde melding mee. `missies` is het nieuwe totaal van het korps. Geeft terug welke eretekens er nu bij komen. */

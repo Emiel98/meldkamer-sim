@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { droneBij, dronesNu, droneRest, donker } from '../spel/drone';
 import { vast } from '../spel/eenheden';
 import { plek } from '../spel/gebied';
+import { melding, wortel } from '../spel/meldingen';
 import { eenheid, gesprekNu, wachtrij, type Incident, type Spel } from '../spel/sim';
 import type { Beeld } from './drone/beeld';
 import { ic } from './icons';
@@ -18,7 +19,7 @@ export function openDrone(i: Incident): void {
   const s = st.s; if (!s || BEHEER || !i.plek || open || !droneBij(s, i)) return; ui.venster = ''; const zaak = i.zaak, id = i.id, z = s.zaken[zaak], p = plek(i.plek), kamer = s.kamer?.id, el = document.createElement('div'); el.className = 'dronescherm'; el.tabIndex = -1; document.body.appendChild(el); document.documentElement.classList.add('metdrone'); open = { zaak, incident: id, el, beeld: null };
   const nu = (): Spel => st.s ?? s, inc = (): Incident | undefined => nu().incidenten.find((x) => x.id === id && x.status === 'open'), drone = () => (inc() ? nu().zaken[zaak]?.drone : undefined), er = () => nu().incidenten.filter((x) => x.zaak === zaak).flatMap((x) => x.eenheden).filter((e) => eenheid(nu(), e).status === 'TP'); let laatst = '';
   void import('./drone/beeld').then(({ openBeeld }) => {
-    if (open?.el !== el) return; open.beeld = openBeeld(el, { m: z.m, waar: `${metLid(p.straat)} in ${p.plaats}`, nacht: donker(s), wind: s.weer?.wind ?? 12, adres: (wat) => `/api/drone?plek=${encodeURIComponent(p.id)}&wat=${wat}${kamer && kamer !== 'gelderland' ? `&kamer=${encodeURIComponent(kamer)}` : ''}`, drone, rest: () => { const d = drone(); return d ? droneRest(nu(), d) : 0; }, tijd: () => nu().tijd,
+    if (open?.el !== el) return; open.beeld = openBeeld(el, { m: wortel(melding(z.m)), waar: `${metLid(p.straat)} in ${p.plaats}`, nacht: donker(s), wind: s.weer?.wind ?? 12, adres: (wat) => `/api/drone?plek=${encodeURIComponent(p.id)}&wat=${wat}${kamer && kamer !== 'gelderland' ? `&kamer=${encodeURIComponent(kamer)}` : ''}`, drone, rest: () => { const d = drone(); return d ? droneRest(nu(), d) : 0; }, tijd: () => nu().tijd,
       eenheid: () => (laatst = er()[0] ?? laatst) || 'je eenheden', wagens: () => er().map((e) => ({ id: e, rol: vast(e).rol })), porto: () => nu().porto.filter((q) => q.incident === id).slice(-7).reverse().map((q) => ({ wie: q.van === 'm' ? `Jij aan ${q.eenheid}` : q.eenheid, jij: q.van === 'm', tekst: q.tekst })), stuur: (wat, x) => stuur({ d: 'drone', incident: id, wat, ...(x ? { x } : {}) }), dicht: sluitDrone,
       belt: () => { const b = mijnTaken(nu()).includes('bel') && !gesprekNu(nu(), st.ik) ? wachtrij(nu())[0] : undefined; return b ? { tekst: b.lijn === '112' ? '112 belt' : 'Er belt iemand', doe: () => { sluitDrone(); ui.korps = false; neem(b.id); if (b.lijn !== 'oms') naarScherm(1); } } : null; } }); ververs();
   }).catch(async (e: unknown) => { console.warn('Drone', e); if (await oudeVersie('drone', id)) return; stuur({ d: 'drone', incident: id, wat: 'stuk' }); ui.fout = 'Het dronebeeld kon niet laden. Je eenheden pakken het zelf op.'; sluitDrone(); });

@@ -10,6 +10,8 @@ import { ic } from './icons';
 import { Lijn } from './live';
 import type { SpelerInfo } from '../spel/account';
 import { magDit, type Ik, type IkAntwoord, type Recht } from '../spel/beheerders';
+import { gebruikEigen } from '../spel/eigen';
+import type { Probleem } from '../spel/probleem';
 import { STANDAARDREGELS, zetRegels, type Logregel, type Regels } from '../spel/regels';
 import { vraagServer } from './net';
 import { neemStand } from './regie';
@@ -17,8 +19,8 @@ import { st, ui, ververs } from './staat';
 import type { KamerInfo } from './start';
 
 /* ---------- Beheer ---------- */
-export type Tab = 'nu' | 'spelers' | 'kaart' | 'posten' | 'prijzen' | 'begin' | 'drone' | 'meldingen' | 'acties' | 'berichten' | 'kamers' | 'log' | 'toegang';
-export const beheer = { /** wie er is ingelogd; `null` is niemand, `undefined` nog onbekend */ ik: undefined as Ik | null | undefined, begin: false, oud: false, fout: '', goed: '', bezig: false, spelers: [] as Aanwezig[], diensten: [] as Klus[], kijkt: null as string | null, open: null as Klus | null, kamers: [] as KamerInfo[], accounts: [] as SpelerInfo[], regels: STANDAARDREGELS as Regels, log: [] as Logregel[], tab: 'nu' as Tab, bericht: '', meld: '', gestuurd: '', /** meekijken wacht op de service-pin */ pin: null as { id: string; wat: 'nodig' | 'fout' | 'druk' | 'geen' } | null };
+export type Tab = 'nu' | 'inbox' | 'cijfers' | 'status' | 'evenementen' | 'spelers' | 'kaart' | 'posten' | 'prijzen' | 'begin' | 'drone' | 'meldingen' | 'acties' | 'berichten' | 'kamers' | 'log' | 'toegang';
+export const beheer = { /** wie er is ingelogd; `null` is niemand, `undefined` nog onbekend */ ik: undefined as Ik | null | undefined, begin: false, oud: false, fout: '', goed: '', bezig: false, spelers: [] as Aanwezig[], diensten: [] as Klus[], kijkt: null as string | null, open: null as Klus | null, kamers: [] as KamerInfo[], accounts: [] as SpelerInfo[], regels: STANDAARDREGELS as Regels, log: [] as Logregel[], problemen: [] as Probleem[], /** problemen die nog niemand bekeek */ nieuw: 0, tab: 'nu' as Tab, bericht: '', meld: '', gestuurd: '', /** meekijken wacht op de service-pin */ pin: null as { id: string; wat: 'nodig' | 'fout' | 'druk' | 'geen' } | null };
 /** De pin die je net typte. Is hij goed, dan onthoudt de server dat je bij deze speler mag meekijken. */
 let pin = '';
 export const metPin = (getypt: string): void => { const id = beheer.pin?.id; pin = getypt; beheer.pin = null; if (id) kijk(id); };
@@ -39,15 +41,16 @@ export async function wieBenIk(): Promise<void> {
 const ontvanger = new Ontvanger();
 export async function haalKamers(): Promise<void> { beheer.kamers = (await vraagServer<{ kamers: KamerInfo[] }>('/api/beheer/kamers').catch(() => ({ kamers: beheer.kamers }))).kamers; ververs(); }
 export async function haalAccounts(): Promise<void> { beheer.accounts = (await vraagServer<{ spelers: SpelerInfo[] }>('/api/beheer/spelers').catch(() => ({ spelers: beheer.accounts }))).spelers; ververs(); }
+export async function haalProblemen(): Promise<void> { beheer.problemen = (await vraagServer<{ lijst: Probleem[] }>('/api/beheer/problemen').catch(() => ({ lijst: beheer.problemen }))).lijst; ververs(); }
 export async function haalLog(): Promise<void> { beheer.log = (await vraagServer<{ log: Logregel[] }>('/api/beheer/log').catch(() => ({ log: beheer.log }))).log; ververs(); }
-export const zetBeheerregels = (r: Regels): void => { beheer.regels = r; zetRegels(r); };
+export const zetBeheerregels = (r: Regels): void => { beheer.regels = r; zetRegels(r); if (!st.s) gebruikEigen(r.eigen); };
 async function haalBeheerregels(): Promise<void> { try { zetBeheerregels((await vraagServer<{ regels: Regels }>('/api/beheer/regels')).regels); } catch { /* bij de volgende keer openen */ } ververs(); }
 /** De schermen van het beheer laden pas als je er bent. Zo hoeft een speler ze niet op te halen. */
 let delen: typeof import('./beheer-delen') | null = null;
 function verbindBeheer(): void {
   void haalKamers(); void haalAccounts(); void haalBeheerregels(); regie?.sluit(); regie = new Lijn<NaarBeheer, VanBeheer>('/api/beheer/live', () => { if (beheer.kijkt) regie!.stuur(kijkBericht(beheer.kijkt)); ververs(); }, (d) => {
     if (d.t === 'pin') { pin = ''; beheer.kijkt = null; neemStand(null); beheer.pin = { id: d.id, wat: d.wat }; }
-    if (d.t === 'lijst') beheer.spelers = d.spelers; if (d.t === 'diensten') beheer.diensten = d.lijst; if (d.t === 'stand' && d.id === beheer.kijkt) { const s = ontvanger.neem(d.p); if (s && !s.afgelopen) { const nieuw = !st.s; neemStand(s); if (d.ik && s.plekken[d.ik]) st.ik = d.ik; else if (nieuw) st.ik = Object.keys(s.plekken)[0] ?? '1'; } } if (d.t === 'weg' && d.id === beheer.kijkt) { kijk(null); beheer.gestuurd = 'Deze speler is gestopt.'; } ververs();
+    if (d.t === 'lijst') beheer.spelers = d.spelers; if (d.t === 'diensten') beheer.diensten = d.lijst; if (d.t === 'problemen') { if (d.nieuw !== beheer.nieuw && beheer.tab === 'inbox') void haalProblemen(); beheer.nieuw = d.nieuw; } if (d.t === 'stand' && d.id === beheer.kijkt) { const s = ontvanger.neem(d.p); if (s && !s.afgelopen) { const nieuw = !st.s; neemStand(s); if (d.ik && s.plekken[d.ik]) st.ik = d.ik; else if (nieuw) st.ik = Object.keys(s.plekken)[0] ?? '1'; } } if (d.t === 'weg' && d.id === beheer.kijkt) { kijk(null); beheer.gestuurd = 'Deze speler is gestopt.'; } ververs();
   }, (code) => { if (code === 4001) { beheer.kijkt = null; neemStand(null); void wieBenIk(); } ververs(); });
 }
 export const isOpen = (): boolean => !!regie?.open;
@@ -61,7 +64,7 @@ export function kijkbalk(): TemplateResult {
   const p = beheer.spelers.find((q) => q.id === beheer.kijkt);
   return html`<div class="kijkbalk"><button class="knop" @click=${() => kijk(null)}>${ic.terug} Alle spelers</button><b>Je kijkt mee met ${p?.naam ?? 'een speler'}</b>
     ${mag('berichten') ? html`<form @submit=${(e: Event) => { e.preventDefault(); if (!beheer.bericht.trim() || !beheer.kijkt) return; regie?.stuur({ t: 'bericht', id: beheer.kijkt, tekst: beheer.bericht }); beheer.bericht = ''; naarPlek('Bericht gestuurd'); }}><label class="wis" for="bericht">Bericht aan de speler</label><input id="bericht" maxlength="200" autocomplete="off" placeholder="Stuur een bericht" .value=${live(beheer.bericht)} @input=${(e: Event) => { beheer.bericht = (e.target as HTMLInputElement).value; }} /><button class="knop" aria-label="Stuur bericht">${ic.stuur}</button></form>
-    <form @submit=${(e: Event) => { e.preventDefault(); if (!beheer.meld || !beheer.kijkt) return; const [m, w] = beheer.meld.split('.'); if (melding(m).jacht && !st.s?.eenheden.some((x) => vrij(x) && ['NH', 'VK'].includes(vast(x.id).rol))) { naarPlek('Er is nu geen politie vrij voor een achtervolging'); return; } regie?.stuur({ t: 'melding', id: beheer.kijkt, m, w: Number(w) }); beheer.meld = ''; naarPlek('Melding gestuurd, hij komt nu binnen'); }}><select aria-label="Extra melding" @change=${(e: Event) => { beheer.meld = (e.target as HTMLSelectElement).value; ververs(); }}><option value="" ?selected=${!beheer.meld}>Laat een melding binnenkomen</option>${MELDINGEN.filter(heeftPlek).map((m) => html`<optgroup label=${`${m.geen ? `Geen spoed, ${m.id}` : soort(m.soort[0]).naam}${past(m) ? '' : ' (hij mist een voertuig)'}`}>${plaatsenVoor(m).map((k) => html`<option value="${m.id}.${k}" ?selected=${beheer.meld === `${m.id}.${k}`}>${m.geen ? 'Geen spoed' : soort(m.soort[0]).naam}, ${plek(waarVan(m, k).plek).plaats}</option>`)}</optgroup>`)}</select><button class="knop" ?disabled=${!beheer.meld}>Stuur</button></form>` : nothing}
+    <form @submit=${(e: Event) => { e.preventDefault(); if (!beheer.meld || !beheer.kijkt) return; const [m, w] = beheer.meld.split('.'); if (melding(m).jacht && !st.s?.eenheden.some((x) => vrij(x) && ['NH', 'VK'].includes(vast(x.id).rol))) { naarPlek('Er is nu geen politie vrij voor een achtervolging'); return; } regie?.stuur({ t: 'melding', id: beheer.kijkt, m, w: Number(w) }); beheer.meld = ''; naarPlek('Melding gestuurd, hij komt nu binnen'); }}><select aria-label="Extra melding" @change=${(e: Event) => { beheer.meld = (e.target as HTMLSelectElement).value; ververs(); }}><option value="" ?selected=${!beheer.meld}>Laat een melding binnenkomen</option>${MELDINGEN.filter(heeftPlek).map((m) => html`<optgroup label=${`${m.geen ? `Geen spoed, ${m.id}` : m.titel ?? soort(m.soort[0]).naam}${past(m) ? '' : ' (hij mist een voertuig)'}`}>${plaatsenVoor(m).map((k) => html`<option value="${m.id}.${k}" ?selected=${beheer.meld === `${m.id}.${k}`}>${m.geen ? 'Geen spoed' : m.titel ?? soort(m.soort[0]).naam}, ${plek(waarVan(m, k).plek).plaats}</option>`)}</optgroup>`)}</select><button class="knop" ?disabled=${!beheer.meld}>Stuur</button></form>` : nothing}
     <span role="status">${beheer.gestuurd}</span></div>`;
 }
 export function beheerscherm(): TemplateResult { return delen && beheer.ik !== undefined ? beheer.ik ? delen.beheerraam() : delen.toegangscherm() : html`<p class="laadt">${beheer.fout || 'Beheer wordt geladen'}</p>`; }

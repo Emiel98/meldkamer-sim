@@ -16,7 +16,7 @@ const aan = (): Promise<void> => doe(async () => {
 });
 const uit = (): Promise<void> => doe(async () => { const s = await hier(); if (s) { p.r = await vraag<PushStand>(PAD, { weg: s.endpoint }); await s.unsubscribe(); } p.aan = false; });
 const proef = (): Promise<void> => doe(async () => { p.r = await vraag<PushStand>(PAD, { proef: true }); if (p.r.proef) p.goed = 'Verstuurd. Het bericht komt zo binnen.'; else p.fout = 'Het bericht kwam niet aan. Zet berichten uit en weer aan.'; });
-const WAT: [keyof Wil, string, string, boolean][] = [['les', 'Een opleiding is klaar', 'Dan kan die persoon weer mee', true], ['maat', 'Een medespeler begint een dienst', 'Iemand met wie je eerder samen speelde. Je kunt meteen meedoen', true], ['roep', 'Laat medespelers weten dat ik begin', 'Alleen als je een dienst samen begint. Zij kunnen dan meedoen', false]];
+const WAT: [keyof Wil, string, string, boolean][] = [['les', 'Een opleiding is klaar', 'Dan kan die persoon weer mee', true], ['maat', 'Een medespeler begint een dienst', 'Iemand met wie je eerder samen speelde. Je kunt meteen meedoen', true], ['avond', 'Er komt een bijzondere avond', 'Zoals een stormavond voor iedereen', true], ['roep', 'Laat medespelers weten dat ik begin', 'Alleen als je een dienst samen begint. Zij kunnen dan meedoen', false]];
 export const pushTekst = (): string => (!KAN ? 'Niet op dit toestel' : p.aan ? 'Aan' : 'Uit');
 export function pushkeuze(): TemplateResult {
   kijkPush(); const r = p.r; return html`<div class="pushkeuze">${KAN ? html`<p>${p.aan ? 'Je krijgt berichten op dit toestel, ook als het spel dicht is.' : 'Krijg een bericht op dit toestel, ook als het spel dicht is.'}</p>

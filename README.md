@@ -62,14 +62,19 @@ Elke push naar `main` gaat direct online.
 
 ## Beheer
 
-Op `/beheer` staan tien onderdelen:
+Op `/beheer` staan onder meer deze onderdelen:
 
 - **Overzicht:** wie er nu speelt en de laatste diensten. Meekijken op alle schermen kan zodra de speler zijn eigen service-pin doorgeeft; die typ je per speler één keer.
-- **Spelers:** per speler het hele korps. Je geeft of neemt geld, voertuigen, mensen en posten, rondt opleidingen af, blokkeert of verwijdert een account.
+- **Problemen:** wat spelers melden, met de gegevens erbij. Zet het op nieuw, bezig of klaar en stuur een antwoord.
+- **Cijfers:** hoeveel mensen spelen, wanneer, hoe ver ze komen en waar ze afhaken.
+- **Status:** of kaart, routes, weer, adressen en opslag werken, hoe ver het ophalen is en het verbruik van vandaag.
+- **Spelers:** per speler het hele korps. Je geeft of neemt geld, voertuigen, mensen en posten, rondt opleidingen af, waarschuwt, blokkeert voor een tijd of voorgoed, zet een reservekopie terug of verwijdert een account.
+- **Meldingen:** alle meldingen met bedragen en voorwaarden. Je maakt zelf nieuwe, verandert bestaande of zet ze uit. Het beheer speelt een melding na voordat hij wordt bewaard.
 - **Kaart:** alle korpsen in Nederland, groen als iemand speelt.
 - **Posten:** een post toevoegen op de kaart, of een foute verbergen.
 - **Prijzen:** alle prijzen, het startgeld, het salaris en de lestijd.
 - **Acties:** meer salaris, korting, snellere opleidingen, geld voor iedereen of een grote melding, met begin en einde.
+- **Evenementen:** een avond voor iedereen, zoals storm, met begin, einde en een aankondiging vooraf.
 - **Berichten:** een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
 - **Meldkamers:** eigen meldkamers van spelers.
 - **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Alleen voor de hoofdbeheerder.
@@ -77,7 +82,7 @@ Op `/beheer` staan tien onderdelen:
 
 De speler ziet altijd dat je meekijkt en krijgt bericht als je iets aan zijn korps verandert. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
 
-Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, spelers, spelregels en verwijderen.
+Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, problemen, cijfers, spelers, spelregels en verwijderen.
 
 Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al was ingelogd. Zo'n code zet de eigenaar klaar in KV `OPSLAG`: sleutel `beheercode:<sha256 van de code in hoofdletters zonder streepjes, base64url>`, met een verlooptijd. Is het wachtwoord én de herstelcode van de hoofdbeheerder kwijt, dan werkt zo'n code ook als herstelcode.
 

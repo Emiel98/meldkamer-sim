@@ -16,7 +16,7 @@ import { buitenVoor, isVol, LEEG, vulVerder, type Vulstand } from './buiten';
 import type { Straat } from '../spel/korps';
 import { NL, type Plaats } from '../spel/nederland';
 import { Zaal } from './zaal';
-import { accountApi, haalRegels, Speler, spelerVan } from './account';
+import { accountApi, haalRegels, metRegels, Speler, spelerVan } from './account';
 import { bezoeker, metKoppen } from './veilig';
 import { naamSleutel } from '../spel/account';
 import { keurWeer, weerUit, type Weer } from '../spel/bijzonder';
@@ -69,6 +69,8 @@ export class Teller extends DurableObject<Env> {
     const nieuw = haalVak(this.env, x, y).then(async ({ vak, heel }) => { const t = JSON.stringify(vak); if (heel && t.length < 1_500_000) await this.ctx.storage.put(k, { op: Date.now(), t }).catch((e: unknown) => console.warn('Vak bewaren', String(e))); return { t, heel }; }); this.vakken.set(k, nieuw); void nieuw.catch(() => {}).finally(() => this.vakken.delete(k)); return nieuw;
   }
   private minuten = new Map<string, { m: number; n: number }>(); private vandaag = { dag: '', per: new Map<string, number>() };
+  /** Wat er vandaag is gebruikt, voor de systeemstatus. */
+  async verbruik(): Promise<{ tel: Record<string, number>; max: Record<string, number> }> { const dag = new Date().toISOString().slice(0, 10), k = Object.keys(GRENS), m = await this.ctx.storage.get<number>(k.map((x) => `${x}:${dag}`)); return { tel: Object.fromEntries(k.map((x) => [x, m.get(`${x}:${dag}`) ?? 0])), max: Object.fromEntries(k.map((x) => [x, GRENS[x as Soort].dag])) }; }
   /** Boekt verbruik en zegt of het nog mag. */
   async neem(soort: Soort, wie: string, n: number): Promise<boolean> {
     const nu = Date.now(), m = Math.floor(nu / 60000), k = `${soort}:${wie}`, x = this.minuten.get(k); if (this.minuten.size > 2000) for (const [q, v] of this.minuten) if (v.m !== m) this.minuten.delete(q);
@@ -198,7 +200,7 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         if (pad === '/api/probleem') { const t = await req.text(); if (t.length > 30_000) return json({ fout: 'Dit is te veel tekst.' }, 413); let d: unknown; try { d = JSON.parse(t); } catch { return json({ fout: 'Onleesbaar' }, 400); } const p = keurProbleem(d); if ('fout' in p) return json(p, 400); if (!(await mag('probleem')())) return json({ fout: 'Je hebt al veel gemeld. Probeer het later weer.' }, 429); await zaal(env).meldProbleem(ik!, JSON.stringify(p)); return json({ lijst: await zaal(env).mijnProblemen(ik!) }); }
         // Te vaak geleend is geen fout: dan komt de hulp van een regio in plaats van een speler.
         if (pad === '/api/bijstand') return json({ van: (await mag('leen')()) ? await zaal(env).leen(naamSleutel(ik!)) : '' });
-        if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
+        if (/^\/api\/(bel|praat)$/.test(pad)) metRegels(await haalRegels(env)); if (url.pathname === '/api/bel') return await bel(req, env, mag('bel')); if (url.pathname === '/api/praat') return await praat(req, env, mag('bel')); if (url.pathname === '/api/hoor') return await hoor(req, env, mag('hoor'));
         if (url.pathname === '/api/kamer' || url.pathname === '/api/kamer/weg') { if (Number(req.headers.get('content-length') ?? 0) > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); if (!(await mag('kamer')())) return json({ fout: 'Je bewaart te snel. Wacht een minuut.' }, 429); const t = await req.text(); if (t.length > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413); let d: { kamer?: unknown; id?: string; sleutel?: string; maker?: string; openbaar?: boolean }; try { d = JSON.parse(t) as typeof d; } catch { return json({ fout: 'Onleesbaar' }, 400); }
           if (url.pathname.endsWith('/weg')) return (await zaal(env).wisKamer(String(d.id), String(d.sleutel))) ? json({ ok: true }) : json({ fout: 'Dit is niet jouw meldkamer.' }, 403); const u = await zaal(env).bewaarKamer(d.kamer, String(d.sleutel), String(d.maker ?? ''), !!d.openbaar); if ('id' in u) kamers.delete(u.id); return json(u, 'fout' in u ? 400 : 200); } }
       return json({ fout: 'Niet gevonden' }, 404);

@@ -1,7 +1,9 @@
 import { ROL, type Dienst, type Rol } from './eenheden';
 import { afstandM } from './gebied';
 import type { Spec } from './korps';
-import { MELDINGEN } from './meldingen';
+import { gebruikEigen, isNieuw, keurEigen, MAXEIGEN, MAXTEKENS, vasteMelding, type EigenMelding } from './eigen';
+import { eventBekend, eventLoopt, keurEvent, type Evenement } from './event';
+import { MELDINGEN, soort } from './meldingen';
 import type { Nederland, Post, Postsoort } from './nederland';
 
 /** Alles wat de beheerder zelf kan instellen: prijzen, salaris, acties, posten en een mededeling. */
@@ -17,7 +19,7 @@ export interface DroneRegels { /** de drone vliegt */ aan: boolean; /** hoeveel 
 /** Waarmee een nieuwe speler begint, en wat hij dan al mag. */
 export interface BeginRegels { /** gratis te kiezen voertuigen, mensen per dienst en extra posten */ wagens: number; mensen: Record<Dienst, number>; posten: number; /** krijgt meteen een eigen drone */ drone: boolean; /** na hoeveel betaalde meldingen je een voertuig mag nemen; ontbreekt het, dan meteen */ vanaf: Partial<Record<Rol, number>>; /** bericht dat klaarstaat */ welkom: string }
 export const STANDAARDBEGIN: BeginRegels = { wagens: 10, mensen: { po: 6, br: 6, am: 6 }, posten: 0, drone: false, vanaf: {}, welkom: '' };
-export interface Regels { v: number; wagen: Partial<Record<Rol, number>>; post: Partial<Record<Postsoort, number>>; les: Partial<Record<Spec, number>>; /** aannemen zonder specialisatie */ mens: number; start: number; /** procenten van het gewone salaris */ loon: number; /** procenten van de gewone lestijd */ lestijd: number; acties: Actie[]; bij: Post[]; weg: string[]; bericht: Mededeling | null; /** ontbreekt bij regels van voor de drone */ drone?: DroneRegels; /** hoeveel procent salaris je misloopt als je prioriteit er één of twee naast zit */ mis?: [number, number]; /** ontbreekt bij regels van voor dit onderdeel */ begin?: BeginRegels }
+export interface Regels { v: number; wagen: Partial<Record<Rol, number>>; post: Partial<Record<Postsoort, number>>; les: Partial<Record<Spec, number>>; /** aannemen zonder specialisatie */ mens: number; start: number; /** procenten van het gewone salaris */ loon: number; /** procenten van de gewone lestijd */ lestijd: number; acties: Actie[]; bij: Post[]; weg: string[]; bericht: Mededeling | null; /** ontbreekt bij regels van voor de drone */ drone?: DroneRegels; /** hoeveel procent salaris je misloopt als je prioriteit er één of twee naast zit */ mis?: [number, number]; /** ontbreekt bij regels van voor dit onderdeel */ begin?: BeginRegels; /** meldingen die het beheer maakte of veranderde */ eigen?: EigenMelding[]; /** geplande avonden */ events?: Evenement[] }
 export const STANDAARDMIS: [number, number] = [25, 50];
 export const STANDAARDDRONE: DroneRegels = { aan: true, procent: { brand: 25, buiten: 25, zoek: 25, weg: 25 }, minuut: 60, eigen: 15, regio: 75, prijs: 15000 };
 export const STANDAARDREGELS: Regels = { v: 0, wagen: {}, post: {}, les: {}, mens: 1000, start: 5000, loon: 100, lestijd: 100, acties: [], bij: [], weg: [], bericht: null, drone: STANDAARDDRONE, mis: STANDAARDMIS, begin: STANDAARDBEGIN };
@@ -33,11 +35,12 @@ export const prioKost = (goed: number, koos: number | undefined): number => { co
 export const loopt = (a: Actie, nu: number): boolean => a.van <= nu && a.tot > nu;
 export const actief = (soort: Actiesoort, nu: number): Actie[] => nu_.acties.filter((a) => a.soort === soort && loopt(a, nu));
 /** Wat spelers mogen weten: geen acties die pas later beginnen. */
-export const openbaar = (r: Regels, nu: number): Regels => ({ ...r, acties: r.acties.filter((a) => a.van < nu + 10 * 60_000 && a.tot > nu - 3 * 3600_000), bericht: r.bericht && r.bericht.tot > nu ? r.bericht : null });
+export const openbaar = (r: Regels, nu: number): Regels => ({ ...r, acties: r.acties.filter((a) => a.van < nu + 10 * 60_000 && a.tot > nu - 3 * 3600_000), bericht: r.bericht && r.bericht.tot > nu ? r.bericht : null, ...(r.events ? { events: r.events.filter((e) => eventBekend(e, nu)) } : {}) });
+export const eventsNu = (nu: number): Evenement[] => (nu_.events ?? []).filter((e) => eventLoopt(e, nu));
 /** Nederland met de posten die de beheerder toevoegde, zonder wat hij verborg. Wie een verborgen post al had, houdt hem. */
 export function metPosten(nl: Nederland, r: Regels): Nederland { if (!r.bij.length && !r.weg.length) return nl; const alle = [...nl.post, ...r.bij], weg = new Set(r.weg); return { ...nl, post: alle.filter((p) => !weg.has(p.id)), opPost: new Map(alle.map((p) => [p.id, p])) }; }
 
-export type RegelActie = { d: 'prijzen'; wagen?: unknown; post?: unknown; les?: unknown; mens?: unknown; start?: unknown; loon?: unknown; lestijd?: unknown; mis1?: unknown; mis2?: unknown } | { d: 'actie'; actie: Partial<Actie> } | { d: 'actieweg'; id: string } | { d: 'post'; soort: Postsoort; naam: string; straat: string; ll: [number, number] } | { d: 'verberg'; id: string; weg: boolean } | { d: 'bericht'; tekst: string; uren: number } | { d: 'drone'; aan?: unknown; procent?: unknown; minuut?: unknown; eigen?: unknown; regio?: unknown; prijs?: unknown } | { d: 'begin'; start?: unknown; wagens?: unknown; mensen?: unknown; posten?: unknown; drone?: unknown; vanaf?: unknown; welkom?: unknown };
+export type RegelActie = { d: 'prijzen'; wagen?: unknown; post?: unknown; les?: unknown; mens?: unknown; start?: unknown; loon?: unknown; lestijd?: unknown; mis1?: unknown; mis2?: unknown } | { d: 'actie'; actie: Partial<Actie> } | { d: 'actieweg'; id: string } | { d: 'post'; soort: Postsoort; naam: string; straat: string; ll: [number, number] } | { d: 'verberg'; id: string; weg: boolean } | { d: 'bericht'; tekst: string; uren: number } | { d: 'drone'; aan?: unknown; procent?: unknown; minuut?: unknown; eigen?: unknown; regio?: unknown; prijs?: unknown } | { d: 'melding'; melding: unknown } | { d: 'meldingweg'; id: string } | { d: 'event'; event: unknown } | { d: 'eventweg'; id: string } | { d: 'begin'; start?: unknown; wagens?: unknown; mensen?: unknown; posten?: unknown; drone?: unknown; vanaf?: unknown; welkom?: unknown };
 const ROLLEN = Object.keys(ROL) as Rol[], POSTEN: Postsoort[] = ['po', 'br', 'am', 'he'], heel = (v: unknown, min: number, max: number): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null; };
 const net = (v: unknown, max: number): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[\p{Cc}\p{Cf}<>]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 /** Alleen bedragen die afwijken van de gewone prijs worden bewaard. */
@@ -46,7 +49,7 @@ export interface Gewoon { wagen: Record<Rol, number>; post: Record<Postsoort, nu
 const euro = (n: number): string => `€ ${n.toLocaleString('nl-NL')}`;
 /** Voert één wijziging van de beheerder uit. `wat` komt in het logboek. */
 export function doeRegels(oud: Regels, a: RegelActie, nl: Nederland, gewoon: Gewoon, nu: number, id: string): { r: Regels; wat: string } | { fout: string } {
-  const r: Regels = { ...structuredClone(oud), v: oud.v + 1 }; r.acties = r.acties.filter((x) => x.tot > nu - 90 * 86400_000);
+  const r: Regels = { ...structuredClone(oud), v: oud.v + 1 }; r.acties = r.acties.filter((x) => x.tot > nu - 90 * 86400_000); gebruikEigen(oud.eigen);
   switch (a?.d) {
     case 'prijzen': {
       const w = lijst(a.wagen, ROLLEN, gewoon.wagen), p = lijst(a.post, POSTEN, gewoon.post), l = lijst(a.les, Object.keys(gewoon.les) as Spec[], gewoon.les), m = heel(a.mens, 0, 100_000), s = heel(a.start ?? oud.start, 0, 10_000_000), loon = heel(a.loon, 10, 1000), t = heel(a.lestijd, 1, 500), was = oud.mis ?? STANDAARDMIS, mis = [heel(a.mis1 ?? was[0], 0, 100), heel(a.mis2 ?? was[1], 0, 100)];
@@ -72,6 +75,14 @@ export function doeRegels(oud: Regels, a: RegelActie, nl: Nederland, gewoon: Gew
       const n: DroneRegels = { aan: a.aan !== false, procent, minuut, eigen, regio, prijs }, wat = [n.aan !== o.aan ? `drone ${n.aan ? 'aan' : 'uit'}` : '', ...DRONESOORTEN.map((k) => (procent[k] !== o.procent[k] ? `${DRONESOORT[k].toLowerCase()} op ${procent[k]}%` : '')), minuut !== o.minuut ? `reageren binnen ${minuut} seconden` : '', eigen !== o.eigen ? `eigen drone na ${eigen} seconden` : '', regio !== o.regio ? `drone van de regio na ${regio} seconden` : '', prijs !== o.prijs ? `prijs ${euro(prijs)}` : ''].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' }; r.drone = n; return { r, wat: `Drone: ${wat.join(', ')}` };
     }
+    case 'melding': {
+      const e = keurEigen(a.melding); if ('fout' in e) return e; const l = r.eigen ?? [], al = l.findIndex((x) => x.id === e.id), leeg = !isNieuw(e) && Object.keys(e).length === 2, naam = e.titel ?? (vasteMelding(e.van) ? soort(vasteMelding(e.van)!.soort[0]).naam : e.van);
+      if (leeg) { if (al < 0) return { fout: 'Er is niets veranderd.' }; l.splice(al, 1); } else if (al >= 0) { if (JSON.stringify(l[al]) === JSON.stringify(e)) return { fout: 'Er is niets veranderd.' }; l[al] = e; } else { if (l.length >= MAXEIGEN) return { fout: `Er zijn al ${MAXEIGEN} eigen of aangepaste meldingen.` }; l.push(e); }
+      if (JSON.stringify(l).length > MAXTEKENS) return { fout: 'Alle eigen meldingen samen zijn te groot.' }; if (l.length) r.eigen = l; else delete r.eigen; return { r, wat: `${leeg ? 'Melding weer gewoon' : al >= 0 || !isNieuw(e) ? 'Melding aangepast' : 'Nieuwe melding'}: ${naam}` };
+    }
+    case 'meldingweg': { const l = r.eigen ?? [], x = l.find((e) => e.id === a.id); if (!x) return { fout: 'Deze melding is al weg.' }; r.eigen = l.filter((e) => e !== x); if (!r.eigen.length) delete r.eigen; r.acties = r.acties.filter((q) => q.m !== x.id || !isNieuw(x)); return { r, wat: `${isNieuw(x) ? 'Melding verwijderd' : 'Melding weer gewoon'}: ${x.titel ?? soort(vasteMelding(x.van)!.soort[0]).naam}` }; }
+    case 'event': { const e = keurEvent(a.event, id, nu); if ('fout' in e) return e; const l = (r.events ?? []).filter((x) => x.tot > nu - 60 * 86400_000); if (l.filter((x) => x.tot > nu).length >= 12) return { fout: 'Er staan al twaalf evenementen klaar.' }; if (l.some((x) => x.tot > e.van && x.van < e.tot)) return { fout: 'Er is dan al een evenement. Kies een andere tijd.' }; r.events = [...l, e].sort((p, q) => p.van - q.van); return { r, wat: `Evenement gepland: ${e.naam}` }; }
+    case 'eventweg': { const x = (r.events ?? []).find((y) => y.id === a.id); if (!x) return { fout: 'Dit evenement bestaat niet meer.' }; r.events = r.events!.filter((y) => y !== x); return { r, wat: `Evenement ${x.van > nu ? 'geschrapt' : 'gestopt'}: ${x.naam}` }; }
     case 'begin': {
       const o = oud.begin ?? STANDAARDBEGIN, me = (a.mensen ?? {}) as Record<string, unknown>, start = heel(a.start, 0, 10_000_000), wagens = heel(a.wagens, 0, 100), posten = heel(a.posten, 0, 50), po = heel(me.po, 0, 80), br = heel(me.br, 0, 80), am = heel(me.am, 0, 80), welkom = net(a.welkom, 300), vanaf: Partial<Record<Rol, number>> = {};
       if (start === null) return { fout: 'Vul een heel bedrag in, vanaf 0 euro.' }; if (wagens === null) return { fout: 'Gratis voertuigen mogen 0 tot 100 zijn.' }; if (posten === null) return { fout: 'Extra posten mogen 0 tot 50 zijn.' }; if (po === null || br === null || am === null) return { fout: 'Gratis mensen mogen 0 tot 80 per dienst zijn.' };

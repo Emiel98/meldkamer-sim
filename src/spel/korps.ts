@@ -2,12 +2,11 @@ import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
 import { keurInzet, type Belasting, type Kamer } from './kamer';
-import { MELDINGEN, type Inzet } from './meldingen';
-import { JACHT } from './nog';
+import { vindMelding, type Inzet } from './meldingen';
 import type { Bedden } from './zorg';
 import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
 import { keurSnel, type Snel } from './nummers';
-import { beginRegels, STANDAARDBEGIN, prioKost, actief, droneRegels, regels, type BeheerActie, type Gewoon } from './regels';
+import { eventsNu, beginRegels, STANDAARDBEGIN, prioKost, actief, droneRegels, regels, type BeheerActie, type Gewoon } from './regels';
 
 /** Je eigen korps: posten, voertuigen, mensen, opleidingen en geld. Alles hier is zuiver rekenwerk; de server voert het uit en bewaart het. */
 export type Spec = 'verkeer' | 'hond' | 'ovdp' | 'hoogte' | 'hv' | 'duik' | 'ovdb' | 'solo' | 'ovdg' | 'mmt' | 'drone';
@@ -89,13 +88,13 @@ export const nogTot = (k: Korps, rol: Rol): number => Math.max(0, (beginRegels()
 export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School => nl.school.filter((s) => s.d === d).reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
-const PRIO = { 1: 2000, 2: 1200, 3: 700 }, OPID = new Map([...MELDINGEN, JACHT].map((m) => [m.id, m]));
+const PRIO = { 1: 2000, 2: 1200, 3: 700 };
 /** Bij ritten, andere instanties en meldingen zonder spoed telt je prioriteit niet mee. */
 export const metPrio = (m: { geen?: unknown; buiten?: unknown; rit?: unknown; jacht?: unknown }): boolean => !m.geen && !m.buiten && !m.rit && !m.jacht;
 /** Salaris voor één melding. Onder een 3 krijg je niets, een 7,5 levert het volle bedrag op en een 10 anderhalf keer zoveel. */
 export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?: number): number {
-  const m = OPID.get(melding); if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0; const basis = m.geen ? 300 : m.buiten ? 500 : m.cel ? 1200 : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1);
-  const extra = Math.max(100, ...actief('salaris', nu).map((a) => a.x), ...regels().acties.filter((a) => a.soort === 'ramp' && a.m === melding && a.van <= nu && a.tot > nu - 2 * UUR * 1000).map((a) => a.x));
+  const m = melding === 'vervolg' ? undefined : vindMelding(melding); if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0; const basis = m.loon ?? (m.geen ? 300 : m.buiten ? 500 : m.cel ? 1200 : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1));
+  const extra = Math.max(100, ...actief('salaris', nu).map((a) => a.x), ...eventsNu(nu).map((e) => e.loon), ...regels().acties.filter((a) => a.soort === 'ramp' && a.m === melding && a.van <= nu && a.tot > nu - 2 * UUR * 1000).map((a) => a.x));
   return Math.round((basis * (0.1 + (cijfer - 3) * 0.2) * (regels().loon / 100) * (extra / 100) * (1 - (metPrio(m) ? prioKost(m.prio, prio) : 0) / 100)) / 10) * 10;
 }
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;

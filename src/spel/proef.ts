@@ -1,0 +1,30 @@
+import { gebruikEigen, type EigenMelding } from './eigen';
+import { kanRol, adresKeuzes, doe, gesprekNu, incidentNu, nieuwSpel, punten, stap, uitleg, zaakVan, ziekenhuisKeuzes, type Incident, type Spel } from './sim';
+import { schat, type Routes } from './route';
+import type { ExternId } from './zorg';
+
+/** Speelt een melding na zoals een goede centralist dat doet, in de vaste meldkamer. Zo weet het beheer dat een eigen melding goed kan aflopen. */
+const R: Routes = (a, b) => schat(a, b);
+export interface Proef { cijfer: number; goed: string[]; beter: string[]; verhaal: string; /** speeltijd in seconden */ duur: number }
+function regel(s: Spel, i: Incident): void {
+  for (const e of s.eenheden) { if (e.sa) doe(s, { d: 'kom', eenheid: e.id }, R); if (e.mislukt && e.incident) doe(s, { d: 'opnieuw', incident: e.incident, eenheid: e.id }, R); }
+  const b = s.gesprekken.find((x) => x.status === 'belt'); if (b) { doe(s, { d: 'neemop', id: b.id }, R); doe(s, { d: 'koppel', incident: i.id }, R); doe(s, { d: 'ophangen' }, R); }
+  for (const p of s.porto.filter((x) => x.vraag && x.antwoord === undefined)) {
+    const van = p.incident ?? i.id; if (p.soort === 'schaal' && p.x) doe(s, { d: 'schaal', incident: van, x: p.x }, R); if (p.soort === 'grip' && p.x) doe(s, { d: 'grip', incident: van, x: p.x }, R); if (p.soort === 'alert') doe(s, { d: 'waarschuw', incident: van, soort: 'nl' }, R);
+    if (p.rol) { doe(s, { d: 'voorstel', incident: van, rol: p.rol }, R); doe(s, { d: 'alarmeer', incident: van }, R); }
+    if (p.extern && !gesprekNu(s)) { doe(s, { d: 'bel', wie: p.extern as ExternId, incident: van }, R); doe(s, { d: 'geefdoor' }, R); doe(s, { d: 'ophangen' }, R); }
+    doe(s, { d: 'porto', id: p.id }, R);
+  }
+  for (const p of s.patienten) if (p.status === 'plaats' && p.gemeld && p.mee && !p.naar) { const k = ziekenhuisKeuzes(s, p).find((x) => x.kan); if (k) doe(s, { d: 'bestemming', pat: p.id, plek: k.plek.id }, R); }
+}
+export function proefMelding(e: EigenMelding): Proef | { fout: string } {
+  const s = nieuwSpel({ duur: 1e8, drukte: 'rustig', eigen: [e], opties: { pager: false, uitmelden: false, meldt: 0, weer: false } }, 5);
+  try {
+    s.vaart = 0; s.rooster = [{ t: 1, m: e.id, w: 47 }]; s.gepland = 1e9; for (let t = 0; t < 6; t++) stap(s, 1, R); const g = s.gesprekken[0]; if (!g) return { fout: 'De beller komt niet binnen.' }; const { m } = zaakVan(s, g.zaak); if (!m.nodig.every((x) => kanRol(x.rol))) return { fout: 'Een van de voertuigen bestaat niet in de proefmeldkamer.' };
+    doe(s, { d: 'neemop', id: g.id }, R); for (const v of ['adres', 'plaats', ...m.sleutel, ...(m.zeg ?? [])]) { doe(s, { d: 'vraag', id: v }, R); for (let t = 0; t < 3; t++) stap(s, 1, R); }
+    const k = adresKeuzes(s, g)[0]; if (!k) return { fout: 'Uit het antwoord op Adres is geen adres te halen.' }; doe(s, { d: 'voor', veld: { plek: k.plek, nr: k.nr, soort: m.soort[0], prio: m.prio } }, R); doe(s, { d: 'maak' }, R); const i = incidentNu(s); if (!i) return { fout: 'Er kan geen incident van worden gemaakt.' };
+    for (const x of m.nodig) { const u = uitleg(s, i, R, x.rol)[0], l = [...(u?.eenheid ? [u.eenheid] : []), ...(u?.anders ?? []).map((q) => q.id)].filter((q) => !i.keuze.includes(q)).slice(0, x.n); for (const q of l) doe(s, { d: 'keuze', incident: i.id, eenheid: q }, R); } doe(s, { d: 'alarmeer', incident: i.id }, R); doe(s, { d: 'ophangen' }, R);
+    for (let t = 0; t < 9000 && i.status !== 'afgehandeld'; t++) { stap(s, 1, R); if (t % 5 === 0) regel(s, i); } if (i.status !== 'afgehandeld') return { fout: `Deze melding loopt niet af. ${punten(s)[0]?.sub ?? 'Er mist iets'}.` };
+    doe(s, { d: 'sluit', incident: i.id }, R); const c = s.cijfers[0]; return c ? { cijfer: c.cijfer, goed: c.goed, beter: c.beter, verhaal: c.verhaal, duur: Math.round(s.tijd) } : { fout: 'Er kwam geen cijfer.' };
+  } finally { gebruikEigen(undefined); }
+}

@@ -1,15 +1,15 @@
 import { schaalNaam } from './bijzonder';
-import { DRONEMELDINGEN, droneSoort } from './drone';
+import { droneSoort } from './drone';
 import { ROL, type Dienst } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
-import { MELDINGEN, soort, type Melding, type Nodig } from './meldingen';
+import { MELDINGEN, soort, wortel, type Melding, type Nodig } from './meldingen';
 import { droneRegels, DRONESOORT, prioKost } from './regels';
 import { vraag } from './vragen';
-import { EXTERN, EXTERNBIJ, PATIENTEN } from './zorg';
+import { EXTERN, externBij, patientenBij } from './zorg';
 
 /** Wat een melding oplevert en wat een speler moet doen voor het hoogste cijfer. Hoort bij `beoordeel()` in sim.ts: verandert daar iets, pas het dan hier ook aan. Alleen voor het beheer. */
-export interface Overzicht { id: string; naam: string; dienst: Dienst; opening: string; soort: string; prio: 1 | 2 | 3; /** hoogste cijfer dat kan */ top: number; /** salaris bij het hoogste cijfer, bij een 7,5 en bij een 5,5 */ max: number; vol: number; krap: number; eis: string[]; /** telt alleen mee als je het doet */ extra: string[] }
+export interface Overzicht { id: string; naam: string; /** komt niet meer vanzelf */ uit: boolean; dienst: Dienst; opening: string; soort: string; prio: 1 | 2 | 3; /** hoogste cijfer dat kan */ top: number; /** salaris bij het hoogste cijfer, bij een 7,5 en bij een 5,5 */ max: number; vol: number; krap: number; eis: string[]; /** telt alleen mee als je het doet */ extra: string[] }
 const EN = (l: string[], w = 'en'): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${w} ${l[l.length - 1]}`), tijd = (s: number): string => (s < 100 ? `${s} seconden` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} minuten` : `${s / 60} minuten`);
 const wie = (l: Nodig[]): string => EN(l.map((x) => `${x.n > 1 ? `${x.n} keer ` : ''}${x.rol.slice(0, 2).map((r) => ROL[r].toLowerCase()).join(' of ')}`)), kort = (id: string): string => (vraag(id)?.kort ?? id).replace('?', '').toLowerCase();
 export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
@@ -21,9 +21,9 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
   if (m.rit) { eis.push(`Stuur ${wie(m.nodig)}`, 'Haal op binnen 10 minuten na de afgesproken tijd', 'Geef de juiste bestemming door'); if (!m.cel && m.prio === 3) eis.push('Kies een zorgambulance in plaats van een spoedambulance'); return { eis, extra }; }
   eis.push(`Kies de soort: ${soort(m.soort[0]).naam}`, `Kies prioriteit ${m.prio}. Eén ernaast kost ${prioKost(1, 2)}% salaris${m.prio === 2 ? '' : `, twee ernaast ${prioKost(1, 3)}%`}`, `Alarmeer binnen ${tijd(m.prio === 1 ? 75 : 150)} na het opnemen`, `Stuur ${wie(m.nodig)}`); if (m.later?.nodig.length) eis.push(`Stuur daarna ook ${wie(m.later.nodig)}, als de eenheid erom vraagt`);
   eis.push(`De eerste juiste eenheid is er binnen ${tijd(m.binnen)}`, `Iedereen die nodig is, is er binnen ${tijd(Math.round(m.binnen * 1.5))}`, 'Stuur niemand die niet nodig is');
-  if (EXTERNBIJ[m.id]?.length) eis.push(`Bel ${EN(EXTERNBIJ[m.id].map((x) => EXTERN[x].bel))} als de eenheid erom vraagt`); if (m.groot) { eis.push(`Schaal op tot ${schaalNaam(m.groot.schaal, m.soort[0]).toLowerCase()}`); if (m.groot.grip) eis.push(`Kondig GRIP ${m.groot.grip} af`); if (m.groot.alert) eis.push('Verstuur een NL-Alert'); }
-  if (m.id === 'reanimatie') eis.push('Roep burgerhulp met een AED op'); if ((PATIENTEN[m.id] ?? []).length) eis.push('Kies een ziekenhuis met de juiste afdeling voor elke patiënt'); if (m.dubbel) eis.push('Koppel een tweede beller aan hetzelfde incident');
-  const d = droneSoort(m); if (d && droneRegels().aan && DRONEMELDINGEN.includes(m.id)) extra.push(`Geef met de drone alles door wat je ziet. Doet niemand iets binnen ${tijd(droneRegels().minuut)}, dan duurt het werk ${droneRegels().procent[d]}% langer (${DRONESOORT[d].toLowerCase()})`); extra.push('Geef over de porto door wat de melder vertelde'); if (m.tip) extra.push('Vraag een signalement en start Burgernet');
+  if (externBij(m).length) eis.push(`Bel ${EN(externBij(m).map((x) => EXTERN[x].bel))} als de eenheid erom vraagt`); if (m.groot) { eis.push(`Schaal op tot ${schaalNaam(m.groot.schaal, m.soort[0]).toLowerCase()}`); if (m.groot.grip) eis.push(`Kondig GRIP ${m.groot.grip} af`); if (m.groot.alert) eis.push('Verstuur een NL-Alert'); }
+  if (wortel(m) === 'reanimatie') eis.push('Roep burgerhulp met een AED op'); if (patientenBij(m).length) eis.push('Kies een ziekenhuis met de juiste afdeling voor elke patiënt'); if (m.dubbel) eis.push('Koppel een tweede beller aan hetzelfde incident');
+  const d = droneSoort(m); if (d && droneRegels().aan) extra.push(`Geef met de drone alles door wat je ziet. Doet niemand iets binnen ${tijd(droneRegels().minuut)}, dan duurt het werk ${droneRegels().procent[d]}% langer (${DRONESOORT[d].toLowerCase()})`); extra.push('Geef over de porto door wat de melder vertelde'); if (m.tip) extra.push('Vraag een signalement en start Burgernet');
   return { eis, extra };
 }
-export const overzicht = (): Overzicht[] => [...MELDINGEN, JACHT].map((m) => { const s = soort(m.soort[0]), top = m.jacht ? 9.6 : 10; return { id: m.id, naam: m.jacht ? 'Achtervolging' : s.naam, dienst: s.dienst, opening: m.opening.replace('{detail}', '(Naam van het gebouw)'), soort: s.naam, prio: m.prio, top, max: salaris(m.id, top), vol: salaris(m.id, 7.5), krap: salaris(m.id, 5.5), ...voorwaarden(m) }; }).sort((a, b) => b.max - a.max || a.naam.localeCompare(b.naam));
+export const overzicht = (): Overzicht[] => [...MELDINGEN, JACHT].map((m) => { const s = soort(m.soort[0]), top = m.jacht ? 9.6 : 10; return { id: m.id, naam: m.jacht ? 'Achtervolging' : m.titel ?? s.naam, uit: !!m.uit, dienst: s.dienst, opening: m.opening.replace('{detail}', '(Naam van het gebouw)'), soort: s.naam, prio: m.prio, top, max: salaris(m.id, top), vol: salaris(m.id, 7.5), krap: salaris(m.id, 5.5), ...voorwaarden(m) }; }).sort((a, b) => b.max - a.max || a.naam.localeCompare(b.naam));

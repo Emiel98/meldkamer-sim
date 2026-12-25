@@ -1,7 +1,7 @@
 import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, plek, plekNaam, type LL, type Plek } from './gebied';
 import { gebruik, STANDAARD, type Kamer } from './kamer';
-import type { Melding, Nodig, SoortId, Weertype } from './meldingen';
+import { wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
 import { duur as ritDuur, opRit, type Routes } from './route';
 import { eenheid, kanRol, kans, los, nieuwIncident, noteer, praat, roep, tekort, tussen, uurNu, vertrek, voorstel, vrij, wieNr, zend, type Incident, type Spel, type Zaak } from './sim';
 
@@ -21,10 +21,10 @@ export function weerUit(d: { temp: number; vlaag: number; regen: number; sneeuw:
 export function keurWeer(x: unknown): Weer | null { const w = x as Weer | null, g = (v: unknown, a: number, b: number): boolean => typeof v === 'number' && v >= a && v <= b; return w && typeof w === 'object' && typeof w.soort === 'string' && Object.hasOwn(WEERMAAL, w.soort) && g(w.temp, -40, 50) && g(w.wind, 0, 250) && g(w.regen, 0, 200) && typeof w.tekst === 'string' ? { soort: w.soort, temp: w.temp, wind: w.wind, regen: w.regen, tekst: w.tekst.replace(/[^\p{L} ]/gu, '').slice(0, 20) } : null; }
 /** Zoveel keer zoveel meldingen in deze categorie, door het weer of een bijzondere avond. */
 export function extraDruk(s: Spel, cat: string, t?: number): number {
-  const w = s.weer?.soort, u = uurNu(s, t), spits = u >= 23.8 || u < 1.7; let n = w === 'storm' && cat === 'br' ? 2 : w === 'glad' && (cat === 'am' || cat === 'po') ? 1.4 : w === 'regen' && cat === 'br' ? 1.2 : 1; if (s.feest && ['am', 'br', 'po'].includes(cat)) n *= spits ? 2.4 : 1.5; return n;
+  const w = s.weer?.soort, u = uurNu(s, t), spits = u >= 23.8 || u < 1.7; let n = w === 'storm' && cat === 'br' ? 2 : w === 'glad' && (cat === 'am' || cat === 'po') ? 1.4 : w === 'regen' && cat === 'br' ? 1.2 : 1; if (s.feest && ['am', 'br', 'po'].includes(cat)) n *= spits ? 2.4 : 1.5; const e = s.event; if (e && (e.dienst ? e.dienst === cat : ['am', 'br', 'po'].includes(cat))) n *= e.druk / 100; return n;
 }
 /** Past deze melding bij de avond en het weer van nu? */
-export const kanNu = (s: Spel, m: Melding): boolean => (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
+export const kanNu = (s: Spel, m: Melding): boolean => !m.uit && (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
 /** Oud en nieuw loopt vanzelf van 31 december, zes uur 's avonds, tot nieuwjaarsochtend zes uur. */
 export const isOudNieuw = (d: Date): boolean => (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) || (d.getMonth() === 0 && d.getDate() === 1 && d.getHours() < 6);
 
@@ -69,7 +69,7 @@ export function waarschuw(s: Spel, i: Incident, soort: 'burgernet' | 'nl', wie: 
 export function burgerhulp(s: Spel, i: Incident, wie: string): void { const z = s.zaken[i.zaak]; if (i.status !== 'open' || !i.plek || z.aed) return; z.aed = { op: s.tijd + tussen(s, 110, 260) }; noteer(s, i, wieNr(wie), 'Burgerhulpverleners met AED opgeroepen'); }
 export function stapOmgeving(s: Spel, i: Incident, z: Zaak, m: Melding, goed: boolean): void {
   const b = z.burgernet; if (b && !b.uit && s.tijd >= b.op) { const raak = goed && !!m.tip && b.weet && kans(s) < 0.75; b.uit = raak ? 'tip' : 'niets'; const l = adressen().filter((p) => i.plek && p.id !== i.plek && afstandM(p.ll, plek(i.plek).ll) < 3500), p = l[Math.floor(kans(s) * l.length)]; noteer(s, i, 'SYS', raak ? `Tip via Burgernet: gezien bij ${p ? `de ${p.straat} in ${p.plaats}` : 'het park om de hoek'}` : 'Burgernet leverde geen bruikbare tips op'); if (raak && i.klaarOp !== undefined) i.klaarOp = s.tijd + (i.klaarOp - s.tijd) * 0.5; const e = raak ? erBij(s, i) : undefined; if (e) zend(s, e, { tekst: 'Wij horen de tip van Burgernet. Een collega rijdt er nu heen.', af: true, incident: i.id }, 2); }
-  if (z.aed && !z.aed.er && s.tijd >= z.aed.op) { z.aed.er = true; noteer(s, i, 'SYS', goed && m.id === 'reanimatie' ? 'Burgerhulpverlener met AED is er en neemt de reanimatie over' : 'Burgerhulpverlener is er, maar een AED is niet nodig'); }
+  if (z.aed && !z.aed.er && s.tijd >= z.aed.op) { z.aed.er = true; noteer(s, i, 'SYS', goed && wortel(m) === 'reanimatie' ? 'Burgerhulpverlener met AED is er en neemt de reanimatie over' : 'Burgerhulpverlener is er, maar een AED is niet nodig'); }
 }
 
 /* ---------- Verzamelplek ---------- */

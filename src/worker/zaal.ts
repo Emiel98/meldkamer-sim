@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MELDINGEN, WAREN } from '../spel/meldingen';
 
-import { buren, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
+import { buren, isDicht, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
 import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
 import { doeRegels, STANDAARDREGELS, type BeheerActie, type Logregel, type RegelActie, type Regels } from '../spel/regels';
@@ -12,7 +12,13 @@ import type { Sessie } from './sessie';
 import { nieuweVapid, type Vapid } from './push';
 import { Rem, toestelVan } from './veilig';
 import { Beheerders, type Wie } from './beheerders';
-import type { MijnProbleem, Probleem } from '../spel/probleem';
+import { netjes, STAND, type MijnProbleem, type Probleem, type Stand } from '../spel/probleem';
+import { dagUur, legeDag, spelcijfers, telMinuten, type Dagtel } from '../spel/cijfers';
+import { gebruikEigen } from '../spel/eigen';
+import { eventBekend, eventTekst, type Evenement } from '../spel/event';
+import type { Systeemstatus } from '../spel/status';
+import { controleer, verbruikVan, type StatusEnv } from './status';
+import type { Teller } from './index';
 import type { Aanwezig, Dienst, Kort, NaarBeheer, NaarSpeler, Openbaar, VanBeheer, VanSpeler } from '../spel/live';
 
 /** Wat iedereen van een eigen meldkamer ziet in de lijst. */
@@ -20,7 +26,7 @@ export interface KamerInfo { id: string; naam: string; uitleg: string; maker: st
 type Bewaard = KamerInfo & { slot: string };
 
 /** Wie er nu speelt en wie er meekijkt. Standen gaan alleen door als een beheerder echt kijkt; er wordt geen gesprek bewaard. */
-type Bij = { r: 'speler'; id: string; naam: string; /** spelnaam van het account; die bepaalt hoe iemand heet, niet zijn browser */ acc?: string; sinds: number; kort?: Kort; code?: string; gast?: boolean; /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie };
+type Bij = { r: 'speler'; id: string; naam: string; /** spelnaam van het account; die bepaalt hoe iemand heet, niet zijn browser */ acc?: string; sinds: number; kort?: Kort; /** wanneer de speeltijd voor het laatst is geteld */ telOp?: number; code?: string; gast?: boolean; /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string } | { r: 'beheer'; kijkt: string | null; toestel: string; /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie };
 const te = new TextEncoder();
 const b64 = (b: ArrayBuffer | Uint8Array): string => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha = async (s: string): Promise<string> => b64(await crypto.subtle.digest('SHA-256', te.encode(s)));
@@ -28,7 +34,8 @@ const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Res
 const naamVan = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 24) : '') || 'Centralist';
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
 
-export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableObjectNamespace<Speler>; SESSIE: DurableObjectNamespace<Sessie> }> {
+interface ZaalEnv extends StatusEnv { SPELER: DurableObjectNamespace<Speler>; SESSIE: DurableObjectNamespace<Sessie>; TELLER: DurableObjectNamespace<Teller> }
+export class Zaal extends DurableObject<ZaalEnv> {
   private poort = new Beheerders(this.ctx.storage, this.env.OPSLAG, (sleutel) => { for (const w of this.beheer()) { const x = this.wie(w); if (x?.r === 'beheer' && x.ik?.sleutel === sleutel) w.close(4001, 'Log opnieuw in'); } }, (wie, wat) => this.log('', wat, wie));
   private rem = new Rem(120);
   private wie = (ws: WebSocket): Bij | null => ws.deserializeAttachment() as Bij | null;
@@ -63,7 +70,7 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     const ik = await this.poort.wie(req); if (!ik) return json({ fout: 'Log eerst in als beheerder.' }, 401); const mag = (r: Recht): boolean => magDit(ik, r), MAGNIET = json({ fout: 'Dit mag je niet. Vraag het aan de hoofdbeheerder.' }, 403), log = (wat: string): Promise<void> => this.log(toestelVan(req), wat, ik.naam);
     if (pad === '/api/beheer/log' && req.method === 'GET') return !ik.hoofd ? MAGNIET : json({ log: [...(await this.ctx.storage.list<Logregel>({ prefix: 'log:', reverse: true, limit: 200 })).values()] });
     if (pad === '/api/beheer/regels' && req.method === 'GET') return json({ regels: await this.regels() });
-    if (pad === '/api/beheer/regels' && req.method === 'POST') { const t = await req.text(); if (t.length > 20_000) return json({ fout: 'Dit is te veel.' }, 413); let a: RegelActie; try { a = JSON.parse(t) as RegelActie; } catch { return json({ fout: 'Onleesbaar' }, 400); } if (!mag(a?.d === 'bericht' ? 'berichten' : 'regels')) return MAGNIET; const u = doeRegels(await this.regels(), a, NL, GEWOON, Date.now(), b64(crypto.getRandomValues(new Uint8Array(6)))); if ('fout' in u) return json(u, 400); await this.ctx.storage.put('regels', u.r); await log(u.wat); await this.seintje(); return json({ regels: u.r, wat: u.wat }); }
+    if (pad === '/api/beheer/regels' && req.method === 'POST') { const t = await req.text(); if (t.length > 40_000) return json({ fout: 'Dit is te veel.' }, 413); let a: RegelActie; try { a = JSON.parse(t) as RegelActie; } catch { return json({ fout: 'Onleesbaar' }, 400); } if (!mag(a?.d === 'bericht' ? 'berichten' : 'regels')) return MAGNIET; const u = doeRegels(await this.regels(), a, NL, GEWOON, Date.now(), b64(crypto.getRandomValues(new Uint8Array(6)))); if ('fout' in u) return json(u, 400); await this.ctx.storage.put('regels', u.r); await this.zetWekker(u.r); await log(u.wat); await this.seintje(); return json({ regels: u.r, wat: u.wat }); }
     if (pad === '/api/beheer/korps' && req.method === 'POST') {
       const d = await req.json().catch(() => null) as { sleutel?: string; actie?: BeheerActie } | null, a = typeof d?.sleutel === 'string' ? await this.ctx.storage.get<SpelerInfo>(`account:${d.sleutel}`) : undefined; if (!a) return json({ fout: 'Deze speler bestaat niet meer.' }, 404); if (d!.actie && !mag('spelers')) return MAGNIET;
       const r = await this.env.SPELER.get(this.env.SPELER.idFromName(a.sleutel)).beheerKorps(d!.actie ? JSON.stringify(d!.actie) : null, await this.regelTekst()); if ('fout' in r) return json(r, 400); const k = r.korps ? JSON.parse(r.korps) as Korps : null; await this.korpsGezien(a.sleutel, k ? kortKorps(k) : null); if (d!.actie) { await log(`${a.naam}: ${r.wat}`); await this.seintje(a.naam); } return json({ korps: k, wat: r.wat });
@@ -72,16 +79,57 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
     if (pad === '/api/beheer/kamerweg' && req.method === 'POST') { if (!mag('wissen')) return MAGNIET; const d = await req.json().catch(() => null) as { id?: string } | null; const m = typeof d?.id === 'string' ? await this.ctx.storage.get<Bewaard>(`kamer:${d.id}`) : undefined; if (m) { await this.ctx.storage.delete([`kamer:${m.id}`, `kdata:${m.id}`]); await log(`Eigen meldkamer verwijderd: ${m.naam}, van ${m.maker}`); } return json({ ok: true }); }
     if (pad === '/api/beheer/spelers' && req.method === 'GET') return json({ spelers: await this.accounts() });
     if (pad === '/api/beheer/speler' && req.method === 'POST') {
-      const d = await req.json().catch(() => null) as { sleutel?: string; doe?: string } | null, a = typeof d?.sleutel === 'string' ? await this.ctx.storage.get<SpelerInfo>(`account:${d.sleutel}`) : undefined; if (!a) return json({ fout: 'Deze speler bestaat niet meer.' }, 404); if (!mag(d!.doe === 'wis' ? 'wissen' : 'spelers')) return MAGNIET; const s = this.env.SPELER.get(this.env.SPELER.idFromName(a.sleutel));
-      if (d!.doe === 'code') { await log(`${a.naam}: nieuwe herstelcode gemaakt`); return json({ code: await s.beheerCode() }); } if (d!.doe === 'dicht' || d!.doe === 'open') { await s.beheerDicht(d!.doe === 'dicht'); await this.ctx.storage.put(`account:${a.sleutel}`, { ...a, dicht: d!.doe === 'dicht' }); if (d!.doe === 'dicht') for (const w of this.spelers()) { const x = this.wie(w); if (x?.r === 'speler' && x.acc === a.naam) { if (x.code && /^[A-HJ-NP-Z2-9]{5}$/.test(x.code)) await this.env.SESSIE.get(this.env.SESSIE.idFromName(x.code)).blokkeer(a.naam); w.close(4001, 'Geblokkeerd'); } } await log(`${a.naam}: ${d!.doe === 'dicht' ? 'geblokkeerd' : 'blokkade weggehaald'}`); return json({ ok: true }); }
+      const d = await req.json().catch(() => null) as { sleutel?: string; doe?: string; tekst?: string; uren?: number; id?: string } | null, a = typeof d?.sleutel === 'string' ? await this.ctx.storage.get<SpelerInfo>(`account:${d.sleutel}`) : undefined; if (!a) return json({ fout: 'Deze speler bestaat niet meer.' }, 404); if (!mag(d!.doe === 'wis' ? 'wissen' : 'spelers')) return MAGNIET; const s = this.env.SPELER.get(this.env.SPELER.idFromName(a.sleutel));
+      if (d!.doe === 'code') { await log(`${a.naam}: nieuwe herstelcode gemaakt`); return json({ code: await s.beheerCode() }); } if (d!.doe === 'dicht' || d!.doe === 'open') {
+        const dicht = d!.doe === 'dicht', uren = Math.max(0, Math.min(8760, Number(d!.uren) || 0)), reden = netjes(d!.tekst, 160).replace(/\n/g, ' '), tot = dicht && uren ? Date.now() + uren * 3600_000 : 0, { tot: _t, reden: _r, ...rest } = a; await s.beheerDicht(dicht, tot, reden); await this.ctx.storage.put(`account:${a.sleutel}`, { ...rest, dicht, ...(tot ? { tot } : {}), ...(dicht && reden ? { reden } : {}) } satisfies SpelerInfo);
+        if (dicht) for (const w of this.spelers()) { const x = this.wie(w); if (x?.r === 'speler' && x.acc === a.naam) { if (x.code && /^[A-HJ-NP-Z2-9]{5}$/.test(x.code)) await this.env.SESSIE.get(this.env.SESSIE.idFromName(x.code)).blokkeer(a.naam); w.close(4001, 'Geblokkeerd'); } } await log(`${a.naam}: ${dicht ? `${uren ? `${uren} uur ` : ''}geblokkeerd${reden ? `, ${reden}` : ''}` : 'blokkade weggehaald'}`); return json({ ok: true }); }
+      if (d!.doe === 'waarschuw') { const t = netjes(d!.tekst, 300); if (t.length < 5) return json({ fout: 'Schrijf waarvoor je waarschuwt.' }, 400); const n = await s.waarschuw(t, ik.naam); await this.ctx.storage.put(`account:${a.sleutel}`, { ...a, waarsch: n } satisfies SpelerInfo); await log(`${a.naam}: gewaarschuwd, ${t}`); await this.seintje(a.naam); return json({ ok: true }); }
+      if (d!.doe === 'dossier') return json({ waarsch: await s.waarsch(), kopie: await s.kopieen() });
+      if (d!.doe === 'kopie') { if (!(await s.maakKopie(`Gemaakt door ${ik.naam}`))) return json({ fout: 'Deze speler heeft geen korps om te bewaren.' }, 400); await log(`${a.naam}: reservekopie gemaakt`); return json({ kopie: await s.kopieen() }); }
+      if (d!.doe === 'terug') { const r = await s.zetKopie(String(d!.id ?? '')); if (!r) return json({ fout: 'Deze reservekopie bestaat niet meer.' }, 404); const k = JSON.parse(r.korps) as Korps; await this.korpsGezien(a.sleutel, kortKorps(k)); await log(`${a.naam}: korps teruggezet naar ${new Date(r.t).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam' })}`); await this.seintje(a.naam); return json({ korps: k, kopie: await s.kopieen() }); }
       if (d!.doe === 'wis') { const k = await s.beheerWis(); await this.wisAccount(a.sleutel, k.sleutel, k.kamer); await log(`${a.naam}: account verwijderd`); return json({ ok: true }); } return json({ fout: 'Onbekende opdracht' }, 400);
     }
-    if (pad === '/api/beheer/live') { const r = this.open('beheer', { r: 'beheer', kijkt: null, toestel: toestelVan(req), ik }, req); if (r.status === 101) { const l = await this.diensten(); for (const b of this.beheer()) this.stuur(b, { t: 'diensten', lijst: l }); this.meld(); } return r; }
+    if (pad === '/api/beheer/problemen' && req.method === 'GET') return mag('problemen') ? json({ lijst: await this.problemen() }) : MAGNIET;
+    if (pad === '/api/beheer/problemen' && req.method === 'POST') {
+      if (!mag('problemen')) return MAGNIET; const d = await req.json().catch(() => null) as { id?: string; stand?: Stand; antwoord?: string; notitie?: string; weg?: boolean } | null, p = typeof d?.id === 'string' && /^[\w-]{8,40}$/.test(d.id) ? await this.ctx.storage.get<Probleem>(`prob:${d.id}`) : undefined; if (!p) return json({ fout: 'Dit probleem bestaat niet meer.' }, 404);
+      if (d!.weg) { await this.ctx.storage.delete(`prob:${p.id}`); await log(`Probleem van ${p.wie} verwijderd`); } else {
+        const stand = typeof d!.stand === 'string' && Object.hasOwn(STAND, d!.stand) ? d!.stand : p.stand, antwoord = d!.antwoord === undefined ? p.antwoord : netjes(d!.antwoord, 400), notitie = d!.notitie === undefined ? p.notitie : netjes(d!.notitie, 400), { antwoord: _a, notitie: _n, ...rest } = p; await this.ctx.storage.put(`prob:${p.id}`, { ...rest, stand, door: ik.naam, bij: Date.now(), ...(antwoord ? { antwoord } : {}), ...(notitie ? { notitie } : {}) } satisfies Probleem);
+        if (antwoord && antwoord !== p.antwoord) { await this.env.SPELER.get(this.env.SPELER.idFromName(naamSleutel(p.wie))).nieuws(`Antwoord op je gemelde probleem: ${antwoord}`, 'Antwoord van de beheerder'); await this.seintje(p.wie); } if (stand !== p.stand || antwoord !== p.antwoord) await log(`Probleem van ${p.wie}: ${antwoord !== p.antwoord ? 'beantwoord, ' : ''}${STAND[stand].toLowerCase()}`);
+      }
+      await this.telProblemen(); return json({ lijst: await this.problemen() });
+    }
+    if (pad === '/api/beheer/cijfers' && req.method === 'GET') { if (!mag('cijfers')) return MAGNIET; const n = [7, 30, 90].find((x) => String(x) === url.searchParams.get('dagen')) ?? 30; return json({ cijfers: spelcijfers([...(await this.ctx.storage.list<Dagtel>({ prefix: 'tel:' })).values()], await this.accounts(), [...(await this.ctx.storage.list<Dienst>({ prefix: 'dienst:' })).values()], Date.now(), n) }); }
+    if (pad === '/api/beheer/status' && req.method === 'GET') { if (!mag('cijfers')) return MAGNIET; if (!this.status || Date.now() - this.status.op > 15_000) this.status = await this.maakStatus(); return json({ status: this.status }); }
+    if (pad === '/api/beheer/live') { const r = this.open('beheer', { r: 'beheer', kijkt: null, toestel: toestelVan(req), ik }, req); if (r.status === 101) { const l = await this.diensten(); for (const b of this.beheer()) this.stuur(b, { t: 'diensten', lijst: l }); this.meld(); await this.telProblemen(); } return r; }
     return json({ fout: 'Niet gevonden' }, 404);
   }
+  /* Systeemstatus: alles van buiten in één keer nagekeken. */
+  private status?: Systeemstatus;
+  private async maakStatus(): Promise<Systeemstatus> { const t = (n: string) => this.env.TELLER.get(this.env.TELLER.idFromName(n)), [controles, v, b, a] = await Promise.all([controleer(this.env), t('buiten').vul().catch(() => null), t('alles').verbruik().catch(() => null), this.accounts()]); return { op: Date.now(), controles, vulling: v ? { klaar: v.klaar, mist: v.mist, totaal: v.totaal } : null, verbruik: b ? verbruikVan(b.tel, b.max) : [], accounts: a.length, spelen: this.lijst().length }; }
+
+  /* Hoeveel er wordt gespeeld, per dag en per uur. */
+  private async telDag(op: number, f: (d: Dagtel, uur: number) => void): Promise<void> { const { dag, uur } = dagUur(op), k = `tel:${dag}`, al = await this.ctx.storage.get<Dagtel>(k), d = al ?? legeDag(dag); f(d, uur); await this.ctx.storage.put(k, d); if (!al) { const l = [...(await this.ctx.storage.list({ prefix: 'tel:' })).keys()]; if (l.length > 120) await this.ctx.storage.delete(l.slice(0, l.length - 120)); } }
+  /** Wie speelt, telt elke vijf minuten mee. Zo schrijft de server weinig. */
+  private async telSpeler(x: Extract<Bij, { r: 'speler' }>, stopt: boolean): Promise<number | undefined> { const nu = Date.now(); if (!x.acc || (!x.telOp && stopt)) return x.telOp; if (!x.telOp) { await this.telDag(nu, (d, u) => { d.begin++; telMinuten(d, naamSleutel(x.acc!), u, 0); }); return nu; } const min = (nu - x.telOp) / 60_000; if (!stopt && min < 5) return x.telOp; if (min >= 0.5) await this.telDag(nu, (d, u) => { telMinuten(d, naamSleutel(x.acc!), u, min); }); return nu; }
+
+  /* Geplande avonden: de wekker gaat als er een moet worden aangekondigd. */
+  private async zetWekker(r: Regels): Promise<void> { const nu = Date.now(), l = await this.teMelden(r, nu + 400 * 86400_000), t = Math.min(...l.map((e) => e.van - e.vooraf * 3600_000)); if (l.length) await this.ctx.storage.setAlarm(Math.max(nu + 1000, t)); else await this.ctx.storage.deleteAlarm(); }
+  private async teMelden(r: Regels, nu: number): Promise<Evenement[]> { const al = (await this.ctx.storage.get<string[]>('gemeld')) ?? []; return (r.events ?? []).filter((e) => e.push && e.tot > Date.now() && !al.includes(e.id) && nu >= e.van - e.vooraf * 3600_000); }
+  async alarm(): Promise<void> {
+    const r = await this.regels(), nu = Date.now(), e = (await this.teMelden(r, nu + 2000))[0]; if (e && eventBekend(e, nu + 2000)) {
+      // Honderd spelers per keer, zodat het ook bij veel spelers goed gaat.
+      const stand = (await this.ctx.storage.get<{ id: string; na: string }>('meldt')) ?? { id: e.id, na: '' }, alle = (await this.accounts()).map((a) => a.sleutel).sort(), l = alle.filter((x) => stand.id !== e.id || x > stand.na).slice(0, 100), wanneer = e.van > nu + 60_000 ? new Date(e.van).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', weekday: 'long', hour: '2-digit', minute: '2-digit' }) : 'Nu';
+      await Promise.allSettled(l.map((x) => this.env.SPELER.get(this.env.SPELER.idFromName(x)).evenement(e.naam, `${wanneer}. ${e.tekst || eventTekst(e)}`))); if (l.length === 100) { await this.ctx.storage.put('meldt', { id: e.id, na: l[99] }); await this.ctx.storage.setAlarm(nu + 2000); return; }
+      await this.ctx.storage.delete('meldt'); await this.ctx.storage.put('gemeld', [...((await this.ctx.storage.get<string[]>('gemeld')) ?? []), e.id].slice(-40)); await this.seintje();
+    }
+    await this.zetWekker(r);
+  }
+
   /* Problemen die spelers melden, voor de inbox van het beheer. De oudste vallen eraf. */
   private async problemen(): Promise<Probleem[]> { return [...(await this.ctx.storage.list<Probleem>({ prefix: 'prob:', reverse: true, limit: 400 })).values()]; }
-  async meldProbleem(wie: string, t: string): Promise<void> { const op = Date.now(), id = `${op}-${b64(crypto.getRandomValues(new Uint8Array(4))).replace(/[^\w]/g, 'x')}`; await this.ctx.storage.put(`prob:${id}`, { ...(JSON.parse(t) as Pick<Probleem, 'soort' | 'tekst' | 'feiten'>), id, op, wie, stand: 'nieuw' } satisfies Probleem); const l = [...(await this.ctx.storage.list({ prefix: 'prob:', limit: 500 })).keys()]; if (l.length > 400) await this.ctx.storage.delete(l.slice(0, Math.min(128, l.length - 400))); }
+  async meldProbleem(wie: string, t: string): Promise<void> { const op = Date.now(), id = `${op}-${b64(crypto.getRandomValues(new Uint8Array(4))).replace(/[^\w]/g, 'x')}`; await this.ctx.storage.put(`prob:${id}`, { ...(JSON.parse(t) as Pick<Probleem, 'soort' | 'tekst' | 'feiten'>), id, op, wie, stand: 'nieuw' } satisfies Probleem); const l = [...(await this.ctx.storage.list({ prefix: 'prob:', limit: 500 })).keys()]; if (l.length > 400) await this.ctx.storage.delete(l.slice(0, Math.min(128, l.length - 400))); await this.telProblemen(); }
+  /** Zegt tegen het beheer hoeveel er nog niet is bekeken. */
+  private async telProblemen(): Promise<void> { const b = this.beheer(); if (!b.length) return; const nieuw = (await this.problemen()).filter((p) => p.stand === 'nieuw').length; for (const w of b) { const x = this.wie(w); if (x?.r === 'beheer' && x.ik && magDit(x.ik, 'problemen')) this.stuur(w, { t: 'problemen', nieuw }); } }
   async mijnProblemen(wie: string): Promise<MijnProbleem[]> { const s = naamSleutel(wie); return (await this.problemen()).filter((p) => naamSleutel(p.wie) === s).slice(0, 8).map(({ id, op, soort, tekst, stand, antwoord }) => ({ id, op, soort, tekst, stand, ...(antwoord ? { antwoord } : {}) })); }
   /* Openbare diensten: wie een dienst openzet, staat in de lijst op het beginscherm. */
   async sessie(code: string, x: Openbaar | null): Promise<void> { if (x) await this.ctx.storage.put(`sessie-open:${code}`, { ...x, op: Date.now() }); else await this.ctx.storage.delete(`sessie-open:${code}`); }
@@ -101,8 +149,8 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
   async wisKamer(id: string, sleutel: string): Promise<boolean> { const m = await this.ctx.storage.get<Bewaard>(`kamer:${id}`); if (!m || m.slot !== (await sha(sleutel))) return false; await this.ctx.storage.delete([`kamer:${id}`, `kdata:${id}`]); return true; }
 
   /* Accounts: een lijst voor beheer. De gegevens zelf staan bij de speler, in `Speler`. */
-  private async accounts(): Promise<SpelerInfo[]> { return [...(await this.ctx.storage.list<SpelerInfo>({ prefix: 'account:', limit: 1000 })).values()].sort((a, b) => b.gezien - a.gezien); }
-  async accountGezien(sleutel: string, x: { naam: string; n: number; gem: number; gemaakt?: number; korps?: Korpskort | null }): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`), nu = Date.now(), korps = x.korps === undefined ? oud?.korps ?? null : x.korps; if (oud && !x.gemaakt && oud.n === x.n && oud.gem === x.gem && JSON.stringify(oud.korps ?? null) === JSON.stringify(korps) && nu - oud.gezien < 600_000) return; await this.ctx.storage.put(`account:${sleutel}`, { sleutel, naam: x.naam, gemaakt: x.gemaakt ?? oud?.gemaakt ?? nu, gezien: nu, n: x.n, gem: x.gem, dicht: !x.gemaakt && !!oud?.dicht, ...(oud?.stil ? { stil: true } : {}), korps: x.gemaakt ? null : korps } satisfies SpelerInfo); }
+  private async accounts(): Promise<SpelerInfo[]> { const nu = Date.now(); return [...(await this.ctx.storage.list<SpelerInfo>({ prefix: 'account:', limit: 1000 })).values()].map((a) => (a.dicht && !isDicht(a, nu) ? { ...a, dicht: false, tot: undefined, reden: undefined } : a)).sort((a, b) => b.gezien - a.gezien); }
+  async accountGezien(sleutel: string, x: { naam: string; n: number; gem: number; gemaakt?: number; korps?: Korpskort | null }): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`), nu = Date.now(), korps = x.korps === undefined ? oud?.korps ?? null : x.korps; if (oud && !x.gemaakt && oud.n === x.n && oud.gem === x.gem && JSON.stringify(oud.korps ?? null) === JSON.stringify(korps) && nu - oud.gezien < 600_000) return; await this.ctx.storage.put(`account:${sleutel}`, { sleutel, naam: x.naam, gemaakt: x.gemaakt ?? oud?.gemaakt ?? nu, gezien: nu, n: x.n, gem: x.gem, dicht: !x.gemaakt && !!oud?.dicht, ...(oud?.stil ? { stil: true } : {}), ...(!x.gemaakt && oud?.tot ? { tot: oud.tot } : {}), ...(!x.gemaakt && oud?.reden ? { reden: oud.reden } : {}), ...(!x.gemaakt && oud?.waarsch ? { waarsch: oud.waarsch } : {}), korps: x.gemaakt ? null : korps } satisfies SpelerInfo); }
   async korpsGezien(sleutel: string, korps: Korpskort | null): Promise<void> { const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`); if (oud) await this.ctx.storage.put(`account:${sleutel}`, { ...oud, korps } satisfies SpelerInfo); }
   /** De sleutel waarmee berichten worden ondertekend. Eén keer gemaakt, en hij verlaat de server nooit. */
   private sleutel?: Promise<Vapid>;
@@ -131,7 +179,7 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
       const q = d as VanSpeler;
       if (q.t === 'ik' && isId(q.id)) { for (const w of this.spelers()) { const y = this.wie(w); if (w !== ws && y?.r === 'speler' && y.id === q.id) w.close(4001, 'Ergens anders geopend'); } ws.serializeAttachment({ ...x, id: q.id, naam: x.acc ?? naamVan(q.naam) }); this.stuur(ws, { t: 'kijkers', n: 0 }); this.telKijkers(); this.meld(); }
       if (!x.id) return;
-      if (q.t === 'kort' && q.kort) { const k = q.kort, g = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0); ws.serializeAttachment({ ...x, code: typeof q.code === 'string' ? q.code.slice(0, 5) : undefined, gast: q.gast === true || undefined, kort: { klok: String(k.klok).slice(0, 5), vaart: g(k.vaart), open: g(k.open), wacht: g(k.wacht), gesprek: String(k.gesprek ?? '').slice(0, 60), gem: g(k.gem), klaar: g(k.klaar), samen: g(k.samen), kamer: String(k.kamer ?? '').slice(0, 50) } }); this.telKijkers(); this.meld(); }
+      if (q.t === 'kort' && q.kort) { const telOp = await this.telSpeler(x, false), les = typeof q.kort.les === 'string' && /^[a-z]{2,20}$/.test(q.kort.les) ? q.kort.les : undefined; if (les === 'klaar' && x.kort?.les !== 'klaar') await this.telDag(Date.now(), (d) => { const l = (d.les ??= { klaar: 0, weg: {} }); l.klaar++; }); const k = q.kort, g = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0); ws.serializeAttachment({ ...x, telOp, code: typeof q.code === 'string' ? q.code.slice(0, 5) : undefined, gast: q.gast === true || undefined, kort: { klok: String(k.klok).slice(0, 5), vaart: g(k.vaart), open: g(k.open), wacht: g(k.wacht), gesprek: String(k.gesprek ?? '').slice(0, 60), gem: g(k.gem), klaar: g(k.klaar), samen: g(k.samen), kamer: String(k.kamer ?? '').slice(0, 50), ...(les ? { les } : {}) } }); this.telKijkers(); this.meld(); }
       if (q.t === 'stand') for (const b of this.kijkers(x.id)) try { b.send(`{"t":"stand","id":${JSON.stringify(x.id)},"p":${JSON.stringify(q.p)}${typeof q.ik === 'string' ? `,"ik":${JSON.stringify(q.ik.slice(0, 40))}` : ''}}`); } catch { /* weg */ }
       if (q.t === 'klaar' && q.dienst && Array.isArray(q.dienst.lijst) && q.dienst.lijst.length) {
         const op = Date.now(), l = q.dienst.lijst.slice(0, 60).map((c) => ({ titel: String(c?.titel ?? '').slice(0, 40), cijfer: Math.max(1, Math.min(10, Number(c?.cijfer) || 1)) })), r: Dienst = { op, naam: x.naam, gem: Math.round((l.reduce((a, c) => a + c.cijfer, 0) / l.length) * 10) / 10, duur: Math.max(0, Math.min(20000, Number(q.dienst.duur) || 0)), drukte: ['rustig', 'normaal', 'druk'].includes(q.dienst.drukte) ? q.dienst.drukte : 'rustig', lijst: l };
@@ -151,12 +199,13 @@ export class Zaal extends DurableObject<{ OPSLAG: KVNamespace; SPELER: DurableOb
       const oud = x.kijkt; ws.serializeAttachment({ r: 'beheer', kijkt: isId(q.id) ? q.id : null, toestel: x.toestel, ik }); if (isId(q.id) && q.id !== oud) await this.log(x.toestel, `Meegekeken met ${this.naamBij(q.id)}`, ik.naam); this.telKijkers(); this.meld(); }
     if ((q.t === 'bericht' || q.t === 'melding') && !magDit(ik, 'berichten')) return;
     if (q.t === 'bericht' && typeof q.tekst === 'string' && q.tekst.trim()) { const m: NaarSpeler = { t: 'bericht', tekst: q.tekst.trim().slice(0, 200) }; if (q.id) naar(q.id, m); else for (const w of this.spelers()) this.stuur(w, m); await this.log(x.toestel, `Bericht aan ${q.id ? this.naamBij(q.id) : 'iedereen die speelt'}: ${m.tekst}`, ik.naam); }
-    if (q.t === 'melding') { const m = MELDINGEN.find((y) => y.id === q.m); if (m && Number.isInteger(q.w) && q.w >= 0 && q.w < WAREN) { const s = this.spelers().map(this.wie).find((y) => y?.r === 'speler' && y.id === q.id); naar(s?.r === 'speler' && s.gast ? this.leidt(s.code)?.id ?? '' : q.id, { t: 'melding', m: m.id, w: q.w }); await this.log(x.toestel, `Melding gestuurd naar ${this.naamBij(q.id)}`, ik.naam); } }
+    if (q.t === 'melding') { const { eigen } = await this.regels(); gebruikEigen(eigen); const m = MELDINGEN.find((y) => y.id === q.m); if (m && Number.isInteger(q.w) && q.w >= 0 && q.w < WAREN) { const s = this.spelers().map(this.wie).find((y) => y?.r === 'speler' && y.id === q.id); naar(s?.r === 'speler' && s.gast ? this.leidt(s.code)?.id ?? '' : q.id, { t: 'melding', m: m.id, w: q.w }); await this.log(x.toestel, `Melding gestuurd naar ${this.naamBij(q.id)}`, ik.naam); } }
   }
   /** De speler maakte een nieuwe pin: wie nu meekijkt, ziet meteen niets meer. */
   async stopKijken(naam: string): Promise<void> { const ids = new Set(this.spelers().flatMap((w) => { const x = this.wie(w); return x?.r === 'speler' && x.acc && naamSleutel(x.acc) === naamSleutel(naam) ? [x.id] : []; })); for (const b of this.beheer()) { const x = this.wie(b); if (x?.r === 'beheer' && x.kijkt && ids.has(x.kijkt)) { b.serializeAttachment({ ...x, kijkt: null }); this.stuur(b, { t: 'pin', id: x.kijkt, wat: 'nodig' }); } } this.telKijkers(); this.meld(); }
   private naamBij(id: string): string { return this.lijst().find((l) => l.id === id)?.naam ?? 'een speler'; }
-  webSocketClose(ws: WebSocket): void { this.weg(ws); }
-  webSocketError(ws: WebSocket): void { this.weg(ws); }
-  private weg(ws: WebSocket): void { const x = this.wie(ws); if (x?.r === 'beheer' && x.kijkt) { ws.serializeAttachment({ ...x, kijkt: null }); } if (x?.r === 'speler' && x.id) { ws.serializeAttachment({ ...x, id: '' }); for (const b of this.kijkers(x.id)) this.stuur(b, { t: 'weg', id: x.id }); } this.telKijkers(); this.meld(); }
+  async webSocketClose(ws: WebSocket): Promise<void> { await this.weg(ws); }
+  async webSocketError(ws: WebSocket): Promise<void> { await this.weg(ws); }
+  private async weg(ws: WebSocket): Promise<void> { const x = this.wie(ws); if (x?.r === 'beheer' && x.kijkt) { ws.serializeAttachment({ ...x, kijkt: null }); } if (x?.r === 'speler' && x.id) { ws.serializeAttachment({ ...x, id: '' }); for (const b of this.kijkers(x.id)) this.stuur(b, { t: 'weg', id: x.id }); } this.telKijkers(); this.meld();
+    if (x?.r === 'speler' && x.telOp) { await this.telSpeler(x, true); const stap = x.kort?.les; if (stap && stap !== 'klaar') await this.telDag(Date.now(), (d) => { const l = (d.les ??= { klaar: 0, weg: {} }); l.weg[stap] = (l.weg[stap] ?? 0) + 1; }); } }
 }

@@ -3,7 +3,8 @@ import { live } from 'lit-html/directives/live.js';
 import { teMakkelijk } from '../spel/wachtwoord';
 import { keurBoek, MAXBOEK, MINWACHTWOORD, samenvatting, voegSamen, welkeDienst, type AccountInfo, type Dienstcijfer } from '../spel/account';
 import { STANDAARD } from '../spel/kamer';
-import { zetRegels, type Regels } from '../spel/regels';
+import { zetRegels as zet_, type Regels } from '../spel/regels';
+import { gebruikEigen } from '../spel/eigen';
 import { klok, type Spel } from '../spel/sim';
 import { ACCOUNT, BEWAAR, bewaarKeur, BOEK, getal, HOOFD, keur, lees, leesGast, MERK, opKeur, schrijf, schrijfBij, st, venster, ververs, wisGast, wisVan, zetLayout } from './staat';
 
@@ -28,6 +29,8 @@ const DEEL = ['layout', 'hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'k
 const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]])), SYNC = 'meldkamer-sync';
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
+/** Zonder dienst gelden de meldingen van nu. In een dienst hoort de lijst bij de dienst zelf. */
+const zetRegels = (r: Regels): void => { zet_(r); if (!st.s) gebruikEigen(r.eigen); };
 function neemOver(a: AccountInfo): void {
   acc.info = a; acc.storing = false; zetRegels(a.regels);
   if (a.keur && !vuil()) for (const k of DEEL) { const v = a.keur[k]; if (v !== null && typeof v === typeof keur[k]) Object.assign(keur, { [k]: v }); } zetLayout();
@@ -45,10 +48,15 @@ export async function haalAccount(): Promise<void> {
   ververs();
 }
 /** Prijzen, acties en mededelingen van de beheerder. Tijdens een dienst haalt het spel ze af en toe op. */
-export async function ververRegels(ookKorps = false, v = 0): Promise<void> { if (!ACCOUNT) return; try { if (ookKorps) { const a = await vraag<AccountInfo>(`/api/account?v=${v}`); if (acc.info) { acc.info.korps = a.korps; acc.info.regels = a.regels; } zetRegels(a.regels); } else { const { regels } = await vraag<{ regels: Regels }>('/api/regels'); if (acc.info) acc.info.regels = regels; zetRegels(regels); } ververs(); } catch { /* volgende keer beter */ } }
+export async function ververRegels(ookKorps = false, v = 0): Promise<void> { if (!ACCOUNT) return; try { if (ookKorps) { const a = await vraag<AccountInfo>(`/api/account?v=${v}`); if (acc.info) { acc.info.korps = a.korps; acc.info.regels = a.regels; acc.info.waarschuwing = a.waarschuwing; } zetRegels(a.regels); } else { const { regels } = await vraag<{ regels: Regels }>('/api/regels'); if (acc.info) acc.info.regels = regels; zetRegels(regels); } ververs(); } catch { /* volgende keer beter */ } }
 let keurKlok = 0;
 async function stuurKeur(): Promise<void> { clearTimeout(keurKlok); if (!ACCOUNT) return; const stand = JSON.stringify(deelVan()); try { await vraag('/api/account/bewaar', { keur: JSON.parse(stand), boek: mijnBoek() }); if (stand === JSON.stringify(deelVan())) schrijf(SYNC, { keur: false }); acc.storing = false; } catch (e) { if (e instanceof Fout && e.status === 401) uitgelogd(); acc.storing = true; } }
 opKeur(() => { if (!ACCOUNT) return; schrijf(SYNC, { keur: true }); clearTimeout(keurKlok); keurKlok = window.setTimeout(() => void stuurKeur(), 1500); });
+/** Een waarschuwing van het beheer blijft in beeld tot je zegt dat je hem las. */
+export function waarschuwing(): TemplateResult | typeof nothing {
+  const w = acc.info?.waarschuwing; if (!w) return nothing; const klaar = (): void => { if (!acc.info) return; acc.info.waarschuwing = null; ververs(); void vraag('/api/account/gelezen', { t: w.t }).then(() => ververRegels(true)).catch(() => { /* dan komt hij de volgende keer terug */ }); };
+  return venster('Waarschuwing van de beheerder', klaar, html`<p class="waarsch">${w.tekst}</p><p class="klein">Gegeven op ${new Date(w.t).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. Houd je hieraan, anders kan je account tijdelijk dicht.</p><div class="actierij los"><button class="knop groen" @click=${klaar}>Ik heb dit gelezen</button></div>`);
+}
 export function boek(x: Dienstcijfer): void { schrijf(BOEK, { lijst: [...mijnBoek(), x].slice(-MAXBOEK) }); if (ACCOUNT) void stuurKeur(); }
 
 /* ---------- De lopende dienst ---------- */

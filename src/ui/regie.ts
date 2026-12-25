@@ -1,8 +1,11 @@
 import { isOudNieuw, type Weer } from '../spel/bijzonder';
 import { drukteNaar, gebruik, kamerNu, STANDAARD, type Kamer } from '../spel/kamer';
-import { actief } from '../spel/regels';
+import { actief, eventsNu, regels } from '../spel/regels';
+import { gebruikEigen } from '../spel/eigen';
+import { eventTekst, eventWeer, voorDienst } from '../spel/event';
+import { lesNu } from '../spel/les';
 import { droneKlaar, drukteVoor, inDienst, nieuweEre, nieuweWagens, pechKans, type Korps } from '../spel/korps';
-import { melding, WAREN } from '../spel/meldingen';
+import { melding, vindMelding, WAREN } from '../spel/meldingen';
 import { antwoordOp, beller, doe, EINDELOOS, gebied, gesprekNu, klok, nieuwSpel, nogOpen, past, portoVoor, rinkelt, stap, straksGezegd, uurNu, wachtrij, weet, zelfdeTempo, zetKlok, type Actie, type Gesprek, type Instelling, type Porto, type Spel } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
 import { INFO } from '../spel/instantie';
@@ -27,7 +30,7 @@ const kanaal = new BroadcastChannel(`meldkamer-${TAB}`);
 /** Zet de stand klaar, met de juiste meldkamer eronder. */
 /** Nummer van een eigen meldkamer. De vaste meldkamer heeft er geen, ook niet als er een geleende eenheid bij staat. */
 const kamerId = (s: Spel): string | undefined => (s.kamer && s.kamer.id !== STANDAARD.id ? s.kamer.id : undefined);
-export function neemStand(s: Spel | null): void { st.s = s; if (s) { gebruik(s.kamer); routesVoor(kamerId(s) ?? ''); } }
+export function neemStand(s: Spel | null): void { st.s = s; gebruikEigen(s ? s.eigen : regels().eigen); if (s) { gebruik(s.kamer); routesVoor(kamerId(s) ?? ''); } }
 let gebruikt: Kamer | undefined;
 const opnieuw = (s: Spel): void => { if (gebruikt && s.kamer?.id === gebruikt.id && s.kamer.eenheden.length === gebruikt.eenheden.length && s.kamer.plekken.length === gebruikt.plekken.length && s.kamer.eenheden.every((v, n) => v.thuis === gebruikt!.eenheden[n].thuis && v.pech === gebruikt!.eenheden[n].pech && v.weg === gebruikt!.eenheden[n].weg)) s.kamer = gebruikt; gebruikt = s.kamer; neemStand(s); };
 
@@ -112,7 +115,7 @@ function gaLive(): void {
 const stopLive = (): void => { const l = lijn; lijn = null; ui.kijkers = kijkt = 0; ui.leiding = ''; ui.pinvraag = null; setTimeout(() => l?.sluit(), 800); };
 function meldLive(nu: number): void {
   const s = st.s; if (!s || !lijn?.open) return; if (kijkt && nu - standOp > 900) { standOp = nu; const p = voorBeheer.maak(s); if (p) lijn.stuur({ t: 'stand', p, ik: st.ik }); }
-  if (nu - kortOp > (ui.kijkers ? 3000 : 5000)) { kortOp = nu; const g = gesprekNu(s, st.ik), kort: Kort = { klok: klok(s, s.tijd, false), vaart: s.vaart ?? 1, open: s.incidenten.filter((i) => i.status !== 'gesloten').length, wacht: wachtrij(s).length, gesprek: g ? gebied(s, g) : '', gem: s.cijfers.length ? gemiddeld(s) : 0, klaar: s.cijfers.length, samen: samen.leden.length, kamer: (s.kamer ?? STANDAARD).naam }, b = { t: 'kort' as const, kort, ...(samen.code ? { code: samen.code } : {}), ...(st.rol === 'gast' ? { gast: true } : {}) }, t = JSON.stringify(b); if (t !== vorigKort) { vorigKort = t; lijn.stuur(b); } }
+  if (nu - kortOp > (ui.kijkers ? 3000 : 5000)) { kortOp = nu; const g = gesprekNu(s, st.ik), kort: Kort = { klok: klok(s, s.tijd, false), vaart: s.vaart ?? 1, open: s.incidenten.filter((i) => i.status !== 'gesloten').length, wacht: wachtrij(s).length, gesprek: g ? gebied(s, g) : '', gem: s.cijfers.length ? gemiddeld(s) : 0, klaar: s.cijfers.length, samen: samen.leden.length, kamer: (s.kamer ?? STANDAARD).naam, ...(s.les && !s.les.door ? { les: ((q) => (q.klaar ? 'klaar' : q.stap?.id ?? 'wachten'))(lesNu(s)) } : {}) }, b = { t: 'kort' as const, kort, ...(samen.code ? { code: samen.code } : {}), ...(st.rol === 'gast' ? { gast: true } : {}) }, t = JSON.stringify(b); if (t !== vorigKort) { vorigKort = t; lijn.stuur(b); } }
 }
 
 /* ---------- Samen spelen ---------- */
@@ -181,16 +184,23 @@ let regelsOp = 0;
 /** Een grote melding voor iedereen komt één keer per dienst, en alleen als je genoeg voertuigen hebt. */
 function acties(nu: number): void {
   if (nu - regelsOp > 150_000) { regelsOp = nu; void ververRegels(); } const s = st.s; if (!s || st.rol !== 'leider' || s.vaart === 0 || s.afgelopen || s.tijd < 120) return;
-  for (const a of actief('ramp', Date.now())) { if (s.acties?.includes(a.id)) continue; (s.acties ??= []).push(a.id); const m = melding(a.m!); if (!past(m)) continue; const w = Math.floor(Math.random() * WAREN); voerUit({ d: 'extra', m: m.id, w }, st.ik); }
+  for (const a of actief('ramp', Date.now())) { if (s.acties?.includes(a.id)) continue; (s.acties ??= []).push(a.id); const m = vindMelding(a.m!); if (!m || !past(m)) continue; const w = Math.floor(Math.random() * WAREN); voerUit({ d: 'extra', m: m.id, w }, st.ik); }
 }
 
 /* ---------- Weer en oudejaarsavond ---------- */
 let weerOp = -1e9, weerWaar = '';
+let eigenOp: unknown = null;
+/** Een avond die het beheer plande, en nieuwe of veranderde meldingen. Geeft `true` als het weer nu van die avond komt. */
+function beheerAvond(s: Spel, nu: number): boolean {
+  if (s.les && !s.les.door) return false; const l = regels().eigen; if (l !== eigenOp) { eigenOp = l; if (JSON.stringify(l ?? []) !== JSON.stringify(s.eigen ?? [])) voerUit({ d: 'eigen', l: l ?? [] }, st.ik); }
+  const e = eventsNu(Date.now())[0], had = s.event; if (e?.id !== had?.id) { if (had?.weer) { weerOp = -1e9; voerUit({ d: 'weer', w: null }, st.ik); } voerUit({ d: 'event', e: e ? voorDienst(e) : null }, st.ik); nieuws(e ? `${e.naam} is begonnen. ${eventTekst(e)}.` : `${had?.naam ?? 'De avond'} is voorbij. Alles gaat weer gewoon.`); }
+  if (!e?.weer) return false; if (nu - weerOp > 300_000 || s.weer?.soort !== e.weer) { weerOp = nu; weerWaar = ''; voerUit({ d: 'weer', w: eventWeer(e.weer, kamerNu().midden[0]) }, st.ik); } return true;
+}
 /** Het echte weer in het midden van je gebied, elk kwartier opnieuw. Oud en nieuw begint en stopt vanzelf, tenzij de speler zelf koos. */
 function buiten(nu: number): void {
   const s = st.s; if (!s || st.rol !== 'leider' || s.afgelopen) return; const avond = isOudNieuw(new Date());
   if (avond && !s.feest && !s.feestDoor) voerUit({ d: 'feest', aan: true, vanzelf: true }, st.ik); else if (!avond && s.feest && s.feestDoor === 'klok') voerUit({ d: 'feest', aan: false, vanzelf: true }, st.ik);
-  if (s.opties.weer === false) { weerOp = -1e9; return; } const k = kamerNu().midden.map((x) => Math.round(x * 4) / 4), waar = k.join(); if (waar === weerWaar && nu - weerOp < 900_000) return; weerWaar = waar; weerOp = nu;
+  if (beheerAvond(s, nu)) return; if (s.opties.weer === false) { weerOp = -1e9; return; } const k = kamerNu().midden.map((x) => Math.round(x * 4) / 4), waar = k.join(); if (waar === weerWaar && nu - weerOp < 900_000) return; weerWaar = waar; weerOp = nu;
   void vraagServer<{ weer: Weer | null }>(`/api/weer?x=${k[0]}&y=${k[1]}`).then((r) => { if (st.s === s && r.weer) voerUit({ d: 'weer', w: r.weer }, st.ik); }).catch(() => { weerOp = nu - 780_000; });
 }
 
@@ -235,13 +245,13 @@ export async function begin(oud: Bewaarde | null, opts: { samen?: boolean; openb
   if (oud) { for (const k of ['code', 'sid', 'basis', 'los'] as const) delete oud[k]; neemStand(oud); }
   else {
     let kamer = opts.korps; if (!kamer && keur.kamer && !opts.les) try { kamer = (await vraagServer<{ kamer: Kamer }>(`/api/kamer?id=${encodeURIComponent(keur.kamer)}&speel`)).kamer; } catch (e) { ui.fout = e instanceof Error ? e.message : ''; keur.kamer = ''; bewaarKeur(); ververs(); return; }
-    await nieuweDienst(); const d = new Date(), inst: Instelling = { duur: keur.lengte || EINDELOOS, drukte: 'normaal', vaart: keur.vaart, begin: Math.floor(echteTijd()), datum: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, opties: { zorg: keur.zorg }, ...(kamer ? { kamer } : {}), ...(opts.les ? { les: true, duur: EINDELOOS } : keur.feest || isOudNieuw(d) ? { feest: 'oudnieuw' as const } : {}) };
+    await nieuweDienst(); const d = new Date(), inst: Instelling = { duur: keur.lengte || EINDELOOS, drukte: 'normaal', vaart: keur.vaart, begin: Math.floor(echteTijd()), datum: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, opties: { zorg: keur.zorg }, ...(regels().eigen ? { eigen: structuredClone(regels().eigen) } : {}), ...(kamer ? { kamer } : {}), ...(opts.les ? { les: true, duur: EINDELOOS } : keur.feest || isOudNieuw(d) ? { feest: 'oudnieuw' as const } : {}) };
     neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0)); if (kamer) gebruikt = kamer; if (opts.korps) Object.assign(st.s!, { nr: crypto.randomUUID(), loon: true }); if (isOudNieuw(d)) st.s!.feestDoor = 'klok'; keur.feest = false;
   }
   const s = st.s!; st.rol = 'leider'; samen.baas = true; st.ik = '1'; s.plekken = { 1: { naam: keur.naam || 'Centralist', rol: 'Alles' } }; if (oud && !oud.actief['1']) oud.actief['1'] = Object.values(oud.actief).find(Boolean); for (const g of s.gesprekken) if (g.door && g.door !== '1' && g.status === 'gesprek') { g.status = 'wacht'; g.wachtOp = s.tijd; }
   vorigeCijfers = s.cijfers.length; vorigePorto = 0; laatst = performance.now(); echt = Date.now(); zetKlok(s, echteTijd()); ui.scherm = 1; ui.korps = false; ui.toast = null; ui.venster = ''; bewaarKeur(true); gaLive(); if (opts.samen) openSamen(!!opts.openbaar); else if (code) verbindSamen(code); tik();
 }
-export function naarBegin(): void { vergeet(); if (samen.code) verlaat(); st.s = null; st.rol = 'leider'; st.ik = '1'; gebruik(); routesVoor(''); schrijf(BEWAAR, null); kanaal.postMessage({ t: 'leeg' }); void oudLoon(); ververs(); }
+export function naarBegin(): void { vergeet(); if (samen.code) verlaat(); st.s = null; st.rol = 'leider'; st.ik = '1'; gebruik(); gebruikEigen(regels().eigen); routesVoor(''); schrijf(BEWAAR, null); kanaal.postMessage({ t: 'leeg' }); void oudLoon(); ververs(); }
 
 /* ---------- Praten ---------- */
 const opname = new Opname();

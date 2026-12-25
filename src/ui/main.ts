@@ -5,7 +5,7 @@ import { looptAf, vanAnder, gebied, gesprekNu, hint, incidentNu, stap, uurNu, wa
 import { balk } from './balk';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
 import { salaris, euro } from '../spel/korps';
-import { acc, pinTekst } from './account';
+import { acc, pinTekst, waarschuwing } from './account';
 import { editor, startEditor } from './editor';
 import { eenheidvenster, overzicht } from './eenheden';
 import { ic } from './icons';
@@ -65,7 +65,7 @@ function belbalk(x: Spel): TemplateResult | typeof nothing {
 }
 function dialoog(x: Spel): TemplateResult | typeof nothing {
   const dicht = () => { ui.venster = ''; ui.fout = ''; }, i = incidentNu(x, st.ik); if (ui.oordeel) return venster('Zo ging het', () => { ui.oordeel = null; }, html`${oordeel(ui.oordeel)}${BEHEER ? nothing : html`<div class="actierij los"><button class="knop" @click=${() => { const c = ui.oordeel; ui.oordeel = null; openProbleem(x.incidenten.find((q) => q.zaak === c?.zaak)?.id ?? '', 'cijfer'); }}>${ic.vlag} Klopt dit niet? Meld het</button></div>`}`);
-  if (probleemOpen()) return probleemvenster();
+  if (HOOFD && acc.info?.waarschuwing) return waarschuwing(); if (probleemOpen()) return probleemvenster();
   if (voorstelOpen()) return venster('Jouw inzetvoorstel', sluitVoorstel, voorstelbewerken());
   switch (ui.venster) {
     case 'instel': return venster('Instellingen', dicht, instellingen(x)); case 'schermen': return venster('Schermen verdelen', dicht, schermenvenster()); case 'samen': return venster('Samen spelen', dicht, samenvenster(x)); case 'bellen': return venster('Telefoon', () => { stopBewerken(); dicht(); }, toestelvenster(x, () => openChat()), true);

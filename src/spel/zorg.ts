@@ -52,3 +52,8 @@ export const EXTERNBIJ: Record<string, ExternId[]> = { ...NOGEXTERN, aanrijding:
 
 /** Bijzonderheden die je op het incident kunt aanvinken. */
 export const GEVAREN: [string, string][] = [['wapens', 'Wapens'], ['agressie', 'Agressie'], ['gas', 'Gas of gasflessen'], ['stof', 'Gevaarlijke stof'], ['zon', 'Zonnepanelen'], ['binnen', 'Personen binnen'], ['hoogte', 'Hoogte'], ['besmet', 'Besmetting'], ['weg', 'Verkeer rijdt nog']];
+
+/** Wie er bij deze melding gewond of ziek is, en welke instanties erbij horen. Een eigen melding neemt dat over van waar hij van is gemaakt. */
+type Bron = { id: string; van?: string; pat?: Sjabloon[]; extern?: ExternId[] };
+export const patientenBij = (m: Bron): Sjabloon[] => m.pat ?? PATIENTEN[m.van ?? m.id] ?? [];
+export const externBij = (m: Bron): ExternId[] => m.extern ?? EXTERNBIJ[m.van ?? m.id] ?? [];

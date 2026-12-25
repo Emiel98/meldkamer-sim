@@ -42,6 +42,7 @@ export const ic = {
   poot: i(svg`<circle cx="7" cy="10" r="1.600"/><circle cx="10.500" cy="6.500" r="1.600"/><circle cx="14.500" cy="6.500" r="1.600"/><circle cx="18" cy="10" r="1.600"/><path d="M12.500 11.500c2.500 0 4.500 3 4.500 5 0 3-3 1.700-4.500 1.700S8 19.500 8 16.500c0-2 2-5 4.500-5z"/>`),
   maan: i(svg`<path d="M19 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9 10.300z"/>`),
   dekking: i(svg`<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>`),
+  balken: i(svg`<path d="M4 21V11M10 21V4M16 21v-7M22 21H2"/>`),
   vlag: i(svg`<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>`),
   ok: i(svg`<path d="m5 12 5 5 9-10"/>`),
 };

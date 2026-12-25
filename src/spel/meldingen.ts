@@ -2,7 +2,7 @@ import { adressen, afstandM, buiten, bureaus, gevangenissen, plek, plekNaam, zie
 import type { Dienst, Rol } from './eenheden';
 import { MEER, VERVOLG } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
-import type { ExternId } from './zorg';
+import type { ExternId, Sjabloon } from './zorg';
 
 export interface Soort { naam: string; dienst: Dienst; prio: 1 | 2 | 3; /** standaard inzetvoorstel */ inzet: [Rol, number][]; /** hier hoeft geen eenheid heen, je belt een instantie */ bel?: boolean }
 export const SOORTEN = {
@@ -92,6 +92,7 @@ export interface Nodig { rol: Rol[]; n: number }
 export interface Waar { plek: string; nr?: string; naam: string; detail?: string; /** afwijkende stem bij deze naam */ stem?: 'v' | 'm'; /** bestemming bij gepland vervoer */ naar?: string }
 export type Celplek = 'bureau' | 'gevangenis' | 'adres';
 export interface Melding {
+  /** gemaakt van deze vaste melding; daar komen patiënten, instanties en het beeld van de drone vandaan */ van?: string; /** naam in het beheer */ titel?: string; /** het beheer zette hem uit: hij komt niet meer vanzelf */ uit?: true; /** eigen salaris bij een 7,5 */ loon?: number; /** eigen patiënten en instanties */ pat?: Sjabloon[]; extern?: ExternId[];
   id: string; /** juiste indelingen, de beste eerst */ soort: SoortId[]; prio: 1 | 2 | 3; waar: Waar[];
   stem: 'v' | 'm'; oud: number; gemoed: Gemoed; geluid: Geluid;
   opening: string; antw: Record<string, string>; /** wat er in het kladblok komt, per vraag */ feit: Record<string, string>; /** vragen die er echt toe doen */ sleutel: string[];
@@ -377,7 +378,15 @@ export const MELDINGEN: Melding[] = [
     goed: 'Meneer zat precies op tijd aan het apparaat.', matig: 'Meneer was iets te laat, maar kon nog geholpen worden.', slecht: 'Meneer miste zijn behandeling en moet morgen terug.' },
   ...MEER, ...NOG, ...FEEST, ...BUITEN,
 ];
-const OP_ID = new Map([...MELDINGEN, VERVOLG, JACHT].map((m) => [m.id, m]));
+/** De meldingen die bij het spel horen. `MELDINGEN` is wat er nu geldt, met wat het beheer maakte of veranderde. */
+export const VASTE: readonly Melding[] = [...MELDINGEN];
+let OP_ID = new Map([...MELDINGEN, VERVOLG, JACHT].map((m) => [m.id, m]));
+/** Zet eigen en aangepaste meldingen erbij. Roep dit alleen aan via `gebruikEigen()`. */
+export function zetMeldingen(l: Melding[]): void { const bij = new Map(l.map((m) => [m.id, m])); MELDINGEN.splice(0, MELDINGEN.length, ...VASTE.map((m) => bij.get(m.id) ?? m), ...l.filter((m) => !VASTE.some((v) => v.id === m.id))); OP_ID = new Map([...MELDINGEN, VERVOLG, JACHT].map((m) => [m.id, m])); }
+export const vindMelding = (id: string): Melding | undefined => OP_ID.get(id);
+/** De vaste melding waar deze op lijkt. */
+export const wortel = (m: Pick<Melding, 'id' | 'van'>): string => m.van ?? m.id;
+export const wortelSoort = (m: Pick<Melding, 'id' | 'van' | 'soort'>): SoortId => (m.van ? VASTE.find((v) => v.id === m.van)?.soort[0] ?? m.soort[0] : m.soort[0]);
 export const melding = (id: string): Melding => { const m = OP_ID.get(id); if (!m) throw new Error(`Onbekende melding ${id}`); return m; };
 
 /** Adres zoals mensen het zeggen: straat met nummer, of straat met een aanwijzing. */

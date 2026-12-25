@@ -4,6 +4,7 @@ import { afstandM, type LL } from '../spel/gebied';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
 import { isOudNieuw } from '../spel/bijzonder';
 import { VAART } from '../spel/sim';
+import { eventBekend, eventTekst } from '../spel/event';
 import { droneRegels } from '../spel/regels';
 import { dronePiloot, dronePrijs, BEURT, beurtPrijs, moetNaGarage, naarRang, PECH, RANG, rang, rangNaam, uitrukVan, celVoor, bemanning, euro, nogTot, inruil, inzetbaar, lesDuur, lesPrijs, magOp, mensPrijs, OPLEIDING, postPrijs, POSTSOORT, schoolVoor, SPECS, wagenPrijs, WAGEN, werkBij, zitOp, type Bezet, type Korps, type KorpsActie, type Mens, type Spec, type Wagen } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
@@ -107,6 +108,7 @@ const actieTekst = (a: Actie): string => (a.soort === 'salaris' ? `Je verdient $
 function berichten(k: Korps): TemplateResult {
   const r = regels(), nu = Date.now(), b = r.bericht && r.bericht.tot > nu ? r.bericht : null;
   return html`${b ? html`<p class="mededeling" role="status">${b.tekst}</p>` : nothing}${r.acties.filter((a) => loopt(a, nu) && !(a.soort === 'cadeau' && k.gehad?.includes(a.id))).map((a) => html`<p class="actiestrook"><b>${a.naam}</b><span>${actieTekst(a)}, tot ${totTekst(a.tot)}.</span></p>`)}
+    ${(r.events ?? []).filter((e) => eventBekend(e, nu)).map((e) => html`<p class="actiestrook avond"><b>${e.naam}</b><span>${e.tekst ? `${e.tekst} ` : ''}${eventTekst(e)}. ${e.van > nu ? `Begint ${totTekst(e.van)}, tot ${totTekst(e.tot)}` : `Bezig tot ${totTekst(e.tot)}`}.</span></p>`)}
     ${k.nieuws?.length ? html`<section class="vak los2 nieuws"><h2>${k.nieuws.every((n) => n.buur) ? 'Van andere spelers' : k.nieuws.some((n) => n.buur) ? 'Nieuws' : 'Van de beheerder'}</h2>${k.nieuws.map((n) => html`<div class="doerij"><span>${n.tekst}</span></div>`)}<div class="actierij"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'gelezen' })}>Gelezen</button></div></section>` : nothing}`;
 }
 function overzicht(k: Korps, n: Nederland, begin: TemplateResult, mee: TemplateResult | typeof nothing, onder: TemplateResult | typeof nothing): TemplateResult {

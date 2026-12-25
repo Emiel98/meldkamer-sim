@@ -2,13 +2,13 @@ import type { Actie, Cijfer } from './sim';
 import type { Lap } from './sync';
 import type { Taak } from './taken';
 /** Berichten tussen speler, server en beheer. */
-export interface Kort { klok: string; /** hoe snel nieuwe meldingen komen, 0 is geen */ vaart: number; open: number; wacht: number; gesprek: string; gem: number; klaar: number; samen: number; kamer: string }
+export interface Kort { klok: string; /** hoe snel nieuwe meldingen komen, 0 is geen */ vaart: number; open: number; wacht: number; gesprek: string; gem: number; klaar: number; samen: number; kamer: string; /** stap van de leerdienst, of `klaar` */ les?: string }
 export interface Aanwezig { id: string; naam: string; sinds: number; kort?: Kort; kijkers: number; /** speelt mee in de dienst van deze leider */ bij?: string }
 export interface Dienst { op: number; naam: string; gem: number; duur: number; drukte: string; lijst: { titel: string; cijfer: number }[] }
 export type VanSpeler = { t: 'ik'; id: string; naam: string } | { t: 'kort'; kort: Kort; /** de code van de dienst die je samen speelt */ code?: string; /** een ander leidt de dienst */ gast?: boolean } | { t: 'stand'; p: Lap; /** jouw nummer in de dienst */ ik?: string } | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
 export type NaarSpeler = { t: 'kijkers'; n: number; /** kijken mee bij een ander in dezelfde dienst, en zien jouw gesprekken dus ook */ mee?: number } | { t: 'bericht'; tekst: string } | { t: 'melding'; m: string; w: number } | /** een beheerder wil meekijken: laat de speler zijn service-pin zien; een lege pin haalt dat weer weg */ { t: 'pin'; pin: string; wie: string } | /** er is iets veranderd in de regels of in je korps */ { t: 'regels'; /** nieuwste versie van de regels */ v: number };
 export type VanBeheer = { t: 'kijk'; id: string | null; /** service-pin die de speler doorgaf */ pin?: string } | { t: 'bericht'; /** leeg: iedereen die nu speelt */ id: string; tekst: string } | { t: 'melding'; id: string; m: string; w: number };
-export type NaarBeheer = { t: 'lijst'; spelers: Aanwezig[] } | { t: 'stand'; id: string; p: Lap; ik?: string } | { t: 'weg'; id: string } | /** meekijken mag nog niet: de service-pin van deze speler ontbreekt, klopt niet of was te vaak fout */ { t: 'pin'; id: string; wat: 'nodig' | 'fout' | 'druk' } | { t: 'diensten'; lijst: Dienst[] };
+export type NaarBeheer = { t: 'lijst'; spelers: Aanwezig[] } | { t: 'stand'; id: string; p: Lap; ik?: string } | { t: 'weg'; id: string } | /** meekijken mag nog niet: de service-pin van deze speler ontbreekt, klopt niet of was te vaak fout */ { t: 'pin'; id: string; wat: 'nodig' | 'fout' | 'druk' } | { t: 'diensten'; lijst: Dienst[] } | /** er is een nieuw probleem gemeld of behandeld */ { t: 'problemen'; nieuw: number };
 export const vat = (c: Cijfer[]): { titel: string; cijfer: number }[] => c.slice(-60).map((x) => ({ titel: x.titel, cijfer: x.cijfer }));
 
 /** Samen spelen. Eén speler rekent, de anderen krijgen de stand en sturen hun acties. */
@@ -19,4 +19,4 @@ export type VanLid = { t: 'hoi'; id: string; naam: string; /** deze browser heef
 export type NaarLid = { t: 'welkom'; ik: string; leider: boolean; baas?: boolean; /** naam van de baas */ van?: string; code: string; titel: string; openbaar: boolean; leden: Lid[] } | { t: 'leden'; leden: Lid[]; openbaar: boolean; van?: string } | { t: 'vol' } | { t: 'stand'; p: Lap } | { t: 'actie'; a: Actie; wie: string } | { t: 'chat'; p: Praatje } | { t: 'leider' } | { t: 'fout'; tekst: string };
 export const MAXLEDEN = 6;
 /** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
-export const LEIDERACTIES: Actie['d'][] = ['heel', 'stal', 'vaart', 'langer', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'weer', 'feest', 'antwoord', 'portoantwoord'];
+export const LEIDERACTIES: Actie['d'][] = ['heel', 'stal', 'vaart', 'langer', 'erbij', 'belasting', 'optie', 'werkplek', 'extra', 'stop', 'weer', 'feest', 'eigen', 'event', 'les', 'lesdoor', 'antwoord', 'portoantwoord'];

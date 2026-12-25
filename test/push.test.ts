@@ -24,5 +24,5 @@ describe('berichten op je telefoon', () => {
     for (const u of ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.nl/x', 'https://evil.nl/fcm.googleapis.com', 'https://localhost/x', 'https://169.254.169.254/x', 'https://fcm.googleapis.com:8443/x', 'https://a@fcm.googleapis.com/x', 'https://evilnotify.windows.com.nl/', 'niets', '']) expect(met(u), u).toBeNull();
     expect(met('https://fcm.googleapis.com/x', 'kort')).toBeNull(); expect(met('https://fcm.googleapis.com/x', UA, 'x')).toBeNull(); for (const x of [null, 1, {}, { endpoint: 5 }]) expect(keurAbonnement(x)).toBeNull();
   });
-  it('keuzes: alleen aan of uit, de rest blijft staan', () => { expect(keurWil({ les: false, x: 1, maat: 'ja' })).toEqual({ les: false, maat: true, roep: true }); expect(keurWil(null, { les: false, maat: false, roep: true })).toEqual({ les: false, maat: false, roep: true }); });
+  it('keuzes: alleen aan of uit, de rest blijft staan', () => { expect(keurWil({ les: false, x: 1, maat: 'ja' })).toEqual({ les: false, maat: true, roep: true, avond: true }); expect(keurWil(null, { les: false, maat: false, roep: true, avond: false })).toEqual({ les: false, maat: false, roep: true, avond: false }); });
 });

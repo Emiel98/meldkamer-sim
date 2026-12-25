@@ -6,8 +6,14 @@ import type { Regels } from './regels';
 export interface Dienstcijfer { op: number; gem: number; n: number }
 /** Wat het beginscherm van een bewaarde dienst laat zien. */
 export interface Dienstkop { klok: string; kamer: string; /** toestel dat de dienst bewaarde */ van: string }
-export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; /** service-pin die je aan een beheerder geeft als hij mag meekijken */ pin?: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null; korps: Korps | null; regels: Regels }
-export interface SpelerInfo { sleutel: string; naam: string; gemaakt: number; gezien: number; n: number; gem: number; dicht: boolean; korps?: Korpskort | null; /** wil niet op de ranglijst */ stil?: boolean }
+export interface AccountInfo { naam: string; keur: Record<string, unknown> | null; boek: Dienstcijfer[]; kamersleutel: string; /** service-pin die je aan een beheerder geeft als hij mag meekijken */ pin?: string; kamers: { id: string; naam: string }[]; versie: number; dienst: (Dienstkop & { op: number }) | null; korps: Korps | null; regels: Regels; /** een waarschuwing van het beheer die nog niet is gelezen */ waarschuwing?: Waarschuwing | null }
+export interface Waarschuwing { t: number; tekst: string; /** door welke beheerder; de speler ziet dat niet */ door?: string; gelezen?: number }
+/** Bewaarde stand van een korps. */
+export interface Kopie { id: string; t: number; waarom: string; kort: Korpskort }
+/** Is iemand nu geblokkeerd? Een tijdelijke blokkade gaat vanzelf voorbij. */
+export const isDicht = (a: { dicht: boolean; tot?: number }, nu: number): boolean => a.dicht && (!a.tot || a.tot > nu);
+export const DUREN: [uren: number, naam: string][] = [[1, '1 uur'], [24, '1 dag'], [72, '3 dagen'], [168, '1 week'], [720, '30 dagen'], [0, 'Voorgoed']];
+export interface SpelerInfo { sleutel: string; naam: string; gemaakt: number; gezien: number; n: number; gem: number; dicht: boolean; korps?: Korpskort | null; /** tijdelijk geblokkeerd, tot wanneer */ tot?: number; /** waarom, dat leest de speler ook */ reden?: string; /** aantal waarschuwingen */ waarsch?: number; /** wil niet op de ranglijst */ stil?: boolean }
 
 /* ---------- Ranglijst ---------- */
 export interface Rang { naam: string; basis: string; /** euro's of een cijfer */ x: number; /** aantal meldingen of diensten */ n: number }

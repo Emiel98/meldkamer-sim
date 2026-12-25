@@ -1,7 +1,7 @@
 import { vast, type Eenheid, type Rol } from './eenheden';
 import { hash } from './korps';
 import { kamerNu } from './kamer';
-import type { Melding } from './meldingen';
+import { wortel, wortelSoort, type Melding } from './meldingen';
 import { droneRegels, type DroneSoort } from './regels';
 import { eenheid, klok, noteer, roep, uurNu, wieNr, zend, type Incident, type Spel, type Zaak } from './sim';
 
@@ -31,7 +31,9 @@ const BIJ: Record<string, [DroneSoort, VondstId[]]> = {
   wandelaar: ['zoek', ['zit']], vermist: ['zoek', ['rollator', 'zit']], kindkwijt: ['zoek', ['step', 'kind']], inbreker: ['zoek', ['tas', 'verstopt']], ramkraak: ['zoek', ['tas', 'verstopt']], overval: ['zoek', ['tas', 'verstopt']], loerder: ['zoek', ['verstopt']],
   aanrijding: ['weg', ['berm', 'motor']], motor: ['weg', ['berm']], bus: ['weg', ['berm', 'motor']], ketting: ['weg', ['berm', 'motor']], kantelwagen: ['weg', ['berm', 'motor']],
 };
-export const droneSoort = (m: Melding): DroneSoort | undefined => BIJ[m.id]?.[0];
+/** Een eigen melding krijgt het beeld van waar hij van is gemaakt, zolang hij over hetzelfde gaat. */
+const bijVan = (m: Melding): [DroneSoort, VondstId[]] | undefined => (wortelSoort(m) === m.soort[0] ? BIJ[wortel(m)] : undefined);
+export const droneSoort = (m: Melding): DroneSoort | undefined => bijVan(m)?.[0];
 /** Alle meldingen waar de drone bij kan helpen. */
 export const DRONEMELDINGEN = Object.keys(BIJ);
 /** Bij storm of mist blijft de drone aan de grond. */
@@ -53,7 +55,7 @@ export const BLUST: Rol[] = ['TS', 'HW', 'HV', 'WO'];
 
 /** Loopt elke stap mee met een open incident waar al iemand is. */
 export function stapDrone(s: Spel, i: Incident, z: Zaak, m: Melding, eerste: Eenheid | undefined, sinds: number | undefined): void {
-  const d = z.drone, bij = BIJ[m.id]; if (!bij) return;
+  const d = z.drone, bij = bijVan(m); if (!bij) return;
   if (!d) {
     if (!eerste || sinds === undefined || !kanVliegen(s)) return; const r = droneRegels(), eigen = !!kamerNu().drone, op = sinds + (eigen ? r.eigen : r.regio); if (s.tijd < op) return;
     // Is het werk al bijna klaar, dan heeft de drone geen zin meer.

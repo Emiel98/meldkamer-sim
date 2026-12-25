@@ -72,4 +72,10 @@
 - De dekking op de kaart (`src/spel/dekking.ts`) is een schatting zonder routes op te vragen. De streeftijden staan in `STREEF`.
 - De leerdienst staat in `src/spel/les.ts`. Welke stap aan de beurt is, volgt uit de stand van het spel (`lesNu()`); een knop die wordt aangewezen heeft `data-les`. Een test speelt hem van begin tot eind. Hij telt niet mee voor cijfers, geld of eretekens.
 - Een probleem van een speler gaat via `/api/probleem` naar `Zaal`. `feitenVan()` stuurt nooit mee wat er in een gesprek, chat of notitie staat, en wat in `VERBORGEN` staat ziet de speler niet.
+- Eigen en aangepaste meldingen van het beheer staan in `Regels.eigen` (`src/spel/eigen.ts`). `gebruikEigen()` past `MELDINGEN` ter plekke aan; bewaar dus geen lijst die je eenmalig uit `MELDINGEN` afleidt. De vaste lijst is `VASTE`. Een oude melding zoek je met `vindMelding()`, en waar code op de id van een vaste melding let, gebruik je `wortel()`. Een lopende dienst houdt de meldingen die al bezig zijn. Voor het bewaren speelt `proefMelding()` (`src/spel/proef.ts`) hem na; onder een 7,5 gaat hij niet door.
+- Evenementen staan in `Regels.events` (`src/spel/event.ts`). De browser van de leider zet ze aan en uit (`beheerAvond()`), de server rekent het salaris met `eventsNu()`. Spelers zien een evenement pas vanaf de aankondiging. `Zaal` stuurt die met de wekker.
+- Een reservekopie van een korps maakt `Speler` elke speeldag, vóór elke wijziging door het beheer en vóór opnieuw beginnen. Een nieuwe wijziging door het beheer maakt er dus ook eerst een.
+- Een blokkade heeft een einde (`tot`) of is voorgoed; vraag het met `isDicht()`. Een waarschuwing blijft in beeld tot de speler hem leest.
+- De cijfers (`src/spel/cijfers.ts`) komen uit tellingen per dag in `Zaal` (`tel:<dag>`): wie speelde en hoeveel minuten, nooit wat iemand deed of zei.
+- Komt er een dienst van buiten bij, zet die dan ook in `src/worker/status.ts`.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.
