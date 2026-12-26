@@ -25,7 +25,7 @@ export function ergerbeheer(): TemplateResult {
       ververs();
     }} /></label>`;
   return html`<h2>Erger worden</h2>${melding()}<p class="in0">Bij ${kan} meldingen kan het uit de hand lopen: een brand slaat over, een patiënt gaat achteruit. Is er op tijd genoeg hulp, dan blijft het vaak klein. Daarnaast zijn er ${groot} grote incidenten waarbij je altijd moet opschalen.</p>
-    <section class="vak"><h2>Mag een melding erger worden?</h2><div class="blok">${segment<number>(
+    <section class="vak"><h2>Aan of uit</h2><div class="blok">${segment<number>(
       'Mag een melding erger worden?',
       [
         [1, 'Aan'],
