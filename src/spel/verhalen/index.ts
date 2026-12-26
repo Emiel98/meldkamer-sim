@@ -6,9 +6,10 @@ import { ONRUSTREEKS } from './onrust';
 import { PLEKKENREEKS } from './plekken';
 import { REDDINGREEKS } from './redding';
 import { RUZIEREEKS } from './ruzie';
+import { VERKEERREEKS } from './verkeer';
 import { WONINGREEKS } from './woning';
 import { ZIEKREEKS } from './ziek';
 
 /** `zorg.ts` haalt de patiënten van alle reeksen via een rij op: elk bestand geeft die van het vorige door. */
 export { NOGEXTERN, NOGPAT } from '../meldingen-uit';
-export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS];
+export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS, ...VERKEERREEKS];
