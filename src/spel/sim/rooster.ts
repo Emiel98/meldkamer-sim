@@ -20,7 +20,7 @@ import {
   WAREN,
 } from '../meldingen';
 import { keurGrens } from '../premium';
-import { pastNu } from '../wanneer';
+import { isUitgaan, pastNu, uitgaansKans } from '../wanneer';
 import type { Afd } from '../zorg';
 import { dagNu, EERST, id, kans, looptAf, START, tussen, twee, uurNu, VAART } from './basis';
 import { tekort } from './kiezen';
@@ -217,8 +217,11 @@ function kies(s: Spel, cat: Cat, t: number): void {
   );
   const nu = pot.filter((m) => m.feest),
     weer = pot.filter((m) => m.weer);
+  // Uitgaansleven komt alleen vaker zolang er nieuwe zijn, zodat dezelfde niet terugkomt.
+  const uit = pot.filter((m) => isUitgaan(m) && !s.recent.includes(m.id));
   if (nu.length && kans(s) < 0.6) pot = nu;
   else if (weer.length && kans(s) < 0.4) pot = weer;
+  else if (uit.length && kans(s) < uitgaansKans(uurNu(s, t), dagNu(s, t).getUTCDay())) pot = uit;
   if (!pot.length) return;
   const lijst = langstGeleden(s, pot);
   zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
@@ -227,7 +230,7 @@ function kies(s: Spel, cat: Cat, t: number): void {
 /** Zoveel tijd moet er nog zijn voor een gepland vervoer, anders loopt een korte dienst ver uit. */
 const RITTIJD = 2700;
 /** Zoveel meldingen onthoudt een dienst, om niet te snel dezelfde te geven. */
-const ONTHOUD = 120;
+const ONTHOUD = 180;
 /** Uit zoveel laatste meldingen komt niet meteen weer dezelfde soort, zodat er geen drie vogels achter elkaar gewond zijn. */
 const LAATSTE = 8;
 function anders(s: Spel, pot: Melding[]): Melding[] {

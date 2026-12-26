@@ -114,8 +114,12 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-26c';
+export const NIEUWS = '2026-12-26d';
 const NIEUW: [string, string][] = [
+  [
+    'Uitgaansleven en veel nieuwe meldingen',
+    'Er zijn 88 nieuwe meldingen. Dertig daarvan horen bij het uitgaansleven: die komen alleen als het laat is, en het vaakst op vrijdag en zaterdag.',
+  ],
   [
     'Koop er een meldkamer bij',
     'Is je korps groot genoeg, dan koop je op de kaart een tweede meldkamer. Je krijgt daar je eerste posten en bouwt verder. Aan het begin van je dienst kies je waar je werkt.',

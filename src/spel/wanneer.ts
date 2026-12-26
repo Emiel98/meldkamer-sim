@@ -1,8 +1,72 @@
 /** Op welke uren en in welke maanden een melding past. Een klimtoestel hoort niet bij de nacht, een ooievaar niet bij de winter. */
 import { type Melding, wortel } from './meldingen';
 
+/** Uitgaansleven. Deze meldingen komen alleen in deze uren, en vaker op een uitgaansavond (`uitgaansKans()`). */
+const UITGAAN: Record<string, [number, number]> = {
+  cafevecht: [20, 4],
+  portiermes: [21, 5],
+  dansvloer: [22, 5],
+  pleingroep: [20, 4],
+  telefoondief: [22, 5],
+  taxirit: [21, 6],
+  volgtmij: [22, 6],
+  aangeschoten: [20, 5],
+  nachtbus: [23, 6],
+  grachtfiets: [22, 5],
+  vriendinweg: [22, 6],
+  clubschoten: [22, 5],
+  shoarma: [21, 6],
+  loodsfeest: [22, 6],
+  sluitingstijd: [23, 5],
+  bargast: [20, 5],
+  raardrankje: [21, 5],
+  danspil: [21, 6],
+  clubrea: [21, 5],
+  hakken: [21, 5],
+  glashand: [18, 4],
+  wachtrij: [18, 24],
+  lachgasauto: [21, 6],
+  clubbrand: [21, 5],
+  grilldoek: [18, 5],
+  kadeval: [21, 6],
+  liftfeest: [19, 3],
+  bakkenbrand: [21, 5],
+  laatstebus: [23, 5],
+  garderobe: [22, 5],
+};
 /** Van dit uur tot dat uur, op de klok van de speler. Loopt het over middernacht, dan is het tweede getal kleiner. */
 const UREN: Record<string, [number, number]> = {
+  ...UITGAAN,
+  loopband: [7, 23],
+  gorgelt: [23, 8],
+  koor: [10, 23],
+  ochtendarm: [5, 11],
+  wesp: [10, 21],
+  gymles: [9, 16],
+  kaakpijn: [9, 20],
+  hardloper: [9, 18],
+  heftruck: [6, 21],
+  schoolbrand: [8, 17],
+  supermarkt: [8, 22],
+  gasfles: [8, 18],
+  meterkast: [19, 23],
+  bbqbinnen: [16, 24],
+  busbrand: [6, 24],
+  roltrap: [9, 21],
+  sleuf: [7, 18],
+  mestput: [8, 21],
+  zwembadchloor: [8, 21],
+  weggebleven: [18, 24],
+  schoolkind: [14, 17],
+  langsdelijn: [9, 18],
+  koperdief: [20, 6],
+  schuurdief: [21, 6],
+  bijthond: [7, 23],
+  maaltijdfiets: [12, 23],
+  baliedreiger: [9, 17],
+  perron: [6, 24],
+  parkeerruzie: [9, 21],
+  haan: [5, 11],
   winkeldief: [9, 21],
   kat: [15, 23],
   fietser: [7, 23],
@@ -59,6 +123,13 @@ const UREN: Record<string, [number, number]> = {
 };
 /** Van deze maand tot en met die maand. */
 const MAANDEN: Record<string, [number, number]> = {
+  wesp: [6, 10],
+  hardloper: [5, 9],
+  paddenstoel: [9, 11],
+  bbqbinnen: [4, 10],
+  bermbrand: [4, 9],
+  riet: [3, 10],
+  hooi: [6, 10],
   trampoline: [3, 10],
   grasmaaier: [4, 10],
   tekenbeet: [3, 11],
@@ -79,6 +150,13 @@ export function pastNu(m: Melding, uur: number, maand: number): boolean {
     nu = ((uur % 24) + 24) % 24;
   if (u && !(u[0] < u[1] ? nu >= u[0] && nu < u[1] : nu >= u[0] || nu < u[1])) return false;
   return !j || (j[0] <= j[1] ? maand >= j[0] && maand <= j[1] : maand >= j[0] || maand <= j[1]);
+}
+export const isUitgaan = (m: Melding): boolean => wortel(m) in UITGAAN;
+/** De kans dat een nieuwe melding uit het uitgaansleven komt. `dag` is 0 op zondag; tot zes uur telt de nacht bij de avond ervoor. */
+export function uitgaansKans(uur: number, dag: number): number {
+  if (uur >= 6 && uur < 20) return 0;
+  const avond = uur < 6 ? (dag + 6) % 7 : dag;
+  return avond === 5 || avond === 6 ? 0.4 : avond === 4 ? 0.2 : 0.05;
 }
 /** Voor de test: elke naam hierboven moet een echte melding zijn. */
 export const BENOEMD = [...new Set([...Object.keys(UREN), ...Object.keys(MAANDEN)])];

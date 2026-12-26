@@ -14,6 +14,10 @@ import type { Dienst, Rol } from './eenheden';
 import { MEER, VERVOLG } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
 import { LASTIG, type Lastig } from './lastig';
+import { REEKSAM } from './meldingen-am';
+import { REEKSBR } from './meldingen-br';
+import { REEKSPO } from './meldingen-po';
+import { REEKSUIT } from './meldingen-uit';
 import { REEKS } from './reeks';
 import type { ExternId, Sjabloon } from './zorg';
 
@@ -2330,6 +2334,10 @@ export const MELDINGEN: Melding[] = [
   ...BUITEN,
   ...REEKS,
   ...LASTIG,
+  ...REEKSAM,
+  ...REEKSBR,
+  ...REEKSPO,
+  ...REEKSUIT,
 ];
 /** De meldingen die bij het spel horen. `MELDINGEN` is wat er nu geldt, met wat het beheer maakte of veranderde. */
 export const VASTE: readonly Melding[] = [...MELDINGEN];

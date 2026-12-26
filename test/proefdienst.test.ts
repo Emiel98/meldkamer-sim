@@ -44,8 +44,9 @@ describe('verdeling van de meldingen', () => {
   it('herhaalt een melding pas als de rest is geweest, ook na wisselen van snelheid', () => {
     const s = begin(3);
     for (const x of [2, 4, 1, 4]) doe(s, { d: 'vaart', x }, R);
-    const l = s.rooster.map((x) => x.m);
-    expect(l.length).toBeGreaterThan(10);
+    // Van gepland vervoer zijn er maar een paar, dus die mogen eerder terugkomen.
+    const l = s.rooster.map((x) => x.m).filter((m) => !melding(m).rit);
+    expect(l.length).toBeGreaterThan(14);
     expect(new Set(l.slice(0, 14)).size).toBe(14);
   });
   it('geeft in een dienst van een half uur geen lange ritten', () => {

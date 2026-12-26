@@ -101,6 +101,7 @@ export function uitspraak(tekst: string): string {
     .replace(/&/g, ' en ')
     .replace(/\bGRIP\b/g, 'grip')
     .replace(/\bAED\b/g, 'A E D')
+    .replace(/\bEHBO\b/g, 'E H B O')
     .replace(/\bNL-Alert\b/g, 'N L alert')
     .replace(
       /\bOvD-?([BPG])?\b/g,
