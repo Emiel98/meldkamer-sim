@@ -81,7 +81,7 @@ waarmee: Bij het havenkantoor.
 2 Drie boten zijn verloren.
 3 De hele steiger is afgebrand.
 
-# heidevuur brandnatuur 1 m31 bang wind uur=9-22 maand=4-10 terrein=bos
+# heidevuur brandnatuur 1 m31 bang wind uur=9-22 maand=4-10 terrein=natuur
 @ bij het bos
 > We zijn aan het wandelen en er komt een rookwolk op ons af! We ruiken vuur!
 ? Bosbrand nadert wandelaars
@@ -380,7 +380,7 @@ waarmee: Naast de put, met mijn fiets dwars.
 2 Zeven waren er snel uit. De achtste kwam drie putten verder boven.
 3 De put liep vol voordat er iemand was.
 
-# hertengewei dier 3 m55 kalm wind terrein=bos
+# hertengewei dier 3 m55 kalm wind terrein=natuur
 @ in het bos
 > Goedemiddag, er zit een hert vast met zijn gewei in een schommel.
 ? Hert vast in touwen van schommel

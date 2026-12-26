@@ -139,7 +139,7 @@ waarmee: Op een matje in de woonkamer.
 2 Het gesprek duurde langer dan de yogales.
 3 Er reed een ambulance voor een duif.
 
-# mountainrots zwaar 1 m26 paniek wind terrein=bos uur=8-21
+# mountainrots zwaar 1 m26 paniek wind terrein=natuur uur=8-21
 @ in het bos
 > Mijn vriend is met zijn fiets in een kuil geknald! Zijn stuur zit in zijn buik!
 ? Mountainbiker met stuur in de buik

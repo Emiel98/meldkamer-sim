@@ -63,7 +63,7 @@ waarmee: In de steeg.
 v 1 Man van 45, inbraak in een bakkerij slecht=0
 1 Je kon zijn voetstappen volgen door het meel. Het brood was op tijd.
 2 Hij is gepakt, maar de kluis ligt in het water.
-3 Hij fietste weg met de omzet van een week.
+3 De omzet van een week is weg, en hij ook.
 
 # sportclubkluis inbraak 1 v50 bang stil uur=22-6
 @ bij het clubhuis
@@ -85,7 +85,7 @@ waarmee: Thuis, op de bank.
 ^ Ze rijden in op de slagboom. Ze willen er dwars doorheen. => NH3 HG
 v 2 Man van 30, inbraak met clownsmasker matig=1 slecht=0
 1 Vier clowns in vier cellen. De gokkast doet het nog.
-2 Eén is er gepakt, de rest is ontkomen.
+2 Eén is er gepakt, de rest rende het veld over.
 3 De bus reed door de slagboom en is niet meer gezien.
 
 # serre inbraakna 3 v48 boos stil
@@ -313,7 +313,7 @@ waarmee: In de gang.
 < Ze zijn binnen! Ze zijn al boven!
 v 1 Man van 29, babbeltruc bij een oudere vrouw slecht=0
 1 Er zijn elf andere slachtoffers gevonden. Zij kreeg een bloemetje.
-2 Eén is ontkomen, met haar portemonnee.
+2 Eén is gepakt. De ander had haar portemonnee al.
 3 Haar spaargeld is weg.
 
 # kofferbak verdacht 1 v34 bang verkeer

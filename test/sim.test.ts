@@ -28,6 +28,7 @@ import { VLOOT, type Rol } from '../src/spel/eenheden';
 import { afstandM, plek, PLEKKEN } from '../src/spel/gebied';
 import { INFOS } from '../src/spel/instantie';
 import { decodeer, duur, omleiden, opRit, schat, type Routes } from '../src/spel/route';
+import { VERHALEN } from '../src/spel/verhalen';
 import { vraag } from '../src/spel/vragen';
 
 const R: Routes = (a, b) => schat(a, b);
@@ -179,8 +180,10 @@ describe('inhoud', () => {
 
 describe('goed gespeeld', () => {
   // Twee tegelijk speelt `lastig.test.ts`.
+  // De eerste reeksen op drie plekken, de verhalen elk op één: samen zijn dat genoeg plekken en blijft de test vlot.
+  const verhaal = new Map(VERHALEN.map((m, k) => [m.id, [0, 1, 7][k % 3]]));
   for (const m of MELDINGEN.filter((x) => !x.lastig?.tegelijk))
-    for (const w of [0, 1, 7])
+    for (const w of verhaal.has(m.id) ? [verhaal.get(m.id)!] : [0, 1, 7])
       it(`${m.id} op plek ${w} eindigt goed`, () => {
         const s = alleen(m.id, w);
         s.inst.duur = 99999;

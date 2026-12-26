@@ -2,6 +2,7 @@
 import type { Melding } from '../meldingen';
 import { DIEVENREEKS } from './dieven';
 import { GEWONDREEKS } from './gewond';
+import { KLEINREEKS } from './klein';
 import { ONRUSTREEKS } from './onrust';
 import { PLEKKENREEKS } from './plekken';
 import { REDDINGREEKS } from './redding';
@@ -12,4 +13,4 @@ import { ZIEKREEKS } from './ziek';
 
 /** `zorg.ts` haalt de patiënten van alle reeksen via een rij op: elk bestand geeft die van het vorige door. */
 export { NOGEXTERN, NOGPAT } from '../meldingen-uit';
-export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS, ...VERKEERREEKS];
+export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS, ...VERKEERREEKS, ...KLEINREEKS];

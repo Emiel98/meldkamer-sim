@@ -266,7 +266,7 @@ waarmee: In mijn auto.
 2 Hij was onderkoeld en lag drie dagen in het ziekenhuis.
 3 Hij werd gevonden in het kanaal.
 
-# rugzakje vermist 2 m52 bang wind uur=12-23 terrein=bos
+# rugzakje vermist 2 m52 bang wind uur=12-23 terrein=natuur
 @ bij het bos
 > Wij zijn op schoolkamp en we missen twee leerlingen. Ze zijn van de route afgegaan.
 ? Twee leerlingen kwijt tijdens schoolkamp
