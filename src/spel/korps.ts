@@ -168,7 +168,11 @@ export interface Korps {
   posten: string[];
   mensen: Mens[];
   wagens: Wagen[];
-  gratis: Record<Dienst, number> & { w: number; /** extra posten */ p?: number };
+  gratis: Record<Dienst, number> & {
+    w: number;
+    /** extra posten */ p?: number;
+    /** meldkamers erbij, naar keuze */ mk?: number;
+  };
   soll: Record<Dienst, Sollicitant[]>;
   blok: number;
   zaad: number;
@@ -197,6 +201,7 @@ export interface Korps {
   /** weekopdrachten van deze week */ opdr?: Weekstand;
   /** hoogste trede die dit korps haalde, zie `groei.ts` */ trede?: number;
   /** meldkamers die erbij zijn gekocht, zie `gebieden.ts` */ extra?: Gebied[];
+  /** deze speler mag al zijn meldkamers in één dienst doen, ook als dat voor de rest niet mag */ samen?: true;
   /** in welke meldkamer de volgende dienst is; ontbreekt het, dan de eerste. `SAMEN` is overal */ werkt?: number;
 }
 /** Een meldkamer die een korps erbij kocht. */
@@ -204,6 +209,7 @@ export interface Gebied {
   mk: number;
   basis: { naam: string; ll: LL };
   /** zoveel posten kreeg het korps erbij; die maken de volgende niet duurder */ p: number;
+  /** gekregen; telt niet mee voor de prijs van de volgende */ gratis?: true;
 }
 export type KorpsActie =
   | { d: 'begin'; mk: number; plaats: number; posten: string[] }
@@ -766,9 +772,12 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         b = mkPrijs(k, a.mk, nu),
         g = gebiedRegels();
       if (!pl || !nl.mk[a.mk].regios.includes(pl.regio)) return f('Kies een plaats in het gebied van die meldkamer.');
+      const gratis = !!k.gratis.mk;
       if (k.geld < b) return arm(b);
-      boekt(k, nu, `Meldkamer ${nl.mk[a.mk].naam}`, -b);
-      voegMkToe(k, nl, a.mk, pl);
+      if (gratis) {
+        if (!--k.gratis.mk!) delete k.gratis.mk;
+      } else boekt(k, nu, `Meldkamer ${nl.mk[a.mk].naam}`, -b);
+      voegMkToe(k, nl, a.mk, pl, gratis);
       if (g.wagens) k.gratis.w += g.wagens;
       for (const d of DIENSTEN) k.gratis[d] += g.mensen[d];
       return { k };
@@ -1153,9 +1162,29 @@ export function doeBeheer(
     case 'gebied': {
       if (!nl.mk[a.mk]) return f('Kies een meldkamer.');
       if (meldkamersVan(k).includes(a.mk)) return f('Deze speler heeft die meldkamer al.');
-      voegMkToe(k, nl, a.mk, grootste(nl, a.mk));
+      voegMkToe(k, nl, a.mk, grootste(nl, a.mk), true);
       nieuws(`Je kreeg een meldkamer van de beheerder: ${nl.mk[a.mk].naam}.`);
       return { k, wat: `Meldkamer gegeven: ${nl.mk[a.mk].naam}` };
+    }
+    case 'mkgratis': {
+      if (a.aan) {
+        if (meldkamersVan(k).length + (k.gratis.mk ?? 0) >= nl.mk.length)
+          return f('Deze speler heeft dan al alle meldkamers.');
+        k.gratis.mk = (k.gratis.mk ?? 0) + 1;
+        nieuws('Je mag er gratis een meldkamer bij kiezen. Dat doe je op de kaart.');
+        return { k, wat: 'Gratis meldkamer naar keuze gegeven' };
+      }
+      if (!k.gratis.mk) return f('Deze speler heeft geen gratis meldkamer meer staan.');
+      delete k.gratis.mk;
+      return { k, wat: 'Gratis meldkamer naar keuze teruggenomen' };
+    }
+    case 'mksamen': {
+      if (!!k.samen === !!a.aan) return f('Dat staat al zo.');
+      if (a.aan) {
+        k.samen = true;
+        nieuws('Je mag nu al je meldkamers samen in één dienst spelen. Dat kies je bij Begin je dienst.');
+      } else delete k.samen;
+      return { k, wat: `Alle meldkamers samen in één dienst: ${a.aan ? 'mag' : 'mag niet meer'}` };
     }
     case 'postweg': {
       const p = mijn(a.id);
@@ -1245,26 +1274,31 @@ export const meldkamersVan = (k: Korps): number[] => [k.mk, ...(k.extra ?? []).m
 /** Alle veiligheidsregio's waar dit korps posten mag hebben. */
 export const gebiedenVan = (k: Korps, nl: Nederland): number[] => meldkamersVan(k).flatMap((i) => nl.mk[i].regios);
 const basesVan = (k: Korps): Korps['basis'][] => [k.basis, ...(k.extra ?? []).map((x) => x.basis)];
+/** Het beheer kan dit voor iedereen openzetten, of voor één speler. */
+export const magSamen = (k: Korps): boolean => gebiedRegels().samen || !!k.samen;
+/** Hoeveel meldkamers een korps zelf kocht. Wat het kreeg, maakt de volgende niet duurder. */
+const gekochtMk = (k: Korps): number => (k.extra ?? []).filter((x) => !x.gratis).length;
 /** Waar een speler zijn dienst kan doen. Alles samen kan alleen als het beheer dat goedvindt. */
 export const plekkenVoorDienst = (k: Korps): number[] =>
-  k.extra?.length ? [...meldkamersVan(k), ...(gebiedRegels().samen ? [SAMEN] : [])] : [k.mk];
+  k.extra?.length ? [...meldkamersVan(k), ...(magSamen(k) ? [SAMEN] : [])] : [k.mk];
 /** Waar de volgende dienst is. */
 export const werktIn = (k: Korps): number =>
   k.werkt !== undefined && plekkenVoorDienst(k).includes(k.werkt) ? k.werkt : k.mk;
 /** De prijs van deze meldkamer, voor wie er al een paar bijkocht. */
 export const mkPrijs = (k: Korps, mk: number, nu = Date.now()): number => {
-  const g = gebiedRegels();
-  return kost(gebiedPrijs(g, mk, k.extra?.length ?? 0), nu);
+  return k.gratis.mk ? 0 : kost(gebiedPrijs(gebiedRegels(), mk, gekochtMk(k)), nu);
 };
 /** Waarom een korps deze meldkamer niet kan kopen, los van het geld. Leeg als het mag. */
 export function waaromNiet(k: Korps, mk: number): string {
   const g = gebiedRegels(),
-    al = k.extra?.length ?? 0,
+    al = gekochtMk(k),
     nog = g.na - k.missies;
   if (!MKNAAM[mk]) return 'Kies een meldkamer.';
   if (meldkamersVan(k).includes(mk)) return 'Deze meldkamer is al van jou.';
-  if (!g.aan) return 'Een meldkamer erbij kopen kan nu niet.';
   if (g.dicht.includes(mk)) return 'Deze meldkamer is niet te koop.';
+  // Een gratis keuze van het beheer mag altijd, ook als kopen uit staat of te vroeg is.
+  if (k.gratis.mk) return '';
+  if (!g.aan) return 'Een meldkamer erbij kopen kan nu niet.';
   if (al >= g.max) return `Je mag hooguit ${g.max} ${g.max === 1 ? 'meldkamer' : 'meldkamers'} erbij kopen.`;
   if (nog > 0) return `Dit kan na nog ${nog} betaalde ${nog === 1 ? 'melding' : 'meldingen'}.`;
   return '';
@@ -1272,7 +1306,7 @@ export function waaromNiet(k: Korps, mk: number): string {
 const grootste = (nl: Nederland, mk: number): Nederland['plaats'][number] =>
   nl.plaats.filter((p) => nl.mk[mk].regios.includes(p.regio)).reduce((a, b) => (b.inwoners > a.inwoners ? b : a));
 /** Zet een meldkamer bij het korps, met de posten die er gratis bij horen: de dichtstbijzijnde. */
-function voegMkToe(k: Korps, nl: Nederland, mk: number, pl: Nederland['plaats'][number]): void {
+function voegMkToe(k: Korps, nl: Nederland, mk: number, pl: Nederland['plaats'][number], gratis: boolean): void {
   const g = gebiedRegels(),
     nieuw = DIENSTEN.flatMap((d) =>
       dichtst(
@@ -1282,14 +1316,39 @@ function voegMkToe(k: Korps, nl: Nederland, mk: number, pl: Nederland['plaats'][
       ),
     ).slice(0, Math.max(0, MAXPOSTEN - k.posten.length));
   k.posten.push(...nieuw.map((p) => p.id));
-  k.extra = [...(k.extra ?? []), { mk, basis: { naam: pl.naam, ll: pl.ll }, p: nieuw.length }];
+  k.extra = [
+    ...(k.extra ?? []),
+    { mk, basis: { naam: pl.naam, ll: pl.ll }, p: nieuw.length, ...(gratis ? { gratis: true as const } : {}) },
+  ];
+}
+/** Alles samen, zonder gebieden waar niets klaarstaat. Anders komen daar meldingen waar niemand op tijd bij kan zijn. */
+function bemandeGebieden(k: Korps, nl: Nederland): Korps {
+  const klaar = new Set(inzetbaar(k).map((w) => w.post)),
+    regioVan = (id: string): number => nl.opPost.get(id)!.regio,
+    vast = k.posten.filter((id) => klaar.has(id) && nl.opPost.get(id)!.soort !== 'he'),
+    alle: Gebied[] = [{ mk: k.mk, basis: k.basis, p: 0 }, ...(k.extra ?? [])],
+    over = alle.filter((x) => vast.some((id) => nl.mk[x.mk].regios.includes(regioVan(id))));
+  if (!over.length || over.length === alle.length) return k;
+  const regios = over.flatMap((x) => nl.mk[x.mk].regios),
+    posten = k.posten.filter((id) => nl.opPost.get(id)!.soort === 'he' || regios.includes(regioVan(id))),
+    op = new Set(posten);
+  return {
+    ...k,
+    mk: over[0].mk,
+    basis: over[0].basis,
+    extra: over.slice(1),
+    posten,
+    wagens: k.wagens.filter((w) => op.has(w.post)),
+    mensen: k.mensen.filter((m) => op.has(m.post)),
+  };
 }
 /**
  * Het deel van een korps dat in deze meldkamer werkt: zijn posten, voertuigen en mensen daar.
  * Een helikopter doet overal mee. Zonder extra meldkamer is dat het hele korps.
  */
 export function korpsIn(k: Korps, nl: Nederland, mk = k.mk): Korps {
-  if (!k.extra?.length || mk === SAMEN) return k;
+  if (!k.extra?.length) return k;
+  if (mk === SAMEN) return bemandeGebieden(k, nl);
   const hier = k.extra.find((x) => x.mk === mk),
     basis = hier?.basis ?? k.basis,
     nr = hier ? mk : k.mk,

@@ -6975,6 +6975,10 @@ select.koppel {
 .kaartpaneel .mkerbij {
   padding: 9px 12px;
 }
+.werkkeuze {
+  display: grid;
+  gap: 14px;
+}
 .kiesmk {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

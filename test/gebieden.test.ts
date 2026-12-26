@@ -206,6 +206,47 @@ describe('alles is in te stellen', () => {
   });
 });
 
+describe('opties die het beheer aan één speler geeft', () => {
+  const geef = (k: Korps, a: Parameters<typeof doeBeheer>[1]): Korps => {
+    const r = doeBeheer(k, a, NL, T);
+    if ('fout' in r) throw new Error(r.fout);
+    return r.k!;
+  };
+  it('een gratis meldkamer naar keuze, ook als kopen uit staat of te vroeg is', () => {
+    regel({ aan: false });
+    let k = geef(begin(0, 0), { d: 'mkgratis', aan: true });
+    expect(k.nieuws![0].tekst).toContain('gratis een meldkamer');
+    expect([mkPrijs(k, ADAM, T), waaromNiet(k, ADAM)]).toEqual([0, '']);
+    k = doe(k, KOOP);
+    expect(meldkamersVan(k)).toEqual([OOST, ADAM]);
+    expect([k.geld, k.gratis.mk]).toEqual([0, undefined]);
+    expect(waaromNiet(k, RDAM)).toMatch(/kan nu niet/);
+    // de eerste die je zelf koopt, kost daarna nog steeds de eerste prijs
+    zetRegels(null);
+    expect(mkPrijs(k, RDAM, T)).toBe(250_000);
+  });
+  it('is terug te nemen, en geeft niet meer dan er zijn', () => {
+    let k = geef(begin(), { d: 'mkgratis', aan: true });
+    k = geef(k, { d: 'mkgratis', aan: false });
+    expect(k.gratis.mk).toBeUndefined();
+    expect(doeBeheer(k, { d: 'mkgratis', aan: false }, NL, T)).toHaveProperty('fout');
+    for (let i = 0; i < 9; i++) k = geef(k, { d: 'mkgratis', aan: true });
+    expect(doeBeheer(k, { d: 'mkgratis', aan: true }, NL, T)).toHaveProperty('fout');
+    regel({ dicht: [ADAM] });
+    expect(waaromNiet(k, ADAM)).toMatch(/niet te koop/);
+  });
+  it('alle meldkamers samen voor één speler', () => {
+    let k = gekocht();
+    expect(fout(k, { d: 'werkt', mk: SAMEN })).toMatch(/geen dienst/);
+    k = geef(k, { d: 'mksamen', aan: true });
+    expect(plekkenVoorDienst(k)).toEqual([OOST, ADAM, SAMEN]);
+    k = doe(k, { d: 'werkt', mk: SAMEN });
+    expect(werktIn(k)).toBe(SAMEN);
+    k = geef(k, { d: 'mksamen', aan: false });
+    expect(werktIn(k)).toBe(OOST);
+    expect(doeBeheer(k, { d: 'mksamen', aan: false }, NL, T)).toHaveProperty('fout');
+  });
+});
 describe('waar je dienst is', () => {
   it('zonder extra meldkamer verandert er niets', () => {
     const k = begin();
@@ -250,6 +291,18 @@ describe('waar je dienst is', () => {
     expect(werktIn(k)).toBe(SAMEN);
     regel({ samen: false });
     expect(werktIn(k)).toBe(OOST);
+  });
+  it('laat bij alles samen een gebied weg waar nog niets klaarstaat', () => {
+    const k = doe(begin(), KOOP),
+      hier = korpsIn(k, NL, SAMEN);
+    expect(meldkamersVan(k)).toEqual([OOST, ADAM]);
+    expect(meldkamersVan(hier)).toEqual([OOST]);
+    expect(werkgebied(hier, NL)).toEqual(werkgebied(begin(), NL));
+    expect(korpsIn(gekocht(), NL, SAMEN).extra).toHaveLength(1);
+    // staat er alleen iets in Amsterdam, dan is dat de basis
+    const adam = gekocht(),
+      alleen = { ...adam, wagens: adam.wagens.filter((w) => NL.opPost.get(w.post)!.regio === 13) };
+    expect(korpsIn(alleen, NL, SAMEN).basis.naam).toBe('Amsterdam');
   });
   it('alles samen geeft plaatsen, ziekenhuizen en cellen uit elk gebied', () => {
     const k = gekocht(),

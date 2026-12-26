@@ -65,7 +65,7 @@ import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { Landkaart, type Merk, type Punt } from './landkaart';
 import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, type Deel } from './staat';
 import { tekening } from './voertuig';
-import { koopvak, magKopen, mkLijst, mkRegel, werkkeuze } from './gebieden';
+import { koopvak, magKopen, mkLijst, mkRegel, teKoop, werkkeuze } from './gebieden';
 import { groeivak, volregel } from './groei';
 import { weekregel, weekvak } from './weekopdrachten';
 import { erevak } from './eretekens';
@@ -640,6 +640,17 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
           ] as [string, () => void],
         ]
       : []),
+    ...(k.gratis.mk
+      ? [
+          [
+            `Kies nog ${k.gratis.mk} gratis ${k.gratis.mk === 1 ? 'meldkamer' : 'meldkamers'} op de kaart`,
+            () => {
+              naarTab('kaart');
+              st.kies = { w: 'mks' };
+            },
+          ] as [string, () => void],
+        ]
+      : []),
     ...(k.gratis.p
       ? [
           [
@@ -712,6 +723,7 @@ const dichtbij = (k: Korps, ll: LL): number =>
 const mkBij = (n: Nederland, regio: number): number => n.mk.findIndex((m) => m.regios.includes(regio));
 /** Eén regel over kopen: wat de goedkoopste kost, of wanneer het mag. */
 function mkKort(k: Korps): string {
+  if (k.gratis.mk) return `Je mag er ${k.gratis.mk === 1 ? 'één' : k.gratis.mk} gratis kiezen`;
   if (!gebiedRegels().aan) return `${meldkamersVan(k).length} van jou`;
   const over = nl!.mk
     .map((_, i) => i)
@@ -784,7 +796,7 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
             magKopen(k)
               ? html`<button class="doerij mkerbij" @click=${klik(() => {
                   st.kies = { w: 'mks' };
-                })}><span>${k.extra?.length ? 'Jouw meldkamers' : 'Meldkamer erbij kopen'}<small>${mkKort(k)}</small></span>${ic.verder}</button>`
+                })}><span>${k.extra?.length ? 'Jouw meldkamers' : k.gratis.mk ? 'Gratis meldkamer kiezen' : 'Meldkamer erbij kopen'}<small>${mkKort(k)}</small></span>${ic.verder}</button>`
               : nothing
           }<h3>Jouw posten</h3>${k.posten.map((id) => {
             const p = n.opPost.get(id)!;
@@ -821,7 +833,7 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     ververs();
   };
   if (s.w === 'mks')
-    return html`<h2>Meldkamers</h2><p>${gebiedRegels().aan ? `Koop er een gebied bij en bouw daar verder. Je hebt ${euro(k.geld)}.` : 'Dit zijn de meldkamers van Nederland.'}</p>${mkLijst(k, n, kiesMkOpKaart)}<button class="knop dof" @click=${klik(
+    return html`<h2>Meldkamers</h2><p>${k.gratis.mk ? `Je mag er ${k.gratis.mk === 1 ? 'één' : k.gratis.mk} gratis kiezen.` : gebiedRegels().aan ? `Koop er een gebied bij en bouw daar verder. Je hebt ${euro(k.geld)}.` : 'Dit zijn de meldkamers van Nederland.'}</p>${mkLijst(k, n, kiesMkOpKaart)}<button class="knop dof" @click=${klik(
       () => {
         st.kies = null;
       },
@@ -870,7 +882,7 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     prijs = postPrijs(p.soort, undefined, k),
     mag = p.soort === 'he' || gebiedenVan(k, n).includes(p.regio);
   if (!mijn)
-    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}<button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij meldkamer ${n.mk[mkBij(n, p.regio)].naam}. Je kunt hem niet openen.</p>${gebiedRegels().aan ? html`<button class="knop" @click=${() => kiesMkOpKaart(mkBij(n, p.regio))}>Bekijk deze meldkamer</button>` : nothing}`}${terug}`;
+    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}<button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij meldkamer ${n.mk[mkBij(n, p.regio)].naam}. Je kunt hem niet openen.</p>${teKoop(k) ? html`<button class="knop" @click=${() => kiesMkOpKaart(mkBij(n, p.regio))}>Bekijk deze meldkamer</button>` : nothing}`}${terug}`;
   const w = k.wagens.filter((x) => x.post === p.id),
     m = k.mensen.filter((x) => x.post === p.id);
   return html`${kop(p.soort, p.naam, adres(p))}<p>${w.length} ${w.length === 1 ? 'voertuig' : 'voertuigen'} en ${mensen(m.length)}.</p><div class="opdrachten"><button class="knop groen" @click=${() => {

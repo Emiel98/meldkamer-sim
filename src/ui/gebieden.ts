@@ -2,9 +2,9 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { SAMEN } from '../spel/gebieden';
 import {
   euro,
+  magSamen,
   meldkamersVan,
   mkPrijs,
-  plekkenVoorDienst,
   waaromNiet,
   werktIn,
   type Korps,
@@ -16,14 +16,15 @@ import { ic } from './icons';
 import { ververs } from './staat';
 
 /* Een meldkamer erbij kopen op de kaart, en kiezen waar je dienst doet. */
-export const mkNaam = (n: Nederland, mk: number): string => (mk === SAMEN ? 'Alles samen' : n.mk[mk].naam);
+export const mkNaam = (n: Nederland, mk: number): string => (mk === SAMEN ? 'Alle meldkamers' : n.mk[mk].naam);
 /** Zoals het onder de naam van je korps staat. */
 export function mkRegel(k: Korps, n: Nederland): string {
   const l = meldkamersVan(k).map((i) => n.mk[i].naam);
   return l.length === 1 ? `Meldkamer ${l[0]}` : `Meldkamers ${l.slice(0, -1).join(', ')} en ${l[l.length - 1]}`;
 }
 /** Alleen tonen als er iets te kopen valt, of als je er al een kocht. */
-export const magKopen = (k: Korps): boolean => gebiedRegels().aan || !!k.extra?.length;
+export const magKopen = (k: Korps): boolean => teKoop(k) || !!k.extra?.length;
+export const teKoop = (k: Korps): boolean => gebiedRegels().aan || !!k.gratis.mk;
 
 /** Alle meldkamers, met wat ze kosten. */
 export function mkLijst(k: Korps, n: Nederland, kies: (mk: number) => void): TemplateResult {
@@ -31,8 +32,8 @@ export function mkLijst(k: Korps, n: Nederland, kies: (mk: number) => void): Tem
     volgorde = [...mijn, ...n.mk.map((_, i) => i).filter((i) => !mijn.includes(i))];
   return html`${volgorde.map((i) => {
     const nee = waaromNiet(k, i),
-      kan = !gebiedRegels().dicht.includes(i) && gebiedRegels().aan;
-    return html`<button class="doerij" @click=${() => kies(i)}><span>${n.mk[i].naam}<small>${mijn.includes(i) ? 'Van jou' : kan ? nee || `In ${n.mk[i].plaats}` : 'Niet te koop'}</small></span>${mijn.includes(i) || !kan ? ic.verder : html`<em>${euro(mkPrijs(k, i))}</em>`}</button>`;
+      kan = !gebiedRegels().dicht.includes(i) && teKoop(k);
+    return html`<button class="doerij" @click=${() => kies(i)}><span>${n.mk[i].naam}<small>${mijn.includes(i) ? 'Van jou' : kan ? nee || `In ${n.mk[i].plaats}` : 'Niet te koop'}</small></span>${mijn.includes(i) || !kan ? ic.verder : html`<em>${mkPrijs(k, i) ? euro(mkPrijs(k, i)) : 'Gratis'}</em>`}</button>`;
   })}`;
 }
 const keus = { mk: -1, plaats: -1 };
@@ -68,7 +69,7 @@ export function koopvak(
 ): TemplateResult | typeof nothing {
   if (meldkamersVan(k).includes(mk))
     return html`<p class="goed">${k.extra?.length ? 'Deze meldkamer is van jou.' : 'Hier werk jij.'}</p>`;
-  if (!gebiedRegels().aan) return nothing;
+  if (!teKoop(k)) return nothing;
   const nee = waaromNiet(k, mk),
     prijs = mkPrijs(k, mk);
   if (gebiedRegels().dicht.includes(mk)) return html`<p>${nee}</p>`;
@@ -102,13 +103,24 @@ export function werkkeuze(
   stuur: (a: KorpsActie) => void,
 ): TemplateResult | typeof nothing {
   if (!k.extra?.length) return nothing;
-  const nu = werktIn(k);
-  return html`<fieldset class="werkkeuze"><legend>In welke meldkamer werk je?</legend><div class="kiesmk">${plekkenVoorDienst(
-    k,
-  ).map((mk) => {
-    const r = rijdt(mk);
-    return html`<button type="button" class="knop ${mk === nu ? 'aan' : ''}" aria-pressed=${mk === nu} ?disabled=${bezig} @click=${() => {
+  const nu = werktIn(k),
+    keuze = magSamen(k),
+    ga = (mk: number) => (): void => {
       if (mk !== nu) stuur({ d: 'werkt', mk });
-    }}><span>${mkNaam(n, mk)}<small>${r ? aantal(r, 'voertuig klaar', 'voertuigen klaar') : 'Nog niets klaar'}</small></span></button>`;
-  })}</div>${nu === SAMEN ? html`<p class="klein">Ritten tussen twee gebieden duren lang. Zorg dat elk gebied eigen politie, brandweer en ambulances heeft.</p>` : nothing}</fieldset>`;
+    },
+    knop = (aan: boolean, kies: () => void, naam: string, klein: string): TemplateResult =>
+      html`<button type="button" class="knop ${aan ? 'aan' : ''}" aria-pressed=${aan} ?disabled=${bezig} @click=${kies}><span>${naam}<small>${klein}</small></span></button>`,
+    klaar = (mk: number): string => {
+      const r = rijdt(mk);
+      return r ? aantal(r, 'voertuig klaar', 'voertuigen klaar') : 'Nog niets klaar';
+    };
+  return html`<div class="werkkeuze">${
+    keuze
+      ? html`<fieldset><legend>Hoe wil je spelen?</legend><div class="kiesmk">${knop(nu !== SAMEN, nu === SAMEN ? ga(k.mk) : () => {}, 'Met één meldkamer', 'Je kiest hieronder welke')}${knop(nu === SAMEN, ga(SAMEN), 'Met alle meldkamers', klaar(SAMEN))}</div></fieldset>`
+      : nothing
+  }${
+    nu === SAMEN
+      ? html`<p class="klein">Je krijgt alleen meldingen in gebieden waar iets klaarstaat. Ritten tussen twee gebieden duren lang, dus zorg dat elk gebied eigen politie, brandweer en ambulances heeft.</p>`
+      : html`<fieldset><legend>In welke meldkamer werk je?</legend><div class="kiesmk">${meldkamersVan(k).map((mk) => knop(mk === nu, ga(mk), mkNaam(n, mk), klaar(mk)))}</div></fieldset>`
+  }</div>`;
 }

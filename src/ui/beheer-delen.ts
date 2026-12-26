@@ -511,9 +511,23 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               v.nieuwePost = '';
               ververs();
             })}>Geef deze post</button></div></div></section>
-    ${
+    <section class="vak"><h2>Meldkamers<span>${meldkamersVan(k).length} van ${n.mk.length}</span></h2><div class="blok"><p>${meldkamersVan(
+      k,
+    )
+      .map((i) => n.mk[i].naam)
+      .join(', ')}</p>${segment<number>(
+      'Alle meldkamers samen in één dienst',
+      [
+        [1, 'Mag deze speler kiezen'],
+        [0, 'Mag niet'],
+      ],
+      k.samen || beheer.regels.gebied?.samen ? 1 : 0,
+      (x) => {
+        if (!beheer.regels.gebied?.samen && !!x !== !!k.samen) void pas({ d: 'mksamen', aan: !!x });
+      },
+    )}${beheer.regels.gebied?.samen ? html`<p class="klein">Dit staat nu voor iedereen open, bij Groei onder Meldkamers kopen.</p>` : nothing}</div>${
       meldkamersVan(k).length < n.mk.length
-        ? html`<section class="vak"><h2>Meldkamer geven</h2><div class="blok"><div class="geefrij los3"><select aria-label="Kies een meldkamer" @change=${(
+        ? html`<div class="blok"><button class="knop links" ?disabled=${beheer.bezig} @click=${() => pas({ d: 'mkgratis', aan: true })}>Geef een gratis meldkamer naar keuze</button>${k.gratis.mk ? html`<p class="klein">${k.gratis.mk === 1 ? 'Er staat er één klaar' : `Er staan er ${k.gratis.mk} klaar`} die de speler nog moet kiezen.</p><button class="knop links" ?disabled=${beheer.bezig} @click=${() => pas({ d: 'mkgratis', aan: false })}>Neem dat terug</button>` : nothing}</div><div class="blok"><p>Of geef er zelf een:</p><div class="geefrij los3"><select aria-label="Kies een meldkamer" @change=${(
             e: Event,
           ) => {
             v.geef.mk = (e.target as HTMLSelectElement).value;
@@ -522,9 +536,9 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
             pas({ d: 'gebied', mk: Number(v.geef.mk) }).then(() => {
               v.geef.mk = '';
               ververs();
-            })}>Geef deze meldkamer</button></div><p class="klein">De speler betaalt niets en krijgt de posten die bij het kopen horen.</p></div></section>`
+            })}>Geef deze meldkamer</button></div><p class="klein">De speler betaalt niets en krijgt de posten die bij het kopen horen.</p></div>`
         : nothing
-    }
+    }</section>
     ${les ? html`<section class="vak"><h2>Opleidingen<span>${les} bezig</span></h2><div class="blok"><button class="knop links" ?disabled=${beheer.bezig} @click=${() => pas({ d: 'lesklaar' })}>Rond ${les} ${les === 1 ? 'opleiding' : 'opleidingen'} af</button></div></section>` : nothing}`
     }`;
 }

@@ -161,7 +161,7 @@ const VAST: Wijzer[] = [
         'Wat krijgt een speler erbij?',
         'gratis posten voertuigen gebied kopen',
       ],
-      ['Meldkamers samen of apart spelen', 'Hoe speelt een speler?', 'dienst gebied overal tegelijk kopen'],
+      ['Meldkamers samen of apart spelen', 'Hoe speelt een speler?', 'dienst gebied overal tegelijk alle kiezen open'],
       ['Prijs per meldkamer', 'Per meldkamer', 'eigen niet te koop amsterdam rotterdam limburg'],
     ] as const
   ).map(([naam, bij, ook]) => ({ ...w('groei', naam, bij, ook), blad: 'gebied' as const })),

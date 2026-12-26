@@ -575,6 +575,8 @@ export type BeheerActie =
   | { d: 'post'; id: string }
   | { d: 'postweg'; id: string }
   | /** geeft een meldkamer erbij, zonder dat de speler betaalt */ { d: 'gebied'; mk: number }
+  | /** de speler kiest er zelf een, gratis */ { d: 'mkgratis'; aan: boolean }
+  | /** deze speler mag alles samen in één dienst doen */ { d: 'mksamen'; aan: boolean }
   | { d: 'lesklaar' }
   | { d: 'opnieuw' };
 export interface Logregel {
