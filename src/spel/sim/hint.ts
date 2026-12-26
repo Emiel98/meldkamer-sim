@@ -2,13 +2,14 @@
 import { type Dienst, DIENST, ROLDIENST, vast } from '../eenheden';
 import { INFO } from '../instantie';
 import { soort } from '../meldingen';
-import { wachtOp } from './alarm';
-import { EERST, gesprekNu, incidentNu, klok, portoVoor, takenVan, zaakVan } from './basis';
+import { EXTERN, type ExternId } from '../zorg';
+import { eerder, wachtOp } from './alarm';
+import { EERST, gesprekNu, incidentNu, klok, minuten, portoVoor, takenVan, zaakVan } from './basis';
 import { wachtrij } from './bellers';
 import { nogOpen } from './buiten';
 import { isRit, patCode } from './patient';
 import { kanRol } from './rooster';
-import type { Incident, Spel } from './types';
+import type { Incident, Spel, Zaak } from './types';
 
 /** Wat een nieuwe speler nu het beste kan doen. */
 export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | null {
@@ -112,9 +113,11 @@ export interface Punt {
   incident?: string;
   eenheid?: string;
   pat?: string;
-  soort: 'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg';
+  /** de instantie die nog iets wil weten */ extern?: ExternId;
+  soort: 'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg' | 'eerder' | 'instantie';
 }
 
+const duurt = (sec: number): string => minuten(Math.max(1, Math.round(sec / 60)));
 /** Met `wie` alleen de punten die bij de taken van die speler horen. */
 export function punten(s: Spel, wie?: string): Punt[] {
   const uit: Punt[] = [];
@@ -179,7 +182,32 @@ export function punten(s: Spel, wie?: string): Punt[] {
         incident: i.id,
         soort: 'dicht',
       });
-    if (i.status !== 'open' || i.eenheden.length) continue;
+    if (i.status !== 'open') continue;
+    for (const [k, e] of Object.entries(s.zaken[i.zaak].extern) as [ExternId, NonNullable<Zaak['extern'][ExternId]>][])
+      if (e.info?.length && e.gebeld === undefined && !e.af && !e.op && !s.zaken[i.zaak].mis?.includes(k))
+        uit.push({
+          id: `in${i.id}${k}`,
+          tekst: `${EXTERN[k].naam} wil nog iets weten`,
+          sub: `Over ${i.id}, er rijdt nog niemand`,
+          ernst: 2,
+          t: i.gemaakt,
+          incident: i.id,
+          extern: k,
+          soort: 'instantie',
+        });
+    const b = i.prio && i.prio < 3 ? eerder(s, i) : null;
+    if (b)
+      uit.push({
+        id: `ee${i.id}`,
+        tekst: `${b.nu.id} kan eerder bij ${i.id} zijn`,
+        sub: `Over ${duurt(b.aan)}, ${b.wacht.id} pas over ${duurt(b.was)}`,
+        ernst: 2,
+        t: i.gemaakt,
+        incident: i.id,
+        eenheid: b.nu.id,
+        soort: 'eerder',
+      });
+    if (i.eenheden.length) continue;
     if (i.ingezet.length && s.patienten.some((p) => p.zaak === i.zaak && p.status === 'plaats' && p.mee)) {
       uit.push({
         id: `pa${i.id}`,

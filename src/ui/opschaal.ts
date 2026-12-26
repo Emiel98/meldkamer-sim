@@ -114,8 +114,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-25t';
+export const NIEUWS = '2026-12-26a';
 const NIEUW: [string, string][] = [
+  [
+    'Wissel met één tik',
+    'Komt er een eenheid eerder vrij dan degene die klaarstaat, dan zie je dat bij Inzet en bij je openstaande punten. Met Wissel gaat hij meteen.',
+  ],
+  [
+    'Tijden die kloppen',
+    'De geschatte aankomst telt nu mee dat een eenheid op een instantie wacht of eerst nog naar het ziekenhuis moet. Bij een ziekenhuis zie je hoeveel plek er is als je patiënt daar aankomt.',
+  ],
+  ['Meldingen die bij de tijd passen', 'Geen kind op een klimtoestel meer in de nacht, en geen ooievaar met kerst.'],
   [
     'Nooit meer dan je aankunt',
     "Per dienst krijg je hooguit één melding meer dan je voertuigen hebt. Met 7 politieauto's zijn dat er dus nooit meer dan 8 tegelijk. Voertuigen lenen van een ander korps kan niet meer.",

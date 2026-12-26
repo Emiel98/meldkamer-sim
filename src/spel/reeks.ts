@@ -1114,7 +1114,7 @@ export const REEKS: Melding[] = [
     'gewonddier',
     3,
     'v62 kalm wind',
-    ['wijchen-oost', 'bij het weiland', 'heteren-dorp', 'bij de uiterwaarden'],
+    ['wijchen-oost', 'bij het weiland', 'heteren-dorp', 'bij de sloot'],
     'Goedemiddag, er staat hier een ooievaar met een gebroken vleugel.',
     {
       gebeurd: 'Hij is tegen de draden gevlogen, denk ik. Hij probeert op te stijgen, maar dat lukt niet.',

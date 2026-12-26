@@ -1,16 +1,17 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
 import { rijMaal } from '../bijzonder';
+import { EXTERN, externBij } from '../zorg';
 import { droneSchat } from '../drone';
-import { DIENST, DIENSTEN, type Eenheid, type Rol, vast } from '../eenheden';
+import { DIENST, DIENSTEN, type Eenheid, type Rol, type Spraak, vast } from '../eenheden';
 import { afstandM, bureaus, plek, plekNaam } from '../gebied';
 import { korter } from '../les';
-import { melding, soort } from '../meldingen';
+import { type Melding, soort } from '../meldingen';
 import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
-import { goedePlek, mag, nodigNu, tekort, vrij } from './kiezen';
+import { goedePlek, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
 import { BEHANDEL, isRit, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
-import type { Incident, Run, Spel, Taak } from './types';
+import type { Incident, Run, Spel, Taak, Zaak } from './types';
 import { CELROL } from './verdachte';
 
 export function run(s: Spel, t: Taak, wie: string, hoe: Run['hoe'], goed: boolean): void {
@@ -39,6 +40,45 @@ const rijSec = (s: Spel, van: string, naar: string, prio: Prio, rol: Rol, r?: Ro
     rt = r?.(van, naar);
   return (rt ? ritSec(rt, w) : schatRit(plek(van).ll, plek(naar).ll, w)) * rijMaal(s);
 };
+
+/** Hoe lang het nog duurt tot de instantie er is waar de eenheden op wachten. Vroegen ze er nog niet om, dan telt het niet mee: dat zou het verklappen. */
+function wachtBuiten(s: Spel, z: Zaak, m: Melding): number {
+  return Math.max(
+    0,
+    ...externBij(m).map((x) => {
+      const e = z.extern[x];
+      if (!e || e.er !== undefined || e.op) return 0;
+      if (e.komt !== undefined) return e.komt - s.tijd;
+      const [a, b] = EXTERN[x].min;
+      return e.gevraagd !== undefined ? ((a + b) / 2 + 1) * 60 : 0;
+    }),
+  );
+}
+/** Hoe lang een melding duurt die een eenheid hierna krijgt, en waar hij dan is. Een patiënt of verdachte wegbrengen telt mee. */
+function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; plek: string } {
+  const { z, m, w } = zaakVan(s, i.zaak),
+    rol = vast(e.id).rol,
+    prio = i.prio ?? 2,
+    hier = i.plek!,
+    weg = (tot: number, naar: string, daar: number) => ({
+      sec: tot + rijSec(s, hier, naar, prio, rol) + daar,
+      plek: naar,
+    });
+  if (!goedePlek(i, w) || m.geen || m.buiten) return { sec: m.duur, plek: hier };
+  const op = Math.max(0, Math.max(i.rit?.op ?? 0, z.op ?? 0) - 60 - s.tijd - na);
+  if (m.cel) return w.naar ? weg(Math.max(op, 150), w.naar, 120) : { sec: m.duur, plek: hier };
+  if (['AMB', 'ZA'].includes(rol)) {
+    if (m.rit) return w.naar ? weg(Math.max(op, 180), w.naar, 300) : { sec: m.duur, plek: hier };
+    const p = patienten(s, z.id).find((x) => x.status === 'plaats' && x.mee && (!x.eenheid || x.eenheid === e.id)),
+      k = p && (p.naar?.plek ?? ziekenhuisKeuzes(s, p)[0]?.plek.id);
+    if (p && k) return weg(50 + BEHANDEL[p.kleur], k, p.kleur === 1 ? 420 : 540);
+  }
+  if (m.verdacht && CELROL.includes(rol)) {
+    const b = bureaus().sort((x, y) => afstandM(x.ll, plek(hier).ll) - afstandM(y.ll, plek(hier).ll))[0];
+    if (b) return weg(m.duur, b.id, 120);
+  }
+  return { sec: m.duur, plek: hier };
+}
 
 /** Hoe lang een eenheid nog bezig is als je hem een volgende melding geeft, en waar hij dan vrijkomt. Niets als dat nog niet te zeggen is. */
 function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
@@ -111,7 +151,7 @@ function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
       i.klaarOp !== undefined
         ? i.klaarOp - s.tijd + (z.drone?.stand === 'wacht' ? (m.duur * z.drone.procent) / 100 : 0)
         : laatste + m.duur * droneSchat(s, z, m) * korter(s) + (m.later && z.laterGemeld === undefined ? 300 : 0),
-    ter = Math.max(0, eind0 - heen, ...pat.map((x) => x - heen));
+    ter = Math.max(0, eind0 - heen, i.zonder ? 0 : wachtBuiten(s, z, m) - heen, ...pat.map((x) => x - heen));
   if (m.verdacht && CELROL.includes(v.rol)) {
     const eerst = i.eenheden.filter((x) => CELROL.includes(vast(x).rol)).indexOf(e.id),
       b = bureaus().sort((x, y) => afstandM(x.ll, plek(i.plek!).ll) - afstandM(y.ll, plek(i.plek!).ll))[0];
@@ -128,10 +168,63 @@ export function verwacht(s: Spel, e: Eenheid, i: Incident, r?: Routes): { vrij: 
   for (const q of hierna(s, e)) {
     if (q === i) break;
     if (!q.plek) continue;
-    sec += 12 + rijSec(s, waar, q.plek, q.prio ?? 2, vast(e.id).rol) + melding(s.zaken[q.zaak].m).duur;
-    waar = q.plek;
+    sec += 12 + rijSec(s, waar, q.plek, q.prio ?? 2, vast(e.id).rol);
+    const d = duurVan(s, e, q, sec);
+    sec += d.sec;
+    waar = d.plek;
   }
   return { vrij: sec, aan: sec + 12 + rijSec(s, waar, i.plek!, i.prio ?? 2, vast(e.id).rol, r) };
+}
+
+/** Over hoeveel seconden een eenheid een nieuwe melding aankan. Niets als hij al een volgende heeft of als het nog niet te zeggen is. */
+export function vrijOver(s: Spel, e: Eenheid): number | null {
+  if (e.status === 'BD' || hierna(s, e).length) return null;
+  return vrij(e) ? 0 : (nogBezig(s, e)?.sec ?? null);
+}
+
+/** Een beter idee dan wachten: een andere eenheid die er eerder is dan wie nu klaarstaat. */
+export interface Eerder {
+  wacht: Eenheid;
+  nu: Eenheid;
+  /** aankomst van wie nu klaarstaat */ was: number;
+  /** aankomst van de andere */ aan: number;
+}
+/** Zoveel eerder moet een eenheid er zijn om een wissel voor te stellen. Is hij nog bezig, dan is de winst minder zeker. */
+const WINST = 120,
+  WINSTBEZIG = 420;
+export function eerder(s: Spel, i: Incident): Eerder | null {
+  if (i.status !== 'open' || !i.plek || !i.prio) return null;
+  let beste: Eerder | null = null;
+  for (const w of wachtOp(s, i)) {
+    const was = verwacht(s, w, i)?.aan;
+    if (was === undefined) continue;
+    for (const e of s.eenheden) {
+      if (e === w || vast(e.id).rol !== vast(w.id).rol || e.incident === i.id || hierna(s, e).length) continue;
+      const v = vrij(e),
+        aan = v
+          ? schatting(e, i.plek, undefined, i.prio, rijMaal(s) * 100)
+          : kanHierna(i, e)
+            ? verwacht(s, e, i)?.aan
+            : undefined;
+      if (aan === undefined || was - aan < (v ? WINST : WINSTBEZIG)) continue;
+      if (!beste || was - aan > beste.was - beste.aan) beste = { wacht: w, nu: e, was, aan };
+    }
+  }
+  return beste;
+}
+/** Laat een andere eenheid gaan in plaats van wie klaarstond. */
+export function wissel(s: Spel, r: Routes, i: Incident | undefined, wie: string): void {
+  const b = i && eerder(s, i);
+  if (!i || !b || !takenVan(s, wie).includes(vast(b.nu.id).dienst)) return;
+  zetHierna(s, i, b.wacht, wie);
+  if (!vrij(b.nu)) {
+    zetHierna(s, i, b.nu, wie);
+    return;
+  }
+  const keuze = i.keuze.filter((x) => x !== b.nu.id);
+  i.keuze = [b.nu.id];
+  alarmeer(s, r, i, wie);
+  i.keuze = keuze;
 }
 
 /** Een vraag om dit soort eenheid is beantwoord zodra je er een stuurt of alvast klaarzet. */
@@ -139,6 +232,16 @@ function beantwoord(s: Spel, i: Incident, mee: Eenheid[]): void {
   for (const p of s.porto)
     if (p.incident === i.id && p.rol && p.antwoord === undefined && mee.some((e) => p.rol!.includes(vast(e.id).rol)))
       p.antwoord = s.tijd;
+  // Wie er nog om wilde vragen, hoeft dat niet meer. Had hij ook iets te vertellen, dan doet hij dat nog wel.
+  for (const e of s.eenheden) {
+    if (!e.sa) continue;
+    const klopt = (q: Spraak): boolean =>
+      q.incident === i.id && !!q.rol && mee.some((x) => q.rol!.includes(vast(x.id).rol));
+    e.sa = e.sa
+      .filter((q) => !(klopt(q) && q.tekst.startsWith(NOGNODIG)))
+      .map((q) => (klopt(q) ? { ...q, vraag: false, urgent: false, rol: undefined } : q));
+    if (!e.sa.length) e.sa = undefined;
+  }
 }
 
 export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefined, wie: string): void {

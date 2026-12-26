@@ -14,6 +14,7 @@ import {
   type Incident,
   type Spel,
 } from './sim';
+import { sleutelVan } from './meldingen';
 import { schat, type Routes } from './route';
 import type { ExternId } from './zorg';
 
@@ -75,7 +76,7 @@ export function proefMelding(e: EigenMelding): Proef | { fout: string } {
     if (!m.nodig.every((x) => kanRol(x.rol)))
       return { fout: 'Een van de voertuigen bestaat niet in de proefmeldkamer.' };
     doe(s, { d: 'neemop', id: g.id }, R);
-    for (const v of ['adres', 'plaats', ...m.sleutel, ...(m.zeg ?? [])]) {
+    for (const v of ['adres', 'plaats', ...sleutelVan(m), ...(m.zeg ?? [])]) {
       doe(s, { d: 'vraag', id: v }, R);
       for (let t = 0; t < 3; t++) stap(s, 1, R);
     }

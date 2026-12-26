@@ -5,14 +5,15 @@ import { antwoordNu, antwVan, draaitVanzelf, feitVan, straks as straksZegt } fro
 import { adresTekst, JA, melding, type Melding, vul, WEETNIET } from '../meldingen';
 import { gewoonweg, GEWOONWEG, NIETBEGREPEN, NIETS, pastBij, vragenUit } from '../praat';
 import { vraag, VRAGEN } from '../vragen';
-import { EERST, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
+import { patientenBij } from '../zorg';
+import { EERST, groet, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
 import { beller, nummerVan, zegt } from './bellers';
 import { beoordeel } from './cijfer';
-import type { Gesprek, Incident, Lijn, Rijd, Spel, Voor } from './types';
+import type { Gesprek, Incident, Lijn, Rijd, Spel, Voor, Zaak } from './types';
 
 /** Een beller zonder incident terugbellen. Is er nog niemand geholpen, dan gaat het gesprek gewoon verder. */
 export function belAf(s: Spel, g: Gesprek, wie: string): void {
-  const { z, m, w } = zaakVan(s, g.zaak);
+  const { z, m } = zaakVan(s, g.zaak);
   if (s.gesprekken.some((x) => x.zaak === g.zaak && ['belt', 'gesprek', 'wacht'].includes(x.status))) return;
   const open = !z.klaar && !m.geen && !s.incidenten.some((x) => x.zaak === g.zaak),
     nooit = !s.gesprekken.some((x) => x.zaak === g.zaak && x.opgenomen !== undefined);
@@ -41,7 +42,7 @@ export function belAf(s: Spel, g: Gesprek, wie: string): void {
   }
   z.terugOp = undefined;
   zegt(s, n, 'j', 'Hallo, met de meldkamer. U belde ons net.');
-  zegt(s, n, 'b', `Ja! ${vul(m.opening, w)}`);
+  zegt(s, n, 'b', `Ja! ${openingVan(s, g)}`);
 }
 
 export function ophangen(s: Spel, g: Gesprek): void {
@@ -127,6 +128,11 @@ export function ritKeuze(s: Spel, g: Gesprek): Rijd | null {
   return x.naar || x.op !== undefined ? x : null;
 }
 
+/** Hoe laat iemand klaarstaat, is altijd de afgesproken tijd van deze rit. */
+const metTijd = (s: Spel, z: Zaak, m: Melding, t: string): string => {
+  const op = klok(s, z.op, false);
+  return !m.rit ? t : t.includes('{tijd}') ? t.replace('{tijd}', op) : `${t} Zeg maar ${op}.`;
+};
 /** Wat de beller zegt op een vaste vraag. Bij `niets` weet je het daarna nog steeds niet. */
 export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; niets?: true } {
   const { z, m, w } = zaakVan(s, g.zaak),
@@ -136,7 +142,8 @@ export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; nie
   if (lastig?.om) verhaalOm(s, g, m);
   if (lastig) return { tekst: vul(lastig.tekst, w, b.naam), ...(lastig.niets ? { niets: true as const } : {}) };
   const bron = dub?.antw ?? antwVan(z, m);
-  if (bron[v]) return { tekst: vul(bron[v], w, b.naam) };
+  if (bron[v]) return { tekst: vul(v === 'hoelaat' ? metTijd(s, z, m, bron[v]) : bron[v], w, b.naam) };
+  if (v === 'aantal' && patientenBij(m).length === 1) return { tekst: 'Eén persoon.' };
   const lijst = vraag(v)?.groep === 'zeg' ? JA[m.gemoed] : WEETNIET[m.gemoed],
     k = Math.floor(kans(s) * lijst.length);
   return { tekst: lijst[k] };
@@ -211,6 +218,12 @@ function zegtLastig(s: Spel, g: Gesprek, l: string[]): void {
   );
 }
 
+/** Waarmee iemand het gesprek begint. De groet past bij de tijd van de dag. */
+export function openingVan(s: Spel, g: Gesprek): string {
+  const { m, w } = zaakVan(s, g.zaak),
+    t = g.soort === 'dubbel' && m.dubbel ? m.dubbel.opening : m.opening;
+  return vul(t, w).replace(/^Goede(morgen|middag|navond|nacht)\b/, groet(s));
+}
 /** Wat deze beller straks waarschijnlijk zegt, het eerste eerst. Zo kan zijn stem vast worden gemaakt. */
 export function straksGezegd(s: Spel, g: Gesprek, n = 4): string[] {
   if (g.extern || g.lijn === 'oms' || g.chat) return [];
@@ -218,13 +231,14 @@ export function straksGezegd(s: Spel, g: Gesprek, n = 4): string[] {
     dub = g.soort === 'dubbel' ? m.dubbel : undefined,
     bron = dub?.antw ?? antwVan(z, m);
   if (g.status === 'belt') {
-    const t = vul(dub ? dub.opening : m.opening, w);
+    const t = openingVan(s, g);
     return [g.soort === 'terug' ? `Ik belde net ook al. Er is nog niemand! ${t}` : t];
   }
   if (g.status !== 'gesprek') return [];
+  const zin = (v: string, t: string): string => (v === 'hoelaat' ? metTijd(s, z, m, t) : t);
   return VRAGEN.filter((v) => bron[v.id] && !g.gevraagd.includes(v.id))
     .slice(0, n)
-    .map((v) => vul((dub ? undefined : straksZegt(z, m, v.id)) ?? bron[v.id], w, beller(s, g).naam));
+    .map((v) => vul((dub ? undefined : straksZegt(z, m, v.id)) ?? zin(v.id, bron[v.id]), w, beller(s, g).naam));
 }
 
 export const feiten = (s: Spel, g: Gesprek, v: string): string | null => {

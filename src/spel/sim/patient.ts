@@ -25,14 +25,15 @@ export const capaciteit = (s: Spel, zh: string, afd: Afd): number => bedden(s)[z
 export const bezet = (s: Spel, zh: string, afd: Afd, t = s.tijd): number =>
   s.bedden.filter((b) => b.plek === zh && b.afd === afd && b.van <= t && b.tot > t).length;
 
-/** Is er de hele behandeling lang plek? */
-const plekVrij = (s: Spel, zh: string, afd: Afd, van: number, tot: number, zonder?: string): boolean => {
+/** Hoeveel plekken er de hele behandeling lang vrij zijn. Wie al is aangemeld, telt mee. */
+const vrijTussen = (s: Spel, zh: string, afd: Afd, van: number, tot: number, zonder?: string): number => {
   const l = s.bedden.filter((b) => b.plek === zh && b.afd === afd && b.id !== zonder && b.van < tot && b.tot > van);
-  const n = capaciteit(s, zh, afd);
-  return [van, ...l.map((b) => b.van)]
+  const druk = [van, ...l.map((b) => b.van)]
     .filter((t) => t >= van && t < tot)
-    .every((t) => l.filter((b) => b.van <= t && b.tot > t).length < n);
+    .map((t) => l.filter((b) => b.van <= t && b.tot > t).length);
+  return Math.max(0, capaciteit(s, zh, afd) - Math.max(...druk));
 };
+const plekVrij = (...a: Parameters<typeof vrijTussen>): boolean => vrijTussen(...a) > 0;
 
 const aankomstOp = (s: Spel, p: Patient, zh: string): number => {
   const e = p.eenheid ? eenheid(s, p.eenheid) : undefined;
@@ -45,7 +46,7 @@ export interface Ziekenhuiskeus {
   plek: Plek;
   afd?: Afd;
   kan: boolean;
-  vrij: number;
+  /** plekken vrij als deze patiënt daar aankomt */ vrij: number;
   van: number;
   tijd: number;
 }
@@ -57,12 +58,13 @@ export function ziekenhuisKeuzes(s: Spel, p: Patient): Ziekenhuiskeus[] {
   return ziekenhuizen()
     .map((z) => {
       const cap = capaciteit(s, z.id, p.afd),
-        van = aankomstOp(s, p, z.id);
+        van = aankomstOp(s, p, z.id),
+        vrij = vrijTussen(s, z.id, p.afd, van, van + BEZET[p.kleur], p.bed);
       return {
         plek: z,
         afd: cap ? p.afd : undefined,
-        kan: cap > 0 && plekVrij(s, z.id, p.afd, van, van + BEZET[p.kleur], p.bed),
-        vrij: Math.max(0, cap - bezet(s, z.id, p.afd)),
+        kan: vrij > 0,
+        vrij,
         van: cap,
         tijd: schatRit(ll, z.ll, { prio: p.kleur }),
       };

@@ -2127,7 +2127,7 @@ export const MELDINGEN: Melding[] = [
       tel: 'Dit nummer is van de afdeling.',
       waarmee: 'Op de afdeling.',
       waarheen: 'Naar {naar}.',
-      hoelaat: 'Over een klein half uur is hij klaar.',
+      hoelaat: 'Om {tijd} is hij klaar.',
       liggend: 'Liggend, hij mag nog niet zitten.',
       zuurstof: 'Alleen een infuus, geen zuurstof.',
       begeleid: 'Nee, dat is niet nodig.',
@@ -2180,7 +2180,7 @@ export const MELDINGEN: Melding[] = [
       tel: 'Ja, dit nummer.',
       waarmee: 'Bij de balie.',
       waarheen: 'Naar huis, {naar}.',
-      hoelaat: 'Over twintig minuten is haar tas ingepakt.',
+      hoelaat: 'Om {tijd} is haar tas ingepakt.',
       liggend: 'Liggend, ze kan nog niet zitten.',
       zuurstof: 'Nee, niets.',
       begeleid: 'Haar dochter wacht thuis.',
@@ -2232,7 +2232,7 @@ export const MELDINGEN: Melding[] = [
       tel: 'U kunt mijn mobiel bellen.',
       waarmee: 'Bij mevrouw aan bed.',
       waarheen: 'Naar {naar}, ze is daar aangemeld.',
-      hoelaat: 'Binnen het uur. Over een kwartier is ze klaar.',
+      hoelaat: 'Binnen het uur. Om {tijd} is ze klaar.',
       liggend: 'Liggend.',
       zuurstof: 'Ja, twee liter zuurstof graag.',
       begeleid: 'Haar buurvrouw gaat mee.',
@@ -2285,7 +2285,7 @@ export const MELDINGEN: Melding[] = [
       tel: 'Ja, dit is mijn nummer.',
       waarmee: 'Thuis, in de gang. Mijn jas is al aan.',
       waarheen: 'Naar {naar}.',
-      hoelaat: 'Over een half uur, dan ben ik mooi op tijd.',
+      hoelaat: 'Om {tijd}, dan ben ik mooi op tijd.',
       liggend: 'Ik heb een been in het gips, dus liggend.',
       zuurstof: 'Nee hoor.',
       begeleid: 'Nee, ik ga alleen.',
@@ -2352,7 +2352,9 @@ export const adresTekst = (plekId: string, nr?: string): string => {
 };
 export function vul(tekst: string, w: Waar, naam = w.naam): string {
   const p = plek(w.plek);
-  return tekst.replace(
+  // Een straat die net zo heet als het dorp, noem je maar één keer.
+  const t = p.soort === 'adres' && p.straat === p.plaats ? tekst.replace(/,? in \{plaats\}/, '') : tekst;
+  return t.replace(
     /\{(\w+)\}/g,
     (_, k: string) =>
       ({
@@ -2369,6 +2371,12 @@ export function vul(tekst: string, w: Waar, naam = w.naam): string {
           : '',
       })[k] ?? '',
   );
+}
+/** Wat je zeker moet vragen. Heeft iemand geen spoed, dan rijdt er niemand en doen het adres en de dader er niet toe. */
+export function sleutelVan(m: Melding): string[] {
+  if (!m.geen || m.lastig) return m.sleutel;
+  const l = m.sleutel.filter((x) => !['adres', 'plaats', 'dader', 'aantal'].includes(x));
+  return l.length ? l : ['gebeurd'];
 }
 /** Antwoorden als de beller iets niet weet, per gemoed. */
 export const WEETNIET: Record<Gemoed, string[]> = {

@@ -6899,3 +6899,81 @@ select.koppel {
   min-height: 44px;
   max-width: 100%;
 }
+/* Plaats en soort delen een regel, de prioriteit krijgt er zelf een. Zo blijft alles leesbaar, ook in een smal vak. */
+@media (min-width: 921px) {
+  .gesprek .meld {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .gesprek .meld > .veld {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .uitvraag .vragen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.uitvraag .vraaggroep,
+.groepen,
+.werk .tabrij {
+  container-type: inline-size;
+}
+@container (max-width: 380px) {
+  .uitvraag .vragen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.groepen {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@container (max-width: 300px) {
+  .groep {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  .groep small {
+    font-size: 13px;
+  }
+}
+@container (max-width: 380px) {
+  .werk .tabrij > button:not(.dicht) {
+    padding: 4px 2px;
+    font-size: 13.5px;
+    gap: 4px;
+  }
+}
+/* Een zin met een vet begin is één zin, geen twee kolommen. */
+.vak > p.hint,
+.gsm .rol > p.hint {
+  display: block;
+}
+.vak > p.hint.wissel,
+.gsm .rol > p.hint.wissel {
+  display: flex;
+  justify-content: space-between;
+}
+.hint.wissel .knop {
+  text-decoration: none;
+  color: #04180b;
+  min-height: 38px;
+  padding: 4px 12px;
+}
+.soortveld.half input {
+  border-color: #f2b134;
+}
+/* Is het zijpaneel open, dan staat je cijfer ernaast en niet eroverheen. */
+@media (min-width: 921px) {
+  .tafel.metpaneel + .toast {
+    right: calc(min(420px, 36vw) + 14px);
+  }
+}
+@media (min-width: 921px) and (max-width: 1500px) {
+  .tafel .balk h1 {
+    display: none;
+  }
+}
+.r2 .klad p {
+  grid-template-columns: 62px 62px minmax(0, 1fr);
+  column-gap: 8px;
+}

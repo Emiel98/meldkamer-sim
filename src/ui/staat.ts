@@ -7,6 +7,7 @@ import { jaagt } from '../spel/bijzonder';
 import { TAKEN, type Taak } from '../spel/taken';
 import { RIJWIJZE, type Prio } from '../spel/route';
 import { ic } from './icons';
+import { routes } from './net';
 
 export * from './basis';
 import { BEHEER, HOOFD, keur, opWerkplek, samen, smal, st, ui, ververs, type Scherm } from './basis';
@@ -14,8 +15,17 @@ let doorgeef: (a: Actie) => void = () => {};
 export const opActie = (f: (a: Actie) => void): void => {
   doorgeef = f;
 };
+/** Staat de porto op een andere dienst, dan gaat hij naar de dienst van deze eenheid. Anders blijft zijn bericht verborgen. */
+export const toonPorto = (eenheidId: string): void => {
+  const d = vast(eenheidId).dienst;
+  if (ui.porto && ui.porto !== d) ui.porto = d;
+};
 export const stuur = (a: Actie): void => {
-  if (!BEHEER) doorgeef(a);
+  if (BEHEER) return;
+  if (a.d === 'kom') toonPorto(a.eenheid);
+  // De chat met een instantie ging over het vorige incident.
+  if (a.d === 'maak' && ui.chat.startsWith('x:')) ui.chat = '';
+  doorgeef(a);
 };
 export const naarScherm = (n: Scherm): void => {
   if (!HOOFD && !BEHEER) return;
@@ -156,7 +166,7 @@ export const toestand = (x: Spel, i: Incident): string => {
     return h ? 'Instantie komt' : 'Bel een instantie';
   }
   const w = i.ingezet.length ? [] : wachtOp(x, i);
-  const eerst = w.map((k) => verwacht(x, k, i)?.aan ?? 1e9).sort((a, b) => a - b)[0];
+  const eerst = w.map((k) => verwacht(x, k, i, routes)?.aan ?? 1e9).sort((a, b) => a - b)[0];
   return w.length
     ? `Wacht op ${w.map((k) => k.id).join(', ')}${eerst < 1e9 ? `, ± ${minuten(eerst)}` : ''}`
     : !i.ingezet.length

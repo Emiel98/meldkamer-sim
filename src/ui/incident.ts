@@ -26,6 +26,7 @@ import {
   schatting,
   uitleg,
   verwacht,
+  eerder,
   vrij,
   wieDoet,
   wachtOp,
@@ -236,7 +237,7 @@ export function patient(x: Spel, p: Patient, kort = false): TemplateResult {
   return html`<article class="pat"><header><span class="kleur" style="background:${KLEUR[p.kleur].kleur}">T${p.kleur}</span><div><b>${p.gemeld ? patCode(p) : 'Code volgt'}</b><small>${p.sekse === 'm' ? 'Man' : 'Vrouw'}, ${p.oud} jaar. ${p.wat}</small></div></header>
     <p>${stand}${p.eenheid ? html` door <button class="koppeling" @click=${() => openEenheid(p.eenheid!)}>${p.eenheid}</button>` : nothing}${p.naar ? `, naar ${plekNaam(p.naar.plek)}${p.bed ? ', aangemeld' : ''}` : ''}</p>
     ${p.weiger && x.tijd - p.weiger.t < 240 ? html`<p class="fout">${p.weiger.tekst}. <button class="koppeling" @click=${() => stuur({ d: 'bestemming', pat: p.id, plek: p.weiger!.plek, toch: true })}>Stuur toch</button></p>` : nothing}
-    ${k.length && p.mee && p.gemeld && !rit ? html`<div class="zhkeus" data-les="ziekenhuis">${kort ? nothing : html`<small>${AFD[p.afd]}</small>`}${k.map((z) => html`<button class="knop ${p.naar?.plek === z.plek.id ? 'aan' : ''} ${z.van ? '' : 'dof'}" @click=${() => stuur({ d: 'bestemming', pat: p.id, plek: z.plek.id })}><span>${plekNaam(z.plek.id)}<small>${z.van ? `${z.vrij} van ${z.van} vrij, ${minuten(z.tijd)}` : 'Geen afdeling'}</small></span></button>`)}</div>` : nothing}</article>`;
+    ${k.length && p.mee && p.gemeld && !rit ? html`<div class="zhkeus" data-les="ziekenhuis">${kort ? nothing : html`<small>${AFD[p.afd]}</small>`}${k.map((z) => html`<button class="knop ${p.naar?.plek === z.plek.id ? 'aan' : ''} ${z.van ? '' : 'dof'}" @click=${() => stuur({ d: 'bestemming', pat: p.id, plek: z.plek.id })}><span>${plekNaam(z.plek.id)}<small>${!z.van ? 'Geen afdeling' : z.kan ? `Straks ${z.vrij} van ${z.van} vrij, ${minuten(z.tijd)}` : `Straks vol, ${minuten(z.tijd)}`}</small></span></button>`)}</div>` : nothing}</article>`;
 }
 
 /** Hier hoeft geen eenheid heen. Kies zelf wie je belt of een bericht stuurt. */
@@ -272,6 +273,9 @@ export function mistNu(x: Spel, i: Incident): Rol[] {
 const kort = (r: Rol): string => (KORT[r] ?? ROL[r]).toLowerCase();
 /** Zegt wie er nu niet vrij is, en dat je alvast iemand kunt klaarzetten. */
 function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
+  const b = i.status === 'open' ? eerder(x, i) : null;
+  if (b && mijnTaken(x).includes(vast(b.nu.id).dienst))
+    return html`<p class="hint wissel"><span><b>${b.nu.id} kan er eerder zijn:</b> over ${minuten(b.aan)}, in plaats van ${b.wacht.id} over ${minuten(b.was)}.</span><button class="knop groen" @click=${() => stuur({ d: 'wissel', incident: i.id })}>Wissel</button></p>`;
   const mist = [...new Set(mistNu(x, i))],
     kanLater = x.eenheden.some((e) => mist.includes(vast(e.id).rol) && kanHierna(i, e));
   return mist.length

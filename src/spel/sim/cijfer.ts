@@ -4,7 +4,7 @@ import { droneOordeel } from '../drone';
 import { vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
-import { adresTekst, type Melding, soort, type Waar, wortel } from '../meldingen';
+import { adresTekst, type Melding, sleutelVan, soort, type Waar, wortel } from '../meldingen';
 import { prioKost } from '../regels';
 import type { Prio } from '../route';
 import { vraag } from '../vragen';
@@ -336,9 +336,10 @@ export function beoordeel(s: Spel, zid: string): void {
   if (wacht <= 12) goed.push(`Snel opgenomen, na ${Math.round(wacht)} seconden`);
   else beter.push(g ? `De beller wachtte ${Math.round(wacht)} seconden` : 'Je hebt niet opgenomen');
   const gevraagd = new Set(alle.flatMap((x) => x.gevraagd)),
-    mis = m.sleutel.filter((x) => !gevraagd.has(x));
-  if (m.sleutel.length) punt(10 - (8 * mis.length) / m.sleutel.length, 2);
-  if (m.sleutel.length && !mis.length) goed.push('Alle belangrijke vragen gesteld');
+    sleutel = sleutelVan(m),
+    mis = sleutel.filter((x) => !gevraagd.has(x));
+  if (sleutel.length) punt(10 - (8 * mis.length) / sleutel.length, 2);
+  if (sleutel.length && !mis.length) goed.push('Alle belangrijke vragen gesteld');
   else if (mis.length)
     beter.push(`Niet gevraagd: ${mis.map((x) => vraag(x)?.kort.replace('?', '').toLowerCase()).join(', ')}`);
   const zeg = m.lijn ? [] : (m.zeg ?? []).filter((x) => x !== 'onderweg'),

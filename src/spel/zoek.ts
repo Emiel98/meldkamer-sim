@@ -28,13 +28,13 @@ const OOK: Partial<Record<SoortId, string>> = {
   reanimatie: 'hartstilstand ademt niet reanimeren aed',
   hart: 'hartaanval hartinfarct borstpijn',
   allergie: 'allergisch wespensteek bijensteek noten',
-  val: 'gevallen trap heup enkel breuk botbreuk trampoline',
+  val: 'gevallen gebroken arm been pols enkel heup trap fiets breuk botbreuk trampoline',
   beroerte: 'cva herseninfarct tia scheve mond',
   bevalling: 'zwanger geboorte weeen pasgeboren baby',
   kind: 'baby kindje kinderen peuter kleuter koorts koortsstuip stuip schokken brandwond verbrand hete thee verslikt',
   benauwd: 'ademnood astma longen copd kortademig',
   onwel: 'flauwgevallen flauwte epilepsie suiker diabetes bewusteloos hypo ziek teek',
-  vergift: 'vergif gif overdosis ontstopper drugs pil',
+  vergift: 'drugs pil overdosis vergif gif ontstopper',
   zwaar: 'zwaargewond trauma steiger brandwond verbrand',
   meer: 'meerdere gewonden kettingbotsing',
   werk: 'bedrijfsongeval arbeidsongeval zaag machine verbrand brandwond',
@@ -118,11 +118,13 @@ export function fouten(a: string, b: string, hoogst: number, heel = false): numb
   }
   return heel ? (n < b.length ? hoogst + 1 : vorig[n]) : Math.min(...vorig);
 }
+/** Lichaamsdelen die ook toevallig midden in een ander woord zitten, zoals arm in alarm. */
+const heelKort = new Set(['arm', 'been', 'oog', 'mond', 'hand', 'voet']);
 /** Hoe goed één getypt woord bij een woord past: 0 is precies, hoger is slechter, oneindig is niet. */
 function past(t: string, w: string, extra: number): number {
   if (w === t) return 0;
   if (w.startsWith(t)) return 1;
-  if (t.length >= 3 && w.includes(t)) return 2;
+  if (t.length >= (heelKort.has(t) ? 9 : 3) && w.includes(t)) return 2;
   if (t.length >= 5 && w.length >= 4 && t.startsWith(w)) return 4.5;
   const mag = t.length < 4 ? 0 : (t.length < 6 ? 1 : 2) + extra;
   if (!mag) return Infinity;
@@ -154,14 +156,21 @@ function zoek(tekst: string, hoogst: number, extra: number): SoortId[] {
         ),
       ),
       raak = p.filter(Number.isFinite);
-    return { id: x.id, i, mis: p.length - raak.length, score: raak.reduce((a, b) => a + b, 0) };
+    return {
+      id: x.id,
+      i,
+      gok: raak.some((q) => q >= 4),
+      mis: p.length - raak.length,
+      score: raak.reduce((a, b) => a + b, 0),
+    };
   }).filter((x) => x.mis < woorden.length);
   const minst = Math.min(...l.map((x) => x.mis)),
     goed = l.filter((x) => x.mis === minst).sort((a, b) => a.score - b.score || a.i - b.i),
     best = goed[0]?.score ?? 0;
+  const zeker = goed.some((x) => !x.gok);
   // Past iets goed, dan hoeven de gokken met tikfouten er niet bij.
   return goed
-    .filter((x) => best >= 3 * woorden.length || x.score < best + 3)
+    .filter((x) => (!zeker || !x.gok) && (best >= 3 * woorden.length || x.score < best + 3))
     .slice(0, hoogst)
     .map((x) => x.id);
 }

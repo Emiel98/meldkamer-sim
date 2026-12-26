@@ -9,19 +9,19 @@ import { melding, type Melding, soort, vindMelding, waarVan } from '../meldingen
 import { zegtEenheid } from '../praat';
 import { opRit, type Routes, schatRit, VERTREKT } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
-import { rijDoor, wachtOp } from './alarm';
+import { hierna, rijDoor, wachtOp } from './alarm';
 import { eenheid, groet, id, kans, logt, noteer, opKlok, twee, uurNu, zaakVan } from './basis';
 import { zegt } from './bellers';
 import { noteert } from './buiten';
 import { beoordeel } from './cijfer';
 import { doe } from './doen';
 import { bel, draaiVerhaal, ophangen, zegtBeller } from './gesprek';
-import { aanwezig, goedePlek, laterTekst, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
+import { aanwezig, goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
 import { weet } from './opdracht';
 import { maakPatienten, overdracht, patienten, verzorg } from './patient';
 import { bezorg, praat, zend } from './porto';
 import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
-import { kanRol, opnieuwPlannen, past, plan, rust, verseWaar } from './rooster';
+import { kanRol, opnieuwPlannen, opTijd, past, plan, rust, verseWaar } from './rooster';
 import { ruimte, volgende } from './ruimte';
 import type { Incident, Spel, Zaak } from './types';
 import { afgeleverd, CELROL, haalOp, maakVervolg } from './verdachte';
@@ -77,7 +77,9 @@ function tweedeErbij(s: Spel, m: Melding): void {
   const rollen = vloot().map((v) => v.rol);
   const kan = (m.lastig?.tegelijk ?? [])
     .flatMap((x) => vindMelding(x) ?? [])
-    .filter((x) => !x.uit && past(x) && ruimte(s, x) && !tekort([...m.nodig, ...x.nodig], rollen).length);
+    .filter(
+      (x) => !x.uit && past(x) && opTijd(s, x) && ruimte(s, x) && !tekort([...m.nodig, ...x.nodig], rollen).length,
+    );
   if (!kan.length) return;
   const x = kan[Math.floor(kans(s) * kan.length)];
   s.rooster = [{ t: s.tijd + TWEEDE, m: x.id, w: verseWaar(s, x) }, ...s.rooster];
@@ -294,7 +296,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
       i.klaarOp = s.tijd + 200;
       praat(s, eerste, 'Er komt niemand meer bij. Wij lossen het zelf zo goed mogelijk op.', { incident: i.id });
     } else if (komt.length)
-      praat(s, eerste, `Wij hebben hier nog ${opsomming(komt)} nodig.`, {
+      praat(s, eerste, `${NOGNODIG} ${opsomming(komt)} nodig.`, {
         vraag: true,
         incident: i.id,
         rol: komt[0].rol,
@@ -479,7 +481,16 @@ export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
   if (wie && !m.rit && !gebracht) {
     const e = eenheid(s, wie);
     if (e.sa) e.sa = undefined;
-    zend(s, e, { tekst: 'Wij zijn hier klaar en gaan terug. Het incident kan dicht.', incident: i.id }, 1);
+    const door = hierna(s, e).length > 0;
+    zend(
+      s,
+      e,
+      {
+        tekst: `Wij zijn hier klaar en ${door ? 'rijden door naar de volgende melding' : 'gaan terug'}. Het incident kan dicht.`,
+        incident: i.id,
+      },
+      1,
+    );
   }
   for (const x of mee) {
     for (const e of x.eenheden.map((q) => eenheid(s, q))) los(s, r, x, e);

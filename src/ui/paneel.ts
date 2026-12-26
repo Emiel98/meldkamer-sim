@@ -7,7 +7,7 @@ import { SNEL, TAAK, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import { chatvak } from './chat';
 import { ic } from './icons';
 import { eruit, GEENLIJN, kiesTaken, openSamen, verlaat, zetOpenbaar } from './regie';
-import { leidt, naarScherm, samen, st, stuur, ui, ververs } from './staat';
+import { leidt, naarScherm, samen, st, stuur, toonPorto, ui, ververs } from './staat';
 
 const KNOP: Record<Punt['soort'], string> = {
   spraak: 'Kom maar',
@@ -17,24 +17,55 @@ const KNOP: Record<Punt['soort'], string> = {
   dicht: 'Sluit',
   rit: 'Deel in',
   leeg: 'Bekijk',
+  eerder: 'Wissel',
+  instantie: 'Vertel',
 };
+/** Wanneer elk punt voor het eerst in de lijst stond. Nieuwe punten komen onderaan, zodat een knop niet onder je vinger verspringt. */
+const sinds = new Map<string, number>();
+let volg = 0,
+  stond = '',
+  versprong = 0;
+/** Zo lang na een verspringing telt een tik niet, want die was voor een andere knop. */
+const RUST = 500;
+/** Dringend staat bovenaan, de rest in de volgorde waarin het kwam. */
+function geordend(l: Punt[]): Punt[] {
+  const nu = new Set(l.map((p) => p.id));
+  for (const id of sinds.keys()) if (!nu.has(id)) sinds.delete(id);
+  for (const p of l) if (!sinds.has(p.id)) sinds.set(p.id, ++volg);
+  const uit = [...l].sort(
+      (a, b) => Number(b.ernst === 1) - Number(a.ernst === 1) || sinds.get(a.id)! - sinds.get(b.id)!,
+    ),
+    rij = uit.map((p) => p.id).join();
+  // Alleen als iets van plaats verandert, niet als er onderaan iets bij komt.
+  if (stond && !rij.startsWith(stond)) versprong = performance.now();
+  stond = rij;
+  return uit;
+}
 function doe(p: Punt): void {
+  if (performance.now() - versprong < RUST) return;
+  // Wat alleen dicht hoeft of wisselt, haalt je niet weg bij het incident waar je mee bezig bent.
+  if (p.soort === 'dicht') return stuur({ d: 'sluit', incident: p.incident! });
+  if (p.soort === 'eerder') return stuur({ d: 'wissel', incident: p.incident! });
   if (p.incident) stuur({ d: 'kies', incident: p.incident });
   if (p.soort === 'spraak') {
     stuur({ d: 'kom', eenheid: p.eenheid! });
     naarScherm(1);
-  } else if (p.soort === 'vraag') naarScherm(1);
-  else if (p.soort === 'alarm') stuur({ d: 'opnieuw', incident: p.incident!, eenheid: p.eenheid! });
+  } else if (p.soort === 'vraag') {
+    toonPorto(p.eenheid!);
+    naarScherm(1);
+  } else if (p.soort === 'instantie') {
+    ui.paneel = 'chat';
+    ui.chat = `x:${p.extern!}`;
+  } else if (p.soort === 'alarm') stuur({ d: 'opnieuw', incident: p.incident!, eenheid: p.eenheid! });
   else if (p.soort === 'ziekenhuis') {
     ui.pat = p.pat ?? '';
     naarScherm(5);
-  } else if (p.soort === 'dicht') stuur({ d: 'sluit', incident: p.incident! });
-  else naarScherm(2);
+  } else naarScherm(2);
   ververs();
 }
 /** Zijpaneel met alles wat openstaat, het logboek en de chat. */
 export function paneel(x: Spel): TemplateResult {
-  const l = punten(x, st.ik),
+  const l = geordend(punten(x, st.ik)),
     tabs: [typeof ui.paneel, string, number][] = [
       ['open', 'Open', l.length],
       ['chat', 'Chat', ui.nieuwChat],

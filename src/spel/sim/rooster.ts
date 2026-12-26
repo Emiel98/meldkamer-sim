@@ -6,8 +6,21 @@ import { plek, plekken, ziekenhuizen } from '../gebied';
 import { type Belasting, drukteNaar, gebruik, OPTIES, perUur, STANDAARD } from '../kamer';
 import { LASTIGKANS } from '../lastig';
 import { nieuweLes } from '../les';
-import { type Cat, CATS, catVan, celKan, melding, type Melding, MELDINGEN, VERS, waarVan, WAREN } from '../meldingen';
+import {
+  type Cat,
+  CATS,
+  catVan,
+  celKan,
+  melding,
+  type Melding,
+  MELDINGEN,
+  vindMelding,
+  VERS,
+  waarVan,
+  WAREN,
+} from '../meldingen';
 import { keurGrens } from '../premium';
+import { pastNu } from '../wanneer';
 import type { Afd } from '../zorg';
 import { dagNu, EERST, id, kans, looptAf, START, tussen, twee, uurNu, VAART } from './basis';
 import { tekort } from './kiezen';
@@ -96,7 +109,7 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
     return s;
   }
   // De eerste melding is rustig, zodat je kunt wennen.
-  const eerst = BEGIN.filter((m) => !melding(m).uit && past(melding(m)));
+  const eerst = BEGIN.filter((m) => !melding(m).uit && past(melding(m)) && opTijd(s, melding(m)));
   if (eerst.length) zetKlaar(s, melding(eerst[Math.floor(kans(s) * eerst.length)]), 6);
   plan(s, 150);
   return s;
@@ -120,6 +133,10 @@ export const past = (m: Melding): boolean =>
     m.nodig,
     eigenVloot().map((v) => v.rol),
   ).length && heeftPlek(m);
+
+/** Hoort deze melding bij het uur en de maand waarin hij komt? */
+export const opTijd = (s: Spel, m: Melding, t = s.tijd): boolean =>
+  pastNu(m, uurNu(s, t), dagNu(s, t).getUTCMonth() + 1);
 
 /** Zoveel meldingen van deze soort komen er nu ongeveer per uur, met de gekozen snelheid erbij. */
 export const perUurNu = (s: Spel, cat: Cat): number =>
@@ -186,7 +203,9 @@ function kies(s: Spel, cat: Cat, t: number): void {
     return;
   }
   if (s.lastig && kans(s) < LASTIGKANS) {
-    const l = MELDINGEN.filter((m) => m.lastig && !m.uit && catVan(m) === cat && past(m) && !s.recent.includes(m.id));
+    const l = MELDINGEN.filter(
+      (m) => m.lastig && !m.uit && catVan(m) === cat && past(m) && opTijd(s, m, t) && !s.recent.includes(m.id),
+    );
     if (l.length) {
       zetKlaar(s, l[Math.floor(kans(s) * l.length)], t);
       return;
@@ -194,7 +213,7 @@ function kies(s: Spel, cat: Cat, t: number): void {
   }
   // Op een bijzondere avond of bij slecht weer komen de meldingen die daarbij horen het vaakst.
   let pot = MELDINGEN.filter(
-    (m) => catVan(m) === cat && past(m) && kanNu(s, m) && (!m.rit || t < s.inst.duur - RITTIJD),
+    (m) => catVan(m) === cat && past(m) && kanNu(s, m) && opTijd(s, m, t) && (!m.rit || t < s.inst.duur - RITTIJD),
   );
   const nu = pot.filter((m) => m.feest),
     weer = pot.filter((m) => m.weer);
@@ -209,11 +228,21 @@ function kies(s: Spel, cat: Cat, t: number): void {
 const RITTIJD = 2700;
 /** Zoveel meldingen onthoudt een dienst, om niet te snel dezelfde te geven. */
 const ONTHOUD = 120;
+/** Uit zoveel laatste meldingen komt niet meteen weer dezelfde soort, zodat er geen drie vogels achter elkaar gewond zijn. */
+const LAATSTE = 8;
+function anders(s: Spel, pot: Melding[]): Melding[] {
+  const net = new Set(s.recent.slice(-LAATSTE).map((x) => vindMelding(x)?.soort[0])),
+    l = pot.filter((m) => !net.has(m.soort[0]));
+  return l.length ? l : [...pot];
+}
 /** Eerst wat deze dienst nog niet kwam. Is alles geweest, dan de helft die het langst geleden is. */
 function langstGeleden(s: Spel, pot: Melding[]): Melding[] {
-  const vers = pot.filter((m) => !s.recent.includes(m.id));
+  const vers = anders(
+    s,
+    pot.filter((m) => !s.recent.includes(m.id)),
+  );
   if (vers.length) return vers;
-  return [...pot]
+  return anders(s, pot)
     .sort((a, b) => s.recent.lastIndexOf(a.id) - s.recent.lastIndexOf(b.id))
     .slice(0, Math.ceil(pot.length / 2));
 }

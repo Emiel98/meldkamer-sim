@@ -6,7 +6,7 @@ import { EXTERN } from '../zorg';
 import { gesprekNu, groet, id, logt, noteer, wieNr, zaakVan } from './basis';
 import { beller, gebied, nummerVan, zegt } from './bellers';
 import { eigenTekst, geefInfo, nogOpen, vraagBuiten } from './buiten';
-import { antwoordOp, bekend, belAf, feiten, nieuwIncident, ophangen } from './gesprek';
+import { antwoordOp, bekend, belAf, feiten, nieuwIncident, openingVan, ophangen } from './gesprek';
 import type { Actie, Gesprek, Spel } from './types';
 
 /** Geeft `false` als deze actie hier niet hoort. */
@@ -48,8 +48,6 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       }
       n.status = 'gesprek';
       n.opgenomen = s.tijd;
-      const { m, w } = zaakVan(s, n.zaak),
-        dub = n.soort === 'dubbel' && m.dubbel;
       zegt(
         s,
         n,
@@ -62,9 +60,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
         s,
         n,
         'b',
-        n.soort === 'terug'
-          ? `Ik belde net ook al. Er is nog niemand! ${vul(m.opening, w)}`
-          : vul(dub ? dub.opening : m.opening, w),
+        n.soort === 'terug' ? `Ik belde net ook al. Er is nog niemand! ${openingVan(s, n)}` : openingVan(s, n),
       );
       logt(s, nr, `Oproep aangenomen, ${gebied(s, n)}`);
       break;
@@ -110,6 +106,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       );
       g.incident = n.id;
       noteer(s, n, nr, `${n.melder}, ${gebied(s, g)}, ${nummerVan(s, g)}`);
+      if (g.soort !== 'dubbel') noteer(s, n, nr, `Melder: ${openingVan(s, g)}`);
       if (g.soort !== 'dubbel')
         for (const v of g.gevraagd) {
           const f = feiten(s, g, v);

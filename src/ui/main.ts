@@ -144,6 +144,8 @@ function hintbalk(x: Spel): TemplateResult {
     }}>Laat het verschil zien</button><button class="tweede" @click=${() => kiesLayout('klassiek')}>Zo laten</button></div>`;
   const gehaald = gesprekNu(x, st.ik) ? null : niveaubericht(metToetsen());
   if (gehaald) return gehaald;
+  if (allesVol(x) && !metStappen() && !gesprekNu(x, st.ik) && !wachtrij(x).length)
+    return html`<div class="hint" role="status">Al je diensten hebben het druk. Een nieuwe melding komt pas als er iets klaar is.</div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !gesprekNu(x, st.ik))
     return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => {
       ui.venster = 'instel';
@@ -161,7 +163,7 @@ function hintbalk(x: Spel): TemplateResult {
       keur.nieuws = NIEUWS;
       bewaarKeur();
     };
-    return html`<div class="hint taak" role="status"><span>Er is nieuws: je krijgt nooit meer meldingen dan je aankunt.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Er is nieuws: wissel met één tik naar een eenheid die er eerder is.</span><button @click=${() => {
       weg();
       ui.venster = 'nieuw';
       ververs();
@@ -171,8 +173,6 @@ function hintbalk(x: Spel): TemplateResult {
     }}>${ic.sluit}</button></div>`;
   }
   if (metStappen() && !(opGsm() && ui.scherm === 1 && gesprekNu(x, st.ik) && wachtrij(x).length)) return stappenbalk(x);
-  if (allesVol(x) && !gesprekNu(x, st.ik) && !wachtrij(x).length)
-    return html`<div class="hint" role="status">Al je diensten hebben het druk. Een nieuwe melding komt pas als er iets klaar is.</div>`;
   return html`<div class="wis"></div>`;
 }
 function belbalk(x: Spel): TemplateResult | typeof nothing {
@@ -399,8 +399,10 @@ function teken(): void {
   regelTel = t;
   const i = incidentNu(x, st.ik),
     gekozen = i ? `${i.id}|${i.keuze.join()}` : '';
-  if (!gsm && i && i.id !== rijTel) document.querySelector('tr.kies.nu')?.scrollIntoView({ block: 'nearest' });
-  rijTel = i?.id ?? '';
+  // Pas als de lijst in beeld is, telt een ander incident als getoond.
+  const rij = gsm ? null : document.querySelector('tr.kies.nu');
+  if (rij && i && i.id !== rijTel) rij.scrollIntoView({ block: 'nearest' });
+  rijTel = rij && i ? i.id : '';
   if (inzetlijst.omhoog && gekozen !== keuzeTel) {
     document.querySelector('button.een')?.closest('.rol')?.scrollTo({ top: 0 });
     inzetlijst.omhoog = false;

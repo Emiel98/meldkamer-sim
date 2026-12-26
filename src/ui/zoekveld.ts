@@ -8,7 +8,14 @@ import { ververs, waarTekst } from './staat';
 
 /** Het zoekveld waar nu in wordt getypt. Er is er altijd hooguit één open. */
 let nu: { sleutel: string; tekst: string; op: number; el: HTMLInputElement } | null = null;
+/** Wat iemand typte zonder iets te kiezen. Het blijft staan, zodat hij na een tik ergens anders gewoon verder kan. */
+const half = new Map<string, string>();
 const dicht = (): void => {
+    if (nu) {
+      if (nu.tekst.trim()) half.set(nu.sleutel, nu.tekst);
+      else half.delete(nu.sleutel);
+      if (half.size > 20) half.delete(half.keys().next().value!);
+    }
     nu = null;
     ververs();
   },
@@ -49,15 +56,18 @@ function veld(v: Veld): TemplateResult {
     neem = (k: Keus): void => {
       const el = z?.el;
       nu = null;
+      half.delete(v.sleutel);
       k.neem();
       el?.blur();
       ververs();
     };
-  return html`<div class="soortveld"><input type="text" role="combobox" aria-label=${v.label} aria-expanded=${!!z && !!l.length} aria-controls=${id} aria-autocomplete="list" aria-activedescendant=${z && l.length ? `${id}-${z.op}` : nothing} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="60" placeholder=${v.waarde || v.leeg} .value=${live(z ? z.tekst : v.waarde)}
+  const open = z || v.waarde ? '' : (half.get(v.sleutel) ?? '');
+  return html`<div class="soortveld ${open ? 'half' : ''}" title=${open ? 'Kies nog iets uit de lijst' : nothing}><input type="text" role="combobox" aria-label=${v.label} aria-expanded=${!!z && !!l.length} aria-controls=${id} aria-autocomplete="list" aria-activedescendant=${z && l.length ? `${id}-${z.op}` : nothing} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="60" placeholder=${v.waarde || v.leeg} .value=${live(z ? z.tekst : v.waarde || open)}
       @focus=${(e: Event) => {
         const el = e.target as HTMLInputElement;
-        el.value = '';
-        nu = { sleutel: v.sleutel, tekst: '', op: 0, el };
+        const was = v.waarde ? '' : (half.get(v.sleutel) ?? '');
+        el.value = was;
+        nu = { sleutel: v.sleutel, tekst: was, op: 0, el };
         ververs();
       }} @blur=${() => {
         if (nu?.sleutel === v.sleutel) dicht();
@@ -80,6 +90,7 @@ function veld(v: Veld): TemplateResult {
           if (l[z.op]) neem(l[z.op]);
         } else if (e.key === 'Escape') {
           e.stopPropagation();
+          z.tekst = '';
           z.el.blur();
         }
       }} />

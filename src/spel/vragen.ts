@@ -47,7 +47,7 @@ export const VRAGEN: Vraag[] = [
   q('zorg', 'hoelaat', 'Hoe laat?', 'Hoe laat moet de patiënt worden opgehaald?'),
   q('zorg', 'liggend', 'Zittend of liggend?', 'Kan de patiënt zitten, of moet het liggend?'),
   q('zorg', 'zuurstof', 'Zuurstof, infuus?', 'Heeft de patiënt zuurstof of een infuus nodig?'),
-  q('zorg', 'begeleid', 'Gaat er iemand mee?', 'Gaat er een verpleegkundige of familie mee?'),
+  q('zorg', 'begeleid', 'Gaat er iemand mee?', 'Gaat er nog iemand mee?'),
   q('zorg', 'spoed', 'Hoeveel haast?', 'Hoe snel moeten wij er zijn?'),
   q('zeg', 'onderweg', 'Hulp is onderweg', 'De hulpdiensten zijn onderweg naar u toe.'),
   q('zeg', 'rustig', 'Blijf rustig', 'Probeer rustig te blijven, ik help u.'),

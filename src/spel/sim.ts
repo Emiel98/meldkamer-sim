@@ -45,16 +45,16 @@ export {
   eenheid,
   noteer,
 } from './sim/basis';
-export { BEGIN, nieuwSpel, kanRol, heeftPlek, past, perUurNu, zelfdeTempo, verseWaar } from './sim/rooster';
+export { BEGIN, nieuwSpel, kanRol, heeftPlek, past, opTijd, perUurNu, zelfdeTempo, verseWaar } from './sim/rooster';
 export { allesVol, dienstenVan, ruimte, werk } from './sim/ruimte';
 export { beller, gebied, nummerVan, zoekNummer, RINKEL, rinkelt, vanAnder, wachtrij } from './sim/bellers';
-export { adresKeuzes, spoedKeuze, ritKeuze, antwoordOp, straksGezegd, nieuwIncident } from './sim/gesprek';
+export { adresKeuzes, spoedKeuze, ritKeuze, antwoordOp, openingVan, straksGezegd, nieuwIncident } from './sim/gesprek';
 export { nogOpen } from './sim/buiten';
 export { magAntwoord, praat, zend, roep } from './sim/porto';
 export { vrij, schatting, type Keus, uitleg, voorstel, tekort, nodigNu, VERVANGT } from './sim/kiezen';
 export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';
-export { hierna, wachtOp, kanHierna, verwacht } from './sim/alarm';
+export { hierna, wachtOp, kanHierna, verwacht, eerder, type Eerder } from './sim/alarm';
 export { herkenPorto, verteld, weet } from './sim/opdracht';
 export { doe } from './sim/doen';
 export { stap } from './sim/stap';

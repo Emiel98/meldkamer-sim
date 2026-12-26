@@ -1,7 +1,10 @@
 /** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. */
 import { type Dienst, DIENSTEN, eigenVloot, type Rol, ROLDIENST, vast } from '../eenheden';
 import { melding, type Melding } from '../meldingen';
+import type { Prio } from '../route';
+import { vrijOver } from './alarm';
 import { looptAf } from './basis';
+import { samen, tekort } from './kiezen';
 import type { Spel } from './types';
 
 /** Zoveel meldingen mogen er meer zijn dan voertuigen, zodat je af en toe moet kiezen. */
@@ -73,13 +76,39 @@ export const allesVol = (s: Spel, w = werk(s)): boolean => {
   const l = DIENSTEN.filter((d) => eigenVloot().some((v) => v.dienst === d));
   return l.length > 0 && l.every((d) => w[d].nu >= w[d].max);
 };
+/** Zo snel moet er iemand vrij zijn voor een nieuwe melding, per prioriteit. Wat kan wachten, mag altijd komen. */
+const VRIJBINNEN: Record<Prio, number> = { 1: 480, 2: 1500, 3: Infinity };
+/**
+ * Kan er op tijd iemand heen? Een spoedmelding waar een half uur niemand voor is, kun je niet goed doen, dus die komt later.
+ * Meldingen waar nog niemand heen is, gaan voor: die eenheden zijn al nodig.
+ */
+function opTijdDaar(s: Spel, m: Melding): boolean {
+  const grens = VRIJBINNEN[m.prio];
+  if (grens === Infinity) return true;
+  const over = s.eenheden.flatMap((e) => {
+    const t = vrijOver(s, e);
+    return t !== null && t <= grens ? [vast(e.id).rol] : [];
+  });
+  for (const i of s.incidenten) {
+    if (i.status !== 'open' || i.ingezet.length || s.eenheden.some((e) => e.hierna?.some((q) => q.i === i.id)))
+      continue;
+    const x = melding(s.zaken[i.zaak].m);
+    if (x.prio > m.prio) continue;
+    for (const n of x.nodig)
+      for (let k = 0; k < n.n; k++) {
+        const j = over.findIndex((r) => n.rol.includes(r));
+        if (j >= 0) over.splice(j, 1);
+      }
+  }
+  return !tekort(samen(m.nodig), over).length;
+}
 /**
  * Past deze melding er nu nog bij, voor elke dienst die erheen moet?
  * Heeft iedereen het druk, dan komt er helemaal niets. Anders zou je weten dat er bij een nieuwe beller niemand heen hoeft.
  */
 export function ruimte(s: Spel, m: Melding, w = werk(s)): boolean {
   const l = dienstenVan(m);
-  return l.length ? l.every((d) => w[d].nu < w[d].max) : w.los.nu < w.los.max && !allesVol(s, w);
+  return l.length ? l.every((d) => w[d].nu < w[d].max) && opTijdDaar(s, m) : w.los.nu < w.los.max && !allesVol(s, w);
 }
 
 /**

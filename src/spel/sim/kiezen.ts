@@ -122,6 +122,8 @@ export const nodigNu = (z: Zaak): Nodig[] => {
   return samen([...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : []), ...z.extra], z.id);
 };
 
+/** Zo begint een eenheid die alleen om een extra voertuig vraagt. */
+export const NOGNODIG = 'Wij hebben hier nog';
 /** Een zin waarin een eenheid om hulp vraagt. */
 const VRAAGT = /\bgraag\b|\bnodig\b|\bkan\b/i;
 export const opsomming = (l: Nodig[]): string =>

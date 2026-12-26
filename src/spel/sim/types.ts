@@ -405,4 +405,5 @@ export type Actie =
   | { d: 'grens'; g: Grens | null }
   | /** lastige meldingen aan of uit */ { d: 'lastig'; aan: boolean }
   | /** een geplande avond begint of stopt */ { d: 'event'; e: EventNu | null }
+  | /** laat een eenheid gaan die er eerder is dan wie klaarstaat */ { d: 'wissel'; incident: string }
   | { d: 'stop' };

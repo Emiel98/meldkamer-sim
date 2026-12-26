@@ -5,7 +5,7 @@ import { vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { adresTekst } from '../meldingen';
 import { RIJWIJZE, type Routes } from '../route';
-import { alarmeer, run, zetHierna } from './alarm';
+import { alarmeer, run, wissel, zetHierna } from './alarm';
 import { eenheid, noteer, takenVan, wieNr } from './basis';
 import { beoordeel } from './cijfer';
 import { mag, voorstel } from './kiezen';
@@ -96,6 +96,9 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
         s.eenheden.find((x) => x.id === a.eenheid),
         wie,
       );
+      break;
+    case 'wissel':
+      wissel(s, r, i, wie);
       break;
     case 'opnieuw': {
       const t = i?.taken.findLast((x) => x.eenheid === a.eenheid && !x.weg);

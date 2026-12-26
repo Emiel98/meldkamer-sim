@@ -104,8 +104,17 @@ function lijst(x: Spel): TemplateResult {
     })}
     <div class="diensttitel grijs">Eenheden<span>${l.length} in dienst</span></div>${l.map((e) => {
       const p = x.porto.findLast((q) => q.eenheid === e.id),
-        r = rang(e);
-      return html`<button class="chatwie ${r < 2 ? 'wacht' : ''}" @click=${() => openChat(e.id)}>${statusVlak(e.status)}<b>${e.id}</b><small>${e.sa ? 'Wil iets zeggen' : p ? `${p.van === 'm' ? 'Jij: ' : ''}${p.tekst}` : vast(e.id).naam}</small><span>${over(x, e.id)}</span></button>`;
+        r = rang(e),
+        bij = x.incidenten.find((q) => q.id === e.incident),
+        // Een bericht over de vorige melding zegt niets over waar hij nu mee bezig is.
+        oud = !!p && !!bij && p.incident !== bij.id && r > 1,
+        tekst =
+          p && !oud
+            ? `${p.van === 'm' ? 'Jij: ' : ''}${p.tekst}`
+            : bij?.soort
+              ? soort(bij.soort).naam
+              : vast(e.id).naam;
+      return html`<button class="chatwie ${r < 2 ? 'wacht' : ''}" @click=${() => openChat(e.id)}>${statusVlak(e.status)}<b>${e.id}</b><small>${e.sa ? 'Wil iets zeggen' : tekst}</small><span>${over(x, e.id)}</span></button>`;
     })}</div>`;
 }
 function eenheid(x: Spel, e: Eenheid): TemplateResult {

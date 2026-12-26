@@ -4,7 +4,7 @@ import { ROL, type Dienst } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import type { Lastigsoort } from './lastig';
-import { MELDINGEN, soort, wortel, type Melding, type Nodig } from './meldingen';
+import { MELDINGEN, sleutelVan, soort, wortel, type Melding, type Nodig } from './meldingen';
 import { droneRegels, DRONESOORT, prioKost } from './regels';
 import { vraag } from './vragen';
 import { EXTERN, externBij, patientenBij } from './zorg';
@@ -65,7 +65,8 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
       extra: [],
     };
   eis.push('Neem op binnen 12 seconden');
-  if (m.sleutel.length) eis.push(`Vraag naar: ${EN(m.sleutel.map(kort))}`);
+  const sleutel = sleutelVan(m);
+  if (sleutel.length) eis.push(`Vraag naar: ${EN(sleutel.map(kort))}`);
   if (m.lastig) eis.push(LASTIGEIS[m.lastig.soort]);
   const zeg = m.lijn ? [] : (m.zeg ?? []).filter((x) => x !== 'onderweg');
   if (zeg.length) eis.push(`Geef een aanwijzing: ${EN(zeg.map(kort), 'of')}`);
