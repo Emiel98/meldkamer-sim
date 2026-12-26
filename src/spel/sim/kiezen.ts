@@ -3,6 +3,7 @@ import { rijMaal } from '../bijzonder';
 import { type Eenheid, eigenVloot, type Rol, ROLVRAAG, vast, type Vast } from '../eenheden';
 import { afstandM, plek } from '../gebied';
 import { melding, type Nodig, soort, type Waar } from '../meldingen';
+import { bijElkaar } from '../nodig';
 import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
 import { eenheid, zaakVan } from './basis';
 import { kanRol } from './rooster';
@@ -102,19 +103,6 @@ export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
   return uit;
 }
 
-/** Voegt lijsten met benodigde voertuigen samen. Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. */
-export function bijElkaar(l: Nodig[]): Nodig[] {
-  const m = new Map<string, Nodig>();
-  for (const x of l) {
-    // Vraagt de een om politie en de ander om politie of verkeerspolitie, dan is dat dezelfde vraag.
-    const k = x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join(),
-      o = m.get(k);
-    if (!o) m.set(k, x);
-    else if (o.n < x.n || o.rol.length < x.rol.length)
-      m.set(k, { rol: o.rol.length < x.rol.length ? x.rol : o.rol, n: Math.max(o.n, x.n) });
-  }
-  return [...m.values()];
-}
 /** Wat er van zo'n lijst echt moet komen. Wat je niet hebt, is nooit verplicht; iets lenen voor een andere melding verandert dat niet. */
 export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
   const heb = eigenVloot(zaak);

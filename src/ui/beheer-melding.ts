@@ -12,13 +12,16 @@ import {
   type EigenMelding,
   type EigenPatient,
 } from '../spel/eigen';
+import { ergerVan, MAXSOORTEN, MAXSTAPPEN, naarErger, NAGEWOON } from '../spel/eigen-erger';
 import { AARD } from '../spel/gebied';
 import { euro, salaris } from '../spel/korps';
 import { soort, SOORTEN, VASTE, type Melding, type Nodig, type SoortId } from '../spel/meldingen';
+import { bijElkaar } from '../spel/nodig';
 import { proefMelding, type Proef } from '../spel/proef';
 import { VRAGEN } from '../spel/vragen';
 import { AFD, patientenBij, type Afd } from '../spel/zorg';
 import { beheer } from './beheer';
+import { wagens } from './beheer-inzet';
 import { eerst, klik, melding, regel, zeker } from './beheer-delen';
 import { ic } from './icons';
 import { getal, segment, ververs } from './staat';
@@ -26,6 +29,14 @@ import { soortKeuze } from './zoekveld';
 
 /** Zelf een melding maken of aanpassen. Voor het bewaren speelt het beheer hem één keer na, zodat hij altijd goed kan aflopen. */
 type Regel = [Rol, number];
+interface Ergervorm {
+  tekst: string;
+  erbij: Regel[];
+  /** minuten na aankomst */ na: string;
+  prio: 0 | 1 | 2;
+  beller: string;
+  slechter: string;
+}
 interface Vorm {
   id: string;
   van: string;
@@ -42,6 +53,7 @@ interface Vorm {
   nodig: Regel[];
   eerste: string;
   later: { tekst: string; nodig: Regel[] } | null;
+  erger: Ergervorm[];
   goed: string;
   matig: string;
   slecht: string;
@@ -63,6 +75,7 @@ const uitNodig = (l: Nodig[]): Regel[] => {
   }
   return [...m];
 };
+const minuten = (sec: number): string => String(Math.round(sec / 6) / 10).replace('.', ',');
 function vul(e: EigenMelding): Vorm {
   const m = maakMelding(e),
     b = vasteMelding(e.van)!;
@@ -82,6 +95,14 @@ function vul(e: EigenMelding): Vorm {
     nodig: uitNodig(m.nodig),
     eerste: m.eerste,
     later: m.later ? { tekst: m.later.tekst, nodig: uitNodig(m.later.nodig) } : null,
+    erger: ergerVan(m).map((x) => ({
+      tekst: x.tekst,
+      erbij: x.erbij,
+      na: minuten(x.na),
+      prio: x.prio ?? 0,
+      beller: x.beller ?? '',
+      slechter: x.slechter ?? '',
+    })),
     goed: m.goed,
     matig: m.matig,
     slecht: m.slecht,
@@ -95,18 +116,21 @@ function vul(e: EigenMelding): Vorm {
 const nieuwId = (): string =>
   `eigen-${[...crypto.getRandomValues(new Uint8Array(6))].map((x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('')}`;
 export const bewerkt = (): boolean => !!v;
-export function bewerk(id: string): void {
+/** `naar` is het deel van het scherm waar het om gaat. */
+export function bewerk(id: string, naar?: 'erger'): void {
   const e = beheer.regels.eigen?.find((x) => x.id === id) ?? { id, van: id };
   v = vul(e);
   raak = new Set([
     ...(e.nodig ? ['nodig'] : []),
     ...(e.later !== undefined ? ['later'] : []),
+    ...(e.erger ? ['erger'] : []),
     ...(e.pat ? ['pat'] : []),
   ]);
   proef = null;
   beheer.fout = beheer.goed = '';
   scrollTo({ top: 0 });
   ververs();
+  if (naar) requestAnimationFrame(() => document.getElementById(`deel-${naar}`)?.scrollIntoView({ block: 'start' }));
 }
 export function nieuweMelding(van = 'container'): void {
   const b = vasteMelding(van)!,
@@ -149,6 +173,18 @@ function lees(f: Vorm): EigenMelding | { fout: string } {
           oud: Number(f.oud),
           ...(raak.has('nodig') ? { nodig: f.nodig } : {}),
           ...(raak.has('later') ? { later: f.later } : {}),
+          ...(raak.has('erger')
+            ? {
+                erger: f.erger.map((x) => ({
+                  tekst: x.tekst,
+                  erbij: x.erbij,
+                  na: min(x.na),
+                  ...(x.prio ? { prio: x.prio } : {}),
+                  beller: x.beller,
+                  slechter: f.pat.some((p) => p.mee) ? x.slechter : '',
+                })),
+              }
+            : {}),
           ...(raak.has('binnen') ? { binnen: min(f.binnen) } : {}),
           ...(raak.has('duur') ? { duur: min(f.duur) } : {}),
           ...(raak.has('pat') ? { pat: f.pat } : {}),
@@ -246,6 +282,94 @@ function voorstelMist(f: Vorm): string {
     ? `De knop Voorstel stuurt bij deze soort niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${ROL[r].toLowerCase()}`).join(' en ')}. De speler moet daar zelf aan denken.`
     : '';
 }
+/** Hoe de melding erger wordt: per stap wat er gebeurt en welke eenheden erbij komen. */
+function ergerdeel(f: Vorm, zet: (k: string, g: () => void) => () => void): TemplateResult {
+  const b = vasteMelding(f.van)!,
+    groot = !!b.groot && (!isNieuw(f) || f.soort === b.soort[0]);
+  if (groot)
+    return html`<section class="vak" id="deel-erger"><h2>Wordt het erger?<span>Groot incident</span></h2><div class="blok"><p>Dit incident groeit altijd. De speler moet hier zelf opschalen. Welke eenheden daarbij horen, ligt vast en zie je in de Inzetlijst.</p></div></section>`;
+  const rol = ([r, n]: Regel): Nodig => ({ rol: r === 'NH' ? ['NH', 'VK'] : [r], n }),
+    begin = bijElkaar([...f.nodig, ...(f.later?.nodig ?? [])].map(rol)),
+    m = { nodig: begin, prio: f.prio } as Melding,
+    stappen = naarErger(
+      f.erger.map((x) => ({ tekst: x.tekst, erbij: x.erbij, na: NAGEWOON })),
+      m,
+    ),
+    voorstel = (SOORTEN[f.soort].inzet as unknown as Regel[]).map(rol);
+  let samen = begin;
+  return html`<section class="vak" id="deel-erger"><h2>Wordt het erger?<span>${f.erger.length ? `${f.erger.length} ${f.erger.length === 1 ? 'stap' : 'stappen'}` : 'Nee'}</span></h2>${
+    f.erger.length ? nothing : html`<div class="blok"><p>Deze melding blijft nu altijd hetzelfde.</p></div>`
+  }${f.erger.map((x, i) => {
+    samen = bijElkaar([...samen, ...stappen[i].nodig]);
+    const voor = f.erger.slice(0, i).reduce<number>((p, y) => (y.prio && y.prio < p ? y.prio : p), f.prio),
+      genoeg =
+        x.erbij.length > 0 &&
+        !bijElkaar([...voorstel, ...stappen[i].nodig]).some(
+          (q) => q.n > (voorstel.find((y) => y.rol[0] === q.rol[0])?.n ?? 0),
+        ),
+      vul = (g: (t: string) => void) => (t: string) => {
+        g(t);
+        raak.add('erger');
+        proef = null;
+      };
+    return html`<div class="antwoordrij ergerstap"><b>Stap ${i + 1}</b>${invoer(
+      'Wat ziet de eenheid dan?',
+      x.tekst,
+      vul((t) => (x.tekst = t)),
+      240,
+      { rijen: 2, uitleg: 'Bijvoorbeeld: Het vuur slaat over naar de buren.' },
+    )}
+      <div class="erbijkies"><h3>Welke eenheden komen erbij?</h3>${voertuigen(x.erbij, (l) =>
+        zet('erger', () => {
+          x.erbij = l;
+        })(),
+      )}${x.erbij.length > MAXSOORTEN ? html`<p class="hintje">Kies hooguit ${MAXSOORTEN} soorten voertuigen per stap.</p>` : nothing}${
+        genoeg
+          ? html`<p class="hintje">De knop Voorstel stuurt dit bij deze soort al meteen mee. De speler merkt deze stap dan bijna nooit.</p>`
+          : nothing
+      }<p class="samen">Samen zijn er dan nodig:</p>${wagens(samen)}</div>
+      <div class="tweevak">${invoer(
+        'Zoveel minuten na aankomst',
+        x.na,
+        vul((t) => (x.na = t)),
+        4,
+        { cijfers: true, uitleg: i ? 'Geteld vanaf de vorige stap.' : 'Dan gebeurt het op zijn vroegst.' },
+      )}${
+        voor > 1
+          ? html`<label class="naamveld">Krijgt het meer haast?<select @change=${(e: Event) =>
+              zet('erger', () => {
+                x.prio = Number((e.target as HTMLSelectElement).value) as 0 | 1 | 2;
+              })()}><option value="0" ?selected=${!x.prio || x.prio >= voor}>Nee, blijft prioriteit ${voor}</option>${([2, 1] as const).filter((p) => p < voor).map((p) => html`<option value=${p} ?selected=${x.prio === p}>Ja, wordt prioriteit ${p}</option>`)}</select></label>`
+          : nothing
+      }</div>
+      ${
+        f.pat.some((p) => p.mee)
+          ? invoer(
+              'De patiënt gaat achteruit en heeft dan',
+              x.slechter,
+              vul((t) => (x.slechter = t)),
+              80,
+              { uitleg: 'Mag leeg. Bijvoorbeeld: Hartstilstand.' },
+            )
+          : nothing
+      }
+      ${invoer(
+        'Wat zegt de beller als er niemand komt?',
+        x.beller,
+        vul((t) => (x.beller = t)),
+        240,
+        { rijen: 2, uitleg: 'Mag leeg. Vul je iets in, dan belt hij zelf terug als de hulp te laat is.' },
+      )}
+      <button class="knop links" @click=${zet('erger', () => {
+        f.erger = f.erger.filter((_, j) => j !== i);
+      })}>Haal deze stap weg</button></div>`;
+  })}<div class="blok"><button class="knop links" ?disabled=${f.erger.length >= MAXSTAPPEN} @click=${zet(
+    'erger',
+    () => {
+      f.erger = [...f.erger, { tekst: '', erbij: [], na: minuten(NAGEWOON), prio: 0, beller: '', slechter: '' }];
+    },
+  )}>${ic.plus} ${f.erger.length ? 'Nog een stap erbij' : 'Laat hem erger worden'}</button></div></section>`;
+}
 export function meldingvorm(): TemplateResult {
   const f = v!,
     b = vasteMelding(f.van)!,
@@ -260,7 +384,7 @@ export function meldingvorm(): TemplateResult {
     },
     over = VRAGEN.filter((q) => q.groep !== 'zeg' && !(q.id in f.antw)),
     vast = salaris(b.id, 7.5) || 0;
-  return html`<div class="tabkop"><h2>${nieuw ? (al ? f.titel || 'Eigen melding' : 'Nieuwe melding') : `Aanpassen: ${soort(b.soort[0]).naam}`}</h2><button class="knop" @click=${stop}>Terug</button></div>${melding()}
+  return html`<div class="tabkop"><h2>${nieuw ? (al ? f.titel || 'Eigen melding' : 'Nieuwe melding') : `Aanpassen: ${b.feit.gebeurd ?? soort(b.soort[0]).naam}`}</h2><button class="knop" @click=${stop}>Terug</button></div>${melding()}
     <section class="vak"><h2>Basis</h2><div class="blok">${
       nieuw && !al
         ? html`<label class="naamveld">Begin vanuit<select @change=${(e: Event) => nieuweMelding((e.target as HTMLSelectElement).value)}>${VASTE.filter(
@@ -446,6 +570,7 @@ export function meldingvorm(): TemplateResult {
             )}`
           : nothing
       }</div></section>
+    ${ergerdeel(f, zet)}
     <section class="vak"><h2>Patiënten<span>${f.pat.length || 'Geen'}</span></h2>${f.pat.map(
       (p, i) =>
         html`<div class="antwoordrij">${invoer(
@@ -522,7 +647,7 @@ export function meldingvorm(): TemplateResult {
       240,
       { rijen: 2 },
     )}</div></section>
-    ${proef ? html`<p class=${'fout' in proef || proef.cijfer < 7.5 ? 'fout' : 'goed'} role="status">${'fout' in proef ? proef.fout : `Nagespeeld: wie alles goed doet, krijgt een ${getal(proef.cijfer)}. Dat duurt ongeveer ${Math.round(proef.duur / 60)} minuten.${proef.beter.length && proef.cijfer < 9.5 ? ` Wat beter kan: ${proef.beter.join(', ')}.` : ''}`}</p>` : nothing}
+    ${proef ? html`<p class=${'fout' in proef || proef.cijfer < 7.5 ? 'fout' : 'goed'} role="status">${'fout' in proef ? proef.fout : `Nagespeeld${f.erger.length ? ', ook als het erger wordt' : ''}: wie alles goed doet, krijgt een ${getal(proef.cijfer)}. Dat duurt ongeveer ${Math.round(proef.duur / 60)} minuten.${proef.beter.length && proef.cijfer < 9.5 ? ` Wat beter kan: ${proef.beter.join(', ')}.` : ''}`}</p>` : nothing}
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${bezig || beheer.bezig} @click=${() => void bewaar(true)}>${bezig ? 'Speelt hem na' : 'Bewaar'}</button>${gewoon ? html`<button class="knop" ?disabled=${bezig} @click=${() => void bewaar(false)}>Speel proef</button>` : nothing}${
       al
         ? html`<button class="knop ${zeker('mweg') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(

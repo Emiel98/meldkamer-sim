@@ -1,4 +1,5 @@
 import { ROL, type Rol } from './eenheden';
+import { ergerVan, MAXSOORTEN, MAXSTAPPEN, naarErger, type EigenErger } from './eigen-erger';
 import { isAard } from './gebied';
 import { SOORTEN, VASTE, wortelSoort, zetMeldingen, type Melding, type Nodig, type SoortId } from './meldingen';
 import { vraag } from './vragen';
@@ -30,6 +31,7 @@ export interface EigenMelding {
   nodig?: [Rol, number][];
   eerste?: string;
   /** hulp die pas ter plaatse blijkt; `null` is geen */ later?: { tekst: string; nodig: [Rol, number][] } | null;
+  /** hoe hij erger wordt; een lege lijst is nooit */ erger?: EigenErger[];
   goed?: string;
   matig?: string;
   slecht?: string;
@@ -98,6 +100,10 @@ export function maakMelding(e: EigenMelding): Melding {
       m.extern = [];
     }
   }
+  // Veranderde wie er meteen nodig is, dan komt er bij elke stap nog steeds evenveel bij.
+  const stappen = e.erger ?? (m.erger && (e.nodig || e.later !== undefined || e.prio) ? ergerVan(b) : undefined);
+  if (stappen?.length) m.erger = naarErger(stappen, m);
+  else if (stappen) delete m.erger;
   if (e.pat) {
     m.pat = e.pat.map((p): Sjabloon => ({
       wat: p.wat,
@@ -170,6 +176,47 @@ function keurRollen(v: unknown): [Rol, number][] | null {
     uit.push([x[0] as Rol, n]);
   }
   return uit;
+}
+function keurErger(v: unknown, m: Melding): { stappen: EigenErger[] } | { fout: string } {
+  if (!Array.isArray(v) || v.length > MAXSTAPPEN)
+    return { fout: `Een melding kan hooguit ${MAXSTAPPEN} keer erger worden.` };
+  if (v.length && m.groot)
+    return { fout: 'Dit is een groot incident. Dat groeit al door op te schalen, dus erger worden kan er niet bij.' };
+  const stappen: EigenErger[] = [];
+  let prio = m.prio;
+  for (const [k, x] of (v as Partial<EigenErger>[]).entries()) {
+    const waar = v.length > 1 ? `Stap ${k + 1}: ` : 'Bij erger worden: ',
+      fout = (t: string): { fout: string } => ({ fout: waar + t }),
+      zin = (t: unknown): string => {
+        const s = net(t, 240);
+        return s && !/[.!?]$/.test(s) ? `${s}.` : s;
+      };
+    const tekst = zin(x?.tekst),
+      beller = zin(x?.beller),
+      slechter = net(x?.slechter, 80);
+    if (tekst.length < 6 || haken(tekst)) return fout('schrijf wat de eenheid dan ziet.');
+    if (beller && (beller.length < 6 || haken(beller)))
+      return fout('schrijf een hele zin voor de beller, of laat het leeg.');
+    const erbij = Array.isArray(x.erbij) && !x.erbij.length ? [] : keurRollen(x.erbij);
+    if (!erbij) return fout('kies hooguit vier van elk voertuig.');
+    if (erbij.length > MAXSOORTEN) return fout(`kies hooguit ${MAXSOORTEN} soorten voertuigen.`);
+    if (!erbij.length && !slechter) return fout('kies welke eenheden erbij komen.');
+    if (slechter && !m.vervoer) return fout('er is geen patiënt die achteruit kan gaan.');
+    const na = heel(x.na, 30, 1200);
+    if (na === null) return fout('kies een halve minuut tot 20 minuten na aankomst.');
+    if (x.prio !== undefined && ![1, 2].includes(x.prio)) return fout('kies prioriteit 1 of 2.');
+    const haast = x.prio && x.prio < prio ? x.prio : undefined;
+    if (haast) prio = haast;
+    stappen.push({
+      tekst,
+      erbij,
+      na,
+      ...(haast ? { prio: haast } : {}),
+      ...(beller ? { beller } : {}),
+      ...(slechter ? { slechter } : {}),
+    });
+  }
+  return { stappen };
 }
 export function keurEigen(ruw: unknown): EigenMelding | { fout: string } {
   const o = ruw as Partial<EigenMelding> | null;
@@ -285,6 +332,11 @@ export function keurEigen(ruw: unknown): EigenMelding | { fout: string } {
   if (o.terrein === '' || o.terrein === 'snelweg' || isAard(o.terrein)) {
     if (o.terrein !== (b.terrein ?? '')) e.terrein = o.terrein;
   }
+  if (o.erger !== undefined) {
+    const l = keurErger(o.erger, maakMelding(e));
+    if ('fout' in l) return l;
+    if (l.stappen.length || b.erger) e.erger = l.stappen;
+  }
   const m = maakMelding(e);
   if (m.pat?.length || (!e.pat && PATIENTEN[b.id]?.length))
     if (![...m.nodig, ...(m.later?.nodig ?? [])].some((x) => x.rol.includes('AMB')))
@@ -297,5 +349,5 @@ export const keurLijst = (v: unknown): EigenMelding[] =>
     const e = keurEigen(x);
     return 'fout' in e ? [] : [e];
   });
-export type { ExternId };
+export type { ExternId, EigenErger };
 export { EXTERNBIJ };

@@ -1,11 +1,12 @@
 import { GRIPROL, schaalInzet, schaalNaam } from './bijzonder';
 import type { Dienst, Rol } from './eenheden';
+import { kanKopie } from './eigen';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import { MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
 import { TREDEN } from './niveau';
+import { bijElkaar, verschil } from './nodig';
 import { beginRegels, ergerRegels } from './regels';
-import { bijElkaar } from './sim/kiezen';
 import { wanneer } from './wanneer';
 import { EXTERN, externBij, patientenBij } from './zorg';
 
@@ -26,6 +27,7 @@ export interface Inzetregel {
   prio: 1 | 2 | 3;
   opening: string;
   uit: boolean;
+  /** het beheer mag kiezen hoe hij erger wordt */ kanErger: boolean;
   verloop: Verloop;
   /** meteen bij het begin */ nodig: Nodig[];
   stappen: Stap[];
@@ -60,11 +62,6 @@ const MAAND = [
     droog: 'Bij droogte',
   };
 const los = (rol: Rol): Nodig => ({ rol: [rol], n: 1 });
-/** Hoeveel er van elk voertuig bij komt, als `eerst` er al is. */
-function verschil(eerst: Nodig[], daarna: Nodig[]): Nodig[] {
-  const al = (x: Nodig): number => eerst.find((y) => y.rol[0] === x.rol[0])?.n ?? 0;
-  return daarna.flatMap((x) => (x.n > al(x) ? [{ rol: x.rol, n: x.n - al(x) }] : []));
-}
 function stappenVan(m: Melding): Stap[] {
   const uit: Stap[] = [];
   let nu = bijElkaar(m.nodig);
@@ -140,6 +137,7 @@ export function inzetregel(m: Melding): Inzetregel {
     prio: m.prio,
     opening: m.opening.replace('{detail}', '(Naam van het gebouw)'),
     uit: !!m.uit,
+    kanErger: kanKopie(m) && !m.groot,
     verloop: m.jacht ? 'gewoon' : verloopVan(m),
     nodig,
     stappen,

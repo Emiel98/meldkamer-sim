@@ -5,7 +5,7 @@ import { melding, MELDINGEN, type Nodig } from '../src/spel/meldingen';
 import { STANDAARDBEGIN, STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { schat, type Routes } from '../src/spel/route';
 import { tekort } from '../src/spel/sim';
-import { bijElkaar } from '../src/spel/sim/kiezen';
+import { bijElkaar } from '../src/spel/nodig';
 import { past } from '../src/spel/sim/rooster';
 import { goedeSpeler } from './hulp-spel';
 

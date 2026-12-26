@@ -63,7 +63,7 @@ export function ergerbeheer(): TemplateResult {
           <section class="vak"><h2>Wanneer is hulp te laat?</h2><p class="in2">Elke melding heeft een tijd waarbinnen er hulp moet zijn. Hier kies je hoeveel langer het mag duren.</p>${veld('extra', 'Zoveel langer mag het duren', `Voorbeeld: moet er binnen 10 minuten hulp zijn, dan is het na ${laatTekst(Number(w.extra))} te laat.`)}</section>`
         : nothing
     }
-    <p class="klein">Daarnaast zijn er ${groot} grote incidenten. Die groeien altijd, ook als dit uit staat. Welke eenheden erbij komen, zie je in de Inzetlijst.</p>
+    <p class="klein">Daarnaast zijn er ${groot} grote incidenten. Die groeien altijd, ook als dit uit staat. Welke eenheden bij een melding erbij komen, zie en verander je in de Inzetlijst.</p>
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || !w.kans || !w.extra || beheer.bezig} @click=${() =>
       void regel({ d: 'erger', aan: !!w.aan, kans: w.kans, laat: String(100 + Number(w.extra)) }).then((ok) => {
         if (ok) f = null;

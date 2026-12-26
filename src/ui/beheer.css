@@ -496,3 +496,25 @@
   text-align: right;
   padding-right: 20px;
 }
+
+/* Een stap waarin een melding erger wordt */
+#deel-erger {
+  scroll-margin-top: 116px;
+}
+.erbijkies {
+  display: grid;
+  gap: 6px;
+}
+.erbijkies h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.erbijkies .samen {
+  margin: 4px 0 0;
+  color: var(--s);
+}
+.verloop .knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

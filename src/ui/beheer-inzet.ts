@@ -40,7 +40,7 @@ const rolNaam = (x: Nodig): string => {
   return n[0].toUpperCase() + n.slice(1);
 };
 /** Voertuigen met hun aantal. De kleur is die van de dienst. */
-const wagens = (l: Nodig[], plus = false): TemplateResult =>
+export const wagens = (l: Nodig[], plus = false): TemplateResult =>
   html`<span class="wagens">${l.map((x) => html`<span class="wg ${ROLDIENST[x.rol[0]]}"><b>${plus ? '+' : ''}${x.n}</b>${rolNaam(x)}</span>`)}</span>`;
 const aantal = (n: number): string => (n ? `${n} ${n === 1 ? 'voertuig' : 'voertuigen'}` : 'het begin');
 /** Alles wat er na het begin nog bij kan komen. */
@@ -73,10 +73,17 @@ function rij(m: Inzetregel): TemplateResult {
       <p>${euro(m.vol)} bij een 7,5 en ${euro(m.max)} bij het hoogste cijfer.</p>${
         m.id === 'achtervolging'
           ? nothing
-          : html`<button class="knop" @click=${() => {
+          : html`<div class="knoppen">${
+              m.kanErger
+                ? html`<button class="knop aan" @click=${() => {
+                    naarTab('meldingen');
+                    bewerk(m.id, 'erger');
+                  }}>${m.verloop === 'erger' ? 'Verander wat erbij komt' : 'Laat hem erger worden'}</button>`
+                : nothing
+            }<button class="knop" @click=${() => {
               naarTab('meldingen');
               bewerk(m.id);
-            }}>Pas deze melding aan</button>`
+            }}>Pas deze melding aan</button></div>`
       }</div></details>`;
 }
 const kies = <T extends string>(naam: string, l: [T, string][], nu: T, zet: (x: T) => void): TemplateResult =>

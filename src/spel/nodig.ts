@@ -1,0 +1,33 @@
+import type { Nodig } from './meldingen';
+
+/** Rekenen met lijsten van benodigde voertuigen. Staat los, zodat het beheer het ook kan gebruiken. */
+
+/** Voegt lijsten samen. Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. */
+export function bijElkaar(l: Nodig[]): Nodig[] {
+  const m = new Map<string, Nodig>();
+  for (const x of l) {
+    // Vraagt de een om politie en de ander om politie of verkeerspolitie, dan is dat dezelfde vraag.
+    const k = sleutel(x),
+      o = m.get(k);
+    if (!o) m.set(k, x);
+    else if (o.n < x.n || o.rol.length < x.rol.length)
+      m.set(k, { rol: o.rol.length < x.rol.length ? x.rol : o.rol, n: Math.max(o.n, x.n) });
+  }
+  return [...m.values()];
+}
+const sleutel = (x: Nodig): string => (x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join());
+/** Hoeveel er van elk voertuig bij komt, als `eerst` er al is. */
+export function verschil(eerst: Nodig[], daarna: Nodig[]): Nodig[] {
+  const al = (x: Nodig): number => eerst.find((y) => sleutel(y) === sleutel(x))?.n ?? 0;
+  return daarna.flatMap((x) => (x.n > al(x) ? [{ rol: x.rol, n: x.n - al(x) }] : []));
+}
+/** Telt erbij op wat er bij komt. */
+export function erbovenop(eerst: Nodig[], erbij: Nodig[]): Nodig[] {
+  return bijElkaar([
+    ...eerst,
+    ...erbij.map((x) => {
+      const al = eerst.find((y) => sleutel(y) === sleutel(x));
+      return { rol: al?.rol ?? x.rol, n: x.n + (al?.n ?? 0) };
+    }),
+  ]);
+}
