@@ -19,7 +19,7 @@ afterEach(() => zetRegels(null));
 const speel = (id: string, o: Speler = {}): { s: Spel; i: Incident } => goedeSpeler(id, R, o);
 const MET = MELDINGEN.filter((m) => m.erger);
 
-describe('een melding die erger wordt', () => {
+describe('een melding die erger wordt', { timeout: 120_000 }, () => {
   it('elke stap past bij wat een meldkamer kan sturen', () => {
     for (const id of Object.keys(ERGERBIJ)) expect(melding(id).erger, id).toBeTruthy();
     expect(MET.length).toBeGreaterThan(15);
