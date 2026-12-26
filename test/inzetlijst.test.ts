@@ -61,6 +61,8 @@ describe('inzetlijst in het beheer', () => {
       'NL-Alert',
       'GRIP 1',
     ]);
+    // Bij elke stap staat wat de speler zelf moet doen.
+    for (const q of x.stappen) expect(q.tekst, q.titel).toContain('De speler moet hier');
     expect(kort(x.stappen[1].erbij)).toEqual(['1 TS']);
     expect(kort(x.stappen[2].totaal)).toContain('4 TS');
   });

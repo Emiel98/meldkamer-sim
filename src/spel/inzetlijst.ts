@@ -84,11 +84,21 @@ function stappenVan(m: Melding): Stap[] {
     for (let x = 1; x <= schaal; x++)
       stap(
         `Opschalen naar ${schaalNaam(x, m.soort[0]).toLowerCase()}`,
-        'De eenheid vraagt om op te schalen.',
+        'De eenheid vraagt erom. De speler moet hier zelf opschalen.',
         schaalInzet(x, m.soort[0]),
       );
-    if (alert) stap('NL-Alert', 'De omgeving moet ramen en deuren dichthouden.', []);
-    if (grip) stap(`GRIP ${grip}`, 'De officieren komen overleggen.', GRIPROL.map(los));
+    if (alert)
+      stap(
+        'NL-Alert',
+        'De eenheid vraagt erom. De speler moet hier een NL-Alert versturen, zodat de buurt ramen en deuren dichthoudt.',
+        [],
+      );
+    if (grip)
+      stap(
+        `GRIP ${grip}`,
+        `De eenheid vraagt erom. De speler moet hier GRIP ${grip} afkondigen, zodat de officieren kunnen overleggen.`,
+        GRIPROL.map(los),
+      );
   }
   return uit;
 }
