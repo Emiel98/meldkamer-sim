@@ -86,7 +86,7 @@ export function gebiedbeheer(): TemplateResult {
     ${
       w.aan
         ? html`<section class="vak"><h2>Prijs en voorwaarden</h2>${veld('prijs', 'Prijs van de eerste, in euro', 'Hieronder zie je wat elke volgende dan kost.')}${veld('stijgt', 'Elke volgende duurder, in %', 'Zoveel van de eerste prijs komt er steeds bij.')}${veld('na', 'Pas na hoeveel betaalde meldingen?', 'Bij 0 mag het meteen.')}${veld('max', 'Hooguit hoeveel erbij?', 'Nederland heeft er tien, dus 9 is alles.')}</section>
-    <section class="vak"><h2>Prijs per stap<span>Samen ${euro(stappen.reduce((a, x) => a + x.echt, 0))}</span></h2><p class="in2">Dit kost de eerste, de tweede en elke volgende meldkamer erbij. Vul alleen iets in als je een stap zelf wilt bepalen.</p>${stappen.map((x) => html`<label class="prijsveld ${w[`stap.${x.n}`] !== nu[`stap.${x.n}`] ? 'anders' : ''}"><span>${x.n + 1}e erbij: ${euro(x.echt)}<small>${w[`stap.${x.n}`] ? `Zelf gekozen. Gewoon ${euro(x.gewoon)}.` : 'Gewone prijs'}</small></span>${invoer(`stap.${x.n}`, `Prijs van de ${x.n + 1}e meldkamer erbij`, String(x.gewoon))}</label>`)}</section>
+    <section class="vak"><h2>Prijs per stap<span>Samen ${euro(stappen.reduce((a, x) => a + x.echt, 0))}</span></h2><p class="in2">Dit kost de eerste, de tweede en elke volgende meldkamer erbij. Vul alleen iets in als je een stap zelf wilt bepalen.</p>${stappen.map((x) => html`<label class="prijsveld ${w[`stap.${x.n}`] !== nu[`stap.${x.n}`] ? 'anders' : ''}"><span>${x.n + 1}e erbij: ${euro(x.echt)}${w[`stap.${x.n}`] ? html`<small>Zelf gekozen, anders ${euro(x.gewoon)}</small>` : nothing}</span>${invoer(`stap.${x.n}`, `Prijs van de ${x.n + 1}e meldkamer erbij`, String(x.gewoon))}</label>`)}</section>
     <section class="vak"><h2>Wat krijgt een speler erbij?</h2>${DIENSTEN.map((d) => veld(`p.${d}`, `Gratis posten: ${DIENST[d].toLowerCase()}`, 'De dichtstbijzijnde bij de plaats die de speler kiest.'))}${veld('wagens', 'Gratis voertuigen naar keuze', 'De speler kiest zelf welke.')}${DIENSTEN.map((d) => veld(`m.${d}`, `Gratis mensen: ${DIENST[d].toLowerCase()}`, 'Om zelf aan te nemen.'))}</section>
     <section class="vak"><h2>Extra plek in het korps</h2><p class="in2">Dit komt per gekochte meldkamer boven op de plek van de trede.</p>${veld('plekposten', 'Plek voor posten', 'Ook gratis posten nemen plek in.')}${veld('plekwagens', 'Plek voor voertuigen', '')}</section>
     <section class="vak"><h2>Hoe speelt een speler?</h2><div class="blok">${vraag('samen', 'In één dienst', 'Eén meldkamer, of alles samen', 'Eén meldkamer per dienst')}<p class="klein">${w.samen ? 'De speler kiest zelf. Speelt hij alles samen, dan kan een eenheid ver weg moeten en te laat komen.' : 'De speler kiest aan het begin van zijn dienst waar hij werkt. Alleen de voertuigen die daar staan, doen mee.'}</p></div></section>
@@ -96,7 +96,7 @@ export function gebiedbeheer(): TemplateResult {
           () => {
             w[`koop.${i}`] = w[`koop.${i}`] ? '' : '1';
           },
-        )} />${invoer(`los.${i}`, `Eigen prijs van ${naam}`, 'gewoon')}`,
+        )} />${invoer(`los.${i}`, `Eigen prijs van ${naam}`, String(stappen[0].echt))}`,
     )}</div></section>`
         : nothing
     }
