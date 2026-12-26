@@ -3,7 +3,8 @@ import { live } from 'lit-html/directives/live.js';
 import { MELDINGEN, soort } from '../spel/meldingen';
 import { loopt } from '../spel/regels';
 import { vlak } from '../spel/zoek';
-import { beheer, mag, type Tab } from './beheer';
+import { beheer, haalAccounts, mag, type Tab } from './beheer';
+import { zetGroeiblad } from './beheer-groei';
 import { naarTab, openSpeler, toonMelding } from './beheer-delen';
 import { delenVoor, NODIG, ONDERIN, plekVan, zoekWijzer, type Deel, type Tabblad, type Wijzer } from './beheer-wijzer';
 import { ic } from './icons';
@@ -97,6 +98,7 @@ function wijsAan(tekst: string, keer = 0): void {
 }
 const gaNaar = (x: Wijzer) =>
   klaar(() => {
+    if (x.blad) zetGroeiblad(x.blad);
     naarTab(x.t);
     if (x.bij) setTimeout(() => wijsAan(x.bij!), 60);
   });
@@ -135,6 +137,13 @@ function treffers(): Treffer[] {
   }));
   return [...spelers, ...plekken, ...meldingen];
 }
+/** Wie zich net aanmeldde, is ook te vinden. */
+let spelersOp = 0;
+function verseSpelers(): void {
+  if (Date.now() - spelersOp < 30_000) return;
+  spelersOp = Date.now();
+  void haalAccounts();
+}
 function zoekvak(plek: 'kop' | 'menu'): TemplateResult {
   const l = treffers(),
     typt = z.q.trim().length > 1;
@@ -155,6 +164,7 @@ function zoekvak(plek: 'kop' | 'menu'): TemplateResult {
     rij[Math.max(0, Math.min(rij.length - 1, nu + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
   }}><label class="zoekveld">${ic.zoek}<span class="wis">Zoek in het beheer</span><input type="search" id="bzoek-${plek}" autocomplete="off" placeholder="Zoek speler, prijs of instelling" .value=${live(z.q)} @focus=${() => {
     z.open = true;
+    verseSpelers();
     ververs();
   }} @input=${(e: Event) => {
     z.q = (e.target as HTMLInputElement).value;

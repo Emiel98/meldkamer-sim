@@ -165,7 +165,7 @@ function hintbalk(x: Spel): TemplateResult {
       keur.nieuws = NIEUWS;
       bewaarKeur();
     };
-    return html`<div class="hint taak" role="status"><span>Er is nieuws: een eerlijker cijfer als al je eenheden bezig zijn.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Er is nieuws: je kunt er een meldkamer bij kopen.</span><button @click=${() => {
       weg();
       ui.venster = 'nieuw';
       ververs();

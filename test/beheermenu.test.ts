@@ -88,7 +88,15 @@ describe('zoeken in het beheer', () => {
     expect(plekVan('acties')).toBe('Acties');
   });
   it('wijst alleen naar teksten die echt op het scherm staan', () => {
-    const scherm = ['beheer-delen', 'beheer-meer', 'beheer-groei', 'beheer-premium', 'beheer-toegang', 'beheer-week']
+    const scherm = [
+      'beheer-delen',
+      'beheer-meer',
+      'beheer-groei',
+      'beheer-gebied',
+      'beheer-premium',
+      'beheer-toegang',
+      'beheer-week',
+    ]
       .map(lees)
       .join('\n');
     // namen van voertuigen, posten en diensten komen uit het spel zelf

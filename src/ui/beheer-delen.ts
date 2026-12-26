@@ -6,6 +6,8 @@ import { afstandM, type LL } from '../spel/gebied';
 import {
   bemanning,
   euro,
+  gebiedenVan,
+  meldkamersVan,
   GEWOON,
   magOp,
   OPLEIDING,
@@ -393,7 +395,17 @@ function kortblad(a: SpelerInfo, k: Korps | null, n: ReturnType<typeof laadNL>, 
       ? html`<button class="doerij feitrij" @click=${naarBlad(naar)}><span>${naam}</span><b>${tekst}</b>${ic.verder}</button>`
       : html`<div class="doerij feitrij"><span>${naam}</span><b>${tekst}</b><i></i></div>`;
   return html`${k && bez ? html`<section class="stand"><div><b>${euro(k.geld)}</b><small>te besteden</small></div><div><b>${euro(k.verdiend)}</b><small>ooit verdiend</small></div><div><b>${k.missies}</b><small>${k.missies === 1 ? 'melding' : 'meldingen'} betaald</small></div><div><b>${a.gem ? getal(a.gem) : '-'}</b><small>gemiddeld cijfer</small></div></section>` : html`<p class="in0">${p ? 'Deze speler heeft nog geen eigen korps, maar speelt nu wel mee met een ander.' : 'Deze speler heeft nog geen korps gekozen.'}</p>`}
-    <div class="tweekolom"><div><section class="vak"><h2>In het kort</h2>${k && n && bez ? html`${rij('Korps', `${k.basis.naam}, ${n.mk[k.mk].naam}`, 'korps')}${rij('Voertuigen', ((m) => (!k.wagens.length ? 'Geen' : m ? `${k.wagens.length}, ${m} niet klaar` : `${k.wagens.length}, allemaal klaar`))([...bez.values()].filter((x) => x.mist).length), 'korps')}${rij('Mensen', String(k.mensen.length), 'korps')}` : nothing}${rij('Premium', heeftPremium(a.premium, nu) ? (a.premium!.tot ? `Tot en met ${new Date(a.premium!.tot).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Zonder einddatum') : 'Geen', 'premium')}${rij('Waarschuwingen', String(a.waarsch ?? 0), 'streng')}${a.verdacht?.length ? rij('Controle', 'Na te kijken', 'streng') : nothing}${rij('Geblokkeerd', a.dicht ? (a.tot ? `Tot ${datum(a.tot)}` : 'Voorgoed') : 'Nee', 'streng')}
+    <div class="tweekolom"><div><section class="vak"><h2>In het kort</h2>${
+      k && n && bez
+        ? html`${rij(
+            'Korps',
+            `${k.basis.naam}, ${meldkamersVan(k)
+              .map((i) => n.mk[i].naam)
+              .join(', ')}`,
+            'korps',
+          )}${rij('Voertuigen', ((m) => (!k.wagens.length ? 'Geen' : m ? `${k.wagens.length}, ${m} niet klaar` : `${k.wagens.length}, allemaal klaar`))([...bez.values()].filter((x) => x.mist).length), 'korps')}${rij('Mensen', String(k.mensen.length), 'korps')}`
+        : nothing
+    }${rij('Premium', heeftPremium(a.premium, nu) ? (a.premium!.tot ? `Tot en met ${new Date(a.premium!.tot).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Zonder einddatum') : 'Geen', 'premium')}${rij('Waarschuwingen', String(a.waarsch ?? 0), 'streng')}${a.verdacht?.length ? rij('Controle', 'Na te kijken', 'streng') : nothing}${rij('Geblokkeerd', a.dicht ? (a.tot ? `Tot ${datum(a.tot)}` : 'Voorgoed') : 'Nee', 'streng')}
       <div class="doerij feitrij"><span>Laatst gezien</span><b>${datum(a.gezien)}</b><i></i></div><div class="doerij feitrij"><span>Account sinds</span><b>${new Date(a.gemaakt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}</b><i></i></div></section></div>
     <div>${
       k && mag('spelers')
@@ -421,6 +433,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
   const bez = bemanning(k),
     les = k.mensen.filter((m) => m.les).length,
     kan = mag('spelers'),
+    gebied = gebiedenVan(k, n),
     kies = (id: string, opties: [string, string][], leegtekst: string) =>
       html`<select aria-label=${leegtekst} @change=${(e: Event) => {
         v.geef[id] = (e.target as HTMLSelectElement).value;
@@ -429,8 +442,10 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
   const weg = (id: string, a: BeheerActie, wat: string, tekst = 'Weg') =>
       html`<button class="knop klein2 links ${v.zeker === id ? 'rood' : ''}" aria-label="${tekst}: ${wat}" ?disabled=${beheer.bezig} @click=${eerst(id, () => void pas(a))}>${v.zeker === id ? 'Zeker?' : tekst}</button>`,
     rijk = n.post
-      .filter((p) => !k.posten.includes(p.id) && (p.soort === 'he' || n.mk[k.mk].regios.includes(p.regio)))
-      .sort((x, y) => afstandM(x.ll, k.basis.ll) - afstandM(y.ll, k.basis.ll))
+      .filter((p) => !k.posten.includes(p.id) && (p.soort === 'he' || gebied.includes(p.regio)))
+      .map((p) => ({ p, d: Math.min(...[k, ...(k.extra ?? [])].map((x) => afstandM(p.ll, x.basis.ll))) }))
+      .sort((x, y) => x.d - y.d)
+      .map((x) => x.p)
       .slice(0, 60);
   const posten = k.posten.map((id) => {
       const p = n.opPost.get(id)!;
@@ -496,6 +511,20 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               v.nieuwePost = '';
               ververs();
             })}>Geef deze post</button></div></div></section>
+    ${
+      meldkamersVan(k).length < n.mk.length
+        ? html`<section class="vak"><h2>Meldkamer geven</h2><div class="blok"><div class="geefrij los3"><select aria-label="Kies een meldkamer" @change=${(
+            e: Event,
+          ) => {
+            v.geef.mk = (e.target as HTMLSelectElement).value;
+            ververs();
+          }}><option value="" ?selected=${!v.geef.mk}>Kies een meldkamer</option>${n.mk.map((m, i) => (meldkamersVan(k).includes(i) ? nothing : html`<option value=${i} ?selected=${v.geef.mk === String(i)}>${m.naam}</option>`))}</select><button class="knop" ?disabled=${!v.geef.mk || beheer.bezig} @click=${() =>
+            pas({ d: 'gebied', mk: Number(v.geef.mk) }).then(() => {
+              v.geef.mk = '';
+              ververs();
+            })}>Geef deze meldkamer</button></div><p class="klein">De speler betaalt niets en krijgt de posten die bij het kopen horen.</p></div></section>`
+        : nothing
+    }
     ${les ? html`<section class="vak"><h2>Opleidingen<span>${les} bezig</span></h2><div class="blok"><button class="knop links" ?disabled=${beheer.bezig} @click=${() => pas({ d: 'lesklaar' })}>Rond ${les} ${les === 1 ? 'opleiding' : 'opleidingen'} af</button></div></section>` : nothing}`
     }`;
 }

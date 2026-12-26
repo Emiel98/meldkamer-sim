@@ -5,7 +5,7 @@ import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel
 import { isOudNieuw } from '../spel/bijzonder';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
-import { droneRegels } from '../spel/regels';
+import { droneRegels, gebiedRegels } from '../spel/regels';
 import { heeft, premiumeinde, topTempo } from './premium';
 import {
   dronePiloot,
@@ -20,11 +20,17 @@ import {
   rangNaam,
   uitrukVan,
   celVoor,
+  gebiedenVan,
+  meldkamersVan,
+  mkPrijs,
+  waaromNiet,
   bemanning,
   euro,
   nogTot,
   inruil,
   inzetbaar,
+  korpsIn,
+  werktIn,
   lesDuur,
   lesPrijs,
   magOp,
@@ -59,6 +65,7 @@ import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { Landkaart, type Merk, type Punt } from './landkaart';
 import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, type Deel } from './staat';
 import { tekening } from './voertuig';
+import { koopvak, magKopen, mkLijst, mkRegel, werkkeuze } from './gebieden';
 import { groeivak, volregel } from './groei';
 import { weekregel, weekvak } from './weekopdrachten';
 import { erevak } from './eretekens';
@@ -73,6 +80,7 @@ type Kies =
   | { w: 'school'; i: number }
   | { w: 'cel'; i: number }
   | { w: 'mk'; i: number }
+  | /** lijst met alle meldkamers */ { w: 'mks' }
   | null;
 export const LAAG: Record<Laag, { naam: string; kleur: string; r: number; rand?: string }> = {
   po: { naam: 'Politie', kleur: '#2670d8', r: 4 },
@@ -191,6 +199,17 @@ async function stuur(a: KorpsActie, goed = ''): Promise<boolean> {
   if (ok) naWijziging();
   return ok;
 }
+/** Waar je volgende dienst is, en hoeveel voertuigen daar klaarstaan. */
+export function dienstplek(k: Korps): { keuze: TemplateResult | typeof nothing; n: number; bezig: boolean } {
+  const land = k.extra?.length ? laadNL() : null;
+  if (!land) return { keuze: nothing, n: inzetbaar(k).length, bezig: st.bezig };
+  const rijdt = (mk: number): number => inzetbaar(korpsIn(k, land, mk)).length;
+  return {
+    keuze: werkkeuze(k, land, st.bezig, rijdt, (a) => void stuur(a)),
+    n: rijdt(werktIn(k)),
+    bezig: st.bezig,
+  };
+}
 export async function kamerVoorDienst(): Promise<{ kamer: Kamer; dienst: string }> {
   const r = await vraag<{ kamer: Kamer; dienst: string; korps: Korps }>('/api/account/start', {});
   zetKorps(r.korps);
@@ -215,10 +234,11 @@ const duur = (s: number): string => {
       ? `nog ${m} min`
       : `klaar om ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
-const km = (a: LL, b: LL): string => {
-    const d = afstandM(a, b) / 1000;
+const kmTekst = (m: number): string => {
+    const d = m / 1000;
     return d < 10 ? `${d.toFixed(1).replace('.', ',')} km` : `${Math.round(d)} km`;
   },
+  km = (a: LL, b: LL): string => kmTekst(afstandM(a, b)),
   adres = (p: { straat: string; plaats: string }): string => [p.straat, p.plaats].filter(Boolean).join(', '),
   regios = (m: { regios: number[] }): string => m.regios.map((r) => nl!.regio[r]).join(', '),
   plaatsnaam = (p: Plaats): string =>
@@ -250,8 +270,9 @@ function zoekPlaats(l: Plaats[], t: string, n: number): Plaats[] {
 }
 
 /* ---------- Kaart ---------- */
+const regiosVan = (mk: number): number[] | null => (mk >= 0 ? nl!.mk[mk].regios : null);
 function tekenLand(
-  mk: number,
+  bij: number[] | null,
   lagen: Set<Laag>,
   op: (k: Kies) => void,
   merken: Merk[],
@@ -260,7 +281,6 @@ function tekenLand(
 ): void {
   if (!nl) return;
   const n = nl,
-    bij = mk >= 0 ? n.mk[mk].regios : null,
     buiten = (r: number): boolean => !!bij && !bij.includes(r);
   const punten = (): Punt[] => {
     if (extra) return extra;
@@ -322,7 +342,7 @@ function tekenLand(
     return uit.sort((a, b) => Number(!!b.licht) - Number(!!a.licht));
   };
   kaart.zet(
-    extra ? extraSleutel : `${mk}|${regels().v}|${[...lagen].sort().join()}`,
+    extra ? extraSleutel : `${bij ?? ''}|${regels().v}|${[...lagen].sort().join()}`,
     punten,
     merken.map((m) => `${m.klas}${m.tekst}${m.ll}`).join('|'),
     () => merken,
@@ -377,7 +397,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
   queueMicrotask(() => {
     if (s === 1)
       tekenLand(
-        stap.mk,
+        regiosVan(stap.mk),
         new Set<Laag>(['po', 'br', 'am']),
         () => {},
         n.mk.map((m, i) => ({
@@ -391,7 +411,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
     if (s === 2) {
       const l = n.plaats.filter((p) => mk.regios.includes(p.regio));
       tekenLand(
-        stap.mk,
+        regiosVan(stap.mk),
         new Set(),
         () => {},
         pl ? [{ ll: pl.ll, klas: 'basis', tekst: pl.naam }] : [],
@@ -407,7 +427,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
     }
     if (s === 3)
       tekenLand(
-        stap.mk,
+        regiosVan(stap.mk),
         new Set<Laag>([stap.soort]),
         (k) => {
           const p = k?.w === 'post' ? n.opPost.get(k.id) : null;
@@ -441,7 +461,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
   return html`<div class="kiezer"><section class="kiespaneel">${boven}<div class="kiesin">
     ${
       s === 1
-        ? html`${kop('Kies je meldkamer', 'Nederland heeft tien meldkamers. Jij werkt op één daarvan en bouwt in dat gebied je korps op.')}<div class="keuslijst" role="radiogroup" aria-label="Meldkamer">${n.mk.map((m, i) => html`<button role="radio" aria-checked=${stap.mk === i} @click=${() => kiesMk(i)}><b>${m.naam}</b><small>In ${m.plaats}. ${regios(m)}</small></button>`)}</div>`
+        ? html`${kop('Kies je meldkamer', 'Nederland heeft tien meldkamers. Jij begint op één daarvan en bouwt in dat gebied je korps op.')}<div class="keuslijst" role="radiogroup" aria-label="Meldkamer">${n.mk.map((m, i) => html`<button role="radio" aria-checked=${stap.mk === i} @click=${() => kiesMk(i)}><b>${m.naam}</b><small>In ${m.plaats}. ${regios(m)}</small></button>`)}</div>`
         : s === 2
           ? html`${kop('Waar komt je basis?', `Kies een stad of dorp in het gebied van ${mk.naam}. Tik op de kaart of zoek op naam.`)}<label class="zoekveld">${ic.zoek}<span class="wis">Zoek een stad of dorp</span><input type="search" autocomplete="off" placeholder="Zoek een stad of dorp" .value=${live(stap.zoek)} @input=${(
               e: Event,
@@ -659,7 +679,7 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
       : []),
   ];
   const deel = leeg && ui.deel === 'voortgang' ? 'dienst' : ui.deel;
-  return html`<div class="korpskop"><div><h2>Korps ${k.basis.naam}</h2><p>Meldkamer ${n.mk[k.mk].naam}</p></div></div>
+  return html`<div class="korpskop"><div><h2>Korps ${k.basis.naam}</h2><p>${mkRegel(k, n)}</p></div></div>
     <div class="deeltabs" role="tablist" aria-label="Overzicht">${DELEN.filter(([d]) => !leeg || d !== 'voortgang').map(([d, naam]) => html`<button role="tab" aria-selected=${deel === d} @click=${() => naarDeel(d)}>${naam}${d === 'samen' && wat.wacht ? html`<span class="tel">${wat.wacht}</span>` : nothing}</button>`)}</div>
     ${
       deel === 'dienst'
@@ -686,14 +706,26 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
     }${wat.voet ?? nothing}`;
 }
 
+/** Hoe ver iets van je dichtstbijzijnde basis ligt. */
+const dichtbij = (k: Korps, ll: LL): number =>
+  Math.min(...[k.basis, ...(k.extra ?? []).map((x) => x.basis)].map((b) => afstandM(b.ll, ll)));
+const mkBij = (n: Nederland, regio: number): number => n.mk.findIndex((m) => m.regios.includes(regio));
+/** Eén regel over kopen: wat de goedkoopste kost, of wanneer het mag. */
+function mkKort(k: Korps): string {
+  if (!gebiedRegels().aan) return `${meldkamersVan(k).length} van jou`;
+  const over = nl!.mk
+    .map((_, i) => i)
+    .filter((i) => !meldkamersVan(k).includes(i) && !gebiedRegels().dicht.includes(i));
+  if (!over.length) return 'Ze zijn allemaal van jou';
+  return waaromNiet(k, over[0]) || `Vanaf ${euro(Math.min(...over.map((i) => mkPrijs(k, i))))}`;
+}
 function kaarttab(k: Korps, n: Nederland): TemplateResult {
-  const mk = n.mk[k.mk],
-    q = st.zoek,
+  const q = st.zoek,
     pl = q ? zoekPlaats(n.plaats, q, 6) : [],
     s = st.kies;
   queueMicrotask(() =>
     tekenLand(
-      k.mk,
+      gebiedenVan(k, n),
       st.lagen,
       (x) => {
         st.kies = x;
@@ -701,6 +733,7 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
       },
       [
         { ll: k.basis.ll, klas: 'basis', tekst: '' },
+        ...(k.extra ?? []).map((x) => ({ ll: x.basis.ll, klas: 'basis', tekst: '' })),
         ...k.posten.map((id) => {
           const p = n.opPost.get(id)!;
           return {
@@ -747,22 +780,27 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
     <aside class="kaartpaneel">${melding()}${
       s
         ? kaartkeuze(k, n, s)
-        : html`<h2>Posten van heel Nederland</h2><p>Tik op een punt om te zien wat het is. In het gebied van meldkamer ${mk.naam} kun je posten openen. Lichte punten liggen in een ander gebied.</p><h3>Jouw posten</h3>${k.posten.map(
-            (id) => {
-              const p = n.opPost.get(id)!;
-              return html`<button class="doerij" @click=${klik(() => {
-                st.kies = { w: 'post', id };
-                kaart.naar(p.ll, 13);
-              })}><span>${p.naam}<small>${adres(p)}</small></span>${ic.verder}</button>`;
-            },
-          )}${teOpenen(k, n)}`
+        : html`<h2>Posten van heel Nederland</h2><p>Tik op een punt om te zien wat het is. In het gebied van ${mkRegel(k, n).replace(/^M/, 'm')} kun je posten openen. Lichte punten liggen in een ander gebied.</p>${
+            magKopen(k)
+              ? html`<button class="doerij mkerbij" @click=${klik(() => {
+                  st.kies = { w: 'mks' };
+                })}><span>${k.extra?.length ? 'Jouw meldkamers' : 'Meldkamer erbij kopen'}<small>${mkKort(k)}</small></span>${ic.verder}</button>`
+              : nothing
+          }<h3>Jouw posten</h3>${k.posten.map((id) => {
+            const p = n.opPost.get(id)!;
+            return html`<button class="doerij" @click=${klik(() => {
+              st.kies = { w: 'post', id };
+              kaart.naar(p.ll, 13);
+            })}><span>${p.naam}<small>${adres(p)}</small></span>${ic.verder}</button>`;
+          })}${teOpenen(k, n)}`
     }</aside></main>`;
 }
 /** De dichtstbijzijnde posten die je nog kunt openen, met de prijs. */
 function teOpenen(k: Korps, n: Nederland): TemplateResult {
-  const l = n.post
-      .filter((p) => p.soort === st.d && !k.posten.includes(p.id) && n.mk[k.mk].regios.includes(p.regio))
-      .map((p) => ({ p, d: afstandM(p.ll, k.basis.ll) }))
+  const gebied = gebiedenVan(k, n),
+    l = n.post
+      .filter((p) => p.soort === st.d && !k.posten.includes(p.id) && gebied.includes(p.regio))
+      .map((p) => ({ p, d: dichtbij(k, p.ll) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, 8),
     prijs = postPrijs(st.d, undefined, k);
@@ -772,19 +810,31 @@ function teOpenen(k: Korps, n: Nederland): TemplateResult {
         st.kies = { w: 'post', id: p.id };
         st.fout = st.goed = '';
         kaart.naar(p.ll, 13);
-      })}><span>${p.naam}<small>${adres(p)}, ${km(k.basis.ll, p.ll)}</small></span><em>${prijs ? euro(prijs) : 'Gratis'}</em></button>`,
+      })}><span>${p.naam}<small>${adres(p)}, ${kmTekst(dichtbij(k, p.ll))}</small></span><em>${prijs ? euro(prijs) : 'Gratis'}</em></button>`,
   )}`;
 }
 function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResult {
+  const kiesMkOpKaart = (i: number): void => {
+    st.kies = { w: 'mk', i };
+    st.fout = st.goed = '';
+    kaart.pas(n.plaats.filter((p) => n.mk[i].regios.includes(p.regio)).map((p) => p.ll));
+    ververs();
+  };
+  if (s.w === 'mks')
+    return html`<h2>Meldkamers</h2><p>${gebiedRegels().aan ? `Koop er een gebied bij en bouw daar verder. Je hebt ${euro(k.geld)}.` : 'Dit zijn de meldkamers van Nederland.'}</p>${mkLijst(k, n, kiesMkOpKaart)}<button class="knop dof" @click=${klik(
+      () => {
+        st.kies = null;
+      },
+    )}>${ic.terug} Terug</button>`;
   const terug = html`<button class="knop dof" @click=${klik(() => {
       st.kies = null;
       st.fout = st.goed = '';
     })}>${ic.terug} Terug</button>`,
     kop = (l: Laag, naam: string, a: string) =>
-      html`<p class="soortregel">${vlak(l)}${LAAG[l].naam}</p><h2>${naam}</h2>${a ? html`<p>${a}, op ${s.w === 'mk' ? '' : ''}${km(k.basis.ll, s.w === 'post' ? n.opPost.get(s.id)!.ll : s.w === 'zorg' ? n.zorg[s.i].ll : s.w === 'school' ? n.school[s.i].ll : s.w === 'cel' ? n.cel[s.i].ll : n.mk[s.i].ll)} van je basis</p>` : nothing}`;
+      html`<p class="soortregel">${vlak(l)}${LAAG[l].naam}</p><h2>${naam}</h2>${a ? html`<p>${a}, op ${km(k.basis.ll, s.w === 'post' ? n.opPost.get(s.id)!.ll : s.w === 'zorg' ? n.zorg[s.i].ll : s.w === 'school' ? n.school[s.i].ll : s.w === 'cel' ? n.cel[s.i].ll : n.mk[s.i].ll)} van je basis</p>` : nothing}`;
   if (s.w === 'mk') {
     const m = n.mk[s.i];
-    return html`${kop('mk', `Meldkamer ${m.naam}`, m.plaats)}<p>${m.regios.length > 1 ? 'Gebieden' : 'Gebied'}: ${regios(m)}.</p>${s.i === k.mk ? html`<p class="goed">Hier werk jij.</p>` : nothing}${terug}`;
+    return html`${kop('mk', `Meldkamer ${m.naam}`, m.plaats)}<p>${m.regios.length > 1 ? 'Gebieden' : 'Gebied'}: ${regios(m)}.</p>${koopvak(k, n, s.i, st.bezig, (a, goed) => void stuur(a, goed))}${terug}`;
   }
   if (s.w === 'cel') {
     const x = n.cel[s.i];
@@ -818,9 +868,9 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
   const p = n.opPost.get(s.id)!,
     mijn = k.posten.includes(p.id),
     prijs = postPrijs(p.soort, undefined, k),
-    mag = p.soort === 'he' || n.mk[k.mk].regios.includes(p.regio);
+    mag = p.soort === 'he' || gebiedenVan(k, n).includes(p.regio);
   if (!mijn)
-    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}<button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij een andere meldkamer. Je kunt hem niet openen.</p>`}${terug}`;
+    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}<button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij meldkamer ${n.mk[mkBij(n, p.regio)].naam}. Je kunt hem niet openen.</p>${gebiedRegels().aan ? html`<button class="knop" @click=${() => kiesMkOpKaart(mkBij(n, p.regio))}>Bekijk deze meldkamer</button>` : nothing}`}${terug}`;
   const w = k.wagens.filter((x) => x.post === p.id),
     m = k.mensen.filter((x) => x.post === p.id);
   return html`${kop(p.soort, p.naam, adres(p))}<p>${w.length} ${w.length === 1 ? 'voertuig' : 'voertuigen'} en ${mensen(m.length)}.</p><div class="opdrachten"><button class="knop groen" @click=${() => {

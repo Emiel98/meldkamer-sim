@@ -1,6 +1,7 @@
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
+import { MKNAAM, SAMEN } from './gebieden';
 import {
   duurder,
   groeistand,
@@ -25,6 +26,7 @@ import {
   prioKost,
   actief,
   droneRegels,
+  gebiedRegels,
   groeiRegels,
   regels,
   weekRegels,
@@ -194,6 +196,14 @@ export interface Korps {
   /** behaalde eretekens, met wanneer */ ere?: Record<string, number>;
   /** weekopdrachten van deze week */ opdr?: Weekstand;
   /** hoogste trede die dit korps haalde, zie `groei.ts` */ trede?: number;
+  /** meldkamers die erbij zijn gekocht, zie `gebieden.ts` */ extra?: Gebied[];
+  /** in welke meldkamer de volgende dienst is; ontbreekt het, dan de eerste. `SAMEN` is overal */ werkt?: number;
+}
+/** Een meldkamer die een korps erbij kocht. */
+export interface Gebied {
+  mk: number;
+  basis: { naam: string; ll: LL };
+  /** zoveel posten kreeg het korps erbij; die maken de volgende niet duurder */ p: number;
 }
 export type KorpsActie =
   | { d: 'begin'; mk: number; plaats: number; posten: string[] }
@@ -220,6 +230,8 @@ export type KorpsActie =
   | /** koop een eigen drone */ { d: 'drone' }
   | /** eigen snelkiesnummers; leeg is de gewone lijst */ { d: 'nummers'; lijst: Snel[] | null }
   | /** eigen inzetvoorstellen; leeg is overal het gewone */ { d: 'inzet'; lijst: Inzet | null }
+  | /** koop een meldkamer erbij, met een plaats waar je daar begint */ { d: 'meldkamer'; mk: number; plaats: number }
+  | /** waar je volgende dienst is */ { d: 'werkt'; mk: number }
   | { d: 'gelezen' }
   | { d: 'opnieuw' };
 type Uit = { k: Korps | null } | { fout: string };
@@ -423,12 +435,26 @@ const kost = (b: number, nu: number): number => {
 const vast_ = (rol: Rol): number => regels().wagen[rol] ?? WAGEN[rol].prijs,
   les_ = (s: Spec): number => regels().les[s] ?? OPLEIDING[s].prijs;
 /** Hoe groot dit korps mag zijn. Staat groeien uit in het beheer, dan is er alleen de vaste grens. */
-export const groei = (k: Korps): Groeistand | null => (groeiRegels().aan ? groeistand(groeiRegels(), k) : null);
+export function groei(k: Korps): Groeistand | null {
+  if (!groeiRegels().aan) return null;
+  const g = groeistand(groeiRegels(), k),
+    posten = extraPlek(k, 'post'),
+    wagens = extraPlek(k, 'wagen'),
+    ruim = <T extends { posten: number; wagens: number }>(x: T): T => ({
+      ...x,
+      posten: Math.min(MAXPOSTEN, x.posten + posten),
+      wagens: Math.min(MAXWAGENS, x.wagens + wagens),
+    });
+  return { ...ruim(g), ...(g.hierna ? { hierna: ruim(g.hierna) } : {}) };
+}
+/** Hoeveel posten of voertuigen er boven op de trede mogen, door meldkamers die erbij kwamen. */
+export const extraPlek = (k: Korps, wat: 'post' | 'wagen'): number =>
+  (k.extra?.length ?? 0) * gebiedRegels()[wat === 'post' ? 'plekposten' : 'plekwagens'];
 /** Wat een korps al bijkocht bovenop zijn begin, want daarvan stijgt de prijs. */
 const bijgekocht = (k: Korps, wat: 'post' | 'wagen' | 'mens'): number => {
   const b = beginRegels();
   return wat === 'post'
-    ? k.posten.length - 3 - b.posten
+    ? k.posten.length - 3 - b.posten - (k.extra ?? []).reduce((a, x) => a + x.p, 0)
     : wat === 'wagen'
       ? k.wagens.length - b.wagens
       : k.mensen.length - b.mensen.po - b.mensen.br - b.mensen.am;
@@ -464,7 +490,7 @@ export function vol(k: Korps, wat: 'post' | 'wagen'): string {
   if (!g || (post ? k.gratis.p : k.gratis.w)) return '';
   const mag = post ? g.posten : g.wagens;
   if (n < mag) return '';
-  const nog = plekNa(groeiRegels(), post ? 'posten' : 'wagens', n + 1) - k.missies;
+  const nog = plekNa(groeiRegels(), post ? 'posten' : 'wagens', n + 1 - extraPlek(k, wat)) - k.missies;
   return Number.isFinite(nog)
     ? `Je korps heeft nu plek voor ${mag} ${naam}. Na nog ${nog} betaalde ${nog === 1 ? 'melding' : 'meldingen'} mag er een bij.`
     : `Meer dan ${mag} ${naam} kan niet.`;
@@ -478,7 +504,7 @@ function groeit(k: Korps, was: number, nu: number): void {
     nr = tredeVan(g, { ...k, trede: van });
   k.trede = nr;
   if (nr <= van) return;
-  const t = groeistand(g, k),
+  const t = groei(k)!,
     n = g.cadeau * (nr - van);
   k.gratis.w += n;
   k.nieuws = [
@@ -682,7 +708,6 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
   if (!oud) return f('Kies eerst een meldkamer en een basis.');
   if (a.d === 'opnieuw') return { k: null };
   const k = werkBij(oud, nu),
-    mk = nl.mk[k.mk],
     post = (id: string): Post | undefined => (k.posten.includes(id) ? nl.opPost.get(id) : undefined),
     arm = (b: number): Uit => f(`Daar heb je ${euro(b)} voor nodig. Je hebt ${euro(k.geld)}.`);
   switch (a.d) {
@@ -721,7 +746,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
     }
     case 'post': {
       const p = nl.opPost.get(a.id);
-      if (!p || !(p.soort === 'he' || mk.regios.includes(p.regio)))
+      if (!p || !(p.soort === 'he' || gebiedenVan(k, nl).includes(p.regio)))
         return f('Deze post ligt buiten het gebied van je meldkamer.');
       if (k.posten.includes(a.id)) return f('Deze post is al van jou.');
       if (!nl.post.includes(p)) return f('Deze post is er niet meer.');
@@ -732,6 +757,26 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         if (!--k.gratis.p) delete k.gratis.p;
       } else boekt(k, nu, p.naam, -b);
       k.posten.push(p.id);
+      return { k };
+    }
+    case 'meldkamer': {
+      const nee = waaromNiet(k, a.mk);
+      if (nee) return f(nee);
+      const pl = Number.isInteger(a.plaats) ? nl.plaats[a.plaats] : undefined,
+        b = mkPrijs(k, a.mk, nu),
+        g = gebiedRegels();
+      if (!pl || !nl.mk[a.mk].regios.includes(pl.regio)) return f('Kies een plaats in het gebied van die meldkamer.');
+      if (k.geld < b) return arm(b);
+      boekt(k, nu, `Meldkamer ${nl.mk[a.mk].naam}`, -b);
+      voegMkToe(k, nl, a.mk, pl);
+      if (g.wagens) k.gratis.w += g.wagens;
+      for (const d of DIENSTEN) k.gratis[d] += g.mensen[d];
+      return { k };
+    }
+    case 'werkt': {
+      if (!plekkenVoorDienst(k).includes(a.mk)) return f('Hier kun je geen dienst doen.');
+      if (a.mk === k.mk) delete k.werkt;
+      else k.werkt = a.mk;
       return { k };
     }
     case 'sluit': {
@@ -1098,12 +1143,19 @@ export function doeBeheer(
     case 'post': {
       const p = nl.opPost.get(a.id);
       if (!p || k.posten.includes(p.id)) return f('Kies een post die deze speler nog niet heeft.');
-      if (!(p.soort === 'he' || nl.mk[k.mk].regios.includes(p.regio)))
+      if (!(p.soort === 'he' || gebiedenVan(k, nl).includes(p.regio)))
         return f('Deze post ligt buiten het gebied van deze speler.');
       if (k.posten.length >= 60) return f('Deze speler heeft al zestig posten.');
       k.posten.push(p.id);
       nieuws(`Je kreeg een post van de beheerder: ${p.naam}.`);
       return { k, wat: `Post gegeven: ${p.naam}` };
+    }
+    case 'gebied': {
+      if (!nl.mk[a.mk]) return f('Kies een meldkamer.');
+      if (meldkamersVan(k).includes(a.mk)) return f('Deze speler heeft die meldkamer al.');
+      voegMkToe(k, nl, a.mk, grootste(nl, a.mk));
+      nieuws(`Je kreeg een meldkamer van de beheerder: ${nl.mk[a.mk].naam}.`);
+      return { k, wat: `Meldkamer gegeven: ${nl.mk[a.mk].naam}` };
     }
     case 'postweg': {
       const p = mijn(a.id);
@@ -1186,16 +1238,97 @@ const dichtst = <T extends { ll: LL }>(l: T[], ll: LL, n: number): T[] =>
     .sort((a, b) => a.d - b.d)
     .slice(0, n)
     .map((q) => q.x);
-/** Plaatsen waar je meldingen krijgt: rond elke post, de grootste eerst. */
+
+/* ---------- Meldkamers erbij ---------- */
+/** De meldkamers van een korps, de eerste voorop. */
+export const meldkamersVan = (k: Korps): number[] => [k.mk, ...(k.extra ?? []).map((x) => x.mk)];
+/** Alle veiligheidsregio's waar dit korps posten mag hebben. */
+export const gebiedenVan = (k: Korps, nl: Nederland): number[] => meldkamersVan(k).flatMap((i) => nl.mk[i].regios);
+const basesVan = (k: Korps): Korps['basis'][] => [k.basis, ...(k.extra ?? []).map((x) => x.basis)];
+/** Waar een speler zijn dienst kan doen. Alles samen kan alleen als het beheer dat goedvindt. */
+export const plekkenVoorDienst = (k: Korps): number[] =>
+  k.extra?.length ? [...meldkamersVan(k), ...(gebiedRegels().samen ? [SAMEN] : [])] : [k.mk];
+/** Waar de volgende dienst is. */
+export const werktIn = (k: Korps): number =>
+  k.werkt !== undefined && plekkenVoorDienst(k).includes(k.werkt) ? k.werkt : k.mk;
+/** De prijs van deze meldkamer, voor wie er al een paar bijkocht. */
+export const mkPrijs = (k: Korps, mk: number, nu = Date.now()): number => {
+  const g = gebiedRegels();
+  return kost(duurder(g.los[mk] ?? g.prijs, k.extra?.length ?? 0, g.stijgt), nu);
+};
+/** Waarom een korps deze meldkamer niet kan kopen, los van het geld. Leeg als het mag. */
+export function waaromNiet(k: Korps, mk: number): string {
+  const g = gebiedRegels(),
+    al = k.extra?.length ?? 0,
+    nog = g.na - k.missies;
+  if (!MKNAAM[mk]) return 'Kies een meldkamer.';
+  if (meldkamersVan(k).includes(mk)) return 'Deze meldkamer is al van jou.';
+  if (!g.aan) return 'Een meldkamer erbij kopen kan nu niet.';
+  if (g.dicht.includes(mk)) return 'Deze meldkamer is niet te koop.';
+  if (al >= g.max) return `Je mag hooguit ${g.max} ${g.max === 1 ? 'meldkamer' : 'meldkamers'} erbij kopen.`;
+  if (nog > 0) return `Dit kan na nog ${nog} betaalde ${nog === 1 ? 'melding' : 'meldingen'}.`;
+  return '';
+}
+const grootste = (nl: Nederland, mk: number): Nederland['plaats'][number] =>
+  nl.plaats.filter((p) => nl.mk[mk].regios.includes(p.regio)).reduce((a, b) => (b.inwoners > a.inwoners ? b : a));
+/** Zet een meldkamer bij het korps, met de posten die er gratis bij horen: de dichtstbijzijnde. */
+function voegMkToe(k: Korps, nl: Nederland, mk: number, pl: Nederland['plaats'][number]): void {
+  const g = gebiedRegels(),
+    nieuw = DIENSTEN.flatMap((d) =>
+      dichtst(
+        nl.post.filter((p) => p.soort === d && nl.mk[mk].regios.includes(p.regio) && !k.posten.includes(p.id)),
+        pl.ll,
+        g.posten[d],
+      ),
+    ).slice(0, Math.max(0, MAXPOSTEN - k.posten.length));
+  k.posten.push(...nieuw.map((p) => p.id));
+  k.extra = [...(k.extra ?? []), { mk, basis: { naam: pl.naam, ll: pl.ll }, p: nieuw.length }];
+}
+/**
+ * Het deel van een korps dat in deze meldkamer werkt: zijn posten, voertuigen en mensen daar.
+ * Een helikopter doet overal mee. Zonder extra meldkamer is dat het hele korps.
+ */
+export function korpsIn(k: Korps, nl: Nederland, mk = k.mk): Korps {
+  if (!k.extra?.length || mk === SAMEN) return k;
+  const hier = k.extra.find((x) => x.mk === mk),
+    basis = hier?.basis ?? k.basis,
+    nr = hier ? mk : k.mk,
+    regios = nl.mk[nr].regios,
+    posten = k.posten.filter((id) => {
+      const p = nl.opPost.get(id)!;
+      return p.soort === 'he' || regios.includes(p.regio);
+    }),
+    op = new Set(posten);
+  const deel: Korps = {
+    ...k,
+    mk: nr,
+    basis,
+    posten,
+    wagens: k.wagens.filter((w) => op.has(w.post)),
+    mensen: k.mensen.filter((m) => op.has(m.post)),
+  };
+  delete deel.extra;
+  return deel;
+}
+const MAXPLAATSEN = 18;
+/** Plaatsen waar je meldingen krijgt: rond elke post, de grootste eerst. Werk je overal tegelijk, dan om de beurt uit elk gebied. */
 export function werkgebied(k: Korps, nl: Nederland): Nederland['plaats'] {
   const p = k.posten.map((id) => nl.opPost.get(id)!).filter((x) => x.soort !== 'he'),
-    regios = nl.mk[k.mk].regios,
-    l = nl.plaats.filter(
-      (x) =>
-        regios.includes(x.regio) &&
-        ((x.naam === k.basis.naam && afstandM(x.ll, k.basis.ll) < 500) || p.some((q) => afstandM(q.ll, x.ll) < 7500)),
+    bases = basesVan(k),
+    per = meldkamersVan(k).map((mk) =>
+      nl.plaats
+        .filter(
+          (x) =>
+            nl.mk[mk].regios.includes(x.regio) &&
+            (bases.some((b) => x.naam === b.naam && afstandM(x.ll, b.ll) < 500) ||
+              p.some((q) => afstandM(q.ll, x.ll) < 7500)),
+        )
+        .sort((a, b) => b.inwoners - a.inwoners)
+        .slice(0, MAXPLAATSEN),
     );
-  return l.sort((a, b) => b.inwoners - a.inwoners).slice(0, 18);
+  return Array.from({ length: MAXPLAATSEN }, (_, i) => per.flatMap((l) => (l[i] ? [l[i]] : [])))
+    .flat()
+    .slice(0, MAXPLAATSEN);
 }
 const postPlek = (p: Post): Plek => ({
     id: p.id,
@@ -1223,8 +1356,10 @@ const postPlek = (p: Post): Plek => ({
     uitruk: uitrukVan(w, ploeg),
     ...(pechKans(w) ? { pech: pechKans(w) } : {}),
   });
-/** De gevangenissen waar dit korps verdachten heen brengt: de twee dichtst bij de basis. */
-export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => dichtst(nl.cel, k.basis.ll, 2);
+/** De gevangenissen waar dit korps verdachten heen brengt: de twee dichtst bij de basis, en één bij elke extra basis. */
+export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => [
+  ...new Set([...dichtst(nl.cel, k.basis.ll, 2), ...(k.extra ?? []).flatMap((x) => dichtst(nl.cel, x.basis.ll, 1))]),
+];
 /** Eigen posten en gevangenissen die nog niet in de lopende meldkamer staan. */
 export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
   const mist = (id: string) => !kamer.plekken.some((p) => p.id === id);
@@ -1246,7 +1381,14 @@ export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => {
   const b = bemanning(k);
   return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? []));
 };
-export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string): Kamer | { fout: string } {
+/** `mk` is de meldkamer van deze dienst, als het korps er meer heeft. `k` is dan al het deel dat daar werkt, zie `korpsIn()`. */
+export function kamerVan(
+  k: Korps,
+  nl: Nederland,
+  straten: Straat[],
+  id: string,
+  mk?: number,
+): Kamer | { fout: string } {
   const rijdt = inzetbaar(k);
   if (!rijdt.length) return { fout: 'Geen enkel voertuig heeft genoeg mensen. Neem eerst personeel aan.' };
   if (straten.filter((s) => !s.aard).length < 8)
@@ -1256,6 +1398,13 @@ export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string)
     mid = k.basis.ll,
     zorg = [
       ...new Set([
+        ...(k.extra ?? []).flatMap((x) =>
+          dichtst(
+            nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
+            x.basis.ll,
+            1,
+          ),
+        ),
         ...dichtst(
           nl.zorg.filter((z) => z.soort === 'zu'),
           mid,
@@ -1284,7 +1433,7 @@ export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string)
           2,
         ),
       ]),
-    ].slice(0, 16);
+    ].slice(0, 16 + (k.extra?.length ?? 0));
   const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14),
     plekken: Plek[] = [
       ...posten.map(postPlek),
@@ -1323,5 +1472,6 @@ export function kamerVan(k: Korps, nl: Nederland, straten: Straat[], id: string)
     opties: {},
     ...(droneKlaar(k) ? { drone: true as const } : {}),
     ...(k.nummers ? { snel: k.nummers } : {}),
+    ...(mk === undefined ? {} : { mk }),
   };
 }

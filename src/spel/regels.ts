@@ -3,6 +3,7 @@ import { afstandM } from './gebied';
 import type { Spec } from './korps';
 import { gebruikEigen, isNieuw, keurEigen, MAXEIGEN, MAXTEKENS, vasteMelding, type EigenMelding } from './eigen';
 import { eventBekend, eventLoopt, keurEvent, type Evenement } from './event';
+import { gebiedVerschil, keurGebied, MKNAAM, STANDAARDGEBIED, type GebiedRegels } from './gebieden';
 import { keurGroei, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from './groei';
 import { MELDINGEN, soort } from './meldingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
@@ -83,6 +84,7 @@ export interface Regels {
   /** ontbreekt zolang het nooit is ingesteld: dan heeft iedereen alles */ premium?: PremiumRegels;
   /** weekopdrachten; ontbreekt het, dan geldt de standaard */ week?: WeekRegels;
   /** hoe snel een korps groeit; ontbreekt het, dan geldt de standaard */ groei?: GroeiRegels;
+  /** een meldkamer erbij kopen; ontbreekt het, dan geldt de standaard */ gebied?: GebiedRegels;
 }
 export const STANDAARDMIS: [number, number] = [25, 50];
 export const STANDAARDDRONE: DroneRegels = {
@@ -149,6 +151,7 @@ export function metPosten(nl: Nederland, r: Regels): Nederland {
   return { ...nl, post: alle.filter((p) => !weg.has(p.id)), opPost: new Map(alle.map((p) => [p.id, p])) };
 }
 
+export const gebiedRegels = (): GebiedRegels => nu_.gebied ?? STANDAARDGEBIED;
 export const groeiRegels = (): GroeiRegels => nu_.groei ?? STANDAARDGROEI;
 /** Met hoeveel procent de weekbeloning per trede stijgt, hoort bij de groei en reist hier mee. */
 export const weekRegels = (): WeekRegels => {
@@ -158,6 +161,7 @@ export const weekRegels = (): WeekRegels => {
 export type RegelActie =
   | { d: 'week'; aan?: unknown; vanzelf?: unknown; maal?: unknown }
   | { d: 'groei'; groei: unknown }
+  | { d: 'gebied'; gebied: unknown }
   | { d: 'weekeigen'; opdracht: Partial<Opdracht> }
   | { d: 'weekweg'; id: string }
   | {
@@ -455,6 +459,14 @@ export function doeRegels(
       r.groei = g;
       return { r, wat: `Groei: ${wat.join(', ')}` };
     }
+    case 'gebied': {
+      const g = keurGebied(a.gebied);
+      if ('fout' in g) return g;
+      const wat = gebiedVerschil(oud.gebied ?? STANDAARDGEBIED, g, (i) => MKNAAM[i]);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      r.gebied = g;
+      return { r, wat: `Meldkamers kopen: ${wat.join(', ')}` };
+    }
     case 'week': {
       const o = oud.week ?? STANDAARDWEEK,
         vanzelf = heel(a.vanzelf ?? o.vanzelf, 0, 6),
@@ -562,6 +574,7 @@ export type BeheerActie =
   | { d: 'mensweg'; id: string }
   | { d: 'post'; id: string }
   | { d: 'postweg'; id: string }
+  | /** geeft een meldkamer erbij, zonder dat de speler betaalt */ { d: 'gebied'; mk: number }
   | { d: 'lesklaar' }
   | { d: 'opnieuw' };
 export interface Logregel {

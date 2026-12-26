@@ -6945,3 +6945,86 @@ select.koppel {
 .bedden th:first-child {
   z-index: 2;
 }
+
+/* Meldkamers kopen */
+.krijg {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.krijg li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.krijg svg {
+  width: 20px;
+  height: 20px;
+  color: #7fe3a6;
+}
+.mkprijs {
+  font-size: 20px;
+  font-weight: 600;
+}
+.mkerbij {
+  border: 1px solid var(--rand);
+  background: var(--vak2);
+}
+.kaartpaneel .mkerbij {
+  padding: 9px 12px;
+}
+.kiesmk {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+}
+.kiesmk .knop {
+  min-height: 56px;
+  justify-content: start;
+  text-align: left;
+  padding: 6px 12px;
+}
+.kiesmk small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.mktabel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 128px;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 12px;
+}
+.mktabel b {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--s);
+}
+.mktabel b:nth-child(2) {
+  text-align: center;
+}
+.mktabel input[type='checkbox'] {
+  justify-self: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  accent-color: #4f9dff;
+}
+.mktabel input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mktabel input.anders {
+  background: #22405a;
+  border-color: #7fb6ee;
+}
+@media (max-width: 480px) {
+  .mktabel {
+    grid-template-columns: minmax(0, 1fr) 58px 104px;
+  }
+}

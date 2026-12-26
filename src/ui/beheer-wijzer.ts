@@ -105,9 +105,16 @@ export interface Wijzer {
   t: Tab;
   naam: string;
   bij?: string;
+  /** blad binnen het tabblad dat eerst open moet */ blad?: 'treden' | 'gebied';
   /** andere woorden waarmee iemand dit zoekt */ ook?: string;
 }
 const w = (t: Tab, naam: string, bij = '', ook = ''): Wijzer => ({ t, naam, ...(bij ? { bij } : {}), ook });
+const GROEI: Wijzer[] = [
+  w('groei', 'Groei aan of uit', 'Aan of uit', 'uitzetten'),
+  w('groei', 'Elke volgende wordt duurder', 'Elke volgende wordt duurder', 'procent stijgen duurder'),
+  w('groei', 'Treden', 'Treden', 'maximum plek hoeveel posten voertuigen'),
+  w('groei', 'Beloning bij een nieuwe trede', 'Beloning', 'cadeau gratis'),
+];
 const VAST: Wijzer[] = [
   w('nu', 'Wie er nu speelt', 'Nu aan het spelen', 'online meekijken live kijk mee dienst'),
   w('nu', 'Laatste diensten', 'Laatste diensten', 'gespeeld vandaag'),
@@ -143,10 +150,20 @@ const VAST: Wijzer[] = [
   w('begin', 'Gratis mensen', 'Gratis mensen', 'personeel begin start'),
   w('begin', 'Wanneer een voertuig vrijkomt', 'Wat mag een speler al?', 'vanaf vrijspelen slot'),
   w('begin', 'Welkomstbericht', 'Welkomstbericht', 'welkom tekst nieuw'),
-  w('groei', 'Groei aan of uit', 'Aan of uit', 'uitzetten'),
-  w('groei', 'Elke volgende wordt duurder', 'Elke volgende wordt duurder', 'procent stijgen duurder'),
-  w('groei', 'Treden', 'Treden', 'maximum plek hoeveel posten voertuigen'),
-  w('groei', 'Beloning bij een nieuwe trede', 'Beloning', 'cadeau gratis'),
+  ...GROEI.map((x) => ({ ...x, blad: 'treden' as const })),
+  ...(
+    [
+      ['Meldkamers kopen aan of uit', 'Kopen aan of uit', 'extra gebied uitbreiden'],
+      ['Prijs van een meldkamer erbij', 'Prijs en voorwaarden', 'kopen kost gebied euro duurder'],
+      [
+        'Wat een speler krijgt bij een meldkamer',
+        'Wat krijgt een speler erbij?',
+        'gratis posten voertuigen gebied kopen',
+      ],
+      ['Meldkamers samen of apart spelen', 'Hoe speelt een speler?', 'dienst gebied overal tegelijk kopen'],
+      ['Prijs per meldkamer', 'Per meldkamer', 'eigen niet te koop amsterdam rotterdam limburg'],
+    ] as const
+  ).map(([naam, bij, ook]) => ({ ...w('groei', naam, bij, ook), blad: 'gebied' as const })),
   w('posten', 'Post toevoegen of verbergen', '', 'bureau kazerne ambulancepost nieuw locatie'),
   w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone paneel aan uit'),
   w('premium', 'Wie premium heeft', 'Wie heeft premium?', 'geven spelers'),

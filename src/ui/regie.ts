@@ -9,6 +9,7 @@ import {
   droneKlaar,
   drukteVoor,
   inDienst,
+  korpsIn,
   nieuweEre,
   nieuweOpdr,
   nieuweTrede,
@@ -880,6 +881,10 @@ function bijwerken(): void {
     else s.naStil = x;
   }
   if (!s?.loon || !s.kamer || st.rol !== 'leider' || s.afgelopen || !k || bijBezig || k.kamer !== s.kamer.id) return;
+  // Heeft het korps meer meldkamers, dan doet alleen mee wat in het gebied van deze dienst staat.
+  const land = k.extra?.length ? laadNL() : null;
+  if (k.extra?.length && !land) return;
+  const hier = land ? korpsIn(k, land, s.kamer.mk) : k;
   const heel = s.kamer.eenheden
     .filter((v) => v.pech && k.wagens.some((w) => w.id === v.id && !pechKans(w)))
     .map((v) => v.id);
@@ -887,12 +892,12 @@ function bijwerken(): void {
     voerUit({ d: 'heel', ids: heel }, st.ik);
     gebruikt = s.kamer;
   }
-  if (droneKlaar(k) && !s.kamer.drone) {
+  if (droneKlaar(hier) && !s.kamer.drone) {
     voerUit({ d: 'erbij', eenheden: [], plekken: [], drone: true }, st.ik);
     gebruikt = s.kamer;
   }
-  const l = nieuweWagens(k, s.kamer),
-    om = k.wagens.filter((w) => s.kamer!.eenheden.some((v) => v.id === w.id && v.thuis !== w.post)),
+  const l = nieuweWagens(hier, s.kamer),
+    om = hier.wagens.filter((w) => s.kamer!.eenheden.some((v) => v.id === w.id && v.thuis !== w.post)),
     cel = !s.kamer.plekken.some((p) => p.soort === 'gevangenis') && celVroeg !== s.nr;
   if (!l.length && !om.length && !cel) return;
   const nl = laadNL();
@@ -900,7 +905,7 @@ function bijwerken(): void {
   const kamer = s.kamer;
   const zet = (plekken: Kamer['plekken']): void => {
     if (st.s !== s) return;
-    const e = inDienst(l, nl, k).filter((v) => [...kamer.plekken, ...plekken].some((p) => p.id === v.thuis));
+    const e = inDienst(l, nl, hier).filter((v) => [...kamer.plekken, ...plekken].some((p) => p.id === v.thuis));
     if (!e.length && !plekken.length && !om.length) return;
     if (e.length || plekken.length)
       voerUit(
@@ -908,7 +913,7 @@ function bijwerken(): void {
         st.ik,
       );
     const nu = om.filter((w) => s.kamer!.plekken.some((p) => p.id === w.post));
-    for (const v of inDienst(nu, nl, k)) voerUit({ d: 'stal', id: v.id, post: v.thuis, naam: v.naam }, st.ik);
+    for (const v of inDienst(nu, nl, hier)) voerUit({ d: 'stal', id: v.id, post: v.thuis, naam: v.naam }, st.ik);
     gebruikt = s.kamer;
     if (nu.length)
       meldKorps(

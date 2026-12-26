@@ -82,6 +82,7 @@ export interface Kamer {
   opties: Partial<Opties>;
   /** het korps heeft een eigen drone met een piloot */ drone?: true;
   /** eigen snelkiesnummers van het korps */ snel?: Snel[];
+  /** voor welke meldkamer van het korps deze dienst is, als het er meer heeft */ mk?: number;
 }
 export const STANDAARD: Kamer = {
   id: 'gelderland',

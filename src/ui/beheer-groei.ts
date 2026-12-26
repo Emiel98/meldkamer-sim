@@ -5,6 +5,7 @@ import { euro, POSTSOORT, WAGEN } from '../spel/korps';
 import { STANDAARDREGELS } from '../spel/regels';
 import { beheer } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
+import { gebiedbeheer } from './beheer-gebied';
 import { segment, ververs } from './staat';
 
 /** Groei in het beheer: hoe snel alles duurder wordt, en hoeveel plek elke trede geeft. */
@@ -27,7 +28,25 @@ const terug = (w: Vorm): unknown => ({
 const proef = (prijs: number, procent: string): string =>
   [0, 5, 20, 40].map((n) => euro(duurder(prijs, n, Number(procent) || 0))).join(', ');
 
-export function groeibeheer(): TemplateResult {
+/** Groei heeft twee bladen, zodat niet alles onder elkaar staat. */
+export type Groeiblad = 'treden' | 'gebied';
+let blad: Groeiblad = 'treden';
+export const zetGroeiblad = (b: Groeiblad): void => {
+  blad = b;
+};
+const BLADEN: [Groeiblad, string][] = [
+  ['treden', 'Treden en prijzen'],
+  ['gebied', 'Meldkamers kopen'],
+];
+export const groeibeheer = (): TemplateResult =>
+  html`<h2>Groei</h2><nav class="bladen" aria-label="Onderdelen van Groei">${BLADEN.map(
+    ([b, naam]) =>
+      html`<button aria-current=${b === blad ? 'page' : 'false'} @click=${klik(() => {
+        blad = b;
+        beheer.fout = beheer.goed = '';
+      })}>${naam}</button>`,
+  )}</nav>${blad === 'gebied' ? gebiedbeheer() : tredenbeheer()}`;
+function tredenbeheer(): TemplateResult {
   const nu = uit(beheer.regels.groei ?? STANDAARDGROEI),
     gewoon = uit(STANDAARDGROEI),
     w = (f ??= { ...nu }),
@@ -42,7 +61,7 @@ export function groeibeheer(): TemplateResult {
     }} />`;
   const veld = (k: Getal, naam: string, uitleg: string): TemplateResult =>
     html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${w[k] !== gewoon[k] ? ` Gewoon ${gewoon[k]}.` : ''}</small></span>${invoer(k, naam)}</label>`;
-  return html`<h2>Groei</h2>${melding()}<p class="in0">Hier bepaal je hoe lang een korps nodig heeft om groot te worden. Een wijziging geldt meteen voor iedereen. Wat iemand al heeft, houdt hij.</p>
+  return html`${melding()}<p class="in0">Hier bepaal je hoe lang een korps nodig heeft om groot te worden. Een wijziging geldt meteen voor iedereen. Wat iemand al heeft, houdt hij.</p>
     <section class="vak"><h2>Aan of uit</h2><div class="blok">${segment<number>(
       'Groeien in stappen',
       [

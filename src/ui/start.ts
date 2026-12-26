@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { STANDAARD } from '../spel/kamer';
-import { euro, inzetbaar, salaris, type Korps } from '../spel/korps';
+import { euro, salaris, type Korps } from '../spel/korps';
 import { klok, type Spel } from '../spel/sim';
 import type { Openbaar } from '../spel/live';
 import { regellinks } from './inloggen';
@@ -14,6 +14,7 @@ import {
   korpsduur,
   korpsnaam,
   korpsNu,
+  dienstplek,
   korpsscherm,
   snelheid,
   vraagOpnieuw,
@@ -202,7 +203,8 @@ const keuzes = (): TemplateResult => html`${korpsduur()}${snelheid()}${avondkeuz
   keuzesom = (): string =>
     `${{ 0: 'Tot ik stop', 1800: 'Half uur', 3600: 'Eén uur', 7200: 'Twee uur' }[keur.lengte] ?? 'Tot ik stop'}, ${Math.min(keur.vaart, topTempo())}x${keur.feest || isOudNieuw(new Date()) ? ', oud en nieuw' : ''}`;
 function dienstblok(k: Korps): TemplateResult {
-  const n = inzetbaar(k).length,
+  const { n, keuze, bezig } = dienstplek(k),
+    dicht = lijst.bezig || bezig || !n,
     kan = !!hervatbaar();
   return html`<h3>Begin je dienst</h3>${uitnodigingen()}${hervatknop()}${
     !keur.les && !kan
@@ -212,7 +214,7 @@ function dienstblok(k: Korps): TemplateResult {
           ververs();
         }}>Sla over</button></div>`
       : nothing
-  }${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${lijst.bezig || !n} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.` : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
+  }${keuze}${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${dicht} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${dicht} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.` : k.extra?.length ? 'In deze meldkamer staat nog geen voertuig klaar. Koop er een, of verplaats er een met zijn bemanning.' : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
 const samenmet = (): TemplateResult => html`${vriendenvak()}${meedoen()}`;
 export function beginscherm(): TemplateResult {

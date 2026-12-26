@@ -114,8 +114,12 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-26b';
+export const NIEUWS = '2026-12-26c';
 const NIEUW: [string, string][] = [
+  [
+    'Koop er een meldkamer bij',
+    'Is je korps groot genoeg, dan koop je op de kaart een tweede meldkamer. Je krijgt daar je eerste posten en bouwt verder. Aan het begin van je dienst kies je waar je werkt.',
+  ],
   [
     'Een eerlijker cijfer',
     'Is er niemand vrij en zet je meteen een eenheid klaar met Hierna, dan telt het wachten niet mee voor je cijfer.',

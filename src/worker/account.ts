@@ -20,11 +20,13 @@ import {
   doeBeheer,
   doeKorps,
   kamerVan,
+  korpsIn,
   kortKorps,
   nieuwePosten,
   OPLEIDING,
   werkBij,
   werkgebied,
+  werktIn,
   type Korps,
   type KorpsActie,
   type Korpskort,
@@ -1361,16 +1363,18 @@ export async function accountApi(
       const regels = await haalRegels(env),
         q = await speler(k.naam).haal(k.token, regels);
       if ('fout' in q) return uit(q);
-      const ko = q.korps ? (JSON.parse(q.korps) as Korps) : null;
-      if (!ko) return json({ fout: 'Kies eerst een meldkamer en een basis.' }, 400);
-      const nr = ko.kamernr + 1,
+      const heel = q.korps ? (JSON.parse(q.korps) as Korps) : null;
+      if (!heel) return json({ fout: 'Kies eerst een meldkamer en een basis.' }, 400);
+      const nl = metRegels(regels),
+        waar = werktIn(heel),
+        ko = korpsIn(heel, nl, waar),
+        nr = ko.kamernr + 1,
         id = `${/^(korps_[\w-]+)_\d+$/.exec(ko.kamer)?.[1] ?? `korps_${los(9)}`}_${nr}`,
-        nl = metPosten(NL, JSON.parse(regels) as Regels),
         grond = werkgebied(ko, nl),
         zaad = (ko.zaad + nr) >>> 0,
         [adressen, plekken] = await Promise.all([opTijd(haal.adressen(grond, zaad)), opTijd(haal.buiten(grond, zaad))]),
         straten = adressen.length >= 20 ? adressen : await stratenVoor(env, grond, zaad, mag('straten')),
-        kamer = kamerVan(ko, nl, [...straten, ...plekken], id);
+        kamer = kamerVan(ko, nl, [...straten, ...plekken], id, heel.extra?.length ? waar : undefined);
       if ('fout' in kamer) return json(kamer, 400);
       await zaal.zetKorpsKamer(kamer, nr > 3 ? id.replace(/_\d+$/, `_${nr - 3}`) : '');
       const dienst = dienstNummer(id, los(9)),
@@ -1385,9 +1389,10 @@ export async function accountApi(
         q = await speler(k.naam).haal(k.token, regels);
       if ('fout' in q) return uit(q);
       const ko = q.korps ? (JSON.parse(q.korps) as Korps) : null,
+        nl = metPosten(NL, JSON.parse(regels) as Regels),
         kamer = ko?.kamer ? ((await zaal.kamer(ko.kamer)) as Kamer | null) : null;
       if (!ko || !kamer) return json({ fout: 'Deze dienst bestaat niet meer.' }, 400);
-      const p = nieuwePosten(ko, metPosten(NL, JSON.parse(regels) as Regels), kamer);
+      const p = nieuwePosten(korpsIn(ko, nl, kamer.mk), nl, kamer);
       if (p.length) await zaal.zetKorpsKamer({ ...kamer, plekken: [...kamer.plekken, ...p] }, '');
       return json({ plekken: [...kamer.plekken.filter((x) => x.soort === 'post' || x.soort === 'gevangenis'), ...p] });
     }

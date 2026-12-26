@@ -117,6 +117,24 @@ function speel(
 const ZONDER: Regels = { ...STANDAARDREGELS, groei: { ...STANDAARDGROEI, aan: false } };
 const alles = (k: Korps): boolean => k.posten.length > 50 || k.wagens.length > 100;
 
+/** Koopt meldkamers zodra er geld voor is. Geeft per meldkamer op welke dag dat was. */
+function meldkamers(dagen: number, uren: number, tempo: number, max: number): number[] {
+  const op: number[] = [];
+  speel(dagen, uren, tempo, max, (dag, k) => {
+    // wat overblijft na alles wat het korps zelf nog kan kopen
+    let q: Korps = { ...k, geld: k.geld - op.reduce((a, _, i) => a + 250_000 * (1 + i / 2), 0) };
+    q = { ...q, extra: op.map((_, i) => ({ mk: (mk + 1 + i) % 10, basis: k.basis, p: 0 })) };
+    for (let i = 0; i < 10; i++) {
+      const plaats = NL.plaats.findIndex((p) => NL.mk[i].regios.includes(p.regio)),
+        a: KorpsActie = { d: 'meldkamer', mk: i, plaats };
+      if (!lukt(q, a)) continue;
+      op.push(dag);
+      return;
+    }
+  });
+  return op;
+}
+
 describe('Groei van een korps', () => {
   it('was zonder treden in een week klaar, en nu niet meer', () => {
     zetRegels(ZONDER);
@@ -142,6 +160,12 @@ describe('Groei van een korps', () => {
         l[i - 1].wagens.length + l[i - 1].posten.length + l[i - 1].mensen.length,
       );
     expect(l.at(-1)!.trede).toBe(5);
+  });
+  it('laat een meldkamer erbij een doel voor weken zijn, niet voor de eerste week', () => {
+    // wie eerst alles voor zijn korps koopt en acht uur per dag op de hoogste snelheid speelt
+    const l = meldkamers(35, 8, 8, 45);
+    expect(l[0]).toBeGreaterThan(14);
+    expect(l.length).toBeLessThanOrEqual(2);
   });
   it('maakt elk volgend stuk duurder, maar het begin blijft gelijk', () => {
     const k = { ...nieuw(), geld: 1e7, missies: 500 };
