@@ -7015,6 +7015,42 @@ select.koppel {
 .mktabel b:nth-child(2) {
   text-align: center;
 }
+.mktabel .mknaam {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mktabel .mknaam:disabled {
+  cursor: default;
+}
+.mktabel .mknaam i {
+  color: var(--s);
+  font-style: normal;
+}
+.mktabel .mknaam small {
+  white-space: nowrap;
+}
+.mkprijzen {
+  grid-column: 1 / -1;
+  margin: 0 0 8px;
+  padding: 4px 12px;
+  background: #0f1e2b;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.mkprijzen li {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+}
 .mktabel input[type='checkbox'] {
   justify-self: center;
   width: 22px;

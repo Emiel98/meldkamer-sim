@@ -1,7 +1,14 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN } from '../spel/eenheden';
-import { AANTALMK, MKNAAM, STANDAARDGEBIED, type GebiedRegels } from '../spel/gebieden';
+import {
+  AANTALMK,
+  gebiedPrijzen,
+  MKNAAM,
+  STANDAARDGEBIED,
+  type GebiedRegels,
+  type PrijsRegels,
+} from '../spel/gebieden';
 import { duurder } from '../spel/groei';
 import { euro } from '../spel/korps';
 import { beheer } from './beheer';
@@ -43,11 +50,41 @@ const terug = (w: Vorm): unknown => ({
   dicht: MKNAAM.flatMap((_, i) => (w[`koop.${i}`] ? [] : [i])),
 });
 
-/** Wat een meldkamer kost als eerste en als laatste, met elk bedrag op één regel. */
-const vanTot = (a: number, b: number): string => {
-  const [x, y] = [a, b].map((n) => euro(n).replace(' ', '\u00a0'));
-  return a === b ? x : `${x} tot ${y}`;
-};
+/** De meldkamer waarvan alle prijzen openstaan. */
+let open = -1;
+const getallen = (w: Vorm, k: 'stap' | 'los', n: number): Record<string, number> =>
+  Object.fromEntries(
+    Array.from({ length: n }, (_, i) => i).flatMap((i) => (w[`${k}.${i}`] ? [[i, Number(w[`${k}.${i}`])]] : [])),
+  );
+/** De prijzen die nu zijn ingevuld, ook als ze nog niet zijn bewaard. */
+const prijsRegels = (w: Vorm): PrijsRegels => ({
+  prijs: Number(w.prijs) || 0,
+  stijgt: Number(w.stijgt) || 0,
+  max: Number(w.max) || 1,
+  stap: getallen(w, 'stap', STAPPEN.length),
+  los: getallen(w, 'los', AANTALMK),
+});
+/** Eén meldkamer: de naam klapt open en toont wat hij kost als eerste, als tweede en zo door. */
+function mkRij(w: Vorm, i: number, eigen: TemplateResult): TemplateResult {
+  const naam = MKNAAM[i],
+    koop = !!w[`koop.${i}`],
+    prijzen = gebiedPrijzen(prijsRegels(w), i),
+    uitgeklapt = koop && open === i,
+    laatste = prijzen.length;
+  const kort = html`<small>1e: ${euro(prijzen[0])}</small>${
+    laatste > 1 ? html`<small>${laatste}e: ${euro(prijzen[laatste - 1])}</small>` : nothing
+  }`;
+  return html`<button class="mknaam" aria-expanded=${uitgeklapt} ?disabled=${!koop} @click=${klik(() => {
+    open = uitgeklapt ? -1 : i;
+  })}><i aria-hidden="true">${koop ? (uitgeklapt ? '−' : '+') : ''}</i><span>${naam}${koop ? kort : html`<small>Niet te koop</small>`}</span></button>
+    <input type="checkbox" aria-label="${naam} te koop" .checked=${live(koop)} @change=${klik(() => {
+      w[`koop.${i}`] = koop ? '' : '1';
+    })} />${eigen}${
+      uitgeklapt
+        ? html`<ol class="mkprijzen" aria-label="Prijzen van ${naam}">${prijzen.map((x, n) => html`<li><span>${n + 1}e erbij</span><span>${euro(x)}</span></li>`)}</ol>`
+        : nothing
+    }`;
+}
 export function gebiedbeheer(): TemplateResult {
   const nu = uit(beheer.regels.gebied ?? STANDAARDGEBIED),
     gewoon = uit(STANDAARDGEBIED),
@@ -79,8 +116,7 @@ export function gebiedbeheer(): TemplateResult {
       n,
       gewoon: reken(w.prijs, n),
       echt: w[`stap.${n}`] ? Number(w[`stap.${n}`]) : reken(w.prijs, n),
-    })),
-    laatste = stappen.length - 1;
+    }));
   return html`${melding()}<p class="in0">Een speler kan er een meldkamer bij kopen en daar verder bouwen. Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, houdt hij.</p>
     <section class="vak"><h2>Kopen aan of uit</h2><div class="blok">${vraag('aan', 'Meldkamers kopen', 'Aan', 'Uit')}</div></section>
     ${
@@ -90,14 +126,7 @@ export function gebiedbeheer(): TemplateResult {
     <section class="vak"><h2>Wat krijgt een speler erbij?</h2>${DIENSTEN.map((d) => veld(`p.${d}`, `Gratis posten: ${DIENST[d].toLowerCase()}`, 'De dichtstbijzijnde bij de plaats die de speler kiest.'))}${veld('wagens', 'Gratis voertuigen naar keuze', 'De speler kiest zelf welke.')}${DIENSTEN.map((d) => veld(`m.${d}`, `Gratis mensen: ${DIENST[d].toLowerCase()}`, 'Om zelf aan te nemen.'))}</section>
     <section class="vak"><h2>Extra plek in het korps</h2><p class="in2">Dit komt per gekochte meldkamer boven op de plek van de trede.</p>${veld('plekposten', 'Plek voor posten', 'Ook gratis posten nemen plek in.')}${veld('plekwagens', 'Plek voor voertuigen', '')}</section>
     <section class="vak"><h2>Hoe speelt een speler?</h2><div class="blok">${vraag('samen', 'Mag een speler kiezen voor alle meldkamers?', 'Open, hij kiest zelf', 'Dicht, één per dienst')}<p class="klein">${w.samen ? 'Een speler met meer meldkamers ziet bij zijn dienst: met één meldkamer, of met alle meldkamers. Speelt hij met alle, dan kan een eenheid ver weg moeten en te laat komen.' : 'De speler kiest aan het begin van zijn dienst waar hij werkt. Alleen de voertuigen die daar staan, doen mee. Wil je het voor één speler openzetten, dan doe je dat op zijn pagina onder Korps.'}</p></div></section>
-    <section class="vak"><h2>Per meldkamer</h2><p class="in2">Vul alleen een prijs in als deze meldkamer duurder of goedkoper is dan gewoon. Die gaat dan voor op de prijs per stap, en stijgt met hetzelfde percentage. Haal het vinkje weg als hij niet te koop is. Onder elke naam staat wat hij kost als eerste en als laatste erbij.</p><div class="mktabel"><b>Meldkamer</b><b>Te koop</b><b>Eigen prijs</b>${MKNAAM.map(
-      (naam, i) =>
-        html`<span>${naam}<small>${!w[`koop.${i}`] ? 'Niet te koop' : w[`los.${i}`] ? vanTot(reken(w[`los.${i}`], 0), reken(w[`los.${i}`], laatste)) : vanTot(stappen[0].echt, stappen[laatste].echt)}</small></span><input type="checkbox" aria-label="${naam} te koop" .checked=${live(!!w[`koop.${i}`])} @change=${klik(
-          () => {
-            w[`koop.${i}`] = w[`koop.${i}`] ? '' : '1';
-          },
-        )} />${invoer(`los.${i}`, `Eigen prijs van ${naam}`, String(stappen[0].echt))}`,
-    )}</div></section>`
+    <section class="vak"><h2>Per meldkamer</h2><p class="in2">De prijs hangt af van hoeveel meldkamers een speler al kocht. Tik op een naam om alle prijzen te zien.</p><p class="in2">Vul een eigen prijs in als deze meldkamer duurder of goedkoper moet zijn. Elke volgende stap komt er dan ${Number(w.stijgt) || 0}% van die prijs bij.</p><div class="mktabel"><b>Meldkamer</b><b>Te koop</b><b>Eigen prijs</b>${MKNAAM.map((naam, i) => mkRij(w, i, invoer(`los.${i}`, `Eigen prijs van ${naam}`, String(stappen[0].echt))))}</div></section>`
         : nothing
     }
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || beheer.bezig} @click=${() =>

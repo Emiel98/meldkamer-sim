@@ -56,9 +56,14 @@ export const STANDAARDGEBIED: GebiedRegels = {
   plekwagens: 6,
   samen: false,
 };
+/** Het deel van de regels dat de prijs bepaalt. */
+export type PrijsRegels = Pick<GebiedRegels, 'prijs' | 'stijgt' | 'stap' | 'los' | 'max'>;
 /** Wat deze meldkamer kost voor wie er al `al` bijkocht. Een eigen prijs van de meldkamer gaat voor, en stijgt met het percentage. */
-export const gebiedPrijs = (g: GebiedRegels, mk: number, al: number): number =>
+export const gebiedPrijs = (g: PrijsRegels, mk: number, al: number): number =>
   g.los[mk] !== undefined ? duurder(g.los[mk], al, g.stijgt) : (g.stap?.[al] ?? duurder(g.prijs, al, g.stijgt));
+/** Wat deze meldkamer kost als eerste erbij, als tweede, en zo door tot het hoogste aantal. */
+export const gebiedPrijzen = (g: PrijsRegels, mk: number): number[] =>
+  Array.from({ length: Math.min(AANTALMK - 1, Math.max(1, g.max)) }, (_, al) => gebiedPrijs(g, mk, al));
 const DIENSTEN: Dienst[] = ['po', 'br', 'am'],
   DIENSTNAAM: Record<Dienst, string> = { po: 'politie', br: 'brandweer', am: 'ambulance' };
 

@@ -3,6 +3,7 @@ import { afstandM } from '../src/spel/gebied';
 import {
   AANTALMK,
   gebiedPrijs,
+  gebiedPrijzen,
   keurGebied,
   MKNAAM,
   SAMEN,
@@ -154,6 +155,18 @@ describe('alles is in te stellen', () => {
     expect(mkPrijs(doe(begin(), KOOP), RDAM, T)).toBe(375_000);
     expect(keurGebied({ ...STANDAARDGEBIED, stap: { 9: 5 } })).toHaveProperty('fout');
     expect(keurGebied({ ...STANDAARDGEBIED, stap: { 0: 'x' } })).toHaveProperty('fout');
+  });
+  it('alle prijzen van een meldkamer op een rij', () => {
+    const l = (g: Partial<GebiedRegels>, mk = ADAM): number[] =>
+      gebiedPrijzen({ ...STANDAARDGEBIED, ...g }, mk).map((x) => x / 1000);
+    expect(l({})).toEqual([250, 375, 500, 625, 750, 875, 1000, 1125, 1250]);
+    expect(l({ max: 3, los: { [ADAM]: 400_000 } })).toEqual([400, 600, 800]);
+    expect(l({ max: 3, los: { [ADAM]: 400_000 }, stap: { 1: 300_000 } }, RDAM)).toEqual([250, 300, 500]);
+    // wat het beheer ziet, is wat een speler betaalt
+    regel({ los: { [RDAM]: 400_000 } });
+    expect(mkPrijs(doe(begin(), KOOP), RDAM, T)).toBe(
+      gebiedPrijzen({ ...STANDAARDGEBIED, los: { [RDAM]: 400_000 } }, RDAM)[1],
+    );
   });
   it('wat je erbij krijgt', () => {
     regel({
