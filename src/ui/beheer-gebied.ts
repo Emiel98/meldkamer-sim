@@ -43,6 +43,11 @@ const terug = (w: Vorm): unknown => ({
   dicht: MKNAAM.flatMap((_, i) => (w[`koop.${i}`] ? [] : [i])),
 });
 
+/** Wat een meldkamer kost als eerste en als laatste, met elk bedrag op één regel. */
+const vanTot = (a: number, b: number): string => {
+  const [x, y] = [a, b].map((n) => euro(n).replace(' ', '\u00a0'));
+  return a === b ? x : `${x} tot ${y}`;
+};
 export function gebiedbeheer(): TemplateResult {
   const nu = uit(beheer.regels.gebied ?? STANDAARDGEBIED),
     gewoon = uit(STANDAARDGEBIED),
@@ -85,9 +90,9 @@ export function gebiedbeheer(): TemplateResult {
     <section class="vak"><h2>Wat krijgt een speler erbij?</h2>${DIENSTEN.map((d) => veld(`p.${d}`, `Gratis posten: ${DIENST[d].toLowerCase()}`, 'De dichtstbijzijnde bij de plaats die de speler kiest.'))}${veld('wagens', 'Gratis voertuigen naar keuze', 'De speler kiest zelf welke.')}${DIENSTEN.map((d) => veld(`m.${d}`, `Gratis mensen: ${DIENST[d].toLowerCase()}`, 'Om zelf aan te nemen.'))}</section>
     <section class="vak"><h2>Extra plek in het korps</h2><p class="in2">Dit komt per gekochte meldkamer boven op de plek van de trede.</p>${veld('plekposten', 'Plek voor posten', 'Ook gratis posten nemen plek in.')}${veld('plekwagens', 'Plek voor voertuigen', '')}</section>
     <section class="vak"><h2>Hoe speelt een speler?</h2><div class="blok">${vraag('samen', 'In één dienst', 'Eén meldkamer, of alles samen', 'Eén meldkamer per dienst')}<p class="klein">${w.samen ? 'De speler kiest zelf. Speelt hij alles samen, dan kan een eenheid ver weg moeten en te laat komen.' : 'De speler kiest aan het begin van zijn dienst waar hij werkt. Alleen de voertuigen die daar staan, doen mee.'}</p></div></section>
-    <section class="vak"><h2>Per meldkamer</h2><p class="in2">Vul alleen een prijs in als deze meldkamer duurder of goedkoper is dan gewoon. Die gaat dan voor op de prijs per stap, en stijgt met hetzelfde percentage. Haal het vinkje weg als hij niet te koop is.</p><div class="mktabel"><b>Meldkamer</b><b>Te koop</b><b>Eigen prijs</b>${MKNAAM.map(
+    <section class="vak"><h2>Per meldkamer</h2><p class="in2">Vul alleen een prijs in als deze meldkamer duurder of goedkoper is dan gewoon. Die gaat dan voor op de prijs per stap, en stijgt met hetzelfde percentage. Haal het vinkje weg als hij niet te koop is. Onder elke naam staat wat hij kost als eerste en als laatste erbij.</p><div class="mktabel"><b>Meldkamer</b><b>Te koop</b><b>Eigen prijs</b>${MKNAAM.map(
       (naam, i) =>
-        html`<span>${naam}<small>${!w[`koop.${i}`] ? 'Niet te koop' : w[`los.${i}`] ? `Als eerste ${euro(reken(w[`los.${i}`], 0))}, als laatste ${euro(reken(w[`los.${i}`], laatste))}` : `Als eerste ${euro(stappen[0].echt)}, als laatste ${euro(stappen[laatste].echt)}`}</small></span><input type="checkbox" aria-label="${naam} te koop" .checked=${live(!!w[`koop.${i}`])} @change=${klik(
+        html`<span>${naam}<small>${!w[`koop.${i}`] ? 'Niet te koop' : w[`los.${i}`] ? vanTot(reken(w[`los.${i}`], 0), reken(w[`los.${i}`], laatste)) : vanTot(stappen[0].echt, stappen[laatste].echt)}</small></span><input type="checkbox" aria-label="${naam} te koop" .checked=${live(!!w[`koop.${i}`])} @change=${klik(
           () => {
             w[`koop.${i}`] = w[`koop.${i}`] ? '' : '1';
           },
