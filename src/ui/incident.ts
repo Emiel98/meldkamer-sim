@@ -15,6 +15,7 @@ import {
 } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
+import { wieIs } from '../spel/persoon';
 import { AFD, EXTERN, GEVAREN, KLEUR, type ExternId, type Patient } from '../spel/zorg';
 import {
   eenheid,
@@ -90,13 +91,13 @@ export function incidentenlijst(x: Spel, na: () => void = () => {}): TemplateRes
   return vak(
     'lijst',
     'Openstaande incidenten',
-    html`<div class="rol"><table><thead><tr><th>Prio</th><th>Tijd</th><th>Nummer</th><th>Diensten</th><th>Soort</th><th>Plaats</th><th>Eenheden</th><th>Toestand</th></tr></thead><tbody>${lijst.map(
+    html`<div class="rol"><table><thead><tr><th>Prio</th><th>Tijd</th><th>Nummer</th><th>Diensten</th><th>Soort</th><th>Plaats</th><th class="breed">Eenheden</th><th>Toestand</th></tr></thead><tbody>${lijst.map(
       (q) =>
         html`<tr class="kies k-${standkleur(x, q)} ${q.id === i?.id ? 'nu' : ''} ${q.status === 'afgehandeld' ? 'af' : rang(q) === 0 ? 'mis' : ''}" tabindex="0" @click=${() => kies(q)} @keydown=${(
           e: KeyboardEvent,
         ) => {
           if (e.key === 'Enter') kies(q);
-        }}><td><span class="pr p${q.prio ?? 0}">${q.prio ?? '?'}</span></td><td class="nietklein">${klok(x, q.gemaakt, false)}</td><td class="nietklein">${q.id}</td><td class="nietklein">${diensten(q).map((d) => html`<span class="dienst ${d}">${DIENST[d][0]}</span>`)}</td><td><b>${q.soort ? soort(q.soort).naam : 'Soort onbekend'}</b><small class="alleenklein">${waarTekst(q)}</small></td><td class="nietklein">${waarTekst(q)}</td><td class="nietklein">${q.eenheden.length}</td><td>${toestand(x, q)}</td></tr>`,
+        }}><td><span class="pr p${q.prio ?? 0}">${q.prio ?? '?'}</span></td><td class="nietklein">${klok(x, q.gemaakt, false)}</td><td class="nietklein nr">${q.id}</td><td class="nietklein">${diensten(q).map((d) => html`<span class="dienst ${d}">${DIENST[d][0]}</span>`)}</td><td><b>${q.soort ? soort(q.soort).naam : 'Soort onbekend'}</b><small class="alleenklein">${waarTekst(q)}</small></td><td class="nietklein waar" title=${waarTekst(q)}>${waarTekst(q)}</td><td class="nietklein breed">${q.eenheden.length}</td><td>${toestand(x, q)}</td></tr>`,
     )}</tbody></table>${lijst.length ? nothing : html`<p class="leeg">Er staan geen incidenten open. Een incident maak je tijdens een gesprek.</p>`}</div>`,
     lijst.length || nothing,
   );
@@ -224,6 +225,13 @@ export function alarmering(x: Spel, i: Incident): TemplateResult {
 /** Tijd tot aankomst bij de gekozen prioriteit, over echte wegen zodra die route bekend is. */
 const tijdNaar = (x: Spel, e: Eenheid, i: Incident): number =>
   schatting(e, i.plek!, routes, i.prio ?? 2, x.opties.rijtijd);
+/** Meteen na een keuze telt een tik bij een andere patiënt even niet. Die was dan nog voor de vorige. */
+let net = { pat: '', t: -1e9 };
+function kiesZiekenhuis(pat: string, naar: string): void {
+  if (net.pat !== pat && performance.now() - net.t < 700) return;
+  net = { pat, t: performance.now() };
+  stuur({ d: 'bestemming', pat, plek: naar });
+}
 export function patient(x: Spel, p: Patient, kort = false): TemplateResult {
   const k = p.status === 'plaats' || p.status === 'onderweg' ? ziekenhuisKeuzes(x, p) : [],
     stand = {
@@ -234,10 +242,10 @@ export function patient(x: Spel, p: Patient, kort = false): TemplateResult {
       overleden: 'Overleden',
     }[p.status],
     rit = !!x.zaken[p.zaak] && p.code === 'RIT';
-  return html`<article class="pat"><header><span class="kleur" style="background:${KLEUR[p.kleur].kleur}">T${p.kleur}</span><div><b>${p.gemeld ? patCode(p) : 'Code volgt'}</b><small>${p.sekse === 'm' ? 'Man' : 'Vrouw'}, ${p.oud} jaar. ${p.wat}</small></div></header>
+  return html`<article class="pat"><header><span class="kleur" style="background:${KLEUR[p.kleur].kleur}">T${p.kleur}</span><div><b>${p.gemeld ? patCode(p) : 'Code volgt'}</b><small>${wieIs(p)}, ${p.oud} jaar. ${p.wat}</small></div></header>
     <p>${stand}${p.eenheid ? html` door <button class="koppeling" @click=${() => openEenheid(p.eenheid!)}>${p.eenheid}</button>` : nothing}${p.naar ? `, naar ${plekNaam(p.naar.plek)}${p.bed ? ', aangemeld' : ''}` : ''}</p>
     ${p.weiger && x.tijd - p.weiger.t < 240 ? html`<p class="fout">${p.weiger.tekst}. <button class="koppeling" @click=${() => stuur({ d: 'bestemming', pat: p.id, plek: p.weiger!.plek, toch: true })}>Stuur toch</button></p>` : nothing}
-    ${k.length && p.mee && p.gemeld && !rit ? html`<div class="zhkeus" data-les="ziekenhuis">${kort ? nothing : html`<small>${AFD[p.afd]}</small>`}${k.map((z) => html`<button class="knop ${p.naar?.plek === z.plek.id ? 'aan' : ''} ${z.van ? '' : 'dof'}" @click=${() => stuur({ d: 'bestemming', pat: p.id, plek: z.plek.id })}><span>${plekNaam(z.plek.id)}<small>${!z.van ? 'Geen afdeling' : z.kan ? `Straks ${z.vrij} van ${z.van} vrij, ${minuten(z.tijd)}` : `Straks vol, ${minuten(z.tijd)}`}</small></span></button>`)}</div>` : nothing}</article>`;
+    ${k.length && p.mee && p.gemeld && !rit ? html`<div class="zhkeus" data-les="ziekenhuis">${kort ? nothing : html`<small>${AFD[p.afd]}</small>`}${k.map((z) => html`<button class="knop ${p.naar?.plek === z.plek.id ? 'aan' : ''} ${z.van ? '' : 'dof'}" @click=${() => kiesZiekenhuis(p.id, z.plek.id)}><span>${plekNaam(z.plek.id)}<small>${!z.van ? 'Geen afdeling' : z.kan ? `Straks ${z.vrij} van ${z.van} vrij, ${minuten(z.tijd)}` : `Straks vol, ${minuten(z.tijd)}`}</small></span></button>`)}</div>` : nothing}</article>`;
 }
 
 /** Hier hoeft geen eenheid heen. Kies zelf wie je belt of een bericht stuurt. */
@@ -335,7 +343,7 @@ export function inzetDelen(
       bezig
         ? html`<div class="diensttitel">Ingezet</div>${i.eenheden.map((id) => {
             const e = eenheid(x, id);
-            return html`<div class="een ${e.sa ? 'wil' : ''}">${statusVlak(e.status)}<button class="naam" @click=${() => openEenheid(id)}>${id}</button><small>${e.sa ? 'Spraakaanvraag' : vast(id).naam}</small><span>${over(x, id)} ${e.sa ? html`<button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button>` : e.mislukt ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Opnieuw</button>` : e.status === 'VV' || e.status === 'OV' ? html`<button class="knop" @click=${() => openChat(id)}>Chat</button>` : html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Terug</button>`}</span></div>`;
+            return html`<div class="een ingezet ${e.sa ? 'wil' : ''}">${statusVlak(e.status)}<button class="naam" @click=${() => openEenheid(id)}>${id}</button><small>${e.sa ? 'Spraakaanvraag' : vast(id).naam}</small><span>${over(x, id)} ${e.sa ? html`<button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button>` : e.mislukt ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Opnieuw</button>` : e.status === 'VV' || e.status === 'OV' ? html`<button class="knop" @click=${() => openChat(id)}>Chat</button>` : html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Terug</button>`}</span></div>`;
           })}`
         : nothing
     }

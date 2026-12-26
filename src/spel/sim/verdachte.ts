@@ -8,9 +8,17 @@ import { nieuwIncident } from './gesprek';
 import { praat, zend } from './porto';
 import { los, naarHuis, vertrek } from './rijden';
 import { klaar } from './stap';
-import type { Incident, Spel, Zaak } from './types';
+import type { Afloop, Incident, Spel, Zaak } from './types';
 
 export const CELROL: Rol[] = ['NH', 'VK'];
+/** Hoeveel verdachten er mee moeten. Kwam de politie te laat, dan kan hij al weg zijn. */
+export const pakAantal = (m: Melding, hoe: Afloop = 'goed'): number =>
+  !m.verdacht ? 0 : hoe === 'goed' ? m.verdacht.n : (m.verdacht.pak?.[hoe] ?? m.verdacht.n);
+/** Zegt een eenheid bij aankomst dat hij de verdachte heeft, terwijl die al weg is? Dan klopt die zin niet. */
+export const eersteVan = (m: Melding, hoe?: Afloop): string =>
+  m.verdacht && hoe && !pakAantal(m, hoe) && /aangehouden|overgenomen|klemgereden/i.test(m.eerste)
+    ? 'De verdachte is al weg. Wij zoeken in de omgeving en praten met de melder.'
+    : m.eerste;
 
 /** De eenheid rijdt met de verdachte weg. Hij blijft bij het incident horen tot de verdachte is overgedragen. */
 function metVerdachte(s: Spel, r: Routes, i: Incident, e: Eenheid, naar: string, prio: Prio): void {

@@ -367,7 +367,7 @@ export interface Melding {
   nodig: Nodig[];
   /** streeftijd in seconden, van opnemen tot de eerste juiste eenheid ter plaatse */ binnen: number;
   eerste: string;
-  later?: { tekst: string; nodig: Nodig[] };
+  later?: { tekst: string; /** als de verdachte al weg was */ weg?: string; nodig: Nodig[] };
   duur: number;
   vervoer?: boolean;
   goed: string;
@@ -378,7 +378,14 @@ export interface Melding {
   /** de zorglijn is voor artsen en ziekenhuizen, de politielijn voor cellen en handhavers, oms is een brandmelder die zelf belt */ lijn?:
     'zorg' | 'oms' | 'politie';
   /** een verdachte van hier naar daar brengen */ cel?: { van: Celplek; naar: Celplek };
-  /** wie er na deze melding mee moet naar het bureau */ verdacht?: { n: number; wie: string };
+  /** wie er na deze melding mee moet naar het bureau */ verdacht?: {
+    n: number;
+    wie: string;
+    /** hoeveel er nog zijn als de politie laat of veel te laat is, passend bij `matig` en `slecht` */ pak?: {
+      matig?: number;
+      slecht?: number;
+    };
+  };
   /** geen eigen eenheid nodig, alleen deze instantie */ buiten?: ExternId;
   /** gepland vervoer: zoveel seconden na het telefoontje staat de patiënt klaar */ rit?: { over: number };
   /** begint bij een politie-eenheid: een auto rijdt door na een stopteken */ jacht?: boolean;
@@ -674,14 +681,18 @@ export const MELDINGEN: Melding[] = [
     },
     sleutel: ['adres', 'waarmee', 'dader', 'voertuig'],
     zeg: ['blijf', 'onderweg'],
-    verdacht: { n: 1, wie: 'Man, donkere kleding, betrapt in de woning' },
+    verdacht: { n: 1, wie: 'Man, donkere kleding, betrapt in de woning', pak: { slecht: 0 } },
     nodig: [n(['NH', 'HG'], 2)],
     binnen: 780,
     eerste: 'Wij naderen stil. Voordeur staat open.',
-    later: { tekst: 'Eén verdachte vast, een tweede is de tuinen in gerend. Graag een hond.', nodig: [n('HG')] },
+    later: {
+      tekst: 'Eén verdachte vast, een tweede is de tuinen in gerend. Graag een hond.',
+      weg: 'Ze zijn net de tuinen in gerend. Graag een hond.',
+      nodig: [n('HG')],
+    },
     duur: 700,
     goed: 'Beide inbrekers zijn aangehouden. De bewoonster is ongedeerd.',
-    matig: 'De inbrekers waren net weg. De bewoonster is ongedeerd.',
+    matig: 'Eén inbreker is aangehouden, de ander is ontkomen. De bewoonster is ongedeerd.',
     slecht: 'De inbrekers zijn ontkomen met sieraden en een laptop. De bewoonster is erg geschrokken.',
   },
 
@@ -721,7 +732,7 @@ export const MELDINGEN: Melding[] = [
     },
     sleutel: ['adres', 'dader', 'wapens'],
     zeg: ['onderweg'],
-    verdacht: { n: 1, wie: 'Man van rond de 20, grijze trui, winkeldiefstal' },
+    verdacht: { n: 1, wie: 'Man van rond de 20, grijze trui, winkeldiefstal', pak: { slecht: 0 } },
     nodig: [n('NH')],
     binnen: 1800,
     eerste: 'Verdachte overgenomen van de beveiliging. Wij nemen eerst de aangifte op.',
@@ -1287,7 +1298,7 @@ export const MELDINGEN: Melding[] = [
     },
     sleutel: ['adres', 'wapens', 'signalement', 'vlucht', 'voertuig'],
     zeg: ['rustig', 'onderweg'],
-    verdacht: { n: 2, wie: 'Jongen in zwarte kleding, overval op een tankstation' },
+    verdacht: { n: 2, wie: 'Jongen in zwarte kleding, overval op een tankstation', pak: { matig: 1, slecht: 0 } },
     nodig: [n('NH', 2)],
     binnen: 600,
     eerste: 'Medewerker opgevangen. Wij kijken uit naar de scooter.',
@@ -1731,7 +1742,7 @@ export const MELDINGEN: Melding[] = [
     },
     sleutel: ['adres', 'wapens', 'dader', 'signalement', 'letsel'],
     zeg: ['druk', 'onderweg'],
-    verdacht: { n: 1, wie: 'Man, zwarte jas en wit petje, steekpartij' },
+    verdacht: { n: 1, wie: 'Man, zwarte jas en wit petje, steekpartij', pak: { matig: 0, slecht: 0 } },
     nodig: [n(['NH', 'HG', 'VK'], 2), n('AMB')],
     binnen: 600,
     eerste: 'Slachtoffer met steekwond in de buik. De omgeving is veilig, wij zoeken naar de verdachte.',

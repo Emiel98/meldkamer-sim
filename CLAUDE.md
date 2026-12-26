@@ -100,6 +100,12 @@
 - Een spoedmelding komt pas als er op tijd iemand vrij is (`VRIJBINNEN` in `ruimte.ts`). Zeg dat nergens in beeld, want het verklapt de prioriteit.
 - Is een andere eenheid eerder bij een incident dan wie klaarstaat, dan stelt `eerder()` een wissel voor en regelt de actie `wissel` die in één keer.
 - Op welk uur en in welke maand een melding past, staat in `src/spel/wanneer.ts`. Een nieuwe melding die niet altijd past, komt daar ook in. Een groet in een openingszin past het spel zelf aan (`openingVan()`).
+- Zet een speler iemand klaar met Hierna terwijl er van die soort niemand vrij is, dan staat dat in `gepland`. De tijd tussen `gepland` en het alarm telt niet mee voor het cijfer (`gewacht()` en `wachtTot()` in `cijfer.ts`).
+- Of een verdachte er nog is, hangt af van hoe op tijd de politie er was (`hoe` in `Zaak`). Zegt `matig` of `slecht` dat iemand is ontkomen, geef de melding dan `pak` in `verdacht`, met hoeveel er nog zijn. Zo zeggen de eenheid, de vervolgmelding en het slot hetzelfde.
+- Moet alles op het rooster wachten, dan kiest `anderNu()` een melding die nu wel kan. Zo is het niet stil terwijl een dienst niets doet.
+- Heeft een vraag geen `feit`, dan zet `gehoord()` het antwoord van de beller zelf in het kladblok.
+- De lijst met patiënten (`teVervoeren()`) houdt zijn volgorde zolang hij in beeld is, zodat een tweede tik nooit bij een andere patiënt terechtkomt.
+- Op een computer blijft de balk bovenin staan tijdens een gesprek, anders verspringt het scherm bij elk telefoontje.
 - In het antwoord op Hoe laat staat bij een rit altijd `{tijd}`; het spel vult de afgesproken tijd in.
 - Wat je zeker moet vragen, haal je op met `sleutelVan()`, nooit rechtstreeks uit `sleutel`.
 - Punten in de lijst Open houden hun plaats (`geordend()` in `src/ui/paneel.ts`), zodat een knop niet onder je vinger verspringt. Wat je daar sluit of wisselt, verandert niet welk incident je open hebt.

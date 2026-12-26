@@ -13,7 +13,7 @@ import { hierna, rijDoor, wachtOp } from './alarm';
 import { eenheid, groet, id, kans, logt, noteer, opKlok, twee, uurNu, zaakVan } from './basis';
 import { zegt } from './bellers';
 import { noteert } from './buiten';
-import { beoordeel } from './cijfer';
+import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
 import { doe } from './doen';
 import { bel, draaiVerhaal, ophangen, zegtBeller } from './gesprek';
 import { aanwezig, goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
@@ -24,7 +24,7 @@ import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
 import { kanRol, opnieuwPlannen, opTijd, past, plan, rust, verseWaar } from './rooster';
 import { ruimte, volgende } from './ruimte';
 import type { Incident, Spel, Zaak } from './types';
-import { afgeleverd, CELROL, haalOp, maakVervolg } from './verdachte';
+import { afgeleverd, CELROL, eersteVan, haalOp, maakVervolg, pakAantal } from './verdachte';
 
 /** Een verdachte staat soms ver weg klaar. De afgesproken tijd laat genoeg ruimte om te rijden, plus tien minuten. */
 function aanrijtijd(s: Spel, m: Melding, w: number): number {
@@ -424,6 +424,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     rol = vast(e.id).rol;
   i.terplaatse[e.id] ??= s.tijd;
   i.aankomstPrio ??= i.prio;
+  if (m.verdacht && CELROL.includes(vast(e.id).rol)) z.hoe ??= hoeOpTijd(m, wachtTot(s, z, i, s.tijd));
   if (!open.some((x) => x.rol.includes(rol))) {
     if (!LEIDING.includes(rol) && rol !== 'RR') {
       i.overbodig++;
@@ -436,7 +437,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       er = al.some((x) => ROLDIENST[x] === hoofd),
       eigen =
         ROLDIENST[rol] === hoofd || !m.nodig.some((x) => x.rol.some((q) => ROLDIENST[q] === hoofd && kanRol([q])));
-    if (eigen && !er) praat(s, e, m.eerste, { incident: i.id });
+    if (eigen && !er) praat(s, e, eersteVan(m, z.hoe), { incident: i.id });
     else if (!al.length)
       praat(
         s,
@@ -459,7 +460,7 @@ export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
     ? mee
         .flatMap((x) => x.eenheden.map((q) => ({ x, e: eenheid(s, q) })))
         .filter(({ e }) => e.status === 'TP' && CELROL.includes(vast(e.id).rol))
-        .slice(0, m.verdacht.n)
+        .slice(0, pakAantal(m, s.zaken[i.zaak].hoe))
     : [];
   let gebracht = false;
   for (const { x, e } of brengt) {

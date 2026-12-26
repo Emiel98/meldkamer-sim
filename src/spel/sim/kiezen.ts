@@ -130,7 +130,8 @@ export const opsomming = (l: Nodig[]): string =>
   l.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + ROLVRAAG[x.rol[0]]).join(' en ');
 /** Wat een eenheid later nog meldt. Hij vraagt alleen om wat jij zelf hebt of voor deze melding leende. */
 export function laterTekst(z: Zaak): string {
-  const { tekst, nodig } = melding(z.m).later!,
+  const { tekst: gewoon, weg, nodig } = melding(z.m).later!,
+    tekst = z.hoe === 'slecht' && weg ? weg : gewoon,
     heb = samen(nodig, z.id);
   if (
     tekort(

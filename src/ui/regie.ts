@@ -747,10 +747,20 @@ export const eruit = (wie: string): void => sessie?.stuur({ t: 'eruit', wie });
 /* ---------- Salaris ---------- */
 /** De server telt per dienst hoeveel meldingen al betaald zijn, dus dubbel sturen kan geen kwaad. */
 const LOON = 'meldkamer-loon',
-  loon = { dienst: '', n: 0, bezig: false, na: 0, per: [] as number[], /** gemeld als meespeler */ mee: false };
+  loon = {
+    dienst: '',
+    n: 0,
+    bezig: false,
+    na: 0,
+    per: [] as number[],
+    /** wat er bij kwam voor weekopdrachten */ bij: [] as number[],
+    /** gemeld als meespeler */ mee: false,
+  };
 /** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
 export const betaaldVoor = (s: Spel, i: number): number | undefined =>
   loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined;
+/** Wat deze melding extra opleverde, omdat er een weekopdracht mee klaar was. */
+export const extraVoor = (s: Spel, i: number): number => (loon.dienst === s.nr ? (loon.bij[i] ?? 0) : 0);
 type Loon = { dienst: string; items: { m: string; c: number; e?: string[]; p?: number }[] };
 const loonVan = (s: Spel): Loon => ({
   dienst: s.nr!,
@@ -776,12 +786,12 @@ async function stuurLoon(l: Loon, van: number): Promise<number> {
   }
   const wk = nieuweOpdr(acc.info?.korps, r.korps);
   if (wk.length) {
-    ui.weekklaar = [
-      ...ui.weekklaar,
-      ...weeklijst(r.korps, weekRegels(), r.korps.opdr!.w)
-        .filter((x) => wk.includes(x.o.id))
-        .map((x) => x.o),
-    ];
+    const klaar = weeklijst(r.korps, weekRegels(), r.korps.opdr!.w)
+      .filter((x) => wk.includes(x.o.id))
+      .map((x) => x.o);
+    ui.weekklaar = [...ui.weekklaar, ...klaar];
+    if (l.dienst === loon.dienst && r.per.length)
+      loon.bij[van + r.per.length - 1] = klaar.reduce((a, o) => a + o.geld, 0);
     weekTot = Math.max(Date.now(), ui.toast ? toastTot : 0, ui.ere.length ? ereTot : 0) + 14000;
   }
   const trede = nieuweTrede(acc.info?.korps, r.korps);
@@ -805,6 +815,7 @@ async function haalLoon(): Promise<void> {
     loon.n = 0;
     loon.na = 0;
     loon.per = [];
+    loon.bij = [];
     loon.mee = false;
   }
   // Wie bij een ander instapt, meldt dat eerst. Vanaf dan verdient hij mee.
@@ -1045,6 +1056,10 @@ function cijferToast(): void {
   if (s.cijfers.length > vorigeCijfers) {
     ui.toast = s.cijfers[s.cijfers.length - 1];
     toastTot = Date.now() + 14000;
+    // Wat daarna in beeld zou komen, wacht op zijn beurt en valt niet weg.
+    if (ui.ere.length) ereTot = Math.max(ereTot, toastTot + 12000);
+    if (ui.weekklaar.length) weekTot = Math.max(weekTot, (ui.ere.length ? ereTot : toastTot) + 14000);
+    if (ui.trede) tredeTot = Math.max(tredeTot, toastTot + 14000, ereTot, weekTot);
   }
   vorigeCijfers = s.cijfers.length;
   // Op een telefoon wacht je cijfer tot je hebt opgehangen, zodat het niets bedekt.

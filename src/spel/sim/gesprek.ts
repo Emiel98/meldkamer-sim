@@ -247,8 +247,20 @@ export const feiten = (s: Spel, g: Gesprek, v: string): string | null => {
     ? `Ophalen om ${klok(s, z.op, false)}`
     : feitVan(z, m)[v]
       ? vul(feitVan(z, m)[v], w)
-      : null;
+      : gehoord(s, g, z, m, v);
 };
+/** Staat er niets vast voor het kladblok, dan komt daar wat de beller zelf zei. Alleen als hij het wist. */
+const ZONDERREGEL = ['adres', 'plaats', 'naam', 'tel', 'waarmee', 'paal', 'waarheen', 'hoelaat'];
+function gehoord(s: Spel, g: Gesprek, z: Zaak, m: Melding, v: string): string | null {
+  const q = vraag(v),
+    t = antwVan(z, m)[v];
+  if (!q || !t || q.groep === 'zeg' || m.lastig || ZONDERREGEL.includes(v)) return null;
+  const zei = vul(t, zaakVan(s, g.zaak).w, beller(s, g).naam).replace(
+    /^((dat |het )?(weet|kan) ik (het |dat |dus |niet |zo |hier |niet zien|zien)*|ik weet het niet|geen idee)[.,!]\s*/i,
+    '',
+  );
+  return zei ? `${q.kort}${q.kort.endsWith('?') ? '' : ':'} ${zei}` : null;
+}
 
 export function bekend(s: Spel, g: Gesprek, vs: string[]): void {
   const i = s.incidenten.find((x) => x.id === g.incident);

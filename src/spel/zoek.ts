@@ -33,7 +33,8 @@ const OOK: Partial<Record<SoortId, string>> = {
   bevalling: 'zwanger geboorte weeen pasgeboren baby',
   kind: 'baby kindje kinderen peuter kleuter koorts koortsstuip stuip schokken brandwond verbrand hete thee verslikt',
   benauwd: 'ademnood astma longen copd kortademig',
-  onwel: 'flauwgevallen flauwte epilepsie suiker diabetes bewusteloos hypo ziek teek',
+  onwel:
+    'flauwgevallen flauwte epilepsie suiker diabetes bewusteloos hypo ziek teek buikpijn buik pijn hoofdpijn duizelig misselijk overgeven braken koorts',
   vergift: 'drugs pil overdosis vergif gif ontstopper',
   zwaar: 'zwaargewond trauma steiger brandwond verbrand',
   meer: 'meerdere gewonden kettingbotsing',
@@ -47,7 +48,7 @@ const OOK: Partial<Record<SoortId, string>> = {
   beklemd: 'klem boom machine vastgeklemd put silo graan',
   spook: 'spookrijden snelweg',
   pech: 'panne kapot auto stilgevallen',
-  lading: 'rommel snelweg band vracht',
+  lading: 'lading verloren rommel weg snelweg band vracht balken pallet',
   snelwegschade: 'vangrail rijkswaterstaat',
   wegdek: 'gat olie verzakking gladheid sinkhole stoplicht verkeerslicht',
   verlaten: 'auto leeg achtergelaten spoor overweg',

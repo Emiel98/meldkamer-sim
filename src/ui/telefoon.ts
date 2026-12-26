@@ -95,7 +95,7 @@ export function telefoon(x: Spel): TemplateResult {
     ${vak(
       'wachtrij',
       'Telefoon',
-      html`<div class="rol">${g ? html`<div class="oproep nu"><b>${duurTekst(x.tijd - g.opgenomen!)}</b><div>${gebied(x, g)}<small>${naam(x, g)}</small></div><span>In gesprek</span></div>` : nothing}
+      html`<div class="rol">${g ? html`<div class="oproep nu"><b>${duurTekst(x.tijd - g.opgenomen!)}</b><div>${gebied(x, g)}<small>${g.extern ? `Over ${g.incident ?? 'een incident'}` : naam(x, g)}</small></div><span>In gesprek</span></div>` : nothing}
       ${belt.map((q) => html`<div class="oproep ${q.lijn === '112' ? '' : q.lijn} ${mijnBel ? '' : 'ander'}"><b>${duurTekst(x.tijd - q.begon)}</b><div>${gebied(x, q)}<small>${voor || (q.soort === 'terug' ? 'Belt opnieuw' : LIJN[q.lijn])}${q.lijn === 'oms' ? '' : `, ${nummerVan(x, q)}`}</small></div><button data-les="opnemen" title=${g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : nothing} @click=${() => op(q.id)}>${mijnBel ? (q.lijn === 'oms' ? 'Neem aan' : 'Neem op') : 'Neem over'}</button></div>`)}
       ${wacht.map((q) => html`<div class="oproep pauze"><b>${duurTekst(x.tijd - q.wachtOp!)}</b><div>${gebied(x, q)}<small>${q.extern ? 'In de wacht' : `${naam(x, q)}, in de wacht`}</small></div><button @click=${() => op(q.id)}>Haal terug</button></div>`)}
       ${bezig.map(
@@ -164,7 +164,7 @@ export const eerder = (x: Spel): TemplateResult[] =>
     .slice(0, 10)
     .map(
       (q) =>
-        html`<div class="oproep oud"><b>${klok(x, q.begon, false)}</b><div>${gebied(x, q)}<small>${q.status === 'gemist' ? 'Niet opgenomen' : q.lijn === 'oms' ? 'Brandmelder' : `${LIJN[q.lijn]}, ${naam(x, q)}, ${duurTekst(q.einde! - q.opgenomen!)}`}</small></div><span></span></div>`,
+        html`<div class="oproep oud"><b>${klok(x, q.begon, false)}</b><div>${gebied(x, q)}<small>${q.status === 'gemist' ? 'Niet opgenomen' : q.lijn === 'oms' ? 'Brandmelder' : `${LIJN[q.lijn]}${q.extern ? '' : `, ${naam(x, q)}`}, ${duurTekst(q.einde! - q.opgenomen!)}`}</small></div><span></span></div>`,
     );
 export const wie = (x: Spel, g: Gesprek): string => x.plekken[g.door ?? '1']?.naam || 'Collega';
 /** Het gesprek van een medespeler, zonder knoppen om iets te zeggen. */

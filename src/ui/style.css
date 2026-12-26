@@ -6977,3 +6977,83 @@ select.koppel {
   grid-template-columns: 62px 62px minmax(0, 1fr);
   column-gap: 8px;
 }
+
+/* Bovenin de instellingen: stoppen zonder te zoeken. */
+.stoprij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  color: var(--s);
+}
+.oproep.oud {
+  grid-template-columns: 56px 1fr 0;
+}
+.velden {
+  align-items: start;
+}
+.r2 td.nr {
+  white-space: nowrap;
+}
+.lijnkop > div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stoprij .knop {
+  white-space: nowrap;
+}
+/* Met het zijpaneel open is er minder plek. Wat je al ziet, valt weg, en niets wordt afgesneden. */
+@media (min-width: 921px) and (max-width: 1720px) {
+  .metpaneel .r2 {
+    grid-template-rows: minmax(150px, 32%) minmax(0, 1fr);
+  }
+  .metpaneel .r2 .breed {
+    display: none;
+  }
+  .metpaneel .r2 .een.ingezet {
+    grid-template-columns: 38px 1fr auto;
+  }
+  .metpaneel .r2 .een.ingezet small {
+    display: none;
+  }
+  .metpaneel .r2 .een.bezet {
+    grid-template: auto auto / 38px 1fr auto;
+    gap: 0 9px;
+  }
+  .metpaneel .r2 .een.bezet .st {
+    grid-row: 1 / 3;
+  }
+  .metpaneel .r2 .een.bezet > b {
+    padding-top: 6px;
+  }
+  .metpaneel .r2 .een.bezet > span:last-child {
+    grid-area: 1 / 3;
+    padding-top: 6px;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .metpaneel .r2 .een.bezet small {
+    grid-area: 2 / 2 / 3 / 4;
+    padding-bottom: 6px;
+  }
+  .metpaneel .r1 .zeg .praat span {
+    display: none;
+  }
+  .metpaneel .r1 .lijnkop b {
+    font-size: 21px;
+  }
+  .metpaneel .r1 .lijnkop .knop {
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 921px) and (max-width: 1279px) {
+  .metpaneel .r2 .een {
+    grid-template-columns: 38px 1fr auto;
+  }
+  .metpaneel .r2 .een:not(.bezet) small {
+    display: none;
+  }
+}

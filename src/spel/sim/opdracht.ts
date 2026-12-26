@@ -4,6 +4,7 @@ import { plek, plekNaam } from '../gebied';
 import { isAf } from '../instantie';
 import { feitVan } from '../lastig';
 import { adresTekst, melding, soort, vul } from '../meldingen';
+import { wieIs } from '../persoon';
 import type { Routes } from '../route';
 import { AFD, EXTERN, externBij } from '../zorg';
 import { eenheid, logt, minuten, noteer, wieNr, zaakVan } from './basis';
@@ -14,7 +15,7 @@ import { buiten, los, naarHuis, over } from './rijden';
 import { rust } from './rooster';
 import { klaar } from './stap';
 import type { Incident, Opdracht, Spel } from './types';
-import { zelfDicht } from './verdachte';
+import { eersteVan, zelfDicht } from './verdachte';
 
 /** Eigen tekst aan een eenheid die op een vaste vraag lijkt, krijgt meteen antwoord. */
 export function herkenPorto(t: string): Opdracht | undefined {
@@ -78,7 +79,7 @@ export function weet(s: Spel, e: Eenheid): string[] {
   const mist = tekort(nodigNu(z), aanwezig(s, z));
   return [
     ...uit,
-    m.eerste,
+    eersteVan(m, z.hoe),
     ...Object.values(m.feit)
       .slice(0, 8)
       .map((t) => `${vul(t, w)}.`),
@@ -150,7 +151,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
           ? 'Dat weten wij nog niet, wij zijn er nog niet.'
           : !l.length
             ? 'Nee, wij zien geen gewonden.'
-            : `Ja, ${l.length === 1 ? 'één' : l.length}. ${l.map((x) => `${x.sekse === 'm' ? 'Man' : 'Vrouw'} van ongeveer ${x.oud}, ${x.wat[0].toLowerCase()}${x.wat.slice(1)}`).join('. ')}.`,
+            : `Ja, ${l.length === 1 ? 'één' : l.length}. ${l.map((x) => `${wieIs(x)} van ongeveer ${x.oud}, ${x.wat[0].toLowerCase()}${x.wat.slice(1)}`).join('. ')}.`,
       );
       break;
     }

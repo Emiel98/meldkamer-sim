@@ -158,7 +158,8 @@ export const ui = {
     | 'weer'
     | 'nieuw'
     | 'paneel'
-    | 'sluiten',
+    | 'sluiten'
+    | 'stoppen',
   instelTab: 'jij' as 'jij' | 'toetsen' | 'spel' | 'drukte',
   eenheid: '',
   portotekst: '',

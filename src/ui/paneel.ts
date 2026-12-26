@@ -63,6 +63,13 @@ function doe(p: Punt): void {
   } else naarScherm(2);
   ververs();
 }
+/** Er wacht niets op jou, maar er kan nog wel van alles lopen. */
+function nietsTeDoen(x: Spel): string {
+  const n = x.incidenten.filter((i) => i.status === 'open').length;
+  return n
+    ? `Je hoeft nu niets te doen. Er ${n === 1 ? 'loopt nog 1 incident' : `lopen nog ${n} incidenten`}.`
+    : 'Alles is afgehandeld.';
+}
 /** Zijpaneel met alles wat openstaat, het logboek en de chat. */
 export function paneel(x: Spel): TemplateResult {
   const l = geordend(punten(x, st.ik)),
@@ -83,7 +90,7 @@ export function paneel(x: Spel): TemplateResult {
     ui.paneel = '';
     ververs();
   }}>${ic.sluit}</button></div>
-    ${ui.paneel === 'log' ? logboek(x) : ui.paneel === 'chat' ? chatvak(x) : html`<div class="rol">${l.map((p) => html`<div class="punt e${p.ernst}"><div><b>${p.tekst}</b><small>${p.sub}</small></div><button class="knop ${p.ernst === 1 ? 'groen' : ''}" @click=${() => doe(p)}>${KNOP[p.soort]}</button></div>`)}${l.length ? nothing : html`<p class="leeg">Alles is afgehandeld.</p>`}</div>`}</aside>`;
+    ${ui.paneel === 'log' ? logboek(x) : ui.paneel === 'chat' ? chatvak(x) : html`<div class="rol">${l.map((p) => html`<div class="punt e${p.ernst}"><div><b>${p.tekst}</b><small>${p.sub}</small></div><button class="knop ${p.ernst === 1 ? 'groen' : ''}" @click=${() => doe(p)}>${KNOP[p.soort]}</button></div>`)}${l.length ? nothing : html`<p class="leeg">${nietsTeDoen(x)}</p>`}</div>`}</aside>`;
 }
 function logboek(x: Spel): TemplateResult {
   const z = ui.logZoek.trim().toLowerCase(),

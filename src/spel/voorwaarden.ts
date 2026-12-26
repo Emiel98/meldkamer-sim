@@ -101,7 +101,7 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     `Kies de soort: ${soort(m.soort[0]).naam}`,
     `Kies prioriteit ${m.prio}. Eén ernaast kost ${prioKost(1, 2)}% salaris${m.prio === 2 ? '' : `, twee ernaast ${prioKost(1, 3)}%`}`,
     `Alarmeer binnen ${tijd(m.prio === 1 ? 75 : 150)} na het opnemen`,
-    `Stuur ${wie(m.nodig)}`,
+    `Stuur ${wie(m.nodig)}. Is er niemand vrij, zet dan meteen iemand klaar met Hierna: het wachten telt niet mee`,
   );
   if (m.later?.nodig.length) eis.push(`Stuur daarna ook ${wie(m.later.nodig)}, als de eenheid erom vraagt`);
   eis.push(

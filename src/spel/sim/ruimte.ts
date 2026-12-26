@@ -5,6 +5,7 @@ import type { Prio } from '../route';
 import { vrijOver } from './alarm';
 import { looptAf } from './basis';
 import { samen, tekort } from './kiezen';
+import { anderNu } from './rooster';
 import type { Spel } from './types';
 
 /** Zoveel meldingen mogen er meer zijn dan voertuigen, zodat je af en toe moet kiezen. */
@@ -113,7 +114,7 @@ export function ruimte(s: Spel, m: Melding, w = werk(s)): boolean {
 
 /**
  * De melding die nu mag bellen, of niets. Is er voor de eerste geen ruimte, dan ruilt hij met een latere die wel kan.
- * Kan er geen, dan wacht hij even.
+ * Kan er geen, dan komt er een andere die nu wel past. Is die er ook niet, dan wacht hij even.
  */
 export function volgende(s: Spel): Spel['rooster'][number] | undefined {
   if (!s.rooster.length || s.rooster[0].t > s.tijd) return undefined;
@@ -131,10 +132,18 @@ export function volgende(s: Spel): Spel['rooster'][number] | undefined {
     }
     s.rooster.shift();
     x.sinds ??= x.t;
-    if (s.tijd - x.sinds > GEDULD || looptAf(s)) {
-      // Hij heeft nooit gebeld, dus hij mag later gewoon nog komen.
+    // Wie nooit belde, mag later gewoon nog komen.
+    const vergeet = (): void => {
       const j = s.recent.lastIndexOf(x.m);
       if (j >= 0) s.recent.splice(j, 1);
+    };
+    const y = looptAf(s) ? undefined : anderNu(s, (m) => ruimte(s, m, w));
+    if (y) {
+      vergeet();
+      return y;
+    }
+    if (s.tijd - x.sinds > GEDULD || looptAf(s)) {
+      vergeet();
       continue;
     }
     x.t = s.tijd + 15;

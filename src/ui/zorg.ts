@@ -12,22 +12,42 @@ export const ZORGKEUZE: [Opties['zorg'], string][] = [
   ['samen', 'Jij mag kiezen'],
   ['zelf', 'Jij kiest altijd'],
 ];
-/** Wie met een ambulance mee moet; zonder ziekenhuis eerst. */
-export const teVervoeren = (x: Spel): Patient[] =>
-  x.patienten
-    .filter(
+/** De volgorde van de lijst zolang je ernaar kijkt. */
+let rij: string[] = [],
+  gekeken = -1e9,
+  voor = '';
+/** Zo lang mag de lijst uit beeld zijn voordat hij opnieuw wordt gesorteerd. */
+const WEG = 3000;
+/**
+ * Wie met een ambulance mee moet; zonder ziekenhuis eerst.
+ * Zolang de lijst in beeld is, houdt iedereen zijn plaats. Anders kies je na een tik per ongeluk voor de volgende patiënt.
+ */
+export function teVervoeren(x: Spel): Patient[] {
+  const l = x.patienten.filter(
       (p) => p.bekend !== undefined && p.code !== 'RIT' && (p.status === 'plaats' || p.status === 'onderweg') && p.mee,
-    )
-    .sort(
-      (a, b) =>
-        Number(b.id === ui.pat) - Number(a.id === ui.pat) || Number(!!a.naar) - Number(!!b.naar) || a.kleur - b.kleur,
-    );
+    ),
+    nu = performance.now(),
+    opnieuw = nu - gekeken > WEG || voor !== ui.pat;
+  gekeken = nu;
+  voor = ui.pat;
+  if (opnieuw) rij = [];
+  const plaats = (p: Patient): number => (rij.includes(p.id) ? rij.indexOf(p.id) : 1e6);
+  l.sort(
+    (a, b) =>
+      plaats(a) - plaats(b) ||
+      Number(b.id === ui.pat) - Number(a.id === ui.pat) ||
+      Number(!!a.naar) - Number(!!b.naar) ||
+      a.kleur - b.kleur,
+  );
+  rij = l.map((p) => p.id);
+  return l;
+}
 /** Patiënten, vrije plekken in de ziekenhuizen en geplande ritten. */
 export function zorg(x: Spel): TemplateResult {
   const zh = ziekenhuizen(),
     afd = AFDELINGEN.filter((a) => zh.some((z) => capaciteit(x, z.id, a))),
     pat = teVervoeren(x),
-    nodig = pat[0]?.afd,
+    nodig = (pat.find((p) => !p.naar) ?? pat[0])?.afd,
     eigen = x.bedden.filter((b) => b.pat && b.tot > x.tijd).sort((a, b) => a.van - b.van),
     ritten = x.incidenten
       .filter((i) => i.soort === 'vervoer' && i.status !== 'gesloten')

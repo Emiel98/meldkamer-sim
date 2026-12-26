@@ -55,3 +55,7 @@ export function leeftijdVan(m: Melding): number | undefined {
     .filter((n) => n !== undefined && n > 1);
   return l.length === 1 ? l[0] : undefined;
 }
+
+/** Hoe je iemand noemt. Een kind van 1 is geen vrouw. */
+export const wieIs = (p: { sekse: 'm' | 'v'; oud: number }): string =>
+  p.oud < 18 ? (p.sekse === 'm' ? 'Jongen' : 'Meisje') : p.sekse === 'm' ? 'Man' : 'Vrouw';

@@ -17,6 +17,8 @@ import type { Taak as Werk } from '../taken';
 import type { Afd, ExternId, Patient } from '../zorg';
 
 /** Een echte gebeurtenis in de wereld. De speler ziet hem alleen via bellers en eenheden. */
+export type Afloop = 'goed' | 'matig' | 'slecht';
+
 export interface Zaak {
   id: string;
   m: string;
@@ -56,6 +58,7 @@ export interface Zaak {
     weg?: number;
     over?: number;
   };
+  /** hoe op tijd de politie bij een verdachte was; daar hangt van af of hij er nog is */ hoe?: Afloop;
   /** instanties die hier niets mee konden */ mis?: ExternId[];
   /** groot incident: hoe groot het nu echt is, en sinds wanneer; en wanneer om NL-Alert of GRIP is gevraagd */ groot?: {
     fase: number;
@@ -147,6 +150,7 @@ export interface Incident {
   keuze: string[];
   eenheden: string[];
   alarm?: number;
+  /** wanneer je iemand klaarzette met Hierna, terwijl er van die soort niemand vrij was */ gepland?: number;
   alarmPrio?: number;
   /** prioriteit toen de eerste eenheid aankwam: daarna telt een wijziging niet meer */ aankomstPrio?: Prio;
   alarmen: { nr: number; t: number; wie: string; eenheden: string[] }[];

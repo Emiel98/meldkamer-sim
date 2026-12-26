@@ -19,7 +19,7 @@ import {
   vraagOpnieuw,
 } from './korps';
 import { vraagServer } from './net';
-import { begin, betaaldVoor, doeMee, naarBegin, wasBezig } from './regie';
+import { begin, betaaldVoor, extraVoor, doeMee, naarBegin, wasBezig } from './regie';
 import { isOudNieuw } from '../spel/bijzonder';
 import { topTempo } from './premium';
 import { smal } from './basis';
@@ -264,8 +264,9 @@ export function rapport(x: Spel): TemplateResult {
       x.loon && acc.info?.korps
         ? x.cijfers.map((c, i) => betaaldVoor(x, i) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio))
         : null,
-    som = loon?.reduce((a, b) => a + b, 0) ?? 0;
-  return html`<main class="rapport"><h1>Je dienst zit erop</h1>${x.cijfers.length ? html`<div class="som"><span class="cijfer ${cijferKlas(gemiddeld(x))}">${getal(gemiddeld(x))}</span><p>${samen.leden.length > 1 ? 'Jullie handelden' : 'Je handelde'} ${x.cijfers.length} ${x.cijfers.length === 1 ? 'melding' : 'meldingen'} af tussen ${klok(x, 0, false)} en ${klok(x, x.tijd, false)}.${loon ? html`<br />Je korps verdiende <b>${euro(som)}</b>.` : nothing}</p></div>${layoutvraag(x)}${x.cijfers.map((c, i) => oordeel(c, loon?.[i]))}` : html`<p>Er zijn geen meldingen afgerond.</p>`}<button class="knop groen" @click=${naarBegin}>${loon ? `Terug naar ${korpsnaam()}` : 'Terug naar het begin'}</button></main>`;
+    som = loon?.reduce((a, b) => a + b, 0) ?? 0,
+    bij = loon ? x.cijfers.reduce((a, _, i) => a + extraVoor(x, i), 0) : 0;
+  return html`<main class="rapport"><h1>Je dienst zit erop</h1>${x.cijfers.length ? html`<div class="som"><span class="cijfer ${cijferKlas(gemiddeld(x))}">${getal(gemiddeld(x))}</span><p>${samen.leden.length > 1 ? 'Jullie handelden' : 'Je handelde'} ${x.cijfers.length} ${x.cijfers.length === 1 ? 'melding' : 'meldingen'} af tussen ${klok(x, 0, false)} en ${klok(x, x.tijd, false)}.${loon ? html`<br />Je korps verdiende <b>${euro(som)}</b>${bij ? html`, en nog <b>${euro(bij)}</b> voor weekopdrachten` : nothing}.` : nothing}</p></div>${layoutvraag(x)}${x.cijfers.map((c, i) => oordeel(c, loon?.[i]))}` : html`<p>Er zijn geen meldingen afgerond.</p>`}<button class="knop groen" @click=${naarBegin}>${loon ? `Terug naar ${korpsnaam()}` : 'Terug naar het begin'}</button></main>`;
 }
 export const wachtOpSamen = (): TemplateResult =>
   html`<p class="laadt">${st.rol === 'gast' ? 'Je doet zo mee. Even wachten op de stand van de dienst.' : ''}</p>`;

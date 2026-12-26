@@ -13,7 +13,7 @@ import { klok, twee, zaakVan } from './basis';
 import { goedePlek } from './kiezen';
 import { capaciteit, patienten } from './patient';
 import { kanRol } from './rooster';
-import type { Gesprek, Incident, Spel, Zaak } from './types';
+import type { Afloop, Gesprek, Incident, Spel, Zaak } from './types';
 
 /** Alles wat er over een melding te weten valt als hij is afgelopen. */
 interface Feiten {
@@ -34,12 +34,23 @@ interface Oordeel {
   goed: string[];
   beter: string[];
   /** een cijfer dat zo zwaar meetelt */ punt: (cijfer: number, gewicht: number) => void;
-  afloop: 'goed' | 'matig' | 'slecht';
+  afloop: Afloop;
   koos?: Prio;
   aanrij?: number;
   /** wie niemand helpt, krijgt een onvoldoende en dus geen salaris */ niets: string;
 }
 const min = (x: number): string => `${Math.floor(x / 60)}:${twee(Math.round(x % 60))}`;
+
+/** Zoveel seconden stond er een eenheid klaar met Hierna, terwijl er niemand vrij was. Daar kan de speler niets aan doen. */
+const gewacht = (i: Incident): number =>
+  i.gepland !== undefined && i.alarm !== undefined ? Math.max(0, i.alarm - i.gepland) : 0;
+/** Hoe lang het duurde tot iemand er was, vanaf het opnemen. Wachten op een eenheid die nog bezig was, telt niet mee. */
+export function wachtTot(s: Spel, z: Zaak, i: Incident, t: number): number {
+  const g = s.gesprekken.find((x) => x.zaak === z.id && x.opgenomen !== undefined && !x.extern);
+  return t - (g ? g.opgenomen! : z.begon) - gewacht(i);
+}
+export const hoeOpTijd = (m: Melding, sec: number): Afloop =>
+  sec <= m.binnen * 1.05 ? 'goed' : sec <= m.binnen * 1.7 ? 'matig' : 'slecht';
 
 /** Een achtervolging: hoe hij afliep, en of je hielp. */
 function cijferJacht(s: Spel, zid: string): void {
@@ -178,8 +189,8 @@ function cijferRit(f: Feiten, b: Oordeel): void {
 /** Een gewone melding: soort, prioriteit, en hoe snel de juiste hulp er was. */
 function cijferInzet(f: Feiten, b: Oordeel): void {
   const { s, z, m, g, i, eerste, nooit } = f;
-  const alarm =
-      i?.alarm !== undefined && g ? i.alarm - g.opgenomen! : i?.alarm !== undefined ? i.alarm - z.begon : undefined,
+  const alarm = i?.alarm !== undefined ? wachtTot(s, z, i, i.alarm) : undefined,
+    rust = i ? gewacht(i) : 0,
     start = g ? g.opgenomen! : z.begon;
   if (i?.soort) {
     const k = m.soort.indexOf(i.soort);
@@ -207,9 +218,11 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
     b.punt(alarm <= grens ? 10 : alarm <= grens * 1.6 ? 8 : alarm <= grens * 3 ? 5 : 3, 2);
     if (alarm <= grens) b.goed.push(`Gealarmeerd binnen ${min(Math.max(1, alarm))}`);
     else b.beter.push(`Alarmeren duurde ${min(alarm)}, stuur al tijdens het gesprek`);
+    if (rust >= 60)
+      b.goed.push(`Meteen een eenheid klaargezet toen er niemand vrij was. Dat wachten, ${min(rust)}, telt niet mee`);
   }
-  const aanrij = eerste !== undefined ? eerste - start : undefined;
-  b.aanrij = aanrij;
+  const aanrij = eerste !== undefined && i ? wachtTot(s, z, i, eerste) : undefined;
+  b.aanrij = eerste !== undefined ? eerste - start : undefined;
   const compleet = i?.compleet !== undefined;
   if (!compleet || aanrij === undefined) {
     b.afloop = 'slecht';
@@ -219,13 +232,16 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
   } else {
     const f = aanrij / m.binnen,
       extra = z.extra.length ? 900 : 0,
-      c = i!.compleet! - (z.laterGemeld ?? start);
+      c = i!.compleet! - (z.laterGemeld ?? start + rust);
     b.punt(f <= 1 ? 10 : f <= 1.3 ? 7 : 4, 3);
     b.punt(c <= (z.laterGemeld !== undefined ? 1000 : m.binnen * 1.5) + extra ? 10 : 6, 1);
     if (f <= 1) b.goed.push(`Eerste eenheid ter plaatse na ${min(aanrij)}`);
     else b.beter.push(`De eerste eenheid kwam na ${min(aanrij)}, streeftijd is ${min(m.binnen)}`);
-    b.afloop = f <= 1.05 && c <= 1700 + extra ? 'goed' : f <= 1.7 ? 'matig' : 'slecht';
+    const op = hoeOpTijd(m, aanrij);
+    b.afloop = op === 'goed' && c > 1700 + extra ? 'matig' : op;
   }
+  // Of de verdachte er nog was, bleek bij aankomst. Het verhaal zegt dus hetzelfde als de politie toen.
+  if (m.verdacht?.pak && z.hoe) b.afloop = z.hoe;
 }
 /** Wat er verder meetelt bij een gewone melding. */
 function cijferVerder(f: Feiten, b: Oordeel): void {
@@ -365,6 +381,10 @@ export function beoordeel(s: Spel, zid: string): void {
     cijferInzet(f, b);
     cijferVerder(f, b);
   }
+  // Je mag al sluiten terwijl de ambulance of de berger nog rijdt. Dan is dit hoe het later afliep.
+  const loopt =
+    pat.some((p) => p.status === 'onderweg') ||
+    Object.values(z.extern).some((e) => e!.komt !== undefined && e!.er === undefined);
   const gedaan = !!g || (m.lijn === 'oms' && !!i); // wie niet opneemt, krijgt altijd een onvoldoende
   s.cijfers.push({
     zaak: zid,
@@ -372,7 +392,7 @@ export function beoordeel(s: Spel, zid: string): void {
     plaats: `${adresTekst(w.plek, w.nr)}, ${plek(w.plek).plaats}`,
     cijfer: Math.round(Math.max(1, Math.min(gedaan && !b.niets ? 10 : 2.5, som / Math.max(1, gewicht))) * 10) / 10,
     verhaal: gedaan
-      ? b.niets || m[b.afloop]
+      ? b.niets || `${loopt ? 'Hoe het later afliep: ' : ''}${m[b.afloop]}`
       : 'Niemand nam de telefoon op. Een andere meldkamer heeft de beller geholpen.',
     goed,
     beter,

@@ -12,7 +12,7 @@ import { goedePlek, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './ki
 import { BEHANDEL, isRit, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
-import { CELROL } from './verdachte';
+import { CELROL, pakAantal } from './verdachte';
 
 export function run(s: Spel, t: Taak, wie: string, hoe: Run['hoe'], goed: boolean): void {
   t.runs.push({ t: s.tijd, op: s.tijd + tussen(s, 2, 7), wie: wieNr(wie), hoe, goed });
@@ -155,7 +155,7 @@ function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
   if (m.verdacht && CELROL.includes(v.rol)) {
     const eerst = i.eenheden.filter((x) => CELROL.includes(vast(x).rol)).indexOf(e.id),
       b = bureaus().sort((x, y) => afstandM(x.ll, plek(i.plek!).ll) - afstandM(y.ll, plek(i.plek!).ll))[0];
-    if (b && eerst >= 0 && eerst < m.verdacht.n) return weg(ter, b.id, 120);
+    if (b && eerst >= 0 && eerst < pakAantal(m, z.hoe)) return weg(ter, b.id, 120);
   }
   return { sec: heen + ter, plek: i.plek };
 }
@@ -216,11 +216,14 @@ export function eerder(s: Spel, i: Incident): Eerder | null {
 export function wissel(s: Spel, r: Routes, i: Incident | undefined, wie: string): void {
   const b = i && eerder(s, i);
   if (!i || !b || !takenVan(s, wie).includes(vast(b.nu.id).dienst)) return;
+  const sinds = i.gepland;
   zetHierna(s, i, b.wacht, wie);
   if (!vrij(b.nu)) {
     zetHierna(s, i, b.nu, wie);
+    if (sinds !== undefined) i.gepland = sinds;
     return;
   }
+  if (sinds !== undefined) i.gepland = sinds;
   const keuze = i.keuze.filter((x) => x !== b.nu.id);
   i.keuze = [b.nu.id];
   alarmeer(s, r, i, wie);
@@ -250,6 +253,7 @@ export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefin
     al = l.some((q) => q.i === i.id);
   if (al) {
     e.hierna = l.filter((q) => q.i !== i.id);
+    if (!wachtOp(s, i).length) delete i.gepland;
     roep(s, e, wie, `De melding ${i.id} hierna vervalt.`);
     zend(s, e, { tekst: 'Begrepen.', af: true }, 3);
     noteer(s, i, 'SYS', `${e.id} komt hierna niet meer`);
@@ -257,6 +261,8 @@ export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefin
   }
   if (!kanHierna(i, e) || l.length >= HIERNA) return;
   e.hierna = [...l, { i: i.id, wie }];
+  // Is er niemand vrij, dan is dit het beste wat je kunt doen. Het wachten daarna telt niet mee voor je cijfer.
+  if (!s.eenheden.some((x) => vrij(x) && vast(x.id).rol === vast(e.id).rol)) i.gepland ??= s.tijd;
   roep(
     s,
     e,

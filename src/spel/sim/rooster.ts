@@ -247,6 +247,17 @@ function langstGeleden(s: Spel, pot: Melding[]): Melding[] {
     .slice(0, Math.ceil(pot.length / 2));
 }
 
+/** Een andere melding die nu wel kan, voor als alles op het rooster moet wachten. Zo blijft het niet stil terwijl een dienst niets doet. */
+export function anderNu(s: Spel, kan: (m: Melding) => boolean): Spel['rooster'][number] | undefined {
+  const pot = MELDINGEN.filter(
+    (m) => !m.jacht && past(m) && kanNu(s, m) && opTijd(s, m) && (!m.rit || s.tijd < s.inst.duur - RITTIJD) && kan(m),
+  );
+  if (!pot.length) return undefined;
+  const l = langstGeleden(s, pot);
+  zetKlaar(s, l[Math.floor(kans(s) * l.length)], s.tijd);
+  return s.rooster.pop();
+}
+
 const JAAGT: Rol[] = ['NH', 'VK'];
 
 /** Kiest een nummer waarvan het adres deze dienst nog niet is geweest. Is alles geweest, dan het adres dat het langst geleden is. `plaats` houdt hem in dezelfde stad of hetzelfde dorp. */

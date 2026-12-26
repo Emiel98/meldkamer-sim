@@ -239,7 +239,7 @@ export function instellingen(x: Spel): TemplateResult {
         : []),
     ],
     tab = tabs.some(([k]) => k === ui.instelTab) ? ui.instelTab : 'jij';
-  return html`<div class="tabrij" role="tablist">${tabs.map(
+  return html`${leid && HOOFD ? html`<div class="stoprij"><span>Je dienst begon om ${klok(x, 0, false)}</span><button class="knop rood" @click=${vraagStop}>Beëindig dienst</button></div>` : nothing}<div class="tabrij" role="tablist">${tabs.map(
     ([k, n]) =>
       html`<button role="tab" aria-selected=${tab === k} @click=${() => {
         ui.instelTab = k;
@@ -261,16 +261,23 @@ export function instellingen(x: Spel): TemplateResult {
                   : nothing
               }${optieVinken(x.opties, (o) => stuur({ d: 'optie', o }))}`
             : druktetab(x)
-    }
-    ${
-      leid && HOOFD
-        ? html`<div class="actierij"><button class="knop rood" @click=${() => {
-            ui.venster = '';
-            stuur({ d: 'stop' });
-            if (st.rol === 'leider') klaarMelden();
-          }}>Beëindig dienst</button></div>`
-        : nothing
     }`;
+}
+export function vraagStop(): void {
+  ui.venster = 'stoppen';
+  ververs();
+}
+/** Stoppen kan altijd. Staat er nog iets open, dan zegt het venster wat je daarmee misloopt. */
+export function stopvenster(x: Spel, dicht: () => void): TemplateResult {
+  const n = x.incidenten.filter((i) => i.status !== 'gesloten' && !x.zaken[i.zaak].vervolg).length;
+  return html`<p>${n ? `Er ${n === 1 ? 'staat nog 1 incident' : `staan nog ${n} incidenten`} open. Stop je nu, dan krijg je daar geen cijfer${x.loon ? ' en geen salaris' : ''} voor.` : 'Je hebt alles afgerond. Je ziet meteen hoe het ging.'}</p><div class="actierij los"><button class="knop" @click=${() => {
+    dicht();
+    ververs();
+  }}>Speel verder</button><button class="knop rood" @click=${() => {
+    dicht();
+    stuur({ d: 'stop' });
+    if (st.rol === 'leider') klaarMelden();
+  }}>Beëindig dienst</button></div>`;
 }
 
 /** Schermen verdelen over monitoren, en die indeling bewaren. */

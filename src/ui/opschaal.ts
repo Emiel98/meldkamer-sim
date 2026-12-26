@@ -114,8 +114,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-26a';
+export const NIEUWS = '2026-12-26b';
 const NIEUW: [string, string][] = [
+  [
+    'Een eerlijker cijfer',
+    'Is er niemand vrij en zet je meteen een eenheid klaar met Hierna, dan telt het wachten niet mee voor je cijfer.',
+  ],
+  ['Minder stiltes', 'Heeft één dienst het druk, dan komen er meldingen voor de diensten die nog wel tijd hebben.'],
+  [
+    'Op tijd zijn maakt uit',
+    'Komt de politie te laat, dan kan een verdachte al weg zijn. Hoe het afliep, klopt nu met wat de eenheid zag.',
+  ],
   [
     'Wissel met één tik',
     'Komt er een eenheid eerder vrij dan degene die klaarstaat, dan zie je dat bij Inzet en bij je openstaande punten. Met Wissel gaat hij meteen.',
