@@ -49,6 +49,7 @@ export const ic = {
   geld: i(svg`<path d="M18 6.500A7 7 0 1 0 18 17.500M4 10.500h9M4 13.500h9"/>`),
   school: i(svg`<path d="M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.500 8.500 2.500 12 0v-5.500M22 9v6"/>`),
   klok: i(svg`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>`),
+  schild: i(svg`<path d="M12 3 4.500 6v5.500c0 4.500 3 7.800 7.500 9.500 4.500-1.700 7.500-5 7.500-9.500V6z"/>`),
   zoek: i(svg`<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>`),
   verder: i(svg`<path d="m9 5 7 7-7 7"/>`),
   vuur: i(

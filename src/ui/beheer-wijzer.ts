@@ -1,0 +1,210 @@
+import type { Recht } from '../spel/beheerders';
+import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
+import { OPLEIDING, POSTSOORT, SPECS, WAGEN } from '../spel/korps';
+import type { Postsoort } from '../spel/nederland';
+import { past, vlak } from '../spel/zoek';
+import type { Tab } from './beheer';
+
+/** De indeling van het beheer: zes delen, elk met een paar tabbladen. Zonder scherm, zodat een test hem kan nagaan. */
+export type Deel = 'vandaag' | 'spelers' | 'meldingen' | 'acties' | 'geld' | 'systeem';
+export interface Tabblad {
+  t: Tab;
+  /** op het tabblad */ naam: string;
+  /** los van zijn deel, bijvoorbeeld bij het zoeken */ vol?: string;
+}
+export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
+  {
+    deel: 'vandaag',
+    naam: 'Vandaag',
+    tabs: [
+      { t: 'nu', naam: 'Overzicht' },
+      { t: 'inbox', naam: 'Problemen' },
+      { t: 'status', naam: 'Status' },
+    ],
+  },
+  {
+    deel: 'spelers',
+    naam: 'Spelers',
+    tabs: [
+      { t: 'spelers', naam: 'Lijst', vol: 'Spelers' },
+      { t: 'kaart', naam: 'Kaart', vol: 'Kaart met korpsen' },
+      { t: 'cijfers', naam: 'Cijfers' },
+      { t: 'berichten', naam: 'Berichten' },
+    ],
+  },
+  {
+    deel: 'meldingen',
+    naam: 'Meldingen',
+    tabs: [
+      { t: 'meldingen', naam: 'Alle meldingen' },
+      { t: 'drone', naam: 'Drone' },
+      { t: 'kamers', naam: 'Meldkamers' },
+    ],
+  },
+  {
+    deel: 'acties',
+    naam: 'Acties',
+    tabs: [
+      { t: 'acties', naam: 'Acties' },
+      { t: 'evenementen', naam: 'Evenementen' },
+      { t: 'week', naam: 'Weekopdrachten' },
+    ],
+  },
+  {
+    deel: 'geld',
+    naam: 'Geld en groei',
+    tabs: [
+      { t: 'prijzen', naam: 'Prijzen' },
+      { t: 'begin', naam: 'Begin', vol: 'Begin van een speler' },
+      { t: 'groei', naam: 'Groei' },
+      { t: 'posten', naam: 'Posten' },
+      { t: 'premium', naam: 'Premium' },
+    ],
+  },
+  {
+    deel: 'systeem',
+    naam: 'Systeem',
+    tabs: [
+      { t: 'toegang', naam: 'Beheerders' },
+      { t: 'log', naam: 'Logboek' },
+    ],
+  },
+];
+/** Op een telefoon staan deze delen onderin, en de rest achter Meer. */
+export const ONDERIN: Deel[] = ['vandaag', 'spelers', 'meldingen', 'acties'];
+/** Onderdelen die je alleen ziet als je er iets mag. */
+export const NODIG: Partial<Record<Tab, Recht>> = {
+  inbox: 'problemen',
+  cijfers: 'cijfers',
+  status: 'cijfers',
+  evenementen: 'regels',
+  week: 'regels',
+  premium: 'premium',
+  posten: 'regels',
+  prijzen: 'regels',
+  begin: 'regels',
+  groei: 'regels',
+  drone: 'regels',
+  meldingen: 'regels',
+  acties: 'regels',
+  berichten: 'berichten',
+};
+/** Wat een beheerder ziet. Een deel met maar één tabblad krijgt de naam van dat tabblad. */
+export const delenVoor = (zichtbaar: (t: Tab) => boolean, hoofd: boolean): typeof DELEN =>
+  DELEN.map((d) => ({
+    ...d,
+    tabs: d.tabs
+      .filter((x) => zichtbaar(x.t))
+      .map((x) => (x.t === 'toegang' && !hoofd ? { t: x.t, naam: 'Mijn account' } : x)),
+  }))
+    .filter((d) => d.tabs.length)
+    .map((d) => (d.tabs.length === 1 ? { ...d, naam: d.tabs[0].vol ?? d.tabs[0].naam } : d));
+
+/** Iets wat je in het beheer kunt vinden. `bij` is de tekst op het scherm waar je dan uitkomt. */
+export interface Wijzer {
+  t: Tab;
+  naam: string;
+  bij?: string;
+  /** andere woorden waarmee iemand dit zoekt */ ook?: string;
+}
+const w = (t: Tab, naam: string, bij = '', ook = ''): Wijzer => ({ t, naam, ...(bij ? { bij } : {}), ook });
+const VAST: Wijzer[] = [
+  w('nu', 'Wie er nu speelt', 'Nu aan het spelen', 'online meekijken live kijk mee dienst'),
+  w('nu', 'Laatste diensten', 'Laatste diensten', 'gespeeld vandaag'),
+  w('inbox', 'Problemen van spelers', '', 'klachten fouten bugs inbox vragen antwoord'),
+  w('status', 'Werkt alles?', 'Onderdelen', 'storing kapot server systeemstatus routes weer kaart'),
+  w('status', 'Verbruik vandaag', 'Verbruik vandaag', 'daggrens kosten limiet cloudflare'),
+  w(
+    'spelers',
+    'Speler zoeken of aanpassen',
+    '',
+    'account korps geld geven blokkeren waarschuwen wachtwoord kopie herstellen',
+  ),
+  w('kaart', 'Korpsen op de kaart', '', 'waar basis'),
+  w('cijfers', 'Spelers per dag', 'Spelers per dag', 'statistiek aantal grafiek minuten'),
+  w('cijfers', 'Wanneer er wordt gespeeld', 'Wanneer wordt er gespeeld?', 'uur tijd druk'),
+  w('cijfers', 'Waar spelers afhaken', 'Waar haken ze af?', 'stoppen weg niveau'),
+  w('cijfers', 'Lastigste meldingen', 'Lastigste meldingen', 'moeilijk slecht cijfer'),
+  w('berichten', 'Bericht op het beginscherm', 'Op het beginscherm', 'mededeling tekst iedereen plaatsen'),
+  w('berichten', 'Bericht meteen in beeld', 'Meteen in beeld', 'sturen spelers nu direct'),
+  w('meldingen', 'Melding maken of aanpassen', '', 'nieuwe eigen incident beller voorwaarden bedrag'),
+  w('drone', 'Drone: extra tijd zonder hulp', 'Extra tijd zonder hulp', 'procent percentage langer'),
+  w('drone', 'Drone: tijden', 'Tijden, in seconden', 'reageren regio minuut seconden'),
+  w('drone', 'Drone: prijs en kopen', 'Prijs van een eigen drone', 'geld kosten'),
+  w('kamers', 'Eigen meldkamers van spelers', '', 'gemaakt verwijderen oefenen'),
+  w('acties', 'Actie of korting maken', '', 'dubbel salaris gratis cadeau weekend aanbieding feestdag'),
+  w('evenementen', 'Evenement plannen', '', 'storm avond oud en nieuw aankondiging'),
+  w('week', 'Weekopdrachten en beloning', '', 'doelen opdracht geld maandag'),
+  w('prijzen', 'Salaris per melding', 'Salaris per melding', 'loon verdienen geld procent'),
+  w('prijzen', 'Duur van opleidingen', 'Duur van opleidingen', 'lestijd leren school'),
+  w('prijzen', 'Verkeerde prioriteit', 'Prioriteit één ernaast', 'prio fout straf boete korting'),
+  w('prijzen', 'Iemand aannemen', 'Iemand aannemen', 'personeel mensen kosten prijs'),
+  w('begin', 'Startgeld en gratis voertuigen', 'Wat krijgt een speler?', 'begin nieuw euro posten'),
+  w('begin', 'Gratis mensen', 'Gratis mensen', 'personeel begin start'),
+  w('begin', 'Wanneer een voertuig vrijkomt', 'Wat mag een speler al?', 'vanaf vrijspelen slot'),
+  w('begin', 'Welkomstbericht', 'Welkomstbericht', 'welkom tekst nieuw'),
+  w('groei', 'Groei aan of uit', 'Aan of uit', 'uitzetten'),
+  w('groei', 'Elke volgende wordt duurder', 'Elke volgende wordt duurder', 'procent stijgen duurder'),
+  w('groei', 'Treden', 'Treden', 'maximum plek hoeveel posten voertuigen'),
+  w('groei', 'Beloning bij een nieuwe trede', 'Beloning', 'cadeau gratis'),
+  w('posten', 'Post toevoegen of verbergen', '', 'bureau kazerne ambulancepost nieuw locatie'),
+  w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone paneel aan uit'),
+  w('premium', 'Wie premium heeft', 'Wie heeft premium?', 'geven spelers'),
+  w('toegang', 'Beheerder uitnodigen', '', 'rechten toegang nieuw'),
+  w('toegang', 'Mijn wachtwoord en inloggen in twee stappen', 'Jouw account', 'account code uitloggen beveiliging'),
+  w('log', 'Wat er in het beheer is gedaan', '', 'geschiedenis logboek wie wijziging'),
+];
+/** Elke prijs is ook op naam te vinden. */
+const PRIJS: Wijzer[] = [
+  ...(Object.keys(WAGEN) as Rol[]).map((r) =>
+    w('prijzen', `Prijs van ${ROL[r].toLowerCase()}`, ROL[r], `voertuig kopen kost ${DIENST[ROLDIENST[r]]}`),
+  ),
+  ...(Object.keys(POSTSOORT) as Postsoort[]).map((s) =>
+    w('prijzen', `Prijs van ${POSTSOORT[s].naam.toLowerCase()}`, POSTSOORT[s].naam, 'post kopen kost'),
+  ),
+  ...SPECS.map((s) =>
+    w(
+      'prijzen',
+      `Prijs van opleiding ${OPLEIDING[s].naam.toLowerCase()}`,
+      `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`,
+      'leren kost',
+    ),
+  ),
+  ...DIENSTEN.map((d) => w('prijzen', `Prijzen van ${DIENST[d].toLowerCase()}`, DIENST[d], 'kosten kopen')),
+];
+export const WIJZERS: Wijzer[] = [...VAST, ...PRIJS];
+
+const woorden = (t: string): string[] => vlak(t).split(' ').filter(Boolean);
+const LIJST = [
+  ...DELEN.flatMap((d) =>
+    d.tabs.map((x) => ({
+      x: w(x.t, x.vol ?? x.naam),
+      naam: woorden(`${x.vol ?? x.naam} ${x.naam}`),
+      ook: woorden(d.naam),
+    })),
+  ),
+  ...WIJZERS.map((x) => ({ x, naam: woorden(x.naam), ook: woorden(x.ook ?? '') })),
+];
+/** Elk getypt woord moet ergens passen. Een woord in de naam telt zwaarder dan een ander woord ervoor. */
+const score = (q: string[], naam: string[], ook: string[]): number =>
+  q.reduce(
+    (som, t) => som + Math.min(...naam.map((n) => past(t, n, 0)), ...ook.map((n) => past(t, n, 0) + 1.5), Infinity),
+    0,
+  );
+/** Zoekt in het beheer, ook met een tikfout. Alleen wat deze beheerder mag zien. */
+export function zoekWijzer(tekst: string, zichtbaar: (t: Tab) => boolean, hoogst = 6): Wijzer[] {
+  const q = woorden(tekst);
+  if (!q.length) return [];
+  return LIJST.filter((r) => zichtbaar(r.x.t))
+    .map((r, i) => ({ x: r.x, i, s: score(q, r.naam, r.ook) }))
+    .filter((r) => r.s < Infinity)
+    .sort((a, b) => a.s - b.s || a.i - b.i)
+    .slice(0, hoogst)
+    .map((r) => r.x);
+}
+/** Waar een wijzer naartoe gaat, bijvoorbeeld Geld en groei, Prijzen. */
+export const plekVan = (t: Tab): string => {
+  const d = DELEN.find((x) => x.tabs.some((y) => y.t === t))!,
+    naam = d.tabs.find((y) => y.t === t)!.naam;
+  return naam === d.naam ? naam : `${d.naam}, ${naam}`;
+};

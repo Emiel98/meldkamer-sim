@@ -3761,50 +3761,6 @@ small.klaar {
 .knop.links {
   justify-self: start;
 }
-.beheerraam > .bzij {
-  background: var(--vak);
-  border-right: 1px solid var(--lijn);
-  padding: 10px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  position: sticky;
-  top: 56px;
-  height: calc(100dvh - 56px);
-  overflow: auto;
-}
-.beheerraam > .bzij button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 46px;
-  padding: 0 16px;
-  text-align: left;
-  color: var(--s);
-  border-left: 4px solid transparent;
-}
-.beheerraam > .bzij button:hover {
-  background: #22394e;
-}
-.beheerraam > .bzij button[aria-current='page'] {
-  background: var(--kop);
-  color: #fff;
-  border-color: #7fb6ee;
-}
-.beheerraam > .bzij em {
-  margin-left: auto;
-  font-style: normal;
-  background: #7fe3a6;
-  color: #04180b;
-  min-width: 22px;
-  height: 22px;
-  border-radius: 11px;
-  padding: 0 6px;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 700;
-}
 .beheerin {
   padding: 22px 26px 70px;
   width: min(980px, 100%);
@@ -4008,9 +3964,6 @@ small.klaar {
     padding: 4px 6px 4px 14px;
     min-height: 52px;
   }
-  .beheerraam > .bzij {
-    display: none;
-  }
   .beheerin {
     padding: 16px 12px calc(94px + env(safe-area-inset-bottom));
   }
@@ -4093,120 +4046,6 @@ small.klaar {
   min-height: 50px;
   font-size: 18px;
 }
-.bvoet {
-  display: none;
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1420;
-  background: #0b1620;
-  border-top: 1px solid var(--lijn);
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.bvoet button {
-  min-height: 61px;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 3px;
-  position: relative;
-  color: var(--s);
-  font-size: 13px;
-  border-top: 3px solid transparent;
-}
-.bvoet button[aria-current='page'],
-.bvoet .bmeer[aria-expanded='true'] {
-  color: #fff;
-  background: var(--kop);
-  border-color: #7fb6ee;
-}
-.bvoet svg {
-  width: 23px;
-  height: 23px;
-}
-.bvoet em {
-  position: absolute;
-  top: 4px;
-  left: calc(50% + 8px);
-  font-style: normal;
-  background: #7fe3a6;
-  color: #04180b;
-  min-width: 19px;
-  height: 19px;
-  border-radius: 10px;
-  padding: 0 5px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-}
-.bmenu {
-  display: none;
-  position: fixed;
-  inset: 0 0 calc(62px + env(safe-area-inset-bottom));
-  z-index: 1410;
-  background: #060d14cc;
-  align-items: end;
-  overflow: auto;
-}
-.bmenu > div {
-  background: var(--vak);
-  border-top: 1px solid var(--lijn);
-  padding: 10px 12px 14px;
-}
-.bmenu h3 {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--s);
-  margin: 10px 0 6px;
-}
-.btegels {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-.btegels button {
-  min-height: 66px;
-  padding: 6px 1px;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 4px;
-  position: relative;
-  background: var(--vak2);
-  border: 1px solid var(--rand);
-  font-size: 13.5px;
-}
-.btegels button[aria-current='page'] {
-  background: #2a6aac;
-  border-color: #7fb6ee;
-  color: #fff;
-}
-.btegels em {
-  position: absolute;
-  top: 4px;
-  right: 5px;
-  font-style: normal;
-  background: #7fe3a6;
-  color: #04180b;
-  min-width: 19px;
-  height: 19px;
-  border-radius: 10px;
-  padding: 0 5px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-}
-@media (max-width: 920px) {
-  .bvoet,
-  .bmenu {
-    display: grid;
-  }
-}
 @media (max-width: 480px) {
   .beheerin .bladen {
     gap: 0;
@@ -4215,12 +4054,6 @@ small.klaar {
     flex: 1 1 auto;
     padding: 0 3px;
     font-size: 14px;
-  }
-  .bvoet button {
-    font-size: 12.5px;
-  }
-  .btegels button {
-    font-size: min(13.5px, 3.35vw);
   }
   .beheerkop h1 {
     font-size: 16px;
@@ -7056,4 +6889,59 @@ select.koppel {
   .metpaneel .r2 .een:not(.bezet) small {
     display: none;
   }
+}
+/* Op een smal venster wordt het zijpaneel smaller en krijgen de vakken twee kolommen in plaats van drie. Zo schuift er niets opzij. */
+@media (min-width: 921px) and (max-width: 1199px) {
+  .tafel .paneel {
+    width: 290px;
+  }
+  .tafel.metpaneel + .toast {
+    right: 304px;
+  }
+  .tafel.metpaneel .r2 {
+    grid-template: minmax(130px, 24%) minmax(0, 3fr) minmax(0, 2fr) / repeat(2, minmax(0, 1fr));
+  }
+  .metpaneel .r2 .lijst {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .metpaneel .r2 > :nth-child(2) {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+  .tafel.metpaneel .r1 {
+    grid-template: auto minmax(0, 3fr) minmax(0, 2fr) / repeat(2, minmax(0, 1fr));
+  }
+  .metpaneel .r1 .gesprek {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+  .metpaneel .r1 .uitvraag {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .metpaneel .r1 .portovak {
+    grid-area: 3 / 2 / 4 / 3;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .tafel .paneel {
+    width: 320px;
+  }
+  .tafel.metpaneel + .toast {
+    right: 334px;
+  }
+  .tafel.metpaneel .r1 {
+    grid-template-columns: minmax(262px, 26fr) minmax(294px, 37fr) minmax(294px, 37fr);
+  }
+}
+/* De naam van de afdeling blijft staan als je langs de ziekenhuizen schuift. */
+.bedden :is(td, th):first-child {
+  left: 0;
+}
+.bedden td:first-child {
+  position: sticky;
+  z-index: 1;
+}
+.bedden tr:not(.nodig) td:first-child {
+  background: var(--vak);
+}
+.bedden th:first-child {
+  z-index: 2;
 }

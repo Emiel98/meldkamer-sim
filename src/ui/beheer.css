@@ -1,0 +1,310 @@
+/* Het menu van het beheer: zes delen links, tabbladen bovenaan, zoeken in de kop. */
+.bzij {
+  background: var(--vak);
+  border-right: 1px solid var(--lijn);
+  padding: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 56px;
+  height: calc(100dvh - 56px);
+  overflow: auto;
+}
+.bzij button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 54px;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 17px;
+  color: #d5e2eb;
+  border-left: 4px solid transparent;
+}
+.bzij button:hover {
+  background: #22394e;
+}
+.bzij button[aria-current='page'] {
+  background: var(--kop);
+  color: #fff;
+  font-weight: 600;
+  border-color: #7fb6ee;
+}
+:is(.bzij, .btabs, .bvoet) em {
+  font-style: normal;
+  background: #7fe3a6;
+  color: #04180b;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+:is(.bzij, .btabs, .bvoet) em.letop {
+  background: #ffb547;
+  color: #2b1800;
+}
+.bzij em {
+  margin-left: auto;
+}
+.bhoofd {
+  min-width: 0;
+}
+.btabs {
+  position: sticky;
+  top: 56px;
+  z-index: 1300;
+  display: flex;
+  gap: 4px;
+  padding: 0 22px;
+  background: #101f2c;
+  border-bottom: 1px solid var(--lijn);
+}
+.btabs button {
+  min-height: 48px;
+  padding: 3px 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--s);
+  font-size: 16px;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+}
+.btabs button:hover {
+  color: #fff;
+}
+.btabs button[aria-current='page'] {
+  color: #fff;
+  font-weight: 600;
+  border-color: #7fb6ee;
+}
+.beheerin > .goed,
+.beheerin > .fout {
+  top: 113px;
+}
+.btabs + .beheerin h2 {
+  scroll-margin-top: 116px;
+}
+.btabs + .beheerin .beheerkaart {
+  height: calc(100dvh - 105px);
+}
+
+/* Zoeken */
+.beheerkop {
+  gap: 16px;
+}
+.beheerkop h1 .kort {
+  display: none;
+}
+.beheerkop .knop {
+  white-space: nowrap;
+}
+.bzoek {
+  position: relative;
+  flex: 0 1 440px;
+  min-width: 0;
+}
+.bzoek .zoekveld input {
+  min-height: 42px;
+}
+.btreffers {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  background: var(--vak);
+  border: 1px solid var(--rand);
+  box-shadow: 0 10px 30px #000a;
+  max-height: min(70dvh, 560px);
+  overflow: auto;
+}
+.btreffers button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 12px;
+  text-align: left;
+  border-top: 1px solid var(--lijn);
+}
+.btreffers button:first-child {
+  border-top: 0;
+}
+.btreffers button:is(:hover, :focus-visible) {
+  background: #22394e;
+}
+.btreffers small {
+  display: block;
+  color: var(--s);
+  font-size: 14px;
+}
+.btreffers p {
+  padding: 14px 12px;
+  color: var(--s);
+}
+.beheerkop .bzoekknop,
+.bvoet,
+.bmenu {
+  display: none;
+}
+
+/* Telefoon: vier delen onderin, de rest en het zoeken achter Meer */
+@media (max-width: 920px) {
+  .bzij,
+  .beheerkop > .bzoek {
+    display: none;
+  }
+  .beheerkop {
+    gap: 6px;
+  }
+  .beheerkop .bzoekknop {
+    display: inline-flex;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .btabs {
+    top: 52px;
+    gap: 0;
+    padding: 0;
+  }
+  .btabs button {
+    flex: 1 1 auto;
+    padding: 3px 4px 0;
+    gap: 5px;
+    font-size: 15px;
+  }
+  .btabs button[aria-current='page'] {
+    font-weight: 500;
+  }
+  .beheerin > .goed,
+  .beheerin > .fout {
+    top: 109px;
+  }
+  .btabs + .beheerin .beheerkaart {
+    height: auto;
+  }
+  .bvoet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1420;
+    background: #0b1620;
+    border-top: 1px solid var(--lijn);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bvoet button {
+    min-height: 61px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    position: relative;
+    color: var(--s);
+    font-size: 13px;
+    border-top: 3px solid transparent;
+  }
+  .bvoet button[aria-current='page'],
+  .bvoet .bmeer[aria-expanded='true'] {
+    color: #fff;
+    background: var(--kop);
+    border-color: #7fb6ee;
+  }
+  .bvoet svg {
+    width: 23px;
+    height: 23px;
+  }
+  .beheerraam .bvoet em {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 8px);
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .bmenu {
+    position: fixed;
+    inset: 0 0 calc(62px + env(safe-area-inset-bottom));
+    z-index: 1410;
+    background: #060d14cc;
+    display: grid;
+    align-items: end;
+    overflow: auto;
+  }
+  .bmenu > div {
+    background: var(--vak);
+    border-top: 1px solid var(--lijn);
+    padding: 14px 12px;
+  }
+  .bmenu .zoekveld input {
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .bmenu h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--s);
+    margin: 14px 0 6px;
+  }
+  /* Tijdens het typen staat het veld bovenaan, zodat het toetsenbord er niet overheen valt. */
+  .bmenu.zoekt {
+    align-items: stretch;
+    background: var(--vak);
+  }
+  .bmenu.zoekt > div {
+    border: 0;
+  }
+  .bmenu .btreffers {
+    position: static;
+    margin-top: 10px;
+    max-height: none;
+    box-shadow: none;
+  }
+  .btegels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .btegels button {
+    min-height: 68px;
+    padding: 6px 1px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    background: var(--vak2);
+    border: 1px solid var(--rand);
+    font-size: 14.5px;
+  }
+  .btegels button[aria-current='page'] {
+    background: #2a6aac;
+    border-color: #7fb6ee;
+    color: #fff;
+  }
+}
+@media (max-width: 480px) {
+  .beheerkop h1 .lang {
+    display: none;
+  }
+  .beheerkop h1 .kort {
+    display: inline;
+    font-size: 19px;
+  }
+  .btabs button {
+    font-size: min(14.5px, 4vw);
+  }
+  .bvoet button {
+    font-size: 12.5px;
+  }
+  .beheerkop .bzoekknop svg {
+    display: block;
+  }
+}

@@ -33,7 +33,6 @@ import {
   type RegelActie,
   type Regels,
 } from '../spel/regels';
-import type { Recht } from '../spel/beheerders';
 import { REDEN } from '../spel/controle';
 import {
   beheer,
@@ -55,6 +54,7 @@ import { bewerk, bewerkt, meldingvorm, merk, nieuweMelding } from './beheer-meld
 import { groeibeheer } from './beheer-groei';
 import { weekopdrachten } from './beheer-week';
 import { premium, premiumgeven } from './beheer-premium';
+import { beheerkop, tabbladen, telefoonmenu, zichtbaar, zijmenu } from './beheer-menu';
 import { heeftPremium } from '../spel/premium';
 import { ic } from './icons';
 import { LAAG, laadNL, mensen, norm } from './korps';
@@ -63,54 +63,6 @@ import { vraagServer } from './net';
 import { cijferKlas, getal, segment, venster, ververs } from './staat';
 import { tekening } from './voertuig';
 
-const TABS: [Tab, string, TemplateResult][] = [
-  ['nu', 'Overzicht', ic.huis],
-  ['inbox', 'Problemen', ic.vlag],
-  ['cijfers', 'Cijfers', ic.balken],
-  ['status', 'Status', ic.hart],
-  ['spelers', 'Spelers', ic.mensen],
-  ['kaart', 'Kaart', ic.kaart],
-  ['posten', 'Posten', ic.gebouw],
-  ['prijzen', 'Prijzen', ic.geld],
-  ['begin', 'Begin', ic.speel],
-  ['groei', 'Groei', ic.groei],
-  ['meldingen', 'Meldingen', ic.uitleg],
-  ['drone', 'Drone', ic.drone],
-  ['acties', 'Acties', ic.ster],
-  ['evenementen', 'Evenementen', ic.klok],
-  ['week', 'Weekopdrachten', ic.ok],
-  ['premium', 'Premium', ic.kroon],
-  ['berichten', 'Berichten', ic.belbel],
-  ['kamers', 'Meldkamers', ic.schermen],
-  ['log', 'Logboek', ic.lijst],
-  ['toegang', 'Beheerders', ic.mens],
-];
-/** Op een telefoon: vier vaste knoppen onderin, en de rest in groepen achter Menu. */
-const ONDERIN: Tab[] = ['nu', 'inbox', 'spelers', 'premium'],
-  GROEPEN: [string, Tab[]][] = [
-    ['Spelers', ['kaart', 'berichten', 'cijfers', 'toegang']],
-    ['Wat er gebeurt', ['meldingen', 'acties', 'evenementen', 'week']],
-    ['Regels', ['prijzen', 'begin', 'groei', 'posten', 'drone']],
-    ['Het spel zelf', ['status', 'kamers', 'log']],
-  ];
-/** Onderdelen die je alleen ziet als je er iets mag. */
-const NODIG: Partial<Record<Tab, Recht>> = {
-    inbox: 'problemen',
-    cijfers: 'cijfers',
-    status: 'cijfers',
-    evenementen: 'regels',
-    week: 'regels',
-    premium: 'premium',
-    posten: 'regels',
-    prijzen: 'regels',
-    begin: 'regels',
-    groei: 'regels',
-    drone: 'regels',
-    meldingen: 'regels',
-    acties: 'regels',
-    berichten: 'berichten',
-  },
-  zichtbaar = (t: Tab): boolean => (t === 'log' ? !!beheer.ik?.hoofd : !NODIG[t] || mag(NODIG[t]));
 export { toegangscherm };
 export const datum = (t: number): string =>
   new Date(t).toLocaleString('nl-NL', {
@@ -226,65 +178,10 @@ export function naarTab(t: Tab): void {
   ververs();
 }
 
-let menu = false;
-const menuDicht = (): void => {
-  if (!menu) return;
-  menu = false;
-  if ((history.state as { menu?: number } | null)?.menu) history.back();
-  ververs();
-};
-/** De terugknop van de telefoon sluit het menu, en verlaat het beheer niet. */
-addEventListener('popstate', () => {
-  if (menu) {
-    menu = false;
-    ververs();
-  }
-});
-addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') menuDicht();
-});
-const menuOpen = (): void => {
-  menu = true;
-  history.scrollRestoration = 'manual';
-  history.pushState({ menu: 1 }, '');
-  ververs();
-};
-function telefoonmenu(t: Tab, tel: Partial<Record<Tab, number>>): TemplateResult {
-  const mag = new Map(TABS.filter(([k]) => zichtbaar(k)).map((x) => [x[0], x])),
-    kies = (k: Tab) => (): void => {
-      menuDicht();
-      naarTab(k);
-    },
-    naam = (k: Tab): string =>
-      k === 'toegang' && !beheer.ik?.hoofd ? 'Mijn account' : k === 'week' ? 'Week' : mag.get(k)![1],
-    knop = (k: Tab): TemplateResult =>
-      html`<button aria-current=${t === k ? 'page' : 'false'} @click=${kies(k)}>${mag.get(k)![2]}<span>${naam(k)}</span>${tel[k] ? html`<em>${tel[k]}</em>` : nothing}</button>`,
-    vast = ONDERIN.filter((k) => mag.has(k)),
-    rest = !vast.includes(t);
-  return html`${
-    menu
-      ? html`<div class="bmenu" id="bmenu" role="dialog" aria-label="Menu" @click=${(e: Event) => {
-          if (e.target === e.currentTarget) menuDicht();
-        }}><div>${GROEPEN.map(([n, l]) => {
-          const q = l.filter((k) => mag.has(k));
-          return q.length ? html`<h3>${n}</h3><div class="btegels">${q.map(knop)}</div>` : nothing;
-        })}</div></div>`
-      : nothing
-  }
-    <nav class="bvoet" aria-label="Snel naar">${vast.map(knop)}<button class="bmeer" aria-expanded=${menu} aria-controls="bmenu" aria-current=${rest && !menu ? 'page' : 'false'} @click=${() => (menu ? menuDicht() : menuOpen())}>${menu ? ic.sluit : ic.lijst}<span>${menu ? 'Sluit' : 'Menu'}</span></button></nav>`;
-}
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu',
-    wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined,
-    nu = Date.now(),
-    tel: Partial<Record<Tab, number>> = {
-      nu: beheer.spelers.length,
-      inbox: beheer.nieuw,
-      evenementen: (beheer.regels.events ?? []).filter((e) => e.tot > nu).length,
-      acties: beheer.regels.acties.filter((a) => loopt(a, nu)).length,
-    };
-  return html`<div class="beheerraam"><header class="beheerkop"><h1>Meldkamer beheer</h1><div class="opdrachten"><button class="knop dof" title="Je account" @click=${() => naarTab('toegang')}>${ic.mens}<span>${beheer.ik?.naam}</span></button><a class="knop dof" href="/">Naar het spel</a></div></header><nav class="bzij" aria-label="Beheer">${TABS.filter(([k]) => zichtbaar(k)).map(([k, naam, i]) => html`<button aria-current=${t === k ? 'page' : 'false'} @click=${() => naarTab(k)}>${i}<span>${k === 'toegang' && !beheer.ik?.hoofd ? 'Mijn account' : naam}</span>${tel[k] ? html`<em>${tel[k]}</em>` : nothing}</button>`)}</nav>
-    <main class="beheerin ${v.speler ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main>${telefoonmenu(t, tel)}</div>${beheer.pin ? pinvenster() : nothing}
+    wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined;
+  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.pin ? pinvenster() : nothing}
     ${
       beheer.open
         ? venster(
@@ -390,6 +287,11 @@ function spelers(): TemplateResult {
           })}>Toon meer, nog ${l.length - v.tot}</button>`
         : nothing
     }</section>`;
+}
+/** Vanuit het zoeken: de lijst met meldingen, met alleen deze in beeld. */
+export function toonMelding(naam: string): void {
+  Object.assign(v, { mzoek: naam, mdienst: '', meigen: false });
+  naarTab('meldingen');
 }
 export function openSpeler(sleutel: string): void {
   Object.assign(v, {

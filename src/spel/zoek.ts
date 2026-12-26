@@ -74,7 +74,7 @@ const OOK: Partial<Record<SoortId, string>> = {
   arrestant: 'arrestant cel gevangenis boef',
   groep: 'relschoppers rellen jongeren',
 };
-const vlak = (t: string): string =>
+export const vlak = (t: string): string =>
   t
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
@@ -122,7 +122,7 @@ export function fouten(a: string, b: string, hoogst: number, heel = false): numb
 /** Lichaamsdelen die ook toevallig midden in een ander woord zitten, zoals arm in alarm. */
 const heelKort = new Set(['arm', 'been', 'oog', 'mond', 'hand', 'voet']);
 /** Hoe goed één getypt woord bij een woord past: 0 is precies, hoger is slechter, oneindig is niet. */
-function past(t: string, w: string, extra: number): number {
+export function past(t: string, w: string, extra: number): number {
   if (w === t) return 0;
   if (w.startsWith(t)) return 1;
   if (t.length >= (heelKort.has(t) ? 9 : 3) && w.includes(t)) return 2;
