@@ -48,7 +48,7 @@ export interface DroneRegels {
 export interface ErgerRegels {
   aan: boolean;
   /** kans in procenten dat het erger wordt, ook als er op tijd hulp is */ kans: number;
-  /** na zoveel procent van de streeftijd belt de beller terug omdat er nog niemand is */ laat: number;
+  /** na zoveel procent van de streeftijd is de hulp te laat, en wordt het zeker erger */ laat: number;
 }
 export const STANDAARDERGER: ErgerRegels = { aan: true, kans: 40, laat: 130 };
 /** Waarmee een nieuwe speler begint, en wat hij dan al mag. */
@@ -368,12 +368,12 @@ export function doeRegels(
         k = heel(a.kans, 0, 100),
         laat = heel(a.laat, 100, 400);
       if (k === null) return { fout: 'De kans mag 0 tot 100 procent zijn.' };
-      if (laat === null) return { fout: 'Terugbellen mag na 100 tot 400 procent van de streeftijd.' };
+      if (laat === null) return { fout: 'Te laat mag 0 tot 300 procent boven de streeftijd zijn.' };
       const n: ErgerRegels = { aan: a.aan !== false, kans: k, laat },
         wat = [
           n.aan !== o.aan ? (n.aan ? 'aan' : 'uit') : '',
           k !== o.kans ? `kans ${k}%` : '',
-          laat !== o.laat ? `terugbellen na ${laat}% van de streeftijd` : '',
+          laat !== o.laat ? `te laat vanaf ${laat - 100}% boven de streeftijd` : '',
         ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       r.erger = n;

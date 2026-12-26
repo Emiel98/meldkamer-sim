@@ -484,3 +484,15 @@
     display: inline;
   }
 }
+
+/* Erger worden: een getal met een procentteken, of een vaste uitkomst */
+.procent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.prijsveld .uitkomst {
+  text-align: right;
+  padding-right: 20px;
+}

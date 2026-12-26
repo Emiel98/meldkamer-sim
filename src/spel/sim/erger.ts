@@ -10,11 +10,11 @@ import { praat } from './porto';
 import { wachtTot } from './cijfer';
 import type { Incident, Spel, Zaak } from './types';
 
-/** Zoveel keer de streeftijd mag het duren tot iedereen er is, voordat het zeker erger wordt. */
-const RUIM = 1.25;
 /** Zoveel seconden na aankomst kan het op zijn vroegst erger worden. */
 const NA = 90;
 
+/** Vanaf zoveel seconden is de hulp te laat. Het beheer stelt in hoeveel dat boven de streeftijd is. */
+const grens = (m: Melding): number => (m.binnen * ergerRegels().laat) / 100;
 /** De volgende keer dat het erger kan worden, of niets. */
 const volgende = (z: Zaak, m: Melding): Erger | undefined =>
   ergerRegels().aan && !z.erger?.uit ? m.erger?.[z.erger?.n ?? 0] : undefined;
@@ -68,7 +68,7 @@ export function teLaat(s: Spel, z: Zaak, m: Melding): void {
     i = l.find((x) => x.plek);
   if (!i || l.some((x) => Object.keys(x.terplaatse).length)) return;
   if (s.gesprekken.some((g) => g.zaak === z.id && ['belt', 'gesprek', 'wacht'].includes(g.status))) return;
-  if (wachtTot(s, z, i, s.tijd) < (m.binnen * ergerRegels().laat) / 100) return;
+  if (wachtTot(s, z, i, s.tijd) < grens(m)) return;
   gebeurt(s, z, e, true);
   bel(s, z.id, 'dubbel');
   s.gesprekken[s.gesprekken.length - 1].weer = true;
@@ -98,7 +98,9 @@ export function stapErger(
     // Wat een eenheid pas ter plaatse vroeg, telt vanaf dat moment: dat kon de speler niet eerder weten.
     eerder = tekort(samen([...m.nodig, ...z.extra], z.id), er).length > 0,
     duur = eerder ? wachtTot(s, z, i, s.tijd) : s.tijd - (z.laterGemeld ?? s.tijd),
-    laat = mist && duur > m.binnen * RUIM + (e.na ?? NA);
+    // Kwam de eerste al te laat, dan is het bij aankomst zeker erger, ook als de beller niet terugbelde.
+    eersteLaat = !z.erger?.n && wachtTot(s, z, i, sinds) >= grens(m),
+    laat = eersteLaat || (mist && duur > grens(m) + (e.na ?? NA));
   // Is alles wat dan nodig zou zijn er al, of rijdt het al, dan blijft het klein.
   if (!laat && e.nodig.length && !tekort(samen([...nodigNu(z), ...e.nodig], z.id), [...er, ...opRol(s, z)]).length) {
     z.erger = { ...(z.erger ?? { n: 0, op: s.tijd }), uit: true, voor: true };

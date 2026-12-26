@@ -144,10 +144,10 @@ const VAST: Wijzer[] = [
   w(
     'erger',
     'Kans dat een melding erger wordt',
-    'Hoe vaak wordt het erger?',
+    'Wanneer wordt het erger?',
     'opschalen uitbreiden groter procent kans',
   ),
-  w('erger', 'Wanneer een beller terugbelt', 'Hoe vaak wordt het erger?', 'te laat streeftijd uit de hand'),
+  w('erger', 'Wanneer hulp te laat is', 'Wanneer wordt het erger?', 'beller terugbellen streeftijd uit de hand'),
   w('drone', 'Drone: extra tijd zonder hulp', 'Extra tijd zonder hulp', 'procent percentage langer'),
   w('drone', 'Drone: tijden', 'Tijden, in seconden', 'reageren regio minuut seconden'),
   w('drone', 'Drone: prijs en kopen', 'Prijs van een eigen drone', 'geld kosten'),

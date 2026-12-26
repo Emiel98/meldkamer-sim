@@ -96,6 +96,16 @@ describe('een melding die erger wordt', { timeout: 120_000 }, () => {
     expect(lui.s.cijfers[0].beter.join()).toMatch(/Zet het incident dan op prioriteit 1/);
     expect(lui.s.cijfers[0].cijfer).toBeLessThan(s.cijfers[0].cijfer);
   });
+  it('komt de eerste te laat, dan is het altijd erger, ook als de beller niet terugbelt', () => {
+    zet({ kans: 0 });
+    const l = MET.filter((m) => !m.erger![0].beller).filter((_, k) => k % 6 === 0);
+    expect(l.length).toBeGreaterThan(20);
+    for (const m of l) {
+      const { s, i } = speel(m.id, { wacht: m.binnen * 1.6 });
+      expect(s.zaken[i.zaak].erger, m.id).toMatchObject({ laat: true });
+      expect(s.zaken[i.zaak].erger!.n, m.id).toBeGreaterThan(0);
+    }
+  });
   it('wie vooraf genoeg stuurt, voorkomt dat het erger wordt', () => {
     zet({ kans: 100 });
     const { s, i } = speel('container', { extra: ['TS'] });
