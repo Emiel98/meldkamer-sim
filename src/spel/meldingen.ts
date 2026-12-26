@@ -390,6 +390,7 @@ export interface Melding {
   slecht: string;
   dubbel?: { naam: string; stem: 'v' | 'm'; opening: string; antw: Record<string, string> };
   /** geen inzet nodig, wel de juiste verwijzing */ geen?: 'verwijs' | 'huisarts';
+  /** per ongeluk gebeld: navragen of alles goed is, is genoeg */ vergist?: boolean;
   /** de zorglijn is voor artsen en ziekenhuizen, de politielijn voor cellen en handhavers, oms is een brandmelder die zelf belt */ lijn?:
     'zorg' | 'oms' | 'politie';
   /** een verdachte van hier naar daar brengen */ cel?: { van: Celplek; naar: Celplek };

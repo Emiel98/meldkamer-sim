@@ -347,7 +347,7 @@ waarmee: Vak G, onderaan!
 2 Vier supporters liggen nog in het ziekenhuis.
 3 Er viel een dode in het gedrang.
 
-# fakkels brandbuiten 2 v30 gehaast feest uur=14-23
+# fakkels brandbuiten 1 v30 gehaast feest uur=14-23
 @ bij het stadion
 > Supporters gooien fakkels en nu brandt er een spandoek en een rij stoelen!
 ? Stoelen in brand op de tribune

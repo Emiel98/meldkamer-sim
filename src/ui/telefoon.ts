@@ -342,6 +342,7 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
             }}>${inc.ingezet.length ? 'Bekijk de inzet' : 'Kies eenheden'}</button>`
           : html`<button data-les="maak" class="knop groen" ?disabled=${!veld.plek || !veld.soort} @click=${() => {
               stuur({ d: 'maak' });
+              ui.incTab = 'gegevens';
               naarScherm(2);
             }}>${ic.plus} Maak incident</button>${open.length ? koppelkeuze(open) : nothing}`
       }</div></div>`;

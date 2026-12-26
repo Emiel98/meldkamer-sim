@@ -720,13 +720,14 @@ describe('dienst en drukte', () => {
       return s;
     };
     for (const m of MELDINGEN.filter((x) => x.geen && !x.lastig)) {
-      for (const v of [[], m.sleutel, ['adres', 'plaats', ...m.sleutel]]) {
+      // Belt iemand per ongeluk, dan is doorvragen juist genoeg.
+      for (const v of m.vergist ? [[]] : [[], m.sleutel, ['adres', 'plaats', ...m.sleutel]]) {
         const c = bel(m.id, v).cijfers[0];
         expect(c.cijfer, m.id).toBeLessThan(3);
         expect(salaris(m.id, c.cijfer)).toBe(0);
         expect(c.verhaal).toBe('Deze beller is niet geholpen.');
       }
-      const c = bel(m.id, [...m.sleutel, m.geen!]).cijfers[0];
+      const c = bel(m.id, m.vergist ? m.sleutel : [...m.sleutel, m.geen!]).cijfers[0];
       expect(c.cijfer, m.id).toBeGreaterThan(8);
       expect(c.verhaal).toBe(m.goed);
     }

@@ -165,7 +165,8 @@ export const toestand = (x: Spel, i: Incident): string => {
     const h = Object.values(x.zaken[i.zaak]?.extern ?? {}).some((q) => q?.gebeld !== undefined);
     return h ? 'Instantie komt' : 'Bel een instantie';
   }
-  const w = i.ingezet.length ? [] : wachtOp(x, i);
+  // Ook na een teruggeroepen eenheid zeggen op wie dit incident nu wacht.
+  const w = i.eenheden.length ? [] : wachtOp(x, i);
   const eerst = w.map((k) => verwacht(x, k, i, routes)?.aan ?? 1e9).sort((a, b) => a - b)[0];
   return w.length
     ? `Wacht op ${w.map((k) => k.id).join(', ')}${eerst < 1e9 ? `, ± ${minuten(eerst)}` : ''}`

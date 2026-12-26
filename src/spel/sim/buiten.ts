@@ -112,7 +112,7 @@ export function geefInfo(s: Spel, g: Gesprek, l: Info[], wie: string, gezegd = f
   e.gebeld = s.tijd;
   e.komt = s.tijd + n * 60;
   zegt(s, g, 'b', `${EXTERN[x].komt} Reken op ongeveer ${n} minuten.`);
-  noteer(s, i, wieNr(wie), `${EXTERN[x].naam} ${g.chat ? 'bericht gestuurd' : 'gebeld'}, komt over ${n} minuten`);
+  noteer(s, i, wieNr(wie), `${EXTERN[x].naam} ${g.chat ? 'kreeg bericht' : 'gebeld'}, komt over ${n} minuten`);
 }
 
 export function vraagBuiten(s: Spel, g: Gesprek, v: Buitenvraag, gezegd = false): void {

@@ -112,6 +112,17 @@ export function maakPatienten(s: Spel, z: Zaak): void {
 export const BEHANDEL: Record<1 | 2 | 3, number> = { 1: 480, 2: 540, 3: 420 };
 
 /** Alles rond de patiënten van één zaak, terwijl de ambulance ter plaatse is. */
+/** Zoveel korter helpen ze iemand die niet mee hoeft als er al een volgende melding op ze wacht. */
+const KORT = 0.5;
+/** Hoe lang ze ter plaatse nog bezig zijn met wie niet mee hoeft. `kort`: er wacht een volgende melding. */
+export function helpRest(s: Spel, z: Zaak, kort: boolean): number {
+  return Math.max(
+    0,
+    ...patienten(s, z.id)
+      .filter((p) => p.status === 'plaats' && !p.mee && !isRit(s, p))
+      .map((p) => 90 + BEHANDEL[p.kleur] * (kort ? KORT : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds)),
+  );
+}
 export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
   const daar = incs.flatMap((i) => i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP')),
     rit = !!m.rit;
@@ -136,7 +147,8 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
           `Patiënt: ${p.sekse === 'm' ? 'man' : 'vrouw'}, ${p.oud} jaar. ${p.wat}. Hoeft niet mee`,
         );
       }
-      if (s.tijd - p.sinds > 90 + BEHANDEL[p.kleur]) p.status = 'behandeld';
+      const kort = daar.every((e) => e.hierna?.length);
+      if (s.tijd - p.sinds > 90 + BEHANDEL[p.kleur] * (kort ? KORT : 1)) p.status = 'behandeld';
       continue;
     }
     if (!p.eenheid) {

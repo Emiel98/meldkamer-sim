@@ -217,7 +217,7 @@ export function alarmering(x: Spel, i: Incident): TemplateResult {
         .map((t) => {
           const r = t.runs[t.runs.length - 1],
             mis = r.uit === 'mis';
-          return html`<div class="taak ${t.weg ? 'weg' : ''} ${mis && !t.weg ? 'mis' : ''}"><b>${t.eenheid}</b><small>${t.weg ? 'Inzet beëindigd' : mis ? 'Pager niet bereikt' : r.uit === 'ok' ? 'Alarm ontvangen' : 'Alarm wordt verstuurd'}, ${klok(x, r.t)}${t.runs.length > 1 ? `, ${t.runs.length} keer` : ''}</small>${mis && !t.weg ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: t.eenheid })}>Opnieuw</button>` : r.uit === 'ok' ? html`<i class="ok">${ic.ok}</i>` : html`<i></i>`}</div>`;
+          return html`<div class="taak ${t.weg ? 'weg' : ''} ${mis && !t.weg ? 'mis' : ''}"><b>${t.eenheid}</b><small>${t.weg ? 'Inzet beëindigd' : mis ? 'Pager niet bereikt' : r.uit === 'ok' ? 'Alarm ontvangen' : 'Alarm wordt verstuurd'}${t.weg ? '' : `, ${klok(x, r.t)}`}${t.runs.length > 1 ? `, ${t.runs.length} keer` : ''}</small>${mis && !t.weg ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: t.eenheid })}>Opnieuw</button>` : r.uit === 'ok' ? html`<i class="ok">${ic.ok}</i>` : html`<i></i>`}</div>`;
         })}`,
   )}`;
 }
@@ -233,7 +233,9 @@ function kiesZiekenhuis(pat: string, naar: string): void {
   stuur({ d: 'bestemming', pat, plek: naar });
 }
 export function patient(x: Spel, p: Patient, kort = false): TemplateResult {
-  const k = p.status === 'plaats' || p.status === 'onderweg' ? ziekenhuisKeuzes(x, p) : [],
+  // Een ziekenhuis zonder deze afdeling kan de patiënt niet hebben, dus dat hoeft er niet tussen te staan.
+  const alle = p.status === 'plaats' || p.status === 'onderweg' ? ziekenhuisKeuzes(x, p) : [],
+    k = alle.some((z) => z.van) ? alle.filter((z) => z.van) : alle,
     stand = {
       plaats: p.eenheid ? 'Wordt behandeld' : 'Wacht op ambulance',
       onderweg: 'Onderweg',
@@ -292,20 +294,25 @@ function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
 }
 /** Eenheden die nog bezig zijn. Tik erop, dan gaan ze hierna naar dit incident. */
 function bezet(x: Spel, i: Incident, d: Dienst): TemplateResult[] {
-  return x.eenheden
-    .filter((e) => vast(e.id).dienst === d && (kanHierna(i, e) || wachtOp(x, i).includes(e)))
-    .map((e) => {
-      const aan = wachtOp(x, i).includes(e);
-      return { e, aan, v: verwacht(x, e, i, aan ? routes : undefined) };
-    })
-    .sort((a, b) => Number(b.aan) - Number(a.aan) || (a.v?.aan ?? 1e9) - (b.v?.aan ?? 1e9))
-    .map(({ e, aan, v }) => {
-      const nu = x.incidenten.find((q) => q.id === e.incident),
-        al = hierna(x, e).filter((q) => q !== i).length,
-        rol = vast(e.id).rol,
-        wat = `${GEWOON.includes(rol) ? '' : `${ROL[rol]}. `}${nu?.soort ? soort(nu.soort).naam : STATUS[e.status].naam}`;
-      return html`<button class="een bezet" aria-pressed=${aan} title=${aan ? 'Tik om dit weer weg te halen' : 'Laat deze eenheid hierna naar dit incident gaan'} @click=${() => stuur({ d: 'hierna', incident: i.id, eenheid: e.id })}>${statusVlak(e.status)}<b>${e.id}</b><small>${wat}${al ? `, daarna nog ${al}` : ''}<br />${v ? `Aankomst ${klok(x, x.tijd + v.aan, false)}, vrij over ${minuten(v.vrij)}` : 'Tijd nog niet bekend'}</small><span>${v ? html`<b class="aankomst">± ${minuten(v.aan)}</b>` : nothing}${aan ? 'Komt hierna' : 'Hierna'}</span></button>`;
-    });
+  type Rij = { aan: boolean; v: ReturnType<typeof verwacht> };
+  const hoofd = i.soort && soort(i.soort).dienst,
+    eerst = (a: Rij, b: Rij): number => Number(b.aan) - Number(a.aan) || (a.v?.aan ?? 1e9) - (b.v?.aan ?? 1e9);
+  return (
+    x.eenheden
+      .filter((e) => vast(e.id).dienst === d && (kanHierna(i, e) || wachtOp(x, i).includes(e)))
+      .map((e) => ({ e, aan: wachtOp(x, i).includes(e), v: verwacht(x, e, i, undefined, routes) }))
+      .sort(eerst)
+      // Voor de snelste twee telt de echte route, zodat de tijd niet verspringt als je er een kiest.
+      .map((q, n) => (q.aan || (n < 2 && d === hoofd) ? { ...q, v: verwacht(x, q.e, i, routes) } : q))
+      .sort(eerst)
+      .map(({ e, aan, v }) => {
+        const nu = x.incidenten.find((q) => q.id === e.incident),
+          al = hierna(x, e).filter((q) => q !== i).length,
+          rol = vast(e.id).rol,
+          wat = `${GEWOON.includes(rol) ? '' : `${ROL[rol]}. `}${nu?.soort ? soort(nu.soort).naam : STATUS[e.status].naam}`;
+        return html`<button class="een bezet" aria-pressed=${aan} title=${aan ? 'Tik om dit weer weg te halen' : 'Laat deze eenheid hierna naar dit incident gaan'} @click=${() => stuur({ d: 'hierna', incident: i.id, eenheid: e.id })}>${statusVlak(e.status)}<b>${e.id}</b><small>${wat}${al ? `, daarna nog ${al}` : ''}<br />${v ? `Aankomst ${klok(x, x.tijd + v.aan, false)}, vrij over ${minuten(v.vrij)}` : 'Tijd nog niet bekend'}</small><span>${v ? html`<b class="aankomst">± ${minuten(v.aan)}</b>` : nothing}${aan ? 'Komt hierna' : 'Hierna'}</span></button>`;
+      })
+  );
 }
 /** De inzet in stukken, zodat elke layout ze op zijn eigen plek zet. */
 export function inzetDelen(
@@ -322,6 +329,7 @@ export function inzetDelen(
     bezig = i.eenheden.length > 0,
     mijn = mijnTaken(x),
     n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length,
+    mist = mistNu(x, i).map((r) => ROLDIENST[r]),
     stuurt = mijn.some((t) => t !== 'bel');
   return {
     knoppen: html`<button data-les="voorstel" class="knop" ?disabled=${!i.soort || !i.plek || i.status !== 'open' || !stuurt} @click=${() => {
@@ -348,7 +356,10 @@ export function inzetDelen(
         : nothing
     }
       ${[...DIENSTEN]
-        .sort((a, b) => Number(b === hoofd) - Number(a === hoofd))
+        // Wie nog mist, staat bovenaan. Daarna de dienst waar het incident bij hoort.
+        .sort(
+          (a, b) => Number(mist.includes(b)) - Number(mist.includes(a)) || Number(b === hoofd) - Number(a === hoofd),
+        )
         .map((d) => {
           if (!mijn.includes(d))
             return html`<div class="diensttitel ${d}">${DIENST[d]}<span>Doet ${namen(wieDoet(x, d))}</span></div>`;

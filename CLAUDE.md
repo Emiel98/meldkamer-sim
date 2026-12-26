@@ -33,6 +33,9 @@
 - Een nieuwe instantie krijgt teksten in `src/spel/instantie.ts` en minstens één melding in `EXTERNBIJ`. Bellen en chatten gebruiken dezelfde `geefInfo()`.
 - Eigen tekst aan bellers, eenheden en instanties krijgt na een of twee tellen antwoord in `stap()` (`zegtBeller()`, `noteert()`, `zegtEenheid()`); een bericht blijft nooit zonder antwoord.
 - Nieuwe voertuigen tijdens een dienst komen erbij via de actie `erbij`. Wat een speler verkoopt of verplaatst, rijdt die dienst nog mee.
+- `zoekSoort()` kent ook de woorden waarmee bellers hun verhaal doen (`uitVerhalen()`), als de vaste zoekwoorden niets zeker geven. Een gewoon woord hoort nog steeds in `OOK`.
+- Hoe lang een eenheid bezig is met iemand die niet mee hoeft, komt uit `helpRest()`. Wacht er al een volgende melding op ze, dan duurt dat half zo lang.
+- Belt iemand per ongeluk (`! vergist` in `src/spel/verhalen`), dan is navragen of alles goed is genoeg; doorverwijzen hoeft niet.
 - Het menu van het beheer heeft zes delen (`DELEN` in `src/ui/beheer-wijzer.ts`), elk met hooguit vijf tabbladen; het scherm ervan is `src/ui/beheer-menu.ts`. Een nieuw onderdeel komt in het deel waar het bij hoort, krijgt een recht in `NODIG` en regels in `VAST`, zodat je het met zoeken vindt. `bij` is de tekst op het scherm waar je dan uitkomt; een test kijkt of die er staat. Op de telefoon staan vier delen onderin en de rest achter Meer, zonder schuiven.
 - Is het zijpaneel open op een smal venster, dan staan de vakken in twee kolommen. Niets schuift opzij of valt over het zijpaneel.
 - De schermen van het beheer staan in `src/ui/beheer-delen.ts` en laden apart, zodat een speler ze niet ophaalt.

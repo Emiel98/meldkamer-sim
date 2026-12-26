@@ -136,7 +136,7 @@ export function openBeeld(el: HTMLElement, o: Bron): Beeld {
             }}>Zoeklicht</button>`
           : ''
       }</div>
-        <p class="dtijd ${bezig && rest < 20 ? 'haast' : ''}">${bezig ? html`<b>${duurTekst(Math.ceil(rest))}</b><span>${d!.procent ? `Doe iets met de drone, anders doen zij het zelf en duurt het ${d!.procent}% langer` : 'Doe iets met de drone, anders doen zij het zelf'}</span>` : html`<span>${!d ? 'Dit incident is klaar.' : d.stand === 'af' ? 'Alles is doorgegeven.' : 'Je eenheden doen het nu zelf.'}</span>`}</p>
+        <p class="dtijd ${bezig && !fout && rest < 20 ? 'haast' : ''}">${bezig && !fout ? html`<b>${duurTekst(Math.ceil(rest))}</b><span>${d!.procent ? `Doe iets met de drone, anders doen zij het zelf en duurt het ${d!.procent}% langer` : 'Doe iets met de drone, anders doen zij het zelf'}</span>` : html`<span>${!d ? 'Dit incident is klaar.' : d.stand === 'af' ? 'Alles is doorgegeven.' : 'Je eenheden doen het nu zelf.'}</span>`}</p>
         <h2>Porto<span>${n} van ${tot} gevonden</span></h2><div class="dporto" aria-live="polite">${o.porto().map((p) => html`<p class=${p.jij ? 'jij' : ''}><b>${p.wie}</b>${p.tekst}</p>`)}</div>
         <p class="dvoet">Luchtfoto: <a href="https://www.beeldmateriaal.nl" target="_blank" rel="noopener noreferrer">Beeldmateriaal.nl</a> via PDOK. Gebouwen: ${t && bron === 'geschat' ? 'BAG' : html`<a href="https://3dbag.nl" target="_blank" rel="noopener noreferrer">3DBAG</a>`}. Beide bewerkt. De straat is echt, wat er gebeurt is verzonnen.</p></aside></main>`,
       el,

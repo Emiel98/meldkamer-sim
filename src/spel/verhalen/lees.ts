@@ -16,6 +16,7 @@
  * x net gemeente           instanties
  * v 1 Man van 34, inbraak matig=0 slecht=0
  * ! verwijs                geen spoed; of een instantie, zoals: ! dier
+ * ! vergist                per ongeluk gebeld; navragen is genoeg
  * 1 goed  2 matig  3 slecht
  */
 import type { Rol } from '../eenheden';
@@ -165,7 +166,8 @@ function eenMelding(blok: string): Melding {
   const h = mengel(id),
     [een, twee] = [PLEK[h % PLEK.length], PLEK[(h + 7) % PLEK.length]],
     nr = (n: number): string => plek || String(301 + ((h >>> n) % 90)),
-    verwijst = geen === 'verwijs' || geen === 'huisarts',
+    vergist = geen === 'vergist',
+    verwijst = vergist || geen === 'verwijs' || geen === 'huisarts',
     [schaal, grip, alert] = (o.groot ?? '').split('/');
   for (const [k, x] of Object.entries(GEWOON)) if (!(k === 'aantal' && pat.length)) antw[k] ??= x;
   const m = M(
@@ -187,7 +189,8 @@ function eenMelding(blok: string): Melding {
       ...(zeg.length ? { zeg } : {}),
       ...(later ? { later } : {}),
       ...(verdacht ? { verdacht } : {}),
-      ...(verwijst ? { geen: geen as 'verwijs' | 'huisarts', zeg: [geen] } : {}),
+      ...(vergist ? { geen: 'verwijs' as const, vergist, zeg: [] } : {}),
+      ...(verwijst && !vergist ? { geen: geen as 'verwijs' | 'huisarts', zeg: [geen] } : {}),
       ...(geen && !verwijst ? { buiten: geen as ExternId, extern: [geen as ExternId] } : {}),
       ...(extern ? { extern } : {}),
       ...(pat.length ? { pat } : {}),

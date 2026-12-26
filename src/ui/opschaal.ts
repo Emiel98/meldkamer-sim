@@ -120,7 +120,7 @@ export function weervenster(x: Spel): TemplateResult {
 
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-26e';
-const NIEUW: [string, string][] = [
+export const NIEUW: [string, string][] = [
   [
     'Vijfhonderd nieuwe meldingen',
     'Er zijn nu ruim 750 verschillende bellers: van een partybus in de berm tot een wasbeer in het toiletgebouw. Je hoort dus veel minder vaak dezelfde.',

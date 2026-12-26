@@ -4530,6 +4530,7 @@ b.pin {
 
 .kiesrij > .knop {
   margin: 6px 6px 0 0;
+  vertical-align: top;
 }
 @media (max-width: 920px) {
   .kiesrij > .knop {

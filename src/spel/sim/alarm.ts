@@ -9,7 +9,7 @@ import { type Melding, soort } from '../meldingen';
 import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
 import { goedePlek, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
-import { BEHANDEL, isRit, patienten, ziekenhuisKeuzes } from './patient';
+import { BEHANDEL, helpRest, isRit, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
 import { CELROL, pakAantal } from './verdachte';
@@ -81,7 +81,7 @@ function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; p
 }
 
 /** Hoe lang een eenheid nog bezig is als je hem een volgende melding geeft, en waar hij dan vrijkomt. Niets als dat nog niet te zeggen is. */
-function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
+function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: string } | null {
   const rest = e.rit ? Math.max(0, e.rit.begon + e.rit.duur - s.tijd) : 0,
     tot = e.tot !== undefined ? Math.max(0, e.tot - s.tijd) : undefined,
     eind = e.rit?.naar ?? e.plek,
@@ -96,7 +96,10 @@ function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
   if (!i?.plek) return null;
   const { z, m, w } = zaakVan(s, i.zaak),
     prio = i.prio ?? 2,
-    heen = e.status === 'AL' ? (tot ?? v.uitruk * VERTREKT[prio] + 5) + rijSec(s, e.plek, i.plek, prio, v.rol) : rest;
+    heen =
+      e.status === 'AL'
+        ? (tot ?? v.uitruk * VERTREKT[prio] + 5) + rijSec(s, e.plek, i.plek, prio, v.rol, bekend)
+        : rest;
   if (e.status === 'TP' && tot !== undefined) return { sec: tot, plek: i.plek }; // Onderweg weet nog niemand dat het adres niet klopt of dat er niets aan de hand is, dus dat verklapt de schatting niet.
   if (!goedePlek(i, w)) return e.status === 'TP' ? null : { sec: heen + m.duur, plek: i.plek };
   if (m.geen || m.buiten) return { sec: heen + (e.status === 'TP' ? 300 : Math.max(300, m.duur)), plek: i.plek };
@@ -154,7 +157,9 @@ function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
           m.duur * droneSchat(s, z, m) * korter(s) +
           (m.later && z.laterGemeld === undefined ? 300 : 0) +
           (m.erger && !z.erger?.uit ? 90 : 0),
-    ter = Math.max(0, eind0 - heen, i.zonder ? 0 : wachtBuiten(s, z, m) - heen, ...pat.map((x) => x - heen));
+    // Wie niet mee hoeft, wordt ter plaatse geholpen. Dat begint zodra de eerste er is.
+    help = helpRest(s, z, true) - (mee.some((x) => x.status === 'TP') ? heen : 0),
+    ter = Math.max(0, eind0 - heen, i.zonder ? 0 : wachtBuiten(s, z, m) - heen, help, ...pat.map((x) => x - heen));
   if (m.verdacht && CELROL.includes(v.rol)) {
     const eerst = i.eenheden.filter((x) => CELROL.includes(vast(x).rol)).indexOf(e.id),
       b = bureaus().sort((x, y) => afstandM(x.ll, plek(i.plek!).ll) - afstandM(y.ll, plek(i.plek!).ll))[0];
@@ -163,9 +168,18 @@ function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
   return { sec: heen + ter, plek: i.plek };
 }
 
-/** Over hoeveel seconden een bezige eenheid vrij is en bij dit incident kan zijn. Wat al vóór dit incident op zijn lijst staat, telt mee. */
-export function verwacht(s: Spel, e: Eenheid, i: Incident, r?: Routes): { vrij: number; aan: number } | null {
-  const b = i.plek ? nogBezig(s, e) : null;
+/**
+ * Over hoeveel seconden een bezige eenheid vrij is en bij dit incident kan zijn. Wat al vóór dit incident op zijn lijst staat, telt mee.
+ * `bekend` geeft de route van de rit waar hij net voor is gealarmeerd, zodat de tijd niet verspringt als hij vertrekt.
+ */
+export function verwacht(
+  s: Spel,
+  e: Eenheid,
+  i: Incident,
+  r?: Routes,
+  bekend: Routes | undefined = r,
+): { vrij: number; aan: number } | null {
+  const b = i.plek ? nogBezig(s, e, bekend) : null;
   if (!b) return null;
   let { sec, plek: waar } = b;
   for (const q of hierna(s, e)) {

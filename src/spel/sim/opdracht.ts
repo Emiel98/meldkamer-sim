@@ -9,7 +9,7 @@ import type { Routes } from '../route';
 import { AFD, EXTERN, externBij } from '../zorg';
 import { eenheid, logt, minuten, noteer, wieNr, zaakVan } from './basis';
 import { aanwezig, goedePlek, nodigNu, tekort, vrij } from './kiezen';
-import { patCode, patienten, ziekenhuisKeuzes } from './patient';
+import { helpRest, patCode, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import { buiten, los, naarHuis, over } from './rijden';
 import { rust } from './rooster';
@@ -17,6 +17,11 @@ import { klaar } from './stap';
 import type { Incident, Opdracht, Spel } from './types';
 import { eersteVan, zelfDicht } from './verdachte';
 
+/** Hoe lang ze hier nog bezig zijn, ook met iemand die niet mee hoeft. */
+const nogTijd = (s: Spel, e: Eenheid, i: Incident): string =>
+  minuten(
+    Math.max(1, Math.round(Math.max(i.klaarOp! - s.tijd, helpRest(s, s.zaken[i.zaak], !!e.hierna?.length)) / 60)),
+  );
 /** Eigen tekst aan een eenheid die op een vaste vraag lijkt, krijgt meteen antwoord. */
 export function herkenPorto(t: string): Opdracht | undefined {
   const s = t.toLowerCase();
@@ -87,9 +92,7 @@ export function weet(s: Spel, e: Eenheid): string[] {
     ...patienten(s, z.id)
       .filter((p) => p.bekend !== undefined)
       .map((p) => `Patiënt: ${p.wat.toLowerCase()}, ${p.oud} jaar.`),
-    ...(i.klaarOp
-      ? [`Jullie zijn over ongeveer ${minuten(Math.max(1, Math.round((i.klaarOp - s.tijd) / 60)))} klaar.`]
-      : []),
+    ...(i.klaarOp ? [`Jullie zijn over ongeveer ${nogTijd(s, e, i)} klaar.`] : []),
   ].filter(Boolean);
 }
 
@@ -190,7 +193,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
           : e.rit && i
             ? `Wij rijden nog ${minuten(over(s, e))}.`
             : echt && i?.klaarOp
-              ? `Ongeveer ${minuten(Math.max(1, Math.round((i.klaarOp - s.tijd) / 60)))}.`
+              ? `Ongeveer ${nogTijd(s, e, i)}.`
               : echt
                 ? 'Dat is nog niet te zeggen.'
                 : 'Wij zijn vrij.',
@@ -295,7 +298,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
             : mist.length
               ? `Wij wachten nog op ${mist.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.`
               : i.klaarOp
-                ? `Alles onder controle. Nog ongeveer ${minuten(Math.max(1, Math.round((i.klaarOp - s.tijd) / 60)))}.`
+                ? `Alles onder controle. Nog ongeveer ${nogTijd(s, e, i)}.`
                 : 'Wij zijn nog bezig.',
         );
       } else

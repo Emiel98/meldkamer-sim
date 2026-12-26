@@ -81,6 +81,13 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       break;
     }
     case 'zeg':
+      // Denkt de beller nog na over wat je net zei, dan hoort dit daar gewoon bij.
+      if (g?.bezig && !g.extern && a.tekst.trim()) {
+        const vorige = g.regels.findLast((q) => q.w === 'j');
+        if (vorige) vorige.t = `${vorige.t} ${a.tekst.trim()}`.slice(0, 600);
+        g.vraagOp = s.tijd;
+        break;
+      }
       if (g && !g.bezig && a.tekst.trim()) {
         zegt(s, g, 'j', a.tekst.trim().slice(0, 300));
         if (g.extern) eigenTekst(s, g, a.tekst, wie);

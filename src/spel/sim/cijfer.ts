@@ -103,21 +103,24 @@ function cijferGeen(f: Feiten, b: Oordeel): void {
     /** loos alarm: iedereen omgekeerd voordat er iemand was */ terug = reed && loos && !!z.lastig?.om && !i!.overbodig;
   const verwezen =
       gevraagd.has(m.geen!) || gevraagd.has('verwijs') || gevraagd.has('huisarts') || (loos && !!z.lastig?.om),
+    nagevraagd = !!m.vergist && ['gebeurd', 'veilig', 'letsel'].some((v) => gevraagd.has(v)),
     aanDeLijn = alle.reduce((a, x) => a + (x.einde ?? s.tijd) - x.opgenomen!, 0);
-  b.punt(terug ? 9 : reed || !verwezen ? 1 : 10, 4);
+  b.punt(terug ? 9 : reed || !(verwezen || nagevraagd) ? 1 : 10, 4);
   if (terug) b.goed.push('Loos alarm: je liet de eenheden op tijd omkeren');
   else if (reed) {
     b.beter.push('Hier was geen eenheid nodig');
     b.afloop = 'slecht';
-  } else if (verwezen) {
-    b.goed.push(loos ? 'Loos alarm op tijd herkend' : 'Goed doorverwezen');
+  } else if (verwezen || nagevraagd) {
+    b.goed.push(loos ? 'Loos alarm op tijd herkend' : m.vergist ? 'Nagevraagd of alles goed was' : 'Goed doorverwezen');
     b.punt(aanDeLijn <= 180 ? 10 : 5, 1);
     if (aanDeLijn > 180) {
       b.afloop = 'matig';
       b.beter.push(`Het gesprek duurde ${min(aanDeLijn)}`);
     }
   } else {
-    b.beter.push(loos ? 'Vraag door voordat je ophangt' : `Verwijs door: ${vraag(m.geen!)?.kort.toLowerCase()}`);
+    b.beter.push(
+      loos || m.vergist ? 'Vraag door voordat je ophangt' : `Verwijs door: ${vraag(m.geen!)?.kort.toLowerCase()}`,
+    );
     b.niets = 'Deze beller is niet geholpen.';
   }
 }
