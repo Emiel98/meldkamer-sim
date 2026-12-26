@@ -1,6 +1,7 @@
 /** Alle verhalen die in gewone tekst zijn geschreven. Hoe dat werkt, staat in `lees.ts`. */
 import type { Melding } from '../meldingen';
 import { BRANDREEKS2 } from './brand2';
+import { BUITENREEKS } from './buiten';
 import { DIEVENREEKS } from './dieven';
 import { GEWONDREEKS } from './gewond';
 import { GROOTREEKS } from './groot';
@@ -8,6 +9,7 @@ import { GROOTREEKS2 } from './groot2';
 import { KLEINREEKS } from './klein';
 import { ONRUSTREEKS } from './onrust';
 import { PLEKKENREEKS } from './plekken';
+import { POLITIEREEKS2 } from './politie2';
 import { REDDINGREEKS } from './redding';
 import { RUZIEREEKS } from './ruzie';
 import { VERKEERREEKS } from './verkeer';
@@ -17,4 +19,4 @@ import { ZORGREEKS2 } from './zorg2';
 
 /** `zorg.ts` haalt de patiënten van alle reeksen via een rij op: elk bestand geeft die van het vorige door. */
 export { NOGEXTERN, NOGPAT } from '../meldingen-uit';
-export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS, ...VERKEERREEKS, ...KLEINREEKS, ...GROOTREEKS, ...GROOTREEKS2, ...BRANDREEKS2, ...ZORGREEKS2];
+export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS, ...VERKEERREEKS, ...KLEINREEKS, ...GROOTREEKS, ...GROOTREEKS2, ...BRANDREEKS2, ...ZORGREEKS2, ...POLITIEREEKS2, ...BUITENREEKS];
