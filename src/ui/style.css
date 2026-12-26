@@ -7003,6 +7003,11 @@ select.koppel {
   font-size: 14px;
   color: var(--s);
 }
+.mktabel small {
+  display: block;
+  color: var(--s);
+  font-size: 14px;
+}
 .mktabel b:nth-child(2) {
   text-align: center;
 }

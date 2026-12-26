@@ -1,7 +1,7 @@
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
-import { MKNAAM, SAMEN } from './gebieden';
+import { gebiedPrijs, MKNAAM, SAMEN } from './gebieden';
 import {
   duurder,
   groeistand,
@@ -1254,7 +1254,7 @@ export const werktIn = (k: Korps): number =>
 /** De prijs van deze meldkamer, voor wie er al een paar bijkocht. */
 export const mkPrijs = (k: Korps, mk: number, nu = Date.now()): number => {
   const g = gebiedRegels();
-  return kost(duurder(g.los[mk] ?? g.prijs, k.extra?.length ?? 0, g.stijgt), nu);
+  return kost(gebiedPrijs(g, mk, k.extra?.length ?? 0), nu);
 };
 /** Waarom een korps deze meldkamer niet kan kopen, los van het geld. Leeg als het mag. */
 export function waaromNiet(k: Korps, mk: number): string {

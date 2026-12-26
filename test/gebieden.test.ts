@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { afstandM } from '../src/spel/gebied';
-import { AANTALMK, keurGebied, MKNAAM, SAMEN, STANDAARDGEBIED, type GebiedRegels } from '../src/spel/gebieden';
+import {
+  AANTALMK,
+  gebiedPrijs,
+  keurGebied,
+  MKNAAM,
+  SAMEN,
+  STANDAARDGEBIED,
+  type GebiedRegels,
+} from '../src/spel/gebieden';
 import {
   doeBeheer,
   doeKorps,
@@ -131,6 +139,21 @@ describe('alles is in te stellen', () => {
     expect([mkPrijs(k, ADAM, T), mkPrijs(k, RDAM, T)]).toEqual([100_000, 40_000]);
     const twee = doe(k, KOOP);
     expect([mkPrijs(twee, 0, T), mkPrijs(twee, RDAM, T)]).toEqual([110_000, 44_000]);
+  });
+  it('elke stap een eigen prijs, voor alle negen', () => {
+    const l = (g: Partial<GebiedRegels>, mk = ADAM): number[] =>
+      Array.from({ length: AANTALMK - 1 }, (_, n) => gebiedPrijs({ ...STANDAARDGEBIED, ...g }, mk, n) / 1000);
+    expect(l({})).toEqual([250, 375, 500, 625, 750, 875, 1000, 1125, 1250]);
+    expect(l({ stap: { 1: 300_000, 8: 2_000_000 } })).toEqual([250, 300, 500, 625, 750, 875, 1000, 1125, 2000]);
+    // een eigen prijs van de meldkamer gaat voor
+    expect(l({ stap: { 1: 300_000 }, los: { [RDAM]: 100_000 } }, RDAM).slice(0, 3)).toEqual([100, 150, 200]);
+    regel({ stap: { 1: 300_000 } });
+    expect(mkPrijs(doe(begin(), KOOP), RDAM, T)).toBe(300_000);
+    // regels van voor deze keuze hebben nog geen stappen
+    regel({ stap: undefined });
+    expect(mkPrijs(doe(begin(), KOOP), RDAM, T)).toBe(375_000);
+    expect(keurGebied({ ...STANDAARDGEBIED, stap: { 9: 5 } })).toHaveProperty('fout');
+    expect(keurGebied({ ...STANDAARDGEBIED, stap: { 0: 'x' } })).toHaveProperty('fout');
   });
   it('wat je erbij krijgt', () => {
     regel({

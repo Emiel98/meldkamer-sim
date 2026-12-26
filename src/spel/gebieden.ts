@@ -3,6 +3,7 @@
  * Alles wat het beheer hierover kan instellen, staat in `GebiedRegels`. Het korps zelf rekent ermee in `korps.ts`.
  */
 import type { Dienst } from './eenheden';
+import { duurder } from './groei';
 
 /** De meldkamers van Nederland, in de volgorde van `nederland.json`. Een test vergelijkt ze. */
 export const MKNAAM = [
@@ -24,6 +25,10 @@ export interface GebiedRegels {
   aan: boolean;
   /** de eerste meldkamer erbij, in euro */ prijs: number;
   /** zoveel procent van die prijs komt erbij, per meldkamer die je al bijkocht */ stijgt: number;
+  /** een zelfgekozen prijs voor de zoveelste meldkamer erbij, vanaf 0; ontbreekt die, dan telt de stijging */ stap?: Record<
+    string,
+    number
+  >;
   /** een eigen beginprijs voor een meldkamer; ontbreekt die, dan geldt `prijs` */ los: Record<string, number>;
   /** nummers van meldkamers die niet te koop zijn */ dicht: number[];
   /** pas na zoveel betaalde meldingen */ na: number;
@@ -39,6 +44,7 @@ export const STANDAARDGEBIED: GebiedRegels = {
   aan: true,
   prijs: 250_000,
   stijgt: 50,
+  stap: {},
   los: {},
   dicht: [],
   na: 200,
@@ -50,6 +56,9 @@ export const STANDAARDGEBIED: GebiedRegels = {
   plekwagens: 6,
   samen: false,
 };
+/** Wat deze meldkamer kost voor wie er al `al` bijkocht. Een eigen prijs van de meldkamer gaat voor, en stijgt met het percentage. */
+export const gebiedPrijs = (g: GebiedRegels, mk: number, al: number): number =>
+  g.los[mk] !== undefined ? duurder(g.los[mk], al, g.stijgt) : (g.stap?.[al] ?? duurder(g.prijs, al, g.stijgt));
 const DIENSTEN: Dienst[] = ['po', 'br', 'am'],
   DIENSTNAAM: Record<Dienst, string> = { po: 'politie', br: 'brandweer', am: 'ambulance' };
 
@@ -99,22 +108,32 @@ export function keurGebied(v: unknown): GebiedRegels | { fout: string } {
       return { fout: `Een eigen prijs mag 0 tot ${TOPPRIJS.toLocaleString('nl-NL')} zijn.` };
     los[nr] = n;
   }
+  const stap: Record<string, number> = {};
+  for (const [k, x] of Object.entries((o.stap as Record<string, unknown> | null) ?? {})) {
+    const nr = heel(k, 0, AANTALMK - 2),
+      n = heel(x, 0, TOPPRIJS);
+    if (nr === null || n === null)
+      return { fout: `Een prijs per stap mag 0 tot ${TOPPRIJS.toLocaleString('nl-NL')} zijn.` };
+    stap[nr] = n;
+  }
   const dicht = [...new Set(Array.isArray(o.dicht) ? o.dicht : [])]
     .map((x) => heel(x, 0, AANTALMK - 1))
     .filter((x): x is number => x !== null)
     .sort((a, b) => a - b);
-  return { aan: o.aan === true, ...getal, posten, mensen, los, dicht, samen: o.samen === true };
+  return { aan: o.aan === true, ...getal, posten, mensen, stap, los, dicht, samen: o.samen === true };
 }
 /** Wat er tussen twee standen veranderde, voor het logboek. */
 export function gebiedVerschil(oud: GebiedRegels, nu: GebiedRegels, naam: (mk: number) => string): string[] {
   const e = (n: number): string => `€ ${n.toLocaleString('nl-NL')}`,
     anders = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b),
     perDienst = (x: Record<Dienst, number>): string => DIENSTEN.map((d) => `${x[d]} ${DIENSTNAAM[d]}`).join(', ');
+  const stappen = Array.from({ length: AANTALMK - 1 }, (_, i) => i).filter((i) => nu.stap?.[i] !== oud.stap?.[i]);
   const prijzen = Array.from({ length: AANTALMK }, (_, i) => i).filter((i) => nu.los[i] !== oud.los[i]);
   return [
     nu.aan !== oud.aan ? (nu.aan ? 'aan' : 'uit') : '',
     nu.prijs !== oud.prijs ? `prijs ${e(nu.prijs)}` : '',
     nu.stijgt !== oud.stijgt ? `elke volgende ${nu.stijgt}% duurder` : '',
+    ...stappen.map((i) => `${i + 1}e erbij ${nu.stap?.[i] === undefined ? 'weer gewone prijs' : e(nu.stap[i])}`),
     ...prijzen.map((i) => `${naam(i)} ${nu.los[i] === undefined ? 'weer gewone prijs' : e(nu.los[i])}`),
     anders(nu.dicht, oud.dicht)
       ? nu.dicht.length

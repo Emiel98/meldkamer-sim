@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN } from '../spel/eenheden';
-import { MKNAAM, STANDAARDGEBIED, type GebiedRegels } from '../spel/gebieden';
+import { AANTALMK, MKNAAM, STANDAARDGEBIED, type GebiedRegels } from '../spel/gebieden';
 import { duurder } from '../spel/groei';
 import { euro } from '../spel/korps';
 import { beheer } from './beheer';
@@ -11,6 +11,8 @@ import { segment, ververs } from './staat';
 /** Meldkamers kopen in het beheer: alles wat een speler hierbij merkt, stel je hier in. */
 type Vorm = Record<string, string>;
 const GETALLEN = ['prijs', 'stijgt', 'na', 'max', 'wagens', 'plekposten', 'plekwagens'] as const;
+/** Er zijn tien meldkamers, dus je kunt er negen bij kopen. */
+const STAPPEN = Array.from({ length: AANTALMK - 1 }, (_, i) => i);
 let f: Vorm | null = null;
 const uit = (g: GebiedRegels): Vorm => ({
   aan: g.aan ? '1' : '',
@@ -22,6 +24,7 @@ const uit = (g: GebiedRegels): Vorm => ({
       [`m.${d}`, String(g.mensen[d])],
     ]),
   ),
+  ...Object.fromEntries(STAPPEN.map((i) => [`stap.${i}`, g.stap?.[i] === undefined ? '' : String(g.stap[i])])),
   ...Object.fromEntries(
     MKNAAM.flatMap((_, i) => [
       [`los.${i}`, g.los[i] === undefined ? '' : String(g.los[i])],
@@ -35,6 +38,7 @@ const terug = (w: Vorm): unknown => ({
   ...Object.fromEntries(GETALLEN.map((k) => [k, w[k]])),
   posten: Object.fromEntries(DIENSTEN.map((d) => [d, w[`p.${d}`]])),
   mensen: Object.fromEntries(DIENSTEN.map((d) => [d, w[`m.${d}`]])),
+  stap: Object.fromEntries(STAPPEN.flatMap((i) => (w[`stap.${i}`] ? [[i, w[`stap.${i}`]]] : []))),
   los: Object.fromEntries(MKNAAM.flatMap((_, i) => (w[`los.${i}`] ? [[i, w[`los.${i}`]]] : []))),
   dicht: MKNAAM.flatMap((_, i) => (w[`koop.${i}`] ? [] : [i])),
 });
@@ -65,18 +69,25 @@ export function gebiedbeheer(): TemplateResult {
         w[k] = x ? '1' : '';
       },
     );
-  const ladder = [0, 1, 2, 3].map((n) => euro(duurder(Number(w.prijs) || 0, n, Number(w.stijgt) || 0))).join(', ');
+  const reken = (prijs: string, n: number): number => duurder(Number(prijs) || 0, n, Number(w.stijgt) || 0),
+    stappen = STAPPEN.slice(0, Math.max(1, Number(w.max) || 1)).map((n) => ({
+      n,
+      gewoon: reken(w.prijs, n),
+      echt: w[`stap.${n}`] ? Number(w[`stap.${n}`]) : reken(w.prijs, n),
+    })),
+    laatste = stappen.length - 1;
   return html`${melding()}<p class="in0">Een speler kan er een meldkamer bij kopen en daar verder bouwen. Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, houdt hij.</p>
     <section class="vak"><h2>Kopen aan of uit</h2><div class="blok">${vraag('aan', 'Meldkamers kopen', 'Aan', 'Uit')}</div></section>
     ${
       w.aan
-        ? html`<section class="vak"><h2>Prijs en voorwaarden</h2>${veld('prijs', 'Prijs van de eerste, in euro', `De eerste vier kosten dan ${ladder}.`)}${veld('stijgt', 'Elke volgende duurder, in %', 'Zoveel van de eerste prijs komt er steeds bij.')}${veld('na', 'Pas na hoeveel betaalde meldingen?', 'Bij 0 mag het meteen.')}${veld('max', 'Hooguit hoeveel erbij?', 'Nederland heeft er tien, dus 9 is alles.')}</section>
+        ? html`<section class="vak"><h2>Prijs en voorwaarden</h2>${veld('prijs', 'Prijs van de eerste, in euro', 'Hieronder zie je wat elke volgende dan kost.')}${veld('stijgt', 'Elke volgende duurder, in %', 'Zoveel van de eerste prijs komt er steeds bij.')}${veld('na', 'Pas na hoeveel betaalde meldingen?', 'Bij 0 mag het meteen.')}${veld('max', 'Hooguit hoeveel erbij?', 'Nederland heeft er tien, dus 9 is alles.')}</section>
+    <section class="vak"><h2>Prijs per stap<span>Samen ${euro(stappen.reduce((a, x) => a + x.echt, 0))}</span></h2><p class="in2">Dit kost de eerste, de tweede en elke volgende meldkamer erbij. Vul alleen iets in als je een stap zelf wilt bepalen.</p>${stappen.map((x) => html`<label class="prijsveld ${w[`stap.${x.n}`] !== nu[`stap.${x.n}`] ? 'anders' : ''}"><span>${x.n + 1}e erbij: ${euro(x.echt)}<small>${w[`stap.${x.n}`] ? `Zelf gekozen. Gewoon ${euro(x.gewoon)}.` : 'Gewone prijs'}</small></span>${invoer(`stap.${x.n}`, `Prijs van de ${x.n + 1}e meldkamer erbij`, String(x.gewoon))}</label>`)}</section>
     <section class="vak"><h2>Wat krijgt een speler erbij?</h2>${DIENSTEN.map((d) => veld(`p.${d}`, `Gratis posten: ${DIENST[d].toLowerCase()}`, 'De dichtstbijzijnde bij de plaats die de speler kiest.'))}${veld('wagens', 'Gratis voertuigen naar keuze', 'De speler kiest zelf welke.')}${DIENSTEN.map((d) => veld(`m.${d}`, `Gratis mensen: ${DIENST[d].toLowerCase()}`, 'Om zelf aan te nemen.'))}</section>
     <section class="vak"><h2>Extra plek in het korps</h2><p class="in2">Dit komt per gekochte meldkamer boven op de plek van de trede.</p>${veld('plekposten', 'Plek voor posten', 'Ook gratis posten nemen plek in.')}${veld('plekwagens', 'Plek voor voertuigen', '')}</section>
     <section class="vak"><h2>Hoe speelt een speler?</h2><div class="blok">${vraag('samen', 'In één dienst', 'Eén meldkamer, of alles samen', 'Eén meldkamer per dienst')}<p class="klein">${w.samen ? 'De speler kiest zelf. Speelt hij alles samen, dan kan een eenheid ver weg moeten en te laat komen.' : 'De speler kiest aan het begin van zijn dienst waar hij werkt. Alleen de voertuigen die daar staan, doen mee.'}</p></div></section>
-    <section class="vak"><h2>Per meldkamer</h2><p class="in2">Vul alleen een prijs in als deze meldkamer duurder of goedkoper is dan gewoon. Haal het vinkje weg als hij niet te koop is.</p><div class="mktabel"><b>Meldkamer</b><b>Te koop</b><b>Eigen prijs</b>${MKNAAM.map(
+    <section class="vak"><h2>Per meldkamer</h2><p class="in2">Vul alleen een prijs in als deze meldkamer duurder of goedkoper is dan gewoon. Die gaat dan voor op de prijs per stap, en stijgt met hetzelfde percentage. Haal het vinkje weg als hij niet te koop is.</p><div class="mktabel"><b>Meldkamer</b><b>Te koop</b><b>Eigen prijs</b>${MKNAAM.map(
       (naam, i) =>
-        html`<span>${naam}</span><input type="checkbox" aria-label="${naam} te koop" .checked=${live(!!w[`koop.${i}`])} @change=${klik(
+        html`<span>${naam}<small>${!w[`koop.${i}`] ? 'Niet te koop' : w[`los.${i}`] ? `Als eerste ${euro(reken(w[`los.${i}`], 0))}, als laatste ${euro(reken(w[`los.${i}`], laatste))}` : `Als eerste ${euro(stappen[0].echt)}, als laatste ${euro(stappen[laatste].echt)}`}</small></span><input type="checkbox" aria-label="${naam} te koop" .checked=${live(!!w[`koop.${i}`])} @change=${klik(
           () => {
             w[`koop.${i}`] = w[`koop.${i}`] ? '' : '1';
           },

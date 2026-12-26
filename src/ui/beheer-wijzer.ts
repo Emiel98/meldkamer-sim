@@ -155,6 +155,7 @@ const VAST: Wijzer[] = [
     [
       ['Meldkamers kopen aan of uit', 'Kopen aan of uit', 'extra gebied uitbreiden'],
       ['Prijs van een meldkamer erbij', 'Prijs en voorwaarden', 'kopen kost gebied euro duurder'],
+      ['Prijs per stap van meldkamers', 'Prijs per stap', 'eerste tweede derde volgende duurder kopen'],
       [
         'Wat een speler krijgt bij een meldkamer',
         'Wat krijgt een speler erbij?',
