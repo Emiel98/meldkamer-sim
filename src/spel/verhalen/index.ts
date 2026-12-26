@@ -13,7 +13,8 @@ import { RUZIEREEKS } from './ruzie';
 import { VERKEERREEKS } from './verkeer';
 import { WONINGREEKS } from './woning';
 import { ZIEKREEKS } from './ziek';
+import { ZORGREEKS2 } from './zorg2';
 
 /** `zorg.ts` haalt de patiënten van alle reeksen via een rij op: elk bestand geeft die van het vorige door. */
 export { NOGEXTERN, NOGPAT } from '../meldingen-uit';
-export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS, ...VERKEERREEKS, ...KLEINREEKS, ...GROOTREEKS, ...GROOTREEKS2, ...BRANDREEKS2];
+export const VERHALEN: Melding[] = [...PLEKKENREEKS, ...WONINGREEKS, ...REDDINGREEKS, ...ZIEKREEKS, ...GEWONDREEKS, ...DIEVENREEKS, ...RUZIEREEKS, ...ONRUSTREEKS, ...VERKEERREEKS, ...KLEINREEKS, ...GROOTREEKS, ...GROOTREEKS2, ...BRANDREEKS2, ...ZORGREEKS2];
