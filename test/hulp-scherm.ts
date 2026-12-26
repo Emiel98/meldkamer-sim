@@ -94,7 +94,18 @@ interface Proefmk {
   versnel: (n: number) => void;
 }
 
+/** De klokken die het spel startte. Na de test moeten ze stil, anders tikken ze door als de browser al weg is. */
+const klokken: ReturnType<typeof setInterval>[] = [],
+  echt = globalThis.setInterval;
+export function sluitSpel(): void {
+  for (const k of klokken.splice(0)) clearInterval(k);
+}
 export async function openSpel(scherm: Proefscherm, niveau: 1 | 2 | 3 = 1): Promise<Venster> {
+  vi.stubGlobal('setInterval', (...x: Parameters<typeof setInterval>) => {
+    const k = echt(...x);
+    klokken.push(k);
+    return k;
+  });
   vi.resetModules();
   localStorage.clear();
   sessionStorage.clear();

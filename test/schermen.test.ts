@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openSpel, SCHERMEN, type Venster } from './hulp-scherm';
+import { openSpel, SCHERMEN, type Venster, sluitSpel } from './hulp-scherm';
 
 vi.setConfig({ testTimeout: 30_000 });
 afterEach(() => {
+  sluitSpel();
   vi.unstubAllGlobals();
 });
 const veld = (naam: string): HTMLInputElement | null => document.querySelector(`[data-les="${naam}"] input`);
