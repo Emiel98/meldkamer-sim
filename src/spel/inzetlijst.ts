@@ -1,0 +1,151 @@
+import { GRIPROL, schaalInzet, schaalNaam } from './bijzonder';
+import type { Dienst, Rol } from './eenheden';
+import { salaris } from './korps';
+import { JACHT } from './nog';
+import { MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
+import { TREDEN } from './niveau';
+import { beginRegels, ergerRegels } from './regels';
+import { bijElkaar } from './sim/kiezen';
+import { wanneer } from './wanneer';
+import { EXTERN, externBij, patientenBij } from './zorg';
+
+/** Per melding: wie er nodig is, wat het wordt als het erger wordt, en welke voertuigen een speler moet hebben voordat hij komt. Alleen voor het beheer. */
+export type Verloop = 'gewoon' | 'erger' | 'groot' | 'geen';
+export interface Stap {
+  /** zoals Later nodig, Wordt erger of GRIP 1 */ titel: string;
+  tekst: string;
+  /** wat er op dit moment in totaal hoort te zijn */ totaal: Nodig[];
+  /** wat er in deze stap bij komt */ erbij: Nodig[];
+  /** het incident gaat naar deze prioriteit */ prio?: 1 | 2;
+}
+export interface Inzetregel {
+  id: string;
+  naam: string;
+  soort: string;
+  dienst: Dienst;
+  prio: 1 | 2 | 3;
+  opening: string;
+  uit: boolean;
+  verloop: Verloop;
+  /** meteen bij het begin */ nodig: Nodig[];
+  stappen: Stap[];
+  /** komt maar soms voor, met de kans in procenten */ soms: { tekst: string; kans: number }[];
+  /** alles bij elkaar, als alle stappen gebeuren */ hoogst: Nodig[];
+  /** zoveel voertuigen moet een speler minstens hebben */ voertuigen: number;
+  /** na zoveel betaalde meldingen zijn al die voertuigen te koop */ na: number;
+  /** alleen dan komt hij: uren, maanden, weer, plek of niveau */ alleen: string[];
+  /** deze instanties moet de speler bellen */ bel: string[];
+  /** salaris bij een 7,5 en bij een 10 */ vol: number;
+  max: number;
+}
+const MAAND = [
+    'januari',
+    'februari',
+    'maart',
+    'april',
+    'mei',
+    'juni',
+    'juli',
+    'augustus',
+    'september',
+    'oktober',
+    'november',
+    'december',
+  ],
+  WEER: Record<Weertype, string> = {
+    storm: 'Bij storm',
+    regen: 'Bij veel regen',
+    glad: 'Als het glad is',
+    mist: 'Bij mist',
+    droog: 'Bij droogte',
+  };
+const los = (rol: Rol): Nodig => ({ rol: [rol], n: 1 });
+/** Hoeveel er van elk voertuig bij komt, als `eerst` er al is. */
+function verschil(eerst: Nodig[], daarna: Nodig[]): Nodig[] {
+  const al = (x: Nodig): number => eerst.find((y) => y.rol[0] === x.rol[0])?.n ?? 0;
+  return daarna.flatMap((x) => (x.n > al(x) ? [{ rol: x.rol, n: x.n - al(x) }] : []));
+}
+function stappenVan(m: Melding): Stap[] {
+  const uit: Stap[] = [];
+  let nu = bijElkaar(m.nodig);
+  const stap = (titel: string, tekst: string, nodig: Nodig[], prio?: 1 | 2): void => {
+    const totaal = bijElkaar([...nu, ...nodig]);
+    uit.push({ titel, tekst, totaal, erbij: verschil(nu, totaal), ...(prio ? { prio } : {}) });
+    nu = totaal;
+  };
+  if (m.later) stap('Later nodig', m.later.tekst, m.later.nodig);
+  if (patientenBij(m).some((p) => p.arts) && !nu.some((x) => x.rol.includes('MMT')))
+    stap('Arts gevraagd', 'De ambulance vraagt om een arts.', [los('MMT')]);
+  const e = ergerRegels();
+  if (e.aan)
+    m.erger?.forEach((x, k) => stap(k ? `Wordt nog erger, stap ${k + 1}` : 'Wordt erger', x.tekst, x.nodig, x.prio));
+  if (m.groot) {
+    const { schaal, grip, alert } = m.groot;
+    for (let x = 1; x <= schaal; x++)
+      stap(
+        `Opschalen naar ${schaalNaam(x, m.soort[0]).toLowerCase()}`,
+        'De eenheid vraagt om op te schalen.',
+        schaalInzet(x, m.soort[0]),
+      );
+    if (alert) stap('NL-Alert', 'De omgeving moet ramen en deuren dichthouden.', []);
+    if (grip) stap(`GRIP ${grip}`, 'De officieren komen overleggen.', GRIPROL.map(los));
+  }
+  return uit;
+}
+const uurTekst = ([van, tot]: [number, number]): string => `Tussen ${van}:00 en ${tot}:00 uur`;
+const maandTekst = ([van, tot]: [number, number]): string =>
+  van === tot ? `In ${MAAND[van - 1]}` : `Van ${MAAND[van - 1]} tot en met ${MAAND[tot - 1]}`;
+function alleenVan(m: Melding): string[] {
+  const { uur, maand } = wanneer(m);
+  return [
+    ...(m.feest ? ['Met oud en nieuw'] : []),
+    ...(uur ? [uurTekst(uur)] : []),
+    ...(maand ? [maandTekst(maand)] : []),
+    ...(m.weer ? [WEER[m.weer]] : []),
+    ...(m.terrein === 'snelweg' ? ['Als er een snelweg in het gebied is'] : []),
+    ...(m.rit && !m.cel ? ['Als er twee ziekenhuizen in het gebied zijn'] : []),
+    ...(m.cel ? ['Als er een plek met cellen in het gebied is'] : []),
+    ...(m.lastig ? [`Vanaf niveau ${TREDEN[3].naam.toLowerCase()}`] : []),
+  ];
+}
+/** Na hoeveel betaalde meldingen een speler al deze voertuigen mag kopen. */
+export const vrijNa = (l: Nodig[]): number => {
+  const { vanaf } = beginRegels();
+  return Math.max(0, ...l.map((x) => Math.min(...x.rol.map((r) => vanaf[r] ?? 0))));
+};
+const verloopVan = (m: Melding): Verloop =>
+  m.groot ? 'groot' : m.erger && ergerRegels().aan ? 'erger' : m.nodig.length ? 'gewoon' : 'geen';
+/** Bij een achtervolging moeten er drie auto's zijn: één ziet de auto, de rest helpt. */
+const JAAGT: Nodig[] = [{ rol: ['NH', 'VK'], n: 3 }];
+
+export function inzetregel(m: Melding): Inzetregel {
+  const s = soort(m.soort[0]),
+    nodig = bijElkaar(m.jacht ? JAAGT : m.nodig),
+    stappen = m.jacht ? [] : stappenVan(m);
+  return {
+    id: m.id,
+    naam: m.jacht ? 'Achtervolging' : (m.titel ?? m.feit?.gebeurd ?? s.naam),
+    soort: s.naam,
+    dienst: s.dienst,
+    prio: m.prio,
+    opening: m.opening.replace('{detail}', '(Naam van het gebouw)'),
+    uit: !!m.uit,
+    verloop: m.jacht ? 'gewoon' : verloopVan(m),
+    nodig,
+    stappen,
+    soms: patientenBij(m).flatMap((p) =>
+      p.til
+        ? [{ kans: Math.round(p.til * 100), tekst: 'een tankautospuit of hoogwerker om de patiënt buiten te krijgen' }]
+        : [],
+    ),
+    hoogst: stappen.at(-1)?.totaal ?? nodig,
+    voertuigen: nodig.reduce((n, x) => n + x.n, 0),
+    na: vrijNa(nodig),
+    alleen: alleenVan(m),
+    bel: [...new Set([...(m.buiten ? [m.buiten] : []), ...externBij(m)])].map((x) => EXTERN[x].bel),
+    vol: salaris(m.id, 7.5),
+    max: salaris(m.id, m.jacht ? 9.6 : 10),
+  };
+}
+export const inzetlijst = (): Inzetregel[] =>
+  [...MELDINGEN, JACHT].map(inzetregel).sort((a, b) => a.voertuigen - b.voertuigen || a.naam.localeCompare(b.naam));

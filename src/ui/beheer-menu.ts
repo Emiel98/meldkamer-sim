@@ -31,6 +31,7 @@ const TABICOON: Record<Tab, TemplateResult> = {
   meldingen: ic.uitleg,
   drone: ic.drone,
   erger: ic.vuur,
+  inzet: ic.lijst,
   kamers: ic.schermen,
   acties: ic.ster,
   evenementen: ic.klok,

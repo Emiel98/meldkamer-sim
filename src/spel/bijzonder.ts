@@ -211,6 +211,11 @@ const SCHAALINZET: [Rol, number][][] = [
   ];
 const HULP: SoortId[] = ['bekneld', 'meer', 'verkeer', 'zwaar'],
   STOF: SoortId[] = ['stof', 'gas', 'co', 'kabel'];
+/** Wat er bij deze maat minstens moet komen. */
+export const schaalInzet = (x: number, soort?: SoortId): Nodig[] =>
+  (soort && HULP.includes(soort) ? ZWAAR : SCHAALINZET)[x].map(([rol, n]) => ({ rol: [rol], n }));
+/** Wie er bij GRIP komt overleggen. */
+export const GRIPROL: Rol[] = ['OVD', 'OVDP', 'OVDG'];
 export const schaalNaam = (x: number, soort?: SoortId): string => {
   if (!x) return '';
   const w =
@@ -295,10 +300,7 @@ export function schaalOp(s: Spel, r: Routes, i: Incident, x: number, wie: string
   const naam = schaalNaam(x, i.soort);
   noteer(s, i, wieNr(wie), `Opgeschaald naar ${naam.toLowerCase()}`);
   beantwoord(s, i, 'schaal');
-  const l: Nodig[] = (i.soort && HULP.includes(i.soort) ? ZWAAR : SCHAALINZET)[x].map(([rol, n]) => ({
-    rol: [rol],
-    n,
-  }));
+  const l = schaalInzet(x, i.soort);
   if (z.groot && x <= z.groot.fase) {
     z.extra.push(...l.filter((q) => kanRol(q.rol)));
     i.compleet = i.klaarOp = undefined;
@@ -323,7 +325,7 @@ export function gripOp(s: Spel, i: Incident, x: number, wie: string): void {
   beantwoord(s, i, 'grip');
   const z = s.zaken[i.zaak];
   if (z.groot?.grip !== undefined) {
-    const l = (['OVD', 'OVDP', 'OVDG'] as Rol[]).filter((q) => kanRol([q])).map((q) => ({ rol: [q], n: 1 }));
+    const l = GRIPROL.filter((q) => kanRol([q])).map((q) => ({ rol: [q], n: 1 }));
     z.extra.push(...l);
     for (const q of tekort(
       l,

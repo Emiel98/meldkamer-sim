@@ -102,10 +102,9 @@ export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
   return uit;
 }
 
-/** Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. Wat je niet hebt, is nooit verplicht; iets lenen voor een andere melding verandert dat niet. */
-export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
-  const heb = eigenVloot(zaak),
-    m = new Map<string, Nodig>();
+/** Voegt lijsten met benodigde voertuigen samen. Meer van hetzelfde telt niet dubbel: het hoogste aantal per soort telt. */
+export function bijElkaar(l: Nodig[]): Nodig[] {
+  const m = new Map<string, Nodig>();
   for (const x of l) {
     // Vraagt de een om politie en de ander om politie of verkeerspolitie, dan is dat dezelfde vraag.
     const k = x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join(),
@@ -114,7 +113,12 @@ export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
     else if (o.n < x.n || o.rol.length < x.rol.length)
       m.set(k, { rol: o.rol.length < x.rol.length ? x.rol : o.rol, n: Math.max(o.n, x.n) });
   }
-  return [...m.values()].flatMap((x) => {
+  return [...m.values()];
+}
+/** Wat er van zo'n lijst echt moet komen. Wat je niet hebt, is nooit verplicht; iets lenen voor een andere melding verandert dat niet. */
+export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
+  const heb = eigenVloot(zaak);
+  return bijElkaar(l).flatMap((x) => {
     const n = Math.min(x.n, heb.filter((v) => x.rol.includes(v.rol)).length);
     return n ? [n === x.n ? x : { ...x, n }] : [];
   });

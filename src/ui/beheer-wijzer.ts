@@ -36,8 +36,9 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     deel: 'meldingen',
     naam: 'Meldingen',
     tabs: [
-      { t: 'meldingen', naam: 'Alle meldingen' },
-      { t: 'erger', naam: 'Erger worden' },
+      { t: 'meldingen', naam: 'Meldingen', vol: 'Alle meldingen' },
+      { t: 'inzet', naam: 'Inzetlijst' },
+      { t: 'erger', naam: 'Erger', vol: 'Erger worden' },
       { t: 'drone', naam: 'Drone' },
       { t: 'kamers', naam: 'Meldkamers' },
     ],
@@ -87,6 +88,7 @@ export const NODIG: Partial<Record<Tab, Recht>> = {
   groei: 'regels',
   drone: 'regels',
   erger: 'regels',
+  inzet: 'regels',
   meldingen: 'regels',
   acties: 'regels',
   berichten: 'berichten',
@@ -137,6 +139,8 @@ const VAST: Wijzer[] = [
   w('berichten', 'Bericht op het beginscherm', 'Op het beginscherm', 'mededeling tekst iedereen plaatsen'),
   w('berichten', 'Bericht meteen in beeld', 'Meteen in beeld', 'sturen spelers nu direct'),
   w('meldingen', 'Melding maken of aanpassen', '', 'nieuwe eigen incident beller voorwaarden bedrag'),
+  w('inzet', 'Welke eenheden een melding nodig heeft', 'Inzetlijst', 'voertuigen opschalen erger uitbreiding'),
+  w('inzet', 'Vanaf welke voertuigen een melding komt', 'Inzetlijst', 'beschikbaar vrijkomen nodig eis'),
   w(
     'erger',
     'Kans dat een melding erger wordt',
