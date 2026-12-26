@@ -48,6 +48,7 @@ export function leeftijdVan(m: Melding): number | undefined {
   if (maanden) return Math.floor(Number(maanden[1]) / 12);
   if (jaren) return Number(jaren[1]);
   const zin = m.antw.leeftijd ?? '';
+  if (/maand|weken/i.test(zin)) return undefined;
   if (/jaar of|rond|ongeveer|denk|zoiets|of zo|begin|eind|half|geen|ver in/i.test(zin)) return undefined;
   const l = zin
     .split(/[^\p{L}]+/u)

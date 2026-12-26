@@ -7,6 +7,7 @@ import { GEWOON } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, nieuwSpel, stap, tekort, zaakVan, type Incident, type Spel } from '../src/spel/sim';
+import { patientenBij } from '../src/spel/zorg';
 import { goedeSpeler, type Speler } from './hulp-spel';
 
 const R: Routes = (a, b) => schat(a, b);
@@ -93,7 +94,13 @@ describe('een melding die erger wordt', () => {
   });
   it('ook wie niets meer doet, houdt geen incident dat eeuwig openstaat', () => {
     zet({ kans: 100 });
-    for (const m of MET.slice(0, 40)) {
+    // Zijn er meer patiënten dan ambulances, dan blijft er terecht iemand wachten.
+    const kan = MET.filter(
+      (m) =>
+        patientenBij(m).filter((p) => p.mee !== false).length <=
+        m.nodig.filter((x) => x.rol.includes('AMB')).reduce((a, x) => a + x.n, 0),
+    );
+    for (const m of kan.filter((_, k) => k % 3 === 0)) {
       const { s, i } = speel(m.id, { stil: true });
       expect(['afgehandeld', 'gesloten'], `${m.id} ${JSON.stringify(s.zaken[i.zaak].erger)}`).toContain(i.status);
     }

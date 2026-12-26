@@ -145,8 +145,8 @@ const MAANDEN: Record<string, [number, number]> = {
 /** Past deze melding bij dit uur (0 tot 24) en deze maand (1 tot 12)? */
 export function pastNu(m: Melding, uur: number, maand: number): boolean {
   const k = wortel(m),
-    u = UREN[k],
-    j = MAANDEN[k],
+    u = UREN[k] ?? m.uur,
+    j = MAANDEN[k] ?? m.maand,
     nu = ((uur % 24) + 24) % 24;
   if (u && !(u[0] < u[1] ? nu >= u[0] && nu < u[1] : nu >= u[0] || nu < u[1])) return false;
   return !j || (j[0] <= j[1] ? maand >= j[0] && maand <= j[1] : maand >= j[0] || maand <= j[1]);

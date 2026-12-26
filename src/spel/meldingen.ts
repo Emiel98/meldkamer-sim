@@ -20,6 +20,7 @@ import { REEKSBR } from './meldingen-br';
 import { REEKSPO } from './meldingen-po';
 import { REEKSUIT } from './meldingen-uit';
 import { REEKS } from './reeks';
+import { VERHALEN } from './verhalen';
 import type { ExternId, Sjabloon } from './zorg';
 
 export interface Soort {
@@ -410,6 +411,8 @@ export interface Melding {
     grip?: number;
     alert?: boolean;
   };
+  /** van dit uur tot dat uur, en van deze maand tot en met die; zie ook `wanneer.ts` */ uur?: [number, number];
+  maand?: [number, number];
   /** kan erger worden, in een of meer stappen */ erger?: Erger[];
   /** hier kunnen buurtbewoners helpen met een AED */ aed?: boolean;
   /** Burgernet kan hier een tip opleveren */ tip?: boolean;
@@ -2349,6 +2352,7 @@ export const MELDINGEN: Melding[] = [
   ...REEKSBR,
   ...REEKSPO,
   ...REEKSUIT,
+  ...VERHALEN,
 ];
 for (const m of MELDINGEN) if (ERGERBIJ[m.id]) m.erger = ERGERBIJ[m.id];
 /** De meldingen die bij het spel horen. `MELDINGEN` is wat er nu geldt, met wat het beheer maakte of veranderde. */

@@ -2,7 +2,7 @@ import type { Melding } from './meldingen';
 import { AGENT, AMB, M, n } from './nog';
 
 /** `zorg.ts` haalt de patiënten van alle reeksen via dit bestand op, zodat ook die van hier erbij zijn. */
-export { NOGEXTERN, NOGPAT } from './meldingen-uit';
+export { NOGEXTERN, NOGPAT } from './verhalen';
 
 /**
  * Lastige meldingen, alleen voor het hoogste niveau. Het juiste antwoord staat altijd vast en is te vinden,
