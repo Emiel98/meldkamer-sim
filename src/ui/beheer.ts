@@ -20,6 +20,7 @@ import type { KamerInfo } from './start';
 
 /* ---------- Beheer ---------- */
 export type Tab =
+  | 'erger'
   | 'nu'
   | 'inbox'
   | 'cijfers'

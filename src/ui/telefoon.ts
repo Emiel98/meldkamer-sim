@@ -29,7 +29,7 @@ import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from '../spel/instantie';
 import { namen, type Taak } from '../spel/taken';
 import { antwoorden, magAntwoord, openChat } from './chat';
 import { ic } from './icons';
-import { grootknop, naarOpschalen } from './opschaal';
+import { ergerknop, grootknop, naarOpschalen } from './opschaal';
 import { jaagt } from '../spel/bijzonder';
 import { kanPraten } from './opname';
 import { neemOp, praatAan, praatUit } from './regie';
@@ -242,7 +242,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
   return html`<article class="bericht ${p.dienst} ${p.van === 'm' ? 'zelf' : ''} ${wacht ? 'vraagt' : ''}"><header><button class="naam" @click=${() => openEenheid(p.eenheid)}>${p.van === 'm' ? `${opWerkplek() && (p.door ?? '1') === st.ik ? 'Jij' : x.plekken[p.door ?? '1']?.naam || 'Jij'} aan ${p.eenheid}` : p.eenheid}</button>${klok(x, p.t, false)}</header>${p.tekst}${
     wacht
       ? html`<div class="knoppen" data-les="begrepen">
-    ${
+    ${ergerknop(p, i)}${
       p.soort === 'bestemming'
         ? html`<button class="knop groen" @click=${() => {
             ui.pat = p.pat ?? '';

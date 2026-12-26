@@ -1,14 +1,19 @@
 /** Wie er belt, vanwaar, en wie er het eerst aan de beurt is. */
 import { plek } from '../gebied';
+import type { Melding } from '../meldingen';
 import { kaal, mobiel, type Snel, snelVan, STANDAARDSNEL, vastNummer } from '../nummers';
 import { EXTERN } from '../zorg';
 import { EERST, zaakVan } from './basis';
 import type { Gesprek, Regel, Spel } from './types';
 
+/** De tweede melder van een gesprek. Belt dezelfde persoon terug, dan is er geen tweede. */
+export const dubbelVan = (g: Gesprek, m: Melding): Melding['dubbel'] =>
+  g.soort === 'dubbel' && !g.weer ? m.dubbel : undefined;
+
 export const beller = (s: Spel, g: Gesprek): { naam: string; stem: 'v' | 'm' } => {
   if (g.extern) return { naam: g.naam ?? EXTERN[g.extern].naam, stem: 'v' };
   const { m, w } = zaakVan(s, g.zaak);
-  return g.soort === 'dubbel' && m.dubbel ? m.dubbel : { naam: w.naam, stem: w.stem ?? m.stem };
+  return dubbelVan(g, m) ?? { naam: w.naam, stem: w.stem ?? m.stem };
 };
 
 /** Waar de telefoon ongeveer is. */

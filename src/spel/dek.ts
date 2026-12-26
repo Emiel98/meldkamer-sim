@@ -734,8 +734,18 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         ),
       ];
     }
+    const haast =
+      p.soort === 'erger' && p.x && q?.status === 'open' && q.prio && q.prio > p.x
+        ? k(
+            `haast:${p.id}`,
+            `Zet op prioriteit ${p.x}`,
+            { i: 'alarm', k: 'groen', b: 4 },
+            { a: [{ d: 'form', incident: q.id, veld: { prio: p.x as 1 | 2 } }] },
+          )
+        : undefined;
     if (p.rol && q && mijn.includes(ROLDIENST[p.rol[0]]))
       return [
+        ...(haast ? [haast] : []),
         k(
           `rol:${p.id}`,
           `Kies ${ROLVRAAG[p.rol[0]]}`,

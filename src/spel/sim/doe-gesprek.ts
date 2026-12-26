@@ -122,7 +122,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
           s,
           i,
           nr,
-          `${i.zaak === g.zaak ? 'Tweede melder, zelfde incident' : 'Melding gekoppeld'}: ${g.gevraagd.includes('naam') ? beller(s, g).naam : 'naam onbekend'}`,
+          `${i.zaak !== g.zaak ? 'Melding gekoppeld' : g.weer ? 'Melder belt opnieuw' : 'Tweede melder, zelfde incident'}: ${g.gevraagd.includes('naam') ? beller(s, g).naam : 'naam onbekend'}`,
         );
         zegt(s, g, 's', `Gekoppeld aan ${i.id}`);
       }

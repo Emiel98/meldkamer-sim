@@ -232,9 +232,10 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
   } else {
     const f = aanrij / m.binnen,
       extra = z.extra.length ? 900 : 0,
-      c = i!.compleet! - (z.laterGemeld ?? start + rust);
+      nieuws = Math.max(z.laterGemeld ?? -1, z.erger?.n ? z.erger.op : -1),
+      c = i!.compleet! - (nieuws >= 0 ? nieuws : start + rust);
     b.punt(f <= 1 ? 10 : f <= 1.3 ? 7 : 4, 3);
-    b.punt(c <= (z.laterGemeld !== undefined ? 1000 : m.binnen * 1.5) + extra ? 10 : 6, 1);
+    b.punt(c <= (nieuws >= 0 ? 1000 : m.binnen * 1.5) + extra ? 10 : 6, 1);
     if (f <= 1) b.goed.push(`Eerste eenheid ter plaatse na ${min(aanrij)}`);
     else b.beter.push(`De eerste eenheid kwam na ${min(aanrij)}, streeftijd is ${min(m.binnen)}`);
     const op = hoeOpTijd(m, aanrij);
@@ -242,6 +243,31 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
   }
   // Of de verdachte er nog was, bleek bij aankomst. Het verhaal zegt dus hetzelfde als de politie toen.
   if (m.verdacht?.pak && z.hoe) b.afloop = z.hoe;
+}
+/** Een melding die uit de hand kon lopen: bleef hij klein, en ging het goed toen het erger werd? */
+function cijferErger(z: Zaak, i: Incident | undefined, b: Oordeel): void {
+  const e = z.erger!;
+  if (!e.n) {
+    if (e.voor) {
+      b.punt(10, 1);
+      b.goed.push('Er was al genoeg hulp voordat het erger kon worden');
+    }
+    return;
+  }
+  if (e.laat) {
+    b.punt(4, 1);
+    b.beter.push('Het werd erger omdat er te laat genoeg hulp was');
+    if (b.afloop === 'goed') b.afloop = 'matig';
+  }
+  if (e.prio) {
+    const ok = (i?.prio ?? 3) <= e.prio;
+    b.punt(ok ? 10 : 4, 1);
+    if (!ok) b.beter.push(`Het werd erger. Zet het incident dan op prioriteit ${e.prio}`);
+  }
+  if (i?.compleet !== undefined && i.compleet - e.op <= 900) {
+    b.punt(10, 1);
+    b.goed.push('Op tijd versterking gestuurd toen het erger werd');
+  }
 }
 /** Wat er verder meetelt bij een gewone melding. */
 function cijferVerder(f: Feiten, b: Oordeel): void {
@@ -275,6 +301,7 @@ function cijferVerder(f: Feiten, b: Oordeel): void {
     if (zelf) b.beter.push('Een eenheid moest zelf hulp van buiten regelen');
     else b.goed.push('Hulp van buiten gebeld');
   }
+  if (m.erger && z.erger) cijferErger(z, i, b);
   if (z.groot?.fase) {
     const wil = z.groot.fase,
       had = i?.schaal ?? 0;

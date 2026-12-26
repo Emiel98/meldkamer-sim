@@ -44,6 +44,13 @@ export interface DroneRegels {
   regio: number;
   prijs: number;
 }
+/** Meldingen die uit de hand kunnen lopen. */
+export interface ErgerRegels {
+  aan: boolean;
+  /** kans in procenten dat het erger wordt, ook als er op tijd hulp is */ kans: number;
+  /** na zoveel procent van de streeftijd belt de beller terug omdat er nog niemand is */ laat: number;
+}
+export const STANDAARDERGER: ErgerRegels = { aan: true, kans: 40, laat: 130 };
 /** Waarmee een nieuwe speler begint, en wat hij dan al mag. */
 export interface BeginRegels {
   /** gratis te kiezen voertuigen, mensen per dienst en extra posten */ wagens: number;
@@ -76,6 +83,7 @@ export interface Regels {
   bij: Post[];
   weg: string[];
   bericht: Mededeling | null;
+  /** ontbreekt bij regels van voor dit onderdeel */ erger?: ErgerRegels;
   /** ontbreekt bij regels van voor de drone */ drone?: DroneRegels;
   /** hoeveel procent salaris je misloopt als je prioriteit er één of twee naast zit */ mis?: [number, number];
   /** ontbreekt bij regels van voor dit onderdeel */ begin?: BeginRegels;
@@ -109,6 +117,7 @@ export const STANDAARDREGELS: Regels = {
   weg: [],
   bericht: null,
   drone: STANDAARDDRONE,
+  erger: STANDAARDERGER,
   mis: STANDAARDMIS,
   begin: STANDAARDBEGIN,
 };
@@ -126,6 +135,7 @@ export const zetRegels = (r: Regels | null | undefined): void => {
   },
   regels = (): Regels => nu_,
   droneRegels = (): DroneRegels => nu_.drone ?? STANDAARDDRONE,
+  ergerRegels = (): ErgerRegels => nu_.erger ?? STANDAARDERGER,
   beginRegels = (): BeginRegels => nu_.begin ?? STANDAARDBEGIN;
 /** Procenten salaris die een verkeerde prioriteit kost. Nul als hij klopt of niet meetelt. */
 export const prioKost = (goed: number, koos: number | undefined): number => {
@@ -190,6 +200,7 @@ export type RegelActie =
       regio?: unknown;
       prijs?: unknown;
     }
+  | { d: 'erger'; aan?: unknown; kans?: unknown; laat?: unknown }
   | { d: 'melding'; melding: unknown }
   | { d: 'meldingweg'; id: string }
   | { d: 'event'; event: unknown }
@@ -351,6 +362,22 @@ export function doeRegels(
       if (u === null) return { fout: 'Kies hoe lang het bericht blijft staan.' };
       r.bericht = { id, tekst: t, tot: nu + u * 3600_000 };
       return { r, wat: `Mededeling: ${t}` };
+    }
+    case 'erger': {
+      const o = oud.erger ?? STANDAARDERGER,
+        k = heel(a.kans, 0, 100),
+        laat = heel(a.laat, 100, 400);
+      if (k === null) return { fout: 'De kans mag 0 tot 100 procent zijn.' };
+      if (laat === null) return { fout: 'Terugbellen mag na 100 tot 400 procent van de streeftijd.' };
+      const n: ErgerRegels = { aan: a.aan !== false, kans: k, laat },
+        wat = [
+          n.aan !== o.aan ? (n.aan ? 'aan' : 'uit') : '',
+          k !== o.kans ? `kans ${k}%` : '',
+          laat !== o.laat ? `terugbellen na ${laat}% van de streeftijd` : '',
+        ].filter(Boolean);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      r.erger = n;
+      return { r, wat: `Erger worden: ${wat.join(', ')}` };
     }
     case 'drone': {
       const o = oud.drone ?? STANDAARDDRONE,

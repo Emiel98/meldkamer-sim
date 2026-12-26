@@ -40,6 +40,11 @@ export function grootknop(p: Porto, i: Incident | undefined): TemplateResult | t
         }}>Kondig GRIP ${n} af</button>`
       : html`<button class="knop groen" @click=${() => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' })}>Verstuur NL-Alert</button>`;
 }
+/** Wordt het erger, dan vraagt de eenheid om meer haast. */
+export const ergerknop = (p: Porto, i: Incident | undefined): TemplateResult | typeof nothing =>
+  p.soort === 'erger' && p.x && i?.status === 'open' && i.prio && i.prio > p.x
+    ? html`<button class="knop groen" @click=${() => stuur({ d: 'form', incident: i.id, veld: { prio: p.x as 1 | 2 } })}>Zet op prioriteit ${p.x}</button>`
+    : nothing;
 const knop = (
   naam: string,
   uitleg: unknown,

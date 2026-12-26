@@ -545,7 +545,9 @@ export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?:
         ? 500
         : m.cel
           ? 1200
-          : PRIO[m.prio] + 400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1));
+          : PRIO[m.prio] +
+            400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1) +
+            200 * (m.erger?.length ?? 0));
   const extra = Math.max(
     100,
     ...actief('salaris', nu).map((a) => a.x),

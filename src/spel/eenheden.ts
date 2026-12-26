@@ -177,8 +177,8 @@ export interface Spraak {
   vraag: boolean;
   incident?: string;
   pat?: string;
-  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert';
-  /** gevraagde maat of GRIP */ x?: number;
+  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger';
+  /** gevraagde maat, GRIP of prioriteit */ x?: number;
   /** gevraagde eenheden */ rol?: Rol[];
   /** gevraagde instantie */ extern?: string;
 }

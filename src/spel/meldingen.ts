@@ -11,6 +11,7 @@ import {
   type Plek,
 } from './gebied';
 import type { Dienst, Rol } from './eenheden';
+import { ERGERBIJ } from './erger-lijst';
 import { MEER, VERVOLG } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
 import { LASTIG, type Lastig } from './lastig';
@@ -333,6 +334,15 @@ export const soort = (id: SoortId): Soort => (eigen[id] ? { ...SOORTEN[id], inze
 
 export type Gemoed = 'paniek' | 'bang' | 'boos' | 'kalm' | 'fluister' | 'verward' | 'gehaast';
 export type Geluid = 'vuur' | 'verkeer' | 'wind' | 'stil' | 'straat' | 'water' | 'feest' | 'vuurwerk';
+/** Hoe een melding uit de hand kan lopen. */
+export interface Erger {
+  /** wat de eenheid dan ziet; om hulp vragen doet het spel zelf */ tekst: string;
+  /** wat er dan bij moet, of in totaal: het hoogste aantal per soort telt */ nodig: Nodig[];
+  /** seconden na aankomst, of na de vorige keer */ na?: number;
+  /** nieuwe prioriteit, als er meer haast bij is */ prio?: 1 | 2;
+  /** wat de beller zegt als er te lang niemand komt; dan wordt het al erger voordat er iemand is */ beller?: string;
+  /** de patiënt gaat achteruit: dit heeft hij dan */ slechter?: string;
+}
 /** Omstandigheden waarin een melding vaker voorkomt. Zonder dat weer komt hij niet. */
 export type Weertype = 'storm' | 'regen' | 'glad' | 'mist' | 'droog';
 export interface Nodig {
@@ -400,6 +410,7 @@ export interface Melding {
     grip?: number;
     alert?: boolean;
   };
+  /** kan erger worden, in een of meer stappen */ erger?: Erger[];
   /** hier kunnen buurtbewoners helpen met een AED */ aed?: boolean;
   /** Burgernet kan hier een tip opleveren */ tip?: boolean;
   /** op dit soort plekken gebeurt het; is die er niet, dan op een gewone straat */ terrein?: 'snelweg' | Aard;
@@ -2339,6 +2350,7 @@ export const MELDINGEN: Melding[] = [
   ...REEKSPO,
   ...REEKSUIT,
 ];
+for (const m of MELDINGEN) if (ERGERBIJ[m.id]) m.erger = ERGERBIJ[m.id];
 /** De meldingen die bij het spel horen. `MELDINGEN` is wat er nu geldt, met wat het beheer maakte of veranderde. */
 export const VASTE: readonly Melding[] = [...MELDINGEN];
 let OP_ID = new Map([...MELDINGEN, VERVOLG, JACHT].map((m) => [m.id, m]));

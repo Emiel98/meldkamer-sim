@@ -150,7 +150,10 @@ function nogBezig(s: Spel, e: Eenheid): { sec: number; plek: string } | null {
     eind0 =
       i.klaarOp !== undefined
         ? i.klaarOp - s.tijd + (z.drone?.stand === 'wacht' ? (m.duur * z.drone.procent) / 100 : 0)
-        : laatste + m.duur * droneSchat(s, z, m) * korter(s) + (m.later && z.laterGemeld === undefined ? 300 : 0),
+        : laatste +
+          m.duur * droneSchat(s, z, m) * korter(s) +
+          (m.later && z.laterGemeld === undefined ? 300 : 0) +
+          (m.erger && !z.erger?.uit ? 90 : 0),
     ter = Math.max(0, eind0 - heen, i.zonder ? 0 : wachtBuiten(s, z, m) - heen, ...pat.map((x) => x - heen));
   if (m.verdacht && CELROL.includes(v.rol)) {
     const eerst = i.eenheden.filter((x) => CELROL.includes(vast(x).rol)).indexOf(e.id),

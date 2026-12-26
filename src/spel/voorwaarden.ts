@@ -5,7 +5,7 @@ import { salaris } from './korps';
 import { JACHT } from './nog';
 import type { Lastigsoort } from './lastig';
 import { MELDINGEN, sleutelVan, soort, wortel, type Melding, type Nodig } from './meldingen';
-import { droneRegels, DRONESOORT, prioKost } from './regels';
+import { droneRegels, DRONESOORT, ergerRegels, prioKost } from './regels';
 import { vraag } from './vragen';
 import { EXTERN, externBij, patientenBij } from './zorg';
 
@@ -110,6 +110,12 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     'Stuur niemand die niet nodig is',
   );
   if (externBij(m).length) eis.push(`Bel ${EN(externBij(m).map((x) => EXTERN[x].bel))} als de eenheid erom vraagt`);
+  if (m.erger && ergerRegels().aan) {
+    eis.push('Zorg dat iedereen er op tijd is, anders wordt het zeker erger');
+    for (const x of m.erger) if (x.nodig.length) eis.push(`Wordt het erger, stuur dan ook ${wie(x.nodig)}`);
+    const p = m.erger.find((x) => x.prio)?.prio;
+    if (p) eis.push(`Zet het incident dan op prioriteit ${p}`);
+  }
   if (m.groot) {
     eis.push(`Schaal op tot ${schaalNaam(m.groot.schaal, m.soort[0]).toLowerCase()}`);
     if (m.groot.grip) eis.push(`Kondig GRIP ${m.groot.grip} af`);

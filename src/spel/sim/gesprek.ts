@@ -7,7 +7,7 @@ import { gewoonweg, GEWOONWEG, NIETBEGREPEN, NIETS, pastBij, vragenUit } from '.
 import { vraag, VRAGEN } from '../vragen';
 import { patientenBij } from '../zorg';
 import { EERST, groet, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
-import { beller, nummerVan, zegt } from './bellers';
+import { dubbelVan, beller, nummerVan, zegt } from './bellers';
 import { beoordeel } from './cijfer';
 import type { Gesprek, Incident, Lijn, Rijd, Spel, Voor, Zaak } from './types';
 
@@ -136,7 +136,7 @@ const metTijd = (s: Spel, z: Zaak, m: Melding, t: string): string => {
 /** Wat de beller zegt op een vaste vraag. Bij `niets` weet je het daarna nog steeds niet. */
 export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; niets?: true } {
   const { z, m, w } = zaakVan(s, g.zaak),
-    dub = g.soort === 'dubbel' ? m.dubbel : undefined,
+    dub = dubbelVan(g, m),
     b = beller(s, g);
   const lastig = dub ? null : antwoordNu(z, m, v);
   if (lastig?.om) verhaalOm(s, g, m);
@@ -161,7 +161,7 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
   g.bezig = false;
   delete g.vraagOp;
   const { z, m, w } = zaakVan(s, g.zaak),
-    bron = (g.soort === 'dubbel' ? m.dubbel : undefined)?.antw ?? antwVan(z, m),
+    bron = dubbelVan(g, m)?.antw ?? antwVan(z, m),
     t = g.regels.findLast((r) => r.w === 'j')?.t ?? '',
     een = (l: string[]): string => l[Math.floor(kans(s) * l.length)],
     zeg = (x: string): void => zegt(s, g, 'b', x);
@@ -221,14 +221,14 @@ function zegtLastig(s: Spel, g: Gesprek, l: string[]): void {
 /** Waarmee iemand het gesprek begint. De groet past bij de tijd van de dag. */
 export function openingVan(s: Spel, g: Gesprek): string {
   const { m, w } = zaakVan(s, g.zaak),
-    t = g.soort === 'dubbel' && m.dubbel ? m.dubbel.opening : m.opening;
+    t = g.weer ? `Ik belde net ook al! ${m.erger?.[0].beller ?? m.opening}` : (dubbelVan(g, m)?.opening ?? m.opening);
   return vul(t, w).replace(/^Goede(morgen|middag|navond|nacht)\b/, groet(s));
 }
 /** Wat deze beller straks waarschijnlijk zegt, het eerste eerst. Zo kan zijn stem vast worden gemaakt. */
 export function straksGezegd(s: Spel, g: Gesprek, n = 4): string[] {
   if (g.extern || g.lijn === 'oms' || g.chat) return [];
   const { z, m, w } = zaakVan(s, g.zaak),
-    dub = g.soort === 'dubbel' ? m.dubbel : undefined,
+    dub = dubbelVan(g, m),
     bron = dub?.antw ?? antwVan(z, m);
   if (g.status === 'belt') {
     const t = openingVan(s, g);

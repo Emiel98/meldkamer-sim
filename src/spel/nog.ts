@@ -32,6 +32,7 @@ interface Rest {
   feest?: Melding['feest'];
   weer?: Melding['weer'];
   groot?: Melding['groot'];
+  erger?: Melding['erger'];
   aed?: boolean;
   tip?: boolean;
   dubbel?: Melding['dubbel'];

@@ -166,7 +166,7 @@ function snelkiezen(x: Spel, chat: () => void): TemplateResult {
       : [];
   return html`${melders.map(
     (g) =>
-      html`<div class="belrij melder"><div><b>${naamVan(x, g)}</b><span>${nummerVan(x, g)}</span><small>${g.soort === 'dubbel' ? 'Tweede melder' : 'Melder'} van ${nu}</small></div><button class="knop groen" ?disabled=${bezig} @click=${klik(
+      html`<div class="belrij melder"><div><b>${naamVan(x, g)}</b><span>${nummerVan(x, g)}</span><small>${g.soort === 'dubbel' && !g.weer ? 'Tweede melder' : 'Melder'} van ${nu}</small></div><button class="knop groen" ?disabled=${bezig} @click=${klik(
         () => {
           stuur({ d: 'terugbel', gesprek: g.id });
           dicht();

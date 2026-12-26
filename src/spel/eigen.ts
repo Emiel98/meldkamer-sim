@@ -92,6 +92,7 @@ export function maakMelding(e: EigenMelding): Melding {
     delete m.weer;
     if (wortelSoort(b) !== m.soort[0]) {
       delete m.groot;
+      delete m.erger;
       delete m.aed;
       delete m.tip;
       m.extern = [];

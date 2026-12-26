@@ -90,13 +90,15 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
       tekst:
         p.soort === 'schaal'
           ? `${p.eenheid} vraagt je om op te schalen.`
-          : p.soort === 'grip'
-            ? `${p.eenheid} vraagt om GRIP ${p.x ?? 1}.`
-            : p.soort === 'alert'
-              ? `${p.eenheid} vraagt om een NL-Alert.`
-              : p.soort === 'bestemming'
-                ? `${p.eenheid} wil weten naar welk ziekenhuis.`
-                : `${p.eenheid} wacht op je antwoord.`,
+          : p.soort === 'erger'
+            ? `${p.eenheid} meldt dat het erger wordt.`
+            : p.soort === 'grip'
+              ? `${p.eenheid} vraagt om GRIP ${p.x ?? 1}.`
+              : p.soort === 'alert'
+                ? `${p.eenheid} vraagt om een NL-Alert.`
+                : p.soort === 'bestemming'
+                  ? `${p.eenheid} wil weten naar welk ziekenhuis.`
+                  : `${p.eenheid} wacht op je antwoord.`,
     };
   if (s.incidenten.some((x) => x.status === 'afgehandeld'))
     return { scherm: 2, tekst: 'Een incident is afgehandeld. Sluit het om je cijfer te zien.' };

@@ -15,6 +15,7 @@ import { zegt } from './bellers';
 import { noteert } from './buiten';
 import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
 import { doe } from './doen';
+import { stapErger, teLaat } from './erger';
 import { bel, draaiVerhaal, ophangen, zegtBeller } from './gesprek';
 import { aanwezig, goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
 import { weet } from './opdracht';
@@ -96,6 +97,7 @@ function stapZaak(s: Spel, z: Zaak): void {
     z.dubbelOp = undefined;
     if (s.incidenten.some((i) => i.zaak === z.id && i.status === 'open')) bel(s, z.id, 'dubbel');
   }
+  if (melding(z.m).erger) teLaat(s, z, melding(z.m));
   for (const [x, e] of Object.entries(z.extern) as [ExternId, NonNullable<Zaak['extern'][ExternId]>][])
     if (e.komt !== undefined && e.er === undefined && s.tijd >= e.komt) {
       e.er = s.tijd;
@@ -265,7 +267,8 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     i.laatsteVraag = s.tijd;
   }
   if (m.later && z.laterGemeld === undefined) return;
-  const groeit = groei(s, i, z, m, eerste, sinds);
+  const loopt = incs[0] === i && stapErger(s, i, z, m, eerste, sinds),
+    groeit = groei(s, i, z, m, eerste, sinds) || loopt;
   const externen = externBij(m);
   if (eerste && sinds !== undefined && s.tijd - sinds > 200)
     for (const [n, x] of externen.entries()) {
@@ -416,7 +419,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   const al = Object.keys(i.terplaatse).map((x) => vast(x).rol),
     pat = patienten(s, z.id),
     nodig = [
-      ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...z.extra], z.id),
+      ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
       ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],

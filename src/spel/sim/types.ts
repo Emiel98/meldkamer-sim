@@ -66,6 +66,15 @@ export interface Zaak {
     alert?: number;
     grip?: number;
   };
+  /** hoe vaak het erger werd en wanneer voor het laatst */ erger?: {
+    n: number;
+    op: number;
+    /** de nieuwe prioriteit */ prio?: 1 | 2;
+    /** er was te laat genoeg hulp */ laat?: true;
+    /** een eenheid heeft het verteld */ gemeld?: true;
+    /** verandert niet meer */ uit?: true;
+    /** alles was er al voordat het erger kon worden */ voor?: true;
+  };
   burgernet?: { t: number; op: number; /** er was een signalement */ weet: boolean; uit?: 'tip' | 'niets' };
   aed?: { op: number; er?: boolean };
   /** de drone boven dit incident */ drone?: Drone;
@@ -86,6 +95,7 @@ export interface Gesprek {
   zaak: string;
   lijn: Lijn;
   soort: 'eerste' | 'dubbel' | 'terug' | 'terugbel' | 'extern';
+  /** dezelfde beller nog een keer, omdat het erger werd */ weer?: true;
   extern?: ExternId;
   /** eigen naam uit de snelkieslijst */ naam?: string;
   /** getypt in de chat, houdt geen lijn bezet */ chat?: boolean;
