@@ -119,11 +119,20 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-26d';
+export const NIEUWS = '2026-12-26e';
 const NIEUW: [string, string][] = [
   [
-    'Uitgaansleven en veel nieuwe meldingen',
-    'Er zijn 88 nieuwe meldingen. Dertig daarvan horen bij het uitgaansleven: die komen alleen als het laat is, en het vaakst op vrijdag en zaterdag.',
+    'Vijfhonderd nieuwe meldingen',
+    'Er zijn nu ruim 750 verschillende bellers: van een partybus in de berm tot een wasbeer in het toiletgebouw. Je hoort dus veel minder vaak dezelfde.',
+  ],
+  [
+    'Een melding kan erger worden',
+    'Komt er te laat hulp, of te weinig, dan breidt een incident zich uit. De eenheid of de beller vertelt wat er veranderde. Stuur je op tijd genoeg, dan blijft het klein.',
+  ],
+  ['Vaker opschalen', 'Er zijn 25 nieuwe grote incidenten, met opschalen, GRIP of een NL-Alert.'],
+  [
+    'Uitgaansleven',
+    'Dertig meldingen horen bij het uitgaansleven: die komen alleen als het laat is, en het vaakst op vrijdag en zaterdag.',
   ],
   [
     'Koop er een meldkamer bij',

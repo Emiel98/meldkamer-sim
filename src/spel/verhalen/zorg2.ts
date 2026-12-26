@@ -536,7 +536,6 @@ waarmee: Naast de taxi!
 = AMB
 - Meisje geboren. Moeder en kind doen het goed.
 * Bevallen/VERLOS/VERLOS/2/29-31
-* Pasgeboren baby/KIND/VERLOS/3/0-1
 1 Het meisje heeft als tweede naam die van de taxichauffeur. Hij heet Bert.
 2 De baby was koud en moest een nacht warm liggen.
 3 De navelstreng zat om haar hals.

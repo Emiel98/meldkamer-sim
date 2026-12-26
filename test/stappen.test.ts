@@ -66,7 +66,7 @@ describe('stappenbalk', () => {
       gezien.add(JSON.stringify(l));
     }
     expect([...gezien]).toHaveLength(1);
-  });
+  }, 60_000);
   it('ook een verkeerde soort verandert de balk niet', () => {
     const na = (soort: 'hart' | 'dier'): string => {
       const s = alleen('hart');

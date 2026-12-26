@@ -432,7 +432,7 @@ waarmee: In mijn eigen bedrijf, ernaast.
 = PO
 - Dit is een drugslab. Wij gaan niet verder naar binnen.
 ~ Er staat iets te pruttelen. Graag de brandweer. => TS OVD
-^ Er is een ketel ontploft. De loods staat in brand. => TS2 OVD HW AMB NH3 prio1
+^ Er is een ketel ontploft. De loods staat in brand. => TS2 HW NH3 prio1
 v 2 Man van 34, maken van drugs matig=1 slecht=0
 1 Het lab is leeg. De buurman ruikt eindelijk zijn eigen koffie weer.
 2 De loods is weg en één man ook.
@@ -642,8 +642,8 @@ veilig!: Nee!
 waarmee: In de achtertuin, bij de poort.
 = PO2
 - Wij zetten de straat af en halen de buren eruit.
-~ Graag de brandweer en een ambulance paraat. => TS OVD AMB
-^ Het pakket is afgegaan. De gevel ligt open. => TS3 HW OVD AMB2 NH4
+~ Graag de brandweer en een ambulance paraat. => TS AMB
+^ Het pakket is afgegaan. De gevel ligt open. => TS3 HW NH4
 1 De specialisten maakten het onschadelijk. Hij getuigde gewoon.
 2 De voordeur is weg, het gezin zat al bij zijn zus.
 3 Er stond nog iemand in de gang.

@@ -107,9 +107,12 @@ export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
   const heb = eigenVloot(zaak),
     m = new Map<string, Nodig>();
   for (const x of l) {
-    const k = [...x.rol].sort().join(),
+    // Vraagt de een om politie en de ander om politie of verkeerspolitie, dan is dat dezelfde vraag.
+    const k = x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join(),
       o = m.get(k);
-    if (!o || o.n < x.n) m.set(k, x);
+    if (!o) m.set(k, x);
+    else if (o.n < x.n || o.rol.length < x.rol.length)
+      m.set(k, { rol: o.rol.length < x.rol.length ? x.rol : o.rol, n: Math.max(o.n, x.n) });
   }
   return [...m.values()].flatMap((x) => {
     const n = Math.min(x.n, heb.filter((v) => x.rol.includes(v.rol)).length);

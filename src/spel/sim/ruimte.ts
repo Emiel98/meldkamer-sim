@@ -79,37 +79,49 @@ export const allesVol = (s: Spel, w = werk(s)): boolean => {
 };
 /** Zo snel moet er iemand vrij zijn voor een nieuwe melding, per prioriteit. Wat kan wachten, mag altijd komen. */
 const VRIJBINNEN: Record<Prio, number> = { 1: 480, 2: 1500, 3: Infinity };
-/**
- * Kan er op tijd iemand heen? Een spoedmelding waar een half uur niemand voor is, kun je niet goed doen, dus die komt later.
- * Meldingen waar nog niemand heen is, gaan voor: die eenheden zijn al nodig.
- */
-function opTijdDaar(s: Spel, m: Melding): boolean {
-  const grens = VRIJBINNEN[m.prio];
-  if (grens === Infinity) return true;
+/** Wat voor elke melding van dit moment gelijk is. Zo hoeft een keuze uit honderden meldingen het maar één keer uit te rekenen. */
+interface Stand {
+  w: ReturnType<typeof werk>;
+  heb: Set<Rol>;
+  /** wie er op tijd vrij is, per prioriteit */ vrij: Map<Prio, Rol[]>;
+}
+const standNu = (s: Spel): Stand => ({ w: werk(s), heb: rollen(), vrij: new Map() });
+/** Wie er op tijd vrij is. Meldingen waar nog niemand heen is, gaan voor: die eenheden zijn al nodig. */
+function vrijVoor(s: Spel, prio: Prio): Rol[] {
   const over = s.eenheden.flatMap((e) => {
     const t = vrijOver(s, e);
-    return t !== null && t <= grens ? [vast(e.id).rol] : [];
+    return t !== null && t <= VRIJBINNEN[prio] ? [vast(e.id).rol] : [];
   });
   for (const i of s.incidenten) {
     if (i.status !== 'open' || i.ingezet.length || s.eenheden.some((e) => e.hierna?.some((q) => q.i === i.id)))
       continue;
     const x = melding(s.zaken[i.zaak].m);
-    if (x.prio > m.prio) continue;
+    if (x.prio > prio) continue;
     for (const n of x.nodig)
       for (let k = 0; k < n.n; k++) {
         const j = over.findIndex((r) => n.rol.includes(r));
         if (j >= 0) over.splice(j, 1);
       }
   }
+  return over;
+}
+/** Kan er op tijd iemand heen? Een spoedmelding waar een half uur niemand voor is, kun je niet goed doen, dus die komt later. */
+function opTijdDaar(s: Spel, m: Melding, st: Stand): boolean {
+  if (VRIJBINNEN[m.prio] === Infinity) return true;
+  let over = st.vrij.get(m.prio);
+  if (!over) st.vrij.set(m.prio, (over = vrijVoor(s, m.prio)));
   return !tekort(samen(m.nodig), over).length;
 }
 /**
  * Past deze melding er nu nog bij, voor elke dienst die erheen moet?
  * Heeft iedereen het druk, dan komt er helemaal niets. Anders zou je weten dat er bij een nieuwe beller niemand heen hoeft.
  */
-export function ruimte(s: Spel, m: Melding, w = werk(s)): boolean {
-  const l = dienstenVan(m);
-  return l.length ? l.every((d) => w[d].nu < w[d].max) && opTijdDaar(s, m) : w.los.nu < w.los.max && !allesVol(s, w);
+export function ruimte(s: Spel, m: Melding, st = standNu(s)): boolean {
+  const l = dienstenVan(m, st.heb),
+    { w } = st;
+  return l.length
+    ? l.every((d) => w[d].nu < w[d].max) && opTijdDaar(s, m, st)
+    : w.los.nu < w.los.max && !allesVol(s, w);
 }
 
 /**
@@ -118,11 +130,11 @@ export function ruimte(s: Spel, m: Melding, w = werk(s)): boolean {
  */
 export function volgende(s: Spel): Spel['rooster'][number] | undefined {
   if (!s.rooster.length || s.rooster[0].t > s.tijd) return undefined;
-  const w = werk(s);
+  const st = standNu(s);
   while (s.rooster.length && s.rooster[0].t <= s.tijd) {
     const x = s.rooster[0];
-    if (s.les || ruimte(s, melding(x.m), w)) return s.rooster.shift();
-    const k = s.rooster.findIndex((y) => y.t <= s.tijd + VOORUIT && ruimte(s, melding(y.m), w));
+    if (s.les || ruimte(s, melding(x.m), st)) return s.rooster.shift();
+    const k = s.rooster.findIndex((y) => y.t <= s.tijd + VOORUIT && ruimte(s, melding(y.m), st));
     if (k > 0) {
       const [y] = s.rooster.splice(k, 1);
       x.sinds ??= x.t;
@@ -137,7 +149,7 @@ export function volgende(s: Spel): Spel['rooster'][number] | undefined {
       const j = s.recent.lastIndexOf(x.m);
       if (j >= 0) s.recent.splice(j, 1);
     };
-    const y = looptAf(s) ? undefined : anderNu(s, (m) => ruimte(s, m, w));
+    const y = looptAf(s) || allesVol(s, st.w) ? undefined : anderNu(s, (m) => ruimte(s, m, st));
     if (y) {
       vergeet();
       return y;

@@ -244,7 +244,7 @@ gebouw!: Er staat een vakantiehuisje, tweehonderd meter verder.
 veilig: Ik sta bij mijn auto.
 +buiten: Ik toeter zodat iedereen het hoort.
 waarmee: Op de parkeerplaats.
-= TS2 OVD PO
+= TS2 OVD
 - Het vuur loopt de kruinen in.
 ^ Het is over het pad gesprongen, richting de huisjes. => TS4 PO2
 1 Het bleef bij een halve hectare. De jongens planten nu bomen.
@@ -744,7 +744,7 @@ gas: De oliebollenkraam heeft flessen.
 waarmee: Bij de geluidswagen.
 = TS
 - De stapel is te hoog. Wij houden de boerderij nat.
-^ Er liggen vonken in het riet van de boerderij. => TS4 HW OVD PO2 AMB prio1
+^ Er liggen vonken in het riet van de boerderij. => TS4 OVD PO2 prio1
 1 De boerderij is gered. Volgend jaar is de stapel de helft.
 2 Zes mensen hebben brandwondjes.
 3 De boerderij brandde tot de grond toe af.

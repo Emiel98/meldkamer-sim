@@ -33,6 +33,7 @@ import { CATS, catVan, melding, MELDINGEN, soort } from '../src/spel/meldingen';
 import { bureaus, gevangenissen, plek, PLEKKEN } from '../src/spel/gebied';
 import { EXTERNBIJ, EXTERNEN } from '../src/spel/zorg';
 import { salaris } from '../src/spel/korps';
+import { STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { vast } from '../src/spel/eenheden';
 import { schat, type Routes } from '../src/spel/route';
 import { keurTaken, oudeWerkplek, SNEL, taakTekst, TAKEN, type Taak } from '../src/spel/taken';
@@ -512,6 +513,8 @@ describe('hierna: een bezige eenheid krijgt alvast zijn volgende melding', () =>
     expect(e.hierna).toBeUndefined();
   });
   it('de geschatte aankomst klopt met wat er daarna gebeurt', () => {
+    // Of een melding erger wordt, mag de schatting niet verklappen. Hier blijft dus alles klein.
+    zetRegels({ ...STANDAARDREGELS, erger: { ...STANDAARDERGER, kans: 0 } });
     const W: Routes = (a, b) => schat(a, b);
     for (const [m1, w1, m2, w2, d] of [
       ['burenruzie', 0, 'kat', 1, 'po'],
@@ -570,6 +573,7 @@ describe('hierna: een bezige eenheid krijgt alvast zijn volgende melding', () =>
         `${m1}: ${Math.round(v.aan / 60)} geschat, ${Math.round((s.tijd - t0) / 60)} echt`,
       ).toBeLessThan(0.2);
     }
+    zetRegels(null);
   });
   it('een melding die intussen dicht is, telt niet meer', () => {
     const s = twee(),

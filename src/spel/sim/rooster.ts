@@ -128,15 +128,21 @@ export const heeftPlek = (m: Melding): boolean =>
   (!m.jacht || kanRol(JAAGT));
 
 /** Een melding komt vanzelf alleen als je de eerste inzet helemaal zelf kunt sturen. Het beheer mag hem ook geven als dat niet kan. */
-export const past = (m: Melding): boolean =>
-  !tekort(
-    m.nodig,
-    eigenVloot().map((v) => v.rol),
-  ).length && heeftPlek(m);
+export const past = (m: Melding, heb = eigenVloot().map((v) => v.rol)): boolean =>
+  !tekort(m.nodig, heb).length && heeftPlek(m);
 
 /** Hoort deze melding bij het uur en de maand waarin hij komt? */
 export const opTijd = (s: Spel, m: Melding, t = s.tijd): boolean =>
   pastNu(m, uurNu(s, t), dagNu(s, t).getUTCMonth() + 1);
+/** Alle meldingen die op dit tijdstip vanzelf mogen komen. Rekent het uur en je voertuigen één keer uit. */
+function keuzeOp(s: Spel, t: number, ook: (m: Melding) => boolean): Melding[] {
+  const uur = uurNu(s, t),
+    maand = dagNu(s, t).getUTCMonth() + 1,
+    heb = eigenVloot().map((v) => v.rol);
+  return MELDINGEN.filter(
+    (m) => ook(m) && pastNu(m, uur, maand) && kanNu(s, m) && (!m.rit || t < s.inst.duur - RITTIJD) && past(m, heb),
+  );
+}
 
 /** Zoveel meldingen van deze soort komen er nu ongeveer per uur, met de gekozen snelheid erbij. */
 export const perUurNu = (s: Spel, cat: Cat): number =>
@@ -212,9 +218,7 @@ function kies(s: Spel, cat: Cat, t: number): void {
     }
   }
   // Op een bijzondere avond of bij slecht weer komen de meldingen die daarbij horen het vaakst.
-  let pot = MELDINGEN.filter(
-    (m) => catVan(m) === cat && past(m) && kanNu(s, m) && opTijd(s, m, t) && (!m.rit || t < s.inst.duur - RITTIJD),
-  );
+  let pot = keuzeOp(s, t, (m) => catVan(m) === cat);
   const nu = pot.filter((m) => m.feest),
     weer = pot.filter((m) => m.weer);
   // Uitgaansleven komt alleen vaker zolang er nieuwe zijn, zodat dezelfde niet terugkomt.
@@ -230,7 +234,7 @@ function kies(s: Spel, cat: Cat, t: number): void {
 /** Zoveel tijd moet er nog zijn voor een gepland vervoer, anders loopt een korte dienst ver uit. */
 const RITTIJD = 2700;
 /** Zoveel meldingen onthoudt een dienst, om niet te snel dezelfde te geven. */
-const ONTHOUD = 180;
+const ONTHOUD = 400;
 /** Uit zoveel laatste meldingen komt niet meteen weer dezelfde soort, zodat er geen drie vogels achter elkaar gewond zijn. */
 const LAATSTE = 8;
 function anders(s: Spel, pot: Melding[]): Melding[] {
@@ -252,9 +256,7 @@ function langstGeleden(s: Spel, pot: Melding[]): Melding[] {
 
 /** Een andere melding die nu wel kan, voor als alles op het rooster moet wachten. Zo blijft het niet stil terwijl een dienst niets doet. */
 export function anderNu(s: Spel, kan: (m: Melding) => boolean): Spel['rooster'][number] | undefined {
-  const pot = MELDINGEN.filter(
-    (m) => !m.jacht && past(m) && kanNu(s, m) && opTijd(s, m) && (!m.rit || s.tijd < s.inst.duur - RITTIJD) && kan(m),
-  );
+  const pot = keuzeOp(s, s.tijd, (m) => !m.jacht && kan(m));
   if (!pot.length) return undefined;
   const l = langstGeleden(s, pot);
   zetKlaar(s, l[Math.floor(kans(s) * l.length)], s.tijd);

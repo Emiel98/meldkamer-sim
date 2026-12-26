@@ -7,6 +7,7 @@ import { GEWOON } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, nieuwSpel, stap, tekort, zaakVan, type Incident, type Spel } from '../src/spel/sim';
+import { samen } from '../src/spel/sim/kiezen';
 import { patientenBij } from '../src/spel/zorg';
 import { goedeSpeler, type Speler } from './hulp-spel';
 
@@ -38,6 +39,17 @@ describe('een melding die erger wordt', { timeout: 120_000 }, () => {
         if (e.slechter) expect(m.vervoer, m.id).toBe(true);
       }
     }
+  });
+  it('politie telt nooit dubbel, ook als een melding er twee keer anders om vraagt', () => {
+    const l = samen([
+      { rol: ['NH', 'VK'], n: 2 },
+      { rol: ['TS'], n: 1 },
+      { rol: ['NH'], n: 4 },
+    ]);
+    expect(l).toEqual([
+      { rol: ['NH', 'VK'], n: 4 },
+      { rol: ['TS'], n: 1 },
+    ]);
   });
   it('wordt het altijd erger, dan is elke melding nog goed uit te spelen', () => {
     zet({ kans: 100 });

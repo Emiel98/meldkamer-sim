@@ -95,7 +95,10 @@ export function stapErger(
   if (s.tijd < Math.max(sinds, z.erger?.op ?? 0) + (e.na ?? NA)) return true;
   const er = aanwezig(s, z);
   const mist = tekort(nodigNu(z), er).length > 0,
-    laat = mist && wachtTot(s, z, i, s.tijd) > m.binnen * RUIM + (e.na ?? NA);
+    // Wat een eenheid pas ter plaatse vroeg, telt vanaf dat moment: dat kon de speler niet eerder weten.
+    eerder = tekort(samen([...m.nodig, ...z.extra], z.id), er).length > 0,
+    duur = eerder ? wachtTot(s, z, i, s.tijd) : s.tijd - (z.laterGemeld ?? s.tijd),
+    laat = mist && duur > m.binnen * RUIM + (e.na ?? NA);
   // Is alles wat dan nodig zou zijn er al, of rijdt het al, dan blijft het klein.
   if (!laat && e.nodig.length && !tekort(samen([...nodigNu(z), ...e.nodig], z.id), [...er, ...opRol(s, z)]).length) {
     z.erger = { ...(z.erger ?? { n: 0, op: s.tijd }), uit: true, voor: true };

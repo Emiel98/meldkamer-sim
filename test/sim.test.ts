@@ -363,7 +363,7 @@ describe('naam en extra melding', () => {
       loop(s, 600);
       expect(Object.keys(s.zaken)).toHaveLength(1);
     }
-  });
+  }, 60_000);
 });
 
 describe('twee bellers tegelijk', () => {

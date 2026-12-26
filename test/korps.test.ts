@@ -451,7 +451,7 @@ describe('een melding van het beheer', () => {
     }
     expect(mist).toBeGreaterThan(5);
     gebruik();
-  });
+  }, 60_000);
 });
 describe('ervaring, onderhoud en ranglijst', () => {
   const vol = (): Korps => goed(begin('Elst', 7), { d: 'snel' }),

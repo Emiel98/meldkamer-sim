@@ -14,7 +14,7 @@ gebouw: Eén houten uitkijktoren en verderop de camping.
 veilig!: Ik sta op het zandpad, daar is niets te branden.
 +buiten: De gids loopt met de klas naar de parkeerplaats.
 waarmee: Bij de slagboom.
-= TS2 OVD PO
+= TS2 OVD
 - Het vuur zit in de grond. Wij hebben veel meer water nodig.
 1 De camping hield een nacht de wacht met tuinslangen. Het was niet nodig.
 2 Het smeulde nog drie weken door.
@@ -32,7 +32,7 @@ gebouw!: Er staat een strandhuisje, vlakbij.
 veilig!: Wij staan op het harde zand.
 +buiten: We roepen dat ze omhoog moeten lopen!
 waarmee: Bij de trap.
-= TS2 OVD PO
+= TS2 OVD
 - Het loopt de helling op. Dit houden wij zo niet.
 1 De brand stopte bij het schelpenpad. De barbecue werd bewaard als bewijs.
 2 Vier hectare duin is zwart.
