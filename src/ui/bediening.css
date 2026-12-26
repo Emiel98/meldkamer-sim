@@ -495,11 +495,46 @@ nav em {
   margin-top: 6px;
   font-size: 18px;
 }
+/* Typen: het veld staat bovenaan, met daaronder wat er past. De bladen gaan weg, zodat het toetsenbord erbij kan. */
+.beeld.typ {
+  height: auto;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0 2px;
+  gap: 6px;
+}
+.typ form {
+  display: grid;
+  gap: 5px;
+}
+.typ label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #b9c6d1;
+}
+.typ input {
+  width: 100%;
+  height: 52px;
+  background: #05080a;
+  border: 2px solid #8cc4ff;
+  border-radius: 9px;
+  padding: 0 14px;
+  font-size: 21px;
+  font-weight: 600;
+  user-select: text;
+}
+.typ input:focus {
+  outline: none;
+}
+.beeld.typ p {
+  white-space: normal;
+}
 @media (max-height: 660px) and (orientation: portrait) {
   .paneel {
     gap: 6px;
   }
-  .beeld {
+  .beeld:not(.typ) {
     height: 92px;
     padding: 7px 12px;
     gap: 2px;
@@ -720,7 +755,7 @@ nav em {
   .beeld h1 {
     font-size: 25px;
   }
-  .beeld {
+  .beeld:not(.typ) {
     height: 132px;
   }
   nav button {
@@ -731,5 +766,50 @@ nav em {
 @media (prefers-reduced-motion: reduce) {
   .toets {
     transition: none;
+  }
+}
+/* Een klein scherm: twee regels tekst met een icoon moeten passen, ook als de soort er nog bij staat. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .beeld:not(.typ) {
+    height: 78px;
+  }
+  .toets {
+    padding: 9px 3px 2px;
+    gap: 0;
+    line-height: 1.04;
+  }
+  .toets svg {
+    width: 15px;
+    height: 15px;
+  }
+  .toets.b4:not(.h2, .h3) small {
+    display: none;
+  }
+}
+@media (max-height: 420px) {
+  .typt .toets svg {
+    display: none;
+  }
+}
+/* Typen op een telefoon. Met het toetsenbord open is het scherm soms breder dan hoog; dan blijft alles toch onder elkaar. */
+@media (max-width: 599px), (orientation: portrait) {
+  .paneel.typt {
+    grid-template: 'kop' auto 'beeld' auto 'vlak' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .typt nav,
+  .typt .inclijst {
+    display: none;
+  }
+  .typt .beeld {
+    min-height: 0;
+  }
+  .typt .vlak {
+    grid-template-rows: none;
+    grid-auto-rows: minmax(0, 72px);
+    align-content: start;
+  }
+  .typt .toets svg {
+    width: 16px;
+    height: 16px;
   }
 }

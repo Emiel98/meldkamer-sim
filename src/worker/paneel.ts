@@ -1,4 +1,4 @@
-import type { NaarPaneel, NaarPc, Paneeltoestel, VanPaneel, VanPc } from '../spel/toets';
+import { MAXGETYPT, type NaarPaneel, type NaarPc, type Paneeltoestel, type VanPaneel, type VanPc } from '../spel/toets';
 import { Rem } from './veilig';
 
 /**
@@ -159,6 +159,14 @@ export class Koppelingen {
     if (w.als === 'paneel') {
       if (d.t === 'druk' && typeof d.id === 'string' && d.id.length <= 90)
         this.stuur(this.van('pc'), { t: 'druk', id: d.id });
+      if (
+        d.t === 'typ' &&
+        typeof d.bij === 'string' &&
+        d.bij.length <= 40 &&
+        typeof d.tekst === 'string' &&
+        d.tekst.length <= MAXGETYPT
+      )
+        this.stuur(this.van('pc'), { t: 'typ', bij: d.bij, tekst: d.tekst });
       return;
     }
     if (d.t === 'dek') this.stuur(this.van('paneel'), ruw);

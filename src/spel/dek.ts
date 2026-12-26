@@ -3,7 +3,7 @@ import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, vloot, type Dienst, type E
 import { plekNaam } from './gebied';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from './instantie';
 import { snelVan } from './nummers';
-import { soort } from './meldingen';
+import { soort, type SoortId } from './meldingen';
 import {
   adresKeuzes,
   beller,
@@ -29,8 +29,10 @@ import {
   type Voor,
 } from './sim';
 import { opKleur, type Standkleur } from './stand';
+import { SOORTGROEPEN } from './soortgroepen';
 import type { Beeldje, Blad, BladId, Dek, Lamp, Toets } from './toets';
 import { GROEPEN, VRAGEN, type Groep } from './vragen';
+import { zoekSoort } from './zoek';
 import { EXTERN, type ExternId } from './zorg';
 
 /** Iets wat de pc zelf doet, buiten het spel om. */
@@ -54,8 +56,11 @@ export interface Dekstand {
   /** incident waar `een` bij hoort */ inc: string;
   een: number;
   /** alle incidenten in plaats van één */ lijst: boolean;
+  /** gesprek of incident waar je nu de soort van kiest */ sbij: string;
+  /** leeg, `kies` voor de groepen, `typ` voor het typveld, of een groep */ soort: string;
+  /** wat er op de telefoon is getypt */ typ: string;
 }
-export const LEEGSTAND: Dekstand = { bij: '', groep: '', inc: '', een: 0, lijst: false };
+export const LEEGSTAND: Dekstand = { bij: '', groep: '', inc: '', een: 0, lijst: false, sbij: '', soort: '', typ: '' };
 export interface Dekhulp {
   /** rijtijd in seconden */ tijd: (e: Eenheid, i: Incident) => number;
   waar: (i: Incident) => string;
@@ -255,8 +260,77 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
           ],
         };
 
-  /* ---------- Vragen ---------- */
   const stand = (s: Partial<Dekstand>): Doe => ({ pc: [['stand', s]] });
+  /* ---------- De soort kiezen ---------- */
+  /** De knop die het kiezen opent. Hij zegt alleen wat er al gekozen is, nooit wat past. */
+  const soortKnop = (bij: string, nu: SoortId | undefined, kort = false): Toets =>
+    k(
+      `srt:${bij}`,
+      kort ? 'Soort' : nu ? soort(nu).naam : 'Kies de soort',
+      {
+        i: nu && !kort ? 'ok' : 'lijst',
+        k: nu ? (kort ? 'gewoon' : 'klaar') : 'amber',
+        s: nu ? (kort ? 'wijzigen' : 'Tik om te wijzigen') : kort ? 'kies' : 'Nog niet gekozen',
+        ...(kort ? {} : { b: 4 as const }),
+      },
+      stand({ sbij: bij, soort: 'kies', typ: '' }),
+    );
+  /** Groepen, de soorten van een groep, of wat er past bij wat iemand typt. */
+  const soortBlad = (
+    bij: string,
+    nu: SoortId | undefined,
+    basis: Pick<Blad, 'kop' | 'toon' | 'sinds'>,
+    zet: (s: SoortId) => Doe,
+  ): Blad => {
+    const naar = (s: string): Doe => stand({ sbij: bij, soort: s, typ: '' }),
+      typ = (b: 2 | 4): Toets =>
+        k(`srt:${bij}:typ`, 'Typ de soort', { i: 'zeg', k: 'blauw', b, typ: bij }, naar('typ')),
+      terug = (t: string, s: string, b: 2 | 4 = 2): Toets =>
+        k(`srt:${bij}:${s || 'weg'}`, t, { i: 'terug', b }, naar(s)),
+      keus = (id: SoortId): Toets => {
+        const w = zet(id);
+        return k(
+          `srt:${bij}:=${id}`,
+          soort(id).naam,
+          { b: 2, lamp: soort(id).dienst, ...(id === nu ? { k: 'klaar' as const } : {}) },
+          { a: w.a, pc: [...(w.pc ?? []), ['stand', { sbij: '', soort: '', typ: '' }]] },
+        );
+      },
+      groep = SOORTGROEPEN.find((q) => q.id === d.soort);
+    if (d.soort === 'typ') {
+      const l = zoekSoort(d.typ, 6);
+      return {
+        ...basis,
+        groot: 'Typ de soort',
+        klein: !d.typ.trim()
+          ? 'Bijvoorbeeld brand of gevallen. Een tikfout maakt niet uit.'
+          : l.length
+            ? 'Tik op wat het is.'
+            : 'Niets gevonden. Probeer een ander woord.',
+        typ: bij,
+        l: [...l.map(keus), terug('Terug naar de groepen', 'kies', 4)],
+      };
+    }
+    if (groep)
+      return {
+        ...basis,
+        groot: groep.naam,
+        klein: 'Kies de soort',
+        l: [...groep.l.map(keus), terug('Andere groep', 'kies'), typ(2)],
+      };
+    return {
+      ...basis,
+      groot: 'Wat voor melding is het?',
+      klein: nu ? `Nu: ${soort(nu).naam}` : 'Kies een groep, of typ een woord',
+      l: [
+        typ(4),
+        ...SOORTGROEPEN.map((q) => k(`srt:${bij}:${q.id}`, q.naam, { i: q.i, b: 2, lamp: q.lamp }, naar(q.id))),
+        terug('Terug', ''),
+      ],
+    };
+  };
+
+  /* ---------- Vragen ---------- */
   const vraag = (): Blad => {
     if (!g)
       return {
@@ -304,6 +378,8 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
     const vast2 = g.incident ? x.incidenten.find((q) => q.id === g.incident) : undefined,
       veld: Voor = vast2 ?? g.voor,
       zet = (v: Voor): Doe => ({ a: [vast2 ? { d: 'form', incident: vast2.id, veld: v } : { d: 'voor', veld: v }] });
+    if (d.soort && d.sbij === g.id)
+      return soortBlad(g.id, veld.soort, { kop, toon: 'let', sinds: g.opgenomen }, (s) => zet({ soort: s }));
     const groep: Groep | 'kies' =
         d.bij === g.id && d.groep ? d.groep : g.lijn === 'zorg' || g.lijn === 'politie' ? 'zorg' : 'begin',
       naar = (q: Dekstand['groep']): Doe => stand({ bij: g.id, groep: q });
@@ -382,7 +458,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
             i: 'plus',
             b: 3,
             uit: true,
-            s: veld.plek ? 'Typ de soort op je pc' : veld.soort ? 'Vul eerst het adres in' : 'Adres en soort nodig',
+            s: veld.plek ? 'Kies eerst de soort' : veld.soort ? 'Vul eerst het adres in' : 'Adres en soort nodig',
           });
     const slot = [maak, ophangen()],
       onderwerp = GROEPEN.find(([y]) => y === groep)?.[1] ?? '';
@@ -406,14 +482,18 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
                     .slice(0, vul)
                     .map((y) => q(y.id)),
                 );
+              // Veel vragen? Dan staan deze twee alleen bij Zeg iets, zodat alles op één scherm past.
+              const ruim = v.length <= 6;
               return [
                 ...v,
                 k('groep:zeg', 'Zeg iets', { i: 'zeg' }, naar('zeg')),
                 k('groep:kies', 'Andere vragen', { i: 'lijst' }, naar('kies')),
-                q('rustig', 'zeg', { b: 2 }),
-                q(g.lijn === '112' ? 'opvang' : 'onderweg', 'zeg', { b: 2 }),
-                over,
+                ...(ruim
+                  ? [q('rustig', 'zeg', { b: 2 }), q(g.lijn === '112' ? 'opvang' : 'onderweg', 'zeg', { b: 2 })]
+                  : []),
+                { ...over, rij: true as const },
                 ...prio,
+                soortKnop(g.id, veld.soort),
               ];
             })();
     return {
@@ -477,6 +557,10 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
           ...onder,
         ],
       };
+    if (d.soort && d.sbij === i.id && stuurt)
+      return soortBlad(i.id, i.soort, { kop, toon: basis.toon, sinds: basis.sinds }, (s) => ({
+        a: [{ d: 'form', incident: i.id, veld: { soort: s } }],
+      }));
     const hoofd = i.soort && soort(i.soort).dienst,
       mis: Toets[] = x.eenheden
         .filter((e) => e.mislukt && e.incident === i.id && mijn.includes(vast(e.id).dienst))
@@ -564,7 +648,12 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         k(
           `voorstel:${i.id}`,
           'Voorstel',
-          { i: 'ok', b: 2, rij: true, ...(!i.soort || !i.plek || !stuurt ? { uit: true as const } : {}) },
+          {
+            i: 'ok',
+            ...(stuurt ? {} : { b: 2 as const }),
+            rij: true,
+            ...(!i.soort || !i.plek || !stuurt ? { uit: true as const } : {}),
+          },
           { a: [{ d: 'voorstel', incident: i.id }], pc: [['stand', { inc: i.id, een: 0 }]] },
         ),
         k(
@@ -573,6 +662,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
           { i: 'leeg', ...(i.keuze.length ? {} : { uit: true as const }) },
           { a: [{ d: 'leeg', incident: i.id }] },
         ),
+        ...(stuurt ? [soortKnop(i.id, i.soort, true)] : []),
         opKaart(i.plek, i.id),
         ...alarm,
         ...onder,

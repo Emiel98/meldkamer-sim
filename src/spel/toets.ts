@@ -59,6 +59,7 @@ export interface Toets {
   h?: 2 | 3;
   /** begint op een nieuwe rij */ rij?: true;
   /** blad dat de telefoon hierna laat zien */ ga?: BladId;
+  /** opent op de telefoon meteen het typveld; de waarde gaat met de tekst mee terug */ typ?: string;
   uit?: true;
 }
 export interface Blad {
@@ -67,6 +68,7 @@ export interface Blad {
   /** loopt sinds; op de telefoon een tijd in milliseconden */ sinds?: number;
   groot: string;
   klein?: string;
+  /** hier typt iemand; `l` is dan wat er gevonden is */ typ?: string;
   l: Toets[];
 }
 export interface Dek {
@@ -81,6 +83,13 @@ export const keurKoppelcode = (v: unknown): string => {
   const c = typeof v === 'string' ? v.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
   return /^[A-HJ-NP-Z2-9]{8}$/.test(c) ? c : '';
 };
+/** Wat iemand op de telefoon typt om een soort te zoeken. */
+export interface Getypt {
+  t: 'typ';
+  bij: string;
+  tekst: string;
+}
+export const MAXGETYPT = 40;
 /** Berichten tussen pc, server en telefoon. */
 export interface Paneeltoestel {
   id: string;
@@ -93,10 +102,11 @@ export type VanPc =
 export type NaarPc =
   | { t: 'toestellen'; l: Paneeltoestel[]; /** er kwam er net een bij, of hij vraagt om het hele beeld */ vers?: true }
   | { t: 'druk'; id: string }
+  | Getypt
   | { t: 'code'; code: string; tot: number }
   | { t: 'fout'; tekst: string };
 export type NaarPaneel = { t: 'pc'; aan: boolean } | { t: 'dek'; d: Dek | null; w?: string };
-export type VanPaneel = { t: 'druk'; id: string };
+export type VanPaneel = { t: 'druk'; id: string } | Getypt;
 /** Hoeveel rijen van vier de knoppen nodig hebben, zoals een browser ze plaatst. */
 export function rijen(l: Pick<Toets, 'b' | 'h' | 'rij'>[]): number {
   const vol: boolean[][] = [];

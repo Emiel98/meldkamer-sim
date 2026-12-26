@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LEEGSTAND, maakDek, type Dekhulp, type Dekstand } from '../src/spel/dek';
 import { keurKoppelcode, rijen, type BladId, type Dek, type Toets } from '../src/spel/toets';
-import { MELDINGEN } from '../src/spel/meldingen';
+import { MELDINGEN, SOORTEN } from '../src/spel/meldingen';
+import { GROEPEN } from '../src/spel/vragen';
+import { SOORTGROEPEN } from '../src/spel/soortgroepen';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, incidentNu, nieuwSpel, schatting, stap, zaakVan, type Spel } from '../src/spel/sim';
 
@@ -16,7 +18,13 @@ const alleen = (...m: [string, number][]): Spel => {
   return s;
 };
 /** De pc-kant, zonder scherm: doet wat een knop vraagt. */
-function kast(s: Spel): { dek: () => Dek; druk: (id: string) => void; stand: () => Dekstand; pc: unknown[] } {
+function kast(s: Spel): {
+  dek: () => Dek;
+  typ: (t: string) => void;
+  druk: (id: string) => void;
+  stand: () => Dekstand;
+  pc: unknown[];
+} {
   let d = { ...LEEGSTAND };
   const pc: unknown[] = [],
     h: Dekhulp = {
@@ -33,6 +41,9 @@ function kast(s: Spel): { dek: () => Dek; druk: (id: string) => void; stand: () 
   return {
     dek: () => maak().dek,
     stand: () => d,
+    typ: (t) => {
+      d = { ...d, typ: t };
+    },
     pc,
     druk: (id) => {
       const w = maak().doe.get(id);
@@ -64,6 +75,90 @@ const heel = (d: Dek): void => {
   expect(JSON.stringify(d).length).toBeLessThan(39_000);
 };
 
+describe('soort kiezen op het paneel', () => {
+  const inGesprek = (): { s: Spel; p: ReturnType<typeof kast>; bij: string } => {
+    const s = alleen(['hart', 1]),
+      p = kast(s);
+    loop(s, 3);
+    p.druk(zoek(p.dek(), 'bel', 'neem:').id);
+    return { s, p, bij: s.gesprekken[0].id };
+  };
+  it('heeft elke soort in precies één groep, en elke groep past op één scherm', () => {
+    const l = SOORTGROEPEN.flatMap((g) => g.l);
+    expect([...l].sort()).toEqual(Object.keys(SOORTEN).sort());
+    for (const g of SOORTGROEPEN) expect(g.l.length, g.naam).toBeLessThanOrEqual(10);
+    const { p, bij } = inGesprek();
+    for (const g of SOORTGROEPEN) {
+      p.druk(`srt:${bij}`);
+      p.druk(`srt:${bij}:${g.id}`);
+      const d = p.dek();
+      heel(d);
+      expect(d.b.vraag.l.filter((k) => k.id.includes(':='))).toHaveLength(g.l.length);
+      p.druk(`srt:${bij}:kies`);
+      p.druk(`srt:${bij}:weg`);
+      zoek(p.dek(), 'vraag', 'vraag:adres');
+    }
+  });
+  it('vindt een soort met typen, ook met een tikfout', () => {
+    const { s, p, bij } = inGesprek();
+    p.druk(`srt:${bij}`);
+    const knop = zoek(p.dek(), 'vraag', `srt:${bij}:typ`);
+    expect(knop.typ).toBe(bij);
+    p.druk(knop.id);
+    let d = p.dek();
+    heel(d);
+    expect([d.b.vraag.typ, d.b.vraag.l.length]).toEqual([bij, 1]);
+    p.typ('gevaln');
+    d = p.dek();
+    heel(d);
+    zoek(d, 'vraag', `srt:${bij}:=val`);
+    p.typ('qqxxzz');
+    expect(p.dek().b.vraag.klein).toMatch(/Niets gevonden/);
+    p.typ('brand');
+    heel(p.dek());
+    p.typ('ruzie');
+    p.druk(`srt:${bij}:=ruzie`);
+    expect(s.gesprekken[0].voor.soort).toBe('ruzie');
+    d = p.dek();
+    expect(d.b.vraag.typ).toBeUndefined();
+    expect(zoek(d, 'vraag', `srt:${bij}`).t).toBe('Ruzie');
+    expect(p.stand()).toMatchObject({ sbij: '', soort: '', typ: '' });
+  });
+  it('verklapt nooit welke soort past', () => {
+    // twee heel verschillende bellers, dezelfde knoppen
+    const beeld = (m: string, stap2: string): string => {
+      const s = alleen([m, 1]),
+        p = kast(s);
+      loop(s, 3);
+      p.druk(zoek(p.dek(), 'bel', 'neem:').id);
+      const bij = s.gesprekken[0].id;
+      p.druk('vraag:gebeurd');
+      loop(s, 4);
+      p.druk(`srt:${bij}`);
+      if (stap2) p.druk(`srt:${bij}:${stap2}`);
+      return JSON.stringify(p.dek().b.vraag.l).replaceAll(bij, 'gesprek');
+    };
+    for (const g of ['', 'brand', 'ziek', 'geweld', 'typ']) expect(beeld('hart', g)).toBe(beeld('burenruzie', g));
+  });
+  it('wijzigt de soort van een incident op Inzet', () => {
+    const { s, p } = inGesprek(),
+      { w } = zaakVan(s, s.gesprekken[0].zaak);
+    doe(s, { d: 'voor', veld: { plek: w.plek, nr: w.nr, soort: 'val' } }, R, '1');
+    p.druk('maak');
+    p.druk('ophangen');
+    const i = incidentNu(s)!;
+    let d = p.dek();
+    heel(d);
+    expect(zoek(d, 'inzet', `srt:${i.id}`).t).toBe('Soort');
+    p.druk(`srt:${i.id}`);
+    p.druk(`srt:${i.id}:ziek`);
+    d = p.dek();
+    heel(d);
+    p.druk(`srt:${i.id}:=hart`);
+    expect(i.soort).toBe('hart');
+    zoek(p.dek(), 'inzet', 'voorstel:');
+  });
+});
 describe('bedieningspaneel', () => {
   it('past knoppen in rijen van vier', () => {
     expect(rijen([])).toBe(0);
@@ -104,7 +199,18 @@ describe('bedieningspaneel', () => {
     expect(zoek(p.dek(), 'vraag', 'prio:1').k).toBe('blauw');
     p.druk('maak');
     expect(s.incidenten).toHaveLength(0);
-    doe(s, { d: 'voor', veld: { soort: 'hart' } }, R, '1');
+    // de soort kiezen, ook alleen met knoppen
+    const bij = s.gesprekken[0].id;
+    expect(zoek(p.dek(), 'vraag', `srt:${bij}`)).toMatchObject({ t: 'Kies de soort', k: 'amber' });
+    p.druk(`srt:${bij}`);
+    heel(p.dek());
+    p.druk(`srt:${bij}:ziek`);
+    heel(p.dek());
+    p.druk(`srt:${bij}:=hart`);
+    d = p.dek();
+    heel(d);
+    expect(zoek(d, 'vraag', `srt:${bij}`)).toMatchObject({ t: 'Pijn op de borst', k: 'klaar' });
+    expect(zoek(d, 'vraag', 'maak').uit).toBeUndefined();
     p.druk('maak');
     expect(s.incidenten).toHaveLength(1);
     p.druk('ophangen');
@@ -175,6 +281,11 @@ describe('bedieningspaneel', () => {
     d = p.dek();
     heel(d);
     zoek(d, 'vraag', 'vraag:rook');
+    for (const [g] of GROEPEN) {
+      p.druk('groep:kies');
+      p.druk(`groep:${g}`);
+      heel(p.dek());
+    }
     p.druk('groep:zeg');
     d = p.dek();
     heel(d);

@@ -168,7 +168,7 @@ const NIEUW: [string, string][] = [
   ],
   [
     'Je telefoon als bedieningspaneel',
-    'Klik op je pc bovenin op het telefoontje en scan de code met je telefoon of tablet. Je krijgt grote knoppen die meewisselen: opnemen, vragen, alarmeren en de porto. Inloggen hoeft niet. Dit hoort bij premium.',
+    'Klik op je pc bovenin op het telefoontje en scan de code met je telefoon of tablet. Je krijgt grote knoppen die meewisselen: opnemen, vragen, de soort kiezen, alarmeren en de porto. Inloggen hoeft niet. Dit hoort bij premium.',
   ],
   [
     'Makkelijker op je telefoon',

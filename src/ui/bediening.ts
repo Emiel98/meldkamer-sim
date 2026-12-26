@@ -1,9 +1,12 @@
 import { html, nothing, render, svg, type TemplateResult } from 'lit-html';
+import { live } from 'lit-html/directives/live.js';
 import {
   BLADEN,
   keurKoppelcode,
+  MAXGETYPT,
   rijen,
   type Beeldje,
+  type Blad,
   type BladId,
   type Dek,
   type NaarPaneel,
@@ -68,6 +71,11 @@ const p = {
   fout: '',
   druk: '',
   blokje: false,
+  /** het typveld staat open; `wacht` is tot wanneer het op de pc mag wachten */ typ: null as null | {
+    bij: string;
+    t: string;
+    wacht: number;
+  },
 };
 let lijn: Lijn<NaarPaneel, VanPaneel> | null = null,
   keer = 0,
@@ -144,6 +152,11 @@ function neem(d: Dek | null): void {
   p.d = d;
   p.druk = '';
   if (!d) return;
+  // De pc bepaalt of er getypt wordt. Net na de tik weet hij het nog niet.
+  const veld = d.b[p.blad].typ;
+  if (veld) p.typ = { bij: veld, t: p.typ?.bij === veld ? p.typ.t : '', wacht: 0 };
+  else if (p.typ && Date.now() > p.typ.wacht) p.typ = null;
+  if (p.typ) return;
   if (oud && oud.nu === d.nu) return;
   clearTimeout(straks);
   if (d.nu === 'bel' && navigator.userActivation?.hasBeenActive)
@@ -217,6 +230,7 @@ async function ontkoppel(): Promise<void> {
 const kies = (b: BladId) => (): void => {
   p.blad = b;
   p.hand = Date.now();
+  p.typ = null;
   clearTimeout(straks);
   teken();
 };
@@ -234,12 +248,38 @@ const drukop = (k: Toets) => (): void => {
     teken();
   }, 900);
   lijn?.stuur({ t: 'druk', id: k.id });
+  if (k.typ) {
+    p.hand = Date.now();
+    // Meteen het veld in beeld, anders opent de telefoon het toetsenbord niet.
+    p.typ = { bij: k.typ, t: '', wacht: Date.now() + 2500 };
+    teken();
+    document.getElementById('typ')?.focus();
+    return;
+  }
+  p.typ = null;
   if (k.ga) {
     p.blad = k.ga;
     clearTimeout(straks);
   }
   teken();
 };
+let typKlok = 0;
+/** Stuurt wat er getypt is, een tel nadat de vingers stilstaan. Zoeken doet de pc. */
+const getypt = (e: Event): void => {
+  if (!p.typ) return;
+  p.typ.t = (e.target as HTMLInputElement).value;
+  p.hand = Date.now();
+  clearTimeout(typKlok);
+  typKlok = window.setTimeout(() => {
+    if (p.typ) lijn?.stuur({ t: 'typ', bij: p.typ.bij, tekst: p.typ.t.slice(0, MAXGETYPT) });
+  }, 140);
+};
+const typveld = (b: Blad): TemplateResult =>
+  html`<section class="beeld typ"><form @submit=${(e: Event) => {
+    e.preventDefault();
+    const eerste = b.typ ? b.l.find((k) => k.id.includes(':=')) : undefined;
+    if (eerste) drukop(eerste)();
+  }}><label for="typ">Typ de soort</label><input id="typ" type="text" maxlength=${MAXGETYPT} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" .value=${live(p.typ!.t)} @input=${getypt} /></form><p aria-live="polite">${b.typ ? b.klein : 'Een tikfout maakt niet uit.'}</p></section>`;
 const lengte = (t: string): string => {
   const w = Math.max(...t.split(/[\s-]/).map((x) => x.length));
   return w > 12 ? 'lang' : w > 9 || t.length > 18 ? 'half' : '';
@@ -328,7 +368,7 @@ function scherm(): TemplateResult {
             : p.w === 'premium'
               ? ['Dit hoort bij premium', 'Het bedieningspaneel werkt alleen met premium.']
               : ['Wacht op je pc', 'De knoppen komen eraan.'];
-  return html`<main class="paneel ${d && b ? '' : 'stil'}">${kop()}${
+  return html`<main class="paneel ${d && b ? '' : 'stil'} ${p.typ ? 'typt' : ''}">${kop()}${
     p.blokje
       ? html`<div class="blokje"><p>Dit toestel hoort bij je pc.</p><button class="toets rood" @click=${() => void ontkoppel()}>Ontkoppel</button><button class="toets gewoon" @click=${() => {
           p.blokje = false;
@@ -338,9 +378,9 @@ function scherm(): TemplateResult {
   }
     ${
       d && b
-        ? html`<section class="beeld ${b.toon}" aria-live="polite"><div><span>${b.kop}</span>${b.sinds ? html`<b>${duur(b.sinds)}</b>` : nothing}</div><h1 class=${b.groot.length > 58 ? 'klein' : ''}>${b.groot}</h1>${b.klein ? html`<p>${b.klein}</p>` : nothing}</section>
+        ? html`${p.typ ? typveld(b) : html`<section class="beeld ${b.toon}" aria-live="polite"><div><span>${b.kop}</span>${b.sinds ? html`<b>${duur(b.sinds)}</b>` : nothing}</div><h1 class=${b.groot.length > 58 ? 'klein' : ''}>${b.groot}</h1>${b.klein ? html`<p>${b.klein}</p>` : nothing}</section>`}
       <div class="inclijst">${d.inc.length ? d.inc.map((k) => html`<button class="inc ${k.lamp ?? ''} ${k.k ?? ''}" @click=${drukop(k)}><b>${k.t}</b><small>${k.s}</small></button>`) : html`<p>Geen open incidenten</p>`}</div>
-      <div class="vlak r${Math.max(3, rijen(b.l))}">${b.l.map(toets)}</div>
+      <div class="vlak r${Math.max(3, rijen(b.l))}">${p.typ && !b.typ ? nothing : b.l.map(toets)}</div>
       <nav aria-label="Bladen">${BLADEN.map(([k, n]) => html`<button aria-current=${p.blad === k ? 'page' : 'false'} @click=${kies(k)}>${n}${d.tel[k] ? html`<em>${d.tel[k]}</em>` : nothing}</button>`)}</nav>`
         : html`<section class="leeg"><h1>${titel}</h1><p>${uitleg}</p></section>`
     }</main>`;

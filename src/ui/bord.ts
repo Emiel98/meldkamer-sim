@@ -1,6 +1,6 @@
 import { html, nothing, svg, type TemplateResult } from 'lit-html';
 import { LEEGSTAND, maakDek, type Dekstand, type Doe } from '../spel/dek';
-import type { Dek, NaarPc, Paneeltoestel, VanPc } from '../spel/toets';
+import { MAXGETYPT, type Dek, type NaarPc, type Paneeltoestel, type VanPc } from '../spel/toets';
 import { HOOGSTE } from '../spel/premium';
 import { schatting } from '../spel/sim';
 import { acc } from './account';
@@ -69,6 +69,14 @@ function verbind(): void {
     (d) => {
       if (d.t === 'druk') {
         druk(d.id);
+        return;
+      }
+      if (d.t === 'typ') {
+        // Alleen als het typveld nu openstaat, voor dit gesprek of incident.
+        if (stand.soort === 'typ' && stand.sbij === d.bij) {
+          stand = { ...stand, typ: String(d.tekst).slice(0, MAXGETYPT) };
+          zend();
+        }
         return;
       }
       if (d.t === 'toestellen') {
