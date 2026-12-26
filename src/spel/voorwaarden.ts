@@ -75,7 +75,7 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
   if (zeg.length) eis.push(`Geef een aanwijzing: ${EN(zeg.map(kort), 'of')}`);
   if (m.geen) {
     eis.push(
-      ...(m.lastig ? [] : [`Verwijs door: ${kort(m.geen)}`]),
+      ...(m.lastig || m.vergist ? [] : [`Verwijs door: ${kort(m.geen)}`]),
       'Houd het gesprek onder de 3 minuten',
       'Stuur geen eenheid',
     );

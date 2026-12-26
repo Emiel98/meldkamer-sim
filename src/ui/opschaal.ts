@@ -123,7 +123,7 @@ export function weervenster(x: Spel): TemplateResult {
 
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-28';
-const NIEUW: [string, string][] = [
+export const NIEUW: [string, string][] = [
   [
     'Zie waarom je een cijfer kreeg',
     'Bij elk cijfer staat nu wat goed ging, wat punten kostte en hoe het incident verliep.',

@@ -1,7 +1,7 @@
 import { begrensPaneel, type PaneelMaat } from '../spel/logboek';
 import { nodigvak } from './vrienden';
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { klok, punten, type Punt, type Spel } from '../spel/sim';
+import { gesprekNu, instantieKomt, klok, punten, type Punt, type Spel, wachtOp, wachtrij } from '../spel/sim';
 import type { Lid } from '../spel/live';
 import { SNEL, TAAK, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import { chatvak } from './chat';
@@ -67,10 +67,14 @@ function doe(p: Punt): void {
 }
 /** Er wacht niets op jou, maar er kan nog wel van alles lopen. */
 function nietsTeDoen(x: Spel): string {
-  const n = x.incidenten.filter((i) => i.status === 'open').length;
-  return n
-    ? `Je hoeft nu niets te doen. Er ${n === 1 ? 'loopt nog 1 incident' : `lopen nog ${n} incidenten`}.`
-    : 'Alles is afgehandeld.';
+  const open = x.incidenten.filter((i) => i.status === 'open'),
+    n = open.length,
+    loopt = `Er ${n === 1 ? 'loopt 1 incident' : `lopen ${n} incidenten`}.`,
+    kaal = open.find((i) => !i.ingezet.length && !wachtOp(x, i).length && !instantieKomt(x, i));
+  if (wachtrij(x).length) return `De telefoon gaat.${n ? ` ${loopt}` : ''}`;
+  if (kaal) return `Voor ${kaal.id} moet je nog iemand sturen of bellen.`;
+  if (gesprekNu(x, st.ik)) return `Je bent in gesprek.${n ? ` ${loopt}` : ''}`;
+  return n ? `Je hoeft nu niets te doen. ${loopt}` : 'Alles is afgehandeld.';
 }
 /* ---------- De maat van het paneel ---------- */
 const MAAT = 'meldkamer-paneelmaat';

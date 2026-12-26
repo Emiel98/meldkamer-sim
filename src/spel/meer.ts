@@ -523,7 +523,7 @@ export const MEER: Melding[] = [
       aantal: 'Niemand gewond.',
       binnen: 'Iedereen zit gewoon thuis.',
       veilig: 'Er spelen kinderen buiten, die heb ik binnen geroepen.',
-      afstand: 'Ja, iedereen blijft eruit de buurt.',
+      afstand: 'Ja, iedereen blijft uit de buurt.',
       onderweg: 'Gelukkig, het klinkt eng.',
       verwijs: 'Daar kom ik niet doorheen, het is er druk.',
     },

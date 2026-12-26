@@ -61,6 +61,22 @@ describe('een soort zoeken door te typen', () => {
     expect(zoekSoort('baby')[0]).toBe('kind');
     expect(zoekSoort('baby')).toContain('bevalling');
   });
+  it.each([
+    ['snijwond', 'val'],
+    ['bloedt', 'val'],
+    ['slagader', 'zwaar'],
+    ['bloedneus', 'onwel'],
+    ['oplichter', 'verdacht'],
+    ['lantaarnpaal', 'wegdek'],
+    ['ramkraak', 'inbraak'],
+    ['matrixborden', 'snelwegschade'],
+    ['drankje', 'vergift'],
+  ])('een woord uit het verhaal van een beller: %s', (t, id) => {
+    expect(zoekSoort(t)).toContain(id);
+  });
+  it('een kort woord midden in een ander woord telt niet', () => {
+    expect(zoekSoort('uil')).toEqual(['gewonddier']);
+  });
   it('telt tikfouten goed', () => {
     expect(fouten('brnad', 'brand', 2)).toBe(1);
     expect(fouten('inbrk', 'inbraak', 2)).toBe(1);

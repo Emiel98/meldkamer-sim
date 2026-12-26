@@ -72,4 +72,4 @@ export { hierna, wachtOp, kanHierna, verwacht, eerder, type Eerder } from './sim
 export { herkenPorto, verteld, weet } from './sim/opdracht';
 export { doe } from './sim/doen';
 export { stap } from './sim/stap';
-export { hint, type Punt, punten } from './sim/hint';
+export { hint, instantieKomt, type Punt, punten } from './sim/hint';

@@ -521,6 +521,7 @@ describe('hierna: een bezige eenheid krijgt alvast zijn volgende melding', () =>
       ['winkeldief', 1, 'burenruzie', 2, 'po'],
       ['hart', 1, 'valtrap', 2, 'am'],
       ['aanrijding', 0, 'burenruzie', 1, 'po'],
+      ['tintelt', 0, 'valtrap', 1, 'am'],
       ['container', 0, 'kat', 1, 'br'],
       ['steek', 1, 'burenruzie', 0, 'po'],
     ] as [string, number, string, number, string][]) {

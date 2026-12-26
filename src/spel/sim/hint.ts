@@ -120,6 +120,9 @@ export interface Punt {
 }
 
 const duurt = (sec: number): string => minuten(Math.max(1, Math.round(sec / 60)));
+/** Is er al een instantie voor dit incident geregeld? */
+export const instantieKomt = (s: Spel, i: Incident): boolean =>
+  Object.values(s.zaken[i.zaak].extern).some((e) => e?.gebeld !== undefined && !e.af);
 /** Met `wie` alleen de punten die bij de taken van die speler horen. */
 export function punten(s: Spel, wie?: string): Punt[] {
   const uit: Punt[] = [];
@@ -236,6 +239,7 @@ export function punten(s: Spel, wie?: string): Punt[] {
       i.rit?.op === undefined &&
       !i.ingezet.length &&
       !wachtOp(s, i).length &&
+      !instantieKomt(s, i) &&
       (s.tijd - i.gemaakt > 60 || (wie !== undefined && Object.keys(s.plekken).length > 1))
     )
       uit.push({

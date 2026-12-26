@@ -26,7 +26,7 @@ export const BUITENVRAAG: Record<Buitenvraag, { kort: string; zin: string }> = {
   sneller: { kort: 'Kan het sneller?', zin: 'Kan het ook sneller? Er is haast bij.' },
   wie: { kort: 'Wie komt er?', zin: 'Wie stuurt u?' },
   alvast: { kort: 'Wat kunnen wij doen?', zin: 'Kunnen wij alvast iets doen?' },
-  duur: { kort: 'Hoe lang werk?', zin: 'Hoe lang bent u daar bezig?' },
+  duur: { kort: 'Hoe lang duurt het?', zin: 'Hoe lang bent u daar bezig?' },
   af: { kort: 'Toch niet nodig', zin: 'U hoeft niet meer te komen, het is niet meer nodig.' },
 };
 export const BUITENVRAGEN = Object.keys(BUITENVRAAG) as Buitenvraag[];

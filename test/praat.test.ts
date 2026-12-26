@@ -76,6 +76,17 @@ describe('eigen vragen begrijpen', () => {
   it('elke vaste zin wordt herkend als je hem overtypt', () => {
     for (const v of VRAGEN) expect(vragenUit(v.zin), v.zin).toContain(v.id);
   });
+  it.each([
+    ['Hoe lang is hij al weg?', 'gebeurd'],
+    ['De brandweer komt eraan', 'onderweg'],
+    ['Er is een ambulance onderweg', 'onderweg'],
+    ['Probeer rustig te ademen', 'rustig'],
+    ['Raak hem niet aan', 'afstand'],
+    ['Wordt hij agressief?', 'wapens'],
+    ['Ligt er iemand onder?', 'bekneld'],
+  ])('%s, zoals een speler het typt', (t, id) => {
+    expect(vragenUit(t)).toContain(id);
+  });
   it('meer vragen in één zin, en tikfouten', () => {
     expect(vragenUit('Is hij aanspreekbaar en ademt hij?')).toEqual(['aanspreekbaar', 'ademt']);
     expect(vragenUit('Hoeveel gewonden zijn er en bent u nu veilig?')).toEqual(['aantal', 'veilig']);
@@ -157,6 +168,18 @@ describe('zonder AI', () => {
       if (m.antw.adres) expect(zeg('Kunt u dat herhalen?')).toBe(vorig);
       expect(g.gevraagd.filter((v) => v !== 'adres')).toEqual([]);
     }
+  });
+  it('typt iemand door terwijl de beller nog antwoordt, dan gaat er niets verloren', () => {
+    const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
+    s.rooster = [{ t: 1, m: 'container', w: 0 }];
+    s.gepland = 1e9;
+    for (let i = 0; i < 4; i++) stap(s, 1, R);
+    doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
+    const g = gesprekNu(s)!;
+    doe(s, { d: 'zeg', tekst: 'Op welk adres is dat?' }, R);
+    doe(s, { d: 'zeg', tekst: 'En wat is uw naam?' }, R);
+    for (let i = 0; i < 4; i++) stap(s, 1, R);
+    expect(g.gevraagd).toEqual(expect.arrayContaining(['adres', 'naam']));
   });
   it('de server heeft niets dat geld kan kosten', () => {
     const w = readFileSync('wrangler.jsonc', 'utf8'),

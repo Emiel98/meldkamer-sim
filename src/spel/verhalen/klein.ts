@@ -83,7 +83,7 @@ aantal: Nee, er is niets aan de hand!
 letsel: Nee!
 dader: Mijn eigen achterwerk.
 waarmee: In de auto, ik zit op de bijrijdersstoel.
-! verwijs
+! vergist
 1 Niets aan de hand. Hij bewaart zijn telefoon nu in zijn jas.
 2 Het duurde even voor hij begreep dat er iemand aan de lijn was.
 3 Er reed een eenheid naar een achterzak.

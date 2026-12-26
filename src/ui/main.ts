@@ -30,7 +30,7 @@ import { beginStemmen, proefzin, STEMMB, stemmen } from './spraak';
 import { kaart, tekenKaart } from './kaartscherm';
 import { opRoute, routes } from './net';
 import { korpsNu, korpsscherm } from './korps';
-import { NIEUWS, nieuwvenster, weervenster } from './opschaal';
+import { NIEUW, NIEUWS, nieuwvenster, weervenster } from './opschaal';
 import { oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
 import { metStappen, niveaubericht, stappenbalk } from './niveau';
@@ -181,7 +181,7 @@ function hintbalk(x: Spel): TemplateResult {
       keur.nieuws = NIEUWS;
       bewaarKeur();
     };
-    return html`<div class="hint taak" role="status"><span>Er is nieuws: je kunt er een meldkamer bij kopen.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Nieuw in het spel: ${NIEUW[0][0].toLowerCase()}.</span><button @click=${() => {
       weg();
       ui.venster = 'nieuw';
       ververs();

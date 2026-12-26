@@ -153,6 +153,7 @@ function cijferGeen(f: Feiten, b: Oordeel): void {
     /** loos alarm: iedereen omgekeerd voordat er iemand was */ terug = reed && loos && !!z.lastig?.om && !i!.overbodig;
   const verwezen =
       gevraagd.has(m.geen!) || gevraagd.has('verwijs') || gevraagd.has('huisarts') || (loos && !!z.lastig?.om),
+    nagevraagd = !!m.vergist && ['gebeurd', 'veilig', 'letsel'].some((v) => gevraagd.has(v)),
     aanDeLijn = alle.reduce((a, x) => a + (x.einde ?? s.tijd) - x.opgenomen!, 0);
   if (terug) {
     b.punt(9, 4, 'inzet', 'Er was al iemand gealarmeerd voordat je wist dat het loos was');
@@ -160,9 +161,9 @@ function cijferGeen(f: Feiten, b: Oordeel): void {
   } else if (reed) {
     b.punt(1, 4, 'inzet', 'Hier was geen eenheid nodig');
     b.afloop = 'slecht';
-  } else if (verwezen) {
+  } else if (verwezen || nagevraagd) {
     b.punt(10, 4, 'gesprek');
-    b.goed.push(loos ? 'Loos alarm op tijd herkend' : 'Goed doorverwezen');
+    b.goed.push(loos ? 'Loos alarm op tijd herkend' : m.vergist ? 'Nagevraagd of alles goed was' : 'Goed doorverwezen');
     b.punt(aanDeLijn <= ruim(180) ? 10 : 5, 1, 'gesprek', `Het gesprek duurde ${min(aanDeLijn)}`);
     if (aanDeLijn > ruim(180)) b.afloop = 'matig';
   } else {
@@ -170,7 +171,7 @@ function cijferGeen(f: Feiten, b: Oordeel): void {
       1,
       4,
       'gesprek',
-      loos ? 'Vraag door voordat je ophangt' : `Verwijs door: ${vraag(m.geen!)?.kort.toLowerCase()}`,
+      loos || m.vergist ? 'Vraag door voordat je ophangt' : `Verwijs door: ${vraag(m.geen!)?.kort.toLowerCase()}`,
     );
     b.niets = 'Deze beller is niet geholpen.';
   }

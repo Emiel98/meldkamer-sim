@@ -289,7 +289,9 @@ function gehoord(s: Spel, g: Gesprek, z: Zaak, m: Melding, v: string): string | 
     /^((dat |het )?(weet|kan) ik (het |dat |dus |niet |zo |hier |niet zien|zien)*|ik weet het niet|geen idee)[.,!]\s*/i,
     '',
   );
-  return zei ? `${q.kort}${q.kort.endsWith('?') ? '' : ':'} ${zei}` : null;
+  // Bij aantal gaat het lang niet altijd over gewonden.
+  const kop = v === 'aantal' ? 'Aantal' : q.kort;
+  return zei ? `${kop}${kop.endsWith('?') ? '' : ':'} ${zei}` : null;
 }
 
 export function bekend(s: Spel, g: Gesprek, vs: string[]): void {

@@ -22,6 +22,10 @@ Niet gestart betekent hier: in deze ronde nog niet nagelopen. Het spel heeft op 
 | Commit | Inhoud | Actions | Cloudflare |
 |---|---|---|---|
 | `3420020` | Beoordelingsrapport, Realisme, staken | Geslaagd | Geslaagd, 28 december 15:13 UTC |
+| `09cb444` | Communicatiecentrum, werkplek, bewaren op het toestel | Zie GitHub | Geslaagd |
+
+## Overgenomen
+`5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.
 
 ## Bekende beperking
 De stagingsite zelf is vanuit de ontwikkelomgeving nog niet te openen: het netwerk laat dat adres niet toe. De browsertests draaien op dezelfde code met een lokale server.
