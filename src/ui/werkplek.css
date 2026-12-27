@@ -1956,14 +1956,17 @@
 .beeld > header > .sleepvat:active { cursor: grabbing; }
 .mon .maatvat {
   position: absolute;
-  right: 0;
-  bottom: 0;
   z-index: 1001;
   background: #1d4a80;
   color: #fff;
   width: 23px;
   height: 23px;
-  cursor: nwse-resize;
   border-radius: 4px 0 4px 0;
+  touch-action: none;
+  user-select: none;
 }
+.mon .maatx { right: 0; top: 50%; cursor: ew-resize; }
+.mon .maaty { right: 50%; bottom: 0; cursor: ns-resize; }
+.mon .maatxy { right: 0; bottom: 0; cursor: nwse-resize; }
+.indelinguitleg { align-self: center; color: #d7ecff; font-size: .82em; margin: 0 .4em; }
 .wpschermen:has(.sleepvat) .mon { outline: 1px solid #6cafe9; }
