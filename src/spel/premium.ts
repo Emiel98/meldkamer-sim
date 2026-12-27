@@ -28,7 +28,7 @@ export const PREMIUMDELEN = Object.keys(PREMIUMDEEL) as Premiumdeel[],
   HOOGSTE = 8;
 export interface PremiumRegels {
   /** het verschil geldt nu */ aan: boolean;
-  /** wat alleen voor premium is */ deel: Record<Premiumdeel, boolean>;
+  /** wat alleen voor premium is */ deel: Record<Exclude<Premiumdeel, 'sluiten'>, boolean> & { sluiten?: boolean };
   /** hoogste snelheid zonder premium */ max: number;
 }
 export const STANDAARDPREMIUM: PremiumRegels = {
