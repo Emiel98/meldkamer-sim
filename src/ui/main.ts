@@ -7,6 +7,7 @@ import {
   gebied,
   gesprekNu,
   incidentNu,
+  punten,
   stap,
   uurNu,
   wachtrij,
@@ -94,6 +95,7 @@ function nogOpen(x: Spel): string {
     ? `Rond ${n === 1 ? 'het incident af dat' : `de ${n} incidenten af die`} nog ${n === 1 ? 'openstaat' : 'openstaan'}, dan zit je dienst erop.`
     : 'Je dienst zit er bijna op.';
 }
+const gezienIncident = new Set<string>();
 function hintbalk(x: Spel): TemplateResult {
   /** Op een telefoon vult een gesprek het scherm. Op een computer blijft de balk staan, anders verspringt alles als je opneemt. */
   const vol = opGsm() && !!gesprekNu(x, st.ik);
@@ -128,6 +130,11 @@ function hintbalk(x: Spel): TemplateResult {
     return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt())
     return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
+  if (samen.code && mijnTaken(x).some((t) => t !== 'bel')) {
+    const sleutel = (p: { id: string; t: number }): string => `${x.nr ?? ''}:${p.id}:${p.t}`;
+    const nieuw = punten(x, st.ik).find((p) => p.id.startsWith('le') && p.incident && !gezienIncident.has(sleutel(p)));
+    if (nieuw && !vol) return html`<div class="hint taak" role="status"><span><b>Nieuw incident ${nieuw.incident}</b> · ${nieuw.sub}</span><button @click=${() => { gezienIncident.add(sleutel(nieuw)); stuur({ d: 'kies', incident: nieuw.incident! }); naarScherm(2); }}>Bekijk incident</button><button class="weg altijd" aria-label="Sluit bericht" @click=${() => { gezienIncident.add(sleutel(nieuw)); ververs(); }}>${ic.sluit}</button></div>`;
+  }
   const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(vast(e.id).dienst));
   if (mis && !vol)
     return html`<div class="hint taak mis" role="alert"><span><b>${mis.id} kreeg het alarm niet.</b> Dit voertuig rijdt nog niet.</span><button @click=${() => stuur({ d: 'opnieuw', incident: mis.incident!, eenheid: mis.id })}>Alarmeer opnieuw</button></div>`;

@@ -59,7 +59,7 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
     !soort(i.soort).bel &&
     !soort(i.soort).inzet.some(([q]) => t.includes(ROLDIENST[q]))
   ) {
-    if (!stuurt) return { scherm: 2, tekst: "Het incident staat klaar. Je collega's sturen de eenheden." };
+    if (!stuurt) return { scherm: g ? 1 : 2, tekst: "Het incident staat klaar. Je collega's sturen de eenheden." };
   } else if (i && i.status === 'open' && !i.ingezet.length)
     return !i.plek || !i.soort || !i.prio
       ? { scherm: 2, tekst: 'Vul plaats, soort en prioriteit in.' }

@@ -1117,7 +1117,7 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
         titel = spec ? OPLEIDING[spec].titel : 'Basispersoneel',
         prijs = mensPrijs(k, st.d, s ?? { id: '', naam: '', ...(spec ? { spec } : {}) });
       return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? OPLEIDING[spec].naam : 'Basisopleiding'} · ${kandidaten.length} beschikbaar</small></span><button class="knop ${prijs <= k.geld && s ? 'groen' : ''}" ?disabled=${!s || st.bezig || prijs > k.geld} aria-label="Neem ${titel.toLowerCase()} aan" @click=${() => { if (s) stuur({ d: 'aanname', dienst: st.d, id: s.id, post: p.id }, `${s.naam} werkt nu op ${p.naam}.`); }}>${prijs ? euro(prijs) : 'Gratis'}</button></div>`;
-    })</section>
+    })}</section>
     <section class="vak los2"><h2>Opleidingen in dienst</h2>${([undefined, ...SPECS.filter((s) => OPLEIDING[s].d === st.d)] as (Spec | undefined)[]).map((s) => {
       const aantal = k.mensen.filter((m) => m.d === st.d && (s ? m.spec.includes(s) : !m.spec.length)).length;
       return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.school}</i><span><b>${s ? OPLEIDING[s].titel : 'Basisopleiding'}</b><small>${s ? OPLEIDING[s].naam : 'Geen specialisatie'}</small></span><b>${aantal}</b></div>`;
