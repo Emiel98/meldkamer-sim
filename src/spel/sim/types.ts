@@ -371,7 +371,7 @@ export type Actie =
   | { d: 'alarmeer'; incident: string }
   | { d: 'opnieuw'; incident: string; eenheid: string }
   | { d: 'terugroep'; incident: string; eenheid: string }
-  | { d: 'sluit'; incident: string }
+  | { d: 'sluit'; incident: string; premiumSluiten?: boolean }
   | { d: 'kom'; eenheid: string }
   | { d: 'porto'; id: string; /** in plaats van Begrepen */ zeg?: 'goed' | 'hoogte' }
   | { d: 'opdracht'; eenheid: string; wat: Opdracht }
