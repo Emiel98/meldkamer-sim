@@ -75,6 +75,7 @@ export interface Regels {
   wagen: Partial<Record<Rol, number>>;
   post: Partial<Record<Postsoort, number>>;
   les: Partial<Record<Spec, number>>;
+  /** individuele opleidingsduur in minuten */ lesMinuten?: Partial<Record<Spec, number>>;
   /** aannemen zonder specialisatie */ mens: number;
   start: number;
   /** procenten van het gewone salaris */ loon: number;
@@ -183,6 +184,7 @@ export type RegelActie =
       start?: unknown;
       loon?: unknown;
       lestijd?: unknown;
+      lesMinuten?: unknown;
       mis1?: unknown;
       mis2?: unknown;
     }
@@ -279,6 +281,18 @@ export function doeRegels(
       if (loon === null || t === null)
         return { fout: 'Salaris mag 10 tot 1000 procent zijn, de lestijd 1 tot 500 procent.' };
       if (mis[0] === null || mis[1] === null) return { fout: 'Een verkeerde prioriteit mag 0 tot 100 procent kosten.' };
+      const lesMinuten = { ...oud.lesMinuten };
+      if (a.lesMinuten !== undefined) {
+        for (const k of Object.keys(gewoon.les) as Spec[]) {
+          const v = (a.lesMinuten as Record<string, unknown> | null)?.[k];
+          if (v === undefined) continue;
+          const min = heel(v, 0, 10080);
+          if (min === null) return { fout: 'Opleidingsduur: 0 (standaard) of 1 tot 10080 minuten.' };
+          if (min === 0) delete lesMinuten[k];
+          else lesMinuten[k] = min;
+        }
+      }
+      const duurGewijzigd = (Object.keys(gewoon.les) as Spec[]).some(k => lesMinuten[k] !== oud.lesMinuten?.[k]);
       const n = [
           ...ROLLEN.map((k) => (oud.wagen[k] ?? -1) !== (w[k] ?? -1)),
           ...POSTEN.map((k) => (oud.post[k] ?? -1) !== (p[k] ?? -1)),
@@ -287,13 +301,14 @@ export function doeRegels(
           oud.start !== s,
         ].filter(Boolean).length,
         wat = [
+          duurGewijzigd ? 'Individuele opleidingsduur gewijzigd' : '',
           n ? `${n} ${n === 1 ? 'prijs' : 'prijzen'} gewijzigd` : '',
           loon !== oud.loon ? `salaris op ${loon}%` : '',
           t !== oud.lestijd ? `lestijd op ${t}%` : '',
           mis[0] !== was[0] || mis[1] !== was[1] ? `verkeerde prioriteit kost ${mis[0]}% of ${mis[1]}%` : '',
         ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
-      Object.assign(r, { wagen: w, post: p, les: l, mens: m, start: s, loon, lestijd: t, mis });
+      Object.assign(r, { wagen: w, post: p, les: l, mens: m, start: s, loon, lestijd: t, lesMinuten, mis });
       return { r, wat: wat.join(', ').replace(/^./, (c) => c.toUpperCase()) };
     }
     case 'actie': {

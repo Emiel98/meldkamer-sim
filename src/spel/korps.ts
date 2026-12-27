@@ -476,7 +476,7 @@ export const lesDuur = (s: Spec, nu = Date.now()): number =>
   Math.max(
     60,
     Math.round(
-      (OPLEIDING[s].duur * regels().lestijd * Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) / 10_000,
+      ((regels().lesMinuten?.[s] ? regels().lesMinuten![s]! * 60 : OPLEIDING[s].duur) * regels().lestijd * Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) / 10_000,
     ),
   );
 export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number =>
