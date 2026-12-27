@@ -119,7 +119,7 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       }
       break;
     case 'sluit':
-      if (i?.status === 'open' && s.grens?.nietVroegSluiten) break;
+      if (i?.status === 'open' && (a.premiumSluiten === false || (a.premiumSluiten !== true && s.grens?.nietVroegSluiten))) break;
       if (i && i.status !== 'gesloten') {
         for (const e of i.eenheden.map((x) => eenheid(s, x)))
           if (['AL', 'AR', 'UG', 'AV', 'TP'].includes(e.status)) los(s, r, i, e);
