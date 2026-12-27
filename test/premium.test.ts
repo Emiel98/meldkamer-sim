@@ -41,15 +41,17 @@ describe('premium', () => {
       expect(premiumMag(aan, d, { sinds: T, tot: 0 }, T + 9999 * DAG)).toBe(true);
     }
     expect(heeftPremium(undefined, T)).toBe(false);
-    expect(grensVan(aan, null, T)).toEqual({ max: 2, geenDrone: true });
+    expect(grensVan(aan, null, T)).toEqual({ max: 2, geenDrone: true, nietVroegSluiten: true });
     expect(grensVan(aan, p, T)).toBeNull();
   });
   it('het beheer kiest per onderdeel', () => {
     const r = { ...aan, max: 4, deel: { tempo: true, drone: false, rit: true, onderhoud: false, paneel: true } };
     expect(premiumMag(r, 'drone', null, T)).toBe(true);
     expect(premiumMag(r, 'rit', null, T)).toBe(false);
-    expect(grensVan(r, null, T)).toEqual({ max: 4 });
-    expect(grensVan({ ...r, deel: { ...r.deel, tempo: false } }, null, T)).toBeNull();
+    expect(grensVan(r, null, T)).toEqual({ max: 4, nietVroegSluiten: true });
+    expect(grensVan({ ...r, deel: { ...r.deel, tempo: false } }, null, T)).toEqual({ nietVroegSluiten: true });
+    expect(grensVan({ ...r, deel: { ...r.deel, tempo: false, sluiten: false } }, null, T)).toBeNull();
+    expect(keurGrens({ nietVroegSluiten: true })).toEqual({ nietVroegSluiten: true });
   });
   it('een nieuw onderdeel hoort meteen bij premium, ook als de regels van eerder zijn', () => {
     const { paneel: _, ...deel } = aan.deel,
