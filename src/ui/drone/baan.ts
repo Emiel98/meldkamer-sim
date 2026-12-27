@@ -38,12 +38,23 @@ const asfalt = (g: CanvasRenderingContext2D, w: number, h: number, kl: string): 
   }
 };
 let wegen: T.MeshStandardMaterial[] | null = null;
-/** 0 is een straat, 1 een weg buiten met een middenstreep, 2 een rijbaan met twee stroken één kant op, 3 een weg in de bebouwde kom. */
+/** 0 is een straat, 1 een buitenweg, 2 een snelweg, 3 een stedelijke doorgaande weg, 4 een 30-zone. */
 export const wegstof = (): T.MeshStandardMaterial[] =>
-  (wegen ??= [0, 1, 2, 3].map(
+  (wegen ??= [0, 1, 2, 3, 4].map(
     (k) =>
       new T.MeshStandardMaterial({
         map: doek(256, 512, (g, w, h) => {
+          // Een rustige woonstraat: warme klinkers, geen midden- of rijstrookmarkering.
+          if (k === 4) {
+            const r = dobbel(41);
+            g.fillStyle = '#75685e'; g.fillRect(0, 0, w, h);
+            for (let y = -8; y < h; y += 8) for (let x = -16; x < w; x += 16) {
+              const a = 103 + Math.floor(r() * 29);
+              g.fillStyle = `rgb(${a + 18},${a - 3},${a - 13})`;
+              g.fillRect(x + ((y / 8) % 2) * 8, y, 15, 7);
+            }
+            return;
+          }
           asfalt(g, w, h, ['#66645f', '#5c5a57', '#565553', '#5c5a57'][k]);
           g.fillStyle = '#e9ebea';
           if (k === 0 || k === 3) {
@@ -90,7 +101,7 @@ export const stoepstof = (): T.MeshStandardMaterial =>
     polygonOffsetUnits: -1,
   }));
 /** Een strook weg langs punten. */
-export function strook(p: Punt3[], breed: (i: number) => number, y: number, mat: T.Material): T.Mesh {
+export function strook(p: Punt3[], breed: (i: number) => number, y: number, mat: T.Material | T.Material[], materiaal?: (i: number) => number): T.Mesh {
   const a: number[] = [],
     u: number[] = [],
     ix: number[] = [];
@@ -116,6 +127,15 @@ export function strook(p: Punt3[], breed: (i: number) => number, y: number, mat:
     ),
   );
   g.setIndex(ix);
+  // Eén groep per aaneengesloten wegtype, ook als het type midden in een gestreamd vak verandert.
+  if (materiaal && p.length > 1) {
+    let van = 0, soort = materiaal(1);
+    for (let i = 2; i < p.length; i++) {
+      const k = materiaal(i);
+      if (k !== soort) { g.addGroup(van, (i - 1) * 6 - van, soort); van = (i - 1) * 6; soort = k; }
+    }
+    g.addGroup(van, ix.length - van, soort);
+  }
   const m = new T.Mesh(g, mat);
   m.receiveShadow = true;
   return m;
@@ -535,7 +555,7 @@ export async function laadVak(
       const e = { dx: dx / L, dz: dz / L, v: 0 };
       if (
         erin((w.p[i] + w.p[i + 2]) / 2, (w.p[i + 1] + w.p[i + 3]) / 2) &&
-        o.vanBaan((w.p[i] + w.p[i + 2]) / 2 + ox, (w.p[i + 1] + w.p[i + 3]) / 2 + oz) > 2.5
+        o.vanBaan((w.p[i] + w.p[i + 2]) / 2 + ox, (w.p[i + 1] + w.p[i + 3]) / 2 + oz) > (w.s === 'a' ? 4.5 : 3.4)
       ) {
         p.push({ x: w.p[i], z: w.p[i + 1], ...e }, { x: w.p[i + 2], z: w.p[i + 3], ...e });
       } else if (p.length) {
@@ -700,16 +720,16 @@ export function verkeer(
         continue;
       }
       const voor = l.find((x) => x !== q && x.kant === q.kant && (x.s - q.s) * q.kant > 0 && (x.s - q.s) * q.kant < 11),
-        wil = voor
-          ? Math.min(voor.v, p.v * 0.9)
-          : opzij
-            ? Math.min(p.v * 0.9, q.kant > 0 ? Math.max(4, eigen * 0.35) : 6)
+        wil = opzij
+          ? Math.min(p.v * 0.45, q.kant > 0 ? 2.5 : 2, voor?.v ?? Infinity)
+          : voor
+            ? Math.min(voor.v, p.v * 0.9)
             : q.kant > 0 && gat > 0 && gat < 34
               ? Math.max(p.v * 0.9, eigen)
               : p.v * 0.92;
       q.v += (wil - q.v) * Math.min(1, dt * 1.4);
       q.s += q.v * q.kant * dt;
-      q.af += ((opzij ? (w.soort === 2 ? 1.5 : 1.35) : 0) - q.af) * Math.min(1, dt * 1.6);
+      q.af += ((opzij ? (w.soort === 2 ? 1.5 : w.soort === 0 ? 1.05 : 1.35) : 0) - q.af) * Math.min(1, dt * 2.7);
       const baan = q.kant > 0 ? w.rij + q.af : w.tegen - q.af,
         h = Math.atan2(p.dx, p.dz) + (q.kant > 0 ? 0 : Math.PI);
       q.g.visible = true;

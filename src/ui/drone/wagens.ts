@@ -1734,8 +1734,9 @@ export function flits(w: Wagen, t: number, aan: boolean): number {
   let top = 0;
   w.zwaai.forEach((m, i) => {
     const f = (t * 2.1 + (i % 2) * 0.5) % 1,
-      p = aan && (f < 0.09 || (f > 0.16 && f < 0.25)) ? 1 : 0;
-    m.emissiveIntensity = p * 5;
+      // Twee goed zichtbare pulsen per zijde, met de andere zijde ertussen.
+      p = aan ? (f < 0.18 || (f > 0.28 && f < 0.48) ? 1 : 0.06) : 0;
+    m.emissiveIntensity = p * 8;
     top = Math.max(top, p);
   });
   return top;

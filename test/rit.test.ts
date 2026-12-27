@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { STANDAARD } from '../src/spel/kamer';
 import { nieuwSpel, stap } from '../src/spel/sim';
 import { naarRD, VAK, VAKX, VAKY, vakGoed, vakVan } from '../src/spel/rd';
-import { schat, type Routes } from '../src/spel/route';
+import { kruis, schat, type Routes } from '../src/spel/route';
 import { haalVak } from '../src/worker/drone';
-import { bijBaan, lokaal, maakBaan, wegsoort } from '../src/ui/drone/lijn';
+import { bijBaan, lokaal, maakBaan, wegsoort, wegMateriaal, zone30, rijOffset, overlapt, vrijeVoertuigPlek } from '../src/ui/drone/lijn';
 
 const R: Routes = (a, b) => schat(a, b);
 describe('meerijden', () => {
@@ -76,6 +76,28 @@ describe('meerijden', () => {
     for (const v of [8, 13.9, 20, 28]) expect(wegsoort(v).rij).toBeGreaterThan(0);
     expect(wegsoort(28).tegen).toBeNaN();
     expect(wegsoort(13.9).soort).toBe(3);
+  });
+  it('een 30-zone heeft eigen bestrating en een afzonderlijke spoedpositie', () => {
+    const v = 30 / 3.6;
+    expect(zone30(v)).toBe(true);
+    expect(zone30(50 / 3.6)).toBe(false);
+    expect(wegMateriaal(v)).not.toBe(wegMateriaal(50 / 3.6));
+    expect(wegsoort(v).b).toBeLessThan(wegsoort(50 / 3.6).b);
+    expect(rijOffset(v, true)).toBeLessThan(rijOffset(v, false));
+    expect(kruis(30, 1, 'licht')).toBeGreaterThan(kruis(30, 2, 'licht'));
+    expect(kruis(30, 1, 'licht')).toBe(50);
+  });
+  it('teken voertuigen met voldoende onderlinge afstand wanneer ze tegelijk uitrukken', () => {
+    const a = { x: 0, z: 0, h: 0, l: 5, b: 2 };
+    const bezet = [a];
+    for (let i = 0; i < 3; i++) {
+      const q = vrijeVoertuigPlek(a, bezet);
+      expect(bezet.every(b => !overlapt(b, q))).toBe(true);
+      expect(q.z).toBeLessThan(0);
+      bezet.push(q);
+    }
+    const naast = { ...a, x: 4 };
+    expect(vrijeVoertuigPlek(naast, bezet)).toEqual(naast);
   });
   it('een vak heeft alleen wat erin staat, en lukt ook als een bron stuk is', async () => {
     const echt = globalThis.fetch,

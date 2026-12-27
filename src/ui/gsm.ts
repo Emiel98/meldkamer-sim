@@ -131,7 +131,7 @@ export function gesprekGsm(x: Spel, g: Gesprek): TemplateResult {
       },
       'Tijdens het gesprek',
     )}
-    <div class="gvak ${tab}">${tab === 'porto' ? html`<div class="rol">${portolijst(x, wil, berichten)}</div>` : tab === 'vul' ? invulvelden(x, g, true) : g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(g)}</div>
+    <div class="gvak ${tab}">${tab === 'porto' ? html`<div class="rol">${portolijst(x, wil, berichten)}</div>` : tab === 'vul' ? invulvelden(x, g, true) : g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>
     ${zegbalk()}</main>`;
 }
 

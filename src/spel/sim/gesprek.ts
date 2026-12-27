@@ -9,6 +9,7 @@ import { patientenBij } from '../zorg';
 import { EERST, groet, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
 import { dubbelVan, beller, nummerVan, zegt } from './bellers';
 import { beoordeel } from './cijfer';
+import { bekendeInfo } from './gehoord';
 import type { Gesprek, Incident, Lijn, Rijd, Spel, Voor, Zaak } from './types';
 
 /** Een beller zonder incident terugbellen. Is er nog niemand geholpen, dan gaat het gesprek gewoon verder. */
@@ -84,11 +85,12 @@ export function bel(s: Spel, zid: string, sm: Gesprek['soort']): void {
 
 /** Plaatsen die passen bij wat de beller tot nu toe zei. Een straatnaam kan in meer plaatsen bestaan. */
 export function adresKeuzes(s: Spel, g: Gesprek): { plek: string; nr?: string; tekst: string }[] {
-  if (g.extern || (!g.gevraagd.includes('adres') && !g.gevraagd.includes('paal'))) return [];
+  const info = bekendeInfo(s, g);
+  if (g.extern || (!info.has('adres') && !info.has('paal'))) return [];
   const { m, w } = zaakVan(s, g.zaak),
     p = plek(w.plek),
-    zeker = p.soort !== 'adres' || g.gevraagd.includes('plaats') || /\{plaats\}/.test(m.antw.adres ?? ''),
-    nr = m.antw.paal && m.terrein === 'snelweg' && !g.gevraagd.includes('paal') ? undefined : w.nr;
+    zeker = p.soort !== 'adres' || info.has('plaats') || /\{plaats\}/.test(m.antw.adres ?? ''),
+    nr = m.antw.paal && m.terrein === 'snelweg' && !info.has('paal') ? undefined : w.nr;
   return plekken()
     .filter(
       (x) =>
@@ -142,6 +144,8 @@ export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; nie
   if (lastig?.om) verhaalOm(s, g, m);
   if (lastig) return { tekst: vul(lastig.tekst, w, b.naam), ...(lastig.niets ? { niets: true as const } : {}) };
   const bron = dub?.antw ?? antwVan(z, m);
+  if (v === 'paal' && m.terrein === 'snelweg' && w.nr && /\d+[,.]\d+/.test(w.nr) && !m.lastig && !dub)
+    return { tekst: `Hectometerpaal ${w.nr}.` };
   if (bron[v]) return { tekst: vul(v === 'hoelaat' ? metTijd(s, z, m, bron[v]) : bron[v], w, b.naam) };
   if (v === 'aantal' && patientenBij(m).length === 1) return { tekst: 'Eén persoon.' };
   const lijst = vraag(v)?.groep === 'zeg' ? JA[m.gemoed] : WEETNIET[m.gemoed],

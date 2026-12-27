@@ -11,6 +11,7 @@ import { vraag } from '../vragen';
 import { AFD, EXTERN, type Patient } from '../zorg';
 import { klok, twee, zaakVan } from './basis';
 import { goedePlek } from './kiezen';
+import { bekendeInfo } from './gehoord';
 import { capaciteit, patienten } from './patient';
 import { kanRol } from './rooster';
 import type { Afloop, Gesprek, Incident, Spel, Zaak } from './types';
@@ -378,13 +379,13 @@ export function beoordeel(s: Spel, zid: string): void {
   punt(wacht <= 12 ? 10 : wacht <= 25 ? 8 : wacht <= 45 ? 5 : 2, 1);
   if (wacht <= 12) goed.push(`Snel opgenomen, na ${Math.round(wacht)} seconden`);
   else beter.push(g ? `De beller wachtte ${Math.round(wacht)} seconden` : 'Je hebt niet opgenomen');
-  const gevraagd = new Set(alle.flatMap((x) => x.gevraagd)),
+  const gevraagd = new Set(alle.flatMap((x) => [...bekendeInfo(s, x)])),
     sleutel = sleutelVan(m),
     mis = sleutel.filter((x) => !gevraagd.has(x));
   if (sleutel.length) punt(10 - (8 * mis.length) / sleutel.length, 2);
-  if (sleutel.length && !mis.length) goed.push('Alle belangrijke vragen gesteld');
+  if (sleutel.length && !mis.length) goed.push('Alle belangrijke informatie ontvangen');
   else if (mis.length)
-    beter.push(`Niet gevraagd: ${mis.map((x) => vraag(x)?.kort.replace('?', '').toLowerCase()).join(', ')}`);
+    beter.push(`Ontbrekende informatie: ${mis.map((x) => vraag(x)?.kort.replace('?', '').toLowerCase()).join(', ')}`);
   const zeg = m.lijn ? [] : (m.zeg ?? []).filter((x) => x !== 'onderweg'),
     hielp = zeg.filter((x) => gevraagd.has(x));
   if (zeg.length) {

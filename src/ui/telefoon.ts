@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, type Rol, type Spraak } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
+import { bekendeInfo } from '../spel/sim/gehoord';
 import { gevraagdIn, GROEPEN, vragenIn, type Groep, type Vraag } from '../spel/vragen';
 import { EXTERN, type ExternId } from '../spel/zorg';
 import {
@@ -122,7 +123,7 @@ export function telefoon(x: Spel): TemplateResult {
     )}
     ${portofoon(x)}
     ${g ? gesprek(x, g) : mee ? meelezen(x, mee) : opGsm() ? (vorige.length ? vak('gesprek', 'Eerdere gesprekken', html`<div class="rol">${vorige}</div>`) : nothing) : vak('gesprek', 'Gesprek', html`<div class="rol">${belt.length ? (!mijnBel ? html`<p class="leeg">Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.</p>` : html`<p class="leeg">De telefoon gaat. Neem de bovenste beller eerst${opneemtoets()}.</p>`) : wacht.length ? html`<p class="leeg">Er staat iemand in de wacht. Haal de beller links terug.</p>` : html`<p class="leeg">Geen gesprek. Nieuwe bellers komen links binnen.</p>`}${eerder(x)}</div>`)}
-    ${g?.extern ? buitenvragen(x, g, g.extern) : opGsm() && !g ? nothing : vak('uitvraag', 'Vragen', vragenlijst(g, mee), g && !g.extern ? `${g.gevraagd.length} gevraagd` : mee && !mee.extern ? `${wie(x, mee)} vroeg er ${mee.gevraagd.length}` : nothing)}
+    ${g?.extern ? buitenvragen(x, g, g.extern) : opGsm() && !g ? nothing : vak('uitvraag', 'Vragen', vragenlijst(x, g, mee), g && !g.extern ? `${bekendeInfo(x, g).size} bekend` : mee && !mee.extern ? `${bekendeInfo(x, mee).size} bekend bij ${wie(x, mee)}` : nothing)}
   </main>`;
 }
 
@@ -137,8 +138,9 @@ const KORT: Record<Groep, string> = {
   zeg: 'Zeg',
 };
 /** De vragen in tabbladen, één per onderwerp. Een groen getal telt wat er al gevraagd is. Wie meeleest, ziet dat ook. */
-export function vragenlijst(g?: Gesprek, mee?: Gesprek): TemplateResult {
-  const gevraagd = (g ?? mee)?.gevraagd ?? [];
+export function vragenlijst(x: Spel, g?: Gesprek, mee?: Gesprek): TemplateResult {
+  const gesprek = g ?? mee,
+    gevraagd = gesprek ? [...bekendeInfo(x, gesprek)] : [];
   const tab = ([groep, titel]: [Groep, string]): TemplateResult => {
     const nu = ui.vraaggroep === groep,
       n = gevraagdIn(groep, gevraagd);
@@ -146,11 +148,11 @@ export function vragenlijst(g?: Gesprek, mee?: Gesprek): TemplateResult {
       ui.vraaggroep = groep;
       ververs();
     };
-    return html`<button role="tab" class="knop ${nu ? 'aan' : ''}" aria-selected=${nu} aria-label="${titel}${n ? `, ${n} gevraagd` : ''}" title=${titel} @click=${kies}><span class="voluit">${titel}</span><span class="kort">${KORT[groep]}</span>${n ? html`<em title="${n} gevraagd">${n}</em>` : nothing}</button>`;
+    return html`<button role="tab" class="knop ${nu ? 'aan' : ''}" aria-selected=${nu} aria-label="${titel}${n ? `, ${n} bekend` : ''}" title=${titel} @click=${kies}><span class="voluit">${titel}</span><span class="kort">${KORT[groep]}</span>${n ? html`<em title="${n} bekend">${n}</em>` : nothing}</button>`;
   };
   const vraag = (v: Vraag, i: number): TemplateResult => {
     const uit = !g || g.bezig || !!g.extern;
-    return html`<button data-les="vraag-${v.id}" class="knop ${gevraagd.includes(v.id) ? 'klaar' : ''}" ?disabled=${uit} title=${v.zin} @click=${() => stuur({ d: 'vraag', id: v.id })}>${g && i < 6 ? toetsje(`vraag${i + 1}` as Actie) : nothing}${v.kort}</button>`;
+    return html`<button data-les="vraag-${v.id}" class="knop ${gevraagd.includes(v.id) ? 'klaar' : ''}" ?disabled=${uit} title=${gevraagd.includes(v.id) ? `Informatie bekend. Vraag eventueel opnieuw: ${v.zin}` : v.zin} @click=${() => stuur({ d: 'vraag', id: v.id })}>${g && i < 6 ? toetsje(`vraag${i + 1}` as Actie) : nothing}${v.kort}</button>`;
   };
   const titel = GROEPEN.find(([k]) => k === ui.vraaggroep)?.[1] ?? '';
   return html`<div class="vraagtabs" role="tablist" aria-label="Onderwerpen">${GROEPEN.map(tab)}</div>

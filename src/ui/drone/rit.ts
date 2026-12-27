@@ -16,6 +16,11 @@ import {
   vakstof,
   verkeer,
   wegsoort,
+  wegMateriaal,
+  zone30,
+  rijOffset,
+  vrijeVoertuigPlek,
+  type VoertuigPlek,
   wegstof,
   type Baan,
   type Nul,
@@ -345,7 +350,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
         }),
       );
       q.position.copy(p);
-      q.scale.setScalar(nacht ? 3.4 : 1.8);
+      q.scale.setScalar(nacht ? 4.3 : 2.3);
       w.g.add(q);
       return q;
     });
@@ -400,8 +405,10 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
     let af = 1e9;
     const van = Math.max(0, Math.floor((s - 400) / 2)),
       tot = Math.min(baan.x.length, Math.ceil((s + 1600) / 2));
-    for (let i = van; i < tot; i += 3) {
-      const a = (baan.x[i] - x) ** 2 + (baan.z[i] - z) ** 2;
+    for (let i = van; i < tot - 1; i += 3) {
+      const j = Math.min(tot - 1, i + 3), dx = baan.x[j] - baan.x[i], dz = baan.z[j] - baan.z[i],
+        t = klem(((x - baan.x[i]) * dx + (z - baan.z[i]) * dz) / (dx * dx + dz * dz || 1), 0, 1),
+        a = (baan.x[i] + t * dx - x) ** 2 + (baan.z[i] + t * dz - z) ** 2;
       if (a < af) af = a;
     }
     return Math.sqrt(af);
@@ -477,7 +484,12 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
   }
   /* De eigen weg, in stukken van tachtig meter. */
   const stroken = new Map<number, T.Mesh>(),
-    LANG = 80;
+    LANG = 80,
+    zoneMark = new T.MeshStandardMaterial({ map: doek(128, 192, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = '#f2eee5'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 100px sans-serif'; g.fillText('30', w/2, h/2);
+    }), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4 });
   function weglijn(): void {
     if (!baan || heli || baan.nep) return;
     const van = Math.max(0, Math.floor((s - 200) / LANG)),
@@ -491,28 +503,40 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       if (stroken.has(k)) continue;
       const p: Punt3[] = [];
       for (let m = 0; m <= LANG; m += 4) p.push(bijBaan(baan, Math.min(baan.lang, k * LANG + m)));
-      const soort = wegsoort(p[10].v).soort,
-        breed = (i: number): number => {
+      const breed = (i: number): number => {
           let q = 0;
-          for (let j = -4; j <= 4; j++) q += wegsoort(bijBaan(baan!, k * LANG + i * 4 + j * 5).v).b;
-          return q / 9;
+          for (let j = -2; j <= 2; j++) q += wegsoort(bijBaan(baan!, k * LANG + i * 4 + j * 3).v).b;
+          return q / 5;
         },
-        m = strook(p, breed, 0.035, wegstof()[soort]);
+        m = strook(p, breed, 0.035, wegstof(), (i) => wegMateriaal(p[i].v));
+      const mark = bijBaan(baan, k * LANG + 24);
+      if (k * LANG + 27 < baan.lang && zone30(mark.v) && zone30(bijBaan(baan, k * LANG + 20).v)) {
+        const w = wegsoort(mark.v);
+        for (const kant of [1, -1]) {
+          const geo = new T.PlaneGeometry(1.7, 2.8); geo.rotateX(-Math.PI / 2);
+          const bord = new T.Mesh(geo, zoneMark), af = kant > 0 ? w.rij : w.tegen;
+          bord.position.set(mark.x - mark.dz * af, 0.05, mark.z + mark.dx * af);
+          bord.rotation.y = Math.atan2(mark.dx, mark.dz) + (kant > 0 ? Math.PI : 0);
+          m.add(bord);
+        }
+      }
       stroken.set(k, m);
       scene.add(m);
     }
     for (let k = van; k <= tot; k++) {
       const m = stroken.get(k);
-      if (!m || m.userData.stoep) continue;
+      if (!m || m.userData.stoepGecontroleerd) continue;
       const q = bijBaan(baan, k * LANG + LANG / 2),
         vk = vakken.get(vakVan(q.x + nul[0], nul[1] - q.z).join(':'));
       if (!vk) continue;
-      m.userData.stoep = true;
+      m.userData.stoep = false;
+      m.userData.stoepGecontroleerd = true;
       const ws = wegsoort(q.v);
       if (vk.huizen < 25 || (ws.soort !== 0 && ws.soort !== 3)) continue;
+      m.userData.stoep = true;
       const p: Punt3[] = [];
       for (let i = 0; i <= LANG; i += 4) p.push(bijBaan(baan, Math.min(baan.lang, k * LANG + i)));
-      const st = strook(p, () => ws.b + 3.6, 0.025, stoepstof()),
+      const st = strook(p, (i) => wegsoort(p[i].v).b + 3.6, 0.025, stoepstof()),
         u = st.geometry.getAttribute('uv') as T.BufferAttribute;
       for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * ((ws.b + 3.6) / 7), (u.getY(i) * 12) / 7);
       m.add(st);
@@ -627,7 +651,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
         p = bijBaan(baan, l.s),
         ws = wegsoort(p.v),
         af = l.kant * (ws.b / 2 + 0.95 + (i % 3) * 0.22);
-      l.f.g.visible = !!m && m.children.length > 0 && l.s < baan.lang - 20;
+      l.f.g.visible = !!m && !!m.userData.stoep && (ws.soort === 0 || ws.soort === 3) && l.s < baan.lang - 20;
       l.s += l.op * l.snel * dt;
       if (!l.f.g.visible) continue;
       l.pas += ((l.snel * dt) / 1.45) * Math.PI * 2;
@@ -746,15 +770,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
     if (!rijdt && kmu < 1) kmu = 0;
     const p = bijBaan(baan, s),
       q = bijBaan(baan, s + 9),
-      ws = wegsoort(p.v),
-      rij =
-        heli || baan.nep
-          ? 0
-          : n?.prio === 1 && ws.soort === 2
-            ? -2.4
-            : n?.prio === 1 && rijdt
-              ? ws.rij - (ws.soort ? 1.35 : 0.9)
-              : ws.rij,
+      rij = heli || baan.nep ? 0 : rijOffset(p.v, !!n?.spoed && rijdt),
       wx = p.x - p.dz * rij,
       wz = p.z + p.dx * rij,
       h = Math.atan2(p.dx + q.dx * 0.35, p.dz + q.dz * 0.35);
@@ -782,11 +798,11 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
     );
     rol(w, vaart * dt, stuur);
     const f = flits(w, STIL ? 0.02 : tijd, !!n?.spoed);
-    blauw.intensity = f * (nacht ? 95 : 14);
+    blauw.intensity = f * (nacht ? 260 : 40);
     if (zicht === 'cabine' && !heli) blauw.position.set(0, 1.5, w.l / 2 + 2.5);
     else blauw.position.set(0, w.h + 1.3, 0);
     for (const [i, l] of stralen.entries())
-      l.material.opacity = n?.spoed ? (w.zwaai[i % w.zwaai.length].emissiveIntensity > 0 ? 1 : 0) : 0;
+      l.material.opacity = n?.spoed ? (w.zwaai[i % w.zwaai.length].emissiveIntensity > 2 ? 1 : 0.1) : 0;
     // Onder elke lantaarn wordt de wagen even lichter.
     if (nacht && !heli) {
       const m = (((s % 30) + 30) % 30) - 15;
@@ -797,6 +813,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       );
       straatlicht.intensity = 60 * Math.max(0, 1 - Math.abs(m) / 14);
     }
+    const bezet: VoertuigPlek[] = [{ x, z, h: hoek, l: w.l, b: w.b }];
     for (const b of buren.values()) {
       const g = b.w.g,
         k = Math.min(1, dt * 2.2);
@@ -805,6 +822,9 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       let r = b.h - g.rotation.y;
       r = Math.atan2(Math.sin(r), Math.cos(r));
       g.rotation.y += r * k;
+      const vrij = vrijeVoertuigPlek({ x: g.position.x, z: g.position.z, h: g.rotation.y, l: b.w.l, b: b.w.b }, bezet);
+      g.position.x = vrij.x; g.position.z = vrij.z;
+      bezet.push(vrij);
       flits(b.w, tijd + b.x, b.spoed);
     }
     druk?.(baan, s, vaart, rijdt && n?.spoed ? 1 : 2, dt);
@@ -996,6 +1016,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       ro.disconnect();
       for (const v of vakken.values()) v?.weg();
       wis();
+      zoneMark.map?.dispose(); zoneMark.dispose();
       w.g.traverse((q) => {
         const m = q as T.Mesh;
         if (m.material) for (const k of [m.material].flat()) k.dispose();

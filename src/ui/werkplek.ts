@@ -158,9 +158,9 @@ function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
     'Aanname',
     1,
     g
-      ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(g)}</div>${zegbalk()}`
+      ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>${zegbalk()}`
       : mee
-        ? html`${kop(mee, `Gesprek van ${wie(x, mee)}`, 'ander')}${verslag(mee, wie(x, mee))}<div class="vragenvak">${mee.extern ? nothing : vragenlijst(undefined, mee)}</div>`
+        ? html`${kop(mee, `Gesprek van ${wie(x, mee)}`, 'ander')}${verslag(mee, wie(x, mee))}<div class="vragenvak">${mee.extern ? nothing : vragenlijst(x, undefined, mee)}</div>`
         : html`<div class="rol"><p class="leeg">${wachtrij(x).length ? (mijn ? 'De telefoon gaat. Neem op met de telefoon op je bureau' + opneemtoets() + '.' : `Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.`) : 'Geen gesprek.'}</p>${eerder(x)}</div>`,
     wacht ? `${wacht} in de wacht` : nothing,
   );

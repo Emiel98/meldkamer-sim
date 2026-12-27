@@ -40,7 +40,7 @@ const tijd = (): number => {
 };
 const spoed = (x: Spel, e: Eenheid): boolean =>
   e.rit
-    ? e.rit.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status)
+    ? e.rit.prio === 1 && RIJDT.has(e.status)
     : e.status === 'AV' || (e.status === 'TP' && x.incidenten.find((i) => i.id === e.incident)?.prio === 1);
 export const rijden = (x: Spel): Eenheid[] =>
   x.eenheden

@@ -143,4 +143,34 @@ export const wegsoort = (v: number): { b: number; rij: number; tegen: number; so
     ? { b: 11, rij: 2.6, tegen: NaN, soort: 2 }
     : v > 11.5
       ? { b: 7, rij: 1.75, tegen: -1.75, soort: v > 14.6 ? 1 : 3 }
-      : { b: 5.8, rij: 1.4, tegen: -1.45, soort: 0 };
+      : { b: v <= 30.1 / 3.6 ? 5.4 : 5.8, rij: 1.35, tegen: -1.35, soort: 0 };
+
+/** Een echte 30-zone heeft eigen bestrating en geen doorgaande middenstreep. */
+export const zone30 = (v: number): boolean => Math.abs(v * 3.6 - 30) < 0.6;
+export const wegMateriaal = (v: number): number => zone30(v) ? 4 : wegsoort(v).soort;
+/** De visuele rijstrook volgt dezelfde spoedstatus als zwaailicht en sirene. */
+export const rijOffset = (v: number, spoed: boolean): number => {
+  const w = wegsoort(v);
+  return !spoed ? w.rij : w.soort === 2 ? -2.4 : Math.max(0, w.rij - (w.soort ? 1.35 : 1.1));
+};
+
+export interface VoertuigPlek { x: number; z: number; h: number; l: number; b: number }
+/** Scheiding van georiënteerde rechthoeken, inclusief veilige visuele tussenruimte. */
+export function overlapt(a: VoertuigPlek, b: VoertuigPlek): boolean {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const as = (h: number) => [[Math.sin(h), Math.cos(h)], [Math.cos(h), -Math.sin(h)]];
+  const A = as(a.h), B = as(b.h);
+  const straal = (v: VoertuigPlek, z: number[][], x: number, y: number) =>
+    Math.abs(z[0][0] * x + z[0][1] * y) * (v.l / 2 + 0.7) +
+    Math.abs(z[1][0] * x + z[1][1] * y) * (v.b / 2 + 0.12);
+  return [...A, ...B].every(([x,y]) => Math.abs(dx*x + dz*y) < straal(a,A,x,y) + straal(b,B,x,y));
+}
+/** Plaats een voertuig achter de reeds getekende voertuigen als hun simulatieposities samenvallen. */
+export function vrijeVoertuigPlek(v: VoertuigPlek, bezet: VoertuigPlek[]): VoertuigPlek {
+  const q = { ...v };
+  for (let i = 0; i < 80 && bezet.some((a) => overlapt(a, q)); i++) {
+    q.x -= Math.sin(v.h) * 2;
+    q.z -= Math.cos(v.h) * 2;
+  }
+  return q;
+}

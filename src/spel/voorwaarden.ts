@@ -66,7 +66,7 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     };
   eis.push('Neem op binnen 12 seconden');
   const sleutel = sleutelVan(m);
-  if (sleutel.length) eis.push(`Vraag naar: ${EN(sleutel.map(kort))}`);
+  if (sleutel.length) eis.push(`Vraag zo nodig naar: ${EN(sleutel.map(kort))} (al door de melder gegeven informatie telt mee)`);
   if (m.lastig) eis.push(LASTIGEIS[m.lastig.soort]);
   const zeg = m.lijn ? [] : (m.zeg ?? []).filter((x) => x !== 'onderweg');
   if (zeg.length) eis.push(`Geef een aanwijzing: ${EN(zeg.map(kort), 'of')}`);
