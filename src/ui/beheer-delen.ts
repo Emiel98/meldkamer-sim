@@ -715,6 +715,7 @@ const uitRegels = (r: Regels): Record<string, string> =>
       ...Object.entries(GEWOON.les).map(([k, b]) => [`l.${k}`, r.les[k as Spec] ?? b]),
       ...SPECS.map(s => [`t.${s}`, r.lesMinuten?.[s] ?? 0]),
       ['sollicitatieMinuten', r.sollicitatieMinuten ?? 180],
+      ...DIENSTEN.map(d => [`s.${d}`, r.schoolPrijs?.[d] ?? 500000]),
       ['mens', r.mens],
       ['loon', r.loon],
       ['lestijd', r.lestijd],
@@ -733,7 +734,7 @@ const GEWONE = { sollicitatieMinuten: 180, mens: 1000, loon: 100, lestijd: 100, 
         ? GEWOON.post[k.slice(2) as Postsoort]
         : k.startsWith('l.')
           ? GEWOON.les[k.slice(2) as Spec]
-          : k.startsWith('t.') ? 0 : GEWONE[k];
+          : k.startsWith('t.') ? 0 : k.startsWith('s.') ? 500000 : GEWONE[k];
 function prijzen(): TemplateResult {
   const p = (v.prijs ??= uitRegels(beheer.regels)),
     nu = uitRegels(beheer.regels),
@@ -752,7 +753,7 @@ function prijzen(): TemplateResult {
       ververs();
     }} /></label>`;
   return html`<h2>Prijzen en salaris</h2>${melding()}<p class="in0">Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, verandert niet.</p><section class="vak"><h2>Salaris en personeel</h2>${PCT.map(([k, naam, u]) => veld(k, `${naam}, in %`, u))}${veld('sollicitatieMinuten', 'Verversing specialistisch personeel, in minuten', 'Standaard 180 minuten. Basis blijft altijd beschikbaar.')}${veld('mens', 'Iemand aannemen', 'Met een specialisatie komt daar de prijs van de opleiding bij, keer 1,3.')}</section>
-    ${DIENSTEN.map((d) => html`<section class="vak"><h2 class="d ${d}">${DIENST[d]}</h2>${(Object.keys(POSTSOORT) as Postsoort[]).filter((s) => POSTSOORT[s].d === d).map((s) => veld(`p.${s}`, POSTSOORT[s].naam))}${(Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === d).map((r) => veld(`w.${r}`, ROL[r]))}${SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => html`${veld(`l.${s}`, `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`)}${veld(`t.${s}`, 'Duur in minuten', `0 = standaard (${OPLEIDING[s].duur / 60} minuten). De algemene duurfactor blijft gelden.`)}`)}</section>`)}
+    ${DIENSTEN.map((d) => html`<section class="vak"><h2 class="d ${d}">${DIENST[d]}</h2>${veld(`s.${d}`, 'Aankoopprijs opleidingscentrum')}${(Object.keys(POSTSOORT) as Postsoort[]).filter((s) => POSTSOORT[s].d === d).map((s) => veld(`p.${s}`, POSTSOORT[s].naam))}${(Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === d).map((r) => veld(`w.${r}`, ROL[r]))}${SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => html`${veld(`l.${s}`, `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`)}${veld(`t.${s}`, 'Duur in minuten', `0 = standaard (${OPLEIDING[s].duur / 60} minuten). De algemene duurfactor blijft gelden.`)}`)}</section>`)}
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || beheer.bezig} @click=${() =>
       regel({
         d: 'prijzen',
@@ -760,6 +761,7 @@ function prijzen(): TemplateResult {
         post: deel('p.'),
         les: deel('l.'),
         lesMinuten: deel('t.'),
+        schoolPrijs: deel('s.'),
         sollicitatieMinuten: p.sollicitatieMinuten,
         mens: p.mens,
         loon: p.loon,
