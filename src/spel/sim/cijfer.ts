@@ -1,7 +1,7 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
-import { vast } from '../eenheden';
+import { ROL, vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
 import { adresTekst, type Melding, sleutelVan, soort, type Waar, wortel } from '../meldingen';
@@ -10,7 +10,7 @@ import type { Prio } from '../route';
 import { vraag } from '../vragen';
 import { AFD, EXTERN, type Patient } from '../zorg';
 import { klok, twee, zaakVan } from './basis';
-import { goedePlek } from './kiezen';
+import { goedePlek, nodigNu, tekort } from './kiezen';
 import { bekendeInfo } from './gehoord';
 import { capaciteit, patienten } from './patient';
 import { kanRol } from './rooster';
@@ -228,7 +228,13 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
   if (!compleet || aanrij === undefined) {
     b.afloop = 'slecht';
     b.punt(aanrij === undefined ? 1 : 3, 4);
-    if (i?.ingezet.length) b.beter.push('Niet alles wat nodig was, is gekomen');
+    if (i?.ingezet.length) {
+      const ids = new Set([...z.geweest, ...s.incidenten.filter((x) => x.zaak === z.id && goedePlek(x, f.w)).flatMap((x) => Object.keys(x.terplaatse))]);
+      const ontbreekt = tekort(nodigNu(z), [...ids].map((x) => vast(x).rol));
+      b.beter.push(ontbreekt.length
+        ? 'Ontbrekende inzet: ' + ontbreekt.map((x) => x.n + ' × ' + x.rol.map((rol) => ROL[rol]).join(' of ')).join(', ')
+        : 'Volledige inzet is niet tijdig geregistreerd');
+    }
     if (aanrij === undefined && nooit) b.niets = m.slecht;
   } else {
     const f = aanrij / m.binnen,
