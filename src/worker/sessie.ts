@@ -4,6 +4,8 @@ import { keurTaken, oudeWerkplek, taakTekst, TAKEN, type Taak } from '../spel/ta
 import { Rem } from './veilig';
 import { naamSleutel } from '../spel/account';
 import type { Speler } from './account';
+import { premiumMag } from '../spel/premium';
+import type { Regels } from '../spel/regels';
 import type { Zaal } from './zaal';
 
 /** Eén dienst met meer spelers. De browser van de leider rekent; dit doorgeefluik weet alleen wie er is. */
@@ -275,7 +277,15 @@ export class Sessie extends DurableObject<{
     }
     if (d.t === 'actie' && !leider && d.a && typeof d.a === 'object' && !LEIDERACTIES.includes(d.a.d)) {
       const l = this.leider(i);
-      if (l) this.stuur(l, { t: 'actie', a: d.a, wie: x.wie });
+      if (l) {
+        if (d.a.d === 'sluit') {
+          const regels = JSON.parse(await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).regelTekst()) as Regels;
+          const naam = this.acc(ws);
+          const p = naam ? await this.speler(naam).premium() : null;
+          d.a = { ...d.a, premiumSluiten: premiumMag(regels.premium, 'sluiten', p, Date.now()) };
+        }
+        this.stuur(l, { t: 'actie', a: d.a, wie: x.wie });
+      }
     }
     if (d.t === 'vol') this.vraagVol(i);
     if (d.t === 'chat') {
