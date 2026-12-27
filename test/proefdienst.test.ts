@@ -42,12 +42,17 @@ describe('verdeling van de meldingen', () => {
     }
   });
   it('herhaalt een melding pas als de rest is geweest, ook na wisselen van snelheid', () => {
-    const s = begin(3);
-    for (const x of [2, 4, 1, 4]) doe(s, { d: 'vaart', x }, R);
-    // Van gepland vervoer zijn er maar een paar, dus die mogen eerder terugkomen.
-    const l = s.rooster.map((x) => x.m).filter((m) => !melding(m).rit);
-    expect(l.length).toBeGreaterThan(14);
-    expect(new Set(l.slice(0, 14)).size).toBe(14);
+    // Vaste dagen zodat de dienst niet afhangt van de datum waarop CI draait.
+    for (const datum of ['2026-12-25', '2026-12-26', '2026-12-27']) {
+      const s = nieuwSpel({ drukte: 'normaal', duur: 7200, datum }, 3);
+      for (const x of [2, 4, 1, 4]) doe(s, { d: 'vaart', x }, R);
+      // Gepland vervoer mag eerder terugkomen. Een spontane achtervolging is
+      // geen melding uit MELDINGEN, maar een apart, herhaalbaar voorval.
+      const gewoon = new Set(MELDINGEN.filter((m) => !m.rit).map((m) => m.id));
+      const l = s.rooster.map((x) => x.m).filter((m) => gewoon.has(m));
+      expect(l.length, datum).toBeGreaterThan(14);
+      expect(new Set(l.slice(0, 14)).size, datum + ': ' + l.slice(0, 14).join(', ')).toBe(14);
+    }
   });
   it('geeft in een dienst van een half uur geen lange ritten', () => {
     for (let zaad = 1; zaad < 30; zaad++) {
