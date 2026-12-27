@@ -75,6 +75,7 @@ export interface Regels {
   wagen: Partial<Record<Rol, number>>;
   post: Partial<Record<Postsoort, number>>;
   les: Partial<Record<Spec, number>>;
+  /** verversing specialistisch personeel in minuten */ sollicitatieMinuten?: number;
   /** individuele opleidingsduur in minuten */ lesMinuten?: Partial<Record<Spec, number>>;
   /** aannemen zonder specialisatie */ mens: number;
   start: number;
@@ -185,6 +186,7 @@ export type RegelActie =
       loon?: unknown;
       lestijd?: unknown;
       lesMinuten?: unknown;
+      sollicitatieMinuten?: unknown;
       mis1?: unknown;
       mis2?: unknown;
     }
@@ -281,6 +283,8 @@ export function doeRegels(
       if (loon === null || t === null)
         return { fout: 'Salaris mag 10 tot 1000 procent zijn, de lestijd 1 tot 500 procent.' };
       if (mis[0] === null || mis[1] === null) return { fout: 'Een verkeerde prioriteit mag 0 tot 100 procent kosten.' };
+      const sollicitatieMinuten = heel(a.sollicitatieMinuten ?? oud.sollicitatieMinuten ?? 180, 1, 1440);
+      if (sollicitatieMinuten === null) return { fout: 'Verversing personeel: 1 tot 1440 minuten.' };
       const lesMinuten = { ...oud.lesMinuten };
       if (a.lesMinuten !== undefined) {
         for (const k of Object.keys(gewoon.les) as Spec[]) {
@@ -301,6 +305,7 @@ export function doeRegels(
           oud.start !== s,
         ].filter(Boolean).length,
         wat = [
+          sollicitatieMinuten !== (oud.sollicitatieMinuten ?? 180) ? `Personeelsaanbod elke ${sollicitatieMinuten} minuten` : '',
           duurGewijzigd ? 'Individuele opleidingsduur gewijzigd' : '',
           n ? `${n} ${n === 1 ? 'prijs' : 'prijzen'} gewijzigd` : '',
           loon !== oud.loon ? `salaris op ${loon}%` : '',
@@ -308,7 +313,7 @@ export function doeRegels(
           mis[0] !== was[0] || mis[1] !== was[1] ? `verkeerde prioriteit kost ${mis[0]}% of ${mis[1]}%` : '',
         ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
-      Object.assign(r, { wagen: w, post: p, les: l, mens: m, start: s, loon, lestijd: t, lesMinuten, mis });
+      Object.assign(r, { wagen: w, post: p, les: l, mens: m, start: s, loon, lestijd: t, lesMinuten, sollicitatieMinuten, mis });
       return { r, wat: wat.join(', ').replace(/^./, (c) => c.toUpperCase()) };
     }
     case 'actie': {

@@ -341,7 +341,7 @@ function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollici
     spec = r() < 0.28 ? SPECVAN[d][Math.floor(r() * SPECVAN[d].length)] : undefined;
   return { id: `${blok.toString(36)}${nr.toString(36)}`, naam, ...(spec ? { spec } : {}) };
 }
-const BLOK = 3 * UUR * 1000,
+const BLOK = () => (regels().sollicitatieMinuten ?? 180) * 60_000,
   DIENSTEN: Dienst[] = ['po', 'br', 'am'];
 /** Werkt bij wat vanzelf gaat: opleidingen die klaar zijn, en elke drie uur nieuwe sollicitanten. Geeft een kopie. */
 export function werkBij(k: Korps, nu: number): Korps {
@@ -351,7 +351,7 @@ export function werkBij(k: Korps, nu: number): Korps {
       if (!m.spec.includes(m.les.spec)) m.spec.push(m.les.spec);
       delete m.les;
     }
-  const blok = Math.floor(nu / BLOK);
+  const blok = Math.floor(nu / BLOK());
   if (u.blok !== blok) {
     u.blok = blok;
     for (const d of DIENSTEN) u.soll[d] = Array.from({ length: 6 }, (_, i) => sollicitant(d, u.zaad, blok, i));
