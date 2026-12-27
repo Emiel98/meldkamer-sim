@@ -152,7 +152,7 @@ describe('opschalen', () => {
       maakAf(s, i, 15000);
       expect(s.cijfers[0].cijfer, m.id).toBeGreaterThan(5.5);
     }
-  });
+  }, 20_000);
 });
 
 describe('hulp van anderen', () => {

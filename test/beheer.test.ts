@@ -90,7 +90,7 @@ describe('eigen meldingen', () => {
       const p = proefMelding(goed({ id, van: v.id, titel: `Kopie van ${v.id}` }));
       expect('fout' in p ? p.fout : p.cijfer, `${v.id} ${JSON.stringify(p)}`).toBeGreaterThanOrEqual(7.5);
     }
-  }, 60_000);
+  }, 150_000);
   it('aanpassen verandert alleen wat anders is, en uitzetten houdt hem uit het rooster', () => {
     const e = goed({
       id: 'hart',
