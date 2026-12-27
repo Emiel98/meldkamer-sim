@@ -534,7 +534,7 @@ function verstelTabbladen(): void {
     laag = document.createElement('div');
     laag.className = 'rastergrepen';
     laag.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:20';
-    grid.append(laag);
+    grid.appendChild(laag);
   }
   if (laag.dataset.sleept || laag.contains(document.activeElement)) return;
   laag.replaceChildren();
@@ -574,7 +574,7 @@ function verstelTabbladen(): void {
         const d = as==='x' ? (e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0) : (e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0);
         if(d){e.preventDefault();schuif(tracks(as),d*16);bewaar();}
       };
-      laag.append(knop); grens+=gap;
+      laag.appendChild(knop); grens+=gap;
     }
   }
   const herstel = document.createElement('button');
@@ -583,5 +583,5 @@ function verstelTabbladen(): void {
   herstel.onmouseenter=herstel.onfocus=()=>{herstel.style.opacity='1';};
   herstel.onmouseleave=herstel.onblur=()=>{herstel.style.opacity='0';};
   herstel.onclick=()=>{try{localStorage.removeItem(key);}catch{} grid.style.gridTemplateColumns='';grid.style.gridTemplateRows='';herstel.blur();verstelTabbladen();};
-  laag.append(herstel);
+  laag.appendChild(herstel);
 }
