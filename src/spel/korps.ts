@@ -468,7 +468,7 @@ const bijgekocht = (k: Korps, wat: 'post' | 'wagen' | 'mens'): number => {
 const metGroei = (b: number, k: Korps | undefined, wat: 'post' | 'wagen' | 'mens'): number =>
   k && groeiRegels().aan ? duurder(b, bijgekocht(k, wat), groeiRegels()[wat]) : b;
 export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number =>
-    k.gratis.w > 0 ? 0 : kost(metGroei(vast_(rol), k, 'wagen'), nu),
+    k.gratis.w > 0 ? 0 : kost(vast_(rol), nu),
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
     k?.gratis.p && s !== 'he' ? 0 : kost(metGroei(regels().post[s] ?? POSTSOORT[s].prijs, k, 'post'), nu),
   lesPrijs = (s: Spec, nu = Date.now()): number => kost(les_(s), nu);
@@ -484,7 +484,7 @@ export const lesDuur = (s: Spec, nu = Date.now()): number =>
     ),
   );
 export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number =>
-  k.gratis[d] > 0 ? 0 : kost(metGroei(regels().mens, k, 'mens') + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu);
+  k.gratis[d] > 0 ? 0 : kost(regels().mens + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu);
 /** Waarom er nu geen post of voertuig bij kan, of leeg als het mag. Wat gratis is, mag altijd. */
 export function vol(k: Korps, wat: 'post' | 'wagen'): string {
   const post = wat === 'post',

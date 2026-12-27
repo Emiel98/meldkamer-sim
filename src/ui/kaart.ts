@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import './kaart-labels.css';
 import { plek, plekken, plekNaam } from '../spel/gebied';
 import { kamerNu } from '../spel/kamer';
 import { vast, type Rol } from '../spel/eenheden';
@@ -151,8 +152,9 @@ export class Kaart {
               : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`,
             iconSize: [0, 0],
           }),
-          interactive: false,
-          keyboard: false,
+          title: plekNaam(z.id),
+          interactive: !this.klein,
+          keyboard: !this.klein,
         }).addTo(this.vast!);
   }
   private dekvlak?: L.LayerGroup;
@@ -208,7 +210,7 @@ export class Kaart {
       const gekozen = nu?.keuze.includes(e.id) ?? false,
         html = this.klein
           ? `<i class="${dienst}"></i>`
-          : `${e.status === 'OP' ? `<i class="${dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
+          : `${e.status === 'OP' ? `<i class="${dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<small class="k-status ${gekozen ? 'gekozen' : ''} ${e.sa ? 'spraak' : ''}" style="--k:${esc(statusKleur(e.status))}"></small><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
       if (!k) {
         k = L.marker([e.ll[1], e.ll[0]], {
           icon: L.divIcon({ className: 'k-een', html, iconSize: [0, 0] }),

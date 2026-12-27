@@ -1,0 +1,26 @@
+/* Kaartpictogrammen blijven zichtbaar; de naam is pas zichtbaar bij aanwijzen of toetsenbordfocus. */
+.leaflet-marker-icon:is(.k-een, .k-inc, .k-zh, .k-post, .k-jacht) > span {
+  display: block !important;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.leaflet-marker-icon:is(.k-een, .k-inc, .k-zh, .k-post, .k-jacht):is(:hover, :focus, :focus-within) > span {
+  visibility: visible;
+  opacity: 1;
+  z-index: 3;
+}
+.leaflet-marker-icon:is(.k-een, .k-inc, .k-zh, .k-post, .k-jacht):is(:hover, :focus) { z-index: 3000 !important; }
+.leaflet-marker-icon.k-een > .k-status {
+  position: absolute;
+  left: 7px;
+  top: -11px;
+  width: 7px;
+  height: 7px;
+  background: var(--k);
+  border: 1px solid white;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.leaflet-marker-icon.k-een > .k-status.gekozen { outline: 2px solid #1977dd; }
+.leaflet-marker-icon.k-een > .k-status.spraak { outline: 2px solid #e0301e; }

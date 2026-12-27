@@ -37,7 +37,7 @@ export function groeivak(k: Korps): TemplateResult | typeof nothing {
       alles = !alles;
       ververs();
     }}>${alles ? 'Toon minder' : 'Toon alle treden'}</button></div>
-    <p class="in2 klein">Tussen twee treden komt er steeds wat plek bij. Elke volgende post, elk voertuig en elke persoon is iets duurder dan de vorige.</p></section>`;
+    <p class="in2 klein">Tussen twee treden komt er steeds wat plek bij. Elke volgende post wordt iets duurder. Voertuigen en personeel hebben vaste prijzen per type.</p></section>`;
 }
 /** Uitleg op de plek waar je iets wilt kopen dat nu niet kan. */
 export const volregel = (k: Korps, wat: 'post' | 'wagen'): TemplateResult | typeof nothing => {

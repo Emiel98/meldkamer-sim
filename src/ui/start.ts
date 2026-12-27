@@ -263,7 +263,7 @@ export function beginscherm(): TemplateResult {
 }
 export function rapport(x: Spel): TemplateResult {
   const loon =
-      x.loon && acc.info?.korps
+      samen.baas && x.loon && acc.info?.korps
         ? x.cijfers.map((c, i) => betaaldVoor(x, i) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio))
         : null,
     som = loon?.reduce((a, b) => a + b, 0) ?? 0,

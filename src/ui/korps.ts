@@ -1047,7 +1047,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                     'Komt te staan op',
                   )
                 : nothing
-            }<p class="in2">${k.gratis.w ? `De volgende ${k.gratis.w === 1 ? 'is' : `${k.gratis.w} zijn`} gratis. Een gratis voertuig levert bij verkoop niets op.` : 'Elk volgend voertuig is duurder. Verkoop je er later een, dan krijg je de helft van de gewone prijs terug.'}</p>${volregel(k, 'wagen')}
+            }<p class="in2">${k.gratis.w ? `De volgende ${k.gratis.w === 1 ? 'is' : `${k.gratis.w} zijn`} gratis. Een gratis voertuig levert bij verkoop niets op.` : 'Elk voertuig van hetzelfde type heeft dezelfde prijs. Verkoop je er later een, dan krijg je de helft van de gewone prijs terug.'}</p>${volregel(k, 'wagen')}
       <div class="winkel">${rollen.map((r) => {
         const x = WAGEN[r],
           p = doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
@@ -1111,9 +1111,16 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
             'Gaat werken op',
           )}</div>`
         : nothing
-    }${k.soll[st.d].map((s) => {
-      const prijs = mensPrijs(k, st.d, s);
-      return html`<div class="mensrij"><i class="hoofd ${st.d}">${s.naam[0]}</i><span><b>${s.naam}</b><small>${s.spec ? html`<span class="kan">${OPLEIDING[s.spec].titel}</span>` : 'Basisopleiding'}</small></span><button class="knop ${prijs <= k.geld ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld} aria-label="Neem ${s.naam} aan, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'aanname', dienst: st.d, id: s.id, post: p.id }, `${s.naam} werkt nu op ${p.naam}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button></div>`;
+    }${([undefined, ...SPECS.filter((s) => OPLEIDING[s].d === st.d)] as (Spec | undefined)[]).map((spec) => {
+      const kandidaten = k.soll[st.d].filter((s) => s.spec === spec),
+        s = kandidaten[0],
+        titel = spec ? OPLEIDING[spec].titel : 'Basispersoneel',
+        prijs = mensPrijs(k, st.d, s ?? { id: '', naam: '', ...(spec ? { spec } : {}) });
+      return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? OPLEIDING[spec].naam : 'Basisopleiding'} · ${kandidaten.length} beschikbaar</small></span><button class="knop ${prijs <= k.geld && s ? 'groen' : ''}" ?disabled=${!s || st.bezig || prijs > k.geld} aria-label="Neem ${titel.toLowerCase()} aan" @click=${() => { if (s) stuur({ d: 'aanname', dienst: st.d, id: s.id, post: p.id }, `${s.naam} werkt nu op ${p.naam}.`); }}>${prijs ? euro(prijs) : 'Gratis'}</button></div>`;
+    })</section>
+    <section class="vak los2"><h2>Opleidingen in dienst</h2>${([undefined, ...SPECS.filter((s) => OPLEIDING[s].d === st.d)] as (Spec | undefined)[]).map((s) => {
+      const aantal = k.mensen.filter((m) => m.d === st.d && (s ? m.spec.includes(s) : !m.spec.length)).length;
+      return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.school}</i><span><b>${s ? OPLEIDING[s].titel : 'Basisopleiding'}</b><small>${s ? OPLEIDING[s].naam : 'Geen specialisatie'}</small></span><b>${aantal}</b></div>`;
     })}</section>
     ${l.map((q) => {
       const m = k.mensen.filter((x) => x.post === q.id);

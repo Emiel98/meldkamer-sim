@@ -10,6 +10,7 @@ import {
   groei,
   inzetbaar,
   nieuweTrede,
+  mensPrijs,
   postPrijs,
   vol,
   wagenPrijs,
@@ -170,14 +171,19 @@ describe('Groei van een korps', () => {
     expect(l[0] ?? 99).toBeGreaterThan(14);
     expect(l.length).toBeLessThanOrEqual(2);
   });
-  it('maakt elk volgend stuk duurder, maar het begin blijft gelijk', () => {
+  it('houdt prijzen voor voertuigen en mensen gelijk en laat posten duurder worden', () => {
     const k = { ...nieuw(), geld: 1e7, missies: 500 };
     k.gratis.w = 0;
     const NH = wagenPrijs(k, 'NH', T);
     expect(NH).toBeLessThanOrEqual(WAGEN.NH.prijs);
     let q = k;
     while (q.wagens.length < 12) q = doe(q, { d: 'wagen', rol: 'NH', post: k.posten[0] });
-    expect(wagenPrijs(q, 'NH', T)).toBe(WAGEN.NH.prijs * 1.4);
+    expect(wagenPrijs(q, 'NH', T)).toBe(WAGEN.NH.prijs);
+    const kandidaat = { id: 'test', naam: 'Test' }, agent = { ...kandidaat, spec: 'hond' as const };
+    const basis = { ...k, gratis: { ...k.gratis, po: 0 } };
+    const gegroeid = { ...q, gratis: { ...q.gratis, po: 0 }, mensen: [...q.mensen, ...q.mensen, ...q.mensen] };
+    expect(mensPrijs(gegroeid, 'po', kandidaat, T)).toBe(mensPrijs(basis, 'po', kandidaat, T));
+    expect(mensPrijs(gegroeid, 'po', agent, T)).toBe(mensPrijs(basis, 'po', agent, T));
     expect(postPrijs('po', T, q)).toBe(10_000);
     q = doe(q, { d: 'post', id: vlak('po')[1] });
     expect(postPrijs('po', T, q)).toBe(16_000);

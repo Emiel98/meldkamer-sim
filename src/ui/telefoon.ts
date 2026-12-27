@@ -336,13 +336,15 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
       <label data-les="plaats">Plaats${plekKeuze(`gp${g.id}`, veld.plek, (p, nr) => zet({ plek: p, ...(nr ? { nr } : {}) }), { nr: veld.nr })}</label><label data-les="soort">Soort${soortKeuze(`g${g.id}`, veld.soort, (k) => zet({ soort: k }))}</label><div class="veld" data-les="prio">Prioriteit${prioKeuze(veld.prio, (p) => zet({ prio: p }))}</div>${isRit ? ritVelden(x, veld, zet, g.id) : nothing}
       <div class="heel doe">${
         inc
-          ? html`<button class="knop aan" @click=${() => {
+          ? mijnTaken(x).every((t) => t === 'bel')
+            ? html`<p class="mededeling" role="status">Incident ${inc.id} doorgezet naar uitgifte. Blijf aan de lijn.</p>`
+            : html`<button class="knop aan" @click=${() => {
               stuur({ d: 'kies', incident: inc.id });
               naarScherm(2);
             }}>${inc.ingezet.length ? 'Bekijk de inzet' : 'Kies eenheden'}</button>`
           : html`<button data-les="maak" class="knop groen" ?disabled=${!veld.plek || !veld.soort} @click=${() => {
               stuur({ d: 'maak' });
-              naarScherm(2);
+              if (mijnTaken(x).some((t) => t !== 'bel')) naarScherm(2);
             }}>${ic.plus} Maak incident</button>${open.length ? koppelkeuze(open) : nothing}`
       }</div></div>`;
 }

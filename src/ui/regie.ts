@@ -810,7 +810,7 @@ async function stuurLoon(l: Loon, van: number): Promise<number> {
 }
 async function haalLoon(): Promise<void> {
   const s = st.s;
-  if (!s?.loon || !s.nr || !ACCOUNT || !acc.info?.korps || loon.bezig) return;
+  if (!samen.baas || !s?.loon || !s.nr || !ACCOUNT || !acc.info?.korps || loon.bezig) return;
   if (loon.dienst !== s.nr) {
     loon.dienst = s.nr;
     loon.n = 0;
@@ -818,18 +818,6 @@ async function haalLoon(): Promise<void> {
     loon.per = [];
     loon.bij = [];
     loon.mee = false;
-  }
-  // Wie bij een ander instapt, meldt dat eerst. Vanaf dan verdient hij mee.
-  if (!samen.baas && !loon.mee && performance.now() >= loon.na) {
-    loon.bezig = true;
-    try {
-      loon.n = await stuurLoon(loonVan(s), s.cijfers.length);
-      loon.mee = true;
-    } catch (e) {
-      if (!uitgezet(e)) loon.na = performance.now() + 10_000;
-    }
-    loon.bezig = false;
-    return;
   }
   if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;
   const l = loonVan(s);
@@ -1187,7 +1175,7 @@ function boekDienst(): void {
   const s = st.s!;
   if (!s.cijfers.length || s.les) return;
   boek({ op: Date.now(), gem: gemiddeld(s), n: s.cijfers.length });
-  if (s.loon && s.nr && ACCOUNT) {
+  if (samen.baas && s.loon && s.nr && ACCOUNT) {
     schrijf(LOON, loonVan(s));
     loon.na = 0;
     void haalLoon();
@@ -1377,7 +1365,7 @@ export const neemOp = (id: string): void => {
     g = s?.gesprekken.find((x) => x.id === id);
   if (g && s) {
     if (g.lijn === 'zorg' || g.lijn === 'politie') ui.vraaggroep = 'zorg';
-    if (g.lijn === 'oms' && HOOFD && !(ui.los & 4)) ui.scherm = 2;
+    if (g.lijn === 'oms' && HOOFD && !(ui.los & 4) && mijnTaken(st.s!).some((t) => t !== 'bel')) ui.scherm = 2;
   }
 };
 

@@ -1,8 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { duurder, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from '../spel/groei';
-import { euro, POSTSOORT, WAGEN } from '../spel/korps';
-import { STANDAARDREGELS } from '../spel/regels';
+import { euro, POSTSOORT } from '../spel/korps';
 import { beheer } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
 import { gebiedbeheer } from './beheer-gebied';
@@ -75,7 +74,7 @@ function tredenbeheer(): TemplateResult {
     )}</div></section>
     ${
       w.aan
-        ? html`<section class="vak"><h2>Elke volgende wordt duurder</h2>${veld('post', 'Post, in %', `Een politiebureau kost na 0, 5, 20 en 40 stuks: ${proef(r.post.po ?? POSTSOORT.po.prijs, w.post)}.`)}${veld('wagen', 'Voertuig, in %', `Een noodhulpauto kost na 0, 5, 20 en 40 stuks: ${proef(r.wagen.NH ?? WAGEN.NH.prijs, w.wagen)}.`)}${veld('mens', 'Persoon, in %', `Iemand aannemen kost na 0, 5, 20 en 40 mensen: ${proef(r.mens ?? STANDAARDREGELS.mens, w.mens)}.`)}</section>
+        ? html`<section class="vak"><h2>Aankoopprijzen</h2>${veld('post', 'Post, in %', `Een politiebureau kost na 0, 5, 20 en 40 stuks: ${proef(r.post.po ?? POSTSOORT.po.prijs, w.post)}.`)}<p class="in2">Voertuigen en personeel houden een vaste prijs per type, ongeacht het aantal eerdere aankopen.</p></section>
     <section class="vak"><h2>Treden</h2><p class="in2">Bij Vanaf staat hoeveel betaalde meldingen nodig zijn. Tussen twee treden komt er steeds wat plek bij.</p><div class="tredetabel"><b>Trede</b><b>Vanaf</b><b>Posten</b><b>Voertuigen</b>${TREDENAAM.map((naam, i) => html`<span>${naam}</span>${i ? invoer(`${i}.na`, `${naam}, na hoeveel meldingen`) : html`<em>Begin</em>`}${invoer(`${i}.posten`, `${naam}, posten`)}${invoer(`${i}.wagens`, `${naam}, voertuigen`)}`)}</div></section>
     <section class="vak"><h2>Beloning</h2>${veld('cadeau', 'Gratis voertuigen bij een nieuwe trede', 'De speler kiest zelf welke.')}${veld('week', 'Weekopdrachten, in % erbij per trede', 'Zo blijven ze de moeite waard als alles duurder wordt.')}</section>`
         : nothing

@@ -1944,3 +1944,26 @@
 [data-layout='werkplek'] :is(.wp .wand, .tafel .balk) .knop:hover:not(:disabled, .live, .terugwand) {
   background: #000;
 }
+
+/* Eigen wand: elk scherm blijft binnen het rooster en houdt zijn bediening. */
+.wpschermen.eigenindeling {
+  grid-template: repeat(12, minmax(0, 1fr)) / repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+.wpschermen.eigenindeling > .mon { display: flex; }
+.sleepvat, .maatvat { touch-action: none; user-select: none; }
+.beeld > header > .sleepvat { cursor: grab; flex: none; font-size: 1.15em; }
+.beeld > header > .sleepvat:active { cursor: grabbing; }
+.mon .maatvat {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1001;
+  background: #1d4a80;
+  color: #fff;
+  width: 23px;
+  height: 23px;
+  cursor: nwse-resize;
+  border-radius: 4px 0 4px 0;
+}
+.wpschermen:has(.sleepvat) .mon { outline: 1px solid #6cafe9; }

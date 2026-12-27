@@ -39,7 +39,7 @@ export function tempo(x: Spel): TemplateResult {
   return html`<div class="tempo" data-les="tempo" role="group" aria-label="Hoe snel nieuwe meldingen komen"><span class="tekst">Meldingen</span><button class="stop" aria-pressed=${v === 0} aria-label=${v ? 'Zet nieuwe meldingen op pauze' : 'Weer meldingen'} title=${v ? 'Zet nieuwe meldingen op pauze. Wat al loopt, gaat door.' : 'Weer meldingen'} @click=${() => stuur({ d: 'stil', aan: v > 0 })}>${v ? ic.pauze : ic.speel}</button>${VAART.filter((t) => t <= top).map((t) => html`<button ?disabled=${!leid} aria-pressed=${v === t} title=${t === 1 ? 'Gewoon aantal meldingen' : `${t} keer zoveel meldingen`} @click=${() => stuur({ d: 'vaart', x: t })}>${t}x</button>`)}<button class="wissel" ?disabled=${!leid} aria-label="${v} keer zoveel meldingen, tik voor meer" aria-pressed=${v > 0} @click=${() => stuur({ d: 'vaart', x: v >= top || !v ? 1 : v * 2 })}>${v || 1}x</button></div>`;
 }
 export const geldknop = (x: Spel): TemplateResult | typeof nothing =>
-  x.loon && acc.info?.korps && HOOFD
+  samen.baas && x.loon && acc.info?.korps && HOOFD
     ? html`<button class="geld geldknop alleenbreed" title="Koop voertuigen en neem mensen aan" @click=${openWagens}>${ic.geld}<b>${euro(acc.info.korps.geld)}</b></button>`
     : nothing;
 const tijd = (x: Spel): TemplateResult => {

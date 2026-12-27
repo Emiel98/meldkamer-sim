@@ -278,6 +278,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
 }
 
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing {
+  if (x.loon && !samen.baas) return ' Salaris voor de eigenaar van de meldkamer.';
   const b =
     x.loon && acc.info?.korps
       ? (betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio))

@@ -40,12 +40,10 @@ import {
   dienstNummer,
   inOrde,
   LEGECONTROLE,
-  losBewijs,
   magTot,
   metBewijs,
   nieuwBewijs,
   perUurMax,
-  telLos,
   type Bewijs,
   type Controle,
   type Reden,
@@ -707,7 +705,7 @@ export class Speler extends DurableObject<AccountEnv> {
   }
   /**
    * Betaalt afgeronde meldingen uit, maar niet meer dan er in de tijd van de dienst kunnen zijn.
-   * Kent deze speler de dienst nog niet, dan komt er `onbekend` terug. De aanroeper zoekt hem dan op en geeft hem mee.
+   * Alleen de eigenaar van een door de server aangemaakte dienst ontvangt salaris.
    */
   async betaalUit(
     token: string,
@@ -715,10 +713,8 @@ export class Speler extends DurableObject<AccountEnv> {
     van: number,
     items: { m: string; c: number; e?: string[]; p?: number }[],
     regels: string,
-    gezocht?: { op: number; per: number } | null,
   ): Promise<
     | { korps: string; erbij: number; n: number; per: number[]; niveau: Niveauinfo; verdacht: Verdenking[] }
-    | { onbekend: true }
     | Nee
   > {
     const m = await this.binnen(token);
@@ -726,19 +722,9 @@ export class Speler extends DurableObject<AccountEnv> {
     if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429);
     const oud = await this.ctx.storage.get<Korps>('korps');
     if (!oud) return nee('Je hebt nog geen korps.', 400);
-    let controle = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
-    let bewijs = controle.l.find((x) => x.id === dienst);
-    if (!bewijs) {
-      if (gezocht === undefined) return { onbekend: true };
-      const nu = Date.now(),
-        al = oud.betaald.find((x) => x.id === dienst)?.n ?? 0;
-      // Een dienst van een ander telt vanaf het moment dat je instapt.
-      if (gezocht) bewijs = nieuwBewijs({ id: dienst, op: nu, per: gezocht.per, vanaf: al || van });
-      else {
-        bewijs = losBewijs(dienst, nu, al);
-        controle = telLos(controle, nu);
-      }
-    }
+    const controle = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
+    let bewijs = controle.l.find((x) => x.id === dienst && x.eigen);
+    if (!bewijs) return nee('Alleen de eigenaar van deze meldkamer ontvangt salaris.', 403);
     await this.bewaarKopie(oud, 'Dagelijks');
     metRegels(regels);
     const nu = Date.now(),
@@ -1349,10 +1335,7 @@ export async function accountApi(
       if (typeof d.dienst !== 'string' || !/^[\w-]{8,40}$/.test(d.dienst) || !Number.isInteger(van) || van < 0)
         return json({ fout: VREEMD }, 400);
       const regels = await haalRegels(env);
-      let r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, regels);
-      if ('onbekend' in r)
-        r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, regels, await zaal.dienst(d.dienst));
-      if ('onbekend' in r) return json({ fout: VREEMD }, 400);
+      const r = await speler(k.naam).betaalUit(k.token, d.dienst, van, items, regels);
       if ('fout' in r) return uit(r);
       if (r.verdacht.length) await zaal.verdenk(naamSleutel(k.naam), r.verdacht);
       if (r.erbij) await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps));

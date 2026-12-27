@@ -76,6 +76,7 @@ import {
   zegbalk,
 } from './telefoon';
 import { teVervoeren } from './zorg';
+import { eigenWand, handvat, indelingKnoppen, vakStijl } from './werkplekindeling';
 
 /** Eén beeldscherm. De titelbalk zet het groot in beeld, over het hele venster. */
 const groot = (n: Scherm) => (): void => {
@@ -84,7 +85,7 @@ const groot = (n: Scherm) => (): void => {
   ververs();
 };
 const monitor = (klas: string, titel: unknown, n: Scherm, inhoud: unknown, rechts: unknown = nothing): TemplateResult =>
-  html`<section class="mon ${klas}"><div class="beeld"><header>${typeof titel === 'string' ? html`<h2>${titel}</h2>` : titel}<span>${rechts}</span><button aria-label="Groot in beeld" title="Groot in beeld" @click=${groot(n)}>${ic.groot}</button></header>${inhoud}</div></section>`;
+  html`<section class="mon ${klas}" style=${vakStijl(klas)}><div class="beeld"><header>${handvat(klas)}${typeof titel === 'string' ? html`<h2>${titel}</h2>` : titel}<span>${rechts}</span><button aria-label="Groot in beeld" title="Groot in beeld" @click=${groot(n)}>${ic.groot}</button></header>${inhoud}</div>${handvat(klas, true)}</section>`;
 
 /* ---------- Bovenste rij ---------- */
 /** Wie er rijdt, of wie er straks komt. */
@@ -167,10 +168,10 @@ function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
 function incident(x: Spel, g: Gesprek | undefined): TemplateResult {
   const i = incidentNu(x, st.ik),
     nieuw = !!g && !g.extern && !g.incident && g.lijn !== 'oms';
-  if (nieuw && ui.ander !== g.id)
+  if (g && !g.extern && (nieuw && ui.ander !== g.id || mijnTaken(x).every((t) => t === 'bel') && !!g.incident))
     return monitor(
       'm-incident',
-      'Nieuw incident',
+      g.incident ? `Incident ${g.incident}` : 'Nieuw incident',
       1,
       html`<div class="rol nieuw">${invulvelden(x, g)}</div>`,
       'Vul in wat de beller vertelt',
@@ -361,10 +362,10 @@ function wand(x: Spel): TemplateResult {
       ui.venster = 'samen';
       ververs();
     }}><i class=${belt ? 'aan' : ''}></i><span><b>${p.naam}</b>${belt ? 'in gesprek' : 'vrij'}</span></button>`;
-  })}${ui.kijkers ? html`<span class="kijkt">${ic.oog} Beheer kijkt mee</span>` : nothing}</div><div class="ledvak">${ledklok(klok(x))}${weerknop(x)}</div><div class="bediening"><button class="knop krapknop" @click=${groot(3)}>${ic.kaart} Kaart</button><button class="knop krapknop" @click=${groot(4)}>${ic.wagen} Eenheden</button>${geldknop(x)}${tempo(x)}${knoppen(x)}</div></header>`;
+  })}${ui.kijkers ? html`<span class="kijkt">${ic.oog} Beheer kijkt mee</span>` : nothing}</div><div class="ledvak">${ledklok(klok(x))}${weerknop(x)}</div><div class="bediening"><button class="knop krapknop" @click=${groot(3)}>${ic.kaart} Kaart</button><button class="knop krapknop" @click=${groot(4)}>${ic.wagen} Eenheden</button>${indelingKnoppen()}${geldknop(x)}${tempo(x)}${knoppen(x)}</div></header>`;
 }
 export function werkplek(x: Spel, hint: TemplateResult): TemplateResult {
   const g = gesprekNu(x, st.ik);
   if (ui.ander && ui.ander !== g?.id) ui.ander = '';
-  return html`<div class="wp">${wand(x)}${hint}<main class="wpschermen">${incidenten(x)}${monitor('m-kaart', 'Kaart', 3, kaartvlak())}${rechtsboven(x)}${aanname(x, g)}${incident(x, g)}${inzet(x)}</main><div class="bureau">${telefoonpaneel(x, g)}${portopaneel(x)}</div>${ui.paneel ? paneel(x) : nothing}</div>`;
+  return html`<div class="wp">${wand(x)}${hint}<main class="wpschermen ${eigenWand() ? 'eigenindeling' : ''}">${incidenten(x)}${monitor('m-kaart', 'Kaart', 3, kaartvlak())}${rechtsboven(x)}${aanname(x, g)}${incident(x, g)}${inzet(x)}</main><div class="bureau">${telefoonpaneel(x, g)}${portopaneel(x)}</div>${ui.paneel ? paneel(x) : nothing}</div>`;
 }
