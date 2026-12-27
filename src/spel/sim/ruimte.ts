@@ -1,4 +1,4 @@
-/** Nooit meer meldingen tegelijk dan je aankunt: per dienst begrensd door de benodigde voertuigen. */
+/** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. */
 import { type Dienst, DIENSTEN, eigenVloot, type Rol, ROLDIENST, vast } from '../eenheden';
 import { melding, type Melding } from '../meldingen';
 import type { Prio } from '../route';
@@ -8,8 +8,8 @@ import { samen, tekort } from './kiezen';
 import { anderNu } from './rooster';
 import type { Spel } from './types';
 
-/** Extra capaciteitsruimte boven het aantal inzetbare voertuigen. */
-const EXTRA = 0;
+/** Zoveel meldingen mogen er meer zijn dan voertuigen, zodat je af en toe moet kiezen. */
+const EXTRA = 1;
 /** Bellers voor wie niemand hoeft te rijden: hooguit zoveel tegelijk, en iets meer bij een groot korps. */
 const LOS = 2,
   LOSDEEL = 4;
@@ -67,11 +67,7 @@ export function werk(s: Spel): Record<Dienst | 'los', Drukte> {
   uit.los.max = Math.max(LOS, Math.ceil(wagens / LOSDEEL));
   for (const id of bezig(s)) {
     const l = dienstenVan(melding(s.zaken[id].m), heb);
-    for (const d of l) {
-      const m = melding(s.zaken[id].m);
-      const aantal = m.nodig.filter((x) => x.rol.some((rol) => heb.has(rol) && ROLDIENST[rol] === d)).reduce((som, x) => som + x.n, 0);
-      uit[d].nu += Math.max(1, aantal);
-    }
+    for (const d of l) uit[d].nu++;
     if (!l.length) uit.los.nu++;
   }
   return uit;
@@ -124,10 +120,7 @@ export function ruimte(s: Spel, m: Melding, st = standNu(s)): boolean {
   const l = dienstenVan(m, st.heb),
     { w } = st;
   return l.length
-    ? l.every((d) => {
-        const aantal = m.nodig.filter((x) => x.rol.some((rol) => st.heb.has(rol) && ROLDIENST[rol] === d)).reduce((som, x) => som + x.n, 0);
-        return w[d].nu + Math.max(1, aantal) <= w[d].max;
-      }) && opTijdDaar(s, m, st)
+    ? l.every((d) => w[d].nu < w[d].max) && opTijdDaar(s, m, st)
     : w.los.nu < w.los.max && !allesVol(s, w);
 }
 
