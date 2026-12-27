@@ -168,6 +168,7 @@ export interface Korps {
   basis: { naam: string; ll: LL };
   geld: number;
   posten: string[];
+  /** eigen opleidingscentra per dienst */ scholen?: Partial<Record<Dienst, true>>;
   mensen: Mens[];
   wagens: Wagen[];
   gratis: Record<Dienst, number> & {
@@ -231,6 +232,7 @@ export type KorpsActie =
       /** wie er dan afgaat, en in de plek van de ander komt */ voor?: string;
       post?: string;
     }
+  | { d: 'school'; dienst: Dienst }
   | { d: 'les'; ids: string[]; spec: Spec }
   | { d: 'drukte'; x: Korps['drukte'] }
   | /** voertuigen nakijken in de garage */ { d: 'beurt'; ids: string[] }
@@ -521,6 +523,7 @@ function groeit(k: Korps, was: number, nu: number): void {
 export const nogTot = (k: Korps, rol: Rol): number => Math.max(0, (beginRegels().vanaf[rol] ?? 0) - k.missies);
 export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
+export const schoolPrijs = (d: Dienst): number => regels().schoolPrijs?.[d] ?? 500000;
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
   nl.school
     .filter((s) => s.d === d)
@@ -906,6 +909,15 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       m.wagen = w.id;
       return { k };
     }
+    case 'school': {
+      if (!(['po', 'br', 'am'] as Dienst[]).includes(a.dienst)) return f('Kies een geldige hulpdienst.');
+      if (k.scholen?.[a.dienst]) return f('Je hebt al een opleidingscentrum voor deze dienst.');
+      const b = schoolPrijs(a.dienst);
+      if (k.geld < b) return arm(b);
+      k.scholen = { ...k.scholen, [a.dienst]: true };
+      boekt(k, nu, 'Opleidingscentrum ' + DIENST[a.dienst], -b);
+      return { k };
+    }
     case 'les': {
       const o = Object.hasOwn(OPLEIDING, a.spec) ? OPLEIDING[a.spec] : null,
         l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id));
@@ -915,7 +927,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const b = lesPrijs(a.spec, nu) * l.length;
       if (k.geld < b) return arm(b);
       const s = schoolVoor(k, nl, o.d);
-      for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: s.naam };
+      for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: k.scholen?.[o.d] ? 'Eigen opleidingscentrum ' + DIENST[o.d] : s.naam };
       boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b);
       return { k };
     }
