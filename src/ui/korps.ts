@@ -862,11 +862,17 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     }</p>${terug}`;
   }
   if (s.w === 'school') {
-    const x = n.school[s.i];
-    return html`${kop('school', x.naam, x.plaats)}<p>Voor ${DIENST[x.d].toLowerCase()}. ${schoolVoor(k, n, x.d) === x ? 'Hier gaan jouw mensen heen, want dit is het dichtstbij.' : `Jouw mensen gaan naar ${schoolVoor(k, n, x.d).naam}, dat is dichterbij.`}</p><button class="knop groen" @click=${() => {
-      st.d = x.d;
-      naarTab('les');
-    }}>Bekijk opleidingen</button>${terug}`;
+    const x = n.school[s.i], d = x.d, eigen = schoolLokalen(k, d), dichtbij = schoolVoor(k, n, d);
+    const open = () => { st.d = d; naarTab('les'); };
+    if (x !== dichtbij) return html`${kop('school', x.naam, x.plaats)}<p>Voor ${DIENST[d].toLowerCase()}. Dit is een externe locatie. Je eigen centrum per hulpdienst is gekoppeld aan ${dichtbij.naam}.</p><button class="knop" @click=${open}>Naar opleidingsbeheer</button>${terug}`;
+    return html`${kop('school', x.naam, x.plaats)}
+      ${eigen ? html`<p><b>In bezit</b></p><p>Leslokalen: ${eigen} / ${schoolMaximum()}<br>Bezette opleidingsplaatsen: ${schoolBezet(k, d)} / ${eigen * lokaalCapaciteit()}</p>
+        <button class="knop groen" @click=${open}>Bekijk opleidingen</button>
+        <button class="knop" ?disabled=${st.bezig || k.geld < lokaalPrijs() || eigen >= schoolMaximum()} @click=${() => stuur({d: 'schooluitbreid', dienst: d}, 'Leslokaal toegevoegd.')}>Uitbreiden (${euro(lokaalPrijs())})</button>`
+      : html`<p><b>Niet in bezit</b></p><p>Aankoopprijs: <b>${euro(schoolPrijs(d))}</b></p><p>Na aankoop kun je hier personeel opleiden. Je krijgt één leslokaal met ${lokaalCapaciteit()} opleidingsplaatsen. Opleidingen worden afzonderlijk per medewerker betaald.</p>
+        <button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(d)} @click=${() => stuur({d: 'school', dienst: d}, 'Opleidingscentrum gekocht.')}>Koop opleidingscentrum</button>
+        ${k.geld < schoolPrijs(d) ? html`<p>Onvoldoende saldo. Je komt ${euro(schoolPrijs(d) - k.geld)} tekort.</p>` : nothing}`}
+      ${terug}`;
   }
   if (s.w === 'zorg') {
     const z = n.zorg[s.i],
