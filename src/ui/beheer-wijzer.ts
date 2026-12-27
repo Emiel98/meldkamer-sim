@@ -115,7 +115,7 @@ export interface Wijzer {
 const w = (t: Tab, naam: string, bij = '', ook = ''): Wijzer => ({ t, naam, ...(bij ? { bij } : {}), ook });
 const GROEI: Wijzer[] = [
   w('groei', 'Groei aan of uit', 'Aan of uit', 'uitzetten'),
-  w('groei', 'Elke volgende wordt duurder', 'Elke volgende wordt duurder', 'procent stijgen duurder'),
+  w('groei', 'Aankoopprijzen', 'Aankoopprijzen', 'procent posten stijgen duurder vaste prijzen voertuigen personeel'),
   w('groei', 'Treden', 'Treden', 'maximum plek hoeveel posten voertuigen'),
   w('groei', 'Beloning bij een nieuwe trede', 'Beloning', 'cadeau gratis'),
 ];
