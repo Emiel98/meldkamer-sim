@@ -41,6 +41,7 @@ import {
   POSTSOORT,
   schoolVoor,
   schoolPrijs,
+  schoolLokalen, lokaalPrijs, lokaalCapaciteit, schoolMaximum, schoolBezet,
   SPECS,
   wagenPrijs,
   vol,
@@ -1216,7 +1217,7 @@ function zitvenster(k: Korps, w: Wagen): TemplateResult {
 function lestab(k: Korps, n: Nederland): TemplateResult {
   const s = schoolVoor(k, n, st.d),
     eigen = k.mensen.filter((m) => m.d === st.d);
-  return html`<div class="tabkop"><h2>Opleiding</h2></div>${dienstkeuze(() => 0)}<section class="vak"><h2>Eigen opleidingscentrum ${DIENST[st.d]}</h2>${k.scholen?.[st.d] ? html`<p>In bezit. Opleidingen vinden plaats in je eigen centrum.</p>` : html`<p>Koop een eigen opleidingscentrum voor ${euro(schoolPrijs(st.d))}.</p><button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(st.d)} @click=${() => stuur({d: 'school', dienst: st.d}, 'Opleidingscentrum gekocht.')}>Koop opleidingscentrum</button>`}</section><p class="in2">${k.scholen?.[st.d] ? 'Je mensen gaan naar je eigen opleidingscentrum.' : `Je mensen gaan naar ${s.naam}, op ${km(k.basis.ll, s.ll)} van je basis.`} De tijd loopt door als je het spel sluit. Zolang iemand leert, rijdt hij niet mee. Wil je een bericht als het klaar is? Zet dat aan bij Overzicht, onder Instellingen.</p>
+  return html`<div class="tabkop"><h2>Opleiding</h2></div>${dienstkeuze(() => 0)}<section class="vak"><h2>Eigen opleidingscentrum ${DIENST[st.d]}</h2>${k.scholen?.[st.d] ? html`<p>Leslokalen: ${schoolLokalen(k, st.d)} / ${schoolMaximum()}. Bezet: ${schoolBezet(k, st.d)} / ${schoolLokalen(k, st.d) * lokaalCapaciteit()} plaatsen.</p><button class="knop groen" ?disabled=${st.bezig || k.geld < lokaalPrijs() || schoolLokalen(k, st.d) >= schoolMaximum()} @click=${() => stuur({d: 'schooluitbreid', dienst: st.d}, 'Leslokaal toegevoegd.')}>Uitbreiden (${euro(lokaalPrijs())})</button>` : html`<p>Koop een eigen opleidingscentrum voor ${euro(schoolPrijs(st.d))}.</p><button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(st.d)} @click=${() => stuur({d: 'school', dienst: st.d}, 'Opleidingscentrum gekocht.')}>Koop opleidingscentrum</button>`}</section><p class="in2">${k.scholen?.[st.d] ? 'Je mensen gaan naar je eigen opleidingscentrum.' : `Je mensen gaan naar ${s.naam}, op ${km(k.basis.ll, s.ll)} van je basis.`} De tijd loopt door als je het spel sluit. Zolang iemand leert, rijdt hij niet mee. Wil je een bericht als het klaar is? Zet dat aan bij Overzicht, onder Instellingen.</p>
     ${SPECS.filter((x) => OPLEIDING[x].d === st.d && (x !== 'drone' || heeft('drone'))).map((x) => {
       const o = OPLEIDING[x],
         aan = st.spec === x,

@@ -75,6 +75,9 @@ export interface Regels {
   wagen: Partial<Record<Rol, number>>;
   post: Partial<Record<Postsoort, number>>;
   les: Partial<Record<Spec, number>>;
+  lokaalPrijs?: number;
+  lokaalCapaciteit?: number;
+  schoolMaximum?: number;
   /** aankoopprijs eigen opleidingscentrum per dienst */ schoolPrijs?: Partial<Record<Dienst, number>>;
   /** verversing specialistisch personeel in minuten */ sollicitatieMinuten?: number;
   /** individuele opleidingsduur in minuten */ lesMinuten?: Partial<Record<Spec, number>>;
@@ -189,6 +192,9 @@ export type RegelActie =
       lesMinuten?: unknown;
       sollicitatieMinuten?: unknown;
       schoolPrijs?: unknown;
+      lokaalPrijs?: unknown;
+      lokaalCapaciteit?: unknown;
+      schoolMaximum?: unknown;
       mis1?: unknown;
       mis2?: unknown;
     }
@@ -287,6 +293,10 @@ export function doeRegels(
       if (mis[0] === null || mis[1] === null) return { fout: 'Een verkeerde prioriteit mag 0 tot 100 procent kosten.' };
       const sollicitatieMinuten = heel(a.sollicitatieMinuten ?? oud.sollicitatieMinuten ?? 180, 1, 1440);
       if (sollicitatieMinuten === null) return { fout: 'Verversing personeel: 1 tot 1440 minuten.' };
+      const lokaalPrijs = heel(a.lokaalPrijs ?? oud.lokaalPrijs ?? 100000, 0, 10000000);
+      const lokaalCapaciteit = heel(a.lokaalCapaciteit ?? oud.lokaalCapaciteit ?? 5, 1, 100);
+      const schoolMaximum = heel(a.schoolMaximum ?? oud.schoolMaximum ?? 5, 1, 100);
+      if (lokaalPrijs === null || lokaalCapaciteit === null || schoolMaximum === null) return { fout: 'Ongeldige instellingen leslokalen.' };
       const schoolPrijs = { ...oud.schoolPrijs };
       for (const d of ['po', 'br', 'am'] as Dienst[]) {
         const v = (a.schoolPrijs as Record<string, unknown> | null)?.[d];
@@ -317,6 +327,7 @@ export function doeRegels(
         ].filter(Boolean).length,
         wat = [
           sollicitatieMinuten !== (oud.sollicitatieMinuten ?? 180) ? `Personeelsaanbod elke ${sollicitatieMinuten} minuten` : '',
+          lokaalPrijs !== (oud.lokaalPrijs ?? 100000) || lokaalCapaciteit !== (oud.lokaalCapaciteit ?? 5) || schoolMaximum !== (oud.schoolMaximum ?? 5) ? 'Leslokalen gewijzigd' : '',
           schoolGewijzigd ? 'Aankoopprijzen opleidingscentra gewijzigd' : '',
           duurGewijzigd ? 'Individuele opleidingsduur gewijzigd' : '',
           n ? `${n} ${n === 1 ? 'prijs' : 'prijzen'} gewijzigd` : '',
@@ -325,7 +336,7 @@ export function doeRegels(
           mis[0] !== was[0] || mis[1] !== was[1] ? `verkeerde prioriteit kost ${mis[0]}% of ${mis[1]}%` : '',
         ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
-      Object.assign(r, { wagen: w, post: p, les: l, mens: m, start: s, loon, lestijd: t, lesMinuten, sollicitatieMinuten, schoolPrijs, mis });
+      Object.assign(r, { wagen: w, post: p, les: l, mens: m, start: s, loon, lestijd: t, lesMinuten, sollicitatieMinuten, schoolPrijs, lokaalPrijs, lokaalCapaciteit, schoolMaximum, mis });
       return { r, wat: wat.join(', ').replace(/^./, (c) => c.toUpperCase()) };
     }
     case 'actie': {

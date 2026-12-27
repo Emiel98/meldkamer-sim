@@ -168,7 +168,7 @@ export interface Korps {
   basis: { naam: string; ll: LL };
   geld: number;
   posten: string[];
-  /** eigen opleidingscentra per dienst */ scholen?: Partial<Record<Dienst, true>>;
+  /** eigen opleidingscentra per dienst */ scholen?: Partial<Record<Dienst, true | number>>;
   mensen: Mens[];
   wagens: Wagen[];
   gratis: Record<Dienst, number> & {
@@ -233,6 +233,7 @@ export type KorpsActie =
       post?: string;
     }
   | { d: 'school'; dienst: Dienst }
+  | { d: 'schooluitbreid'; dienst: Dienst }
   | { d: 'les'; ids: string[]; spec: Spec }
   | { d: 'drukte'; x: Korps['drukte'] }
   | /** voertuigen nakijken in de garage */ { d: 'beurt'; ids: string[] }
@@ -523,6 +524,11 @@ function groeit(k: Korps, was: number, nu: number): void {
 export const nogTot = (k: Korps, rol: Rol): number => Math.max(0, (beginRegels().vanaf[rol] ?? 0) - k.missies);
 export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
+export const schoolLokalen = (k: Korps, d: Dienst): number => Number(k.scholen?.[d] ?? 0);
+export const lokaalPrijs = (): number => regels().lokaalPrijs ?? 100000;
+export const lokaalCapaciteit = (): number => regels().lokaalCapaciteit ?? 5;
+export const schoolMaximum = (): number => regels().schoolMaximum ?? 5;
+export const schoolBezet = (k: Korps, d: Dienst): number => k.mensen.filter(m => m.d === d && m.les).length;
 export const schoolPrijs = (d: Dienst): number => regels().schoolPrijs?.[d] ?? 500000;
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
   nl.school
@@ -918,12 +924,23 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       boekt(k, nu, 'Opleidingscentrum ' + DIENST[a.dienst], -b);
       return { k };
     }
+    case 'schooluitbreid': {
+      if (!(['po', 'br', 'am'] as Dienst[]).includes(a.dienst)) return f('Kies een geldige hulpdienst.');
+      const n = schoolLokalen(k, a.dienst);
+      if (!n || n >= schoolMaximum()) return f('Geen uitbreiding mogelijk.');
+      const b = lokaalPrijs();
+      if (k.geld < b) return arm(b);
+      k.scholen = { ...k.scholen, [a.dienst]: n + 1 };
+      boekt(k, nu, 'Extra leslokaal ' + DIENST[a.dienst], -b);
+      return { k };
+    }
     case 'les': {
       const o = Object.hasOwn(OPLEIDING, a.spec) ? OPLEIDING[a.spec] : null,
         l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id));
       if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.');
       if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec)))
         return f('Niet iedereen kan deze opleiding nu volgen.');
+      if (schoolLokalen(k, o.d) && schoolBezet(k, o.d) + l.length > schoolLokalen(k, o.d) * lokaalCapaciteit()) return f('Niet genoeg vrije opleidingsplaatsen.');
       const b = lesPrijs(a.spec, nu) * l.length;
       if (k.geld < b) return arm(b);
       const s = schoolVoor(k, nl, o.d);
