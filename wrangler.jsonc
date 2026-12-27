@@ -10,5 +10,85 @@
   "ratelimits": [{ "name": "RATE", "namespace_id": "4101", "simple": { "limit": 600, "period": 60 } }],
   "durable_objects": { "bindings": [{ "name": "TELLER", "class_name": "Teller" }, { "name": "ZAAL", "class_name": "Zaal" }, { "name": "SESSIE", "class_name": "Sessie" }, { "name": "SPELER", "class_name": "Speler" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Teller"] }, { "tag": "v2", "new_sqlite_classes": ["Zaal"] }, { "tag": "v3", "new_sqlite_classes": ["Sessie"] }, { "tag": "v4", "new_sqlite_classes": ["Speler"] }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "name": "meldkamer-sim-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "run_worker_first": [
+          "/api/*"
+        ],
+        "not_found_handling": "none"
+      },
+      "kv_namespaces": [
+        {
+          "binding": "OPSLAG",
+          "id": "20efbcfae05c405ba3e398c22c29f38b"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "RATE",
+          "namespace_id": "4102",
+          "simple": {
+            "limit": 600,
+            "period": 60
+          }
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "TELLER",
+            "class_name": "Teller"
+          },
+          {
+            "name": "ZAAL",
+            "class_name": "Zaal"
+          },
+          {
+            "name": "SESSIE",
+            "class_name": "Sessie"
+          },
+          {
+            "name": "SPELER",
+            "class_name": "Speler"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "Teller"
+          ]
+        },
+        {
+          "tag": "v2",
+          "new_sqlite_classes": [
+            "Zaal"
+          ]
+        },
+        {
+          "tag": "v3",
+          "new_sqlite_classes": [
+            "Sessie"
+          ]
+        },
+        {
+          "tag": "v4",
+          "new_sqlite_classes": [
+            "Speler"
+          ]
+        }
+      ],
+      "observability": {
+        "enabled": true
+      }
+    }
+  }
 }
