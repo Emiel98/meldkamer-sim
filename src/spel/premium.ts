@@ -1,5 +1,5 @@
 /** Regels voor premium die scherm, server en beheer delen. Zolang het uit staat, heeft iedereen alles. Betalen zit hier niet in: het beheer geeft premium met de hand. */
-export type Premiumdeel = 'tempo' | 'drone' | 'rit' | 'onderhoud' | 'paneel';
+export type Premiumdeel = 'tempo' | 'drone' | 'rit' | 'onderhoud' | 'paneel' | 'sluiten';
 export const PREMIUMDEEL: Record<
   Premiumdeel,
   { naam: string; uitleg: string; /** zoals het in een zin staat */ zin: string }
@@ -16,6 +16,7 @@ export const PREMIUMDEEL: Record<
     uitleg: 'Zonder premium stuur je voertuigen zelf naar de garage',
     zin: 'onderhoud dat vanzelf gaat',
   },
+  sluiten: { naam: 'Incident vroegtijdig sluiten', uitleg: 'Lopende incidenten afsluiten voordat ze afgehandeld zijn', zin: 'incidenten vroegtijdig sluiten' },
   paneel: {
     naam: 'Telefoon als bedieningspaneel',
     uitleg: 'Een telefoon of tablet koppelen met een QR-code, met knoppen naast de pc',
@@ -32,7 +33,7 @@ export interface PremiumRegels {
 }
 export const STANDAARDPREMIUM: PremiumRegels = {
   aan: false,
-  deel: { tempo: true, drone: true, rit: true, onderhoud: true, paneel: true },
+  deel: { tempo: true, drone: true, rit: true, onderhoud: true, paneel: true, sluiten: true },
   max: 2,
 };
 /** Regels van voordat een onderdeel bestond, missen het. Iets nieuws hoort dan bij premium. */
@@ -69,21 +70,24 @@ export const keurTot = (v: unknown, nu: number): number | null =>
 export interface Grens {
   max?: number;
   geenDrone?: true;
+  nietVroegSluiten?: true;
 }
 export function grensVan(r: PremiumRegels | undefined, p: Premium | null | undefined, nu: number): Grens | null {
   const max = hoogsteTempo(r, p, nu),
     g: Grens = {
-      ...(max < HOOGSTE ? { max } : {}),
+      ...(premiumMag(r, 'sluiten', p, nu) ? {} : { nietVroegSluiten: true as const }),
+    ...(max < HOOGSTE ? { max } : {}),
       ...(premiumMag(r, 'drone', p, nu) ? {} : { geenDrone: true as const }),
     };
-  return g.max || g.geenDrone ? g : null;
+  return g.max || g.geenDrone || g.nietVroegSluiten ? g : null;
 }
 export function keurGrens(v: unknown): Grens | null {
   const o = v as Grens | null;
   if (!o || typeof o !== 'object') return null;
   const g: Grens = {
     ...(TEMPI.includes(o.max as number) ? { max: o.max } : {}),
+    ...(o.nietVroegSluiten === true ? { nietVroegSluiten: true as const } : {}),
     ...(o.geenDrone === true ? { geenDrone: true as const } : {}),
   };
-  return g.max || g.geenDrone ? g : null;
+  return g.max || g.geenDrone || g.nietVroegSluiten ? g : null;
 }
