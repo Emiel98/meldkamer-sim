@@ -185,7 +185,7 @@ export const incidentknoppen = (x: Spel, i: Incident): TemplateResult =>
   }}>Op kaart</button><button class="knop" ?disabled=${i.status !== 'open' || !!gesprekNu(x, st.ik)} @click=${() => {
     ui.venster = 'bellen';
     ververs();
-  }}>${ic.bel} Bellen</button><button data-les=${i.status === 'afgehandeld' ? 'sluit' : nothing} class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" @click=${() => sluit(i)}>Sluit incident</button>${BEHEER ? nothing : html`<button class="knop smalknop" aria-label="Meld een probleem met dit incident" title="Meld een probleem met dit incident" @click=${() => openProbleem(i.id)}>${ic.vlag}</button>`}`;
+  }}>${ic.bel} Bellen</button><button data-les=${i.status === 'afgehandeld' ? 'sluit' : nothing} class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" ?disabled=${i.status === 'open' && !!x.grens?.nietVroegSluiten} title=${i.status === 'open' && x.grens?.nietVroegSluiten ? 'Vroegtijdig afsluiten is alleen beschikbaar met premium' : 'Incident sluiten'} @click=${() => sluit(i)}>${i.status === 'open' && x.grens?.nietVroegSluiten ? 'Sluit incident (Premium)' : 'Sluit incident'}</button>${BEHEER ? nothing : html`<button class="knop smalknop" aria-label="Meld een probleem met dit incident" title="Meld een probleem met dit incident" @click=${() => openProbleem(i.id)}>${ic.vlag}</button>`}`;
 
 function details(x: Spel, i: Incident): TemplateResult {
   const { tabs, tab } = tabsVan(x, i);
