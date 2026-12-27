@@ -150,6 +150,8 @@ export interface Wagen {
   /** kreeg je bij de start */ gratis?: boolean;
   /** slijtage in procent */ slijt?: number;
 }
+/** Basispersoneel kan altijd worden aangenomen, onafhankelijk van de wisselende sollicitanten. */
+export const BASIS_AANNAME = 'basis-aanname';
 export interface Sollicitant {
   id: string;
   naam: string;
@@ -823,7 +825,14 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
     }
     case 'aanname': {
       const p = post(a.post),
-        s = DIENSTEN.includes(a.dienst) ? k.soll[a.dienst].find((x) => x.id === a.id) : undefined;
+        s = DIENSTEN.includes(a.dienst)
+          ? a.id === BASIS_AANNAME
+            ? k.soll[a.dienst].find((x) => !x.spec) ?? {
+                id: BASIS_AANNAME,
+                naam: sollicitant(a.dienst, k.zaad, k.blok, 6 + k.teller + 1).naam,
+              }
+            : k.soll[a.dienst].find((x) => x.id === a.id)
+          : undefined;
       if (!s) return f('Deze sollicitant is er niet meer.');
       if (!p || POSTSOORT[p.soort].d !== a.dienst)
         return f(`Kies een post van de dienst ${DIENST[a.dienst].toLowerCase()}.`);

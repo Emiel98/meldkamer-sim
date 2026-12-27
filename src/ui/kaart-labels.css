@@ -5,12 +5,12 @@
   opacity: 0;
   pointer-events: none;
 }
-.leaflet-marker-icon:is(.k-een, .k-inc, .k-zh, .k-post, .k-jacht):is(:hover, :focus, :focus-within) > span {
+.leaflet-marker-icon:is(.k-een, .k-inc, .k-zh, .k-post, .k-jacht):is(:hover, :focus-visible) > span {
   visibility: visible;
   opacity: 1;
   z-index: 3;
 }
-.leaflet-marker-icon:is(.k-een, .k-inc, .k-zh, .k-post, .k-jacht):is(:hover, :focus) { z-index: 3000 !important; }
+.leaflet-marker-icon:is(.k-een, .k-inc, .k-zh, .k-post, .k-jacht):is(:hover, :focus-visible) { z-index: 3000 !important; }
 .leaflet-marker-icon.k-een > .k-status {
   position: absolute;
   left: 7px;

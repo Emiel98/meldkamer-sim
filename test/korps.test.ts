@@ -6,6 +6,7 @@ import { NL } from '../src/spel/nederland';
 import { ranglijst } from '../src/spel/account';
 import {
   beurtPrijs,
+  BASIS_AANNAME,
   kortKorps,
   moetNaGarage,
   rangNaam,
@@ -66,6 +67,37 @@ const straten = (k: Korps, n = 30): Straat[] =>
     plaats: k.basis.naam,
     ll: [k.basis.ll[0] + (i % 6) * 0.006 - 0.015, k.basis.ll[1] + Math.floor(i / 6) * 0.004 - 0.01],
   }));
+
+describe('Basispersoneel aannemen', () => {
+  it('blijft beschikbaar zonder sollicitanten voor alle drie de diensten, met vaste prijzen', () => {
+    let k = begin('Apeldoorn');
+    k.geld = 20_000;
+    k.gratis.po = k.gratis.br = k.gratis.am = 0;
+    for (const [dienst, post] of [['po', k.posten[0]], ['br', k.posten[1]], ['am', k.posten[2]]] as const) {
+      k.soll[dienst] = [];
+      const n = k.mensen.length, geld = k.geld;
+      for (let i = 0; i < 2; i++) k = goed(k, { d: 'aanname', dienst, id: BASIS_AANNAME, post });
+      expect(k.mensen).toHaveLength(n + 2);
+      expect(k.mensen.slice(-2).every(m => m.d === dienst && m.spec.length === 0 && m.post === post)).toBe(true);
+      expect(k.geld).toBe(geld - 2000);
+    }
+  });
+  it('houdt de gratis aanname, geld-, post- en personeelsgrenzen en wisselende specialisten intact', () => {
+    let k = begin('Apeldoorn');
+    const post = k.posten[1], actie = { d: 'aanname', dienst: 'br', id: BASIS_AANNAME, post } as const;
+    k.soll.br = [{ id: 'specialist', naam: 'Proef Medewerker', spec: 'hv' }];
+    const geld = k.geld;
+    k = goed(k, actie);
+    expect(k.geld).toBe(geld);
+    expect(k.mensen.at(-1)?.spec).toEqual([]);
+    expect(k.soll.br[0].id).toBe('specialist');
+    expect(fout(k, { ...actie, id: 'niet-beschikbaar' })).toContain('niet meer');
+    expect(fout(k, { ...actie, post: k.posten[0] })).toContain('Kies een post');
+    k.gratis.br = 0;
+    expect(fout({ ...k, geld: 0 }, actie)).toBeTruthy();
+    expect(fout({ ...k, mensen: Array.from({ length: 300 }, (_, i) => ({ ...k.mensen[0], id: `proef${i}` })) }, actie)).toContain('300');
+  });
+});
 
 describe('Nederland', () => {
   it('heeft alle tien meldkamers, en elke regio hoort bij precies één', () => {

@@ -143,8 +143,8 @@ export class Kaart {
     this.vast!.clearLayers();
     if (ander) this.alles();
     for (const z of plekken())
-      if (z.soort !== 'adres' && !z.id.startsWith('buur-'))
-        L.marker([z.ll[1], z.ll[0]], {
+      if (z.soort !== 'adres' && !z.id.startsWith('buur-')) {
+        const k = L.marker([z.ll[1], z.ll[0]], {
           icon: L.divIcon({
             className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh',
             html: this.klein
@@ -152,10 +152,11 @@ export class Kaart {
               : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`,
             iconSize: [0, 0],
           }),
-          title: plekNaam(z.id),
           interactive: !this.klein,
           keyboard: !this.klein,
         }).addTo(this.vast!);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', plekNaam(z.id));
+      }
   }
   private dekvlak?: L.LayerGroup;
   private dekdoek?: L.Canvas;
@@ -214,10 +215,10 @@ export class Kaart {
       if (!k) {
         k = L.marker([e.ll[1], e.ll[0]], {
           icon: L.divIcon({ className: 'k-een', html, iconSize: [0, 0] }),
-          title: `${e.id}, ${v.naam}`,
           interactive: !this.klein,
           keyboard: !this.klein,
         }).addTo(m);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', `${e.id}, ${v.naam}`);
         k.on('click', () => {
           const i = this.actief;
           if (i && this.kiest) this.stuur({ d: 'keuze', incident: i, eenheid: e.id });
@@ -252,9 +253,9 @@ export class Kaart {
         k = L.marker([p[1], p[0]], {
           icon: L.divIcon({ className: 'k-inc', html, iconSize: [0, 0] }),
           zIndexOffset: 1000,
-          title: `Incident ${i.id}`,
           interactive: !this.klein,
         }).addTo(m);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', `Incident ${i.id}`);
         k.on('click', () => this.stuur({ d: 'kies', incident: i.id }));
         this.inc.set(i.id, k);
       } else {
@@ -279,9 +280,9 @@ export class Kaart {
         k = L.marker([j.ll[1], j.ll[0]], {
           icon: L.divIcon({ className: 'k-jacht', html, iconSize: [0, 0] }),
           zIndexOffset: 2000,
-          title: j.auto,
           interactive: !this.klein,
         }).addTo(m);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', j.auto);
         k.on('click', () => this.stuur({ d: 'kies', incident: j.incident }));
         this.jacht.set(j.id, k);
       } else {

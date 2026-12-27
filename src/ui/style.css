@@ -3521,8 +3521,7 @@ small.klaar {
   accent-color: #4f9dff;
   padding: 0;
 }
-.m-merk b,
-.m-merk span {
+.m-merk b {
   position: absolute;
 }
 .m-merk b {
@@ -3534,36 +3533,6 @@ small.klaar {
   border: 4px solid #fff;
   background: #14202b;
   box-shadow: 0 0 0 2px #14212b;
-}
-.m-merk span {
-  left: 16px;
-  top: -12px;
-  background: #101d29;
-  color: #fff;
-  font:
-    600 13px/24px 'IBM Plex Sans',
-    sans-serif;
-  white-space: nowrap;
-  padding: 0 8px;
-}
-.m-merk.links span {
-  left: auto;
-  right: 16px;
-}
-.m-merk.mk.onder span {
-  left: 0;
-  top: 14px;
-  translate: -50% 0;
-}
-.m-merk.mijn.po span {
-  left: auto;
-  right: 16px;
-}
-.m-merk.mijn.br span {
-  top: -26px;
-}
-.m-merk.mijn.am span {
-  top: 1px;
 }
 .m-merk.basis b {
   border-radius: 0;
@@ -3585,9 +3554,6 @@ small.klaar {
 }
 .m-merk.nu b {
   box-shadow: 0 0 0 5px #2a6aac;
-}
-.m-merk.nu span {
-  background: #2a6aac;
 }
 .m-merk.mk {
   cursor: pointer;
@@ -3699,12 +3665,6 @@ small.klaar {
   }
   .lagen .laaglijst label {
     min-height: 26px;
-  }
-  .m-merk.mk span {
-    font-size: 12px;
-    line-height: 20px;
-    top: -10px;
-    padding: 0 5px;
   }
 }
 
@@ -7073,3 +7033,12 @@ select.koppel {
     grid-template-columns: minmax(0, 1fr) 58px 104px;
   }
 }
+
+/* Directe, toegankelijke feedback bij een nieuw wachtwoord. */
+.ww-regels { margin: -4px 0 12px; color: var(--s); font-size: 13px; }
+.ww-regels ul { list-style: none; margin: 0 0 5px; padding: 0; }
+.ww-regels li { margin: 3px 0; }
+.ww-regels li span { display: inline-block; width: 15px; font-weight: 700; }
+.ww-regels small { display: block; margin-top: 5px; line-height: 1.4; }
+.ww-regels .voldaan { color: #83e6a4; }
+.ww-regels .onvoldaan { color: #ffada3; }

@@ -136,7 +136,7 @@ export function stemkeuze(): TemplateResult {
     }</div>`;
 }
 export const jouwVinken = (): TemplateResult =>
-  html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${niveau() === 1 ? keurVink('hulp', 'Laat de stappen zien', 'Een balk bovenin toont bij welke stap je bent, zolang je proeftijd duurt') : nothing}${'wakeLock' in navigator ? keurVink('wakker', 'Houd het scherm aan', 'Tijdens een dienst gaat je scherm niet vanzelf uit') : nothing}${smal.matches && 'vibrate' in navigator ? keurVink('tril', 'Tril als er iemand belt', 'Ook met het geluid uit') : nothing}</div>`;
+  html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en andere spelgeluiden')}${niveau() === 1 ? keurVink('hulp', 'Laat de stappen zien', 'Een balk bovenin toont bij welke stap je bent, zolang je proeftijd duurt') : nothing}${'wakeLock' in navigator ? keurVink('wakker', 'Houd het scherm aan', 'Tijdens een dienst gaat je scherm niet vanzelf uit') : nothing}${smal.matches && 'vibrate' in navigator ? keurVink('tril', 'Tril als er iemand belt', 'Ook met het geluid uit') : nothing}</div>`;
 
 /** Dezelfde keuze als de knoppen bovenin: hoe snel er meldingen komen. De balken laten zien wat dat betekent. */
 function druktetab(x: Spel): TemplateResult {

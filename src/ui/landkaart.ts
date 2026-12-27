@@ -2,6 +2,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { LL } from '../spel/gebied';
 
+/** Namen staan alleen in een tooltip, nooit als permanent kaartlabel. */
+const naamLabel = (naam: string): HTMLElement => {
+  const d = document.createElement('div');
+  d.textContent = naam;
+  return d;
+};
+
 /** De kaart van Nederland, met duizenden punten op één tekenvlak zodat ook een telefoon hem vlot houdt. */
 export interface Punt {
   ll: LL;
@@ -99,14 +106,7 @@ export class Landkaart {
         }) as L.CircleMarker & { r0?: number };
         c.r0 = p.r;
         c.on('click', p.klik);
-        c.bindTooltip(
-          () => {
-            const d = document.createElement('div');
-            d.textContent = p.titel;
-            return d;
-          },
-          { direction: 'top', opacity: 1 },
-        );
+        c.bindTooltip(() => naamLabel(p.titel), { direction: 'top', opacity: 1, permanent: false });
         c.addTo(this.punten!);
       }
     }
@@ -114,20 +114,22 @@ export class Landkaart {
       this.merkSleutel = merkSleutel;
       this.merken!.clearLayers();
       for (const m of merken()) {
-        const i = document.createElement('div'),
-          b = document.createElement('b'),
-          t = document.createElement('span');
-        t.textContent = m.tekst;
-        i.appendChild(b);
-        if (m.tekst) i.appendChild(t);
+        const i = document.createElement('div');
+        i.appendChild(document.createElement('b'));
         const k = L.marker([m.ll[1], m.ll[0]], {
           icon: L.divIcon({ className: `m-merk ${m.klas}`, html: i, iconSize: [0, 0] }),
-          title: m.tekst,
-          interactive: !!m.klik,
-          keyboard: !!m.klik,
+          interactive: !!m.klik || !!m.tekst,
+          keyboard: !!m.klik || !!m.tekst,
+          bubblingMouseEvents: !m.klik,
         });
         if (m.klik) k.on('click', m.klik);
+        if (m.tekst) {
+          k.bindTooltip(() => naamLabel(m.tekst), { direction: 'top', offset: [0, -10], opacity: 1, permanent: false });
+          // Na klikken blijft de naam niet in beeld als de muis weggaat.
+          k.on('mouseout', () => k.closeTooltip());
+        }
         k.addTo(this.merken!);
+        if (m.tekst) k.getElement()?.setAttribute('aria-label', m.tekst);
       }
     }
     const w = this.wens;

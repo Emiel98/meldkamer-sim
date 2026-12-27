@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { keurBoek, MINWACHTWOORD, teMakkelijk, type Dienstcijfer } from '../spel/wachtwoord';
+import { keurBoek, MINWACHTWOORD, wachtwoordControle, wachtwoordFout, type Dienstcijfer } from '../spel/wachtwoord';
 import type { AccountInfo } from '../spel/account';
 import { ACCOUNT, BEWAAR, BOEK, keur, leesGast, MERK, schrijfBij, ververs, wisGast } from './basis';
 
@@ -151,8 +151,8 @@ export async function doe(f: () => Promise<void>): Promise<void> {
   ververs();
 }
 export const keurWw = (ww: string, naam: string): void => {
-  if (ww.length < MINWACHTWOORD) throw new Error(`Kies een wachtwoord van minstens ${MINWACHTWOORD} tekens.`);
-  if (teMakkelijk(ww, naam)) throw new Error('Dit wachtwoord is te makkelijk te raden. Kies een ander.');
+  const fout = wachtwoordFout(ww, naam);
+  if (fout) throw new Error(fout);
 };
 export const stuurIn = (e: Event): void => {
   e.preventDefault();
@@ -178,16 +178,19 @@ export const stuurIn = (e: Event): void => {
 
 /* ---------- Schermen ---------- */
 export const veld = (label: string, k: 'naam' | 'ww' | 'nieuw' | 'code', auto: string, uitleg = ''): TemplateResult => {
-  const geheim = k === 'ww' || k === 'nieuw';
-  return html`<label class="los">${label}<input name=${k} type=${geheim && !acc.toon ? 'password' : 'text'} autocomplete=${auto} autocapitalize=${k === 'code' ? 'characters' : 'none'} spellcheck="false" maxlength=${geheim ? 200 : 40} .value=${live(acc[k])} @input=${(
+  const geheim = k === 'ww' || k === 'nieuw',
+    nieuw = auto === 'new-password',
+    naam = k === 'nieuw' ? ACCOUNT : acc.naam,
+    c = nieuw ? wachtwoordControle(acc[k], naam) : undefined,
+    check = (goed: boolean, t: string) => html`<li class=${!acc[k] ? '' : goed ? 'voldaan' : 'onvoldaan'}><span aria-hidden="true">${!acc[k] ? '○' : goed ? '✓' : '×'}</span> ${t}${acc[k] ? (goed ? ' — voldoet' : ' — nog niet') : ''}</li>`;
+  return html`<label class="los">${label}<input name=${k} type=${geheim && !acc.toon ? 'password' : 'text'} autocomplete=${auto} autocapitalize=${k === 'code' ? 'characters' : 'none'} spellcheck="false" maxlength=${geheim ? 200 : 40} aria-describedby=${nieuw ? `ww-regels-${k}` : nothing} aria-invalid=${nieuw && acc[k] ? String(!c?.geldig) : nothing} .value=${live(acc[k])} @input=${(
     e: Event,
   ) => {
     acc[k] = (e.target as HTMLInputElement).value;
-    if (acc.fout) {
-      acc.fout = '';
-      ververs();
-    }
-  }} />${uitleg ? html`<small>${uitleg}</small>` : nothing}</label>`;
+    const herteken = !!acc.fout || nieuw || (k === 'naam' && (acc.vorm === 'maak' || acc.vorm === 'herstel'));
+    acc.fout = '';
+    if (herteken) ververs();
+  }} />${uitleg && !nieuw ? html`<small>${uitleg}</small>` : nothing}</label>${c ? html`<div class="ww-regels" id=${`ww-regels-${k}`} aria-live="polite"><ul>${check(c.lengte, `Minstens ${MINWACHTWOORD} tekens`)}${check(c.variatie, 'Minstens 5 verschillende tekens')}${check(c.onvoorspelbaar, 'Voldoende onvoorspelbare tekens')}</ul><small>Je spelnaam, bekende woorden, jaartallen en cijferreeksen tellen niet mee bij de sterktecontrole.${c.bevatNaam && !c.onvoorspelbaar ? ' Je wachtwoord bevat je spelnaam.' : ''}</small>${acc[k] && c.geldig ? html`<small class="voldaan">Je wachtwoord voldoet aan de eisen.</small>` : nothing}</div>` : nothing}`;
 };
 export const oog = (): TemplateResult =>
   html`<label class="vink"><input type="checkbox" .checked=${live(acc.toon)} @change=${(e: Event) => {

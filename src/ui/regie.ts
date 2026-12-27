@@ -1030,7 +1030,8 @@ function omgeving(): void {
     actief = !s.afgelopen && keur.geluid;
   const t = mijnTaken(s);
   geluid.bellen(actief && !g && t.includes('bel') && rinkelt(s));
-  geluid.achtergrond(actief && g && !g.extern ? melding(s.zaken[g.zaak].m).geluid : '');
+  // Geen kunstmatige ruis bij een telefoongesprek; stemmen blijven wel hoorbaar.
+  geluid.achtergrond('');
   const sa = s.eenheden.reduce((n, e) => n + (t.includes(vast(e.id).dienst) ? (e.sa?.length ?? 0) : 0), 0),
     p = s.porto.findLast((x) => x.van === 'e' && portoVoor(x, t)),
     n = (p ? Number(p.id.slice(1)) : 0) + sa * 1e-3;

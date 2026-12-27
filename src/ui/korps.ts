@@ -35,6 +35,7 @@ import {
   lesPrijs,
   magOp,
   mensPrijs,
+  BASIS_AANNAME,
   OPLEIDING,
   postPrijs,
   POSTSOORT,
@@ -1100,7 +1101,7 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
     !l.length || !p
       ? html`<p class="in2">Je hebt nog geen post van deze dienst. Open er één op de kaart.</p>`
       : html`
-    <section class="vak los2"><h2>Sollicitanten<span>${g ? `Nog ${g} gratis` : 'Elke drie uur nieuwe'}</span></h2>${
+    <section class="vak los2"><h2>Personeel aannemen<span>${g ? `Nog ${g} gratis` : 'Specialisten wisselen elke drie uur'}</span></h2>${
       l.length > 1
         ? html`<div class="in2">${postveld(
             l,
@@ -1115,8 +1116,10 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
       const kandidaten = k.soll[st.d].filter((s) => s.spec === spec),
         s = kandidaten[0],
         titel = spec ? OPLEIDING[spec].titel : 'Basispersoneel',
-        prijs = mensPrijs(k, st.d, s ?? { id: '', naam: '', ...(spec ? { spec } : {}) });
-      return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? OPLEIDING[spec].naam : 'Basisopleiding'} · ${kandidaten.length} beschikbaar</small></span><button class="knop ${prijs <= k.geld && s ? 'groen' : ''}" ?disabled=${!s || st.bezig || prijs > k.geld} aria-label="Neem ${titel.toLowerCase()} aan" @click=${() => { if (s) stuur({ d: 'aanname', dienst: st.d, id: s.id, post: p.id }, `${s.naam} werkt nu op ${p.naam}.`); }}>${prijs ? euro(prijs) : 'Gratis'}</button></div>`;
+        prijs = mensPrijs(k, st.d, s ?? { id: '', naam: '', ...(spec ? { spec } : {}) }),
+        beschikbaar = !spec || !!s,
+        kan = beschikbaar && k.mensen.length < 300 && prijs <= k.geld && !st.bezig;
+      return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? `${OPLEIDING[spec].naam} · ${kandidaten.length} beschikbaar` : 'Basisopleiding · Altijd beschikbaar'}</small></span><button class="knop ${kan ? 'groen' : ''}" ?disabled=${!kan} aria-label="Neem ${titel.toLowerCase()} aan" @click=${() => { if (!spec) stuur({ d: 'aanname', dienst: st.d, id: BASIS_AANNAME, post: p.id }, `Basispersoneel aangenomen op ${p.naam}.`); else if (s) stuur({ d: 'aanname', dienst: st.d, id: s.id, post: p.id }, `${s.naam} werkt nu op ${p.naam}.`); }}>${prijs ? euro(prijs) : 'Gratis'}</button></div>`;
     })}</section>
     <section class="vak los2"><h2>Opleidingen in dienst</h2>${([undefined, ...SPECS.filter((s) => OPLEIDING[s].d === st.d)] as (Spec | undefined)[]).map((s) => {
       const aantal = k.mensen.filter((m) => m.d === st.d && (s ? m.spec.includes(s) : !m.spec.length)).length;
