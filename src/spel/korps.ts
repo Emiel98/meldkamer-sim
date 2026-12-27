@@ -470,7 +470,7 @@ export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number =>
     k.gratis.w > 0 ? 0 : kost(vast_(rol), nu),
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
     k?.gratis.p && s !== 'he' ? 0 : kost(postMetGroei(regels().post[s] ?? POSTSOORT[s].prijs, k), nu),
-  lesPrijs = (s: Spec, nu = Date.now()): number => kost(les_(s), nu);
+  lesPrijs = (s: Spec, nu = Date.now()): number => les_(s) === 0 ? 0 : Math.max(1, kost(les_(s), nu));
 /** Een eigen drone vliegt als er iemand is met de opleiding dronepiloot, die niet op school zit. */
 export const dronePrijs = (nu = Date.now()): number => kost(droneRegels().prijs, nu),
   dronePiloot = (k: Korps): Mens | undefined => k.mensen.find((m) => m.spec.includes('drone') && !m.les),
@@ -940,7 +940,8 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.');
       if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec)))
         return f('Niet iedereen kan deze opleiding nu volgen.');
-      if (schoolLokalen(k, o.d) && schoolBezet(k, o.d) + l.length > schoolLokalen(k, o.d) * lokaalCapaciteit()) return f('Niet genoeg vrije opleidingsplaatsen.');
+      if (!schoolLokalen(k, o.d)) return f('Koop eerst een eigen opleidingscentrum voor deze dienst.');
+      if (schoolBezet(k, o.d) + l.length > schoolLokalen(k, o.d) * lokaalCapaciteit()) return f('Niet genoeg vrije opleidingsplaatsen.');
       const b = lesPrijs(a.spec, nu) * l.length;
       if (k.geld < b) return arm(b);
       const s = schoolVoor(k, nl, o.d);

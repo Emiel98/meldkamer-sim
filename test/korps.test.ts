@@ -23,7 +23,7 @@ import {
   nieuwePosten,
   OPLEIDING,
   salaris,
-  schoolVoor,
+
   WAGEN,
   werkBij,
   werkgebied,
@@ -213,9 +213,11 @@ describe('korps', () => {
       hv = k.wagens.find((w) => w.rol === 'HV')!;
     expect(bemanning(k).get(hv.id)!.mist).toContain('technische hulpverlening');
     const m = k.mensen.find((x) => x.d === 'br')!;
+    expect(fout(k, { d: 'les', ids: [m.id], spec: 'hv' })).toContain('opleidingscentrum');
+    k.scholen = { br: true };
     k = goed(k, { d: 'les', ids: [m.id], spec: 'hv' });
     expect(k.geld).toBe(STARTGELD - OPLEIDING.hv.prijs);
-    expect(k.mensen.find((x) => x.id === m.id)!.les!.school).toBe(schoolVoor(k, NL, 'br').naam);
+    expect(k.mensen.find((x) => x.id === m.id)!.les!.school).toContain('Eigen opleidingscentrum');
     expect(fout(k, { d: 'les', ids: [m.id], spec: 'hv' })).toBeTruthy();
     expect(fout(k, { d: 'les', ids: [k.mensen.find((x) => x.d === 'po')!.id], spec: 'hv' })).toBeTruthy();
     expect(werkBij(k, T + 60_000).mensen.find((x) => x.id === m.id)!.les).toBeTruthy();
