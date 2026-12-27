@@ -17,7 +17,7 @@ import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
 import { doe } from './doen';
 import { stapErger, teLaat } from './erger';
 import { bel, draaiVerhaal, ophangen, zegtBeller } from './gesprek';
-import { goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
+import { aanwezig, goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
 import { weet } from './opdracht';
 import { maakPatienten, overdracht, patienten, verzorg } from './patient';
 import { bezorg, praat, zend } from './porto';
@@ -286,11 +286,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
         praat(s, eerste, EXTERN[x].vraag, { vraag: true, incident: i.id, extern: x });
       }
     }
-  const aangekomen = new Set(s.incidenten
-    .filter((x) => x.zaak === z.id && goedePlek(x, zaakVan(s, z.id).w))
-    .flatMap((x) => Object.keys(x.terplaatse)));
-  for (const id of z.geweest) aangekomen.add(id);
-  const mist = tekort(nodigNu(z), [...aangekomen].map((id) => vast(id).rol)),
+  const mist = tekort(nodigNu(z), aanwezig(s, z)),
     alleenZorg = m.nodig.every((x) => ['AMB', 'ZA'].includes(x.rol[0]));
   if (!mist.length && i.compleet === undefined && !groeit) {
     i.compleet = s.tijd;
