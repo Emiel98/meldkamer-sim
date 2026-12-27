@@ -9,7 +9,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Ervaring:** wie een melding doet, wordt beter. Er zijn vijf rangen per dienst, en een ervaren ploeg vertrekt sneller.
 - **Onderhoud:** voertuigen slijten. Kijk ze op tijd na of laat dat vanzelf gaan, anders vertrekken ze trager en vallen ze soms stil.
 - **Ranglijst:** deze week, altijd en op cijfer. Je kunt jezelf eraf halen.
-- **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets, en ook niet als je de beller niet helpt.
+- **Salaris:** elke melding die je afrondt levert de eigenaar van de meldkamer geld op, meer naarmate het cijfer hoger is. Meespelers krijgen geen salaris in hun eigen korps. Onder een 3 krijg je niets, en ook niet als je de beller niet helpt.
 - **Bellen:** aparte lijnen voor 112, zorg en automatische brandmelders, meer bellers tegelijk, de melder terugbellen en zelf instanties bellen.
 - **Stemmen:** bellers en eenheden praten met een natuurlijke stem, ieder met een eigen leeftijd en stemming. De stemmen worden op het toestel van de speler gemaakt, dus ze zijn gratis. Eén keer 103 MB ophalen.
 - **Porto:** eenheden doen een spraakaanvraag, jij roept ze op. Op elk bericht kun je antwoorden. Vaste vragen, eigen vragen, info van de melder doorgeven, volgritten en voorposten.

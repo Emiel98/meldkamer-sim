@@ -24,3 +24,16 @@
 }
 .leaflet-marker-icon.k-een > .k-status.gekozen { outline: 2px solid #1977dd; }
 .leaflet-marker-icon.k-een > .k-status.spraak { outline: 2px solid #e0301e; }
+
+/* Ook de kleine postmarkering krijgt een leesbaar label. */
+.leaflet-marker-icon.k-een > span { display: flex !important; }
+.leaflet-marker-icon.k-post > span {
+  position: absolute;
+  left: 10px;
+  top: -10px;
+  padding: 1px 6px;
+  background: #101d29;
+  color: #fff;
+  white-space: nowrap;
+  font: 600 12px/18px 'IBM Plex Sans', sans-serif;
+}

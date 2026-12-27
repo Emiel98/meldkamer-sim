@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ROLDIENST, type Dienst, type Rol } from '../src/spel/eenheden';
 import { afstandM } from '../src/spel/gebied';
-import { keurGroei, STANDAARDGROEI } from '../src/spel/groei';
+import { keurGroei, MAXPOSTEN, MAXWAGENS, STANDAARDGROEI } from '../src/spel/groei';
 import {
   betaal,
   doeKorps,
@@ -12,6 +12,8 @@ import {
   nieuweTrede,
   mensPrijs,
   postPrijs,
+  mkPrijs,
+  waaromNiet,
   vol,
   wagenPrijs,
   WAGEN,
@@ -22,7 +24,7 @@ import { perUur } from '../src/spel/kamer';
 import { CATS, catVan, MELDINGEN } from '../src/spel/meldingen';
 import { NL, type Postsoort } from '../src/spel/nederland';
 import { weeklijst } from '../src/spel/opdrachten';
-import { doeRegels, STANDAARDREGELS, weekRegels, zetRegels, type Regels } from '../src/spel/regels';
+import { doeRegels, gebiedRegels, STANDAARDREGELS, weekRegels, zetRegels, type Regels } from '../src/spel/regels';
 
 const T = Date.UTC(2026, 0, 5, 12);
 afterEach(() => zetRegels(null));
@@ -138,20 +140,23 @@ function meldkamers(dagen: number, uren: number, tempo: number, max: number): nu
 }
 
 describe('Groei van een korps', () => {
-  it('was zonder treden in een week klaar, en nu niet meer', () => {
+  it('behoudt de groeilimitering met vaste aankoopprijzen', () => {
     zetRegels(ZONDER);
     expect(alles(speel(7, 4, 2, 30))).toBe(true);
     zetRegels(null);
-    for (const [uren, tempo, max, posten, wagens] of [
-      [1, 1, 22, 8, 20],
-      [4, 2, 30, 15, 40],
-      [8, 8, 45, 30, 60],
+    for (const [uren, tempo, max] of [
+      [1, 1, 22],
+      [4, 2, 30],
+      [8, 8, 45],
     ]) {
-      // Welke melding komt is toeval, dus speel een paar keer en kijk naar het gemiddelde.
-      const l = [1, 2, 3, 11, 77].map((zaad) => speel(7, uren, tempo, max, undefined, zaad)),
-        gem = (n: (k: Korps) => number): number => l.reduce((a, k) => a + n(k), 0) / l.length;
-      expect(gem((k) => k.posten.length)).toBeLessThanOrEqual(posten);
-      expect(gem((k) => k.wagens.length)).toBeLessThanOrEqual(wagens);
+      for (const zaad of [1, 2, 3, 11, 77]) {
+        const k = speel(7, uren, tempo, max, undefined, zaad), g = groei(k)!;
+        // De limieten blijven werken, ook wanneer voertuigen eerder betaalbaar zijn.
+        // Alleen de gratis voertuigen van nieuwe treden mogen boven de normale ruimte uitkomen.
+        expect(k.posten.length).toBeLessThanOrEqual(Math.min(MAXPOSTEN, g.posten));
+        expect(k.wagens.length).toBeLessThanOrEqual(Math.min(MAXWAGENS, g.wagens + STANDAARDGROEI.cadeau * (g.nr - 1)));
+        expect(alles(k)).toBe(false);
+      }
     }
   });
   it('geeft wie een uur per dag speelt wel elke week iets nieuws', () => {
@@ -165,11 +170,23 @@ describe('Groei van een korps', () => {
       );
     expect(l.at(-1)!.trede).toBe(5);
   });
-  it('laat een meldkamer erbij een doel voor weken zijn, niet voor de eerste week', () => {
-    // wie eerst alles voor zijn korps koopt en acht uur per dag op de hoogste snelheid speelt
+  it('laat extra meldkamers alleen na de vereiste meldingen en voor de ingestelde prijs kopen', () => {
+    const regels = gebiedRegels(), k = nieuw(), ander = (k.mk + 1) % NL.mk.length;
+    const actie: KorpsActie = { d: 'meldkamer', mk: ander, plaats: NL.plaats.findIndex((p) => NL.mk[ander].regios.includes(p.regio)) };
+    const kandidaat = { ...k, gratis: { ...k.gratis, mk: 0 }, missies: regels.na - 1, geld: 1e8 };
+    expect(waaromNiet(kandidaat, ander)).toContain('nog 1');
+    expect(lukt(kandidaat, actie)).toBe(false);
+    const klaar = { ...kandidaat, missies: regels.na };
+    const prijs = mkPrijs(klaar, ander, T);
+    expect(lukt({ ...klaar, geld: prijs - 1 }, actie)).toBe(false);
+    const gekocht = doe({ ...klaar, geld: prijs }, actie);
+    expect(gekocht.geld).toBe(0);
+    expect(gekocht.extra?.some((q) => q.mk === ander)).toBe(true);
+    expect(lukt(gekocht, actie)).toBe(false);
+    // Met de vaste aankoopprijzen spaart een speler sneller; het aantal dagen is geen vaste spelregel.
     const l = meldkamers(35, 8, 8, 45);
-    expect(l[0] ?? 99).toBeGreaterThan(14);
-    expect(l.length).toBeLessThanOrEqual(2);
+    expect(l.length).toBeGreaterThan(0);
+    expect(l.length).toBeLessThanOrEqual(regels.max);
   });
   it('houdt prijzen voor voertuigen en mensen gelijk en laat posten duurder worden', () => {
     const k = { ...nieuw(), geld: 1e7, missies: 500 };

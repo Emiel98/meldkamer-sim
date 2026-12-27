@@ -1,6 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { geldigeIndeling, standaardIndeling, verplaats, type Indeling } from '../spel/werkplekindeling';
 import { lees, schrijf, ververs } from './staat';
+import { ic } from './icons';
 const SLEUTEL = 'werkplek-indeling';
 let eigen = lees<unknown>(SLEUTEL, null), indeling: Indeling = geldigeIndeling(eigen) ? eigen : standaardIndeling();
 let aanpassen = false;
@@ -42,4 +43,4 @@ function toets(e: KeyboardEvent, id: string, maat: boolean): void {
   ververs();
 }
 export const indelingKnoppen = (): TemplateResult => html`<button class="knop" aria-pressed=${aanpassen} @click=${() => { aanpassen = !aanpassen; if (!aanpassen) bewaar(); ververs(); }}>${aanpassen ? 'Klaar' : 'Indeling aanpassen'}</button>${aanpassen ? html`<button class="knop" @click=${() => { indeling = standaardIndeling(); eigen = null; schrijf(SLEUTEL, null); aanpassen = false; ververs(); }}>Herstel indeling</button>` : nothing}`;
-export const handvat = (id: string, maat = false): TemplateResult | typeof nothing => aanpassen ? html`<button class=${maat ? 'maatvat' : 'sleepvat'} title=${maat ? 'Sleep om te vergroten of verkleinen' : 'Sleep om te verplaatsen'} aria-label=${maat ? 'Vergroot of verklein paneel met pijltjestoetsen' : 'Verplaats paneel met pijltjestoetsen'} @pointerdown=${(e: PointerEvent) => start(e, id, maat)} @pointermove=${schuif} @pointerup=${stop} @pointercancel=${stop} @keydown=${(e: KeyboardEvent) => toets(e, id, maat)}>${maat ? '↘' : '✥'}</button>` : nothing;
+export const handvat = (id: string, maat = false): TemplateResult | typeof nothing => aanpassen ? html`<button class=${maat ? 'maatvat' : 'sleepvat'} title=${maat ? 'Sleep om te vergroten of verkleinen' : 'Sleep om te verplaatsen'} aria-label=${maat ? 'Vergroot of verklein paneel met pijltjestoetsen' : 'Verplaats paneel met pijltjestoetsen'} @pointerdown=${(e: PointerEvent) => start(e, id, maat)} @pointermove=${schuif} @pointerup=${stop} @pointercancel=${stop} @keydown=${(e: KeyboardEvent) => toets(e, id, maat)}>${maat ? '↘' : ic.schuif}</button>` : nothing;

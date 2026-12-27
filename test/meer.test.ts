@@ -688,6 +688,10 @@ describe('samen spelen: wie doet wat', () => {
     doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R, '2');
     doe(s, { d: 'voor', veld: { plek: zaakVan(s, s.gesprekken[0].zaak).w.plek, soort: 'hart', prio: 1 } }, R, '2');
     doe(s, { d: 'maak' }, R, '2');
+    const incident = incidentNu(s, '2')!;
+    expect(gesprekNu(s, '2')?.incident).toBe(incident.id);
+    expect(punten(s, '1').some((p) => p.incident === incident.id && p.tekst.startsWith('Nieuw incident'))).toBe(true);
+    expect(punten(s, '2').some((p) => p.incident === incident.id && p.tekst.startsWith('Nieuw incident'))).toBe(false);
     doe(s, { d: 'ophangen' }, R, '2');
     expect(hint(s, '2')!.tekst).toMatch(/collega/);
     doe(s, { d: 'voorstel', incident: incidentNu(s, '2')!.id }, R, '2');

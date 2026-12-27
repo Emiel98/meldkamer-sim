@@ -3,6 +3,7 @@ import { ranglijst, type SpelerInfo } from '../src/spel/account';
 import {
   controleer,
   dienstNummer,
+  eigenBewijs,
   inOrde,
   kamerVanDienst,
   kanKrijgen,
@@ -36,6 +37,14 @@ const tien = (n: number, m = 'hart', c = 8) => Array.from({ length: n }, () => (
 const eigen = (op = T) => nieuwBewijs({ id: 'dienst-een', op, per: 80, eigen: true, rollen: ['NH', 'AMB', 'TS'] });
 
 describe('Controle door de server', () => {
+  it('keert uitsluitend loon uit voor een dienst waarvan het account eigenaar is', () => {
+    const b = eigen(), gast = nieuwBewijs({ id: 'gast-dienst', op: T, per: 80 });
+    const controle = { ...LEGECONTROLE, l: [b, gast, losBewijs('oude-dienst', T, 0)] };
+    expect(eigenBewijs(controle, b.id)).toEqual(b);
+    expect(eigenBewijs(controle, gast.id)).toBeUndefined();
+    expect(eigenBewijs(controle, 'oude-dienst')).toBeUndefined();
+    expect(eigenBewijs(controle, 'vreemde-dienst')).toBeUndefined();
+  });
   it('geeft altijd twee keer zoveel ruimte als er gewoon meldingen komen', () => {
     for (const n of [5, 10, 20, 40])
       for (const tempo of [1, 2]) {
@@ -73,7 +82,7 @@ describe('Controle door de server', () => {
       uur: 100,
     });
     expect([twee.n, twee.k.missies]).toEqual([10, 10]);
-    // Wie later instapt, krijgt niets voor wat er al klaar was.
+    // De generieke betaalberekening respecteert de grens vanaf; de server controleert eigendom vóór deze berekening.
     const gast = betaal(k, 'dienst-twee', 30, [], T, true, { tot: 34, uur: 100, vanaf: 30 });
     expect(gast.n).toBe(30);
     expect(betaal(gast.k, 'dienst-twee', 0, tien(30), T, true, { tot: 34, uur: 100, vanaf: 30 }).erbij).toBe(0);

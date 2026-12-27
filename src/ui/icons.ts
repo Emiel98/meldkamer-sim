@@ -34,6 +34,7 @@ export const ic = {
     svg`<path d="M3 16V8h11v8M14 11h4l3 3v2h-7M3 16h2M9 16h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>`,
   ),
   zorg: i(svg`<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>`),
+  schuif: i(svg`<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>`),
   mens: i(svg`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`),
   mensen: i(
     svg`<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3.500 5.500"/>`,

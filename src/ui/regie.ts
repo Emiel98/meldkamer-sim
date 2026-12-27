@@ -1365,7 +1365,7 @@ export const neemOp = (id: string): void => {
     g = s?.gesprekken.find((x) => x.id === id);
   if (g && s) {
     if (g.lijn === 'zorg' || g.lijn === 'politie') ui.vraaggroep = 'zorg';
-    if (g.lijn === 'oms' && HOOFD && !(ui.los & 4) && mijnTaken(st.s!).some((t) => t !== 'bel')) ui.scherm = 2;
+    if (g.lijn === 'oms' && HOOFD && !(ui.los & 4) && mijnTaken(s).some((t) => t !== 'bel')) ui.scherm = 2;
   }
 };
 

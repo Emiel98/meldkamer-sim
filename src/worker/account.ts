@@ -38,6 +38,7 @@ import { heeftPremium, hoogsteTempo, premiumMag, type Premium, type Premiumdeel 
 import {
   controleer,
   dienstNummer,
+  eigenBewijs,
   inOrde,
   LEGECONTROLE,
   magTot,
@@ -723,7 +724,7 @@ export class Speler extends DurableObject<AccountEnv> {
     const oud = await this.ctx.storage.get<Korps>('korps');
     if (!oud) return nee('Je hebt nog geen korps.', 400);
     const controle = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
-    let bewijs = controle.l.find((x) => x.id === dienst && x.eigen);
+    let bewijs = eigenBewijs(controle, dienst);
     if (!bewijs) return nee('Alleen de eigenaar van deze meldkamer ontvangt salaris.', 403);
     await this.bewaarKopie(oud, 'Dagelijks');
     metRegels(regels);

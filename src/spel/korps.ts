@@ -456,21 +456,15 @@ export function groei(k: Korps): Groeistand | null {
 /** Hoeveel posten of voertuigen er boven op de trede mogen, door meldkamers die erbij kwamen. */
 export const extraPlek = (k: Korps, wat: 'post' | 'wagen'): number =>
   (k.extra?.length ?? 0) * gebiedRegels()[wat === 'post' ? 'plekposten' : 'plekwagens'];
-/** Wat een korps al bijkocht bovenop zijn begin, want daarvan stijgt de prijs. */
-const bijgekocht = (k: Korps, wat: 'post' | 'wagen' | 'mens'): number => {
-  const b = beginRegels();
-  return wat === 'post'
-    ? k.posten.length - 3 - b.posten - (k.extra ?? []).reduce((a, x) => a + x.p, 0)
-    : wat === 'wagen'
-      ? k.wagens.length - b.wagens
-      : k.mensen.length - b.mensen.po - b.mensen.br - b.mensen.am;
-};
-const metGroei = (b: number, k: Korps | undefined, wat: 'post' | 'wagen' | 'mens'): number =>
-  k && groeiRegels().aan ? duurder(b, bijgekocht(k, wat), groeiRegels()[wat]) : b;
+/** Alleen posten worden duurder naarmate een korps er meer koopt. */
+const postMetGroei = (b: number, k: Korps | undefined): number =>
+  k && groeiRegels().aan
+    ? duurder(b, k.posten.length - 3 - beginRegels().posten - (k.extra ?? []).reduce((a, x) => a + x.p, 0), groeiRegels().post)
+    : b;
 export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number =>
     k.gratis.w > 0 ? 0 : kost(vast_(rol), nu),
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
-    k?.gratis.p && s !== 'he' ? 0 : kost(metGroei(regels().post[s] ?? POSTSOORT[s].prijs, k, 'post'), nu),
+    k?.gratis.p && s !== 'he' ? 0 : kost(postMetGroei(regels().post[s] ?? POSTSOORT[s].prijs, k), nu),
   lesPrijs = (s: Spec, nu = Date.now()): number => kost(les_(s), nu);
 /** Een eigen drone vliegt als er iemand is met de opleiding dronepiloot, die niet op school zit. */
 export const dronePrijs = (nu = Date.now()): number => kost(droneRegels().prijs, nu),

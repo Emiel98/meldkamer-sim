@@ -40,6 +40,8 @@ export interface Controle {
 export const dienstNummer = (kamer: string, los: string): string => `${los.slice(0, 12).padEnd(12, '0')}-${kamer}`;
 export const kamerVanDienst = (id: string): string => (/^[\w-]{12}-korps_/.test(id) ? id.slice(13) : '');
 export const LEGECONTROLE: Controle = { l: [], uren: [] };
+/** Alleen bewijs dat voor dit account is aangemaakt geeft recht op salaris. */
+export const eigenBewijs = (c: Controle, id: string): Bewijs | undefined => c.l.find((b) => b.id === id && b.eigen);
 const UUR = 3600_000,
   /** zoveel mogen er meteen, voor meldingen die vlak na het begin klaar zijn */ METEEN = 4,
   MINST = 40,
