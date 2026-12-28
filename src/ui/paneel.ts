@@ -97,6 +97,7 @@ let logVolgorde: 'nieuw' | 'oud' = 'nieuw';
 let logIncident = '';
 let logDienst = '';
 let logEenheid = '';
+let logLimiet = 120;
 function logboek(x: Spel): TemplateResult {
   const z = ui.logZoek.trim().toLowerCase(),
     l = [...x.log]
@@ -104,14 +105,14 @@ function logboek(x: Spel): TemplateResult {
       .filter((r) => !logIncident || r.incident === logIncident)
       .filter((r) => !logEenheid || r.eenheid === logEenheid)
       .filter((r) => !logDienst || x.eenheden.some((e) => e.id === r.eenheid && vast(e.id).dienst === logDienst))
-      .filter((r) => !z || `${r.wie} ${r.tekst} ${r.incident ?? ''} ${r.eenheid ?? ''}`.toLowerCase().includes(z))
-      .slice(0, 120);
+      .filter((r) => !z || `${r.wie} ${r.tekst} ${r.incident ?? ''} ${r.eenheid ?? ''}`.toLowerCase().includes(z));
+  const zichtbaar = l.slice(0, logLimiet);
   return html`<div class="zoek"><label class="wis" for="logzoek">Zoek in het logboek</label><input id="logzoek" type="search" placeholder="Zoek op eenheid, incident of tekst" .value=${live(ui.logZoek)} @input=${(
     e: Event,
   ) => {
     ui.logZoek = (e.target as HTMLInputElement).value;
     ververs();
-  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><label>Hulpdienst <select .value=${live(logDienst)} @change=${(e: Event) => { logDienst = (e.target as HTMLSelectElement).value; logEenheid = ''; ververs(); }}><option value="">Alle hulpdiensten</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select></label><label>Eenheid <select .value=${live(logEenheid)} @change=${(e: Event) => { logEenheid = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle eenheden</option>${x.eenheden.filter((e) => !logDienst || vast(e.id).dienst === logDienst).map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button></div><div class="rol klad">${l.map(
+  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><label>Hulpdienst <select .value=${live(logDienst)} @change=${(e: Event) => { logDienst = (e.target as HTMLSelectElement).value; logEenheid = ''; ververs(); }}><option value="">Alle hulpdiensten</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select></label><label>Eenheid <select .value=${live(logEenheid)} @change=${(e: Event) => { logEenheid = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle eenheden</option>${x.eenheden.filter((e) => !logDienst || vast(e.id).dienst === logDienst).map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button><button class="knop" @click=${() => { ui.logZoek = ''; logIncident = ''; logDienst = ''; logEenheid = ''; logVolgorde = 'nieuw'; logLimiet = 120; ververs(); }}>Wis filters</button><small>${zichtbaar.length} van ${l.length} berichten</small></div><div class="rol klad">${zichtbaar.map(
     (r) =>
       html`<p class=${r.wie === 'SYS' ? 'sys' : ''}><span>${klok(x, r.t)}</span><span>${r.wie}</span><span>${
         r.incident
@@ -121,7 +122,7 @@ function logboek(x: Spel): TemplateResult {
             }}>${r.incident}</button> `
           : nothing
       }${r.tekst}</span></p>`,
-  )}${l.length ? nothing : html`<p class="leeg">Niets gevonden.</p>`}</div>`;
+  )}${l.length ? nothing : html`<p class="leeg">Niets gevonden.</p>`}${l.length > logLimiet ? html`<button class="knop" @click=${() => { logLimiet += 120; ververs(); }}>Meer berichten tonen</button>` : nothing}</div>`;
 }
 
 /** Eén speler met zijn taken. De leider kiest voor iedereen, een ander alleen voor zichzelf. */
