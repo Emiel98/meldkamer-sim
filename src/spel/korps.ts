@@ -927,6 +927,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         ander = nu.filter((x) => x !== m),
         weg = a.voor ? ander.find((x) => x.id === a.voor) : undefined,
         was = k.wagens.find((x) => x !== w && zitOp(k, x, b).includes(m));
+      if (a.voor && !weg) return f('De gekozen medewerker zit niet meer op dit voertuig.');
       if (ander.length - (weg ? 1 : 0) >= WAGEN[w.rol].bemand)
         return f('Dit voertuig zit vol. Kies met wie je wisselt.');
       for (const x of ander) if (x !== weg) x.wagen = w.id;
