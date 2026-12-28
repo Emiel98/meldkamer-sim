@@ -18,7 +18,7 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
   switch (a.d) {
     case 'kom': {
       const e = eenheid(s, a.eenheid),
-        q = e?.sa?.find((x) => x.urgent && (!x.incident || x.incident === e.incident)) ?? e?.sa?.find((x) => !x.incident || x.incident === e.incident);
+        q = e?.sa?.find((x) => x.urgent && (!x.incident || x.incident === e.incident || x.vraag)) ?? e?.sa?.find((x) => !x.incident || x.incident === e.incident || x.vraag);
       if (!q) break;
       e.sa = e.sa!.filter((x) => x !== q);
       if (!e.sa.length) e.sa = undefined;
