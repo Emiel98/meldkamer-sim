@@ -1,3 +1,4 @@
+import { plek } from '../spel/gebied';
 import { nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -65,6 +66,15 @@ export const LIJN = {
   oms: 'Brandmelder',
   uit: 'Jij belt',
 } as const;
+/** Privé locatievenster van de aanname, zonder huisnummer vóór de uitvraag. */
+export function locatieVenster(x: Spel, g: Gesprek): TemplateResult | typeof nothing {
+  if (g.extern || g.door !== st.ik || g.opgenomen === undefined) return nothing;
+  const w = x.zaken[g.zaak].w;
+  const p = plek(w.plek);
+  const exact = g.lijn === 'oms' || ((g.gevraagd.includes('adres') || g.gevraagd.includes('paal')) &&
+    adresKeuzes(x, g).some((k) => k.plek === w.plek));
+  return html`<section class="plaatsbalk" aria-label="Locatievenster" aria-live="polite"><strong>${exact ? 'Incidentlocatie bekend' : 'Globale locatie van de melding'}</strong><div>${p.straat || gebied(x, g)}${exact && w.nr ? ' ' + w.nr : ''}, ${p.plaats}</div><small>${exact ? 'Adres opgevraagd' : 'Exacte locatie onbekend. Vraag het adres of de hectometerpaal.'}</small><div>Telefoonnummer: ${nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend'}</div></section>`;
+}
 export const naam = (x: Spel, g: Gesprek): string =>
   g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : 'Naam onbekend';
 export const op = (id: string): void => {
@@ -88,8 +98,8 @@ export function telefoon(x: Spel): TemplateResult {
   const g = gesprekNu(x, st.ik),
     belt = wachtrij(x),
     wacht = x.gesprekken.filter((q) => q.status === 'wacht'),
-    bezig = vanAnder(x, st.ik),
-    mee = g ? undefined : (bezig.find((q) => q.id === ui.lees) ?? bezig.find((q) => `-${q.id}` !== ui.lees));
+    bezig = vanAnder(x, st.ik).filter((q) => mijnTaken(x).includes('bel') || !!q.incident),
+    mee = g || !mijnTaken(x).includes('bel') ? undefined : (bezig.find((q) => q.id === ui.lees) ?? bezig.find((q) => `-${q.id}` !== ui.lees));
   const mijnBel = mijnTaken(x).includes('bel'),
     voor = mijnBel ? '' : `Voor ${namen(wieDoet(x, 'bel'))}`;
   const vorige = eerder(x);
@@ -180,7 +190,7 @@ function meelezen(x: Spel, g: Gesprek): TemplateResult {
       veld.prio ? `prioriteit ${veld.prio}` : '',
     ].filter(Boolean);
   return html`<section class="vak gesprek leest"><div class="lijnkop ander"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>Gesprek van ${wie(x, g)}, je leest mee</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b></div>
-    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${(nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend')}</div>`}
+    ${locatieVenster(x, g)}
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig ? html`<p class="regel b typt">…</p>` : nothing}</div>
     <div class="meld"><div class="heel">${inc ? `Incident ${inc.id}` : 'Nog geen incident'}${over.length ? `: ${over.join(', ')}` : ''}</div>${
       inc && !BEHEER
@@ -354,7 +364,7 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
 function gesprek(x: Spel, g: Gesprek): TemplateResult {
   const inc = g.incident ? x.incidenten.find((i) => i.id === g.incident) : undefined;
   return html`<section class="vak gesprek"><div class="lijnkop ${g.lijn}"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>${inc ? `Incident ${inc.id}` : 'Nog geen incident'}</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
-    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${(nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend')}</div>`}
+    ${locatieVenster(x, g)}
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="regel ${ui.hoort ? 'j' : 'b typt'}">…</p>` : nothing}</div>
     ${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}
     ${g.extern ? html`<div class="meld"><div class="heel">${inc ? `${inc.id}, ${inc.soort ? soort(inc.soort).naam : 'soort onbekend'}, ${waarTekst(inc)}` : ''}</div></div>` : invulvelden(x, g)}
