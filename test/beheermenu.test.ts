@@ -1,3 +1,5 @@
+import { MELDINGEN } from '../src/spel/meldingen';
+import { proefbaar, proefId } from '../src/spel/proef';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '../src/ui/beheer';
@@ -42,6 +44,7 @@ describe('indeling van het beheer', () => {
       drone: 'regels',
       erger: 'regels',
       realisme: 'regels',
+      test: 'regels',
       inzet: 'regels',
       meldingen: 'regels',
       acties: 'regels',
@@ -102,6 +105,7 @@ describe('zoeken in het beheer', () => {
       'beheer-premium',
       'beheer-toegang',
       'beheer-week',
+      'beheer-test',
     ]
       .map(lees)
       .join('\n');
@@ -110,5 +114,17 @@ describe('zoeken in het beheer', () => {
       (y) => y.bij && !y.naam.startsWith('Prijs van ') && !y.naam.startsWith('Prijzen van '),
     ))
       expect(scherm, x.naam).toContain(x.bij!);
+  });
+});
+
+describe('testcentrum', () => {
+  it('speelt meldingen na zoals ze in het spel zitten, en meldt een eigen melding die niet kan', () => {
+    const l = MELDINGEN.filter(proefbaar);
+    expect(l.length).toBeGreaterThan(600);
+    for (const m of l.filter((_, i) => i % 97 === 0)) {
+      const r = proefId(m.id);
+      expect('fout' in r ? r.fout : r.cijfer >= 7.5, m.id).toBe(true);
+    }
+    expect(() => proefId('bestaat-niet')).toThrow(); // het scherm toont dan een fout
   });
 });

@@ -863,6 +863,11 @@ export class Speler extends DurableObject<AccountEnv> {
     });
     if (dicht) this.paneel.dicht(4003, 'Geblokkeerd');
   }
+  /** Logt deze speler op elk toestel uit, bijvoorbeeld als iemand anders zijn account gebruikt. */
+  async beheerUitlog(): Promise<void> {
+    await this.wisSessies();
+    this.paneel.dicht(4003, 'Uitgelogd');
+  }
   async beheerPremium(p: Premium | null): Promise<void> {
     const m = await this.mens();
     if (!m) return;

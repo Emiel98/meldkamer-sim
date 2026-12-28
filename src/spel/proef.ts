@@ -1,4 +1,5 @@
 import { gebruikEigen, type EigenMelding } from './eigen';
+import type { Melding } from './meldingen';
 import {
   kanRol,
   adresKeuzes,
@@ -62,18 +63,24 @@ function regel(s: Spel, i: Incident): void {
       if (k) doe(s, { d: 'bestemming', pat: p.id, plek: k.plek.id }, R);
     }
 }
-export function proefMelding(e: EigenMelding): Proef | { fout: string } {
+export const proefMelding = (e: EigenMelding): Proef | { fout: string } => speelNa(e.id, [e]);
+/** Speelt een melding na zoals hij nu in het spel zit, met wat het beheer eraan veranderde. */
+export const proefId = (id: string, eigen: EigenMelding[] = []): Proef | { fout: string } => speelNa(id, eigen);
+/** Welke meldingen zo na te spelen zijn: waar iemand voor moet rijden, zonder gepland vervoer, brandmelder of lastige beller. */
+export const proefbaar = (m: Melding): boolean =>
+  m.nodig.length > 0 && !m.rit && !m.lastig && !m.geen && !m.vergist && m.lijn !== 'oms';
+function speelNa(mid: string, eigen: EigenMelding[]): Proef | { fout: string } {
   // Kan hij erger worden, dan gebeurt dat hier altijd. Ook dan moet hij goed kunnen aflopen.
   const was = regels();
   const s = nieuwSpel(
-    { duur: 1e8, drukte: 'rustig', eigen: [e], opties: { pager: false, uitmelden: false, meldt: 0, weer: false } },
+    { duur: 1e8, drukte: 'rustig', eigen, opties: { pager: false, uitmelden: false, meldt: 0, weer: false } },
     5,
   );
   try {
     // Een melding moet altijd goed kunnen aflopen, ook als het beheer het spel strenger of soepeler zette.
     zetRegels({ ...was, realisme: undefined, erger: { ...STANDAARDERGER, ...was.erger, aan: true, kans: 100 } });
     s.vaart = 0;
-    s.rooster = [{ t: 1, m: e.id, w: 47 }];
+    s.rooster = [{ t: 1, m: mid, w: 47 }];
     s.gepland = 1e9;
     for (let t = 0; t < 6; t++) stap(s, 1, R);
     const g = s.gesprekken[0];

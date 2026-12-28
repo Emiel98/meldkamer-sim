@@ -70,6 +70,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     tabs: [
       { t: 'toegang', naam: 'Beheerders' },
       { t: 'log', naam: 'Logboek' },
+      { t: 'test', naam: 'Testcentrum' },
     ],
   },
 ];
@@ -91,6 +92,7 @@ export const NODIG: Partial<Record<Tab, Recht>> = {
   erger: 'regels',
   realisme: 'regels',
   inzet: 'regels',
+  test: 'regels',
   meldingen: 'regels',
   acties: 'regels',
   berichten: 'berichten',
@@ -192,6 +194,7 @@ const VAST: Wijzer[] = [
   w('premium', 'Wie premium heeft', 'Wie heeft premium?', 'geven spelers'),
   w('toegang', 'Beheerder uitnodigen', '', 'rechten toegang nieuw'),
   w('toegang', 'Mijn wachtwoord en inloggen in twee stappen', 'Jouw account', 'account code uitloggen beveiliging'),
+  w('test', 'Testcentrum', 'Meldingen naspelen', 'testen proef controleren controle nakijken alle meldingen'),
   w('log', 'Wat er in het beheer is gedaan', '', 'geschiedenis logboek wie wijziging'),
 ];
 /** Elke prijs is ook op naam te vinden. */

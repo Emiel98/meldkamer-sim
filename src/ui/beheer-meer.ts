@@ -513,6 +513,14 @@ export function toezicht(a: SpelerInfo): TemplateResult {
       await haalAccounts();
       return `${a.naam} is gewaarschuwd.`;
     })}>Stuur waarschuwing</button></div>${[...d.waarsch].reverse().map((w) => html`<div class="doerij"><span>${w.tekst}<small>${datum(w.t)}${w.door ? `, door ${w.door}` : ''}. ${w.gelezen ? `Gelezen ${datum(w.gelezen)}` : 'Nog niet gelezen'}</small></span></div>`)}</section>
+    <section class="vak"><h2>Overal uitloggen</h2><div class="blok"><p>Gebruikt iemand anders dit account? Log het dan op elk toestel uit. Het korps en de dienst blijven bewaard.</p><button class="knop links ${zeker('uitlog') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(
+      'uitlog',
+      () =>
+        void doe(async () => {
+          await vraag({ doe: 'uitlog' });
+          return `${a.naam} is overal uitgelogd.`;
+        }),
+    )}>${zeker('uitlog') ? 'Echt overal uitloggen?' : 'Log overal uit'}</button></div></section>
     <section class="vak"><h2>Blokkeren<span>${a.dicht ? (a.tot ? `Tot ${datum(a.tot)}` : 'Voorgoed') : ''}</span></h2><div class="blok">${
       a.dicht
         ? html`<p>${a.naam} kan nu niet inloggen.${a.reden ? ` Reden: ${a.reden}` : ''}</p><button class="knop links" ?disabled=${beheer.bezig} @click=${() =>

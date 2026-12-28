@@ -44,6 +44,7 @@ const TABICOON: Record<Tab, TemplateResult> = {
   premium: ic.kroon,
   toegang: ic.mens,
   log: ic.lijst,
+  test: ic.speel,
 };
 export const zichtbaar = (t: Tab): boolean => (t === 'log' ? !!beheer.ik?.hoofd : !NODIG[t] || mag(NODIG[t]));
 const delen = (): ReturnType<typeof delenVoor> => delenVoor(zichtbaar, !!beheer.ik?.hoofd);

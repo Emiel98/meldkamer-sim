@@ -313,6 +313,15 @@ export class Zaal extends DurableObject<ZaalEnv> {
         await log(`${a.naam}: nieuwe herstelcode gemaakt`);
         return json({ code: await s.beheerCode() });
       }
+      if (d!.doe === 'uitlog') {
+        await s.beheerUitlog();
+        for (const w of this.spelers()) {
+          const x = this.wie(w);
+          if (x?.r === 'speler' && x.acc === a.naam) w.close(4001, 'Uitgelogd');
+        }
+        await log(`${a.naam}: overal uitgelogd`);
+        return json({ ok: true });
+      }
       if (d!.doe === 'dicht' || d!.doe === 'open') {
         const dicht = d!.doe === 'dicht',
           uren = Math.max(0, Math.min(8760, Number(d!.uren) || 0)),

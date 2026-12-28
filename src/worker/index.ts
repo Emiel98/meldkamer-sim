@@ -646,12 +646,14 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         if (!(await mag('kamer')())) return json({ fout: 'Je bewaart te snel. Wacht een minuut.' }, 429);
         const t = await req.text();
         if (t.length > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413);
-        let d: { kamer?: unknown; id?: string; sleutel?: string; maker?: string; openbaar?: boolean };
-        try {
-          d = JSON.parse(t) as typeof d;
-        } catch {
-          return json({ fout: 'Onleesbaar' }, 400);
-        }
+        const d = leesJson(t) as {
+          kamer?: unknown;
+          id?: string;
+          sleutel?: string;
+          maker?: string;
+          openbaar?: boolean;
+        } | null;
+        if (!d || typeof d !== 'object') return json({ fout: 'Onleesbaar' }, 400);
         if (url.pathname.endsWith('/weg'))
           return (await zaal(env).wisKamer(String(d.id), String(d.sleutel)))
             ? json({ ok: true })
