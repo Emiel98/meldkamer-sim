@@ -90,7 +90,7 @@ class LocatieKaart extends HTMLElement {
     this.sleutel = sleutel;
     this.laag!.clearLayers();
     if (this.dataset.exact === 'true') {
-      L.marker(punten[0]).addTo(this.laag!);
+      L.marker(punten[0], { icon: L.divIcon({ className: 'incident-locatiepin', html: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42"><path d="M16 40S2 24 2 16a14 14 0 0 1 28 0C30 24 16 40 16 40Z" fill="#c62828" stroke="white" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="white"/></svg>', iconSize: [32, 42], iconAnchor: [16, 40] }), title: 'Exacte incidentlocatie' }).addTo(this.laag!);
       this.kaart.setView(punten[0], 17);
     } else {
       const grenzen = L.latLngBounds(punten).pad(0.25);
