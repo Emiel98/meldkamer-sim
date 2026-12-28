@@ -1,13 +1,13 @@
-name: Staging kwaliteitscontrole
+name: Staging en P7 kwaliteitscontrole
 on:
   push:
-    branches: [staging]
+    branches: [staging, feature/p7-realisme-communicatie]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   check:
-    if: github.ref == 'refs/heads/staging'
+    if: github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/feature/p7-realisme-communicatie'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -17,4 +17,4 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run check
+      - run: npm run ci:build
