@@ -1,7 +1,8 @@
 /** Wie er belt, vanwaar, en wie er het eerst aan de beurt is. */
 import { plek } from '../gebied';
-import type { Melding } from '../meldingen';
+import type { Gemoed, Melding } from '../meldingen';
 import { kaal, mobiel, type Snel, snelVan, STANDAARDSNEL, vastNummer } from '../nummers';
+import { realismeRegels } from '../regels';
 import { EXTERN } from '../zorg';
 import { EERST, zaakVan } from './basis';
 import type { Gesprek, Regel, Spel } from './types';
@@ -15,6 +16,27 @@ export const beller = (s: Spel, g: Gesprek): { naam: string; stem: 'v' | 'm' } =
   const { m, w } = zaakVan(s, g.zaak);
   return dubbelVan(g, m) ?? { naam: w.naam, stem: w.stem ?? m.stem };
 };
+
+/** Een vast getal van 0 tot 100 bij een melding of gesprek, zodat dezelfde beller steeds hetzelfde doet. */
+export const lot = (id: string, zout: number): number =>
+  [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7 + zout * 7919) % 100;
+/** Hoe een beller klinkt. Het beheer kiest bij hoeveel bellers je emotie hoort; fluisteren hoort bij het verhaal en blijft. */
+export const gemoedVan = (zaak: string, m: Melding): Gemoed =>
+  m.gemoed === 'fluister' || lot(zaak, 1) < realismeRegels().emotie ? m.gemoed : 'kalm';
+
+export const GERUST = 'Ik probeer rustig te blijven. Ik luister naar u.';
+const ONRUSTIG: Gemoed[] = ['paniek', 'bang', 'verward'];
+/** Zo klinkt de beller op dit moment: na geruststelling kalmer, en wie bang is en lang op hulp wacht, raakt in paniek. */
+export function toonVan(s: Spel, g: Gesprek, m: Melding): Gemoed {
+  const g0 = gemoedVan(g.zaak, m);
+  if (ONRUSTIG.includes(g0) && g.regels.some((r) => r.w === 'b' && r.t === GERUST)) return 'kalm';
+  const wachtLang =
+    g0 === 'bang' &&
+    g.opgenomen !== undefined &&
+    s.tijd - g.opgenomen >= 120 &&
+    !s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0);
+  return wachtLang ? 'paniek' : g0;
+}
 
 /** Waar de telefoon ongeveer is. */
 export const gebied = (s: Spel, g: Gesprek): string => {

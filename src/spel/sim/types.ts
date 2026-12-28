@@ -12,6 +12,7 @@ import type { Les } from '../les';
 import type { Inzet, Nodig, SoortId, Waar } from '../meldingen';
 import type { Snel } from '../nummers';
 import type { Grens } from '../premium';
+import type { Deel } from '../realisme';
 import type { Prio } from '../route';
 import type { Taak as Werk } from '../taken';
 import type { Afd, ExternId, Patient } from '../zorg';
@@ -79,7 +80,12 @@ export interface Zaak {
   aed?: { op: number; er?: boolean };
   /** de drone boven dit incident */ drone?: Drone;
   /** wat een lastige beller al deed */ lastig?: Lastigstand;
-  /** hoe een achtervolging afliep */ jacht?: { hoe: 'gepakt' | 'crash' | 'weg' | 'gestaakt'; duur: number; n: number };
+  /** hoe een achtervolging afliep */ jacht?: {
+    hoe: 'gepakt' | 'crash' | 'weg' | 'gestaakt';
+    duur: number;
+    n: number;
+    /** waarom doorgaan gevaarlijk was toen hij stopte */ gevaar?: string[];
+  };
 }
 
 export interface Regel {
@@ -176,6 +182,10 @@ export interface Incident {
   overbodig: number;
   ingezet: string[];
   /** je gaf door wat de melder vertelde */ gebrieft?: boolean;
+  /** een voertuig viel onderweg uit: wanneer dat was, en wanneer het er had moeten zijn */ uitval?: {
+    t: number;
+    er: number;
+  };
   /** gekozen maat: 1 middel, 2 groot, 3 zeer groot */ schaal?: number;
   grip?: number;
   /** wanneer het NL-Alert uitging */ alert?: number;
@@ -212,6 +222,19 @@ export interface Cijfer {
   beter: string[];
   aanrij?: number;
   /** gekozen prioriteit, als die meetelt voor het salaris */ prio?: Prio;
+  /** het rapport; ontbreekt bij oude diensten en bij cijfers van langer geleden */ rapport?: Rapport;
+}
+/** Waar een cijfer uit is opgebouwd. */
+export interface Rapport {
+  /** cijfer per onderdeel */ delen: [Deel, number][];
+  /** wat er van de 10 afging, met de reden; samen precies het verschil met het cijfer */ af: [string, number, Deel][];
+  /** wat er wanneer gebeurde, in seconden vanaf de melding */ loop: [number, string][];
+  /** ingezette eenheden met hun rijtijd vanaf het alarm in seconden, of null als ze niet aankwamen */ wie: [
+    string,
+    number | null,
+  ][];
+  /** de prioriteit die erbij hoorde */ prio?: Prio;
+  afloop: Afloop;
 }
 
 export interface Bed {

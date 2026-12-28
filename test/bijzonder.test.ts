@@ -285,9 +285,25 @@ describe('achtervolging', () => {
     expect(i.eenheden).toHaveLength(0);
     expect(s.eenheden.every((e) => e.status !== 'AV')).toBe(true);
     doe(s, { d: 'sluit', incident: i.id }, R);
-    expect(s.cijfers[0].cijfer).toBe(8);
+    // Meteen stoppen zonder dat er gevaar was, is geen makkelijk goed cijfer.
+    expect(s.cijfers[0].cijfer).toBe(6.5);
     loop(s, 200);
     expect(s.jachten).toHaveLength(0);
+  });
+  it('stoppen omdat het gevaarlijk is, telt zwaarder dan doorgaan tot een ongeluk', () => {
+    const s = met('achtervolging');
+    loop(s, 60);
+    const i = s.incidenten[0];
+    s.weer = { soort: 'glad', tekst: 'Glad', temp: -2, wind: 10, regen: 0 };
+    loop(s, 5);
+    const vraag = s.porto.find((p) => /Gaan wij door of stoppen wij/.test(p.tekst));
+    expect(vraag).toMatchObject({ vraag: true, urgent: true });
+    doe(s, { d: 'staak', incident: i.id }, R);
+    doe(s, { d: 'sluit', incident: i.id }, R);
+    expect(s.cijfers[0].cijfer).toBe(9);
+    expect(s.cijfers[0].goed.join()).toMatch(/de weg is glad/);
+    loop(s, 300);
+    expect(s.porto.filter((p) => /Gaan wij door/.test(p.tekst))).toHaveLength(1);
   });
   it('wie niets doet, krijgt er geen goed cijfer voor', () => {
     for (let z = 1; z < 60; z++) {

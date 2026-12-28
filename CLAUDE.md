@@ -122,4 +122,7 @@
 - Of een patiënt een man of vrouw is en hoe oud, volgt uit het verhaal van de melding (`src/spel/persoon.ts`). Een nieuwe melding met één patiënt moet daar goed uitkomen.
 - Nieuwe meldingen staan gelijk verdeeld over de dienst (`rooster.ts`), en een melding komt pas terug als er lang genoeg andere waren (`ONTHOUD`). In het laatste stuk van een korte dienst komen geen lange ritten.
 - Is er niemand vrij, dan staat dat bij de inzet (`nietVrij()`, uit `mistNu()`). Een mislukte alarmering staat in de balk bovenaan. Wat nog loopt, sluit alleen na een vraag (`sluit()`); wie een nieuwe dienst begint terwijl er een openstaat, krijgt ook eerst een vraag (`eerstVragen()`).
+- Hoe realistisch bellers, porto en onverwachte wendingen zijn, staat in `src/spel/realisme.ts` en `Regels.realisme` (`realismeRegels()`), aan te passen in het beheer bij Realisme. Gebruik nooit een vaste kans. `proefMelding()` speelt zonder deze instellingen.
+- Elk punt in `cijfer.ts` hoort bij een `Deel`. Het rapport (`src/spel/sim/rapport.ts`) legt de aftrek uit, en die telt precies op tot het cijfer. Een oud cijfer zonder rapport blijft werken.
+- Of doorgaan met een achtervolging gevaarlijk is, zegt alleen `gevaarBij()`. Staken bij gevaar geeft een hoog cijfer, meteen staken zonder reden niet.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

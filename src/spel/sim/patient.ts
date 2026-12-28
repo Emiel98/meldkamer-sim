@@ -244,6 +244,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       heli.pat = p.id;
       p.klaar = Math.max(p.klaar!, s.tijd + 300);
       praat(s, heli, 'Wij hebben de patiënt samen met de ambulance in behandeling.', {
+        over: 'samen',
         incident: heli.incident,
         pat: p.id,
       });
@@ -273,6 +274,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         : undefined;
     if (tilhulp)
       praat(s, tilhulp, 'De tilassistentie is afgerond. De ambulance kan met de patiënt vertrekken.', {
+        over: 'samen',
         incident: tilhulp.incident,
         pat: p.id,
       });

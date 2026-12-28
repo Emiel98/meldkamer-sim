@@ -25,7 +25,7 @@ describe('indeling van het beheer', () => {
     const l = delenVoor((t) => t !== 'log' && !NODIG[t], false);
     expect(l.flatMap((d) => d.tabs.map((x) => x.t)).sort()).toEqual(['kaart', 'kamers', 'nu', 'spelers', 'toegang']);
     // één tabblad over: dan heet het deel zoals dat tabblad
-    expect(l.map((d) => d.naam)).toEqual(['Overzicht', 'Spelers', 'Meldkamers', 'Mijn account']);
+    expect(l.map((d) => d.naam)).toEqual(['Overzicht', 'Spelers', 'Mijn account']);
   });
   it('houdt de rechten zoals ze waren', () => {
     expect(NODIG).toEqual({
@@ -41,6 +41,7 @@ describe('indeling van het beheer', () => {
       groei: 'regels',
       drone: 'regels',
       erger: 'regels',
+      realisme: 'regels',
       inzet: 'regels',
       meldingen: 'regels',
       acties: 'regels',
@@ -96,6 +97,7 @@ describe('zoeken in het beheer', () => {
       'beheer-groei',
       'beheer-gebied',
       'beheer-erger',
+      'beheer-realisme',
       'beheer-inzet',
       'beheer-premium',
       'beheer-toegang',

@@ -1,5 +1,6 @@
 /** Berichten over de porto, van en naar eenheden. */
 import { type Eenheid, type Spraak, vast } from '../eenheden';
+import { realismeRegels } from '../regels';
 import { id, kans, logt, noteer, wieNr } from './basis';
 import type { Porto, Spel } from './types';
 
@@ -14,11 +15,18 @@ export const magAntwoord = (x: Spel, p: Porto): boolean =>
 
 type Zeg = Partial<Pick<Spraak, 'vraag' | 'incident' | 'urgent' | 'pat' | 'soort' | 'x' | 'rol' | 'extern'>> & {
   /** een kort antwoord, waar je niets op hoeft te zeggen */ af?: boolean;
+  /** een tussenbericht of een bericht over afstemming; het beheer kan die uitzetten */ over?: 'sitrep' | 'samen';
 };
 
 /** Een eenheid wil iets melden. Met spraakaanvragen wacht hij tot je hem oproept. */
 export function praat(s: Spel, e: Eenheid, tekst: string, x: Zeg = {}): void {
-  if (!x.vraag && !x.urgent && s.opties.meldt < 100 && kans(s) * 100 > s.opties.meldt) return;
+  if (!x.vraag && !x.urgent) {
+    const r = realismeRegels(),
+      meldt = Math.min(s.opties.meldt, r.porto);
+    if ((x.over === 'sitrep' && !r.sitrep) || (x.over === 'samen' && !r.samen)) return;
+    if (meldt < 100 && kans(s) * 100 > meldt) return;
+  }
+  delete x.over;
   if (
     e.sa?.some(
       (q) =>

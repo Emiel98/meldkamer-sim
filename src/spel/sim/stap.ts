@@ -7,6 +7,7 @@ import { TWEEDE } from '../lastig';
 import { korter, lesTik } from '../les';
 import { melding, type Melding, soort, vindMelding, waarVan } from '../meldingen';
 import { zegtEenheid } from '../praat';
+import { realismeRegels } from '../regels';
 import { opRit, type Routes, schatRit, VERTREKT } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
 import { hierna, rijDoor, wachtOp } from './alarm';
@@ -36,6 +37,11 @@ function aanrijtijd(s: Spel, m: Melding, w: number): number {
   return 600 + Math.min(...l.map((e) => schatRit(plek(vast(e.id).thuis).ll, heen, { prio: 3, soort: 'licht' })));
 }
 
+/** Gaat iets onverwachts door? `p` is de gewone kans; het beheer maakt die groter of kleiner. */
+function vaker(s: Spel, p: number): boolean {
+  const k = (p * realismeRegels().onverwacht) / 100;
+  return k > 0 && (k >= 1 || kans(s) < k);
+}
 /** Een nieuwe melding: vanaf nu gaat de telefoon. */
 export function komtBinnen(s: Spel, r: Routes, mid: string, w: number): void {
   const zid = id(s, 'z'),
@@ -49,7 +55,7 @@ export function komtBinnen(s: Spel, r: Routes, mid: string, w: number): void {
     extra: [],
     extern: {},
     geweest: [],
-    ...(m.dubbel ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}),
+    ...(m.dubbel && vaker(s, 1) ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}),
     ...(m.rit
       ? {
           op:
@@ -107,14 +113,15 @@ function stapZaak(s: Spel, z: Zaak): void {
 }
 /** De telefoon: wie te lang wacht, hangt op, en wie iets gevraagd kreeg, geeft antwoord. */
 function stapGesprekken(s: Spel): void {
+  const { ophang, wacht, terugbel } = realismeRegels();
   for (const g of s.gesprekken)
-    if (g.status === 'belt' && s.tijd - g.begon > (g.soort === 'dubbel' ? 80 : 110)) {
+    if (g.status === 'belt' && s.tijd - g.begon > Math.min(ophang, g.soort === 'dubbel' ? 80 : ophang)) {
       g.status = 'gemist';
       g.einde = s.tijd;
       if (g.soort !== 'dubbel') {
         const z = s.zaken[g.zaak];
         z.gemist++;
-        if (z.gemist === 1) z.terugOp = s.tijd + 30;
+        if (z.gemist === 1) z.terugOp = s.tijd + terugbel;
         else beoordeel(s, g.zaak);
       }
     }
@@ -128,7 +135,7 @@ function stapGesprekken(s: Spel): void {
     if (g.status === 'gesprek' && !g.bezig && !g.extern && g.soort !== 'dubbel') draaiVerhaal(s, g);
   for (const g of s.gesprekken) spontaneBeller(s, g);
   for (const g of s.gesprekken)
-    if (g.status === 'wacht' && s.tijd - g.wachtOp! > 180) {
+    if (g.status === 'wacht' && s.tijd - g.wachtOp! > wacht) {
       zegt(s, g, 's', 'De beller heeft opgehangen');
       ophangen(s, g);
     }
@@ -192,7 +199,7 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
       e.status = 'AR';
       vertrek(s, r, e, doelVan(i, e), i.prio ?? 2);
       if (e.rit!.duur < 1) e.rit!.duur = 5;
-      if (v.pech && kans(s) < v.pech) e.pech = s.tijd + Math.max(25, e.rit!.duur * 0.4);
+      if (v.pech && vaker(s, v.pech)) e.pech = s.tijd + Math.max(25, e.rit!.duur * 0.4);
     }
   }
   if (e.status === 'TP' && i && e.tot !== undefined && s.tijd >= e.tot) {
@@ -207,7 +214,7 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     naarHuis(s, r, e);
   }
   for (const q of e.sa ?? [])
-    if (q.vraag && !q.urgent && q.soort !== 'uitmelden' && s.tijd - q.t > 180) q.urgent = true;
+    if (q.vraag && !q.urgent && q.soort !== 'uitmelden' && s.tijd - q.t > realismeRegels().dringend) q.urgent = true;
   if (v.uren) {
     const dienst = heeftDienst(v, uur);
     if (dienst && e.status === 'BD' && e.stuk === undefined && s.tijd % 60 < dt) {
@@ -300,7 +307,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
         diensten.size > 1
           ? 'Alle benodigde hulpdiensten zijn ter plaatse. Wij stemmen de werkzaamheden onderling af.'
           : 'De benodigde eenheden zijn ter plaatse. Wij zijn bezig met de afhandeling.',
-        { incident: i.id },
+        { incident: i.id, over: 'sitrep' },
       );
     }
   } else if (mist.length && eerste && !i.zonder && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
@@ -474,7 +481,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
         ROLDIENST[rol] === 'po'
           ? 'Wij zijn ter plaatse en stemmen de beveiliging van de omgeving af met de aanwezige hulpdiensten.'
           : 'Wij zijn ter plaatse en stemmen onze inzet af met de aanwezige hulpdiensten.',
-        { incident: i.id },
+        { incident: i.id, over: 'samen' },
       );
   }
   if (al.length === 0 && z.laterGemeld === undefined && !m.later) i.laatsteVraag = s.tijd;

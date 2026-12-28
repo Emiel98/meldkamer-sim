@@ -3,11 +3,12 @@ import { afstandM, plek, plekken, plekNaam, ziekenhuizen } from '../gebied';
 import { kamerNu } from '../kamer';
 import { antwoordNu, antwVan, draaitVanzelf, feitVan, straks as straksZegt } from '../lastig';
 import { adresTekst, JA, melding, type Melding, vul, WEETNIET } from '../meldingen';
+import { realismeRegels } from '../regels';
 import { gewoonweg, GEWOONWEG, NIETBEGREPEN, NIETS, pastBij, vragenUit } from '../praat';
 import { vraag, VRAGEN } from '../vragen';
 import { patientenBij } from '../zorg';
 import { EERST, groet, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
-import { dubbelVan, beller, nummerVan, zegt } from './bellers';
+import { beller, dubbelVan, GERUST, gemoedVan, lot, nummerVan, toonVan, zegt } from './bellers';
 import { beoordeel } from './cijfer';
 import { bekendeInfo } from './gehoord';
 import type { Gesprek, Incident, Lijn, Rijd, Spel, Voor, Zaak } from './types';
@@ -57,7 +58,7 @@ export function ophangen(s: Spel, g: Gesprek): void {
     if (!i?.ingezet.length) beoordeel(s, g.zaak);
   } else if (!i && g.soort !== 'dubbel') {
     z.gemist++;
-    if (z.gemist === 1) z.terugOp = s.tijd + 35;
+    if (z.gemist === 1) z.terugOp = s.tijd + realismeRegels().terugbel;
     else beoordeel(s, g.zaak);
   }
 }
@@ -149,7 +150,7 @@ export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; nie
     return { tekst: `Hectometerpaal ${w.nr}.` };
   if (bron[v]) return { tekst: vul(v === 'hoelaat' ? metTijd(s, z, m, bron[v]) : bron[v], w, b.naam) };
   if (v === 'aantal' && patientenBij(m).length === 1) return { tekst: 'Eén persoon.' };
-  const lijst = vraag(v)?.groep === 'zeg' ? JA[m.gemoed] : WEETNIET[m.gemoed],
+  const lijst = vraag(v)?.groep === 'zeg' ? JA[gemoedVan(g.zaak, m)] : WEETNIET[gemoedVan(g.zaak, m)],
     k = Math.floor(kans(s) * lijst.length);
   return { tekst: lijst[k] };
 }
@@ -169,21 +170,9 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     bron = dubbelVan(g, m)?.antw ?? antwVan(z, m),
     t = g.regels.findLast((r) => r.w === 'j')?.t ?? '',
     een = (l: string[]): string => l[Math.floor(kans(s) * l.length)],
+    eigen = gemoedVan(g.zaak, m),
     zeg = (x: string): void => zegt(s, g, 'b', x);
-  // Afgeleid uit de gespreksgeschiedenis: geen nieuw opslagformaat nodig.
-  const gerust = g.regels.filter(
-    (r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.',
-  ).length;
-  const wachtLang =
-    g.opgenomen !== undefined &&
-    s.tijd - g.opgenomen >= 120 &&
-    !s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0);
-  const gemoed =
-    gerust && (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward')
-      ? 'kalm'
-      : wachtLang && m.gemoed === 'bang'
-        ? 'paniek'
-        : m.gemoed;
+  const gemoed = toonVan(s, g, m);
   let l = vragenUit(t, (v) => v in bron);
   // Een geruststelling verandert de toon, nooit de feiten of urgentie van de melding.
   if (
@@ -194,11 +183,9 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
       t.trim(),
     )
   ) {
-    const eerder = g.regels.filter(
-      (r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.',
-    ).length;
-    if (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') {
-      zeg(eerder ? 'Ik luister nog steeds. Wat wilt u weten?' : 'Ik probeer rustig te blijven. Ik luister naar u.');
+    const eerder = g.regels.some((r) => r.w === 'b' && r.t === GERUST);
+    if (eigen === 'paniek' || eigen === 'bang' || eigen === 'verward') {
+      zeg(eerder ? 'Ik luister nog steeds. Wat wilt u weten?' : GERUST);
     } else {
       zeg('Begrepen. Ik luister naar u.');
     }
@@ -374,11 +361,13 @@ export function spontaneBeller(s: Spel, g: Gesprek): void {
     g.opgenomen === undefined
   )
     return;
-  const { m } = zaakVan(s, g.zaak);
+  const { m, z } = zaakVan(s, g.zaak),
+    eigen = gemoedVan(g.zaak, m),
+    { spontaan, wegval, terugbel } = realismeRegels();
   if (
     m.geen ||
     m.lastig ||
-    s.tijd - g.opgenomen < 90 ||
+    s.tijd - g.opgenomen < Math.min(spontaan || 150, 150) ||
     s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0)
   )
     return;
@@ -398,8 +387,8 @@ export function spontaneBeller(s: Spel, g: Gesprek): void {
     !onderbroken &&
     g.soort !== 'terug' &&
     g.soort !== 'terugbel' &&
-    m.gemoed === 'gehaast' &&
-    g.id.charCodeAt(g.id.length - 1) % 7 === 0
+    eigen === 'gehaast' &&
+    lot(g.id, 4) < wegval
   ) {
     zegt(s, g, 'b', 'Hallo? Bent u er nog?');
     zegt(s, g, 's', 'De verbinding is onverwacht verbroken.');
@@ -407,10 +396,10 @@ export function spontaneBeller(s: Spel, g: Gesprek): void {
     g.einde = s.tijd;
     g.bezig = false;
     delete g.vraagOp;
-    const { z } = zaakVan(s, g.zaak);
-    if (!z.klaar && !s.incidenten.some((i) => i.zaak === g.zaak)) z.terugOp = s.tijd + 20;
+    if (!z.klaar && !s.incidenten.some((i) => i.zaak === g.zaak)) z.terugOp = s.tijd + Math.min(20, terugbel);
     return;
   }
+  if (!spontaan || verstreken < spontaan) return;
   const extra = ['veilig', 'wapens', 'letsel', 'aantal'].find(
     (v) => vraag(v) && m.antw[v] && !bekendeInfo(s, g).has(v),
   );
@@ -424,6 +413,6 @@ export function spontaneBeller(s: Spel, g: Gesprek): void {
   }
   const zinnen = ['Weet u al wanneer er hulp komt?', 'Kunt u al iemand sturen?', 'Is er al hulp onderweg?'];
   if (g.regels.some((r) => r.w === 'b' && zinnen.includes(r.t))) return;
-  if (m.gemoed !== 'bang' && m.gemoed !== 'paniek' && m.gemoed !== 'gehaast') return;
+  if (eigen !== 'bang' && eigen !== 'paniek' && eigen !== 'gehaast') return;
   zegt(s, g, 'b', zinnen[Math.floor(kans(s) * zinnen.length)]);
 }

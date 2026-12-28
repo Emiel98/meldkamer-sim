@@ -1147,6 +1147,76 @@ dialog .in {
   color: var(--or);
 }
 
+.oordeel li:has(.min) {
+  grid-template-columns: 22px 1fr auto;
+}
+.oordeel .min {
+  color: var(--or);
+  padding-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.oordeel li.tip svg {
+  color: var(--s);
+}
+.oordeel .opbouw {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.oordeel summary {
+  cursor: pointer;
+  min-height: 32px;
+  line-height: 32px;
+  font-weight: 600;
+}
+.oordeel h4 {
+  margin: 12px 0 6px;
+  font-size: 15px;
+}
+.deelcijfers {
+  display: grid;
+  gap: 4px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  margin: 0;
+}
+.deelcijfers div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.deelcijfers dd {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 70px 30px;
+  gap: 8px;
+  align-items: center;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.deelcijfers meter {
+  width: 70px;
+  height: 12px;
+}
+.oordeel .verloop,
+.oordeel .ritten {
+  margin: 0;
+  gap: 3px;
+}
+.oordeel .verloop {
+  list-style: none;
+  padding: 0;
+  display: grid;
+}
+.oordeel .verloop li,
+.oordeel .ritten li {
+  grid-template-columns: minmax(56px, auto) 1fr;
+  gap: 10px;
+}
+.oordeel time {
+  color: var(--s);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Begin en rapport */
 .begin {
   min-height: 100%;

@@ -21,6 +21,7 @@ import type { KamerInfo } from './start';
 /* ---------- Beheer ---------- */
 export type Tab =
   | 'erger'
+  | 'realisme'
   | 'inzet'
   | 'nu'
   | 'inbox'

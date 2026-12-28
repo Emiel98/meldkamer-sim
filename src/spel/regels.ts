@@ -9,6 +9,7 @@ import { MELDINGEN, soort } from './meldingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
 import { PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type Premiumdeel, type PremiumRegels } from './premium';
 import type { Nederland, Post, Postsoort } from './nederland';
+import { keurRealisme, realismeVerschil, STANDAARDREALISME, type RealismeRegels } from './realisme';
 
 /** Alles wat de beheerder zelf kan instellen: prijzen, salaris, acties, posten en een mededeling. */
 export type Actiesoort = 'salaris' | 'opleiding' | 'korting' | 'ramp' | 'cadeau';
@@ -90,6 +91,7 @@ export interface Regels {
   weg: string[];
   bericht: Mededeling | null;
   /** ontbreekt bij regels van voor dit onderdeel */ erger?: ErgerRegels;
+  /** hoe echt bellers en eenheden doen en hoe zwaar elk deel van het cijfer telt; ontbreekt het, dan geldt de standaard */ realisme?: RealismeRegels;
   /** ontbreekt bij regels van voor de drone */ drone?: DroneRegels;
   /** hoeveel procent salaris je misloopt als je prioriteit er één of twee naast zit */ mis?: [number, number];
   /** ontbreekt bij regels van voor dit onderdeel */ begin?: BeginRegels;
@@ -142,6 +144,7 @@ export const zetRegels = (r: Regels | null | undefined): void => {
   regels = (): Regels => nu_,
   droneRegels = (): DroneRegels => nu_.drone ?? STANDAARDDRONE,
   ergerRegels = (): ErgerRegels => nu_.erger ?? STANDAARDERGER,
+  realismeRegels = (): RealismeRegels => nu_.realisme ?? STANDAARDREALISME,
   beginRegels = (): BeginRegels => nu_.begin ?? STANDAARDBEGIN;
 /** Procenten salaris die een verkeerde prioriteit kost. Nul als hij klopt of niet meetelt. */
 export const prioKost = (goed: number, koos: number | undefined): number => {
@@ -212,6 +215,7 @@ export type RegelActie =
       regio?: unknown;
       prijs?: unknown;
     }
+  | { d: 'realisme'; realisme: unknown }
   | { d: 'erger'; aan?: unknown; kans?: unknown; laat?: unknown }
   | { d: 'melding'; melding: unknown }
   | { d: 'meldingweg'; id: string }
@@ -445,6 +449,14 @@ export function doeRegels(
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       r.erger = n;
       return { r, wat: `Erger worden: ${wat.join(', ')}` };
+    }
+    case 'realisme': {
+      const n = keurRealisme(a.realisme);
+      if ('fout' in n) return n;
+      const wat = realismeVerschil(oud.realisme ?? STANDAARDREALISME, n);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      r.realisme = n;
+      return { r, wat: `Realisme: ${wat.join(', ')}` };
     }
     case 'drone': {
       const o = oud.drone ?? STANDAARDDRONE,

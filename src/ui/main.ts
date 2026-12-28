@@ -230,7 +230,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
       () => {
         ui.oordeel = null;
       },
-      html`${oordeel(ui.oordeel)}${
+      html`${oordeel(ui.oordeel, undefined, !opGsm())}${
         BEHEER
           ? nothing
           : html`<div class="actierij los"><button class="knop" @click=${() => {

@@ -70,7 +70,8 @@ export function proefMelding(e: EigenMelding): Proef | { fout: string } {
     5,
   );
   try {
-    zetRegels({ ...was, erger: { ...STANDAARDERGER, ...was.erger, aan: true, kans: 100 } });
+    // Een melding moet altijd goed kunnen aflopen, ook als het beheer het spel strenger of soepeler zette.
+    zetRegels({ ...was, realisme: undefined, erger: { ...STANDAARDERGER, ...was.erger, aan: true, kans: 100 } });
     s.vaart = 0;
     s.rooster = [{ t: 1, m: e.id, w: 47 }];
     s.gepland = 1e9;

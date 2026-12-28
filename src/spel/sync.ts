@@ -35,6 +35,14 @@ const gezien = new WeakMap<object, boolean>(),
     if (g === undefined) gezien.set(l, (g = l.length <= 200 && keurLijst(l).length === l.length));
     return g;
   };
+const keurRapport = (v: unknown): boolean => {
+  const r = v as Los;
+  return (
+    typeof v === 'object' &&
+    ['delen', 'af', 'loop', 'wie'].every((k) => Array.isArray(r[k]) && (r[k] as unknown[]).every(Array.isArray)) &&
+    ['goed', 'matig', 'slecht'].includes(r.afloop as string)
+  );
+};
 export function betrouwbaar(s: Spel): boolean {
   const o = s as unknown as Los,
     k = o.kamer as Los | undefined | null;
@@ -85,6 +93,8 @@ export function betrouwbaar(s: Spel): boolean {
     )
   )
     return false;
+  // Een rapport bij een cijfer gaat het scherm op, dus de vorm moet kloppen.
+  if (!soms(o.cijfers, (l) => rij(l) && l.every((c) => soms(c.rapport, keurRapport)))) return false;
   if (!k) return true;
   if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
   return (

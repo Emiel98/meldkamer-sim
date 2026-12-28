@@ -60,9 +60,11 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
         'Stuur meteen eenheden naar de achtervolging',
         'Zorg dat minstens drie eenheden meedoen',
         'De auto moet binnen 6 minuten klem staan',
-        'Staak de achtervolging niet',
+        'Antwoord als een eenheid vraagt of doorgaan nog verantwoord is',
       ],
-      extra: [],
+      extra: [
+        'Staken als het gevaarlijk is, zoals bij gladheid, hoge snelheid of te weinig eenheden, geeft een 9. Zonder reden is het een 6,5',
+      ],
     };
   eis.push('Neem op binnen 12 seconden');
   const sleutel = sleutelVan(m);
@@ -130,6 +132,7 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     extra.push(
       `Geef met de drone alles door wat je ziet. Doet niemand iets binnen ${tijd(droneRegels().minuut)}, dan duurt het werk ${droneRegels().procent[d]}% langer (${DRONESOORT[d].toLowerCase()})`,
     );
+  extra.push('Beantwoord vragen over de porto binnen 3 minuten');
   extra.push('Geef over de porto door wat de melder vertelde');
   if (m.tip) extra.push('Vraag een signalement en start Burgernet');
   return { eis, extra };

@@ -44,7 +44,10 @@ export function herijk(s: Spel, r: Routes, e: Eenheid): void {
     verschil >= 120 &&
     !e.sa?.some((q) => q.incident === e.incident && q.tekst.startsWith('Onze aanrijtijd'))
   ) {
-    praat(s, e, `Onze aanrijtijd is langer geworden. Nog ongeveer ${over(s, e)} minuten.`, { incident: e.incident });
+    praat(s, e, `Onze aanrijtijd is langer geworden. Nog ongeveer ${over(s, e)} minuten.`, {
+      incident: e.incident,
+      over: 'sitrep',
+    });
   }
 }
 
@@ -117,6 +120,7 @@ export const over = (s: Spel, e: Eenheid): number =>
 /** Een voertuig dat te lang geen onderhoud kreeg, valt onderweg stil. Een kwartier later is het weer gemaakt. */
 export function valtStil(s: Spel, r: Routes, e: Eenheid, i: Incident): void {
   const v = vast(e.id);
+  i.uitval ??= { t: s.tijd, er: e.rit ? e.rit.begon + e.rit.duur : s.tijd };
   los(s, r, i, e);
   e.status = 'BD';
   e.rit = undefined;

@@ -15,6 +15,8 @@ export type {
   Incident,
   Porto,
   Cijfer,
+  Rapport,
+  Afloop,
   Bed,
   Logregel,
   Instelling,
@@ -47,7 +49,7 @@ export {
 } from './sim/basis';
 export { BEGIN, nieuwSpel, kanRol, heeftPlek, past, opTijd, perUurNu, zelfdeTempo, verseWaar } from './sim/rooster';
 export { allesVol, dienstenVan, ruimte, werk } from './sim/ruimte';
-export { beller, gebied, nummerVan, zoekNummer, RINKEL, rinkelt, vanAnder, wachtrij } from './sim/bellers';
+export { beller, gebied, nummerVan, toonVan, zoekNummer, RINKEL, rinkelt, vanAnder, wachtrij } from './sim/bellers';
 export { adresKeuzes, spoedKeuze, ritKeuze, antwoordOp, openingVan, straksGezegd, nieuwIncident } from './sim/gesprek';
 export { nogOpen } from './sim/buiten';
 export { magAntwoord, praat, zend, roep } from './sim/porto';

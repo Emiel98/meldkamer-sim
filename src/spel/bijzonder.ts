@@ -506,6 +506,7 @@ export interface Jacht {
   keer: number;
   begon: number;
   snel: number;
+  /** een eenheid vroeg of doorgaan nog verantwoord is */ gevraagd?: true;
   uit?: { hoe: 'gepakt' | 'crash' | 'weg' | 'gestaakt'; t: number };
 }
 const AUTO = [
@@ -523,6 +524,16 @@ const volgers = (s: Spel, i: Incident): Eenheid[] =>
   [...new Set(i.eenheden)]
     .map((x) => eenheid(s, x))
     .filter((e) => e.status === 'AV' && e.incident === i.id && ['NH', 'VK'].includes(vast(e.id).rol));
+/** Waarom doorgaan gevaarlijk is, zoals de speler het op dat moment kan weten. Leeg als er weinig aan de hand is. */
+export function gevaarBij(s: Spel, i: Incident, j: Jacht): string[] {
+  const w = s.weer?.soort;
+  return [
+    w === 'glad' ? 'de weg is glad' : w === 'mist' ? 'er is mist' : w === 'storm' ? 'het stormt' : '',
+    j.snel >= 110 ? `hij rijdt ${j.snel} kilometer per uur` : '',
+    s.tijd - j.begon >= 300 ? 'de achtervolging duurt al lang' : '',
+    volgers(s, i).length <= 1 && s.tijd - j.begon >= 120 ? 'er is maar één eenheid bij' : '',
+  ].filter(Boolean);
+}
 function volgende(s: Spel, r: Routes, j: Jacht): void {
   const hier = plek(j.naar),
     l = adressen()
@@ -623,7 +634,8 @@ function einde(s: Spel, r: Routes, j: Jacht, i: Incident, hoe: NonNullable<Jacht
     bij = l.filter((e) => (e.status === 'AV' || e.status === 'TP') && ['NH', 'VK'].includes(vast(e.id).rol)),
     e = bij[0];
   j.uit = { hoe, t: s.tijd };
-  z.jacht = { hoe, duur: s.tijd - j.begon, n: bij.length };
+  const gevaar = hoe === 'gestaakt' || hoe === 'crash' ? gevaarBij(s, i, j) : [];
+  z.jacht = { hoe, duur: s.tijd - j.begon, n: bij.length, ...(gevaar.length ? { gevaar } : {}) };
   const p = plek(j.naar);
   if (hoe === 'weg' || hoe === 'gestaakt') {
     if (e)
@@ -734,6 +746,25 @@ export function stapJacht(s: Spel, r: Routes): void {
       }
     }
     const l = volgers(s, i);
+    // Wordt het gevaarlijk, dan vraagt de voorste eenheid één keer wat de meldkamer wil.
+    if (!j.gevraagd && l[0] && s.tijd - j.begon > 45) {
+      const gevaar = gevaarBij(s, i, j);
+      if (gevaar.length) {
+        j.gevraagd = true;
+        const tekst = gevaar.join(' en ');
+        zend(
+          s,
+          l[0],
+          {
+            tekst: `Meldkamer, ${tekst}. Gaan wij door of stoppen wij?`,
+            vraag: true,
+            urgent: true,
+            incident: i.id,
+          },
+          1,
+        );
+      }
+    }
     for (const [n, e] of l.entries()) {
       const q = opRit(r, j.rit, Math.max(j.rit.begon, s.tijd - 1.6 * (n + 1)));
       e.ll = q.ll;

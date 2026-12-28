@@ -32,6 +32,7 @@ import {
   rinkelt,
   stap,
   straksGezegd,
+  toonVan,
   uurNu,
   wachtrij,
   zelfdeTempo,
@@ -200,7 +201,7 @@ function stemmenBij(s: Spel, t: Taak[]): void {
     belt = !g && t.includes('bel') ? s.gesprekken.find((x) => x.status === 'belt') : undefined;
   for (const x of g ? [g] : belt ? [belt] : [])
     if (metToestel !== x.id)
-      for (const z of straksGezegd(s, x)) spraak.zetKlaar(z, stemBij(s, x), melding(s.zaken[x.zaak].m).gemoed);
+      for (const z of straksGezegd(s, x)) spraak.zetKlaar(z, stemBij(s, x), toonVan(s, x, melding(s.zaken[x.zaak].m)));
   const nr = (p?: Porto): number => (p ? Number(p.id.slice(1)) : 0),
     laatste = nr(s.porto[s.porto.length - 1]),
     n = portoTot;
@@ -234,17 +235,7 @@ function spreek(voor: number): void {
   gezegd = r.id;
   if (!keur.geluid) return;
   const m = melding(s.zaken[g.zaak].m),
-    gemoed = g.extern
-      ? 'kalm'
-      : g.regels.some((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.') &&
-          (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward')
-        ? 'kalm'
-        : m.gemoed === 'bang' &&
-            g.opgenomen !== undefined &&
-            s.tijd - g.opgenomen >= 120 &&
-            !s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0)
-          ? 'paniek'
-          : m.gemoed,
+    gemoed = g.extern ? 'kalm' : toonVan(s, g, m),
     zelf = () => {
       if (!keur.voorlezen) return;
       if (metEcht !== g.id && (metToestel === g.id || !spraak.kanEcht())) {
