@@ -350,7 +350,7 @@ export function spontaneBeller(s: Spel, g: Gesprek): void {
   if (m.geen || m.lastig || s.tijd - g.opgenomen < 90 || s.incidenten.some(i => i.zaak === g.zaak && i.ingezet.length > 0)) return;
   const verstreken = s.tijd - g.opgenomen;
   const onderbroken = s.gesprekken.some(q => q.zaak === g.zaak && q.regels.some(r => r.w === 's' && r.t === 'De verbinding is onverwacht verbroken.'));
-  if (verstreken >= 150 && !s.gesprekken.some(q => q.id !== g.id && q.door === g.door && q.status === 'wacht') && !onderbroken && g.soort !== 'terug' && g.soort !== 'terugbel' && m.gemoed === 'gehaast' && g.id.charCodeAt(g.id.length - 1) % 7 === 0) {
+  if (verstreken >= 150 && !s.gesprekken.some(q => q.id !== g.id && q.door === g.door && q.opgenomen !== undefined && (q.einde === undefined || q.einde >= g.opgenomen!)) && !onderbroken && g.soort !== 'terug' && g.soort !== 'terugbel' && m.gemoed === 'gehaast' && g.id.charCodeAt(g.id.length - 1) % 7 === 0) {
     zegt(s, g, 'b', 'Hallo? Bent u er nog?');
     zegt(s, g, 's', 'De verbinding is onverwacht verbroken.');
     g.status = 'klaar'; g.einde = s.tijd; g.bezig = false;
