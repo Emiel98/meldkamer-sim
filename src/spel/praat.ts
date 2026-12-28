@@ -185,7 +185,7 @@ export function zegtEenheid(t: string, feiten: string[], k: number): string {
     return kies(['Klinkt goed, zodra het rustig is.', 'Daar hebben wij wel zin in.', 'Zet het maar vast klaar.']);
   if (/succes|sterkte|rustig aan|werkze/.test(s)) return kies(['Dank je, jij ook.', 'Komt goed.']);
   // Een algemene oproep of bevestiging is geen verzoek om incidentinformatie.
-  if (/\b(zeg(t)? (u |het )?maar|meldkamer luistert|kom maar door|ga uw gang)\b/.test(s)) return 'Meldkamer, wij luisteren.';
+  if (/\b(zeg(t)? (u )?(het )?maar|meldkamer luistert|kom maar door|ga uw gang)\b/.test(s)) return 'Meldkamer, wij luisteren.';
   const f = vraagt ? pastBij(t, feiten.map((x) => [x, x])) : undefined;
   if (f) return f;
   return vraagt
