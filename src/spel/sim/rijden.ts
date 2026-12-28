@@ -35,8 +35,12 @@ export function herijk(s: Spel, r: Routes, e: Eenheid): void {
   if (!rit.duur || !nu || Math.abs(nu / rit.duur - 1) < 0.02) return;
   const f = Math.min(1, Math.max(0, (s.tijd - rit.begon) / rit.duur));
   if (f >= 1) return;
+  const verschil = (1 - f) * (nu - rit.duur);
   rit.duur = nu;
   rit.begon = s.tijd - f * nu;
+  if (e.status === 'AR' && e.incident && verschil >= 120 && !e.sa?.some((q) => q.incident === e.incident && q.tekst.startsWith('Onze aanrijtijd'))) {
+    praat(s, e, `Onze aanrijtijd is langer geworden. Nog ongeveer ${over(s, e)} minuten.`, { incident: e.incident });
+  }
 }
 
 /** Andere prioriteit tijdens de rit: de eenheid blijft waar hij is en rijdt vanaf hier sneller of langzamer. */
