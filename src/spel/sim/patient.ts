@@ -243,6 +243,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     if (heli && p.arts && heli.pat === undefined) {
       heli.pat = p.id;
       p.klaar = Math.max(p.klaar!, s.tijd + 300);
+      praat(s, heli, 'Wij hebben de patiënt samen met de ambulance in behandeling.', { incident: heli.incident, pat: p.id });
     }
     if (s.tijd < p.klaar! || wachtArts || wachtTil) continue;
     if (!p.naar) {
