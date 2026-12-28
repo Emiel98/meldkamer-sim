@@ -1,4 +1,6 @@
-import { plek } from '../spel/gebied';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { plek, plekken } from '../spel/gebied';
 import { nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -66,6 +68,39 @@ export const LIJN = {
   oms: 'Brandmelder',
   uit: 'Jij belt',
 } as const;
+class LocatieKaart extends HTMLElement {
+  private kaart?: L.Map;
+  private laag?: L.LayerGroup;
+  private sleutel = '';
+  connectedCallback(): void { this.style.display = 'block'; this.style.height = '180px'; this.teken(); }
+  disconnectedCallback(): void { this.kaart?.remove(); this.kaart = undefined; this.laag = undefined; this.sleutel = ''; }
+  static get observedAttributes(): string[] { return ['data-punten', 'data-exact']; }
+  attributeChangedCallback(): void { if (this.isConnected) this.teken(); }
+  private teken(): void {
+    const sleutel = (this.dataset.punten ?? '') + this.dataset.exact;
+    if (sleutel === this.sleutel || !this.dataset.punten) return;
+    const punten = JSON.parse(this.dataset.punten) as [number, number][];
+    if (!punten.length) return;
+    if (!this.kaart) {
+      this.kaart = L.map(this, { zoomControl: true, attributionControl: true }).setView(punten[0], 14);
+      L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', { attribution: 'Kadaster, CC BY 4.0', maxZoom: 18 }).addTo(this.kaart);
+      this.laag = L.layerGroup().addTo(this.kaart);
+    }
+    this.sleutel = sleutel;
+    this.laag!.clearLayers();
+    if (this.dataset.exact === 'true') {
+      L.marker(punten[0]).addTo(this.laag!);
+      this.kaart.setView(punten[0], 17);
+    } else {
+      const grenzen = L.latLngBounds(punten).pad(0.25);
+      L.rectangle(grenzen, { color: '#2879bd', fillOpacity: 0.12 }).addTo(this.laag!);
+      this.kaart.fitBounds(grenzen, { maxZoom: 14, padding: [12, 12] });
+    }
+    requestAnimationFrame(() => this.kaart?.invalidateSize());
+  }
+}
+if (!customElements.get('locatie-kaart')) customElements.define('locatie-kaart', LocatieKaart);
+
 /** Privé locatievenster van de aanname, zonder huisnummer vóór de uitvraag. */
 export function locatieVenster(x: Spel, g: Gesprek): TemplateResult | typeof nothing {
   if (g.extern || g.door !== st.ik || g.opgenomen === undefined) return nothing;
@@ -73,7 +108,10 @@ export function locatieVenster(x: Spel, g: Gesprek): TemplateResult | typeof not
   const p = plek(w.plek);
   const exact = g.lijn === 'oms' || ((g.gevraagd.includes('adres') || g.gevraagd.includes('paal')) &&
     adresKeuzes(x, g).some((k) => k.plek === w.plek));
-  return html`<section class="plaatsbalk" aria-label="Locatievenster" aria-live="polite"><strong>${exact ? 'Incidentlocatie bekend' : 'Globale locatie van de melding'}</strong><div>${p.straat || gebied(x, g)}${exact && w.nr ? ' ' + w.nr : ''}, ${p.plaats}</div><small>${exact ? 'Adres opgevraagd' : 'Exacte locatie onbekend. Vraag het adres of de hectometerpaal.'}</small><div>Telefoonnummer: ${nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend'}</div></section>`;
+  const straat = plekken().filter((k) => p.straat && k.straat === p.straat && k.plaats === p.plaats);
+  const gebiedPunten = straat.length > 1 ? straat : plekken().filter((k) => k.plaats === p.plaats);
+  const punten = (exact ? [p] : gebiedPunten).map((k) => [k.ll[1], k.ll[0]]);
+  return html`<section class="plaatsbalk" aria-label="Locatievenster" aria-live="polite"><strong>${exact ? 'Incidentlocatie bekend' : 'Globale locatie van de melding'}</strong><div>${p.straat || gebied(x, g)}${exact && w.nr ? ' ' + w.nr : ''}, ${p.plaats}</div><small>${exact ? 'Adres opgevraagd' : 'Exacte locatie onbekend. Vraag het adres of de hectometerpaal.'}</small><locatie-kaart data-punten=${JSON.stringify(punten)} data-exact=${String(exact)}></locatie-kaart><div>Telefoonnummer: ${nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend'}</div></section>`;
 }
 export const naam = (x: Spel, g: Gesprek): string =>
   g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : 'Naam onbekend';
