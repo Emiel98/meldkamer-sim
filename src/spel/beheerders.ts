@@ -1,7 +1,9 @@
 /** Regels voor beheeraccounts die scherm en server delen. Er is altijd precies één hoofdbeheerder; die mag alles. */
-export type Recht = 'meekijken' | 'berichten' | 'problemen' | 'cijfers' | 'spelers' | 'regels' | 'premium' | 'wissen';
+export type Recht =
+  'meekijken' | 'ongezien' | 'berichten' | 'problemen' | 'cijfers' | 'spelers' | 'regels' | 'premium' | 'wissen';
 export const RECHT: Record<Recht, { naam: string; uitleg: string }> = {
   meekijken: { naam: 'Meekijken', uitleg: 'Live meekijken met een speler' },
+  ongezien: { naam: 'Ongezien meekijken', uitleg: 'Zonder service-pin meekijken, zonder dat de speler het ziet' },
   berichten: { naam: 'Berichten', uitleg: 'Berichten en meldingen naar spelers sturen' },
   problemen: { naam: 'Problemen', uitleg: 'Problemen van spelers lezen en beantwoorden' },
   cijfers: { naam: 'Cijfers en status', uitleg: 'Zien hoeveel er wordt gespeeld en of alles werkt' },

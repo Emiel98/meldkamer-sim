@@ -347,6 +347,7 @@ option {
   font-size: 14px;
 }
 .oproep button {
+  padding-inline: 6px;
   background: #27a858;
   color: #04180b;
   font-weight: 600;
@@ -7180,6 +7181,8 @@ select.koppel {
   border-radius: 2px;
   color: #fff;
   background: #137a3c;
+  width: calc(100% - 8px);
+  min-width: 0;
 }
 .r1 .wachtrij .oproep.oms button {
   background: #b52c22;

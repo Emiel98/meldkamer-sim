@@ -1,3 +1,4 @@
+import { jaTekst } from './eenheden';
 import { jaagt, schaalNaam } from './bijzonder';
 import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, vloot, type Dienst, type Eenheid } from './eenheden';
 import { plekNaam } from './gebied';
@@ -759,6 +760,16 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         ),
         klaar('Begrepen', { b: 4, h: undefined, k: 'gewoon' }),
       ];
+    if (p.soort === 'jacht' && q?.status === 'open')
+      return [
+        k(
+          `staak:${p.id}`,
+          'Stop de achtervolging',
+          { i: 'terug', k: 'rood', b: 4, h: 2 },
+          { a: [{ d: 'staak', incident: q.id }] },
+        ),
+        klaar(jaTekst(p), { b: 4, h: undefined }),
+      ];
     if (p.rol && q && mijn.includes(ROLDIENST[p.rol[0]]))
       return [
         ...(haast ? [haast] : []),
@@ -824,7 +835,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
       ];
     }
     return [
-      klaar(p.soort === 'uitmelden' ? 'Akkoord' : 'Begrepen'),
+      klaar(jaTekst(p)),
       ...(q && jaagt(x, q)
         ? [k(`grootpc:${q.id}`, 'Achtervolging', { i: 'oog', b: 4, s: 'op je pc' }, { pc: [['groot', q.id]] })]
         : []),

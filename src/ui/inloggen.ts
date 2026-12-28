@@ -250,7 +250,7 @@ export function vormIn(v: Vormin): [string, TemplateResult] {
     case 'maak':
       return [
         'Maak een account',
-        html`<form class="account" @submit=${stuurIn}><p>Je korps, geld en diensten staan dan op elk toestel waar je inlogt.</p>${veld('Spelnaam', 'naam', 'username', '3 tot 20 letters, cijfers, - of _. Andere spelers zien deze naam.')}${veld('Wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${meeVink()}${melding()}${knop('Maak account')}<p class="klein">We vragen geen e-mailadres. Je wachtwoord wordt nooit opgestuurd of bewaard. De beheerder ziet je spelnaam, je gemiddelde cijfer en wanneer je speelde. Meekijken met je dienst kan alleen als jij je service-pin doorgeeft.</p></form>`,
+        html`<form class="account" @submit=${stuurIn}><p>Je korps, geld en diensten staan dan op elk toestel waar je inlogt.</p>${veld('Spelnaam', 'naam', 'username', '3 tot 20 letters, cijfers, - of _. Andere spelers zien deze naam.')}${veld('Wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${meeVink()}${melding()}${knop('Maak account')}<p class="klein">We vragen geen e-mailadres. Je wachtwoord wordt nooit opgestuurd of bewaard. De beheerder ziet je spelnaam, je gemiddelde cijfer en wanneer je speelde. Hij kan ook meekijken met je dienst, zonder dat je dat altijd ziet.</p></form>`,
       ];
     case 'herstel':
       return [

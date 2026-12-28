@@ -46,6 +46,7 @@ export type NaarSpeler =
   | {
       t: 'kijkers';
       n: number;
+      /** zoveel kijken er ongezien; de speler krijgt dat niet in beeld, maar stuurt wel zijn stand */ stil?: number;
       /** kijken mee bij een ander in dezelfde dienst, en zien jouw gesprekken dus ook */ mee?: number;
     }
   | { t: 'bericht'; tekst: string }
@@ -54,13 +55,19 @@ export type NaarSpeler =
       t: 'pin';
       pin: string;
       wie: string;
+      /** de vorige is gebruikt; dit is de volgende */ nieuw?: string;
     }
   | /** er is iets veranderd in de regels of in je korps */ {
       t: 'regels';
       /** nieuwste versie van de regels */ v: number;
     };
 export type VanBeheer =
-  | { t: 'kijk'; id: string | null; /** service-pin die de speler doorgaf */ pin?: string }
+  | {
+      t: 'kijk';
+      id: string | null;
+      /** service-pin die de speler doorgaf */ pin?: string;
+      /** zonder pin, en zonder dat de speler het ziet */ stil?: boolean;
+    }
   | { t: 'bericht'; /** leeg: iedereen die nu speelt */ id: string; tekst: string }
   | { t: 'melding'; id: string; m: string; w: number };
 export type NaarBeheer =

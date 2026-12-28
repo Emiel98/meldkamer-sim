@@ -167,29 +167,19 @@ export class Beheerders {
       s = t ? await this.st.get<Sessie>(`sessie:${await sha(t)}`) : undefined;
     return typeof s === 'number' && s > Date.now();
   }
-  /** Had deze beheerder de service-pin van deze speler al goed? Dat geldt op al zijn toestellen, tot de speler een nieuwe pin maakt. */
-  async kentPin(wie: Wie, speler: string, nr: string): Promise<boolean> {
-    return (await this.st.get<string>(`kijk:${wie.sleutel}:${speler}`)) === nr;
-  }
   /** Controleert de service-pin die een speler doorgaf. Vijf keer fout is een kwartier wachten; dat staat in de opslag, zodat het ook na een herstart geldt. */
-  async pinKlopt(
-    getypt: unknown,
-    wie: Wie,
-    speler: string,
-    echt: { pin: string; nr: string },
-  ): Promise<'ok' | 'fout' | 'druk'> {
+  async pinKlopt(getypt: unknown, wie: Wie, echt: string): Promise<'ok' | 'fout' | 'druk'> {
     const k = `pinmis:${wie.sleutel}`,
       nu = Date.now(),
       m = await this.st.get<{ n: number; tot: number }>(k),
       n = m && m.tot > nu ? m.n : 0;
     if (n >= 5) return 'druk';
-    if (typeof getypt !== 'string' || !gelijk(getypt.replace(/\s/g, '').slice(0, 12), echt.pin)) {
+    if (typeof getypt !== 'string' || !gelijk(getypt.replace(/\s/g, '').slice(0, 12), echt)) {
       await this.st.put(k, { n: n + 1, tot: n && m ? m.tot : nu + KWARTIER });
       if (n + 1 >= 5) await this.log(wie.naam, 'Vijf keer een verkeerde service-pin');
       return n + 1 >= 5 ? 'druk' : 'fout';
     }
     await this.st.delete(k);
-    await this.st.put(`kijk:${wie.sleutel}:${speler}`, echt.nr);
     return 'ok';
   }
   /** Alles over inloggen en accounts. Geeft `null` als het pad hier niet hoort. */

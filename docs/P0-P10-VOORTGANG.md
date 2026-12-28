@@ -34,6 +34,10 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `588aacf` | Uitnodiging komt ook aan na de achtergrond en tijdens samen spelen | Geslaagd | Geslaagd |
 | `d40256e` | Gedeelde link staat bovenaan het beginscherm | Geslaagd | Geslaagd, uitnodigen op de site nagespeeld |
 | `f3f8eba` | Medespelers afgeschermd, incidenten samenvoegen, achtervolging vanuit het beheer | Geslaagd | Geslaagd, op de site nagespeeld |
+| `d1a52c5` | Documentatie | **Mislukt**: een test duurde op GitHub langer dan 5 seconden | Geslaagd |
+| `bef622c` | Tests krijgen op trage computers genoeg tijd | Geslaagd | Geslaagd |
+| `4c3b7c7` | Samen spelen: gekozen incident staat meteen open, spoed en mislukt alarm altijd in beeld | Geslaagd | Geslaagd, met twee spelers nagespeeld |
+| `578c9a8` | Extra voertuigen helpen mee, maximale duur van een melding in het beheer | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

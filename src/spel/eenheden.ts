@@ -177,11 +177,14 @@ export interface Spraak {
   vraag: boolean;
   incident?: string;
   pat?: string;
-  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger' | 'mee';
+  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger' | 'mee' | 'jacht';
   /** gevraagde maat, GRIP of prioriteit */ x?: number;
   /** gevraagde eenheden */ rol?: Rol[];
   /** gevraagde instantie */ extern?: string;
 }
+/** Wat er op de knop staat om een vraag te beantwoorden. */
+export const jaTekst = (p: { soort?: Spraak['soort'] }): string =>
+  p.soort === 'uitmelden' ? 'Akkoord' : p.soort === 'jacht' ? 'Ga door' : 'Begrepen';
 export interface Eenheid {
   id: string;
   status: Status;

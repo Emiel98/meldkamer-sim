@@ -721,6 +721,7 @@ export function staak(s: Spel, r: Routes, i: Incident, wie: string): void {
   const j = jaagt(s, i),
     e = volgers(s, i)[0];
   if (!j) return;
+  for (const p of s.porto) if (p.incident === i.id && p.soort === 'jacht') p.antwoord ??= s.tijd;
   if (e) roep(s, e, wie, 'Het wordt te gevaarlijk. Staak de achtervolging.');
   einde(s, r, j, i, 'gestaakt');
 }
@@ -781,6 +782,7 @@ export function stapJacht(s: Spel, r: Routes): void {
           {
             tekst: `Meldkamer, ${tekst}. Gaan wij door of stoppen wij?`,
             vraag: true,
+            soort: 'jacht',
             urgent: true,
             incident: i.id,
           },

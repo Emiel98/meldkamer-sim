@@ -286,7 +286,7 @@ export function beginscherm(): TemplateResult {
           }),
         )}${jouwVinken()}`,
     )}${vouw('probleem', 'Probleem melden', 'De beheerder leest mee en laat iets weten', () => html`<p>Loopt er iets vast of klopt er iets niet? Schrijf het op, dan kijkt de beheerder ernaar. Hier zie je ook wat er met je eerdere meldingen is gebeurd.</p>${probleemknop('', 'vast', 'Meld een probleem')}`)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>`,
-    voet: html`<div class="korpsvoet"><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.${ui.deel === 'instel' ? ' De adressen zijn echt, maar wat er gebeurt, de namen, prijzen en aantallen zijn verzonnen. Een beheerder kan alleen meekijken als jij je service-pin doorgeeft. Speel je samen, dan is de pin van één van jullie genoeg. Je ziet het als er iemand kijkt.' : ''}</p>${regellinks()}</div>`,
+    voet: html`<div class="korpsvoet"><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.${ui.deel === 'instel' ? ' De adressen zijn echt, maar wat er gebeurt, de namen, prijzen en aantallen zijn verzonnen. Een beheerder kan meekijken met je dienst. Geef je hem je service-pin, dan zie je dat hij kijkt. Hij kan ook zonder pin meekijken, en dat zie je niet.' : ''}</p>${regellinks()}</div>`,
   })}${accountvenster()}${probleemvenster()}${waarschuwing()}${wilNieuw()}`;
 }
 export function rapport(x: Spel): TemplateResult {

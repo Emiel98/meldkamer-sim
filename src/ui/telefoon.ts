@@ -1,3 +1,4 @@
+import { jaTekst } from '../spel/eenheden';
 import { zaakVan } from '../spel/sim/basis';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -345,7 +346,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
               }}>Bel ${EXTERN[p.extern as ExternId].bel}</button>`
             : grootknop(p, i)
     }
-    ${p.soort === 'bestemming' ? nothing : html`<button class="knop ${p.rol || p.extern || grootknop(p, i) !== nothing ? '' : 'groen'}" @click=${() => stuur({ d: 'porto', id: p.id })}>${p.soort === 'uitmelden' ? 'Akkoord' : 'Begrepen'}</button>`}${i && jaagt(x, i) ? html`<button class="knop" @click=${() => naarOpschalen(i)}>Bekijk achtervolging</button>` : i && !p.rol && p.soort !== 'bestemming' ? html`<button class="knop" @click=${naar}>Naar incident</button>` : nothing}</div>`
+    ${p.soort === 'bestemming' ? nothing : html`<button class="knop ${p.rol || p.extern || grootknop(p, i) !== nothing ? '' : 'groen'}" @click=${() => stuur({ d: 'porto', id: p.id })}>${jaTekst(p)}</button>`}${i && jaagt(x, i) ? html`<button class="knop" @click=${() => naarOpschalen(i)}>Bekijk achtervolging</button>` : i && !p.rol && p.soort !== 'bestemming' ? html`<button class="knop" @click=${naar}>Naar incident</button>` : nothing}</div>`
       : magAntwoord(x, p)
         ? html`<div class="knoppen" data-les="begrepen">${antwoorden(p)}<button class="knop" @click=${() => openChat(p.eenheid)}>Vraag iets</button></div>`
         : nothing

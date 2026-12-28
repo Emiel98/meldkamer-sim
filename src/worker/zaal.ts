@@ -65,6 +65,7 @@ type Bij =
   | {
       r: 'beheer';
       kijkt: string | null;
+      /** kijkt zonder pin; de speler krijgt dat niet te zien */ stil?: boolean;
       toestel: string;
       /** wie er is ingelogd; ontbreekt bij een verbinding van voor de accounts */ ik?: Wie;
     };
@@ -116,10 +117,11 @@ export class Zaal extends DurableObject<ZaalEnv> {
       /* al weg */
     }
   }
-  private kijkers = (id: string): WebSocket[] =>
+  /** Wie er naar deze speler kijkt. Met `stil` alleen wie dat ongezien doet, of juist niet. */
+  private kijkers = (id: string, stil?: boolean): WebSocket[] =>
     this.beheer().filter((b) => {
       const x = this.wie(b);
-      return x?.r === 'beheer' && x.kijkt === id;
+      return x?.r === 'beheer' && x.kijkt === id && (stil === undefined || !!x.stil === stil);
     });
   private lijst(): Aanwezig[] {
     return this.spelers().flatMap((w) => {
@@ -155,23 +157,23 @@ export class Zaal extends DurableObject<ZaalEnv> {
     }
   }
   /** Wie er naar deze speler kijkt, en wie dat doet via een ander in dezelfde dienst. */
-  private tel(x: Extract<Bij, { r: 'speler' }>): { n: number; mee: number } {
-    const n = this.kijkers(x.id).length;
+  private tel(x: Extract<Bij, { r: 'speler' }>): { n: number; mee: number; stil: number } {
+    const n = this.kijkers(x.id, false).length;
     let mee = 0;
     if (x.code)
       for (const w of this.spelers()) {
         const y = this.wie(w);
-        if (y?.r === 'speler' && y.id && y.id !== x.id && y.code === x.code) mee += this.kijkers(y.id).length;
+        if (y?.r === 'speler' && y.id && y.id !== x.id && y.code === x.code) mee += this.kijkers(y.id, false).length;
       }
-    return { n, mee };
+    return { n, mee, stil: this.kijkers(x.id, true).length };
   }
   private telKijkers(): void {
     for (const w of this.spelers()) {
       const x = this.wie(w);
       if (x?.r !== 'speler' || !x.id) continue;
       const t = this.tel(x),
-        k = `${t.n}.${t.mee}`;
-      if ((x.tel ?? '0.0') !== k) {
+        k = `${t.n}.${t.mee}.${t.stil}`;
+      if ((x.tel ?? '0.0.0') !== k) {
         w.serializeAttachment({ ...x, tel: k });
         this.stuur(w, { t: 'kijkers', ...t });
       }
@@ -1056,8 +1058,11 @@ export class Zaal extends DurableObject<ZaalEnv> {
         }
       };
     if (q.t === 'kijk' && (q.id === null || magDit(ik, 'meekijken'))) {
-      // Zonder de service-pin van deze speler komt er geen beeld. De speler ziet zijn pin in beeld en beslist zelf of hij hem doorgeeft.
-      if (isId(q.id)) {
+      const stil = q.stil === true;
+      if (stil && !magDit(ik, 'ongezien')) return;
+      const al = x.kijkt === q.id && !!x.stil === stil;
+      // Zichtbaar meekijken kan alleen met de service-pin van deze speler. Een pin werkt één keer: wie opnieuw begint, vraagt een nieuwe.
+      if (isId(q.id) && !stil && !al) {
         const y = this.spelers()
             .map(this.wie)
             .find((z) => z?.r === 'speler' && z.id === q.id),
@@ -1066,25 +1071,30 @@ export class Zaal extends DurableObject<ZaalEnv> {
           this.stuur(ws, { t: 'weg', id: q.id });
           return;
         }
-        const sl = naamSleutel(acc),
-          echt = await this.env.SPELER.get(this.env.SPELER.idFromName(sl)).pinVoorZaal();
+        const speler = this.env.SPELER.get(this.env.SPELER.idFromName(naamSleutel(acc))),
+          echt = await speler.pinVoorZaal();
         if (!echt) {
           this.stuur(ws, { t: 'weg', id: q.id });
           return;
         }
-        if (!(await this.poort.kentPin(ik, sl, echt.nr))) {
-          const p = q.pin ? await this.poort.pinKlopt(q.pin, ik, sl, echt) : 'nodig';
-          if (p !== 'ok') {
-            this.stuur(ws, { t: 'pin', id: q.id, wat: p });
-            if (p === 'nodig') naar(q.id, { t: 'pin', pin: echt.pin, wie: ik.naam });
-            return;
-          }
-          naar(q.id, { t: 'pin', pin: '', wie: ik.naam });
+        const p = q.pin ? await this.poort.pinKlopt(q.pin, ik, echt) : 'nodig';
+        if (p !== 'ok') {
+          this.stuur(ws, { t: 'pin', id: q.id, wat: p });
+          if (p === 'nodig') naar(q.id, { t: 'pin', pin: echt, wie: ik.naam });
+          return;
         }
+        naar(q.id, { t: 'pin', pin: '', wie: ik.naam, nieuw: (await speler.pinVoorZaal(true)) ?? undefined });
       }
       const oud = x.kijkt;
-      ws.serializeAttachment({ r: 'beheer', kijkt: isId(q.id) ? q.id : null, toestel: x.toestel, ik });
-      if (isId(q.id) && q.id !== oud) await this.log(x.toestel, `Meegekeken met ${this.naamBij(q.id)}`, ik.naam);
+      ws.serializeAttachment({
+        r: 'beheer',
+        kijkt: isId(q.id) ? q.id : null,
+        stil: isId(q.id) && stil,
+        toestel: x.toestel,
+        ik,
+      });
+      if (isId(q.id) && (q.id !== oud || !al))
+        await this.log(x.toestel, `${stil ? 'Ongezien meegekeken' : 'Meegekeken'} met ${this.naamBij(q.id)}`, ik.naam);
       this.telKijkers();
       this.meld();
     }
@@ -1112,7 +1122,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
       }
     }
   }
-  /** De speler maakte een nieuwe pin: wie nu meekijkt, ziet meteen niets meer. */
+  /** De speler maakte een nieuwe pin: wie met een pin meekijkt, ziet meteen niets meer. */
   async stopKijken(naam: string): Promise<void> {
     const ids = new Set(
       this.spelers().flatMap((w) => {
@@ -1122,7 +1132,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
     );
     for (const b of this.beheer()) {
       const x = this.wie(b);
-      if (x?.r === 'beheer' && x.kijkt && ids.has(x.kijkt)) {
+      if (x?.r === 'beheer' && x.kijkt && !x.stil && ids.has(x.kijkt)) {
         b.serializeAttachment({ ...x, kijkt: null });
         this.stuur(b, { t: 'pin', id: x.kijkt, wat: 'nodig' });
       }

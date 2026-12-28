@@ -51,11 +51,13 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         wie,
         p.soort === 'uitmelden'
           ? 'Akkoord, tot de volgende keer.'
-          : a.zeg === 'goed'
-            ? 'Begrepen. Goed gedaan.'
-            : a.zeg === 'hoogte'
-              ? 'Begrepen, houd mij op de hoogte.'
-              : 'Begrepen.',
+          : p.soort === 'jacht'
+            ? 'Ga door met de achtervolging, maar wees voorzichtig.'
+            : a.zeg === 'goed'
+              ? 'Begrepen. Goed gedaan.'
+              : a.zeg === 'hoogte'
+                ? 'Begrepen, houd mij op de hoogte.'
+                : 'Begrepen.',
       );
       if (a.zeg === 'hoogte') zend(s, e, { tekst: 'Doen wij.', af: true }, 3);
       if (p.soort === 'uitmelden' && vrij(e) && !e.incident && !e.rit) buiten(s, e);

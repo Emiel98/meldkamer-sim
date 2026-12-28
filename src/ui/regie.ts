@@ -381,7 +381,7 @@ export function zetIndeling(): void {
   ververs();
 }
 
-/* ---------- Meekijken: de speler ziet altijd wanneer de beheerder kijkt ---------- */
+/* ---------- Meekijken: met een service-pin ziet de speler het, ongezien niet ---------- */
 let lijn: Lijn<NaarSpeler, VanSpeler> | null = null,
   kortOp = -1e9,
   standOp = -1e9,
@@ -401,14 +401,17 @@ function gaLive(): void {
     (d) => {
       if (d.t === 'kijkers') {
         ui.kijkers = d.n + (d.mee ?? 0);
-        if (d.n !== kijkt) {
-          kijkt = d.n;
+        // Wie ongezien kijkt, heeft de stand ook nodig, maar komt niet in beeld.
+        const n = d.n + (d.stil ?? 0);
+        if (n !== kijkt) {
+          kijkt = n;
           standOp = -1e9;
           voorBeheer.leeg();
         }
       }
       if (d.t === 'pin') {
         ui.pinvraag = d.pin ? { pin: d.pin, wie: d.wie } : null;
+        if (d.nieuw && acc.info) acc.info.pin = d.nieuw;
         if (d.pin && keur.geluid) geluid.porto(true);
       }
       if (d.t === 'vriend') {

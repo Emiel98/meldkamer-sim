@@ -65,9 +65,11 @@ export const beheer = {
   bericht: '',
   meld: '',
   gestuurd: '',
+  /** kijk je ongezien mee? */ stil: false,
+  /** speler waarbij je nog kiest hoe je meekijkt */ kiest: null as string | null,
   /** meekijken wacht op de service-pin */ pin: null as { id: string; wat: 'nodig' | 'fout' | 'druk' | 'geen' } | null,
 };
-/** De pin die je net typte. Is hij goed, dan onthoudt de server dat je bij deze speler mag meekijken. */
+/** De pin die je net typte. Hij werkt één keer. */
 let pin = '';
 export const metPin = (getypt: string): void => {
   const id = beheer.pin?.id;
@@ -78,7 +80,7 @@ export const metPin = (getypt: string): void => {
 const kijkBericht = (id: string | null): VanBeheer => {
   const p = pin;
   pin = '';
-  return { t: 'kijk', id, ...(id && p ? { pin: p } : {}) };
+  return { t: 'kijk', id, ...(id && p ? { pin: p } : {}), ...(id && beheer.stil ? { stil: true } : {}) };
 };
 let regie: Lijn<NaarBeheer, VanBeheer> | null = null;
 /** Mag deze beheerder dit? De server controleert het zelf ook. */
@@ -214,7 +216,15 @@ export const uitgelogd = (): void => {
   ververs();
   void wieBenIk();
 };
-export function kijk(id: string | null): void {
+/** Mag je ook ongezien kijken, dan kies je eerst. */
+export function wilKijken(id: string): void {
+  if (mag('ongezien')) beheer.kiest = id;
+  else kijk(id);
+  ververs();
+}
+export function kijk(id: string | null, stil = false): void {
+  beheer.kiest = null;
+  beheer.stil = !!id && stil;
   meldOpen = false;
   meldZoek = meldDienst = meldType = beheer.meld = '';
   beheer.kijkt = id;
@@ -256,7 +266,7 @@ let meldZoek = '',
   meldType = '';
 export function kijkbalk(): TemplateResult {
   const p = beheer.spelers.find((q) => q.id === beheer.kijkt);
-  return html`<div class="kijkbalk"><button class="knop" @click=${() => kijk(null)}>${ic.terug} Alle spelers</button><b>Je kijkt mee met ${p?.naam ?? 'een speler'}</b>
+  return html`<div class="kijkbalk"><button class="knop" @click=${() => kijk(null)}>${ic.terug} Alle spelers</button><b>Je kijkt ${beheer.stil ? 'ongezien ' : ''}mee met ${p?.naam ?? 'een speler'}</b>
     ${
       mag('berichten')
         ? html`<form @submit=${(e: Event) => {

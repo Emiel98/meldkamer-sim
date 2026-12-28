@@ -44,13 +44,14 @@ import {
   haalProblemen,
   isOpen,
   kijk,
+  wilKijken,
   mag,
   stuurBericht,
   uitgelogd,
   zetBeheerregels,
   type Tab,
 } from './beheer';
-import { pinvenster, haalBeheerders, toegang, toegangscherm } from './beheer-toegang';
+import { kijkkeuze, pinvenster, haalBeheerders, toegang, toegangscherm } from './beheer-toegang';
 import { cijfers, evenementen, reservekopieen, toezicht, haalCijfers, haalStatus, inbox, status } from './beheer-meer';
 import { bewerk, bewerkt, meldingvorm, merk, nieuweMelding } from './beheer-melding';
 import { inzetbeheer } from './beheer-inzet';
@@ -187,7 +188,7 @@ export function naarTab(t: Tab): void {
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu',
     wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined;
-  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'test' ? testcentrum() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.pin ? pinvenster() : nothing}
+  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'test' ? testcentrum() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}
     ${
       beheer.open
         ? venster(
@@ -203,7 +204,7 @@ export function beheerraam(): TemplateResult {
 
 /* ---------- Overzicht ---------- */
 const nuLijst = (): TemplateResult =>
-  html`<section class="vak"><h2>Nu aan het spelen<span>${isOpen() ? beheer.spelers.length : 'Geen verbinding'}</span></h2>${beheer.spelers.map((p) => html`<div class="spelerrij"><div><b>${p.naam}</b><small>${p.kort ? `${p.kort.klok}${p.kort.vaart === 0 ? ', geen nieuwe meldingen' : p.kort.gesprek ? `, in gesprek met ${p.kort.gesprek}` : ''}. ${p.kort.open} open, ${p.kort.klaar} afgerond${p.kort.samen > 1 && p.bij === undefined ? `, met ${p.kort.samen} spelers` : ''}.${p.bij ? ` Speelt mee met ${p.bij}.` : ''} ${p.kort.kamer}` : 'Net begonnen'}</small></div>${cijfer(p.kort?.gem ?? 0)}${mag('meekijken') ? html`<button class="knop aan" @click=${() => kijk(p.id)}>${ic.oog} Kijk mee</button>` : html`<span></span>`}</div>`)}${beheer.spelers.length ? nothing : leeg('Er speelt nu niemand. Zodra iemand een dienst begint, zie je die hier.')}</section>`;
+  html`<section class="vak"><h2>Nu aan het spelen<span>${isOpen() ? beheer.spelers.length : 'Geen verbinding'}</span></h2>${beheer.spelers.map((p) => html`<div class="spelerrij"><div><b>${p.naam}</b><small>${p.kort ? `${p.kort.klok}${p.kort.vaart === 0 ? ', geen nieuwe meldingen' : p.kort.gesprek ? `, in gesprek met ${p.kort.gesprek}` : ''}. ${p.kort.open} open, ${p.kort.klaar} afgerond${p.kort.samen > 1 && p.bij === undefined ? `, met ${p.kort.samen} spelers` : ''}.${p.bij ? ` Speelt mee met ${p.bij}.` : ''} ${p.kort.kamer}` : 'Net begonnen'}</small></div>${cijfer(p.kort?.gem ?? 0)}${mag('meekijken') ? html`<button class="knop aan" @click=${() => wilKijken(p.id)}>${ic.oog} Kijk mee</button>` : html`<span></span>`}</div>`)}${beheer.spelers.length ? nothing : leeg('Er speelt nu niemand. Zodra iemand een dienst begint, zie je die hier.')}</section>`;
 /** Spelers bij wie de server iets vond dat niet kan kloppen. */
 function verdachten(): TemplateResult | typeof nothing {
   const l = beheer.accounts.filter((a) => a.verdacht?.length);
@@ -378,7 +379,7 @@ function spelerpagina(): TemplateResult {
     n = laadNL(),
     l = BLADEN.filter(([, , ja]) => ja()),
     b = l.some(([x]) => x === v.blad) ? v.blad : 'kort';
-  return html`${terug}<div class="tabkop"><div class="spelernaam"><h2>${a.naam}</h2>${p ? html`<span class="kan speelt">Speelt nu</span>` : nothing}${a.dicht ? html`<span class="kan dicht">Geblokkeerd</span>` : nothing}${heeftPremium(a.premium, Date.now()) ? html`<span class="kan premium">Premium</span>` : nothing}</div>${p && mag('meekijken') ? html`<button class="knop aan" @click=${() => kijk(p.id)}>${ic.oog} Kijk mee</button>` : nothing}</div>
+  return html`${terug}<div class="tabkop"><div class="spelernaam"><h2>${a.naam}</h2>${p ? html`<span class="kan speelt">Speelt nu</span>` : nothing}${a.dicht ? html`<span class="kan dicht">Geblokkeerd</span>` : nothing}${heeftPremium(a.premium, Date.now()) ? html`<span class="kan premium">Premium</span>` : nothing}</div>${p && mag('meekijken') ? html`<button class="knop aan" @click=${() => wilKijken(p.id)}>${ic.oog} Kijk mee</button>` : nothing}</div>
     <nav class="bladen" aria-label="Onderdelen van deze speler">${l.map(([x, naam]) => html`<button aria-current=${b === x ? 'page' : 'false'} @click=${naarBlad(x)}>${naam}</button>`)}</nav>${melding()}
     ${b === 'premium' ? premiumgeven(a) : b === 'streng' ? toezicht(a) : b === 'herstel' ? herstel(a, k) : v.laadt || (k && !n) ? leeg('Het korps wordt opgehaald') : b === 'korps' ? korpsblad(k!, n!) : kortblad(a, k, n, !!p)}`;
 }

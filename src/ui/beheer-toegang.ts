@@ -10,7 +10,7 @@ import {
 } from '../spel/beheerders';
 import { teMakkelijk } from '../spel/wachtwoord';
 import { sleutel } from './account';
-import { beheer, metPin, uitgelogd, wieBenIk } from './beheer';
+import { beheer, kijk, metPin, uitgelogd, wieBenIk } from './beheer';
 import { datum, doe, eerst, klik, melding, zeker } from './beheer-delen';
 import { ic } from './icons';
 import { vraagServer } from './net';
@@ -351,6 +351,19 @@ const cijfers = (label: string, uitleg: string): TemplateResult =>
     t.pin = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
     ververs();
   }} /><small>${uitleg}</small></label>`;
+/** Wie ongezien mag meekijken, kiest eerst hoe. Pas daarna krijgt de speler eventueel iets te zien. */
+export function kijkkeuze(): TemplateResult {
+  const id = beheer.kiest!,
+    wie = beheer.spelers.find((x) => x.id === id)?.naam ?? 'deze speler',
+    dicht = () => {
+      beheer.kiest = null;
+    };
+  return venster(
+    `Meekijken met ${wie}`,
+    dicht,
+    html`<p><b>Ongezien:</b> je kijkt meteen mee en ${wie} ziet dat niet. Het komt wel in het logboek.</p><p><b>Met service-pin:</b> ${wie} krijgt een pin in beeld, geeft die aan jou door en ziet dat je kijkt.</p><div class="opdrachten"><button type="button" class="knop groen" @click=${klik(() => kijk(id, true))}>Kijk ongezien mee</button><button type="button" class="knop" @click=${klik(() => kijk(id))}>Vraag de service-pin</button><button type="button" class="knop" @click=${klik(dicht)}>Toch niet</button></div>`,
+  );
+}
 /** Verschijnt als je wilt meekijken en de server eerst de service-pin wil zien. */
 export function pinvenster(): TemplateResult {
   const p = beheer.pin!,
@@ -377,7 +390,7 @@ export function pinvenster(): TemplateResult {
       if (q.length < 6) return;
       leegVelden();
       metPin(q);
-    }}>${cijfers(`Service-pin van ${wie}`, 'Dit hoeft per speler maar één keer.')}${knop('Kijk mee')}${terug}</form>`,
+    }}>${cijfers(`Service-pin van ${wie}`, 'Een pin werkt één keer. Kijk je later weer mee, dan vraag je een nieuwe.')}${knop('Kijk mee')}${terug}</form>`,
   );
 }
 /** Aanzetten gaat in twee stappen: de sleutel in de app zetten, en dan bewijzen dat de app de goede code geeft. */

@@ -1,3 +1,4 @@
+import { jaTekst } from '../src/spel/eenheden';
 import { describe, expect, it } from 'vitest';
 import { betrouwbaar } from '../src/spel/sync';
 import {
@@ -297,13 +298,26 @@ describe('achtervolging', () => {
     s.weer = { soort: 'glad', tekst: 'Glad', temp: -2, wind: 10, regen: 0 };
     loop(s, 5);
     const vraag = s.porto.find((p) => /Gaan wij door of stoppen wij/.test(p.tekst));
-    expect(vraag).toMatchObject({ vraag: true, urgent: true });
+    expect(vraag).toMatchObject({ vraag: true, urgent: true, soort: 'jacht' });
     doe(s, { d: 'staak', incident: i.id }, R);
+    expect(vraag!.antwoord).toBeDefined();
     doe(s, { d: 'sluit', incident: i.id }, R);
     expect(s.cijfers[0].cijfer).toBe(9);
     expect(s.cijfers[0].goed.join()).toMatch(/de weg is glad/);
     loop(s, 300);
     expect(s.porto.filter((p) => /Gaan wij door/.test(p.tekst))).toHaveLength(1);
+  });
+  it('op de vraag of ze doorgaan, is doorgaan ook een antwoord', () => {
+    const s = met('achtervolging');
+    loop(s, 60);
+    const i = s.incidenten[0];
+    s.weer = { soort: 'glad', tekst: 'Glad', temp: -2, wind: 10, regen: 0 };
+    loop(s, 5);
+    const vraag = s.porto.find((p) => p.soort === 'jacht')!;
+    expect(jaTekst(vraag)).toBe('Ga door');
+    doe(s, { d: 'porto', id: vraag.id }, R);
+    expect(s.porto.some((p) => /Ga door met de achtervolging/.test(p.tekst))).toBe(true);
+    expect(i.status).toBe('open');
   });
   it('wie niets doet, krijgt er geen goed cijfer voor', () => {
     for (let z = 1; z < 60; z++) {

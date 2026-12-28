@@ -49,7 +49,9 @@ export const ergerknop = (p: Porto, i: Incident | undefined): TemplateResult | t
           stuur({ d: 'mee', incident: i.id });
           stuur({ d: 'porto', id: p.id });
         }}>Stuur terug</button>`
-      : nothing;
+      : p.soort === 'jacht' && i && st.s && jaagt(st.s, i)
+        ? html`<button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Stop de achtervolging</button>`
+        : nothing;
 const knop = (
   naam: string,
   uitleg: unknown,
@@ -133,6 +135,10 @@ export const NIEUW: [string, string][] = [
   [
     'Extra voertuigen helpen mee',
     'Stuur je een of twee voertuigen extra van een soort die er nodig is, dan is het werk eerder klaar. Dat kost geen punten meer.',
+  ],
+  [
+    'Meekijken door een beheerder',
+    'Een beheerder kan ook zonder je service-pin met je dienst meekijken. Dat zie je dan niet. Wat hij ziet en waarom, staat op de pagina Privacy.',
   ],
   [
     'Zelf een incident maken',

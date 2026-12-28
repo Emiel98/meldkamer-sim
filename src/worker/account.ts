@@ -508,20 +508,20 @@ export class Speler extends DurableObject<AccountEnv> {
     const m = await this.binnen(token);
     return 'fout' in m ? null : m.naam;
   }
-  /** Elke speler heeft een eigen service-pin. Pas als hij die doorgeeft, kan een beheerder meekijken. `nr` verandert met elke nieuwe pin. */
-  private async kijkpin(nieuw = false): Promise<{ pin: string; nr: string }> {
-    const al = nieuw ? undefined : await this.ctx.storage.get<{ pin: string; nr: string }>('kijkpin');
+  /** Elke speler heeft een eigen service-pin. Geeft hij die door, dan kan een beheerder één keer zichtbaar meekijken. */
+  private async kijkpin(nieuw = false): Promise<{ pin: string }> {
+    const al = nieuw ? undefined : await this.ctx.storage.get<{ pin: string }>('kijkpin');
     if (al) return al;
     let pin: string | null = null;
     while (!pin) pin = keurPin(String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0'));
-    const n = { pin, nr: los(9) };
+    const n = { pin };
     await this.ctx.storage.put('kijkpin', n);
     return n;
   }
-  /** Voor `Zaal`, die bijhoudt welke beheerder de pin al goed had. */
-  async pinVoorZaal(): Promise<{ pin: string; nr: string } | null> {
+  /** Voor `Zaal`. Met `nieuw` is de vorige pin gebruikt en krijgt de speler een andere. */
+  async pinVoorZaal(nieuw = false): Promise<string | null> {
     const m = await this.mens();
-    return m && !dichtNu(m) ? this.kijkpin() : null;
+    return m && !dichtNu(m) ? (await this.kijkpin(nieuw)).pin : null;
   }
   async nieuwePin(token: string): Promise<{ pin: string } | Nee> {
     const m = await this.binnen(token);

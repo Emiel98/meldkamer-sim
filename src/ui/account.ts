@@ -444,12 +444,12 @@ if (HOOFD)
     if (ACCOUNT && acc.info && !st.s && !acc.vorm && document.visibilityState === 'visible') void ververRegels(true);
   }, 60_000);
 export const pinTekst = (p: string): string => p.replace(/^(\d{3})(\d{3})$/, '$1 $2');
-/** De service-pin van deze speler. Zonder die pin kan geen beheerder meekijken. */
+/** De service-pin van deze speler, om een beheerder zichtbaar te laten meekijken. */
 let pinZeker = false;
 export function pinblok(): TemplateResult | typeof nothing {
   const p = acc.info?.pin;
   if (!p) return nothing;
-  return html`<div class="pinblok"><div><small>Jouw service-pin</small><b class="pin">${pinTekst(p)}</b></div><p class="klein">Een beheerder kan pas met je meekijken als jij deze pin doorgeeft. Met een nieuwe pin stopt dat weer.</p><button class="knop ${pinZeker ? 'aan' : ''}" ?disabled=${acc.bezig} @click=${() => {
+  return html`<div class="pinblok"><div><small>Jouw service-pin</small><b class="pin">${pinTekst(p)}</b></div><p class="klein">Heb je hulp nodig, geef deze pin dan aan een beheerder. Hij kijkt dan met je mee en jij ziet dat. Elke pin werkt één keer; met een nieuwe pin stopt het meekijken. Een beheerder kan ook zonder pin meekijken, bijvoorbeeld bij misbruik. Dat zie je niet.</p><button class="knop ${pinZeker ? 'aan' : ''}" ?disabled=${acc.bezig} @click=${() => {
     if (!pinZeker) {
       pinZeker = true;
       setTimeout(() => {
@@ -463,7 +463,7 @@ export function pinblok(): TemplateResult | typeof nothing {
     void doe(async () => {
       const r = await vraag<{ pin: string }>('/api/account/pin', {});
       if (acc.info) acc.info.pin = r.pin;
-      acc.gelukt = 'Je hebt een nieuwe service-pin. Niemand kijkt nu nog mee.';
+      acc.gelukt = 'Je hebt een nieuwe service-pin. Wie met de oude meekeek, is gestopt.';
     });
   }}>${pinZeker ? 'Oude pin vervalt. Doorgaan?' : 'Maak een nieuwe pin'}</button></div>`;
 }
