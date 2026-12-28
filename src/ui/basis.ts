@@ -66,6 +66,9 @@ export interface Plaatsing {
 }
 export const keur = lees(KEUR, {
   geluid: true,
+  volumeTel: 100,
+  volumePorto: 100,
+  volumeEffecten: 100,
   /** sirene en motor bij het meerijden */ ritgeluid: true,
   /** ondergrond van de kaart */ kaart: '' as '' | 'lucht',
   voorlezen: false,
