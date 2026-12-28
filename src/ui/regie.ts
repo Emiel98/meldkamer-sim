@@ -46,6 +46,7 @@ import {
 import { vast, vloot } from '../spel/eenheden';
 import { TAKEN, type Taak } from '../spel/taken';
 import type { Stem } from '../spel/uitspraak';
+import { vulAan } from '../spel/geheim';
 import { Ontvanger, Zender, type Lap } from '../spel/sync';
 import { LEIDERACTIES, vat, type Kort, type NaarLid, type NaarSpeler, type VanLid, type VanSpeler } from '../spel/live';
 import type { Niveauinfo } from '../spel/niveau';
@@ -555,6 +556,7 @@ function verbindSamen(code: string): void {
           st.ik = d.ik;
           maak = undefined;
           if (d.leider && st.s) {
+            if (st.rol === 'gast') vulAan(st.s, d.geheim);
             st.rol = 'leider';
             if (oud !== d.ik && st.s.actief[oud]) {
               st.s.actief[d.ik] = st.s.actief[oud];
@@ -635,6 +637,7 @@ function verbindSamen(code: string): void {
           break;
         case 'leider':
           if (st.s) {
+            vulAan(st.s, d.geheim);
             st.rol = 'leider';
             samen.stil = false;
             zender.leeg();

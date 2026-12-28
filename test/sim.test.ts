@@ -23,7 +23,7 @@ import {
 } from '../src/spel/sim';
 import { drukteNaar, gebruik, keurKamer, perUur, STANDAARD, type Kamer, type Opties } from '../src/spel/kamer';
 import { EXTERNBIJ, PATIENTEN, type ExternId } from '../src/spel/zorg';
-import { CATS, MELDINGEN, SOORTEN, vul, WAREN, waarVan, type Melding } from '../src/spel/meldingen';
+import { CATS, MELDINGEN, SOORTEN, stuurbaar, vul, WAREN, waarVan, type Melding } from '../src/spel/meldingen';
 import { VLOOT, type Rol } from '../src/spel/eenheden';
 import { afstandM, plek, PLEKKEN } from '../src/spel/gebied';
 import { INFOS } from '../src/spel/instantie';
@@ -346,6 +346,16 @@ describe('naam en extra melding', () => {
     doe(s, { d: 'extra', m: MELDINGEN[0].id, w: 1 }, R);
     loop(s, 5);
     expect(s.gesprekken).toHaveLength(1);
+  });
+  it('de beheerder kan een achtervolging sturen, ook al staat die niet tussen de gewone meldingen', () => {
+    const s = nieuwSpel({ duur: 600, drukte: 'rustig' }, 5);
+    s.rooster = [];
+    s.gepland = 1e9;
+    expect(MELDINGEN.some((m) => m.jacht)).toBe(false);
+    expect(stuurbaar().some((m) => m.jacht)).toBe(true);
+    doe(s, { d: 'extra', m: 'achtervolging', w: 0 }, R);
+    expect(s.jachten).toHaveLength(1);
+    expect(s.incidenten.at(-1)?.soort).toBe('achtervolging');
   });
   it('een melding van het beheer gaat meteen over, ook als nieuwe meldingen op pauze staan', () => {
     for (const m of MELDINGEN) {

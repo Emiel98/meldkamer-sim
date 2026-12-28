@@ -2370,6 +2370,8 @@ export function zetMeldingen(l: Melding[]): void {
   );
   OP_ID = new Map([...MELDINGEN, VERVOLG, ZELF, JACHT].map((m) => [m.id, m]));
 }
+/** Wat de beheerder zelf mag sturen. Een achtervolging begint niet met een beller en staat daarom niet tussen de gewone meldingen. */
+export const stuurbaar = (): Melding[] => [...MELDINGEN, JACHT];
 export const vindMelding = (id: string): Melding | undefined => OP_ID.get(id);
 /** De vaste melding waar deze op lijkt. */
 export const wortel = (m: Pick<Melding, 'id' | 'van'>): string => m.van ?? m.id;

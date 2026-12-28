@@ -3,7 +3,7 @@ import type { Plek } from '../spel/gebied';
 import { type Fout, keurVersie, telFout, verseFouten } from '../spel/fouten';
 import type { Waar } from '../spel/vrienden';
 import { DurableObject } from 'cloudflare:workers';
-import { MELDINGEN, WAREN } from '../spel/meldingen';
+import { stuurbaar, WAREN } from '../spel/meldingen';
 
 import { kamerVanDienst, REDEN, samenVerdacht, type Verdenking } from '../spel/controle';
 import { isDicht, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
@@ -1102,7 +1102,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
     if (q.t === 'melding') {
       const { eigen } = await this.regels();
       gebruikEigen(eigen);
-      const m = MELDINGEN.find((y) => y.id === q.m);
+      const m = stuurbaar().find((y) => y.id === q.m);
       if (m && Number.isInteger(q.w) && q.w >= 0 && q.w < WAREN) {
         const s = this.spelers()
           .map(this.wie)

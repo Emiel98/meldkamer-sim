@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { plek } from '../spel/gebied';
-import { melding, MELDINGEN, soort, VERS, waarVan } from '../spel/meldingen';
+import { type Melding, melding, soort, stuurbaar, VERS, waarVan } from '../spel/meldingen';
 import { heeftPlek, past, vrij } from '../spel/sim';
 import { vast } from '../spel/eenheden';
 import type { Aanwezig, Dienst as Klus, NaarBeheer, VanBeheer } from '../spel/live';
@@ -237,7 +237,7 @@ const naarPlek = (tekst: string): void => {
   ververs();
 };
 /** Zes nummers, elk in een andere plaats. Het adres zelf kiest het spel pas bij het sturen, zodat het steeds een ander is. */
-const plaatsenVoor = (m: (typeof MELDINGEN)[number]): number[] => {
+const plaatsenVoor = (m: Melding): number[] => {
   if (m.jacht) return [0];
   const had = new Set<string>(),
     uit: number[] = [];
@@ -308,7 +308,8 @@ export function kijkbalk(): TemplateResult {
             meldType = (e.target as HTMLSelectElement).value;
             beheer.meld = '';
             ververs();
-          }}><option value="">Kies meldingstype</option>${MELDINGEN.filter(heeftPlek)
+          }}><option value="">Kies meldingstype</option>${stuurbaar()
+            .filter(heeftPlek)
             .filter(
               (m) =>
                 (!meldDienst || soort(m.soort[0]).dienst === meldDienst) &&
@@ -322,7 +323,8 @@ export function kijkbalk(): TemplateResult {
             )}</select><select aria-label="Locatie" .value=${live(beheer.meld)} @change=${(e: Event) => {
             beheer.meld = (e.target as HTMLSelectElement).value;
             ververs();
-          }}><option value="">Kies locatie</option>${MELDINGEN.filter(heeftPlek)
+          }}><option value="">Kies locatie</option>${stuurbaar()
+            .filter(heeftPlek)
             .filter((m) => m.id === meldType)
             .flatMap((m) =>
               plaatsenVoor(m).map(

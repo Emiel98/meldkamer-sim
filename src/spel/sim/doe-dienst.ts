@@ -6,7 +6,7 @@ import { keurEventNu } from '../event';
 import { plek, plekNaam } from '../gebied';
 import { gebruik, keurInzet } from '../kamer';
 import { lesAf } from '../les';
-import { MELDINGEN, waarVan, WAREN } from '../meldingen';
+import { stuurbaar, waarVan, WAREN } from '../meldingen';
 import { keurSnel } from '../nummers';
 import { keurGrens } from '../premium';
 import { type Routes } from '../route';
@@ -240,7 +240,7 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       }
       break;
     case 'extra': {
-      const x = MELDINGEN.find((q) => q.id === a.m);
+      const x = stuurbaar().find((q) => q.id === a.m);
       if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break;
       const w = x.jacht ? a.w : verseWaar(s, x, plek(waarVan(x, a.w).plek).plaats);
       komtBinnen(s, r, x.id, w);

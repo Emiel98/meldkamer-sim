@@ -1,3 +1,4 @@
+import type { Geheim } from './geheim';
 import type { Actie, Cijfer } from './sim';
 import type { Lap } from './sync';
 import type { Taak } from './taken';
@@ -132,13 +133,14 @@ export type NaarLid =
       titel: string;
       openbaar: boolean;
       leden: Lid[];
+      /** alleen voor wie rekent */ geheim?: Geheim;
     }
   | { t: 'leden'; leden: Lid[]; openbaar: boolean; van?: string }
   | { t: 'vol' }
   | { t: 'stand'; p: Lap }
   | { t: 'actie'; a: Actie; wie: string }
   | { t: 'chat'; p: Praatje }
-  | { t: 'leider' }
+  | /** jij rekent vanaf nu, met wat er nog moet gebeuren */ { t: 'leider'; geheim?: Geheim }
   | { t: 'fout'; tekst: string };
 export const MAXLEDEN = 6;
 /** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
