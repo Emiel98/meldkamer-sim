@@ -264,6 +264,8 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       p.naar = { plek: z1.plek.id, afd: z1.afd, door: 'eenheid' };
       if (s.opties.zorg === 'auto' && z1.kan) boek(s, p, z1.plek.id, p.afd, aankomstOp(s, p, z1.plek.id));
     }
+    const tilhulp = p.tilOp !== undefined ? daar.find((x) => (p.til === 'TS' ? ['TS', 'HW'] : ['HW']).includes(vast(x.id).rol)) : undefined;
+    if (tilhulp) praat(s, tilhulp, 'De tilassistentie is afgerond. De ambulance kan met de patiënt vertrekken.', { incident: tilhulp.incident, pat: p.id });
     rijdMet(s, r, i, e, p, p.naar.plek, p.kleur);
     if (heli && heli.pat === p.id) {
       heli.status = 'NZ';
