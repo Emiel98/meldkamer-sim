@@ -35,15 +35,8 @@ export function herijk(s: Spel, r: Routes, e: Eenheid): void {
   if (!rit.duur || !nu || Math.abs(nu / rit.duur - 1) < 0.02) return;
   const f = Math.min(1, Math.max(0, (s.tijd - rit.begon) / rit.duur));
   if (f >= 1) return;
-  const verschil = (nu - rit.duur) * (1 - f);
   rit.duur = nu;
   rit.begon = s.tijd - f * nu;
-  if (e.status === 'AR' && e.incident && Math.abs(verschil) >= 120) {
-    const minuten = Math.max(1, Math.ceil(nu * (1 - f) / 60));
-    praat(s, e, `Gewijzigde aankomstverwachting: nog ongeveer ${minuten} minuten onderweg.`, {
-      incident: e.incident,
-    });
-  }
 }
 
 /** Andere prioriteit tijdens de rit: de eenheid blijft waar hij is en rijdt vanaf hier sneller of langzamer. */
