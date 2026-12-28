@@ -207,14 +207,14 @@ function stemmenBij(s: Spel, t: Taak[]): void {
   if (n !== null && laatste > n)
     portoRij.push(...s.porto.filter((p) => nr(p) > n && p.van === 'e' && portoVoor(p, t)));
   portoTot = laatste;
-  if (!keur.portostem || g) {
+  if (!keur.portostem) {
     portoRij = [];
     return;
   }
-  portoRij = portoRij.filter((p) => s.tijd - p.t < (p.vraag ? 30 : 9));
+  portoRij = portoRij.filter((p) => s.tijd - p.t < (p.vraag ? 180 : 60));
   portoRij.sort((a, b) => Number(b.vraag) - Number(a.vraag) || a.t - b.t);
-  portoRij = portoRij.slice(0, 6);
-  if (!portoRij.length || spraak.praatNu()) return;
+  portoRij = portoRij.slice(0, 20);
+  if (g || ui.neemt || ui.hoort || !portoRij.length || spraak.praatNu()) return;
   const p = portoRij.shift()!;
   spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
 }
