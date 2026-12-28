@@ -22,7 +22,7 @@ export function bekendeInfo(s: Spel, g: Gesprek): Set<string> {
     naam = beller(s, g).naam,
     p = plek(w.plek);
   for (const [id, antwoord] of Object.entries(bron)) {
-    if (uit.has(id) || !vraag(id) || vraag(id)?.groep === 'zeg') continue;
+    if (id === 'tel' || uit.has(id) || !vraag(id) || vraag(id)?.groep === 'zeg') continue;
     const a = norm(vul(antwoord, w, naam));
     // Volledige, onderscheidende formuleringen die ook bij een andere vraag kunnen zijn gegeven.
     if (a.length >= 15 && a.split(' ').length >= 3 && !/^(ja|nee|geen idee|dat weet ik niet|weet ik niet|volgens mij)\b/.test(a)
@@ -38,7 +38,7 @@ export function bekendeInfo(s: Spel, g: Gesprek): Set<string> {
   }
   // Een expliciet genoemde plaats bij de juiste straat telt ook zonder aparte plaatsvraag.
   if (p.straat && p.plaats && regels.some((t) => bevat(t, norm(p.straat)) && bevat(t, norm(p.plaats)))) uit.add('plaats');
-  // Wanneer de exacte straat én huisnummer samen zijn genoemd, is die informatie bekend.
-  if (w.nr && p.straat && regels.some((t) => bevat(t, norm(p.straat)) && bevat(t, norm(w.nr!)))) uit.add('adres');
+  // Een los getal elders in de zin is geen huisnummer.
+  if (w.nr && p.straat && regels.some(t => [' ', ' nummer ', ' huisnummer ', ' op nummer '].some(tussen => bevat(t, norm(p.straat) + tussen + norm(w.nr!))))) uit.add('adres');
   return uit;
 }
