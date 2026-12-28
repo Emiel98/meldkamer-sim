@@ -7,10 +7,11 @@ import { realismeRegels } from '../regels';
 import { gewoonweg, GEWOONWEG, NIETBEGREPEN, NIETS, pastBij, vragenUit } from '../praat';
 import { vraag, VRAGEN } from '../vragen';
 import { patientenBij } from '../zorg';
-import { EERST, groet, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
+import { EERST, eenheid, groet, id, kans, klok, logt, noteer, wieNr, zaakVan } from './basis';
 import { beller, dubbelVan, GERUST, gemoedVan, lot, nummerVan, toonVan, zegt } from './bellers';
 import { beoordeel } from './cijfer';
 import { bekendeInfo } from './gehoord';
+import { aankomst } from './stap';
 import type { Gesprek, Incident, Lijn, Rijd, Spel, Voor, Zaak } from './types';
 
 /** Een beller zonder incident terugbellen. Is er nog niemand geholpen, dan gaat het gesprek gewoon verder. */
@@ -333,6 +334,35 @@ export function nieuwIncident(s: Spel, zid: string, wie: string, melder: string,
     if (k >= 0) s.incidenten.splice(k, 1);
   }
   return n;
+}
+
+/** Een incident zonder beller. Er moet wel een plek zijn, anders kan er niemand heen. */
+export function maakZelf(s: Spel, veld: Voor, wie: string): Incident | undefined {
+  if (!veld.plek) return undefined;
+  const zid = id(s, 'z');
+  s.zaken[zid] = {
+    id: zid,
+    m: 'zelf',
+    w: 0,
+    begon: s.tijd,
+    gemist: 0,
+    extra: [],
+    extern: {},
+    geweest: [],
+    zelf: true,
+    waar: { plek: veld.plek, naam: '' },
+  };
+  const n = nieuwIncident(s, zid, wie, 'Meldkamer', veld);
+  noteer(s, n, wieNr(wie), 'Zelf aangemaakt, zonder beller');
+  return n;
+}
+/** Koppel je een gesprek aan een zelf gemaakt incident, dan gaat het vanaf nu over die melding. */
+export function wordtEcht(s: Spel, i: Incident, zid: string): void {
+  if (!s.zaken[i.zaak].zelf || i.status !== 'open') return;
+  delete s.zaken[i.zaak];
+  i.zaak = zid;
+  i.terplaatse = {};
+  for (const e of i.eenheden.map((x) => eenheid(s, x))) if (e.status === 'TP') aankomst(s, i, e);
 }
 
 /** Wie lang genoeg aan de lijn blijft, hoort vanzelf dat het verhaal verandert. */

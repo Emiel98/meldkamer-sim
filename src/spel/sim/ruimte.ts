@@ -33,7 +33,7 @@ export function dienstenVan(m: Melding, heb = rollen()): Dienst[] {
 /** De zaken die nu nog werk vragen. Wat is afgehandeld en alleen nog dicht moet, telt niet. */
 function bezig(s: Spel): Set<string> {
   const uit = new Set<string>();
-  for (const i of s.incidenten) if (i.status === 'open') uit.add(i.zaak);
+  for (const i of s.incidenten) if (i.status === 'open' && !s.zaken[i.zaak].zelf) uit.add(i.zaak);
   for (const g of s.gesprekken)
     if (!g.extern && (g.status === 'belt' || g.status === 'gesprek' || g.status === 'wacht')) uit.add(g.zaak);
   for (const z of Object.values(s.zaken)) {

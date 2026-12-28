@@ -51,6 +51,7 @@ export interface Zaak {
   /** afgesproken ophaaltijd */ op?: number;
   fout?: string;
   /** gemaakt door een eenheid, als vervolg op dit incident */ vervolg?: string;
+  /** door de speler zelf gemaakt, zonder beller */ zelf?: true;
   /** eigen plek van een vervolg */ waar?: Waar;
   /** de verdachte die mee moet */ boef?: {
     wie: string;
@@ -384,6 +385,7 @@ export type Actie =
   | { d: 'zeg'; tekst: string }
   | { d: 'voor'; veld: Voor }
   | { d: 'maak' }
+  | /** een incident zonder gesprek */ { d: 'nieuw'; veld: Voor }
   | { d: 'koppel'; incident: string }
   | { d: 'kies'; incident: string }
   | { d: 'form'; incident: string; veld: Voor }

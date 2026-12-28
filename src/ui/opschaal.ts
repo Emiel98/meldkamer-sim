@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { GRIP, isOudNieuw, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
+import { GRIP, isOudNieuw, gevaarBij, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
 import type { Rol } from '../spel/eenheden';
 import { plek } from '../spel/gebied';
 import { soort } from '../spel/meldingen';
@@ -76,8 +76,9 @@ export function opschalen(x: Spel, i: Incident): TemplateResult {
         const e = eenheid(x, id);
         return e.status === 'AV' && e.incident === i.id;
       }).length,
-      p = plek(j.naar);
-    return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p><b>Actief sinds:</b> ${Math.floor(Math.max(0, x.tijd - j.begon) / 60)} min ${Math.floor(Math.max(0, x.tijd - j.begon) % 60)} sec</p>${x.weer?.soort && ['glad', 'mist', 'storm', 'regen'].includes(x.weer.soort) ? html`<p role="status"><b>Verhoogd risico:</b> ${WEERTEKST[x.weer.soort]}. Beoordeel of voortzetten verantwoord is.</p>` : nothing}<p>Beoordeel of extra ondersteuning nodig is en houd rekening met de veiligheid.</p><button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button></section></div>`;
+      p = plek(j.naar),
+      gevaar = gevaarBij(x, i, j);
+    return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p><b>Actief sinds:</b> ${Math.floor(Math.max(0, x.tijd - j.begon) / 60)} min ${Math.floor(Math.max(0, x.tijd - j.begon) % 60)} sec</p>${gevaar.length ? html`<p role="status"><b>Let op:</b> ${gevaar.join(', ')}. Weeg af of doorgaan nog veilig is.</p>` : nothing}<p>Beoordeel of extra ondersteuning nodig is en houd rekening met de veiligheid.</p><button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button></section></div>`;
   }
   return html`<div class="groot">
     ${s?.dienst === 'br' ? blok('Hoe groot is het?', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(schaalNaam(n, i.soort), n === (i.schaal ?? 0) + 1 ? 'Kies meteen wie erbij moet' : n <= (i.schaal ?? 0) ? 'Opgeschaald' : ['', 'Twee tot drie voertuigen', 'Drie tot vier voertuigen', 'Alles wat kan'][n], () => stuur({ d: 'schaal', incident: i.id, x: n }), { klaar: n <= (i.schaal ?? 0), wil: wil('schaal') && n === (i.schaal ?? 0) + 1 }))}</div>`, i.keuze.length ? `${i.keuze.length} klaar om te alarmeren` : nothing) : nothing}
@@ -124,6 +125,10 @@ export function weervenster(x: Spel): TemplateResult {
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-28';
 export const NIEUW: [string, string][] = [
+  [
+    'Zelf een incident maken',
+    'Met Nieuw boven de lijst maak je een incident zonder beller. Met Alles zie je elk incident van je dienst terug, ook wat gesloten is.',
+  ],
   [
     'Zie waarom je een cijfer kreeg',
     'Bij elk cijfer staat nu wat goed ging, wat punten kostte en hoe het incident verliep.',

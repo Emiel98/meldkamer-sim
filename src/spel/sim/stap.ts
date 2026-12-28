@@ -247,6 +247,11 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (i.status !== 'open') return;
   const { z, m, w } = zaakVan(s, i.zaak);
   if (m.geen || z.vervolg || (m.jacht && !z.jacht)) return;
+  if (z.zelf) {
+    const er = i.eenheden.filter((x) => eenheid(s, x).status === 'TP').map((x) => i.terplaatse[x] ?? s.tijd);
+    if (er.length && s.tijd - Math.min(...er) >= m.duur) klaar(s, r, i, m);
+    return;
+  }
   stapOmgeving(s, i, z, m, goedePlek(i, w));
   if (m.buiten) {
     const e = z.extern[m.buiten];
@@ -414,9 +419,14 @@ export function stap(s: Spel, dt: number, r: Routes): void {
   }
 }
 
-function aankomst(s: Spel, i: Incident, e: Eenheid): void {
+export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   const { z, m, w } = zaakVan(s, i.zaak);
   logt(s, e.id, STATUS.TP.naam, { incident: i.id, eenheid: e.id });
+  if (z.zelf) {
+    i.terplaatse[e.id] ??= s.tijd;
+    praat(s, e, 'Wij zijn ter plaatse en kijken rond.', { incident: i.id });
+    return;
+  }
   if (m.geen) {
     i.overbodig++;
     praat(s, e, 'Hier is geen hulp nodig. Klopt deze melding?', { vraag: true, incident: i.id });

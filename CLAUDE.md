@@ -132,5 +132,7 @@
 - Zoeken, filteren en ongelezen berichten in het logboek staan in `src/spel/logboek.ts`, het scherm in `src/ui/logboek.ts`. De maat van het zijpaneel gaat altijd langs `begrensPaneel()`.
 - De indeling van de wand (`src/spel/werkplekindeling.ts`) is per rol en per schermmaat. Een paneel dat er niet in staat, is verborgen. In de leerdienst geldt altijd de standaard. De grepen van klassiek staan in `src/ui/raster.ts`.
 - Wat niet is gevraagd, staat nergens in de pagina: geen nummer, naam of straat. Een nummer op het scherm komt uit `nummerTekst()`, het gebied van een beller uit `globaleplek()`, en terugbellen mag via `terugTeBellen()`. `test/privacy.test.ts` bewaakt dat in elk scherm.
+- Een incident zonder beller maakt de actie `nieuw` (`maakZelf()`, melding `zelf`, `zelf` in `Zaak`). Het betaalt niets, krijgt geen cijfer en telt niet mee voor de drukte. Koppelt de speler er een gesprek aan, dan maakt `wordtEcht()` er die melding van. De knoppen boven de lijst komen uit `lijstknoppen()`, voor alle layouts.
+- De grepen van klassiek zijn onzichtbaar tot je erop staat. Zet er dus nooit iets over een kop of knop heen.
 - Het locatiekaartje bij een gesprek (`.plaatsbalk`) blijft laag, zodat de vragen altijd in beeld staan. Controleer een gesprek op de werkplek op 1440 bij 900 en de lijst met oproepen op een telefoon.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

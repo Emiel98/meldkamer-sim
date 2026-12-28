@@ -29,6 +29,17 @@ export const VERVOLG: Melding = {
   slecht: '',
 };
 
+/** Dit incident maakt de speler zelf, zonder beller. Er is niets aan de hand, tenzij hij er later een gesprek aan koppelt. */
+export const ZELF: Melding = {
+  ...VERVOLG,
+  id: 'zelf',
+  cel: undefined,
+  soort: ['overlast'],
+  nodig: [],
+  eerste: 'Wij zien hier niets bijzonders.',
+  duur: 180,
+};
+
 export const MEER: Melding[] = [
   /* ---------- Vervoer van verdachten ---------- */
   {

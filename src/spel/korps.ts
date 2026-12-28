@@ -550,7 +550,7 @@ export const metPrio = (m: { geen?: unknown; buiten?: unknown; rit?: unknown; ja
   !m.geen && !m.buiten && !m.rit && !m.jacht;
 /** Salaris voor één melding. Onder een 3 krijg je niets, een 7,5 levert het volle bedrag op en een 10 anderhalf keer zoveel. */
 export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?: number): number {
-  const m = melding === 'vervolg' ? undefined : vindMelding(melding);
+  const m = melding === 'vervolg' || melding === 'zelf' ? undefined : vindMelding(melding);
   if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0;
   const basis =
     m.loon ??

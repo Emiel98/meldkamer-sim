@@ -8,7 +8,7 @@ import { EXTERN } from '../zorg';
 import { gesprekNu, groet, id, logt, noteer, wieNr, zaakVan } from './basis';
 import { beller, gebied, nummerVan, zegt } from './bellers';
 import { eigenTekst, geefInfo, nogOpen, vraagBuiten } from './buiten';
-import { antwoordOp, bekend, belAf, feiten, nieuwIncident, openingVan, ophangen } from './gesprek';
+import { antwoordOp, bekend, belAf, feiten, nieuwIncident, openingVan, ophangen, wordtEcht } from './gesprek';
 import type { Actie, Gesprek, Spel } from './types';
 
 /** Geeft `false` als deze actie hier niet hoort. */
@@ -127,6 +127,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       if (g && i && !g.incident) {
         g.incident = i.id;
         s.actief[wie] = i.id;
+        wordtEcht(s, i, g.zaak);
         noteer(
           s,
           i,

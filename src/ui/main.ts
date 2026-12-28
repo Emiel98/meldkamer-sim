@@ -72,6 +72,7 @@ import {
   type Scherm,
 } from './staat';
 import { openChat } from './chat';
+import { allevenster, maakvenster } from './incidentvensters';
 import { beginBord, koppelvak } from './bord';
 import { stopBewerken, toestelvenster } from './toestel';
 import { portoNu, telefoon } from './telefoon';
@@ -282,6 +283,10 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
           ververs();
         }),
       );
+    case 'maken':
+      return venster('Nieuw incident', dicht, maakvenster(dicht));
+    case 'alle':
+      return venster('Incidenten van deze dienst', dicht, allevenster(x, dicht), true);
     case 'sluiten':
       return i && i.status !== 'gesloten' ? venster('Incident sluiten?', dicht, sluitvenster(i, dicht)) : nothing;
     case 'stoppen':

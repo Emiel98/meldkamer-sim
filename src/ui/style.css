@@ -7376,3 +7376,56 @@ select.koppel {
   display: block;
   margin: 0 0 6px;
 }
+
+/* Knoppen boven de lijst met incidenten, en alle incidenten van een dienst. */
+.lijstknoppen {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 10px;
+}
+.lijstknoppen .logknop {
+  min-height: 26px;
+  padding: 2px 8px;
+}
+.alleinc {
+  margin-top: 12px;
+}
+.alleinc details {
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.alleinc summary {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 4px;
+  cursor: pointer;
+}
+.alleinc summary small {
+  display: block;
+}
+.alleinc summary em {
+  font-size: 13px;
+  font-style: normal;
+}
+.alleinc .tijdlijn {
+  padding: 2px 4px 10px;
+}
+.alleinc .tijdlijn p {
+  display: grid;
+  grid-template-columns: 66px 64px minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.alleinc .knop {
+  margin-bottom: 10px;
+}
+@media (max-width: 920px) {
+  .lijstknoppen .logknop {
+    min-height: 40px;
+    padding: 4px 12px;
+  }
+}

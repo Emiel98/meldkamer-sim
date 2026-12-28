@@ -469,7 +469,7 @@ export function beoordeel(s: Spel, zid: string): void {
   const { z, m, w } = zaakVan(s, zid);
   if (z.klaar) return;
   z.klaar = true;
-  if (z.vervolg) return;
+  if (z.vervolg || z.zelf) return;
   if (m.jacht) {
     cijferJacht(s, zid);
     return;

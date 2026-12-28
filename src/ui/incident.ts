@@ -42,6 +42,7 @@ import { namen } from '../spel/taken';
 import { standkleur } from '../spel/stand';
 import { openChat } from './chat';
 import { ic } from './icons';
+import { lijstknoppen } from './incidentvensters';
 import { ritknop } from './rit';
 import { toonOpKaart } from './kaartscherm';
 import { routes } from './net';
@@ -98,8 +99,8 @@ export function incidentenlijst(x: Spel, na: () => void = () => {}): TemplateRes
         ) => {
           if (e.key === 'Enter') kies(q);
         }}><td><span class="pr p${q.prio ?? 0}">${q.prio ?? '?'}</span></td><td class="nietklein">${klok(x, q.gemaakt, false)}</td><td class="nietklein nr">${q.id}</td><td class="nietklein">${diensten(q).map((d) => html`<span class="dienst ${d}">${DIENST[d][0]}</span>`)}</td><td><b>${q.soort ? soort(q.soort).naam : 'Soort onbekend'}</b><small class="alleenklein">${waarTekst(q)}</small></td><td class="nietklein waar" title=${waarTekst(q)}>${waarTekst(q)}</td><td class="nietklein breed">${q.eenheden.length}</td><td>${toestand(x, q)}</td></tr>`,
-    )}</tbody></table>${lijst.length ? nothing : html`<p class="leeg">Er staan geen incidenten open. Een incident maak je tijdens een gesprek.</p>`}</div>`,
-    lijst.length || nothing,
+    )}</tbody></table>${lijst.length ? nothing : html`<p class="leeg">Er staan geen incidenten open. Een incident maak je tijdens een gesprek, of met Nieuw.</p>`}</div>`,
+    html`${lijst.length || ''}${lijstknoppen(x)}`,
   );
 }
 export function incidenten(x: Spel): TemplateResult {

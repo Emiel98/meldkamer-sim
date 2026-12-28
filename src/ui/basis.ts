@@ -168,6 +168,8 @@ export const ui = {
     | 'weer'
     | 'nieuw'
     | 'paneel'
+    | 'maken'
+    | 'alle'
     | 'sluiten'
     | 'stoppen',
   instelTab: 'jij' as 'jij' | 'toetsen' | 'spel' | 'drukte',

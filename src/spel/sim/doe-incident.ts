@@ -9,6 +9,7 @@ import { alarmeer, run, wissel, zetHierna } from './alarm';
 import { eenheid, noteer, takenVan, wieNr } from './basis';
 import { beoordeel } from './cijfer';
 import { mag, voorstel } from './kiezen';
+import { maakZelf } from './gesprek';
 import { roep, zend } from './porto';
 import { anderePrio, los, vertrek } from './rijden';
 import type { Actie, Spel } from './types';
@@ -21,12 +22,16 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
     case 'kies':
       if (i) s.actief[wie] = i.id;
       break;
+    case 'nieuw':
+      if (!s.les) maakZelf(s, a.veld, wie);
+      break;
     case 'form': {
       if (!i || i.status === 'gesloten') break;
       const oud = i.plek,
         oudPrio = i.prio,
         oudNaar = i.rit?.naar;
       Object.assign(i, a.veld);
+      if (a.veld.plek && s.zaken[i.zaak].zelf) s.zaken[i.zaak].waar = { plek: a.veld.plek, naam: '' };
       if (s.zaken[i.zaak].vervolg && a.veld.rit?.naar && a.veld.rit.naar !== oudNaar) {
         const n = a.veld.rit.naar;
         for (const e of i.eenheden.map((x) => eenheid(s, x)))

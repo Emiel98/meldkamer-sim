@@ -1,5 +1,7 @@
 import { lees, schrijf } from './basis';
 
+/** Wanneer iemand voor het laatst op een greep tikte zonder te slepen; twee keer snel is terug naar de standaardmaat. */
+let tik = 0;
 /** Handmatig aanpassen van de rastergrenzen in de klassieke tabbladen. */
 export function verstelTabbladen(): void {
   const grid = document.getElementById('app')!.querySelector<HTMLElement>('.werk > .rooster');
@@ -48,6 +50,13 @@ export function verstelTabbladen(): void {
   const bewaar = (): void => {
     schrijf(key, { x: tracks('x'), y: tracks('y') });
   };
+  const herstel = (): void => {
+    schrijf(key, {});
+    grid.style.gridTemplateColumns = '';
+    grid.style.gridTemplateRows = '';
+    (document.activeElement as HTMLElement | null)?.blur();
+    verstelTabbladen();
+  };
   for (const as of ['x', 'y'] as const) {
     const maten = tracks(as);
     const gap = parseFloat(as === 'x' ? stijl.columnGap : stijl.rowGap) || 0;
@@ -57,7 +66,9 @@ export function verstelTabbladen(): void {
       const knop = document.createElement('button');
       knop.type = 'button';
       knop.title =
-        as === 'x' ? 'Sleep om vakken breder of smaller te maken' : 'Sleep om vakken hoger of lager te maken';
+        as === 'x'
+          ? 'Sleep om vakken breder of smaller te maken. Dubbelklik voor de standaardmaat'
+          : 'Sleep om vakken hoger of lager te maken. Dubbelklik voor de standaardmaat';
       knop.setAttribute('aria-label', knop.title);
       knop.style.cssText =
         'position:absolute;pointer-events:auto;touch-action:none;border:0;padding:0;min-height:0;min-width:0;background:#6da9d2;opacity:0;transition:opacity .15s;' +
@@ -104,16 +115,25 @@ export function verstelTabbladen(): void {
           start = as === 'x' ? e.clientX : e.clientY;
         knop.onpointermove = (ev) => schuif(begin, (as === 'x' ? ev.clientX : ev.clientY) - start);
         const stop = (ev: PointerEvent): void => {
+          let weer = false;
           if (ev.type === 'pointercancel') zet(as, begin);
-          else bewaar();
+          else if (Math.abs((as === 'x' ? ev.clientX : ev.clientY) - start) > 2) bewaar();
+          else if (Date.now() - tik < 450) weer = true;
+          else tik = Date.now();
           delete laag.dataset.sleept;
           knop.onpointermove = null;
           knop.blur();
-          verstelTabbladen();
+          if (weer) herstel();
+          else verstelTabbladen();
         };
         knop.onpointerup = knop.onpointercancel = stop;
       };
       knop.onkeydown = (e) => {
+        if (e.key === 'Home') {
+          e.preventDefault();
+          herstel();
+          return;
+        }
         const d =
           as === 'x'
             ? e.key === 'ArrowLeft'
@@ -136,24 +156,11 @@ export function verstelTabbladen(): void {
       grens += gap;
     }
   }
-  const herstel = document.createElement('button');
-  herstel.type = 'button';
-  herstel.textContent = 'Herstel indeling';
-  herstel.title = 'Herstel standaardafmetingen';
-  herstel.style.cssText =
-    'position:absolute;right:8px;top:8px;pointer-events:auto;font-size:12px;padding:4px 8px;background:var(--kop);color:white;opacity:0';
-  herstel.onmouseenter = herstel.onfocus = () => {
-    herstel.style.opacity = '1';
-  };
-  herstel.onmouseleave = herstel.onblur = () => {
-    herstel.style.opacity = '0';
-  };
-  herstel.onclick = () => {
-    schrijf(key, {});
-    grid.style.gridTemplateColumns = '';
-    grid.style.gridTemplateRows = '';
-    herstel.blur();
-    verstelTabbladen();
-  };
-  laag.appendChild(herstel);
+}
+
+/** Zet elk tabblad van klassiek terug op de standaardmaat. */
+export function herstelTabbladen(): void {
+  for (const r of [1, 2, 3, 4, 5]) for (const p of ['', '-paneel']) schrijf(`meldkamer-raster-r${r}${p}`, {});
+  for (const g of document.querySelectorAll<HTMLElement>('.werk > .rooster')) delete g.dataset.verstel;
+  verstelTabbladen();
 }

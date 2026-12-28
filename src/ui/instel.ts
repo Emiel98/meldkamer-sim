@@ -1,3 +1,5 @@
+import { opGsm } from './basis';
+import { herstelTabbladen } from './raster';
 import { html, nothing, svg, type TemplateResult } from 'lit-html';
 import { CAT, CATS } from '../spel/meldingen';
 import type { Opties } from '../spel/kamer';
@@ -270,7 +272,7 @@ export function instellingen(x: Spel): TemplateResult {
   )}</div>
     ${
       tab === 'jij'
-        ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}`
+        ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}${(keur.layout || 'klassiek') === 'klassiek' && !opGsm() ? html`<div class="actierij los"><button class="knop" @click=${herstelTabbladen}>Zet de vakken terug op de standaardmaat</button></div>` : nothing}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}`
         : tab === 'toetsen'
           ? toetskeuze()
           : tab === 'spel'
