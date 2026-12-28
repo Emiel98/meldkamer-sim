@@ -78,8 +78,11 @@ export function volumes(tel: number, porto: number, effecten: number): void {
   if (radio) radio.gain.value = begrens(porto);
   if (uit) uit.gain.value = begrens(effecten);
   toestelVolume = begrens(tel);
+  toestelPortoVolume = begrens(porto);
 }
 let toestelVolume = 1;
+let toestelPortoVolume = 1;
+export const toestelPraat = (): boolean => 'speechSynthesis' in window && speechSynthesis.speaking;
 function toon(f: number, t: number, d: number, v = 0.08, soort: OscillatorType = 'sine'): void {
   if (!ctx || !uit || stom()) return;
   const o = ctx.createOscillator(),
@@ -450,7 +453,7 @@ export const stil = (): void => {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 };
 /** Voorlezen met de Nederlandse stem van het apparaat zelf. */
-export function leesVoor(tekst: string, vrouw: boolean, snel: boolean): void {
+export function leesVoor(tekst: string, vrouw: boolean, snel: boolean, soort: Lijnklank = 'telefoon'): void {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(tekst),
@@ -463,7 +466,7 @@ export function leesVoor(tekst: string, vrouw: boolean, snel: boolean): void {
           : true,
     );
   u.lang = 'nl-NL';
-  u.volume = toestelVolume;
+  u.volume = soort === 'porto' ? toestelPortoVolume : toestelVolume;
   const v =
     pas.find((x) => /natural/i.test(x.name)) ??
     nl.find((x) => /natural/i.test(x.name)) ??
