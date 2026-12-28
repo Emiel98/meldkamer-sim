@@ -52,7 +52,7 @@ export function anderePrio(s: Spel, r: Routes, e: Eenheid, prio: Prio): boolean 
   rit.prio = prio;
   rit.duur = ritDuur(r, rit.delen, rijMaal(s), rit);
   if (e.status === 'AR' && e.incident) {
-    praat(s, e, `Wij rijden nu met prioriteit ${prio}. Verwachte aanrijtijd: ongeveer ${over(s, e)} minuten.`, { incident: e.incident });
+    praat(s, e, `Wij rijden nu met prioriteit ${prio}${prio === 1 ? ' met zwaailicht en sirene' : ''}. Verwachte aanrijtijd: ongeveer ${over(s, e)} minuten.`, { incident: e.incident });
   }
   return true;
 }
