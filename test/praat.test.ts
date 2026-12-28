@@ -1,3 +1,4 @@
+import { bekendeInfo } from '../src/spel/sim/gehoord';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gewoonweg, pastBij, verbeter, vragenUit, zegtEenheid, NIETS } from '../src/spel/praat';
@@ -243,4 +244,31 @@ it('P7.1: aanvullende informatie wordt eenmaal spontaan gegeven', () => {
   expect(g.regels.filter(r => r.w === 'b' && r.t.startsWith('O ja, nog iets: '))).toHaveLength(1);
   expect(g.gevraagd).not.toContain('adres');
   expect(g.gevraagd).not.toContain('tel');
+});
+
+describe('P7.2 concrete informatieherkenning', () => {
+  it('herkent uitgesproken scenario-informatie, niet tekst van de centralist', () => {
+    const m = MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn && /^\\d+ gewonden/i.test(x.antw.aantal ?? '')) ?? MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn && /^(een|twee|drie|vier) gewonden/i.test(x.antw.aantal ?? ''));
+    // Gebruik een concrete synthetische variant zonder de originele scenario's blijvend te wijzigen.
+    const bron = m ?? MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn)!;
+    const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
+    s.rooster = [{ t: 1, m: bron.id, w: 0 }];
+    s.gepland = 1e9;
+    for (let i = 0; i < 4; i++) stap(s, 1, R);
+    doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
+    const g = gesprekNu(s)!;
+    const oud = bron.antw.aantal;
+    try {
+      bron.antw.aantal = 'Twee gewonden';
+      g.gevraagd = [];
+      g.regels = [{ w: 'c', t: 'Twee gewonden' } as typeof g.regels[number]];
+      expect(bekendeInfo(s, g).has('aantal')).toBe(false);
+      g.regels = [{ w: 'b', t: 'Twee gewonden' } as typeof g.regels[number]];
+      expect(bekendeInfo(s, g).has('aantal')).toBe(true);
+      expect(bekendeInfo(s, g).has('tel')).toBe(false);
+    } finally {
+      if (oud === undefined) delete bron.antw.aantal;
+      else bron.antw.aantal = oud;
+    }
+  });
 });
