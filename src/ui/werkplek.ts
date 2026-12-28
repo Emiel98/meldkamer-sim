@@ -65,6 +65,7 @@ import {
   buitenlijst,
   eerder,
   invulvelden,
+  locatieVenster,
   LIJN,
   naam,
   op,
@@ -147,7 +148,7 @@ const spreker = (r: string): string => (r === 'j' ? 'Jij' : r === 'b' ? 'Beller'
 const verslag = (g: Gesprek, ander = 'Jij'): TemplateResult =>
   html`<div class="regels" id="regels" aria-live="polite">${g.regels.map((r, n) => html`<p class="zin ${r.w} ${n === g.regels.length - 1 ? 'laatst' : ''}"><span>${r.w === 'j' ? ander : g.extern && r.w === 'b' ? EXTERN[g.extern].naam : spreker(r.w)}</span>${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="zin"><span>${ui.hoort ? 'Jij' : g.extern ? EXTERN[g.extern].naam : 'Beller'}</span>…</p>` : nothing}</div>`;
 function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
-  const bezig = vanAnder(x, st.ik),
+  const bezig = vanAnder(x, st.ik).filter((q) => mijnTaken(x).includes('bel') || !!q.incident),
     mee = g ? undefined : (bezig.find((q) => q.id === ui.lees) ?? bezig.find((q) => `-${q.id}` !== ui.lees)),
     wacht = x.gesprekken.filter((q) => q.status === 'wacht').length + wachtrij(x).length,
     mijn = mijnTaken(x).includes('bel');
@@ -158,7 +159,7 @@ function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
     'Aanname',
     1,
     g
-      ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>${zegbalk()}`
+      ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${locatieVenster(x, g)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>${zegbalk()}`
       : mee
         ? html`${kop(mee, `Gesprek van ${wie(x, mee)}`, 'ander')}${verslag(mee, wie(x, mee))}<div class="vragenvak">${mee.extern ? nothing : vragenlijst(x, undefined, mee)}</div>`
         : html`<div class="rol"><p class="leeg">${wachtrij(x).length ? (mijn ? 'De telefoon gaat. Neem op met de telefoon op je bureau' + opneemtoets() + '.' : `Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.`) : 'Geen gesprek.'}</p>${eerder(x)}</div>`,
