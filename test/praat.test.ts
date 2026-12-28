@@ -190,7 +190,7 @@ describe('zonder AI', () => {
 
 describe('P7.1 spontane communicatie', () => {
   it('een ongeruste melder vraagt maximaal eenmaal spontaan naar hulp', () => {
-    const m = MELDINGEN.find(x => x.gemoed === 'bang' && !x.geen && !x.lastig && (!x.lijn || x.lijn === '112'))!;
+    const m = MELDINGEN.find(x => x.gemoed === 'bang' && !x.geen && !x.lastig && !x.lijn)!;
     expect(m).toBeDefined();
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
     s.rooster = [{ t: 1, m: m.id, w: 0 }];
