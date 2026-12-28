@@ -325,7 +325,7 @@ option {
 /* Telefonie */
 .oproep {
   display: grid;
-  grid-template-columns: 56px 1fr 104px;
+  grid-template-columns: 56px minmax(0, 1fr) 104px;
   align-items: stretch;
   min-height: 60px;
   border-top: 1px solid var(--lijn);
@@ -337,6 +337,7 @@ option {
   font-variant-numeric: tabular-nums;
 }
 .oproep > div {
+  overflow-wrap: anywhere;
   align-self: center;
   padding: 6px 4px;
 }
@@ -387,6 +388,9 @@ option {
 }
 .groep small {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--s);
   font-size: 14px;
 }

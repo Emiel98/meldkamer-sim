@@ -1,3 +1,4 @@
+import { zonderInzet } from '../spel/sim/hint';
 import { samenMet } from '../spel/sim/samenvoegen';
 import { verstelTabbladen } from './raster';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
@@ -9,7 +10,6 @@ import {
   gebied,
   gesprekNu,
   incidentNu,
-  punten,
   stap,
   uurNu,
   wachtrij,
@@ -133,11 +133,20 @@ function hintbalk(x: Spel): TemplateResult {
     return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt())
     return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
+  const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(vast(e.id).dienst));
+  if (mis && !vol)
+    return html`<div class="hint taak mis" role="alert"><span><b>${mis.id} kreeg het alarm niet.</b> Dit voertuig rijdt nog niet.</span><button @click=${() => stuur({ d: 'opnieuw', incident: mis.incident!, eenheid: mis.id })}>Alarmeer opnieuw</button></div>`;
   if (samen.code && mijnTaken(x).some((t) => t !== 'bel')) {
-    const sleutel = (p: { id: string; t: number }): string => `${x.nr ?? ''}:${p.id}:${p.t}`;
-    const nieuw = punten(x, st.ik).find((p) => p.id.startsWith('le') && p.incident && !gezienIncident.has(sleutel(p)));
+    const sleutel = (p: { id: string; t: number }): string => `${x.nr ?? ''}:${p.id}:${p.t}`,
+      open = ui.scherm === 2 || aanDeWand() ? incidentNu(x, st.ik)?.id : undefined,
+      l = zonderInzet(x, st.ik);
+    // Wat je al open hebt, is niet nieuw meer. Anders blijft de balk staan en mis je de volgende melding.
+    if (!(opGsm() && ui.inclijst)) for (const p of l) if (p.incident === open) gezienIncident.add(sleutel(p));
+    const wacht = l.filter((p) => !gezienIncident.has(sleutel(p))),
+      [nieuw] = wacht,
+      prio = x.incidenten.find((i) => i.id === nieuw?.incident)?.prio;
     if (nieuw && !vol)
-      return html`<div class="hint taak" role="status"><span><b>Nieuw incident ${nieuw.incident}</b> · ${nieuw.sub}</span><button @click=${() => {
+      return html`<div class="hint taak" role="status"><span><b>Nieuw incident${prio ? `, prioriteit ${prio}` : ''}</b> · ${nieuw.sub}${wacht.length > 1 ? `, en nog ${wacht.length - 1}` : ''}</span><button @click=${() => {
         gezienIncident.add(sleutel(nieuw));
         stuur({ d: 'kies', incident: nieuw.incident! });
         naarScherm(2);
@@ -146,9 +155,6 @@ function hintbalk(x: Spel): TemplateResult {
         ververs();
       }}>${ic.sluit}</button></div>`;
   }
-  const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(vast(e.id).dienst));
-  if (mis && !vol)
-    return html`<div class="hint taak mis" role="alert"><span><b>${mis.id} kreeg het alarm niet.</b> Dit voertuig rijdt nog niet.</span><button @click=${() => stuur({ d: 'opnieuw', incident: mis.incident!, eenheid: mis.id })}>Alarmeer opnieuw</button></div>`;
   const vliegt = gesprekNu(x, st.ik) && !samen.code ? null : dronebalk(x);
   if (vliegt) return vliegt;
   if (looptAf(x) && !vol)

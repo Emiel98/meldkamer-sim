@@ -151,9 +151,22 @@ opActie((a) => {
   else if (st.rol === 'gast') {
     if (a.d === 'neemop' || a.d === 'ophangen') spraak.zwijg();
     sessie?.stuur({ t: 'actie', a });
+    if (a.d === 'kies' && st.s?.incidenten.some((i) => i.id === a.incident)) {
+      koos = { id: a.incident, tot: performance.now() + 4000 };
+      houdKeuze(st.s);
+      ververs();
+    }
     if (a.d === 'alarmeer') geluid.alarm();
   } else if (st.rol === 'venster') kanaal.postMessage({ t: 'actie', a });
 });
+/** Welk incident een medespeler net opende. Zonder dit stond het vorige nog in beeld tot de leider antwoordde, en ging Voorstel naar het verkeerde incident. */
+let koos: { id: string; tot: number } | null = null;
+function houdKeuze(s: Spel): void {
+  if (!koos) return;
+  if (s.actief[st.ik] === koos.id || performance.now() > koos.tot || !s.incidenten.some((i) => i.id === koos!.id))
+    koos = null;
+  else s.actief = { ...s.actief, [st.ik]: koos.id };
+}
 export function voerUit(a: Actie, wie: string): void {
   const s = st.s;
   if (!s) return;
@@ -496,6 +509,12 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
 /** Sommige netwerken, zoals op het werk, houden een open verbinding tegen. */
 export const GEENLIJN =
   'Er komt geen verbinding. Misschien houdt dit netwerk samen spelen tegen. Probeer een ander netwerk.';
+function stuurStand(): void {
+  if (!st.s || !sessie?.open || samen.leden.length < 2) return;
+  samenOp = performance.now();
+  const p = zender.maak(st.s);
+  if (p) sessie.stuur({ t: 'stand', p });
+}
 function ledenNaarSpel(): void {
   const s = st.s;
   if (!s || st.rol !== 'leider') return;
@@ -601,6 +620,7 @@ function verbindSamen(code: string): void {
           const voor = st.s && gesprekNu(st.s, st.ik),
             nieuw = !st.s,
             klaar = s.afgelopen && !st.s?.afgelopen;
+          houdKeuze(s);
           opnieuw(s);
           if (nieuw) {
             geluid.start();
@@ -625,7 +645,11 @@ function verbindSamen(code: string): void {
           break;
         }
         case 'actie':
-          if (st.rol === 'leider' && !LEIDERACTIES.includes(d.a?.d)) voerUit(d.a, d.wie);
+          if (st.rol === 'leider' && !LEIDERACTIES.includes(d.a?.d)) {
+            voerUit(d.a, d.wie);
+            // Wie iets doet, ziet het antwoord meteen en niet pas bij de volgende ronde.
+            stuurStand();
+          }
           break;
         case 'chat':
           samen.praat.push(d.p);
@@ -1127,9 +1151,7 @@ export function tik(): void {
   if (st.rol === 'leider') {
     meldLive(nu);
     if (sessie?.open && samen.leden.length > 1 && nu - samenOp > 480) {
-      samenOp = nu;
-      const p = zender.maak(s);
-      if (p) sessie.stuur({ t: 'stand', p });
+      stuurStand();
     }
     if (nu - bewaard > 5000) {
       bewaard = nu;

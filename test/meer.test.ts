@@ -1,3 +1,5 @@
+import { adressen } from '../src/spel/gebied';
+import { zonderInzet } from '../src/spel/sim/hint';
 import { describe, expect, it } from 'vitest';
 import {
   doe,
@@ -697,6 +699,20 @@ describe('samen spelen: wie doet wat', () => {
     expect(hint(s, '2')!.tekst).toMatch(/collega/);
     doe(s, { d: 'voorstel', incident: incidentNu(s, '2')!.id }, R, '2');
     expect(incidentNu(s, '2')!.keuze).toEqual([]);
+  });
+  it('van wat nog niemand heeft, staat het dringendste en dan het nieuwste vooraan', () => {
+    const s = alleen('hart');
+    verdeel(s, ['po', 'br', 'am'], ['bel']);
+    const maak = (prio: 1 | 2 | 3): string => {
+      loop(s, 5);
+      doe(s, { d: 'nieuw', veld: { plek: adressen()[3].id, soort: 'hart', prio } }, R, '2');
+      return s.incidenten.at(-1)!.id;
+    };
+    const oud = maak(2),
+      later = maak(2),
+      spoed = maak(1);
+    expect(zonderInzet(s, '1').map((p) => p.incident)).toEqual([spoed, later, oud]);
+    expect(zonderInzet(s, '2')).toEqual([]);
   });
   it('taken in woorden, en rommel van buiten telt niet', () => {
     expect(taakTekst(TAKEN)).toBe('Alles');

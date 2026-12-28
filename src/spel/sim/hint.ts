@@ -301,3 +301,11 @@ export function punten(s: Spel, wie?: string): Punt[] {
   };
   return uit.filter(mijn).sort((a, b) => a.ernst - b.ernst || a.t - b.t);
 }
+
+/** Incidenten waar nog niemand heen is, voor wie eenheden stuurt: het dringendste eerst, en daarvan het nieuwste. */
+export function zonderInzet(s: Spel, wie: string): Punt[] {
+  const prio = (p: Punt): number => s.incidenten.find((i) => i.id === p.incident)?.prio ?? 4;
+  return punten(s, wie)
+    .filter((p) => p.id.startsWith('le') && p.incident)
+    .sort((a, b) => prio(a) - prio(b) || b.t - a.t);
+}
