@@ -77,12 +77,13 @@ export function paneel(x: Spel): TemplateResult {
     tabs: [typeof ui.paneel, string, number][] = [
       ['open', 'Open', l.length],
       ['chat', 'Chat', ui.nieuwChat],
-      ['log', 'Logboek', 0],
+      ['log', 'Logboek', logOngelezen(x)],
     ];
   return html`<aside class="paneel" aria-label="Berichten"><div class="tabrij" role="tablist">${tabs.map(
     ([k, n, t]) =>
       html`<button role="tab" aria-selected=${ui.paneel === k} @click=${() => {
         ui.paneel = k;
+        if (k === 'log') logAllesGelezen(x);
         if (k === 'chat') ui.chat = ui.nieuwChat && samen.code ? 'samen' : '';
         if (ui.chat === 'samen') ui.nieuwChat = 0;
         ververs();
@@ -93,12 +94,21 @@ export function paneel(x: Spel): TemplateResult {
   }}>${ic.sluit}</button></div>
     ${ui.paneel === 'log' ? logboek(x) : ui.paneel === 'chat' ? chatvak(x) : html`<div class="rol">${l.map((p) => html`<div class="punt e${p.ernst}"><div><b>${p.tekst}</b><small>${p.sub}</small></div><button class="knop ${p.ernst === 1 ? 'groen' : ''}" @click=${() => doe(p)}>${KNOP[p.soort]}</button></div>`)}${l.length ? nothing : html`<p class="leeg">${nietsTeDoen(x)}</p>`}</div>`}</aside>`;
 }
+const logLeesSleutel = (x: Spel) => `meldkamer-loggelezen:${x.nr ?? ''}:${x.datum}:${x.begin}`;
+function logAllesGelezen(x: Spel): void { schrijf(logLeesSleutel(x), x.log.reduce((n, r) => Math.max(n, r.id), 0)); }
+function logOngelezen(x: Spel): number {
+  if (ui.paneel === 'log') { logAllesGelezen(x); return 0; }
+  const laatst = lees(logLeesSleutel(x), 0);
+  return x.log.filter(r => r.id > laatst).length;
+}
 let logVolgorde: 'nieuw' | 'oud' = 'nieuw';
 let logIncident = '';
 let logDienst = '';
 let logEenheid = '';
 let logLimiet = 120;
 let logBelangrijk = false;
+let logUrgent = false;
+const dringend = (tekst: string): boolean => /\b(dringend|spoed|prio 1|prioriteit 1|assistentie nodig)\b/i.test(tekst);
 let logDienstNr = '';
 const logSterren = new Set<number>();
 const logSleutel = () => `meldkamer-logsterren:${logDienstNr}`;
@@ -110,6 +120,7 @@ function logboek(x: Spel): TemplateResult {
     l = [...x.log]
       .sort((a, b) => logVolgorde === 'nieuw' ? b.t - a.t : a.t - b.t)
       .filter((r) => !logBelangrijk || logSterren.has(r.id))
+      .filter((r) => !logUrgent || dringend(r.tekst))
       .filter((r) => !logIncident || r.incident === logIncident)
       .filter((r) => !logEenheid || r.eenheid === logEenheid)
       .filter((r) => !logDienst || x.eenheden.some((e) => e.id === r.eenheid && vast(e.id).dienst === logDienst))
@@ -120,7 +131,7 @@ function logboek(x: Spel): TemplateResult {
   ) => {
     ui.logZoek = (e.target as HTMLInputElement).value;
     ververs();
-  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><label>Hulpdienst <select .value=${live(logDienst)} @change=${(e: Event) => { logDienst = (e.target as HTMLSelectElement).value; logEenheid = ''; ververs(); }}><option value="">Alle hulpdiensten</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select></label><label>Eenheid <select .value=${live(logEenheid)} @change=${(e: Event) => { logEenheid = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle eenheden</option>${x.eenheden.filter((e) => !logDienst || vast(e.id).dienst === logDienst).map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button><button class="knop" @click=${() => { ui.logZoek = ''; logIncident = ''; logDienst = ''; logEenheid = ''; logVolgorde = 'nieuw'; logLimiet = 120; logBelangrijk = false; ververs(); }}>Wis filters</button><label><input type="checkbox" .checked=${logBelangrijk} @change=${(e: Event) => { logBelangrijk = (e.target as HTMLInputElement).checked; ververs(); }} /> Alleen gemarkeerde berichten</label><small>${zichtbaar.length} van ${l.length} berichten</small></div><div class="rol klad">${zichtbaar.map(
+  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><label>Hulpdienst <select .value=${live(logDienst)} @change=${(e: Event) => { logDienst = (e.target as HTMLSelectElement).value; logEenheid = ''; ververs(); }}><option value="">Alle hulpdiensten</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select></label><label>Eenheid <select .value=${live(logEenheid)} @change=${(e: Event) => { logEenheid = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle eenheden</option>${x.eenheden.filter((e) => !logDienst || vast(e.id).dienst === logDienst).map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button><button class="knop" @click=${() => { ui.logZoek = ''; logIncident = ''; logDienst = ''; logEenheid = ''; logVolgorde = 'nieuw'; logLimiet = 120; logBelangrijk = false; logUrgent = false; ververs(); }}>Wis filters</button><label><input type="checkbox" .checked=${logBelangrijk} @change=${(e: Event) => { logBelangrijk = (e.target as HTMLInputElement).checked; ververs(); }} /> Alleen gemarkeerde berichten</label><label><input type="checkbox" .checked=${logUrgent} @change=${(e: Event) => { logUrgent = (e.target as HTMLInputElement).checked; ververs(); }} /> Alleen spoedberichten</label><small>${zichtbaar.length} van ${l.length} berichten</small></div><div class="rol klad">${zichtbaar.map(
     (r) =>
       html`<p class=${r.wie === 'SYS' ? 'sys' : ''}><span>${klok(x, r.t)}</span><span>${r.wie}</span><span>${
         r.incident
@@ -129,7 +140,7 @@ function logboek(x: Spel): TemplateResult {
               naarScherm(2);
             }}>${r.incident}</button> `
           : nothing
-      }${r.tekst} <button class="koppeling" aria-label=${logSterren.has(r.id) ? 'Verwijder markering' : 'Markeer als belangrijk'} aria-pressed=${logSterren.has(r.id)} @click=${() => { if (logSterren.has(r.id)) logSterren.delete(r.id); else logSterren.add(r.id); bewaarSterren(); ververs(); }}>${logSterren.has(r.id) ? '★' : '☆'}</button></span></p>`,
+      }${dringend(r.tekst) ? html`<strong style="color:#c2410c">Spoed · </strong>` : nothing}${r.tekst} <button class="koppeling" aria-label=${logSterren.has(r.id) ? 'Verwijder markering' : 'Markeer als belangrijk'} aria-pressed=${logSterren.has(r.id)} @click=${() => { if (logSterren.has(r.id)) logSterren.delete(r.id); else logSterren.add(r.id); bewaarSterren(); ververs(); }}>${logSterren.has(r.id) ? '★' : '☆'}</button></span></p>`,
   )}${l.length ? nothing : html`<p class="leeg">Niets gevonden.</p>`}${l.length > logLimiet ? html`<button class="knop" @click=${() => { logLimiet += 120; ververs(); }}>Meer berichten tonen</button>` : nothing}</div>`;
 }
 
