@@ -12,7 +12,7 @@
 3. **Vul in.** Typ de straat, de soort en kies de prioriteit. Elke echte straat in je gebied is te vinden.
 4. **Maak incident.** Belt iemand over iets wat al loopt, kies dan **Koppel aan een incident**.
 5. **Stuur eenheden.** Neem het voorstel over of kies zelf, en alarmeer.
-6. **Luister naar de portofoon.** Eenheden vragen soms om meer hulp of om informatie.
+6. **Luister naar de portofoon.** Eenheden vragen soms om meer hulp of om informatie. Valt het mee, dan zeggen ze wie er terug kan. Kies dan **Stuur terug**.
 7. **Sluit af** als alles klaar is. Je krijgt een cijfer. Met **Bekijk waarom** zie je wat je kunt verbeteren.
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.

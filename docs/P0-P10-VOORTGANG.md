@@ -27,6 +27,9 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `98f308a` | Neem op en vragen weer in beeld | Geslaagd | Geslaagd |
 | `0bc2767` | Zelf een incident maken, alle incidenten terugzien | Geslaagd | Geslaagd |
 | `349f2fe` | Elke echte straat kiezen, foutenlog en versie | Geslaagd | Geslaagd, op de site nagespeeld |
+| `03ff04d` | Achtervolging volgt de weg, duurproeven | Geslaagd | Geslaagd |
+| `7db3233` | Testcentrum, overal uitloggen, leesbare knoppen | **Mislukt**: een duurproef duurde op GitHub langer dan 5 seconden | Geslaagd, op de site nagespeeld |
+| `4cedc82` | Eenheden melden dat het meevalt, duurproeven krijgen genoeg tijd | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.
