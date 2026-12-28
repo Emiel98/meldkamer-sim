@@ -699,7 +699,7 @@ export function stapJacht(s: Spel, r: Routes): void {
         e.status = 'AV';
         e.rit = undefined;
         e.plek = j.van;
-        zend(s, e, { tekst: 'Wij hebben hem in beeld en sluiten aan.', af: true, incident: i.id }, 1);
+        zend(s, e, { tekst: `Meldkamer, ${e.id} heeft het vluchtende voertuig in beeld en sluit aan bij de achtervolging.`, af: true, incident: i.id }, 1);
       }
     }
     const l = volgers(s, i);
@@ -746,7 +746,7 @@ export function stapJacht(s: Spel, r: Routes): void {
         s,
         wie,
         {
-          tekst: `Hij rijdt nu op de ${plek(j.van).straat}, richting ${n.straat} in ${n.plaats}. Snelheid rond de ${j.snel}.`,
+          tekst: `Hij rijdt nu op de ${plek(j.van).straat}, richting ${n.straat} in ${n.plaats}. Snelheid wisselt met het wegverloop. We zijn met ${volgers(s, i).length} politie-eenheden aangesloten.`,
           af: true,
           incident: i.id,
         },
