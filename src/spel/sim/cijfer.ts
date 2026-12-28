@@ -40,7 +40,10 @@ interface Oordeel {
   aanrij?: number;
   /** wie niemand helpt, krijgt een onvoldoende en dus geen salaris */ niets: string;
 }
-const min = (x: number): string => `${Math.floor(x / 60)}:${twee(Math.round(x % 60))}`;
+const min = (x: number): string => {
+  const sec = Math.max(0, Math.round(x));
+  return `${Math.floor(sec / 60)}:${twee(sec % 60)}`;
+};
 
 /** Zoveel seconden stond er een eenheid klaar met Hierna, terwijl er niemand vrij was. Daar kan de speler niets aan doen. */
 const gewacht = (i: Incident): number =>
@@ -48,7 +51,7 @@ const gewacht = (i: Incident): number =>
 /** Hoe lang het duurde tot iemand er was, vanaf het opnemen. Wachten op een eenheid die nog bezig was, telt niet mee. */
 export function wachtTot(s: Spel, z: Zaak, i: Incident, t: number): number {
   const g = s.gesprekken.find((x) => x.zaak === z.id && x.opgenomen !== undefined && !x.extern);
-  return t - (g ? g.opgenomen! : z.begon) - gewacht(i);
+  return Math.max(0, t - (g ? g.opgenomen! : z.begon) - gewacht(i));
 }
 export const hoeOpTijd = (m: Melding, sec: number): Afloop =>
   sec <= m.binnen * 1.05 ? 'goed' : sec <= m.binnen * 1.7 ? 'matig' : 'slecht';
