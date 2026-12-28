@@ -20,7 +20,7 @@ export const VRAGEN: Vraag[] = [
   q('begin', 'plaats', 'Welke plaats?', 'In welke plaats is dat?'),
   q('begin', 'gebeurd', 'Wat is er gebeurd?', 'Wat is er precies gebeurd?'),
   q('begin', 'naam', 'Naam', 'Wat is uw naam?'),
-  q('begin', 'tel', 'Terugbelnummer', 'Kan ik u op dit nummer terugbellen?'),
+  q('begin', 'tel', 'Terugbelnummer', 'Wat is uw telefoonnummer waarop ik u kan terugbellen?'),
   q('begin', 'waarmee', 'Waar bent u zelf?', 'Waar bent u zelf op dit moment?'),
   q('brand', 'binnen', 'Mensen binnen?', 'Zijn er nog mensen binnen?'),
   q('brand', 'vuur', 'Waar is het vuur?', 'Waar ziet u het vuur precies?'),
