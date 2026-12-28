@@ -280,3 +280,24 @@ De oorspronkelijke tabel bevat geen subopdrachtomschrijvingen. Teruggevonden oud
 - Resterend: ingelogde browsercontrole, nieuwe staging-build en deployment controleren; volledige P3 en overige fases blijven open.
 - Hervatpunt: volledige controle afronden, commit uitsluitend naar staging pushen, Cloudflare-build/deployment verifiëren. Daarna kostenoverzicht en aankoopvoorwaarden verder afwerken.
 - Laatste wijzigingsdatum: 2026-12-28 (Europe/Amsterdam).
+
+
+### P3 — verkoopwaarde begrenzen op betaalde aankoopprijs
+
+- Prioriteit: Hoog. Status: In test. Laatste wijzigingsdatum: 2026-12-28 (Europe/Amsterdam).
+- Opdracht: voorkom dat een voertuig dat goedkoop is gekocht na een catalogusprijsverhoging met onbedoelde winst wordt verkocht. Gebruik dezelfde berekening in het verkoopvenster en op de server.
+- Gevonden fout, gereproduceerd vóór reparatie: aankoop voor € 1.000 gevolgd door catalogusprijs € 50.000 leverde € 25.000 verkoopvergoeding op. De nieuwe regressietest faalde daarop aantoonbaar.
+- Implementatie: iedere nieuwe aankoop bewaart de werkelijk betaalde prijs (ook korting of nulprijs). De verkoopvergoeding is de helft van de laagste van aankoopprijs en huidige catalogusprijs. Gratis voertuigen blijven nul waard. Opslag blijft achterwaarts compatibel met bestaande korpsen.
+- Beperking: bij oudere voertuigen zonder geregistreerde aankoopprijs blijft de bestaande catalogusberekening gelden; onbekende historische prijzen worden niet verzonnen.
+- Bestanden: `src/spel/korps.ts`, `test/regels.test.ts`, dit ontwikkelplan. Geen infrastructuurwijziging of destructieve datamigratie.
+- Tests: regressies voor prijsverhoging, korting, prijsdaling, gratis voertuigen, oude gegevens, herladen en dubbele verkoop. Volledige `npm run ci:build` geslaagd: TypeScript, 48 testbestanden met 1934 tests en Vite-build.
+- Commit, build, deployment: nog niet gepubliceerd. Praktijktest: ingelogde aankoop/verkoop in staging nog niet uitgevoerd.
+- Testlocatie: Korps → Voertuigen → voertuig → Verkoop.
+- Hervatpunt: volledige controle afronden; uitsluitend staging bijwerken; Cloudflare-build en uitgerolde versie controleren; daarna stoppen volgens de nieuwe gebruikersinstructie om per stap te publiceren en te pauzeren.
+
+### Bevestigde publicatie voorgaande stap
+
+- Groepsonderhoud en geldstromen staan op GitHub staging in `c25b1b7804db6a761919ce67c4d6d2a240c80ae1` (de terminalcommit `80bdc9b` is wegens ontbrekende pushcredentials via de GitHub-koppeling met dezelfde bestanden gepubliceerd).
+- Cloudflare-build `c0598351-1278-4107-8868-87df47020147`: success.
+- Staging-deployment `cee50d69-03c8-4177-a1bb-4b6687923b0e`, versie `6e410ea4-e885-4460-82aa-ea1d202373be`, 100% uitgerold op 28 december 2026 om 02:53 CET.
+- Main blijft ongewijzigd; referentie bij start: `5a559677948bc901851f39377e587287128b5203`.

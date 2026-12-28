@@ -148,6 +148,7 @@ export interface Wagen {
   post: string;
   /** staat uit dienst */ uit?: boolean;
   /** kreeg je bij de start */ gratis?: boolean;
+  /** Werkelijk betaalde aankoopprijs; ontbreekt bij voertuigen van voor deze registratie. */ aankoop?: number;
   /** slijtage in procent */ slijt?: number;
 }
 /** Basispersoneel kan altijd worden aangenomen, onafhankelijk van de wisselende sollicitanten. */
@@ -524,7 +525,8 @@ function groeit(k: Korps, was: number, nu: number): void {
 }
 /** Hoeveel betaalde meldingen er nog nodig zijn voor dit voertuig. Nul is vrij. */
 export const nogTot = (k: Korps, rol: Rol): number => Math.max(0, (beginRegels().vanaf[rol] ?? 0) - k.missies);
-export const inruil = (w: Wagen): number => (w.gratis ? 0 : Math.round(vast_(w.rol) / 2));
+export const inruil = (w: Wagen): number =>
+  w.gratis ? 0 : Math.round(Math.min(w.aankoop ?? vast_(w.rol), vast_(w.rol)) / 2);
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolLokalen = (k: Korps, d: Dienst): number => Number(k.scholen?.[d] ?? 0);
 export const lokaalPrijs = (): number => regels().lokaalPrijs ?? 100000;
@@ -834,6 +836,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const b = wagenPrijs(k, a.rol, nu);
       if (k.geld < b) return arm(b);
       const w = nieuweWagen(k, a.rol, p, !b);
+      w.aankoop = b;
       if (b) boekt(k, nu, `${ROL[a.rol]} ${w.id}`, -b);
       else if (k.gratis.w > 0) k.gratis.w--;
       return { k };
