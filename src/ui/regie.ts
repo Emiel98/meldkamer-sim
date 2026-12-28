@@ -191,7 +191,7 @@ const stemBij = (s: Spel, g: Gesprek): Stem =>
 let portoTot: number | null = null,
   portoRij: Porto[] = [];
 function stemmenBij(s: Spel, t: Taak[]): void {
-  if (!keur.geluid || !keur.voorlezen || !spraak.kanEcht()) {
+  if (!keur.geluid || !keur.voorlezen) {
     portoTot = null;
     portoRij = [];
     return;
@@ -214,9 +214,10 @@ function stemmenBij(s: Spel, t: Taak[]): void {
   portoRij = portoRij.filter((p) => s.tijd - p.t < (p.urgent ? 300 : p.vraag ? 180 : 60));
   portoRij.sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent) || Number(b.vraag) - Number(a.vraag) || a.t - b.t);
   portoRij = portoRij.slice(0, 20);
-  if (g || ui.neemt || ui.hoort || !portoRij.length || spraak.praatNu()) return;
+  if (g || ui.neemt || ui.hoort || !portoRij.length || spraak.praatNu() || geluid.toestelPraat()) return;
   const p = portoRij.shift()!;
-  spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
+  if (spraak.kanEcht()) spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
+  else geluid.leesVoor(p.tekst, /[1469]$/.test(p.eenheid), true, 'porto');
 }
 /** Laat de nieuwste zin van jouw beller horen. */
 function spreek(voor: number): void {
