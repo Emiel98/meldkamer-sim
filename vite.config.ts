@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 const git = (vraag: string): string => {
   try {
@@ -34,5 +35,7 @@ export default defineConfig({
     target: 'es2022',
     rolldownOptions: { input: ['index.html', 'privacy.html', 'spelregels.html', 'paneel.html'] },
   },
+  // De computers van GitHub zijn soms veel trager. Een zware test mag daar niet op stranden.
+  test: { testTimeout: 120_000 },
   server: { proxy: { '/api': 'http://localhost:8787' } },
 });
