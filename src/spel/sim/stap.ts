@@ -459,7 +459,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
         { incident: i.id },
       );
     else if (!al.some((x) => ROLDIENST[x] === ROLDIENST[rol]))
-      praat(s, e, 'Wij zijn ter plaatse en stemmen onze inzet af met de aanwezige hulpdiensten.', { incident: i.id });
+      praat(s, e, ROLDIENST[rol] === 'po' ? 'Wij zijn ter plaatse en stemmen de beveiliging van de omgeving af met de aanwezige hulpdiensten.' : 'Wij zijn ter plaatse en stemmen onze inzet af met de aanwezige hulpdiensten.', { incident: i.id });
   }
   if (al.length === 0 && z.laterGemeld === undefined && !m.later) i.laatsteVraag = s.tijd;
 }
