@@ -3,6 +3,9 @@ import { haalGeluid, type Geluidsoort } from './opslag';
 /** Alle geluiden worden in de browser gemaakt. Een speler kan zijn eigen bestand kiezen. */
 let ctx: AudioContext | null = null,
   uit: GainNode | null = null,
+  hoofd: GainNode | null = null,
+  telefoon: GainNode | null = null,
+  radio: GainNode | null = null,
   bel: number | null = null,
   sfeer: { stop: () => void } | null = null,
   sfeerNaam = '';
@@ -15,7 +18,13 @@ export function start(): void {
     try {
       ctx = new AudioContext();
       uit = ctx.createGain();
-      uit.connect(ctx.destination);
+      hoofd = ctx.createGain();
+      telefoon = ctx.createGain();
+      radio = ctx.createGain();
+      uit.connect(hoofd);
+      telefoon.connect(hoofd);
+      radio.connect(hoofd);
+      hoofd.connect(ctx.destination);
     } catch {
       return;
     }
@@ -61,8 +70,16 @@ export const proef = (k: Geluidsoort): void => {
   });
 };
 export const zet = (aan: boolean): void => {
-  if (uit) uit.gain.value = aan ? 1 : 0;
+  if (hoofd) hoofd.gain.value = aan ? 1 : 0;
 };
+export function volumes(tel: number, porto: number, effecten: number): void {
+  const begrens = (v: number) => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
+  if (telefoon) telefoon.gain.value = begrens(tel);
+  if (radio) radio.gain.value = begrens(porto);
+  if (uit) uit.gain.value = begrens(effecten);
+  toestelVolume = begrens(tel);
+}
+let toestelVolume = 1;
 function toon(f: number, t: number, d: number, v = 0.08, soort: OscillatorType = 'sine'): void {
   if (!ctx || !uit || stom()) return;
   const o = ctx.createOscillator(),
@@ -386,7 +403,7 @@ export function speel(
     l.connect(v);
     eind = v;
   }
-  eind.connect(k).connect(g).connect(uit);
+  eind.connect(k).connect(g).connect((porto ? radio : telefoon) ?? uit);
   const op = Math.max(ctx.currentTime + 0.02, na),
     duur = b.duration / toon;
   s.start(op);
@@ -399,7 +416,7 @@ export function speel(
     q.type = 'bandpass';
     q.frequency.value = 1700;
     n.gain.value = 0.035;
-    kraak.connect(q).connect(n).connect(uit);
+    kraak.connect(q).connect(n).connect(radio ?? uit);
     kraak.start(op);
   }
   s.onended = () => {
@@ -446,6 +463,7 @@ export function leesVoor(tekst: string, vrouw: boolean, snel: boolean): void {
           : true,
     );
   u.lang = 'nl-NL';
+  u.volume = toestelVolume;
   const v =
     pas.find((x) => /natural/i.test(x.name)) ??
     nl.find((x) => /natural/i.test(x.name)) ??
