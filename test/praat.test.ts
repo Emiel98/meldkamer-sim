@@ -187,3 +187,22 @@ describe('zonder AI', () => {
     expect(samen(['', ' '])).toBe('');
   });
 });
+
+describe('P7.1 spontane communicatie', () => {
+  it('een ongeruste melder vraagt maximaal eenmaal spontaan naar hulp', () => {
+    const m = MELDINGEN.find(x => x.gemoed === 'bang' && !x.geen && !x.lastig && (!x.lijn || x.lijn === '112'))!;
+    expect(m).toBeDefined();
+    const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
+    s.rooster = [{ t: 1, m: m.id, w: 0 }];
+    s.gepland = 1e9;
+    for (let i = 0; i < 4; i++) stap(s, 1, R);
+    doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
+    const g = gesprekNu(s)!;
+    const hulp = () => g.regels.filter(r => r.w === 'b' && ['Weet u al wanneer er hulp komt?', 'Kunt u al iemand sturen?', 'Is er al hulp onderweg?'].includes(r.t));
+    expect(hulp()).toHaveLength(0);
+    for (let i = 0; i < 110; i++) stap(s, 1, R);
+    expect(hulp()).toHaveLength(1);
+    expect(g.gevraagd).not.toContain('tel');
+    expect(g.gevraagd).not.toContain('adres');
+  });
+});
