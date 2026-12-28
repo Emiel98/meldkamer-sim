@@ -210,13 +210,13 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     if (q.vraag && !q.urgent && q.soort !== 'uitmelden' && s.tijd - q.t > 180) q.urgent = true;
   if (v.uren) {
     const dienst = heeftDienst(v, uur);
-    if (dienst && e.status === 'BD' && s.tijd % 60 < dt) {
+    if (dienst && e.status === 'BD' && e.stuk === undefined && s.tijd % 60 < dt) {
       e.status = rust(v);
       e.ll = plek(v.thuis).ll;
       e.plek = v.thuis;
       praat(s, e, `${groet(s)}, wij zijn in dienst tot ${twee(v.uren[1] % 24)}:00.`);
     }
-    if (!dienst && vrij(e)) {
+    if (!dienst && vrij(e) && !e.rit && !e.incident) {
       if (!s.opties.uitmelden) buiten(s, e);
       else if (
         !e.sa?.some((q) => q.soort === 'uitmelden') &&
