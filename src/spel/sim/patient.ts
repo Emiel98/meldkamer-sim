@@ -11,7 +11,7 @@ import { type Afd, AFD, BEZET, type Patient, patientenBij } from '../zorg';
 import { wachtOp } from './alarm';
 import { eenheid, id, kans, logt, noteer, tussen, wieNr, zaakVan } from './basis';
 import { aanwezig, nodigNu, tekort } from './kiezen';
-import { hulpMaal, MEEHELPERS } from './meehelpen';
+import { hulpMaal, meehelpers } from './meehelpen';
 import { praat, roep, zend } from './porto';
 import { vertrek } from './rijden';
 import { kanRol } from './rooster';
@@ -130,11 +130,23 @@ export function helpRest(s: Spel, z: Zaak, kort: boolean): number {
       .map((p) => KIJKT + behandel(p.kleur) * (kort ? KORT : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds)),
   );
 }
+/** Hoe lang het ongeveer nog duurt tot iedereen is geholpen en wie mee moet, onderweg is. */
+export const patRest = (s: Spel, z: Zaak): number =>
+  Math.max(
+    helpRest(s, z, false),
+    ...patienten(s, z.id)
+      .filter((p) => p.status === 'plaats' && p.mee)
+      .map((p) =>
+        p.klaar !== undefined
+          ? p.klaar - s.tijd
+          : KIJKT + behandel(p.kleur) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
+      ),
+  );
 /** Zoveel ambulances staan er zonder eigen patiënt, terwijl iedereen al wordt geholpen. */
 const overAmb = (s: Spel, z: Zaak, daar: Eenheid[]): number =>
   patienten(s, z.id).some((p) => p.mee && p.status === 'plaats' && !p.eenheid)
     ? 0
-    : Math.min(MEEHELPERS, daar.filter((e) => vast(e.id).rol === 'AMB' && !e.pat).length);
+    : Math.min(meehelpers(), daar.filter((e) => vast(e.id).rol === 'AMB' && !e.pat).length);
 /** Komt er al zo iemand zodra hij vrij is? Dan vraagt een eenheid er niet nog een keer om. */
 const straks = (s: Spel, incs: Incident[], rol: Rol[]): boolean =>
   incs.some((x) => wachtOp(s, x).some((e) => rol.includes(vast(e.id).rol)));

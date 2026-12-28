@@ -98,6 +98,7 @@ export interface Regels {
     Dienst,
     number
   >;
+  /** zoveel procent van het salaris blijft altijd over na de aftrek voor te veel eenheden */ blijft?: number;
   /** ontbreekt bij regels van voor dit onderdeel */ begin?: BeginRegels;
   /** meldingen die het beheer maakte of veranderde */ eigen?: EigenMelding[];
   /** geplande avonden */ events?: Evenement[];
@@ -165,6 +166,9 @@ export const prioKost = (goed: number, koos: number | undefined): number => {
   const n = koos ? Math.abs(goed - koos) : 0;
   return n ? (nu_.mis ?? STANDAARDMIS)[Math.min(2, n) - 1] : 0;
 };
+export const STANDAARDBLIJFT = 10;
+/** Welk deel van het salaris altijd blijft, van 0 tot 1. */
+export const blijftOver = (): number => (nu_.blijft ?? STANDAARDBLIJFT) / 100;
 /** Wat te veel gestuurde eenheden kosten, per dienst geteld: politie, brandweer, ambulance. */
 export const teveelKost = (n: readonly number[] | undefined): number => {
   const k = nu_.teveel ?? STANDAARDTEVEEL;
@@ -214,6 +218,7 @@ export type RegelActie =
       lesMinuten?: unknown;
       sollicitatieMinuten?: unknown;
       teveel?: unknown;
+      blijft?: unknown;
       schoolPrijs?: unknown;
       lokaalPrijs?: unknown;
       lokaalCapaciteit?: unknown;
@@ -323,6 +328,8 @@ export function doeRegels(
         if (b === null) return { fout: 'Een eenheid te veel mag 0 tot 100.000 euro kosten.' };
         teveel[d] = b;
       }
+      const blijft = heel(a.blijft ?? oud.blijft ?? STANDAARDBLIJFT, 0, 100);
+      if (blijft === null) return { fout: 'Wat overblijft van het salaris mag 0 tot 100 procent zijn.' };
       const sollicitatieMinuten = heel(a.sollicitatieMinuten ?? oud.sollicitatieMinuten ?? 180, 1, 1440);
       if (sollicitatieMinuten === null) return { fout: 'Verversing personeel: 1 tot 1440 minuten.' };
       const lokaalPrijs = heel(a.lokaalPrijs ?? oud.lokaalPrijs ?? 100000, 0, 10000000);
@@ -375,6 +382,7 @@ export function doeRegels(
           loon !== oud.loon ? `salaris op ${loon}%` : '',
           t !== oud.lestijd ? `lestijd op ${t}%` : '',
           mis[0] !== was[0] || mis[1] !== was[1] ? `verkeerde prioriteit kost ${mis[0]}% of ${mis[1]}%` : '',
+          blijft !== (oud.blijft ?? STANDAARDBLIJFT) ? `na de aftrek blijft minstens ${blijft}% salaris over` : '',
           (['po', 'br', 'am'] as Dienst[]).some((d) => teveel[d] !== eerst[d])
             ? `een eenheid te veel kost ${teveel.po}, ${teveel.br} en ${teveel.am} euro (politie, brandweer, ambulance)`
             : '',
@@ -396,6 +404,7 @@ export function doeRegels(
         schoolMaximum,
         mis,
         teveel,
+        blijft,
       });
       return { r, wat: wat.join(', ').replace(/^./, (c) => c.toUpperCase()) };
     }

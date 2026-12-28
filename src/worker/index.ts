@@ -2,6 +2,7 @@
  * Server van Meldkamer. Levert het spel en rekent routes uit tussen vaste plaatsen.
  * Hier staat niets in dat geld kan kosten: geen AI en geen betaalde dienst. Alles wat een gratis dienst van een ander belast, heeft een grens per dag en per bezoeker.
  */
+import { beheerderVan } from './beheerders';
 import { vlak } from '../spel/zoek';
 import { keurFout } from '../spel/fouten';
 import { DurableObject } from 'cloudflare:workers';
@@ -425,6 +426,8 @@ async function route(
   return bewaar(d);
 }
 
+/** Dit mag een beheerder ook, zonder zelf speler te zijn: wie meekijkt, tekent routes en meldt fouten. */
+const OOKBEHEER = /^\/api\/(route|fout)$/;
 const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|vak|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => {
@@ -444,9 +447,13 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
   const ip = bezoeker(req.headers.get('cf-connecting-ip'));
   if (env.RATE && !(await env.RATE.limit({ key: ip })).success)
     return json({ fout: 'Dat gaat te snel. Wacht een minuut.' }, 429, { 'retry-after': '60' });
-  // Alles wat een andere dienst belast of met anderen verbindt, is alleen voor wie is ingelogd. Een route die al bekend is, mag iedereen zien: het beheer tekent die ook.
+  // Alles wat een andere dienst belast of met anderen verbindt, is alleen voor wie is ingelogd. Een route die al bekend is, mag iedereen zien. Een nieuwe haalt ook het beheer op, dat meekijkt met een speler.
   const pad = url.pathname,
-    ik = MET_LOGIN.test(pad) || pad === '/api/route' ? await spelerVan(req, env) : null;
+    ik =
+      MET_LOGIN.test(pad) || pad === '/api/route'
+        ? ((await spelerVan(req, env)) ??
+          (OOKBEHEER.test(pad) ? await beheerderVan(req, env.ZAAL.get(env.ZAAL.idFromName('zaal'))) : null))
+        : null;
   if (!ik && MET_LOGIN.test(pad)) return json({ fout: 'Log eerst in.' }, 401);
   const wie = ik ?? ip,
     mag =

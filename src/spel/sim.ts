@@ -70,6 +70,7 @@ export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';
 export { hierna, wachtOp, kanHierna, verwacht, eerder, type Eerder } from './sim/alarm';
 export { herkenPorto, verteld, weet } from './sim/opdracht';
+export { type Nog, nogDuur } from './sim/nog';
 export { nietVrijVoor, omleiding } from './sim/omleid';
 export { kanTerug } from './sim/meevaller';
 export { doe } from './sim/doen';

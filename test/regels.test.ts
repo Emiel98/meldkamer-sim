@@ -128,6 +128,12 @@ describe('regels van de beheerder', () => {
     expect(r.teveel).toEqual({ po: 40, br: 0, am: 60 });
     zetRegels(r);
     expect(krijg([1, 2, 1]).erbij).toBe(vol - 100);
+    const alles = goed(r, { d: 'prijzen', ...prijzen, blijft: '50', teveel: { po: 9999 } });
+    zetRegels(alles);
+    expect(krijg([1, 0, 0]).erbij).toBe(vol / 2);
+    zetRegels(goed(alles, { d: 'prijzen', ...prijzen, blijft: 0 }));
+    expect(krijg([1, 0, 0]).erbij).toBe(0);
+    expect(fout({ d: 'prijzen', ...prijzen, blijft: 101 })).toContain('overblijft');
     // Wie de prijzen bewaart zonder dit veld, laat het zoals het was.
     expect(goed(r, { d: 'prijzen', ...prijzen, start: 1 }).teveel).toEqual(r.teveel);
     expect(fout({ d: 'prijzen', ...prijzen, teveel: { po: -1 } })).toContain('te veel');

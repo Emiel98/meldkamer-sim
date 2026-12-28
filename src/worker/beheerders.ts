@@ -54,12 +54,33 @@ const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Res
 const koek = (t: string): Record<string, string> => ({
     'set-cookie': `${KOEK}=${t}; Path=/; Max-Age=${t ? DUUR : 0}; HttpOnly; Secure; SameSite=Strict`,
   }),
-  tokenVan = (req: Request): string =>
+  /** De sessie van een beheerder uit zijn koek, nog niet gecontroleerd. */ tokenVan = (req: Request): string =>
     req.headers
       .get('cookie')
       ?.split(/;\s*/)
       .find((c) => c.startsWith(`${KOEK}=`))
       ?.slice(KOEK.length + 1) ?? '';
+const bekend = new Map<string, { wie: string; tot: number }>();
+/** Wie is ingelogd als beheerder, om buiten `/api/beheer/` iets op te halen dat alleen na inloggen mag. Een ja geldt een minuut. */
+export async function beheerderVan(
+  req: Request,
+  zaal: { fetch(r: Request): Promise<Response> },
+): Promise<string | null> {
+  const t = tokenVan(req),
+    nu = Date.now(),
+    x = bekend.get(t);
+  if (!isSleutel(t)) return null;
+  if (x && x.tot > nu) return x.wie;
+  bekend.delete(t);
+  const r = await zaal.fetch(new Request(new URL('/api/beheer/ik', req.url), { headers: { cookie: `${KOEK}=${t}` } })),
+    d = r.ok ? ((await r.json()) as IkAntwoord) : null;
+  if (!d?.in) return null;
+  if (bekend.size > 100) bekend.clear();
+  // Met een spatie, want die kan niet in de naam van een speler.
+  const wie = `beheer ${d.naam}`;
+  bekend.set(t, { wie, tot: nu + 60_000 });
+  return wie;
+}
 interface Beheerder {
   sleutel: string;
   naam: string;

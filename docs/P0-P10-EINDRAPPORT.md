@@ -21,10 +21,11 @@
 Details en bewijs staan in `P0-VOORTGANG.md` tot en met `P10-VOORTGANG.md`. De publicaties staan in `P0-P10-VOORTGANG.md`.
 
 ## Tests
-- 2738 automatische tests, allemaal geslaagd.
+- 2742 automatische tests, allemaal geslaagd.
 - 671 meldingen nagespeeld met goede keuzes: het laagste cijfer is een 9,3.
 - In de browser: hele meldingen op 360, 390, 768, 1280 en 1920, samen spelen met twee accounts en vijf losse vensters.
 - In de browser op telefoon en computer: tweede post openen, voertuig en collega overplaatsen, voertuig verkopen, afscheid nemen. Een grote brand van opnemen tot rapport, met drie keer opschalen, NL-Alert en GRIP. Een eigen indeling voor Aanname naast die voor Alles.
+- Met drie man: Aanname, Alle uitgiftes en een beheerder die steeds van speler wisselt, meekijkt (ongezien en met pin), meldingen en berichten stuurt en instellingen aanpast.
 - Samen spelen: de leider valt weg, de ander neemt alles over, en de leider krijgt de dienst terug.
 - Op de stagingsite zelf: uitnodigen en meedoen met twee accounts, een achtervolging over echte wegen, account, dienst, straat zoeken, incident, alarmeren, rijden over de weg en herladen.
 

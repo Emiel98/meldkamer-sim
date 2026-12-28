@@ -34,6 +34,7 @@ import {
   hierna,
   kanHierna,
   nietVrijVoor,
+  nogDuur,
   omleiding,
   ziekenhuisKeuzes,
   type Incident,
@@ -216,12 +217,28 @@ export const incidentknoppen = (x: Spel, i: Incident): TemplateResult =>
     ververs();
   }}>${ic.bel} Bellen</button><button data-les=${i.status === 'afgehandeld' ? 'sluit' : nothing} class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" ?disabled=${i.status === 'open' && !!x.grens?.nietVroegSluiten} title=${i.status === 'open' && x.grens?.nietVroegSluiten ? 'Vroegtijdig afsluiten is alleen beschikbaar met premium' : 'Incident sluiten'} @click=${() => sluit(i)}>${i.status === 'open' && x.grens?.nietVroegSluiten ? 'Sluit incident (Premium)' : 'Sluit incident'}</button>${BEHEER ? nothing : html`<button class="knop smalknop" aria-label="Meld een probleem met dit incident" title="Meld een probleem met dit incident" @click=${() => openProbleem(i.id)}>${ic.vlag}</button>`}`;
 
+/** Alleen voor wie meekijkt vanuit het beheer. Een speler krijgt dit nooit te zien. */
+function nogRegel(x: Spel, i: Incident): TemplateResult | typeof nothing {
+  const n = nogDuur(x, i);
+  if (!n) return nothing;
+  const min = (sec: number): string => {
+      const q = Math.max(1, Math.round(sec / 60));
+      return `${q} ${q === 1 ? 'minuut' : 'minuten'}`;
+    },
+    tijd =
+      n.sec !== undefined
+        ? `Nog ongeveer ${min(n.sec)}.`
+        : n.werk >= 30
+          ? `Nog ongeveer ${min(n.werk)} werk zodra alles er is.`
+          : 'Klaar zodra alles er is.';
+  return html`<p class="hint" title="Alleen het beheer ziet dit"><b>${tijd}</b>${n.bij.length ? ` ${n.bij.join('. ')}.` : ''}</p>`;
+}
 function details(x: Spel, i: Incident): TemplateResult {
   const { tabs, tab } = tabsVan(x, i);
   return vak(
     '',
     `Incident ${i.id}`,
-    html`${tabrij(tabs, tab)}
+    html`${tabrij(tabs, tab)}${BEHEER ? nogRegel(x, i) : nothing}
     <div class="rol">${tab === 'gegevens' ? gegevens(x, i) : tab === 'patienten' ? patientenVan(x, i) : tab === 'groot' ? opschalen(x, i) : alarmering(x, i)}</div>
     <div class="actierij">${incidentknoppen(x, i)}</div>`,
     i.melder,

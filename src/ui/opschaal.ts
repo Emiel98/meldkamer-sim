@@ -134,7 +134,7 @@ export const NIEUWS = '2026-12-28';
 export const NIEUW: [string, string][] = [
   [
     'Extra voertuigen helpen mee',
-    'Stuur je tot drie voertuigen extra van een soort die er nodig is, dan is het werk eerder klaar. Een extra ambulance helpt bij de patiënt. Dat kost geen punten, maar wel geld: per eenheid te veel gaat er iets van je salaris af.',
+    'Stuur je extra voertuigen van een soort die er nodig is, dan is het werk eerder klaar. Een extra ambulance helpt bij de patiënt. Dat kost geen punten, maar wel geld: per eenheid te veel gaat er iets van je salaris af.',
   ],
   [
     'Niemand vrij voor spoed',

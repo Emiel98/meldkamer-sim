@@ -45,6 +45,7 @@ export interface RealismeRegels {
   /** hoe vaak er iets onverwachts gebeurt, zoals pech, een tweede beller of een melding die meevalt, in procenten van gewoon */ onverwacht: number;
   /** hoe lang het werk ter plaatse duurt, in procenten van gewoon */ werk: number;
   /** hoeveel procent eerder het werk klaar is met één extra voertuig */ hulp: number;
+  /** zoveel extra voertuigen helpen hooguit mee */ extra: number;
   /** zoveel minuten duurt het werk ter plaatse hooguit, vanaf dat alle hulp er is; 0 is geen grens */ duur: number;
   /** hoeveel tijd een speler krijgt voor een 10, in procenten van gewoon */ tijd: number;
   /** hoe zwaar elk onderdeel telt, in procenten van gewoon */ weging: Record<Deel, number>;
@@ -64,6 +65,7 @@ export const STANDAARDREALISME: RealismeRegels = {
   onverwacht: 100,
   werk: 100,
   hulp: 30,
+  extra: 3,
   duur: 0,
   tijd: 100,
   weging: gelijk(),
@@ -72,7 +74,7 @@ type Getal = Exclude<keyof RealismeRegels, 'sitrep' | 'samen' | 'weging'>;
 /** Wat elk getal mag zijn, en hoe het heet in het beheer. Een 0 bij `nul` betekent nooit. */
 export const REALISMEVELD: Record<
   Getal,
-  { naam: string; uitleg: string; eenheid: '%' | 'sec' | 'min'; min: number; max: number; nul?: true }
+  { naam: string; uitleg: string; eenheid: '%' | 'sec' | 'min' | 'stuks'; min: number; max: number; nul?: true }
 > = {
   emotie: {
     naam: 'Bellers met emotie',
@@ -149,10 +151,17 @@ export const REALISMEVELD: Record<
   hulp: {
     naam: 'Sneller klaar met een extra voertuig',
     uitleg:
-      'Zoveel tijd gaat eraf bij één voertuig meer dan nodig, als het van de juiste soort is. Met twee of drie extra gaat het nog sneller. Bij 0 maakt extra hulp niets uit.',
+      'Zoveel tijd gaat eraf bij één voertuig meer dan nodig, als het van de juiste soort is. Met meer extra gaat het nog sneller. Bij 0 maakt extra hulp niets uit.',
     eenheid: '%',
     min: 0,
     max: 45,
+  },
+  extra: {
+    naam: 'Hoeveel extra voertuigen meehelpen',
+    uitleg: 'Zoveel voertuigen boven wat nodig is, maken het werk korter. Komen er meer, dan scheelt dat niets meer.',
+    eenheid: 'stuks',
+    min: 1,
+    max: 5,
   },
   duur: {
     naam: 'Hoe lang een melding hooguit duurt',
@@ -173,13 +182,13 @@ export const REALISMEVELD: Record<
   },
 };
 /** Hoe de eenheid achter een getal staat. */
-export const EENHEID = { '%': '%', sec: ' seconden', min: ' minuten' } as const;
+export const EENHEID = { '%': '%', sec: ' seconden', min: ' minuten', stuks: ' stuks' } as const;
 export const REALISMEGETAL = Object.keys(REALISMEVELD) as Getal[];
 
 /** Drie moeilijkheden om mee te beginnen. De weging en hoe lang een melding duurt, blijven wat ze waren. */
 /** Hoe lang een melding duurt, staat los van de moeilijkheid. */
-type Duur = 'duur' | 'werk' | 'hulp';
-const DUUR: Duur[] = ['duur', 'werk', 'hulp'];
+type Duur = 'duur' | 'werk' | 'hulp' | 'extra';
+const DUUR: Duur[] = ['duur', 'werk', 'hulp', 'extra'];
 export type Niveau = 'rustig' | 'gewoon' | 'zwaar';
 export const NIVEAUNAAM: Record<Niveau, string> = { rustig: 'Rustig', gewoon: 'Gewoon', zwaar: 'Zwaar' };
 export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | Duur>> = {
@@ -197,7 +206,7 @@ export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | Duur>> = {
     onverwacht: 50,
     tijd: 150,
   },
-  gewoon: (({ weging: _, duur: __, werk: ___, hulp: ____, ...r }) => r)(STANDAARDREALISME),
+  gewoon: (({ weging: _, duur: __, werk: ___, hulp: ____, extra: _____, ...r }) => r)(STANDAARDREALISME),
   zwaar: {
     emotie: 100,
     spontaan: 60,

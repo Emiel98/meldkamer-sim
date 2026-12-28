@@ -65,7 +65,14 @@ describe('extra voertuigen helpen mee', () => {
     expect(helpers(nodig, ['TS', 'TS', 'TS', 'TS', 'TS'])).toBe(3);
     expect(helpers(nodig, ['TS', 'NH', 'AMB'])).toBe(0);
     expect(kanHelpen([{ rol: ['AMB'], n: 1 }], 'AMB')).toBe(false);
-    [1, 0.7, 0.5, 0.4, 0.4].forEach((x, n) => expect(hulpMaal(n, 30)).toBeCloseTo(x, 5));
+    [1, 0.7, 0.5, 0.4, 0.34, 0.31, 0.31].forEach((x, n) => expect(hulpMaal(n, 30)).toBeCloseTo(x, 5));
+    const met = (extra: number): number => {
+      zetRegels({ ...STANDAARDREGELS, realisme: { ...STANDAARDREALISME, extra } });
+      const n = helpers(nodig, ['TS', 'TS', 'TS', 'TS', 'TS', 'TS', 'TS']);
+      zetRegels(null);
+      return n;
+    };
+    expect([met(1), met(5)]).toEqual([1, 5]);
     expect(hulpMaal(3, 0)).toBe(1);
     expect(hulpMaal(3, 45)).toBe(0.25);
   });

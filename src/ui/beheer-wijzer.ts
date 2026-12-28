@@ -172,6 +172,7 @@ const VAST: Wijzer[] = [
   w('acties', 'Actie of korting maken', '', 'dubbel salaris gratis cadeau weekend aanbieding feestdag'),
   w('evenementen', 'Evenement plannen', '', 'storm avond oud en nieuw aankondiging'),
   w('week', 'Weekopdrachten en beloning', '', 'doelen opdracht geld maandag'),
+  w('prijzen', 'Salaris dat overblijft', 'Salaris dat minstens overblijft', 'aftrek te veel eenheden minimum'),
   w('prijzen', 'Kosten van te veel eenheden', 'Te veel eenheden', 'extra voertuigen overbodig aftrek boete euro'),
   w('prijzen', 'Salaris per melding', 'Salaris per melding', 'loon verdienen geld procent'),
   w('prijzen', 'Duur van opleidingen', 'Duur van opleidingen', 'lestijd leren school'),

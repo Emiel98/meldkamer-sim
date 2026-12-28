@@ -4,13 +4,13 @@ import type { Nodig } from '../meldingen';
 import { realismeRegels } from '../regels';
 import { tekort } from './kiezen';
 
-/** Hoeveel keer de winst van één extra voertuig je krijgt met geen, een, twee of drie extra. Nog meer lopen elkaar in de weg. */
-const WINST = [0, 1, 5 / 3, 2];
-/** Zoveel extra voertuigen kunnen hooguit meehelpen. */
-export const MEEHELPERS = WINST.length - 1;
+/** Hoeveel keer de winst van één extra voertuig je krijgt met nul tot vijf extra. Elk volgend voertuig scheelt minder. */
+const WINST = [0, 1, 5 / 3, 2, 2.2, 2.3];
+/** Zoveel extra voertuigen kunnen hooguit meehelpen, in te stellen bij Realisme. */
+export const meehelpers = (): number => realismeRegels().extra ?? 3;
 /** Zoveel van het werk blijft over. Het beheer stelt de winst in bij Realisme; een kwart blijft altijd staan. */
 export const hulpMaal = (n: number, winst = realismeRegels().hulp ?? 30): number =>
-  Math.max(0.25, 1 - (winst / 100) * WINST[Math.min(MEEHELPERS, Math.max(0, n))]);
+  Math.max(0.25, 1 - (winst / 100) * WINST[Math.min(WINST.length - 1, Math.max(0, n))]);
 
 /** Zij helpen een patiënt of geven leiding. Het werk zelf gaat daar niet sneller van; een extra ambulance helpt wel bij de patiënt (`verzorg()`). */
 const ZORG: Rol[] = ['AMB', 'ZA', 'RR', 'MMT'];
@@ -26,5 +26,5 @@ export function helpers(nodig: Nodig[], rollen: Rol[]): number {
     if (aantal(tekort(nodig, [...nu, rol])) < aantal(tekort(nodig, nu))) nu.push(rol);
     else if (kanHelpen(nodig, rol)) over++;
   }
-  return Math.min(MEEHELPERS, over);
+  return Math.min(meehelpers(), over);
 }

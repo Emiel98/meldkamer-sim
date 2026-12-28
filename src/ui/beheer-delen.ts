@@ -30,6 +30,7 @@ import {
   STANDAARDREGELS,
   STANDAARDMIS,
   STANDAARDTEVEEL,
+  STANDAARDBLIJFT,
   type Actie,
   type Actiesoort,
   type BeheerActie,
@@ -710,7 +711,9 @@ const PCT: [string, string, string][] = [
     ['mis1', 'Prioriteit één ernaast', 'Zoveel salaris loopt een speler mis, bijvoorbeeld bij 2 in plaats van 1.'],
     ['mis2', 'Prioriteit twee ernaast', 'Bij 3 in plaats van 1, of andersom.'],
   ],
-  PROCENT = PCT.map(([k]) => k);
+  BLIJFT =
+    'Zoveel salaris blijft altijd over, hoeveel eenheden er ook te veel waren. Bij 0% kan een melding niets opleveren.',
+  PROCENT = [...PCT.map(([k]) => k), 'blijft'];
 const uitRegels = (r: Regels): Record<string, string> =>
   Object.fromEntries(
     [
@@ -729,6 +732,7 @@ const uitRegels = (r: Regels): Record<string, string> =>
       ...DIENSTEN.map((d) => [`e.${d}`, (r.teveel ?? STANDAARDTEVEEL)[d]]),
       ['mis1', (r.mis ?? STANDAARDMIS)[0]],
       ['mis2', (r.mis ?? STANDAARDMIS)[1]],
+      ['blijft', r.blijft ?? STANDAARDBLIJFT],
     ].map(([k, b]) => [k, String(b)]),
   );
 const GEWONE = {
@@ -741,6 +745,7 @@ const GEWONE = {
     lestijd: 100,
     mis1: STANDAARDMIS[0],
     mis2: STANDAARDMIS[1],
+    blijft: STANDAARDBLIJFT,
   } as Record<string, number>,
   gewoonVan = (k: string): number =>
     k.startsWith('w.')
@@ -774,7 +779,7 @@ function prijzen(): TemplateResult {
       ververs();
     }} /></label>`;
   return html`<h2>Prijzen en salaris</h2>${melding()}<p class="in0">Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, verandert niet.</p><section class="vak"><h2>Salaris en personeel</h2>${PCT.map(([k, naam, u]) => veld(k, `${naam}, in %`, u))}${veld('lokaalPrijs', 'Prijs extra leslokaal')}${veld('lokaalCapaciteit', 'Leerlingen per leslokaal')}${veld('schoolMaximum', 'Maximum leslokalen per centrum')}${veld('sollicitatieMinuten', 'Verversing specialistisch personeel, in minuten', 'Standaard 180 minuten. Basis blijft altijd beschikbaar.')}${veld('mens', 'Iemand aannemen', 'Met een specialisatie komt daar de prijs van de opleiding bij, keer 1,3.')}</section>
-    <section class="vak"><h2>Te veel eenheden</h2><p class="in2">Komt er meer ter plaatse dan nodig is, dan gaat dit bedrag per extra eenheid van het salaris voor die melding af. Een tiende van het salaris blijft altijd over. Bij 0 kost het niets.</p>${DIENSTEN.map((d) => veld(`e.${d}`, `${DIENST[d]} te veel, per eenheid`))}</section>
+    <section class="vak"><h2>Te veel eenheden</h2><p class="in2">Komt er meer ter plaatse dan nodig is, dan gaat dit bedrag per extra eenheid van het salaris voor die melding af. Bij 0 kost het niets.</p>${DIENSTEN.map((d) => veld(`e.${d}`, `${DIENST[d]} te veel, per eenheid`))}${veld('blijft', 'Salaris dat minstens overblijft, in %', BLIJFT)}</section>
     ${DIENSTEN.map((d) => html`<section class="vak"><h2 class="d ${d}">${DIENST[d]}</h2>${veld(`s.${d}`, 'Aankoopprijs opleidingscentrum')}${(Object.keys(POSTSOORT) as Postsoort[]).filter((s) => POSTSOORT[s].d === d).map((s) => veld(`p.${s}`, POSTSOORT[s].naam))}${(Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === d).map((r) => veld(`w.${r}`, ROL[r]))}${SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => html`${veld(`l.${s}`, `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`)}${veld(`t.${s}`, 'Duur in minuten', `0 = standaard (${OPLEIDING[s].duur / 60} minuten). De algemene duurfactor blijft gelden.`)}`)}</section>`)}
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || beheer.bezig} @click=${() =>
       regel({
@@ -794,6 +799,7 @@ function prijzen(): TemplateResult {
         lestijd: p.lestijd,
         mis1: p.mis1,
         mis2: p.mis2,
+        blijft: p.blijft,
       }).then((ok) => {
         if (ok) v.prijs = null;
         scrollTo({ top: 0 });

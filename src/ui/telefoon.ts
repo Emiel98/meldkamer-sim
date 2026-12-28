@@ -95,7 +95,11 @@ class LocatieKaart extends HTMLElement {
     const punten = JSON.parse(this.dataset.punten) as [number, number][];
     if (!punten.length) return;
     if (!this.kaart) {
-      this.kaart = L.map(this, { zoomControl: false, attributionControl: true }).setView(punten[0], 14);
+      // Zonder zoombeweging: gaat het gesprek intussen weg, dan struikelt Leaflet over een kaart die er niet meer is.
+      this.kaart = L.map(this, { zoomControl: false, attributionControl: true, zoomAnimation: false }).setView(
+        punten[0],
+        14,
+      );
       L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', {
         attribution: 'Kadaster, CC BY 4.0',
         maxZoom: 18,
@@ -122,7 +126,7 @@ class LocatieKaart extends HTMLElement {
       const cirkel = L.circle(punten[0], { radius: GLOBAAL, color: '#2879bd', weight: 2, fillOpacity: 0.12 }).addTo(
         this.laag!,
       );
-      this.kaart.fitBounds(cirkel.getBounds(), { maxZoom: 14, padding: [12, 12] });
+      this.kaart.fitBounds(cirkel.getBounds(), { maxZoom: 14, padding: [12, 12], animate: false });
     }
     requestAnimationFrame(() => this.kaart?.invalidateSize());
   }

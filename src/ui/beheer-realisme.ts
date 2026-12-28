@@ -58,7 +58,7 @@ const NIVEAUTEKST: Record<Niveau, string> = {
 };
 /** Wat de ingevulde getallen betekenen, in minuten. */
 function duurtabel(w: Vorm): TemplateResult | typeof nothing {
-  if (!(['werk', 'hulp', 'duur'] as const).every((k) => w[k] !== '')) return nothing;
+  if (!(['werk', 'hulp', 'extra', 'duur'] as const).every((k) => w[k] !== '')) return nothing;
   const l = MELDINGEN.filter((m) => m.nodig.some((x) => !['AMB', 'ZA'].includes(x.rol[0])) && !m.rit && !m.cel)
       .map((m) => m.duur)
       .sort((a, b) => a - b),
@@ -67,11 +67,12 @@ function duurtabel(w: Vorm): TemplateResult | typeof nothing {
       const x = (sec * Number(w.werk)) / 100;
       return max ? Math.min(x, max) : x;
     },
+    kolommen = Array.from({ length: Math.min(5, Number(w.extra)) + 1 }, (_, n) => n),
     min = (sec: number, n: number): string =>
       `${(Math.round((sec * hulpMaal(n, Number(w.hulp))) / 6) / 10).toLocaleString('nl-NL')} min`,
     rij = (naam: string, sec: number): TemplateResult =>
-      html`<tr><th scope="row">${naam}</th>${[0, 1, 2, 3].map((n) => html`<td>${min(sec, n)}</td>`)}</tr>`;
-  return html`<div class="uitleg"><p class="in2">Zo lang duurt het werk vanaf dat alle hulp ter plaatse is:</p><table><thead><tr><th></th><th>Precies genoeg</th><th>1 extra</th><th>2 extra</th><th>3 extra</th></tr></thead><tbody>${rij('Korte melding', tijd(l[Math.floor(l.length * 0.1)]))}${rij('Gewone melding', tijd(l[Math.floor(l.length / 2)]))}${rij('Lange melding', tijd(l[Math.floor(l.length * 0.9)]))}${rij('Patiënt met spoed', behandel(1, tijd))}</tbody></table></div>`;
+      html`<tr><th scope="row">${naam}</th>${kolommen.map((n) => html`<td>${min(sec, n)}</td>`)}</tr>`;
+  return html`<div class="uitleg"><p class="in2">Zo lang duurt het werk vanaf dat alle hulp ter plaatse is:</p><table><thead><tr><th></th>${kolommen.map((n) => html`<th>${n ? `${n} extra` : 'Precies genoeg'}</th>`)}</tr></thead><tbody>${rij('Korte melding', tijd(l[Math.floor(l.length * 0.1)]))}${rij('Gewone melding', tijd(l[Math.floor(l.length / 2)]))}${rij('Lange melding', tijd(l[Math.floor(l.length * 0.9)]))}${rij('Patiënt met spoed', behandel(1, tijd))}</tbody></table></div>`;
 }
 export function realismebeheer(): TemplateResult {
   const nu = uit({ ...STANDAARDREALISME, ...beheer.regels.realisme }),
@@ -121,7 +122,7 @@ export function realismebeheer(): TemplateResult {
       },
     )}</div><p class="in2">${niveau ? NIVEAUTEKST[niveau] : 'Eigen instelling. Kies een van de drie om opnieuw te beginnen.'} De weging en hoe lang een melding duurt, veranderen hier niet mee.</p></section>
     <section class="vak"><h2>Bellers</h2>${(['emotie', 'spontaan', 'wegval', 'ophang', 'wacht', 'terugbel'] as const).map(veld)}</section>
-    <section class="vak"><h2>Hoe lang een melding duurt</h2>${(['werk', 'hulp', 'duur'] as const).map(veld)}${duurtabel(w)}</section>
+    <section class="vak"><h2>Hoe lang een melding duurt</h2>${(['werk', 'hulp', 'extra', 'duur'] as const).map(veld)}${duurtabel(w)}</section>
     <section class="vak"><h2>Eenheden</h2>${(['porto', 'dringend', 'onverwacht'] as const).map(veld)}${aanUit('sitrep', 'Tussendoor vertellen hoe het gaat')}${aanUit('samen', 'Vertellen dat diensten samen afstemmen')}<p class="in2">Of een melding erger wordt, stel je in bij Erger.</p></section>
     <section class="vak"><h2>Beoordeling</h2>${veld('tijd')}<p class="in2">Hieronder staat hoe zwaar elk onderdeel telt. Bij 100% telt het gewoon mee, bij 200% dubbel en bij 0% niet. ${som ? '' : 'Laat minstens drie onderdelen meetellen.'}</p>${DELEN.map(weging)}</section>
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || !goed(w) || beheer.bezig} @click=${() =>

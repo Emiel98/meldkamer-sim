@@ -25,6 +25,7 @@ import {
   STANDAARDBEGIN,
   prioKost,
   teveelKost,
+  blijftOver,
   actief,
   droneRegels,
   gebiedRegels,
@@ -583,11 +584,9 @@ export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?:
     ) * 10
   );
 }
-/** Zoveel van het salaris blijft altijd over, ook als je veel te veel eenheden stuurde. */
-const BLIJFT = 0.1;
 /** Wat er van het salaris afgaat voor eenheden die er meer waren dan nodig. */
 export const afTeveel = (bruto: number, over?: readonly number[]): number =>
-  Math.min(teveelKost(over), Math.floor((bruto * (1 - BLIJFT)) / 10) * 10);
+  Math.min(teveelKost(over), Math.floor((bruto * (1 - blijftOver())) / 10) * 10);
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
 /* ---------- Ervaring en onderhoud ---------- */
