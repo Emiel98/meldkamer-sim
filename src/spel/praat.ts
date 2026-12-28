@@ -162,7 +162,12 @@ export const GEWOONWEG: Record<Exclude<Gewoonweg, 'herhaal'>, Zinnen> = {
   },
 };
 /** Zinnen zonder inhoud. Vraagt de speler om te herhalen, dan slaat de beller die over. */
-export const NIETS = new Set([NIETBEGREPEN, ...Object.values(GEWOONWEG)].flatMap((z) => Object.values(z).flat()));
+export const NIETS = new Set([
+  ...[NIETBEGREPEN, ...Object.values(GEWOONWEG)].flatMap((z) => Object.values(z).flat()),
+  'Ik probeer rustig te blijven. Ik luister naar u.',
+  'Ik luister nog steeds. Wat wilt u weten?',
+  'Begrepen. Ik luister naar u.',
+]);
 /** Wat een eenheid zegt op tekst die geen bekende vraag is. `feiten` zijn dingen die zij weten. */
 export function zegtEenheid(t: string, feiten: string[], k: number): string {
   const s = plat(t),
@@ -175,7 +180,7 @@ export function zegtEenheid(t: string, feiten: string[], k: number): string {
   if (/dank|bedankt|goed (gedaan|werk|bezig)|netjes|knap|topper/.test(s))
     return kies(['Dank je wel.', 'Graag gedaan.', 'Doen wij het voor.']);
   if (/^(hallo|hoi|hey|goede(morgen|middag|avond|nacht)|dag)\b/.test(s))
-    return kies(['Hallo, zeg het maar.', 'Goedendag, wij luisteren.']);
+    return kies(['Meldkamer, zeg het maar.', 'Meldkamer, wij luisteren.']);
   if (/koffie|thee|pauze|eten|lunch|patat|frikandel/.test(s))
     return kies(['Klinkt goed, zodra het rustig is.', 'Daar hebben wij wel zin in.', 'Zet het maar vast klaar.']);
   if (/succes|sterkte|rustig aan|werkze/.test(s)) return kies(['Dank je, jij ook.', 'Komt goed.']);
@@ -186,5 +191,5 @@ export function zegtEenheid(t: string, feiten: string[], k: number): string {
   if (f) return f;
   return vraagt
     ? kies(['Dat weten wij nu niet.', 'Daar kunnen wij niets over zeggen.', 'Dat is ons niet bekend.'])
-    : kies(['Begrepen.', 'Dat is duidelijk.', 'Wij nemen het mee.']);
+    : kies(['Begrepen, meldkamer.', 'Ontvangen, meldkamer.', 'Bericht ontvangen.']);
 }
