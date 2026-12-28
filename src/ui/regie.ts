@@ -605,6 +605,7 @@ function verbindSamen(code: string): void {
           if (nieuw) {
             geluid.start();
             geluid.zet(keur.geluid);
+  geluid.volumes((keur.volumeTel ?? 100)/100, (keur.volumePorto ?? 100)/100, (keur.volumeEffecten ?? 100)/100);
             void geluid.laadEigen();
             ui.scherm = 1;
           }
@@ -1245,6 +1246,7 @@ export async function begin(
 ): Promise<void> {
   geluid.start();
   geluid.zet(keur.geluid);
+  geluid.volumes((keur.volumeTel ?? 100)/100, (keur.volumePorto ?? 100)/100, (keur.volumeEffecten ?? 100)/100);
   void geluid.laadEigen();
   gemeld = false;
   ui.fout = '';
