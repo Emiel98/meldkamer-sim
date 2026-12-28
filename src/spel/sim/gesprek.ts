@@ -170,6 +170,17 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     een = (l: string[]): string => l[Math.floor(kans(s) * l.length)],
     zeg = (x: string): void => zegt(s, g, 'b', x);
   let l = vragenUit(t, (v) => v in bron);
+  // Een geruststelling verandert de toon, nooit de feiten of urgentie van de melding.
+  if (!l.length && !g.extern && g.lijn === '112' &&
+      /^(?:blijf rustig|probeer rustig te blijven|ik blijf aan de lijn|ik blijf bij u|u bent niet alleen)[.! ]*$/i.test(t.trim())) {
+    const eerder = g.regels.filter((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.').length;
+    if (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') {
+      zeg(eerder ? 'Ik luister nog steeds. Wat wilt u weten?' : 'Ik probeer rustig te blijven. Ik luister naar u.');
+    } else {
+      zeg('Begrepen. Ik luister naar u.');
+    }
+    return;
+  }
   const los = l.length ? undefined : gewoonweg(t);
   if (los === 'herhaal') {
     zeg(g.regels.findLast((r) => r.w === 'b' && !NIETS.has(r.t))?.t ?? een(NIETBEGREPEN[m.gemoed]));
