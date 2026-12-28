@@ -47,6 +47,8 @@ function rommel(s: Spel, k: () => number): Actie[] {
     if (e) uit.push({ d: 'keuze', incident, eenheid: e.id }, { d: 'terugroep', incident, eenheid: e.id });
   }
   if (e) uit.push({ d: 'kom', eenheid: e.id }, { d: 'voorpost', eenheid: e.id, plek: p.id });
+  const g2 = een(s.agenda ?? []);
+  if (g2) uit.push({ d: 'agenda', id: g2.id }, ...(e ? [{ d: 'agenda' as const, id: g2.id, eenheid: e.id }] : []));
   const m = een(s.porto);
   if (m) uit.push({ d: 'porto', id: m.id });
   return [een(uit)!];

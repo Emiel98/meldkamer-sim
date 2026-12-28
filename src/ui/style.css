@@ -4510,6 +4510,89 @@ b.pin {
 .weerknop.feest b {
   color: #ffd43b;
 }
+.agendaknop .let {
+  color: #ffd43b;
+}
+.plan {
+  border: 1px solid var(--rand);
+  border-left: 5px solid #2f9e52;
+  background: var(--vak);
+  padding: 14px;
+  margin-top: 12px;
+  display: grid;
+  gap: 12px;
+}
+.plan.mist {
+  border-left-color: #e8a317;
+}
+.plan :is(h3, p, ul) {
+  margin: 0;
+}
+.plan h3 {
+  font-size: 18px;
+}
+.plan header,
+.planstand {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.plan header p,
+.plan small {
+  color: var(--s);
+}
+.plantijd {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.plantijd b,
+.plantijd small {
+  display: block;
+}
+.planstand {
+  border-top: 1px solid var(--rand);
+  padding-top: 12px;
+}
+.planstand b {
+  white-space: nowrap;
+}
+.plan ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.plan li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding-left: 12px;
+  border: 1px solid var(--rand);
+}
+.plan li .knop {
+  border-width: 0 0 0 1px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.plankies {
+  display: flex;
+  gap: 8px;
+}
+.plankies select {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+}
+.plankies .knop {
+  height: 48px;
+  white-space: nowrap;
+}
 .weer {
   display: flex;
   gap: 16px;

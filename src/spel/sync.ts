@@ -5,6 +5,7 @@ import { isAard, isNr } from './gebied';
 import { keurLijst } from './eigen';
 import { keurEventNu } from './event';
 import { keurGrens } from './premium';
+import { keurAgenda } from './sim/agenda';
 import { keurRondes } from './ronde';
 import type { Spel } from './sim';
 /** Verschil tussen twee standen, zodat er weinig over de lijn gaat. `vol` begint opnieuw. */
@@ -97,6 +98,7 @@ export function betrouwbaar(s: Spel): boolean {
   if (!soms(o.cellen, (l) => rij(l) && l.length < 500 && l.every((c) => naam(c.plek) && typeof c.tot === 'number')))
     return false;
   if (!soms(o.rondes, (l) => rij(l) && !('fout' in keurRondes(l)))) return false;
+  if (!soms(o.agenda, keurAgenda)) return false;
   // Een rapport bij een cijfer gaat het scherm op, dus de vorm moet kloppen.
   if (
     !soms(

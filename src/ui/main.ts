@@ -37,6 +37,7 @@ import { afTekst, oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
 import { metStappen, niveaubericht, stappenbalk } from './niveau';
 import { beginToetsen, metToetsen } from './sneltoetsen';
+import { agendavenster } from './agenda';
 import { extraVoor, klaarMelden, loonVoor, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
@@ -278,6 +279,8 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
         dicht,
         html`<p>Het spel blijft hetzelfde, alleen de indeling verandert. Je kunt altijd wisselen bij Instellingen.</p>${layoutkeuze()}`,
       );
+    case 'agenda':
+      return venster('Geplande inzetten', dicht, agendavenster(x));
     case 'weer':
       return venster('Weer en avond', dicht, weervenster(x));
     case 'paneel':

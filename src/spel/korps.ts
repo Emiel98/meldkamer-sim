@@ -21,6 +21,7 @@ import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from '
 import { keurSnel, type Snel } from './nummers';
 import { keurRondes, type Ronde } from './ronde';
 import {
+  plus,
   eventsNu,
   beginRegels,
   STANDAARDBEGIN,
@@ -560,7 +561,7 @@ export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?:
   const m = melding === 'vervolg' || melding === 'zelf' ? undefined : vindMelding(melding);
   if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0;
   const basis =
-    m.loon ??
+    (melding === 'gepland' ? plus().planLoon : m.loon) ??
     (m.geen
       ? 300
       : m.buiten

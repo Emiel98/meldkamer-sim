@@ -40,6 +40,9 @@ export const ZELF: Melding = {
   duur: 180,
 };
 
+/** Een geplande inzet uit de agenda. Er belt niemand; het cijfer zegt hoe lang er genoeg hulp stond. */
+export const GEPLAND: Melding = { ...ZELF, id: 'gepland', prio: 3 };
+
 export const MEER: Melding[] = [
   /* ---------- Vervoer van verdachten ---------- */
   {

@@ -27,6 +27,7 @@ import {
 } from './staat';
 import { ledklok } from './klok';
 import { naarIncidenten } from './gsm';
+import { agendaknop } from './agenda';
 import { weerknop } from './opschaal';
 import { paneelknop } from './bord';
 
@@ -107,6 +108,6 @@ export function balk(x: Spel): TemplateResult {
           )}</div>`
       : html`<div>${SCHERMEN[VENSTER as Scherm]}</div>`
   }<span class="ruimte"></span>
-    ${tempo(x)}${geldknop(x)}${weerknop(x)}${tijd(x)}${ui.kijkers ? html`<span class="kijkt" title="De beheerder kijkt mee">${ic.oog}<span class="tekst">Beheer kijkt mee</span></span>` : nothing}
+    ${tempo(x)}${geldknop(x)}${weerknop(x)}${agendaknop(x)}${tijd(x)}${ui.kijkers ? html`<span class="kijkt" title="De beheerder kijkt mee">${ic.oog}<span class="tekst">Beheer kijkt mee</span></span>` : nothing}
     ${knoppen(x)}</header>`;
 }

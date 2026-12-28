@@ -76,4 +76,5 @@ export { nietVrijVoor, omleiding } from './sim/omleid';
 export { kanTerug } from './sim/meevaller';
 export { doe } from './sim/doen';
 export { stap } from './sim/stap';
+export { agendaOpen, type Gepland, kanBij, planDienst, planEr, planMist, PLANSOORT, planVraagt } from './sim/agenda';
 export { hint, instantieKomt, type Punt, punten } from './sim/hint';

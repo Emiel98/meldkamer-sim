@@ -157,5 +157,6 @@
 - Losse onderdelen met een eigen schakelaar en getallen staan in `src/spel/plus.ts` (`plus()` uit `regels.ts`). Een groep en velden toevoegen is genoeg: het beheer (tab Extra), zoeken en keuren volgen vanzelf.
 - Naar welk bureau een verdachte gaat, zegt alleen `bureauVoor()` (`src/spel/sim/cel.ts`). Hoeveel cellen anderen bezetten, ligt vast per datum, uur en bureau en gebruikt geen `kans()`.
 - Diensttijden (`uren` in `Wagen` en `Vast`) gaan langs `heeftDienst()`. Eén voertuig rijdt altijd de hele dag, en `heeftDan()` zorgt dat er geen melding komt voor iets wat dan niet rijdt.
+- Geplande inzetten staan in `src/spel/sim/agenda.ts`, het scherm in `src/ui/agenda.ts`. Een eenheid staat daar via `voorpost` en blijft dus vrij voor spoed. Het cijfer hoort bij een zaak met melding `gepland`. Een melding op een vaste plek geef je mee met `waar` in het rooster.
 - Een eigen route (`src/spel/ronde.ts`, scherm `src/ui/rondes.ts`) bewaart punten, geen id's van straten: `haltes()` zoekt per dienst de straat die er nu bij ligt.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

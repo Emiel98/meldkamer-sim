@@ -45,6 +45,7 @@ import { lijstknoppen } from './incidentvensters';
 import { belSnel, standVan } from './toestel';
 import { kaartvlak } from './kaartscherm';
 import { ledklok } from './klok';
+import { agendaknop } from './agenda';
 import { opschalen, weerknop } from './opschaal';
 import { paneel } from './paneel';
 import {
@@ -363,7 +364,7 @@ function wand(x: Spel): TemplateResult {
       ui.venster = 'samen';
       ververs();
     }}><i class=${belt ? 'aan' : ''}></i><span><b>${p.naam}</b>${belt ? 'in gesprek' : 'vrij'}</span></button>`;
-  })}${ui.kijkers ? html`<span class="kijkt">${ic.oog} Beheer kijkt mee</span>` : nothing}</div><div class="ledvak">${ledklok(klok(x))}${weerknop(x)}</div><div class="bediening"><button class="knop krapknop" @click=${groot(3)}>${ic.kaart} Kaart</button><button class="knop krapknop" @click=${groot(4)}>${ic.wagen} Eenheden</button>${indelingKnoppen()}${geldknop(x)}${tempo(x)}${knoppen(x)}</div></header>`;
+  })}${ui.kijkers ? html`<span class="kijkt">${ic.oog} Beheer kijkt mee</span>` : nothing}</div><div class="ledvak">${ledklok(klok(x))}${weerknop(x)}${agendaknop(x)}</div><div class="bediening"><button class="knop krapknop" @click=${groot(3)}>${ic.kaart} Kaart</button><button class="knop krapknop" @click=${groot(4)}>${ic.wagen} Eenheden</button>${indelingKnoppen()}${geldknop(x)}${tempo(x)}${knoppen(x)}</div></header>`;
 }
 export function werkplek(x: Spel, hint: TemplateResult): TemplateResult {
   const g = gesprekNu(x, st.ik);

@@ -17,6 +17,7 @@ import type { Ronde } from '../ronde';
 import type { Prio } from '../route';
 import type { Taak as Werk } from '../taken';
 import type { Afd, ExternId, Patient } from '../zorg';
+import type { Gepland } from './agenda';
 
 /** Een echte gebeurtenis in de wereld. De speler ziet hem alleen via bellers en eenheden. */
 export type Afloop = 'goed' | 'matig' | 'slecht';
@@ -332,7 +333,13 @@ export interface Spel {
   gepland: number;
   recent: string[];
   zaken: Record<string, Zaak>;
-  rooster: { t: number; m: string; w: number; /** wilde al bellen, maar er was geen ruimte */ sinds?: number }[];
+  rooster: {
+    t: number;
+    m: string;
+    w: number;
+    /** wilde al bellen, maar er was geen ruimte */ sinds?: number;
+    /** op deze plek in plaats van een willekeurige */ waar?: Waar;
+  }[];
   gesprekken: Gesprek[];
   incidenten: Incident[];
   eenheden: Eenheid[];
@@ -347,6 +354,8 @@ export interface Spel {
   actief: Record<string, string | undefined>;
   plekken: Record<string, Werkplek>;
   /** eigen surveillanceroutes */ rondes?: Ronde[];
+  /** geplande inzetten, en wanneer de volgende wordt aangekondigd */ agenda?: Gepland[];
+  agendaOp?: number;
 }
 
 /** Vaste vragen en opdrachten over de porto. */
@@ -432,6 +441,11 @@ export type Actie =
   | { d: 'opdracht'; eenheid: string; wat: Opdracht }
   | { d: 'vrijuit'; eenheid: string; tekst: string }
   | { d: 'voorpost'; eenheid: string; plek: string }
+  | /** deelt een eenheid in bij een geplande inzet, of haalt hem eraf; zonder eenheid vult het spel aan */ {
+      d: 'agenda';
+      id: string;
+      eenheid?: string;
+    }
   | { d: 'bestemming'; pat: string; plek: string; afd?: Afd; toch?: boolean }
   | { d: 'bedweg'; bed: string }
   | { d: 'bel'; wie: ExternId; incident: string; /** sneltoets, voor de eigen naam */ toets?: number }

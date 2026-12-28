@@ -133,6 +133,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-28';
 export const NIEUW: [string, string][] = [
   [
+    'Geplande inzetten',
+    'Een wedstrijd, markt of concert staat vooraf in je agenda. Deel eenheden in, dan rijden ze er vanzelf op tijd heen. Staat er te weinig hulp, dan kan het misgaan.',
+  ],
+  [
     'Eigen surveillanceroutes',
     'Kies Routes op de kaart, tik de punten aan en zet er een politieauto op. Na een melding rijdt hij verder waar hij was.',
   ],

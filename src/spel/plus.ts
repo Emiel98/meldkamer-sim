@@ -1,5 +1,5 @@
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
-export type Eenheidsoort = 'aan' | 'stuks' | 'min' | '%';
+export type Eenheidsoort = 'aan' | 'stuks' | 'min' | '%' | 'euro';
 export interface Plusveld {
   naam: string;
   uitleg: string;
@@ -8,8 +8,12 @@ export interface Plusveld {
   min: number;
   max: number;
 }
-export type Plusgroep = 'cellen';
+export type Plusgroep = 'plan' | 'cellen';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string }> = {
+  plan: {
+    naam: 'Geplande inzetten',
+    uitleg: 'Een wedstrijd, markt of concert waar de speler vooraf eenheden voor klaarzet.',
+  },
   cellen: {
     naam: 'Cellen op het bureau',
     uitleg: 'Een bureau kan vol zitten. Dan rijdt de politie door naar een bureau waar nog plek is.',
@@ -25,6 +29,20 @@ const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid
     max: number,
   ): Plusveld => ({ naam, uitleg, eenheid, gewoon, min, max });
 export const PLUSVELD = {
+  plan: {
+    planAan: aan('Geplande inzetten', 'Staat dit uit, dan komen er geen nieuwe bij.'),
+    planTussen: getal('Tijd tussen twee inzetten', 'Ongeveer, het verschilt per keer.', 'min', 60, 10, 720),
+    planVooraf: getal('Zo lang vooraf bekend', 'Zo lang heeft de speler om eenheden in te delen.', 'min', 20, 5, 120),
+    planDuur: getal('Hoe lang hij duurt', 'Zo lang moeten de eenheden blijven staan.', 'min', 30, 5, 240),
+    planLoon: getal(
+      'Salaris bij een 7,5',
+      'Staat er de hele tijd genoeg hulp, dan is het anderhalf keer zoveel.',
+      'euro',
+      2500,
+      0,
+      100000,
+    ),
+  },
   cellen: {
     celAan: aan('Cellen kunnen vol raken', 'Staat dit uit, dan is er altijd plek.'),
     celAantal: getal('Cellen per bureau', 'Elk bureau heeft er evenveel.', 'stuks', 4, 1, 30),
@@ -46,7 +64,13 @@ export type PlusRegels = Record<Pluskey, number>;
 export const PLUSVELDEN = Object.assign({}, ...Object.values(PLUSVELD)) as Record<Pluskey, Plusveld>;
 export const PLUSKEYS = Object.keys(PLUSVELDEN) as Pluskey[];
 export const STANDAARDPLUS = Object.fromEntries(PLUSKEYS.map((k) => [k, PLUSVELDEN[k].gewoon])) as PlusRegels;
-export const PLUSEENHEID: Record<Eenheidsoort, string> = { aan: '', stuks: ' stuks', min: ' minuten', '%': '%' };
+export const PLUSEENHEID: Record<Eenheidsoort, string> = {
+  aan: '',
+  stuks: ' stuks',
+  min: ' minuten',
+  '%': '%',
+  euro: ' euro',
+};
 
 /** Keurt wat het beheer instuurt. Bewaart alleen wat afwijkt, zodat iets nieuws later zijn gewone waarde krijgt. */
 export function keurPlus(ruw: unknown): Partial<PlusRegels> | { fout: string } {

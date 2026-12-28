@@ -1,4 +1,5 @@
 /** Vragen en opdrachten aan een eenheid, en wat die dan kan weten. */
+import { vanAgenda } from './agenda';
 import { type Eenheid, ROLVRAAG, STATUS, vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { isAf } from '../instantie';
@@ -116,6 +117,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
       if (p.status === 'onderweg') p.status = 'over';
       else p.eenheid = undefined;
     }
+    vanAgenda(s, e.id);
     e.voorpost = undefined;
     naarHuis(s, r, e);
     logt(s, wieNr(wie), `${e.id} met de hand teruggezet`, { eenheid: e.id });
@@ -361,6 +363,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
     case 'post':
       if (!vrij(e)) break;
       roep(s, e, wie, 'Ga maar terug naar je post.');
+      vanAgenda(s, e.id);
       e.voorpost = undefined;
       naarHuis(s, r, e);
       zeg('Begrepen, wij rijden terug.');

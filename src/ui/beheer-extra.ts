@@ -48,7 +48,7 @@ export function extrabeheer(): TemplateResult {
     ) => {
       w[k] = (e.target as HTMLInputElement).value.replace(/[^\d]/g, '');
       ververs();
-    }} />${{ stuks: '', min: 'min', '%': '%' }[q.eenheid]}</span></label>`;
+    }} />${{ stuks: '', min: 'min', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
   };
   return html`<h2>Extra onderdelen</h2>${melding()}<p class="in0">Hier zet je onderdelen van het spel aan of uit, en stel je ze in. Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>
     ${(Object.keys(PLUSGROEP) as Plusgroep[]).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${(Object.keys(PLUSVELD[g]) as Pluskey[]).map(veld)}</section>`)}

@@ -10,6 +10,7 @@ import { herkenPorto, opdracht } from './opdracht';
 import { bestemming } from './patient';
 import { roep, zend } from './porto';
 import { buiten, naarHuis } from './rijden';
+import { agendaOpen, deelIn, planVoorstel, vanAgenda } from './agenda';
 import { haltes, keurRondes } from '../ronde';
 import type { Actie, Spel } from './types';
 
@@ -92,6 +93,7 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     case 'voorpost': {
       const e = eenheid(s, a.eenheid);
       if (!e || !vrij(e)) break;
+      vanAgenda(s, e.id);
       const thuis = vast(e.id).thuis === a.plek;
       e.voorpost = thuis ? undefined : a.plek;
       roep(s, e, wie, thuis ? 'Ga maar terug naar je post.' : `Rijd naar voorpost ${plekNaam(a.plek)}.`);
@@ -127,6 +129,7 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         x.survOp = s.tijd + 4 + n * 7;
         x.ronde = a.aan ? ronde?.id : undefined;
         x.rondeNr = undefined;
+        vanAgenda(s, x.id);
         if (a.aan) x.voorpost = undefined;
         else if (vrij(x) && x.plek !== vast(x.id).thuis) naarHuis(s, r, x);
       }
@@ -156,6 +159,11 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         },
         3,
       );
+      break;
+    }
+    case 'agenda': {
+      const g = agendaOpen(s).find((q) => q.id === a.id);
+      if (g) for (const x of a.eenheid === undefined ? planVoorstel(s, g) : [a.eenheid]) deelIn(s, r, g.id, wie, x);
       break;
     }
     case 'rondes': {

@@ -5,7 +5,7 @@ import { DIENST, type Eenheid, heeftDienst, LEIDING, type Rol, ROLDIENST, STATUS
 import { plek, plekNaam } from '../gebied';
 import { TWEEDE } from '../lastig';
 import { korter, lesTik } from '../les';
-import { melding, type Melding, soort, vindMelding, waarVan } from '../meldingen';
+import { melding, type Melding, soort, vindMelding, type Waar, waarVan } from '../meldingen';
 import { zegtEenheid } from '../praat';
 import { hooguit, plus, realismeRegels } from '../regels';
 import { opRit, type Routes, schatRit, VERTREKT } from '../route';
@@ -36,6 +36,7 @@ import {
 } from './kiezen';
 import { weet } from './opdracht';
 import { maakPatienten, overdracht, patienten, verzorg } from './patient';
+import { stapAgenda } from './agenda';
 import { bezorg, praat, zend } from './porto';
 import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
 import { kanRol, opnieuwPlannen, opTijd, past, plan, rust, verseWaar } from './rooster';
@@ -58,7 +59,7 @@ function vaker(s: Spel, p: number): boolean {
   return k > 0 && (k >= 1 || kans(s) < k);
 }
 /** Een nieuwe melding: vanaf nu gaat de telefoon. */
-export function komtBinnen(s: Spel, r: Routes, mid: string, w: number): void {
+export function komtBinnen(s: Spel, r: Routes, mid: string, w: number, waar?: Waar): void {
   const zid = id(s, 'z'),
     m = melding(mid);
   s.zaken[zid] = {
@@ -70,6 +71,7 @@ export function komtBinnen(s: Spel, r: Routes, mid: string, w: number): void {
     extra: [],
     extern: {},
     geweest: [],
+    ...(waar && !m.rit && !m.cel && !m.jacht ? { waar } : {}),
     ...(m.dubbel && vaker(s, 1) ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}),
     ...(m.rit
       ? {
@@ -412,7 +414,7 @@ export function stap(s: Spel, dt: number, r: Routes): void {
   }
   if (s.gepland < s.inst.duur - 240 && s.tijd > s.gepland - 1800) plan(s);
   if (s.les) lesTik(s);
-  for (let x = volgende(s); x; x = volgende(s)) komtBinnen(s, r, x.m, x.w);
+  for (let x = volgende(s); x; x = volgende(s)) komtBinnen(s, r, x.m, x.w, x.waar);
   bezorg(s);
   for (const p of s.porto)
     if (p.open && s.tijd - p.t >= 2) {
@@ -442,6 +444,7 @@ export function stap(s: Spel, dt: number, r: Routes): void {
 
   rijDoor(s, r);
   stapJacht(s, r);
+  stapAgenda(s, dt, r);
   surveilleer(s, r);
   leenWeg(s);
   const gezien = new Set<string>();

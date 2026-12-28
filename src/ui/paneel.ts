@@ -21,6 +21,7 @@ const KNOP: Record<Punt['soort'], string> = {
   leeg: 'Bekijk',
   eerder: 'Wissel',
   instantie: 'Vertel',
+  agenda: 'Deel in',
 };
 /** Wanneer elk punt voor het eerst in de lijst stond. Nieuwe punten komen onderaan, zodat een knop niet onder je vinger verspringt. */
 const sinds = new Map<string, number>();
@@ -48,6 +49,10 @@ function doe(p: Punt): void {
   // Wat alleen dicht hoeft of wisselt, haalt je niet weg bij het incident waar je mee bezig bent.
   if (p.soort === 'dicht') return stuur({ d: 'sluit', incident: p.incident! });
   if (p.soort === 'eerder') return stuur({ d: 'wissel', incident: p.incident! });
+  if (p.soort === 'agenda') {
+    ui.venster = 'agenda';
+    return ververs();
+  }
   if (p.incident) stuur({ d: 'kies', incident: p.incident });
   if (p.soort === 'spraak') {
     stuur({ d: 'kom', eenheid: p.eenheid! });

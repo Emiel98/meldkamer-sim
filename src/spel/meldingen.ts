@@ -12,7 +12,7 @@ import {
 } from './gebied';
 import type { Dienst, Rol } from './eenheden';
 import { ERGERBIJ } from './erger-lijst';
-import { MEER, VERVOLG, ZELF } from './meer';
+import { GEPLAND, MEER, VERVOLG, ZELF } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
 import { LASTIG, type Lastig } from './lastig';
 import { REEKSAM } from './meldingen-am';
@@ -2358,7 +2358,7 @@ export const MELDINGEN: Melding[] = [
 for (const m of MELDINGEN) if (ERGERBIJ[m.id]) m.erger = ERGERBIJ[m.id];
 /** De meldingen die bij het spel horen. `MELDINGEN` is wat er nu geldt, met wat het beheer maakte of veranderde. */
 export const VASTE: readonly Melding[] = [...MELDINGEN];
-let OP_ID = new Map([...MELDINGEN, VERVOLG, ZELF, JACHT].map((m) => [m.id, m]));
+let OP_ID = new Map([...MELDINGEN, VERVOLG, ZELF, GEPLAND, JACHT].map((m) => [m.id, m]));
 /** Zet eigen en aangepaste meldingen erbij. Roep dit alleen aan via `gebruikEigen()`. */
 export function zetMeldingen(l: Melding[]): void {
   const bij = new Map(l.map((m) => [m.id, m]));
@@ -2368,7 +2368,7 @@ export function zetMeldingen(l: Melding[]): void {
     ...VASTE.map((m) => bij.get(m.id) ?? m),
     ...l.filter((m) => !VASTE.some((v) => v.id === m.id)),
   );
-  OP_ID = new Map([...MELDINGEN, VERVOLG, ZELF, JACHT].map((m) => [m.id, m]));
+  OP_ID = new Map([...MELDINGEN, VERVOLG, ZELF, GEPLAND, JACHT].map((m) => [m.id, m]));
 }
 /** Wat de beheerder zelf mag sturen. Een achtervolging begint niet met een beller en staat daarom niet tussen de gewone meldingen. */
 export const stuurbaar = (): Melding[] => [...MELDINGEN, JACHT];

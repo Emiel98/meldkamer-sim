@@ -73,7 +73,8 @@ export function kenmerken(mid: string, nu: number): Tel[] {
     uit: Tel[] = [];
   if (Number(uur.format(nu)) < 6) uit.push('nacht');
   if (mid === 'achtervolging' || m?.jacht) uit.push('jacht');
-  if (!m) return uit;
+  // Een geplande inzet is geen melding van een bepaalde soort.
+  if (!m || mid === 'gepland') return uit;
   const s = m.soort[0];
   uit.push(...dienstenVan(m));
   if (BRAND.test(s)) uit.push('brand');

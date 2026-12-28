@@ -477,7 +477,7 @@ export const SURVROLLEN: Rol[] = ['NH', 'VK', 'HG'];
 /** Rijdt rondjes door de buurt waar hij begon. Zo is hij vaak eerder ter plaatse. */
 export function surveilleer(s: Spel, r: Routes): void {
   for (const e of s.eenheden) {
-    if (!e.surv || e.rit || e.incident || !vrij(e) || s.tijd < (e.survOp ?? 0)) continue;
+    if (!e.surv || e.voorpost || e.rit || e.incident || !vrij(e) || s.tijd < (e.survOp ?? 0)) continue;
     const ronde = e.ronde ? s.rondes?.find((x) => x.id === e.ronde) : undefined,
       langs = ronde ? haltes(ronde) : [];
     if (langs.length) {

@@ -172,7 +172,8 @@ export const ui = {
     | 'alle'
     | 'sluiten'
     | 'voegsamen'
-    | 'stoppen',
+    | 'stoppen'
+    | 'agenda',
   /** incident dat in het open incident moet opgaan */ voeg: '',
   instelTab: 'jij' as 'jij' | 'toetsen' | 'spel' | 'drukte',
   eenheid: '',

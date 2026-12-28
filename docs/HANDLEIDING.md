@@ -20,6 +20,9 @@ Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen 
 ## Achtervolging
 De auto staat op de kaart met kenteken, snelheid en richting. Stuur extra eenheden om hem klem te rijden. Wordt het te gevaarlijk, bijvoorbeeld door gladheid, dan is stoppen een goede keuze.
 
+## Geplande inzetten
+Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of concert. Kies **Vul aan** of wijs zelf eenheden aan. Ze rijden er op tijd heen en blijven beschikbaar voor spoed. Je krijgt een cijfer en salaris voor hoe lang er genoeg hulp stond. Staat er te weinig, dan kan het daar misgaan.
+
 ## Politie op straat
 - **Surveilleren:** een vrije auto kan rondrijden in zijn buurt.
 - **Eigen route:** kies op de kaart **Routes** en **Teken een route**. Tik de punten aan, geef hem een naam en kies een eenheid. De route blijft bewaard bij je korps.

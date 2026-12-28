@@ -3,10 +3,12 @@ import { type Dienst, DIENST, ROLDIENST, vast } from '../eenheden';
 import { INFO } from '../instantie';
 import { soort } from '../meldingen';
 import { EXTERN, type ExternId } from '../zorg';
+import { agendaOpen, planDienst, planMist, PLANSOORT } from './agenda';
 import { eerder, wachtOp } from './alarm';
 import { EERST, gesprekNu, incidentNu, klok, minuten, portoVoor, takenVan, zaakVan } from './basis';
 import { wachtrij } from './bellers';
 import { nogOpen } from './buiten';
+import { opsomming } from './kiezen';
 import { isRit, patCode } from './patient';
 import { kanRol } from './rooster';
 import type { Incident, Spel, Zaak } from './types';
@@ -116,7 +118,7 @@ export interface Punt {
   eenheid?: string;
   pat?: string;
   /** de instantie die nog iets wil weten */ extern?: ExternId;
-  soort: 'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg' | 'eerder' | 'instantie';
+  soort: 'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg' | 'eerder' | 'instantie' | 'agenda';
 }
 
 const duurt = (sec: number): string => minuten(Math.max(1, Math.round(sec / 60)));
@@ -257,6 +259,18 @@ export function punten(s: Spel, wie?: string): Punt[] {
         soort: 'leeg',
       });
   }
+  for (const g of agendaOpen(s)) {
+    const mist = planMist(g);
+    if (mist.length)
+      uit.push({
+        id: `ag${g.id}`,
+        tekst: `${PLANSOORT[g.soort].naam} ${s.tijd < g.van ? `om ${klok(s, g.van, false)}` : 'is begonnen'}`,
+        sub: `Nog nodig: ${opsomming(mist)}`,
+        ernst: s.tijd > g.van - 600 ? 2 : 3,
+        t: g.van,
+        soort: 'agenda',
+      });
+  }
   if (wie === undefined) return uit.sort((a, b) => a.ernst - b.ernst || a.t - b.t);
   const t = takenVan(s, wie),
     inc = (x?: string): Incident | undefined => s.incidenten.find((i) => i.id === x),
@@ -281,6 +295,10 @@ export function punten(s: Spel, wie?: string): Punt[] {
               soort: 'leeg',
             });
   const mijn = (p: Punt): boolean => {
+    if (p.soort === 'agenda') {
+      const g = agendaOpen(s).find((q) => `ag${q.id}` === p.id);
+      return !!g && planDienst(g).some((d) => t.includes(d));
+    }
     const i = inc(p.incident),
       v = p.soort === 'vraag' ? s.porto.find((x) => x.id === p.id) : undefined;
     return p.soort === 'ziekenhuis'
