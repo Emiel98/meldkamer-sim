@@ -232,7 +232,9 @@ function spreek(voor: number): void {
   const m = melding(s.zaken[g.zaak].m),
     gemoed = g.extern ? 'kalm' :
       g.regels.some((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.') &&
-      (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') ? 'kalm' : m.gemoed,
+      (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') ? 'kalm' :
+      m.gemoed === 'bang' && g.opgenomen !== undefined && s.tijd - g.opgenomen >= 120 &&
+      !s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0) ? 'paniek' : m.gemoed,
     zelf = () => {
       if (!keur.voorlezen) return;
       if (metEcht !== g.id && (metToestel === g.id || !spraak.kanEcht())) {
