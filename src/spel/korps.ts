@@ -589,13 +589,14 @@ export const RANGXP = [0, 40, 160, 420, 900],
   SLIJT = 3,
   BEURT = 70,
   PECH = 85;
-export const rang = (m: Pick<Mens, 'xp'>): number => RANGXP.findLastIndex((x) => (m.xp ?? 0) >= x);
+const veiligeXp = (m: Pick<Mens, 'xp'>): number => Number.isFinite(m.xp) ? Math.max(0, Math.min(9999, m.xp!)) : 0;
+export const rang = (m: Pick<Mens, 'xp'>): number => RANGXP.findLastIndex((x) => veiligeXp(m) >= x);
 export const rangNaam = (m: Mens): string => RANG[m.d][rang(m)];
 /** Ervaring tot de volgende rang, van 0 tot 1. Bij de hoogste rang altijd 1. */
 export const naarRang = (m: Mens): number => {
   const r = rang(m),
     v = RANGXP[r + 1];
-  return v === undefined ? 1 : ((m.xp ?? 0) - RANGXP[r]) / (v - RANGXP[r]);
+  return v === undefined ? 1 : (veiligeXp(m) - RANGXP[r]) / (v - RANGXP[r]);
 };
 /** Zo snel vertrekt dit voertuig: per rang vijf procent sneller, en trager als het onderhoud nodig heeft. */
 export const uitrukVan = (w: Wagen, ploeg: Mens[]): number =>
@@ -635,7 +636,7 @@ function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): 
     w.slijt = Math.min(100, (w.slijt ?? 0) + SLIJT);
     for (const m of bez.get(id)?.mensen ?? []) {
       const p = k.mensen.find((x) => x.id === m.id);
-      if (p) p.xp = Math.min(9999, (p.xp ?? 0) + Math.max(1, Math.round(c)));
+      if (p) p.xp = Math.min(9999, veiligeXp(p) + Math.max(1, Math.round(c)));
     }
   }
 }
