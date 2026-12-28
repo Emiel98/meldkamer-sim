@@ -8,6 +8,7 @@ export const magAntwoord = (x: Spel, p: Porto): boolean =>
   p.van === 'e' &&
   !p.vraag &&
   p.antwoord === undefined &&
+  p.t <= x.tijd &&
   x.tijd - p.t < 900 &&
   !x.porto.some((q) => q.eenheid === p.eenheid && q.van === 'e' && q.t > p.t);
 
@@ -18,8 +19,8 @@ type Zeg = Partial<Pick<Spraak, 'vraag' | 'incident' | 'urgent' | 'pat' | 'soort
 /** Een eenheid wil iets melden. Met spraakaanvragen wacht hij tot je hem oproept. */
 export function praat(s: Spel, e: Eenheid, tekst: string, x: Zeg = {}): void {
   if (!x.vraag && !x.urgent && s.opties.meldt < 100 && kans(s) * 100 > s.opties.meldt) return;
-  if (e.sa?.some((q) => q.tekst === tekst)) return;
-  const q: Spraak = { t: s.tijd, urgent: false, vraag: false, ...x, tekst };
+  if (e.sa?.some((q) => q.tekst === tekst && (q.incident ?? e.incident) === (x.incident ?? e.incident) && q.urgent === !!x.urgent && q.vraag === !!x.vraag)) return;
+  const q: Spraak = { t: s.tijd, urgent: false, vraag: false, ...x, incident: x.incident ?? e.incident, tekst };
   if (s.opties.spraak) {
     (e.sa ??= []).push(q);
     logt(s, e.id, x.urgent ? 'Spraakaanvraag, dringend' : 'Spraakaanvraag', { eenheid: e.id, incident: x.incident });
@@ -63,7 +64,7 @@ export const roep = (s: Spel, e: Eenheid, wie: string, tekst: string): void => {
 };
 
 export function bezorg(s: Spel): void {
-  const klaar = s.straks.filter((p) => p.t <= s.tijd);
+  const klaar = s.straks.filter((p) => p.t <= s.tijd).sort((a, b) => a.t - b.t);
   if (!klaar.length) return;
   s.straks = s.straks.filter((p) => p.t > s.tijd);
   for (const p of klaar) {
