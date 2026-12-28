@@ -81,6 +81,7 @@ describe('eigen vragen begrijpen', () => {
     expect(vragenUit('Hallo, wat is er gebeurd? En op welk adres?')).toEqual(['gebeurd', 'adres']);
     expect(vragenUit('Wat is het adres? Hoe heet u? Is het veilig? Ziet u rook?')).toHaveLength(3);
     expect(vragenUit('aanspreekbar?')).toEqual(['aanspreekbaar']);
+    expect(vragenUit('Wat is het adres? aanspreekbar?')).toEqual(['adres', 'aanspreekbaar']);
     expect(vragenUit('zijn er slachtoffres')).toContain('aantal');
     expect(verbeter('wat is de vluchtrichting')).toBe('wat is de vluchtrichting');
     expect(vragenUit('Lust u bloemkool')).toEqual([]);
