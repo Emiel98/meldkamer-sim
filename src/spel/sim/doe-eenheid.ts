@@ -52,7 +52,7 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
               : 'Begrepen.',
       );
       if (a.zeg === 'hoogte') zend(s, e, { tekst: 'Doen wij.', af: true }, 3);
-      if (p.soort === 'uitmelden' && vrij(e)) buiten(s, e);
+      if (p.soort === 'uitmelden' && vrij(e) && !e.incident && !e.rit) buiten(s, e);
       break;
     }
     case 'opdracht':
