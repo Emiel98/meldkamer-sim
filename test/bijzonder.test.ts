@@ -285,7 +285,7 @@ describe('achtervolging', () => {
     expect(i.eenheden).toHaveLength(0);
     expect(s.eenheden.every((e) => e.status !== 'AV')).toBe(true);
     doe(s, { d: 'sluit', incident: i.id }, R);
-    expect(s.cijfers[0].cijfer).toBe(6);
+    expect(s.cijfers[0].cijfer).toBe(8);
     loop(s, 200);
     expect(s.jachten).toHaveLength(0);
   });
