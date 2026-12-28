@@ -181,6 +181,8 @@ export interface Korps {
   zaad: number;
   teller: number;
   boek: Boeking[];
+  /** Cumulatieve geldstromen sinds invoering; oudere historie kan onvolledig zijn. */
+  geldstromen?: { inkomsten: number; uitgaven: number; vanaf: number; volledig: boolean };
   missies: number;
   verdiend: number;
   betaald: { id: string; n: number }[];
@@ -650,8 +652,22 @@ function naarGarage(k: Korps, l: Wagen[], nu: number): number {
 }
 
 /* ---------- Kiezen en kopen ---------- */
+export function geldstromen(k: Korps, nu: number): NonNullable<Korps['geldstromen']> {
+  return k.geldstromen ?? {
+    inkomsten: k.boek.reduce((n, x) => n + Math.max(0, x.b), 0),
+    uitgaven: k.boek.reduce((n, x) => n + Math.max(0, -x.b), 0),
+    vanaf: k.boek.reduce((t, x) => Math.min(t, x.t), nu),
+    volledig: false,
+  };
+}
+function telGeldstroom(k: Korps, nu: number, b: number): void {
+  const g = k.geldstromen ??= geldstromen(k, nu);
+  g.inkomsten += Math.max(0, b);
+  g.uitgaven += Math.max(0, -b);
+}
 const boekt = (k: Korps, nu: number, wat: string, b: number): void => {
   if (!b) return;
+  telGeldstroom(k, nu, b);
   k.geld += b;
   k.boek = [{ t: nu, wat, b }, ...k.boek].slice(0, 60);
 };
@@ -706,6 +722,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         zaad: zaad >>> 0,
         teller: 0,
         boek: [],
+        geldstromen: { inkomsten: 0, uitgaven: 0, vanaf: nu, volledig: true },
         missies: 0,
         verdiend: 0,
         betaald: [],
@@ -1064,6 +1081,7 @@ export function betaal(
     k.verdiend += erbij;
     const top = k.boek[0];
     if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) {
+      telGeldstroom(k, nu, erbij);
       k.geld += erbij;
       k.boek = [
         { t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij },
