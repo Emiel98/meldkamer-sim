@@ -46,8 +46,11 @@ export function vragenUit(t: string, weet: (id: string) => boolean = () => false
         }),
       ),
     ].filter((id) => vraag(id));
-  const goed = zoek(plat(t));
-  return (goed.length ? goed : zoek(verbeter(t))).slice(0, 3);
+  // Herstel typefouten per deelvraag, ook als een andere deelvraag al herkenbaar was.
+  return [...new Set(deelIn(plat(t)).flatMap((d) => {
+    const goed = zoek(d);
+    return goed.length ? goed : zoek(verbeter(d));
+  }))].slice(0, 3);
 }
 export type Gewoonweg = 'groet' | 'herhaal' | 'dank' | 'dag' | 'grof' | 'ja';
 /** Zinnen die geen vraag over de melding zijn. */
