@@ -741,7 +741,11 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         const p = op(s);
         if (!p) continue;
         while (k.gratis[s] > 0 && k.mensen.length < 300) {
-          neemAan(k, s, k.soll[s].find((x) => x.spec) ?? k.soll[s][0], p.id);
+          const kandidaat = k.soll[s].find((x) => x.spec) ?? k.soll[s][0] ?? {
+            id: BASIS_AANNAME,
+            naam: sollicitant(s, k.zaad, k.blok, 6 + k.teller + 1).naam,
+          };
+          neemAan(k, s, kandidaat, p.id);
           k.gratis[s]--;
         }
       }
