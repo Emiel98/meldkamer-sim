@@ -57,6 +57,7 @@ export function naarHuis(s: Spel, r: Routes, e: Eenheid): void {
   e.volgrit = undefined;
   e.mislukt = undefined;
   if (e.sa) e.sa = e.sa.filter((q) => q.soort === 'uitmelden');
+  if (!e.sa?.length) e.sa = undefined;
   const v = vast(e.id),
     t = e.voorpost ?? v.thuis;
   if (!e.rit && e.plek === t) {
