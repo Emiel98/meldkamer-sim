@@ -1,3 +1,4 @@
+import { bekendeInfo } from './gehoord';
 import { nummerBekend } from './bellers';
 /** Wat de speler doet. Bellers en instanties: opnemen, vragen, invullen en bellen. */
 import { vul } from '../meldingen';
@@ -109,7 +110,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       noteer(s, n, nr, `${n.melder}, ${gebied(s, g)}, ${nummerBekend(s, g) ? nummerVan(s, g) : 'nummer onbekend'}`);
       if (g.soort !== 'dubbel') noteer(s, n, nr, `Melder: ${openingVan(s, g)}`);
       if (g.soort !== 'dubbel')
-        for (const v of g.gevraagd) {
+        for (const v of bekendeInfo(s, g)) {
           const f = feiten(s, g, v);
           if (f) noteer(s, n, nr, f);
         }
