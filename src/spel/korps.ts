@@ -814,7 +814,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.geld < b) return arm(b);
       const w = nieuweWagen(k, a.rol, p, !b);
       if (b) boekt(k, nu, `${ROL[a.rol]} ${w.id}`, -b);
-      else k.gratis.w--;
+      else if (k.gratis.w > 0) k.gratis.w--;
       return { k };
     }
     case 'verkoop': {
@@ -850,7 +850,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.geld < b) return arm(b);
       neemAan(k, a.dienst, s, p.id);
       if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b);
-      else k.gratis[a.dienst]--;
+      else if (k.gratis[a.dienst] > 0) k.gratis[a.dienst]--;
       return { k };
     }
     case 'ontsla': {
