@@ -274,12 +274,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
       break;
     case 'sitrep': {
       roepOp('Hoe is het bij jullie?');
-      if (e.sa?.length) {
-        const q = e.sa.shift()!;
-        if (!e.sa.length) e.sa = undefined;
-        zend(s, e, q, 3);
-        break;
-      }
+      // Een statusvraag moet de actuele toestand beschrijven; openstaande berichten blijven apart beschikbaar.
       if (e.status === 'TP' && i) {
         const { z, m, w } = zaakVan(s, i.zaak);
         if (m.geen || !goedePlek(i, w)) {
