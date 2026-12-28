@@ -968,8 +968,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (schoolBezet(k, o.d) + l.length > schoolLokalen(k, o.d) * lokaalCapaciteit()) return f('Niet genoeg vrije opleidingsplaatsen.');
       const b = lesPrijs(a.spec, nu) * l.length;
       if (k.geld < b) return arm(b);
-      const s = schoolVoor(k, nl, o.d);
-      for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: k.scholen?.[o.d] ? 'Eigen opleidingscentrum ' + DIENST[o.d] : s.naam };
+      for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: 'Eigen opleidingscentrum ' + DIENST[o.d] };
       boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b);
       return { k };
     }
