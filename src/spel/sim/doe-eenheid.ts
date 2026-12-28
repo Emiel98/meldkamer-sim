@@ -29,12 +29,12 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     }
     case 'porto': {
       const p = s.porto.find((x) => x.id === a.id);
-      if (!p || p.antwoord !== undefined) break;
+      if (!p || p.van !== 'e' || p.vraag || p.antwoord !== undefined || p.t > s.tijd) break;
       p.antwoord = s.tijd;
       lesAf(s, 'begrepen');
       const e = eenheid(s, p.eenheid);
       for (const q of s.porto)
-        if (q.eenheid === p.eenheid && q.van === 'e' && !q.vraag && q.t <= p.t) q.antwoord ??= s.tijd;
+        if (q.eenheid === p.eenheid && q.van === 'e' && !q.vraag && q.t <= p.t && q.incident === p.incident) q.antwoord ??= s.tijd;
       roep(
         s,
         e,

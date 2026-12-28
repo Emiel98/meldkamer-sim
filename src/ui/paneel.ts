@@ -1,3 +1,4 @@
+import { vast } from '../spel/eenheden';
 import { nodigvak } from './vrienden';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -92,18 +93,32 @@ export function paneel(x: Spel): TemplateResult {
   }}>${ic.sluit}</button></div>
     ${ui.paneel === 'log' ? logboek(x) : ui.paneel === 'chat' ? chatvak(x) : html`<div class="rol">${l.map((p) => html`<div class="punt e${p.ernst}"><div><b>${p.tekst}</b><small>${p.sub}</small></div><button class="knop ${p.ernst === 1 ? 'groen' : ''}" @click=${() => doe(p)}>${KNOP[p.soort]}</button></div>`)}${l.length ? nothing : html`<p class="leeg">${nietsTeDoen(x)}</p>`}</div>`}</aside>`;
 }
+let logVolgorde: 'nieuw' | 'oud' = 'nieuw';
+let logIncident = '';
+let logDienst = '';
+let logEenheid = '';
+let logLimiet = 120;
+let logBelangrijk = false;
+let logDienstNr = '';
+const logSterren = new Set<number>();
 function logboek(x: Spel): TemplateResult {
+  const dienstNr = `${x.nr ?? ''}:${x.datum}:${x.begin}`;
+  if (logDienstNr !== dienstNr) { logDienstNr = dienstNr; logSterren.clear(); logBelangrijk = false; logIncident = ''; logEenheid = ''; }
   const z = ui.logZoek.trim().toLowerCase(),
     l = [...x.log]
-      .reverse()
-      .filter((r) => !z || `${r.wie} ${r.tekst} ${r.incident ?? ''} ${r.eenheid ?? ''}`.toLowerCase().includes(z))
-      .slice(0, 120);
+      .sort((a, b) => logVolgorde === 'nieuw' ? b.t - a.t : a.t - b.t)
+      .filter((r) => !logBelangrijk || logSterren.has(r.id))
+      .filter((r) => !logIncident || r.incident === logIncident)
+      .filter((r) => !logEenheid || r.eenheid === logEenheid)
+      .filter((r) => !logDienst || x.eenheden.some((e) => e.id === r.eenheid && vast(e.id).dienst === logDienst))
+      .filter((r) => !z || `${r.wie} ${r.tekst} ${r.incident ?? ''} ${r.eenheid ?? ''}`.toLowerCase().includes(z));
+  const zichtbaar = l.slice(0, logLimiet);
   return html`<div class="zoek"><label class="wis" for="logzoek">Zoek in het logboek</label><input id="logzoek" type="search" placeholder="Zoek op eenheid, incident of tekst" .value=${live(ui.logZoek)} @input=${(
     e: Event,
   ) => {
     ui.logZoek = (e.target as HTMLInputElement).value;
     ververs();
-  }} /></div><div class="rol klad">${l.map(
+  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><label>Hulpdienst <select .value=${live(logDienst)} @change=${(e: Event) => { logDienst = (e.target as HTMLSelectElement).value; logEenheid = ''; ververs(); }}><option value="">Alle hulpdiensten</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select></label><label>Eenheid <select .value=${live(logEenheid)} @change=${(e: Event) => { logEenheid = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle eenheden</option>${x.eenheden.filter((e) => !logDienst || vast(e.id).dienst === logDienst).map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button><button class="knop" @click=${() => { ui.logZoek = ''; logIncident = ''; logDienst = ''; logEenheid = ''; logVolgorde = 'nieuw'; logLimiet = 120; logBelangrijk = false; ververs(); }}>Wis filters</button><label><input type="checkbox" .checked=${logBelangrijk} @change=${(e: Event) => { logBelangrijk = (e.target as HTMLInputElement).checked; ververs(); }} /> Alleen gemarkeerde berichten</label><small>${zichtbaar.length} van ${l.length} berichten</small></div><div class="rol klad">${zichtbaar.map(
     (r) =>
       html`<p class=${r.wie === 'SYS' ? 'sys' : ''}><span>${klok(x, r.t)}</span><span>${r.wie}</span><span>${
         r.incident
@@ -112,8 +127,8 @@ function logboek(x: Spel): TemplateResult {
               naarScherm(2);
             }}>${r.incident}</button> `
           : nothing
-      }${r.tekst}</span></p>`,
-  )}${l.length ? nothing : html`<p class="leeg">Niets gevonden.</p>`}</div>`;
+      }${r.tekst} <button class="koppeling" aria-label=${logSterren.has(r.id) ? 'Verwijder markering' : 'Markeer als belangrijk'} aria-pressed=${logSterren.has(r.id)} @click=${() => { if (logSterren.has(r.id)) logSterren.delete(r.id); else logSterren.add(r.id); ververs(); }}>${logSterren.has(r.id) ? '★' : '☆'}</button></span></p>`,
+  )}${l.length ? nothing : html`<p class="leeg">Niets gevonden.</p>`}${l.length > logLimiet ? html`<button class="knop" @click=${() => { logLimiet += 120; ververs(); }}>Meer berichten tonen</button>` : nothing}</div>`;
 }
 
 /** Eén speler met zijn taken. De leider kiest voor iedereen, een ander alleen voor zichzelf. */
