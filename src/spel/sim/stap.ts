@@ -422,7 +422,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     });
     return;
   }
-  const al = Object.keys(i.terplaatse).map((x) => vast(x).rol),
+  const al = i.eenheden.filter((id) => id !== e.id && i.terplaatse[id] !== undefined && eenheid(s, id).status === 'TP').map((id) => vast(id).rol),
     pat = patienten(s, z.id),
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
