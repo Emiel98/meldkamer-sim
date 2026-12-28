@@ -193,6 +193,7 @@ let portoTot: number | null = null,
 function stemmenBij(s: Spel, t: Taak[]): void {
   if (!keur.geluid || !keur.voorlezen || !spraak.kanEcht()) {
     portoTot = null;
+    portoRij = [];
     return;
   }
   const g = gesprekNu(s, st.ik),
@@ -204,13 +205,15 @@ function stemmenBij(s: Spel, t: Taak[]): void {
     laatste = nr(s.porto[s.porto.length - 1]),
     n = portoTot;
   if (n !== null && laatste > n)
-    portoRij.push(...s.porto.slice(-12).filter((p) => nr(p) > n && p.van === 'e' && portoVoor(p, t)));
+    portoRij.push(...s.porto.filter((p) => nr(p) > n && p.van === 'e' && portoVoor(p, t)));
   portoTot = laatste;
   if (!keur.portostem || g) {
     portoRij = [];
     return;
   }
-  portoRij = portoRij.filter((p) => s.tijd - p.t < 9).slice(-3);
+  portoRij = portoRij.filter((p) => s.tijd - p.t < (p.vraag ? 30 : 9));
+  portoRij.sort((a, b) => Number(b.vraag) - Number(a.vraag) || a.t - b.t);
+  portoRij = portoRij.slice(0, 6);
   if (!portoRij.length || spraak.praatNu()) return;
   const p = portoRij.shift()!;
   spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
