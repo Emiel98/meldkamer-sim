@@ -452,6 +452,8 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
             : `Wij zijn er als eersten en vangen de ${DIENST[hoofd].toLowerCase()} op.`,
         { incident: i.id },
       );
+    else if (!al.some((x) => ROLDIENST[x] === ROLDIENST[rol]))
+      praat(s, e, 'Wij zijn ter plaatse en stemmen onze inzet af met de aanwezige hulpdiensten.', { incident: i.id });
   }
   if (al.length === 0 && z.laterGemeld === undefined && !m.later) i.laatsteVraag = s.tijd;
 }
