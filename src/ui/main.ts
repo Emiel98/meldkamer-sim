@@ -551,13 +551,22 @@ function verstelTabbladen(): void {
       knop.title = as === 'x' ? 'Sleep om vakken breder of smaller te maken' : 'Sleep om vakken hoger of lager te maken';
       knop.setAttribute('aria-label',knop.title);
       knop.style.cssText = 'position:absolute;pointer-events:auto;touch-action:none;border:0;padding:0;min-height:0;min-width:0;background:#6da9d2;opacity:0;transition:opacity .15s;' + (as === 'x' ? 'top:0;bottom:0;width:8px;cursor:col-resize;left:' : 'left:0;right:0;height:8px;cursor:row-resize;top:') + (grens+gap/2-4) + 'px';
+      // In het telefoontabblad scheidt de horizontale grens uitsluitend telefoon en portofoon.
+      // De gesprek- en vragenpanelen lopen over beide rijen door.
+      if (as === 'y' && grid.classList.contains('r1')) {
+        knop.style.right = 'auto';
+        knop.style.left = (parseFloat(stijl.paddingLeft) || 0) + 'px';
+        knop.style.width = tracks('x')[0] + 'px';
+        knop.style.height = '4px';
+        knop.style.top = (grens + gap / 2 - 2) + 'px';
+      }
       knop.onmouseenter = knop.onfocus = () => { knop.style.opacity='1'; };
       knop.onmouseleave = knop.onblur = () => { if (!laag.dataset.sleept) knop.style.opacity='0'; };
       const schuif = (begin: number[], delta: number): void => {
         const min = Math.min(120, (begin[i]+begin[i+1])/3);
         delta = Math.max(min-begin[i],Math.min(begin[i+1]-min,delta));
         const nieuw = [...begin]; nieuw[i]+=delta; nieuw[i+1]-=delta; zet(as,nieuw);
-        knop.style[as==='x'?'left':'top'] = (nieuw.slice(0,i+1).reduce((a,b)=>a+b,0)+gap*(i+.5)+(parseFloat(as==='x'?stijl.paddingLeft:stijl.paddingTop)||0)-4)+'px';
+        knop.style[as==='x'?'left':'top'] = (nieuw.slice(0,i+1).reduce((a,b)=>a+b,0)+gap*(i+.5)+(parseFloat(as==='x'?stijl.paddingLeft:stijl.paddingTop)||0)-(as==='y' && grid.classList.contains('r1') ? 2 : 4))+'px';
       };
       knop.onpointerdown = e => {
         if(e.button!==0) return;
