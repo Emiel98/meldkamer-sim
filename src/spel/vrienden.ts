@@ -30,7 +30,17 @@ export interface Vriendbeeld {
   nodig: Uitnodiging[];
   zien: boolean;
   open: boolean;
+  /** hoe laat het op de server is; de klok van een toestel kan anders staan */ nu?: number;
 }
+/** Zo lang wacht het spel tussen twee keer vragen of er iets nieuws is. Tijdens een dienst komt er meestal vanzelf een seintje. */
+export const vraagtNa = (inDienst: boolean, venster: boolean): number =>
+  inDienst ? (venster ? 10_000 : 55_000) : 14_000;
+/** Welke uitnodigingen nog gelden. `sinds` is hoe lang geleden de lijst is opgehaald. */
+export const geldtNog = (b: Pick<Vriendbeeld, 'nodig' | 'nu'>, sinds: number, code: string): Uitnodiging[] =>
+  b.nodig.filter((x) => (b.nu ?? x.t) + sinds - x.t < NODIGT && x.code !== code);
+/** Een uitnodiging die nog niet in beeld was, bijvoorbeeld omdat het seintje niet aankwam. */
+export const nietGezien = (l: Uitnodiging[], gezien: Set<string>): Uitnodiging | undefined =>
+  l.findLast((x) => !gezien.has(`${x.s}:${x.t}`));
 export type VriendActie =
   | { d: 'vraag'; naam: string }
   | { d: 'ja'; s: string }

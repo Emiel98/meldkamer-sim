@@ -1167,7 +1167,7 @@ export async function accountApi(
       naamSleutel(k!.naam),
       v.l.map((x) => x.s),
     );
-    return { ...v, l: opVolgorde(v.l.map((x, i) => ({ ...x, ...w[i] }))) };
+    return { ...v, nu: Date.now(), l: opVolgorde(v.l.map((x, i) => ({ ...x, ...w[i] }))) };
   };
   if (req.method === 'GET' && pad === '/api/account/vrienden') {
     if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401);

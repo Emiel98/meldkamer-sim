@@ -1162,9 +1162,9 @@ const vergeet = (): void => {
     /* dan niet */
   }
 };
-/** Laat je eigen dienst even liggen en doe mee met een ander. Hij is bewaard, en staat daarna weer op het beginscherm. */
+/** Laat je dienst even liggen en doe mee met een ander. Je eigen dienst is bewaard en staat daarna weer op het beginscherm; wie daarin meespeelt, gaat door. */
 export function stapOver(code: string): void {
-  if (!st.s || samen.code) return;
+  if (!st.s || samen.code === code) return;
   leg(true);
   gemeld = true;
   nuOp = Infinity;
