@@ -72,6 +72,16 @@ function nietsTeDoen(x: Spel): string {
     : 'Alles is afgehandeld.';
 }
 /** Zijpaneel met alles wat openstaat, het logboek en de chat. */
+let paneelBreedte = lees<number>('meldkamer-communicatiebreedte', 0);
+const begrensBreedte = (n: number): number => Math.max(260, Math.min(Math.floor(innerWidth * .55), n));
+function sleepPaneel(e: PointerEvent): void {
+  if (e.button !== 0) return;
+  const g = e.currentTarget as HTMLElement, p = g.closest('aside')!;
+  const begin = p.getBoundingClientRect().width, start = e.clientX;
+  e.preventDefault(); g.setPointerCapture(e.pointerId);
+  g.onpointermove = ev => { paneelBreedte = begrensBreedte(begin + start - ev.clientX); p.style.width = paneelBreedte + 'px'; };
+  g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; schrijf('meldkamer-communicatiebreedte', paneelBreedte); ververs(); };
+}
 export function paneel(x: Spel): TemplateResult {
   const l = geordend(punten(x, st.ik)),
     tabs: [typeof ui.paneel, string, number][] = [
@@ -79,7 +89,7 @@ export function paneel(x: Spel): TemplateResult {
       ['chat', 'Chat', ui.nieuwChat],
       ['log', 'Logboek', logOngelezen(x)],
     ];
-  return html`<aside class="paneel" aria-label="Berichten"><div class="tabrij" role="tablist">${tabs.map(
+  return html`<aside class="paneel" aria-label="Berichten" style=${paneelBreedte && innerWidth > 920 ? `width:${begrensBreedte(paneelBreedte)}px;position:relative` : innerWidth > 920 ? "position:relative" : ""}>${innerWidth > 920 ? html`<button class="koppeling" title="Sleep om communicatiepaneel te verstellen; dubbelklik voor standaard" aria-label="Breedte communicatiepaneel aanpassen" style="position:absolute;left:0;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:25;padding:0;opacity:.5;background:#7fb6ee" @pointerdown=${sleepPaneel} @dblclick=${() => { paneelBreedte = 0; schrijf("meldkamer-communicatiebreedte", 0); ververs(); }} @keydown=${(e: KeyboardEvent) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); paneelBreedte = begrensBreedte((e.currentTarget as HTMLElement).closest("aside")!.getBoundingClientRect().width + (e.key === "ArrowLeft" ? 16 : -16)); schrijf("meldkamer-communicatiebreedte", paneelBreedte); ververs(); }}></button>` : nothing}<div class="tabrij" role="tablist">${tabs.map(
     ([k, n, t]) =>
       html`<button role="tab" aria-selected=${ui.paneel === k} @click=${() => {
         ui.paneel = k;
