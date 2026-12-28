@@ -169,6 +169,9 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     t = g.regels.findLast((r) => r.w === 'j')?.t ?? '',
     een = (l: string[]): string => l[Math.floor(kans(s) * l.length)],
     zeg = (x: string): void => zegt(s, g, 'b', x);
+  // Afgeleid uit de gespreksgeschiedenis: geen nieuw opslagformaat nodig.
+  const gerust = g.regels.filter((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.').length;
+  const gemoed = gerust && (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') ? 'kalm' : m.gemoed;
   let l = vragenUit(t, (v) => v in bron);
   // Een geruststelling verandert de toon, nooit de feiten of urgentie van de melding.
   if (!l.length && !g.extern && g.lijn === '112' &&
@@ -183,11 +186,11 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
   }
   const los = l.length ? undefined : gewoonweg(t);
   if (los === 'herhaal') {
-    zeg(g.regels.findLast((r) => r.w === 'b' && !NIETS.has(r.t))?.t ?? een(NIETBEGREPEN[m.gemoed]));
+    zeg(g.regels.findLast((r) => r.w === 'b' && !NIETS.has(r.t))?.t ?? een(NIETBEGREPEN[gemoed]));
     return;
   }
   if (los) {
-    zeg(een(GEWOONWEG[los][m.gemoed]));
+    zeg(een(GEWOONWEG[los][gemoed]));
     return;
   }
   if (!l.length) {
@@ -200,7 +203,7 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     if (p) l = [p];
   }
   if (!l.length) {
-    zeg(een(NIETBEGREPEN[m.gemoed]));
+    zeg(een(NIETBEGREPEN[gemoed]));
     return;
   }
   if (m.lastig && g.soort !== 'dubbel') {
