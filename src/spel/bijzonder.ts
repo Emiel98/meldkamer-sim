@@ -689,7 +689,7 @@ export function stapJacht(s: Spel, r: Routes): void {
     j.snel = Math.max(0, Math.round(p.kmu));
     for (const e of i.eenheden.map((x) => eenheid(s, x))) {
       if (e.status !== 'AR' || !['NH', 'VK'].includes(vast(e.id).rol)) continue;
-      if (e.rit && e.rit.naar !== j.naar) vertrek(s, r, e, j.naar, 1);
+      if (e.rit && (e.rit.naar !== j.naar || e.rit.prio !== 1)) vertrek(s, r, e, j.naar, 1);
       if (afstandM(e.ll, j.ll) < 380) {
         e.status = 'AV';
         e.rit = undefined;
