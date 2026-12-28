@@ -31,8 +31,9 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `7db3233` | Testcentrum, overal uitloggen, leesbare knoppen | **Mislukt**: een duurproef duurde op GitHub langer dan 5 seconden | Geslaagd, op de site nagespeeld |
 | `4cedc82` | Eenheden melden dat het meevalt, duurproeven krijgen genoeg tijd | Geslaagd | Geslaagd |
 | `e3818a2` | Eindrapport en handleiding | Geslaagd | Geslaagd |
-| `588aacf` | Uitnodiging komt ook aan na de achtergrond en tijdens samen spelen | Zie GitHub | Vervangen door `d40256e` |
-| `d40256e` | Gedeelde link staat bovenaan het beginscherm | Zie GitHub | Geslaagd, uitnodigen op de site nagespeeld |
+| `588aacf` | Uitnodiging komt ook aan na de achtergrond en tijdens samen spelen | Geslaagd | Geslaagd |
+| `d40256e` | Gedeelde link staat bovenaan het beginscherm | Geslaagd | Geslaagd, uitnodigen op de site nagespeeld |
+| `f3f8eba` | Medespelers afgeschermd, incidenten samenvoegen, achtervolging vanuit het beheer | Geslaagd | Geslaagd, op de site nagespeeld |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.
