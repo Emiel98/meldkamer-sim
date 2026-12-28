@@ -22,7 +22,7 @@ Niet gestart betekent hier: in deze ronde nog niet nagelopen. Het spel heeft op 
 | Commit | Inhoud | Actions | Cloudflare |
 |---|---|---|---|
 | `3420020` | Beoordelingsrapport, Realisme, staken | Geslaagd | Geslaagd, 28 december 15:13 UTC |
-| `09cb444` | Communicatiecentrum, werkplek, bewaren op het toestel | Zie GitHub | Geslaagd |
+| `09cb444` | Communicatiecentrum, werkplek, bewaren op het toestel | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

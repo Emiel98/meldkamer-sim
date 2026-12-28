@@ -74,8 +74,6 @@ class LocatieKaart extends HTMLElement {
   private laag?: L.LayerGroup;
   private sleutel = '';
   connectedCallback(): void {
-    this.style.display = 'block';
-    this.style.height = '180px';
     this.teken();
   }
   disconnectedCallback(): void {
@@ -96,11 +94,12 @@ class LocatieKaart extends HTMLElement {
     const punten = JSON.parse(this.dataset.punten) as [number, number][];
     if (!punten.length) return;
     if (!this.kaart) {
-      this.kaart = L.map(this, { zoomControl: true, attributionControl: true }).setView(punten[0], 14);
+      this.kaart = L.map(this, { zoomControl: false, attributionControl: true }).setView(punten[0], 14);
       L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', {
         attribution: 'Kadaster, CC BY 4.0',
         maxZoom: 18,
       }).addTo(this.kaart);
+      this.kaart.attributionControl.setPrefix(false);
       this.laag = L.layerGroup().addTo(this.kaart);
     }
     this.sleutel = sleutel;
@@ -115,7 +114,9 @@ class LocatieKaart extends HTMLElement {
         }),
         title: 'Exacte incidentlocatie',
       }).addTo(this.laag!);
-      this.kaart.setView(punten[0], 17);
+      this.kaart.setView(punten[0], 17, { animate: false });
+      // De pin steekt naar boven uit; op een laag kaartje valt hij anders half weg.
+      this.kaart.panBy([0, -18], { animate: false });
     } else {
       const cirkel = L.circle(punten[0], { radius: GLOBAAL, color: '#2879bd', weight: 2, fillOpacity: 0.12 }).addTo(
         this.laag!,
@@ -137,7 +138,7 @@ export function locatieVenster(x: Spel, g: Gesprek): TemplateResult | typeof not
     ((g.gevraagd.includes('adres') || g.gevraagd.includes('paal')) && adresKeuzes(x, g).some((k) => k.plek === w.plek));
   // Voor de uitvraag staat alleen het gebied in de pagina, ook niet verborgen de echte plek.
   const [lng, lat] = exact ? p.ll : globaleplek(x, g);
-  return html`<section class="plaatsbalk" aria-label="Locatievenster" aria-live="polite"><strong>${exact ? 'Incidentlocatie bekend' : 'Globale locatie van de melding'}</strong><div>${exact ? `${p.straat || gebied(x, g)}${w.nr ? ` ${w.nr}` : ''}, ${p.plaats}` : `Omgeving ${gebied(x, g)}`}</div><small>${exact ? 'Adres opgevraagd' : 'Exacte locatie onbekend. Vraag het adres of de hectometerpaal.'}</small><locatie-kaart data-punten=${JSON.stringify([[lat, lng]])} data-exact=${String(exact)}></locatie-kaart><div>Telefoonnummer: ${nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend'}</div></section>`;
+  return html`<section class="plaatsbalk" aria-label="Locatievenster" aria-live="polite"><div class="plaatstekst"><strong>${exact ? 'Incidentlocatie bekend' : 'Globale locatie van de melding'}</strong><div>${exact ? `${p.straat || gebied(x, g)}${w.nr ? ` ${w.nr}` : ''}, ${p.plaats}` : `Omgeving ${gebied(x, g)}`}</div><small>${exact ? 'Adres opgevraagd' : 'Exacte locatie onbekend. Vraag het adres of de hectometerpaal.'}</small><div>Telefoonnummer: ${nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend'}</div></div><locatie-kaart data-punten=${JSON.stringify([[lat, lng]])} data-exact=${String(exact)}></locatie-kaart></section>`;
 }
 export const naam = (x: Spel, g: Gesprek): string =>
   g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : 'Naam onbekend';

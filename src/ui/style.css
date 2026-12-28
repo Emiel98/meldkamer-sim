@@ -468,6 +468,20 @@ option {
   padding: 6px 12px;
   font-size: 14px;
   flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 12px;
+}
+.plaatstekst {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plaatstekst > :is(strong, small) {
+  display: block;
+}
+locatie-kaart {
+  display: block;
+  min-height: 104px;
 }
 .regels {
   flex: 1;
@@ -7177,6 +7191,13 @@ select.koppel {
   border-top: 1px solid var(--lijn);
   padding: 6px;
 }
+/* Op een telefoon groeit de lijst mee. Anders blijft er niets van over en is er geen Neem op. */
+@media (max-width: 920px) {
+  .r1 .wachtrij .rol {
+    flex: none;
+    overflow: visible;
+  }
+}
 @media (min-width: 921px) {
   .r1 .wachtrij {
     min-height: 200px;
@@ -7350,4 +7371,8 @@ select.koppel {
 .paneel .rol {
   min-height: 0;
   overflow-y: auto;
+}
+.oordeel p.feiten {
+  display: block;
+  margin: 0 0 6px;
 }

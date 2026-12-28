@@ -122,6 +122,21 @@ for (const scherm of SCHERMEN)
     });
   });
 
+describe('zoekveld', () => {
+  it('kiest ook goed als Enter komt voordat de lijst is getekend', async () => {
+    const v = await openSpel(SCHERMEN[1]);
+    await neemOp(v);
+    const el = veld('soort')!;
+    el.focus();
+    el.dispatchEvent(new Event('focus'));
+    el.value = 'pijn op de borst';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await v.teken();
+    expect(v.spel().gesprekken[0].voor.soort).toBe('hart');
+  });
+});
+
 describe('niveau op het scherm', () => {
   it('proeftijd: wel een stappenbalk, geen sneltoetsen', async () => {
     const v = await openSpel(SCHERMEN[0], 1);

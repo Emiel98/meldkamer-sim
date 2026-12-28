@@ -54,7 +54,7 @@ function veld(v: Veld): TemplateResult {
     { l, meer } = z ? v.zoek(z.tekst) : { l: [] as Keus[], meer: undefined },
     id = `zoek-${v.sleutel.replace(/[^\w-]/g, '')}`,
     neem = (k: Keus): void => {
-      const el = z?.el;
+      const el = nu?.sleutel === v.sleutel ? nu.el : undefined;
       nu = null;
       half.delete(v.sleutel);
       k.neem();
@@ -78,6 +78,7 @@ function veld(v: Veld): TemplateResult {
         ververs();
       }}
       @keydown=${(e: KeyboardEvent) => {
+        const z = nu?.sleutel === v.sleutel ? nu : null;
         if (!z) return;
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
@@ -87,7 +88,10 @@ function veld(v: Veld): TemplateResult {
           }
         } else if (e.key === 'Enter') {
           e.preventDefault();
-          if (l[z.op]) neem(l[z.op]);
+          // Wie snel typt, drukt al op Enter voordat de lijst is bijgewerkt. Zoek dus op wat er nu staat.
+          const nieuw = v.zoek(z.tekst).l,
+            k = nieuw[z.op] ?? nieuw[0];
+          if (k) neem(k);
         } else if (e.key === 'Escape') {
           e.stopPropagation();
           z.tekst = '';

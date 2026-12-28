@@ -494,7 +494,8 @@ export function beoordeel(s: Spel, zid: string): void {
     'gesprek',
     g ? `De beller wachtte ${Math.round(wacht)} seconden` : 'Je hebt niet opgenomen',
   );
-  if (wacht <= ruim(12)) goed.push(`Snel opgenomen, na ${Math.round(wacht)} seconden`);
+  if (wacht <= ruim(12))
+    goed.push(`Snel opgenomen, na ${Math.round(wacht)} ${Math.round(wacht) === 1 ? 'seconde' : 'seconden'}`);
   const gevraagd = new Set(alle.flatMap((x) => [...bekendeInfo(s, x)])),
     sleutel = sleutelVan(m),
     mis = sleutel.filter((x) => !gevraagd.has(x));

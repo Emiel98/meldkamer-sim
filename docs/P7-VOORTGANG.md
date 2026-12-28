@@ -12,10 +12,10 @@ Bijgewerkt op 28 december 2026. Alleen staging. Volledig afgerond betekent: gebo
 | P7.6 | Samenwerking | In uitvoering | Eigen controle volgt |
 | P7.7 | Geluid | In uitvoering | Eigen controle volgt |
 | P7.8 | Communicatiecentrum | In test | `test/logboek.test.ts`, `test/opslag.test.ts`, browser op 1440 in klassiek |
-| P7.9 | Beoordeling | In test | `test/realisme.test.ts`, `test/bijzonder.test.ts`; naspelen in de browser volgt |
+| P7.9 | Beoordeling | In test | `test/realisme.test.ts`, `test/bijzonder.test.ts`, rapport in de browser op alle breedtes |
 | P7.10 | Realisme in het beheer | In test | `test/beheermenu.test.ts`; naspelen in de browser volgt |
 | P7.11 | Automatische kwaliteitscontrole | In uitvoering | — |
-| P7.12 | Praktijktests | In uitvoering | — |
+| P7.12 | Praktijktests | In uitvoering | Zie hieronder |
 
 ## P7.8 Communicatiecentrum
 - Acceptatie: markeren, ongelezen, tellers, spoed, zoeken, filters, volgorde, direct openen, breedte en hoogte instellen, bewaren en terugzetten.
@@ -35,3 +35,13 @@ Commit van P7.9 en P7.10: `3420020`. GitHub Actions en de Cloudflare-build daarv
 - Lekken gedicht: het nummer stond al in beeld op het bedieningspaneel (twee plekken), de telefoon en de knop Melder. Het locatievenster toonde de straat voor de uitvraag. Terugbellen kon zonder dat het nummer bekend was.
 - De cirkel op de kaart is een kilometer groot en ligt nooit precies om de beller.
 - Beperking: wie samen speelt, krijgt de hele stand in zijn browser, want elke browser moet de dienst kunnen overnemen. Het scherm toont niets wat niet gevraagd is, maar iemand die de gegevens van zijn eigen browser uitpluist, kan ze vinden. Dat verandert pas als de server het spel zelf rekent.
+
+## P7.12 Praktijktests
+Nagespeeld in een echte browser op een lokale server: nieuw account, korps kiezen, alle tabbladen van het korps, dienst beginnen, opnemen, vragen, incident maken, alarmeren, afronden, rapport bekijken. Op 360, 390, 768, 1024, 1280, 1440, 1920 en 2560 breed. Niets viel buiten beeld.
+
+Gevonden en opgelost:
+- Op een telefoon was er geen knop Neem op: de lijst met oproepen kromp tot niets.
+- Op de werkplek van 1440 bij 900 duwde het locatiekaartje de vragen uit beeld.
+- De velden van een nieuw incident stonden op de werkplek uit elkaar getrokken.
+- Wie snel typte en Enter gaf, koos geen soort.
+- De pin viel half buiten het kaartje.
