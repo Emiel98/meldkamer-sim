@@ -688,6 +688,9 @@ export function stapJacht(s: Spel, r: Routes): void {
     if (j.uit) continue;
     const i = s.incidenten.find((x) => x.id === j.incident);
     if (!i || i.status !== 'open') {
+      if (i) {
+        for (const e of volgers(s, i)) los(s, r, i, e);
+      }
       j.uit = { hoe: 'gestaakt', t: s.tijd };
       continue;
     }
