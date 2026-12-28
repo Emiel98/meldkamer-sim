@@ -1,3 +1,4 @@
+import { nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, type Rol, type Spraak } from '../spel/eenheden';
@@ -97,7 +98,7 @@ export function telefoon(x: Spel): TemplateResult {
       'wachtrij',
       'Telefoon',
       html`<div class="rol">${g ? html`<div class="oproep nu"><b>${duurTekst(x.tijd - g.opgenomen!)}</b><div>${gebied(x, g)}<small>${g.extern ? `Over ${g.incident ?? 'een incident'}` : naam(x, g)}</small></div><span>In gesprek</span></div>` : nothing}
-      ${belt.map((q) => html`<div class="oproep ${q.lijn === '112' ? '' : q.lijn} ${mijnBel ? '' : 'ander'}"><b>${duurTekst(x.tijd - q.begon)}</b><div>${gebied(x, q)}<small>${voor || (q.soort === 'terug' ? 'Belt opnieuw' : LIJN[q.lijn])}${q.lijn === 'oms' ? '' : `, ${nummerVan(x, q)}`}</small></div><button data-les="opnemen" title=${g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : nothing} @click=${() => op(q.id)}>${mijnBel ? (q.lijn === 'oms' ? 'Neem aan' : 'Neem op') : 'Neem over'}</button></div>`)}
+      ${belt.map((q) => html`<div class="oproep ${q.lijn === '112' ? '' : q.lijn} ${mijnBel ? '' : 'ander'}"><b>${duurTekst(x.tijd - q.begon)}</b><div>${gebied(x, q)}<small>${voor || (q.soort === 'terug' ? 'Belt opnieuw' : LIJN[q.lijn])}${q.lijn === 'oms' ? '' : `, ${(nummerBekend(x, q) ? nummerVan(x, q) : 'nummer onbekend')}`}</small></div><button data-les="opnemen" title=${g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : nothing} @click=${() => op(q.id)}>${mijnBel ? (q.lijn === 'oms' ? 'Neem aan' : 'Neem op') : 'Neem over'}</button></div>`)}
       ${wacht.map((q) => html`<div class="oproep pauze"><b>${duurTekst(x.tijd - q.wachtOp!)}</b><div>${gebied(x, q)}<small>${q.extern ? 'In de wacht' : `${naam(x, q)}, in de wacht`}</small></div><button @click=${() => op(q.id)}>Haal terug</button></div>`)}
       ${bezig.map(
         (q) =>
@@ -179,7 +180,7 @@ function meelezen(x: Spel, g: Gesprek): TemplateResult {
       veld.prio ? `prioriteit ${veld.prio}` : '',
     ].filter(Boolean);
   return html`<section class="vak gesprek leest"><div class="lijnkop ander"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>Gesprek van ${wie(x, g)}, je leest mee</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b></div>
-    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${nummerVan(x, g)}</div>`}
+    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${(nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend')}</div>`}
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig ? html`<p class="regel b typt">…</p>` : nothing}</div>
     <div class="meld"><div class="heel">${inc ? `Incident ${inc.id}` : 'Nog geen incident'}${over.length ? `: ${over.join(', ')}` : ''}</div>${
       inc && !BEHEER
@@ -353,7 +354,7 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
 function gesprek(x: Spel, g: Gesprek): TemplateResult {
   const inc = g.incident ? x.incidenten.find((i) => i.id === g.incident) : undefined;
   return html`<section class="vak gesprek"><div class="lijnkop ${g.lijn}"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>${inc ? `Incident ${inc.id}` : 'Nog geen incident'}</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
-    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${nummerVan(x, g)}</div>`}
+    ${g.extern ? nothing : html`<div class="plaatsbalk">${g.lijn === '112' ? 'Plaats van de telefoon: omgeving' : 'Belt vanuit'} ${gebied(x, g)}. Nummer ${(nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend')}</div>`}
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="regel ${ui.hoort ? 'j' : 'b typt'}">…</p>` : nothing}</div>
     ${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}
     ${g.extern ? html`<div class="meld"><div class="heel">${inc ? `${inc.id}, ${inc.soort ? soort(inc.soort).naam : 'soort onbekend'}, ${waarTekst(inc)}` : ''}</div></div>` : invulvelden(x, g)}
