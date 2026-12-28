@@ -29,7 +29,7 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     }
     case 'porto': {
       const p = s.porto.find((x) => x.id === a.id);
-      if (!p || p.van !== 'e' || p.vraag || p.antwoord !== undefined || p.t > s.tijd) break;
+      if (!p || p.van !== 'e' || p.antwoord !== undefined || p.t > s.tijd) break;
       p.antwoord = s.tijd;
       lesAf(s, 'begrepen');
       const e = eenheid(s, p.eenheid);
