@@ -47,6 +47,11 @@ export function nummerVan(s: Spel, g: Gesprek): string {
       : vastNummer(wie, p.ll);
 }
 
+/** Alleen een daadwerkelijk uitgesproken nummer is bekend. */
+export const nummerBekend = (s: Spel, g: Gesprek): boolean =>
+  !!g.extern || s.gesprekken.some((q) => !q.extern && q.zaak === g.zaak && nummerVan(s, q) === nummerVan(s, g) &&
+    q.gevraagd.includes('tel') && q.regels.some((r) => r.w === 'b' && r.t.includes(nummerVan(s, q))));
+
 /** Wie hoort er bij een ingetoetst nummer of een sneltoets? */
 export function zoekNummer(s: Spel, t: string): { snel?: Snel; gesprek?: Gesprek } | null {
   const k = kaal(t);
@@ -56,7 +61,7 @@ export function zoekNummer(s: Spel, t: string): { snel?: Snel; gesprek?: Gesprek
   if (kort) return { snel: kort };
   const vol = l.find((x) => kaal(x.nr) === k);
   if (vol) return { snel: vol };
-  const g = s.gesprekken.findLast((x) => !x.extern && kaal(nummerVan(s, x)) === k);
+  const g = s.gesprekken.findLast((x) => !x.extern && nummerBekend(s, x) && kaal(nummerVan(s, x)) === k);
   return g ? { gesprek: g } : null;
 }
 
