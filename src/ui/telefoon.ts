@@ -94,8 +94,10 @@ class LocatieKaart extends HTMLElement {
       this.kaart.setView(punten[0], 17);
     } else {
       const grenzen = L.latLngBounds(punten).pad(0.25);
-      L.rectangle(grenzen, { color: '#2879bd', fillOpacity: 0.12 }).addTo(this.laag!);
-      this.kaart.fitBounds(grenzen, { maxZoom: 14, padding: [12, 12] });
+      const midden = grenzen.getCenter();
+      const straal = Math.max(150, ...punten.map((punt) => midden.distanceTo(L.latLng(punt)))) * 1.15;
+      const cirkel = L.circle(midden, { radius: straal, color: '#2879bd', weight: 2, fillOpacity: 0.12 }).addTo(this.laag!);
+      this.kaart.fitBounds(cirkel.getBounds(), { maxZoom: 14, padding: [12, 12] });
     }
     requestAnimationFrame(() => this.kaart?.invalidateSize());
   }
