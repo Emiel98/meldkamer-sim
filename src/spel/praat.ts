@@ -113,12 +113,12 @@ export const NIETBEGREPEN: Zinnen = {
 };
 export const GEWOONWEG: Record<Exclude<Gewoonweg, 'herhaal'>, Zinnen> = {
   groet: {
-    paniek: ['Hallo? Ik heb hulp nodig, nu!'],
-    bang: ['Hallo, kunt u mij helpen?'],
+    paniek: ['Hallo? Ik heb hulp nodig, nu!', 'Hallo, hoort u mij? Ik weet niet wat ik moet doen.', 'Ik ben er nog, kunt u mij helpen?'],
+    bang: ['Hallo, kunt u mij helpen?', 'Ik vind dit heel eng. Kunt u aan de lijn blijven?', 'Ik weet niet goed waar ik moet beginnen.'],
     boos: ['Ja, hallo. Komt er nog iemand?'],
-    kalm: ['Goedendag, ik heb hulp nodig.'],
+    kalm: ['Goedendag, ik heb hulp nodig.', 'Hallo, ik wil graag iets melden.', 'Goedendag, ik zal proberen uit te leggen wat er aan de hand is.'],
     fluister: ['Hallo. Ik moet zacht praten.'],
-    verward: ['O, hallo. Ben ik goed verbonden?'],
+    verward: ['O, hallo. Ben ik goed verbonden?', 'Even denken, ik weet niet goed hoe ik dit moet uitleggen.', 'Hallo? Kunt u mij helpen?'],
     gehaast: ['Ja, hallo, ik heb haast.'],
   },
   dank: {
