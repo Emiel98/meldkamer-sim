@@ -53,7 +53,10 @@ describe('telefoonnummers', () => {
       g = s.gesprekken[0],
       nr = nummerVan(s, g);
     doe(s, { d: 'neemop', id: g.id }, R);
+    expect(zoekNummer(s, nr)?.gesprek).toBeUndefined();
     doe(s, { d: 'vraag', id: 'adres' }, R);
+    doe(s, { d: 'vraag', id: 'tel' }, R);
+    expect(g.regels.some((r) => r.w === 'b' && r.t.includes(nr))).toBe(true);
     doe(s, { d: 'ophangen' }, R);
     const z = s.zaken[g.zaak];
     expect(z.terugOp).toBeDefined();
@@ -75,18 +78,13 @@ describe('telefoonnummers', () => {
     expect(gesprekNu(s)).toMatchObject({ soort: 'terugbel', incident: i.id });
     doe(s, { d: 'ophangen' }, R);
   });
-  it('niet opnemen en dan terugbellen telt als laat opgenomen', () => {
+  it('een gemiste oproep zonder bekend nummer kan niet worden teruggebeld', () => {
     const s = met('hart'),
       g = s.gesprekken[0];
     loop(s, 115);
     expect(g.status).toBe('gemist');
     doe(s, { d: 'terugbel', gesprek: g.id }, R);
-    const n = gesprekNu(s)!;
-    expect(n.opgenomen! - n.begon).toBeGreaterThan(100);
-    doe(s, { d: 'ophangen' }, R);
-    expect(s.cijfers).toHaveLength(1);
-    expect(s.cijfers[0].cijfer).toBeLessThan(3);
-    doe(s, { d: 'terugbel', gesprek: g.id }, R);
+    expect(zoekNummer(s, nummerVan(s, g))?.gesprek).toBeUndefined();
     expect(gesprekNu(s)).toBeUndefined();
   });
   it('eigen snelkiesnummers werken in een lopende dienst, en onzin niet', () => {
