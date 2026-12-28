@@ -16,7 +16,7 @@ import { noteert } from './buiten';
 import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
 import { doe } from './doen';
 import { stapErger, teLaat } from './erger';
-import { bel, draaiVerhaal, ophangen, zegtBeller } from './gesprek';
+import { bel, draaiVerhaal, ophangen, zegtBeller, spontaneBeller } from './gesprek';
 import { aanwezig, goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
 import { weet } from './opdracht';
 import { maakPatienten, overdracht, patienten, verzorg } from './patient';
@@ -126,6 +126,7 @@ function stapGesprekken(s: Spel): void {
     }
   for (const g of s.gesprekken)
     if (g.status === 'gesprek' && !g.bezig && !g.extern && g.soort !== 'dubbel') draaiVerhaal(s, g);
+  for (const g of s.gesprekken) spontaneBeller(s, g);
   for (const g of s.gesprekken)
     if (g.status === 'wacht' && s.tijd - g.wachtOp! > 180) {
       zegt(s, g, 's', 'De beller heeft opgehangen');
