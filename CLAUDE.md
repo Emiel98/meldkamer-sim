@@ -137,4 +137,6 @@
 - Een incident zonder beller maakt de actie `nieuw` (`maakZelf()`, melding `zelf`, `zelf` in `Zaak`). Het betaalt niets, krijgt geen cijfer en telt niet mee voor de drukte. Koppelt de speler er een gesprek aan, dan maakt `wordtEcht()` er die melding van. De knoppen boven de lijst komen uit `lijstknoppen()`, voor alle layouts.
 - De grepen van klassiek zijn onzichtbaar tot je erop staat. Zet er dus nooit iets over een kop of knop heen.
 - Het locatiekaartje bij een gesprek (`.plaatsbalk`) blijft laag, zodat de vragen altijd in beeld staan. Controleer een gesprek op de werkplek op 1440 bij 900 en de lijst met oproepen op een telefoon.
+- Een vluchtauto vraagt zijn volgende weg al op terwijl hij nog op de vorige rijdt (`straks` in `Jacht`), zodat hij nooit in een rechte lijn door een weiland gaat. `straks` komt nergens in beeld.
+- `test/duurproef.test.ts` laat een speler uren willekeurig klikken en kijkt of er niemand vast komt te zitten; `test/korpsproef.test.ts` doet dat met kopen en aannemen. Een nieuwe actie komt in die lijsten.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

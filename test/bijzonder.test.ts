@@ -15,7 +15,7 @@ import { vast, vloot } from '../src/spel/eenheden';
 import { plek } from '../src/spel/gebied';
 import { gebruik, STANDAARD, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN } from '../src/spel/meldingen';
-import { schat, type Routes } from '../src/spel/route';
+import { bouw, schat, type Routes } from '../src/spel/route';
 import {
   doe,
   eenheid,
@@ -315,6 +315,54 @@ describe('achtervolging', () => {
       expect(s.cijfers[0].cijfer).toBe(2);
       return;
     }
+  });
+  it('elke weg is al bekend voordat de auto hem op rijdt, en hij keert niet steeds om', () => {
+    // Een weg komt pas zes seconden nadat hij is gevraagd, zoals bij de echte routedienst.
+    let nu = 0,
+      zonder = 0,
+      wegen = 0,
+      terug = 0;
+    const gevraagd = new Map<string, number>(),
+      traag: Routes = (a, b) => {
+        const k = `${a}>${b}`,
+          t = gevraagd.get(k);
+        if (t === undefined) gevraagd.set(k, nu);
+        return t !== undefined && nu - t >= 6 ? bouw([plek(a).ll, plek(b).ll], 60, false) : null;
+      };
+    for (let z = 1; z <= 12; z++) {
+      const s = met('achtervolging');
+      s.zaad = z * 7919;
+      let vorige = '',
+        was = '';
+      for (let t = 0; t < 900 && !s.jachten?.[0]?.uit; t++) {
+        nu++;
+        stap(s, 1, traag);
+        const j = s.jachten?.[0];
+        if (!j || j.uit || j.wacht || j.naar === was) continue;
+        if (was) {
+          wegen++;
+          if (!traag(j.van, j.naar)) zonder++;
+          if (j.naar === vorige) terug++;
+        }
+        vorige = j.van;
+        was = j.naar;
+      }
+    }
+    expect(wegen).toBeGreaterThan(20);
+    expect(zonder).toBe(0);
+    expect(terug).toBe(0);
+  });
+  it('sluit je het incident terwijl hij nog rijdt, dan is iedereen vrij en zit niemand meer vast', () => {
+    const s = met('achtervolging');
+    loop(s, 60);
+    const i = s.incidenten[0];
+    doe(s, { d: 'sluit', incident: i.id }, R);
+    loop(s, 120);
+    expect(i.status).toBe('gesloten');
+    expect(s.eenheden.some((e) => e.status === 'AV' || e.incident === i.id)).toBe(false);
+    expect(s.jachten).toHaveLength(0);
+    expect(s.cijfers).toHaveLength(1);
+    expect(s.cijfers[0].cijfer).toBeLessThan(6);
   });
   it('de auto rijdt over de kaart en blijft een geldige stand', () => {
     const s = met('achtervolging');

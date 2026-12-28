@@ -1,5 +1,5 @@
 import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
-import { adressen, afstandM, plek, plekNaam, type LL } from './gebied';
+import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
 import { wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
 import { duur as ritDuur, opRit, type Routes } from './route';
@@ -501,10 +501,12 @@ export interface Jacht {
   hoek: number;
   van: string;
   naar: string;
+  /** waar hij daarna heen gaat; dat weet de speler niet */ straks?: string;
   rit: Rit;
   geweest: string[];
   keer: number;
   begon: number;
+  /** wacht nog op zijn eerste weg */ wacht?: true;
   snel: number;
   /** een eenheid vroeg of doorgaan nog verantwoord is */ gevraagd?: true;
   uit?: { hoe: 'gepakt' | 'crash' | 'weg' | 'gestaakt'; t: number };
@@ -534,22 +536,32 @@ export function gevaarBij(s: Spel, i: Incident, j: Jacht): string[] {
     volgers(s, i).length <= 1 && s.tijd - j.begon >= 120 ? 'er is maar één eenheid bij' : '',
   ].filter(Boolean);
 }
+/** Waar de vluchter hierna heen gaat: een straat in de buurt, liefst rechtdoor. Hij keert alleen om als het niet anders kan. */
+function kiesNaar(s: Spel, j: Jacht, vanaf: string, geweest: string[]): string {
+  const hier = plek(vanaf),
+    vorige = plek(j.van === vanaf ? vanaf : j.van).ll,
+    kant = (ll: LL): number => {
+      const k = Math.cos((hier.ll[1] * Math.PI) / 180),
+        a = [(hier.ll[0] - vorige[0]) * k, hier.ll[1] - vorige[1]],
+        b = [(ll[0] - hier.ll[0]) * k, ll[1] - hier.ll[1]],
+        n = Math.hypot(...a) * Math.hypot(...b);
+      return n ? (a[0] * b[0] + a[1] * b[1]) / n : 1;
+    },
+    dichtbij = adressen()
+      .filter((p) => p.id !== hier.id)
+      .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
+      .sort((a, b) => a.d - b.d),
+    nieuw = dichtbij.filter((x) => x.d > 500 && !geweest.slice(-4).includes(x.p.id)).slice(0, 7),
+    // Alleen uit wat dichtbij is; anders rijdt hij in een dunbevolkt gebied steeds verder weg.
+    vooruit = nieuw.filter((x) => kant(x.p.ll) > -0.4),
+    l = vooruit.length ? vooruit : nieuw.length ? nieuw : dichtbij.filter((x) => x.d > 0).slice(0, 7);
+  return (l[Math.floor(kans(s) * l.length)]?.p ?? hier).id;
+}
+/** Zoveel seconden mag hij stilstaan bij zijn start tot de weg bekend is. */
+const WACHTWEG = 10;
 function volgende(s: Spel, r: Routes, j: Jacht): void {
   const hier = plek(j.naar),
-    l = adressen()
-      .filter((p) => p.id !== hier.id && !j.geweest.slice(-4).includes(p.id))
-      .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
-      .filter((x) => x.d > 500)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 7),
-    alternatief = l.length
-      ? l
-      : adressen()
-          .filter((p) => p.id !== hier.id && afstandM(p.ll, hier.ll) > 0)
-          .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
-          .sort((a, b) => a.d - b.d)
-          .slice(0, 7),
-    p = (alternatief[Math.floor(kans(s) * alternatief.length)] ?? { p: hier }).p,
+    p = plek(j.straks && kentPlek(j.straks) && j.straks !== hier.id ? j.straks : kiesNaar(s, j, hier.id, j.geweest)),
     delen = [{ van: hier.id, naar: p.id, a: 0, b: 1 }];
   r(hier.id, p.id);
   j.van = hier.id;
@@ -564,6 +576,9 @@ function volgende(s: Spel, r: Routes, j: Jacht): void {
     soort: 'licht',
   };
   j.snel = Math.round(opRit(r, j.rit, s.tijd + j.rit.duur / 2).kmu);
+  // De weg daarna nu al opvragen, zodat hij straks over straat rijdt en niet dwars door een weiland.
+  j.straks = kiesNaar(s, j, p.id, [...j.geweest, p.id]);
+  r(p.id, j.straks);
 }
 /** Een auto rijdt door bij een stopteken. Zonder vrije politie gebeurt er niets. */
 export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
@@ -721,6 +736,14 @@ export function stapJacht(s: Spel, r: Routes): void {
       }
       j.uit = { hoe: 'gestaakt', t: s.tijd };
       continue;
+    }
+    // De eerste weg is nog onderweg van de server. Zo lang staat hij stil.
+    if (!j.keer && s.tijd - j.begon < WACHTWEG && j.rit.delen.some((d) => !r(d.van, d.naar))) {
+      j.rit.begon = s.tijd;
+      j.wacht = true;
+    } else if (j.wacht) {
+      delete j.wacht;
+      j.rit.duur = Math.max(35, ritDuur(r, j.rit.delen, 1, { prio: 1, soort: 'licht' }));
     }
     const p = opRit(r, j.rit, s.tijd);
     j.ll = p.ll;

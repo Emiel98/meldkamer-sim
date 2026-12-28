@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import {
+  bemanning,
+  BASIS_AANNAME,
+  doeBeheer,
+  doeKorps,
+  inzetbaar,
+  OPLEIDING,
+  POSTSOORT,
+  WAGEN,
+  type Korps,
+  type KorpsActie,
+  type Spec,
+} from '../src/spel/korps';
+import { NL } from '../src/spel/nederland';
+import type { Dienst, Rol } from '../src/spel/eenheden';
+
+const T = 1_800_000_000_000,
+  UUR = 3_600_000;
+const vers = (): Korps => {
+  const plaats = NL.plaats.findIndex((p) => p.naam === 'Apeldoorn'),
+    pl = NL.plaats[plaats],
+    mk = NL.mk.findIndex((m) => m.regios.includes(pl.regio)),
+    bij = (soorten: string[]): string =>
+      NL.post
+        .filter(
+          (p) => soorten.includes(POSTSOORT[p.soort].d) && Math.hypot(p.ll[0] - pl.ll[0], p.ll[1] - pl.ll[1]) < 0.3,
+        )
+        .sort(
+          (a, b) =>
+            Math.hypot(a.ll[0] - pl.ll[0], a.ll[1] - pl.ll[1]) - Math.hypot(b.ll[0] - pl.ll[0], b.ll[1] - pl.ll[1]),
+        )[0].id,
+    u = doeKorps(null, { d: 'begin', mk, plaats, posten: [bij(['po']), bij(['br']), bij(['am'])] }, NL, T);
+  if ('fout' in u) throw new Error(u.fout);
+  return u.k!;
+};
+
+describe('korpsproef: weken willekeurig kopen, aannemen, opleiden, verplaatsen en ontslaan', () => {
+  for (const zaad of [2, 17, 40])
+    it(`geld, bemanning en opleidingen blijven kloppen (${zaad})`, () => {
+      let q = zaad,
+        k = vers(),
+        nu = T,
+        gelukt = 0;
+      const r = (): number => (q = (q * 16807) % 2147483647) / 2147483647,
+        een = <X>(l: readonly X[]): X | undefined => l[Math.floor(r() * l.length)],
+        soorten = new Set<string>();
+      const start = k.geld;
+      const stroom = { ...(k.geldstromen ?? { inkomsten: 0, uitgaven: 0 }) };
+      for (let n = 0; n < 1500; n++) {
+        nu += r() * 2 * UUR;
+        // De beheerder geeft af en toe geld, zodat ook dure dingen langskomen.
+        if (n % 200 === 0) {
+          const u = doeBeheer(k, { d: 'geld', b: 900_000, reden: 'Proef' }, NL, nu);
+          if ('fout' in u) throw new Error(u.fout);
+          k = u.k!;
+        }
+        const d = een(['po', 'br', 'am'] as Dienst[])!,
+          post = een(k.posten) ?? '',
+          mens = een(k.mensen)?.id ?? '',
+          wagen = een(k.wagens)?.id ?? '',
+          a = een<KorpsActie>([
+            { d: 'wagen', rol: een(Object.keys(WAGEN) as Rol[])!, post },
+            { d: 'aanname', dienst: d, id: een(k.soll[d])?.id ?? BASIS_AANNAME, post },
+            { d: 'aanname', dienst: d, id: BASIS_AANNAME, post },
+            { d: 'verkoop', id: wagen },
+            { d: 'ontsla', id: mens },
+            { d: 'zet', wat: 'mens', id: mens, post },
+            { d: 'zet', wat: 'wagen', id: wagen, post },
+            { d: 'plaats', id: mens, wagen: een(['', '-', wagen])! },
+            { d: 'school', dienst: d },
+            { d: 'schooluitbreid', dienst: d },
+            { d: 'les', ids: [mens, een(k.mensen)?.id ?? ''], spec: een(Object.keys(OPLEIDING) as Spec[])! },
+            { d: 'post', id: een(NL.post)!.id },
+            { d: 'sluit', id: post },
+            { d: 'uit', id: wagen, uit: r() < 0.5 },
+            { d: 'beurt', ids: [wagen] },
+          ])!,
+          voor = JSON.stringify(k),
+          u = doeKorps(k, a, NL, nu, Math.floor(r() * 1e9));
+        // Een keuze verandert nooit het korps dat erin ging; anders kan een mislukte koop toch iets kosten.
+        expect(JSON.stringify(k)).toBe(voor);
+        if ('fout' in u) {
+          expect(u.fout.length).toBeGreaterThan(5);
+          continue;
+        }
+        k = u.k!;
+        gelukt++;
+        soorten.add(a.d);
+        expect(Number.isInteger(k.geld) && k.geld >= 0, `${n} ${a.d} ${k.geld}`).toBe(true);
+        // Niemand en niets staat dubbel, en alles hoort bij een post die er is.
+        expect(new Set(k.mensen.map((m) => m.id)).size).toBe(k.mensen.length);
+        expect(new Set(k.wagens.map((w) => w.id)).size).toBe(k.wagens.length);
+        for (const x of [...k.mensen, ...k.wagens]) expect(k.posten, `${n} ${a.d}`).toContain(x.post);
+        const rijdt = [...bemanning(k).values()].flatMap((b) => b.mensen.map((m) => m.id));
+        expect(new Set(rijdt).size, `${n} ${a.d}: iemand rijdt op twee voertuigen`).toBe(rijdt.length);
+        for (const id of rijdt) expect(k.mensen.find((m) => m.id === id)!.les, 'wie leert, rijdt niet').toBeUndefined();
+        expect(inzetbaar(k).length).toBeLessThanOrEqual(k.wagens.length);
+      }
+      const g = k.geldstromen!;
+      expect(start + (g.inkomsten - stroom.inkomsten) - (g.uitgaven - stroom.uitgaven)).toBe(k.geld);
+      expect(gelukt).toBeGreaterThan(120);
+      for (const x of ['wagen', 'aanname', 'school', 'les', 'ontsla', 'verkoop', 'post'])
+        expect([...soorten]).toContain(x);
+    });
+});
