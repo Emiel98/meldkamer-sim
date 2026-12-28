@@ -233,7 +233,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         );
     }
     // Wachten op de arts of op tilhulp, maar niet eindeloos.
-    const heli = daar.find((x) => vast(x.id).rol === 'MMT'),
+    const heli = daar.find((x) => vast(x.id).rol === 'MMT' && (x.pat === undefined || x.pat === p.id)),
       wachtArts = p.arts && !heli && s.tijd - p.artsOp! < 1300,
       wachtTil =
         (p.til && p.tilOp === undefined) ||
@@ -264,7 +264,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       if (s.opties.zorg === 'auto' && z1.kan) boek(s, p, z1.plek.id, p.afd, aankomstOp(s, p, z1.plek.id));
     }
     rijdMet(s, r, i, e, p, p.naar.plek, p.kleur);
-    if (heli) {
+    if (heli && heli.pat === p.id) {
       heli.status = 'NZ';
       i.eenheden = i.eenheden.filter((x) => x !== heli.id);
       z.geweest.push(heli.id);
