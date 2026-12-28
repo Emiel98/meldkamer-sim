@@ -1,3 +1,4 @@
+import { zaakVan } from '../spel/sim/basis';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { plek, plekken } from '../spel/gebied';
@@ -104,7 +105,7 @@ if (!customElements.get('locatie-kaart')) customElements.define('locatie-kaart',
 /** Privé locatievenster van de aanname, zonder huisnummer vóór de uitvraag. */
 export function locatieVenster(x: Spel, g: Gesprek): TemplateResult | typeof nothing {
   if (g.extern || g.door !== st.ik || g.opgenomen === undefined) return nothing;
-  const w = x.zaken[g.zaak].w;
+  const { w } = zaakVan(x, g.zaak);
   const p = plek(w.plek);
   const exact = g.lijn === 'oms' || ((g.gevraagd.includes('adres') || g.gevraagd.includes('paal')) &&
     adresKeuzes(x, g).some((k) => k.plek === w.plek));
