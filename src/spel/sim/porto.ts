@@ -38,6 +38,7 @@ export function zend(s: Spel, e: Eenheid, q: Zeg & { tekst: string }, na = 0): v
     t,
     tekst: q.tekst,
     vraag: !!q.vraag,
+    ...(q.urgent ? { urgent: true } : {}),
     incident: q.incident ?? e.incident,
     pat: q.pat,
     soort: q.soort,
