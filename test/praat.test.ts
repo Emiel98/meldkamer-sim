@@ -225,3 +225,22 @@ it('P7.1: verbroken verbinding plant precies één nieuwe oproep', () => {
   for (let i = 0; i < 21; i++) stap(s, 1, R);
   expect(s.gesprekken.filter(q => q.zaak === g.zaak && q.soort === 'terug')).toHaveLength(1);
 });
+
+it('P7.1: aanvullende informatie wordt eenmaal spontaan gegeven', () => {
+  const m = MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn && ['veilig', 'wapens', 'letsel', 'aantal'].some(v => x.antw[v]))!;
+  expect(m).toBeDefined();
+  const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
+  s.rooster = [{ t: 1, m: m.id, w: 0 }];
+  s.gepland = 1e9;
+  for (let i = 0; i < 4; i++) stap(s, 1, R);
+  doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
+  const g = gesprekNu(s)!;
+  g.regels = [];
+  g.gevraagd = [];
+  s.tijd = g.opgenomen! + 90;
+  spontaneBeller(s, g);
+  spontaneBeller(s, g);
+  expect(g.regels.filter(r => r.w === 'b' && r.t.startsWith('O ja, nog iets: '))).toHaveLength(1);
+  expect(g.gevraagd).not.toContain('adres');
+  expect(g.gevraagd).not.toContain('tel');
+});
