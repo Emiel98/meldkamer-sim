@@ -140,6 +140,7 @@ export function antwoordOp(s: Spel, g: Gesprek, v: string): { tekst: string; nie
   const { z, m, w } = zaakVan(s, g.zaak),
     dub = dubbelVan(g, m),
     b = beller(s, g);
+  if (v === 'tel' && !g.extern) return { tekst: `Mijn telefoonnummer is ${nummerVan(s, g)}.` };
   const lastig = dub ? null : antwoordNu(z, m, v);
   if (lastig?.om) verhaalOm(s, g, m);
   if (lastig) return { tekst: vul(lastig.tekst, w, b.naam), ...(lastig.niets ? { niets: true as const } : {}) };
@@ -215,8 +216,8 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     return;
   }
   // Wat hij weet eerst. Van alles wat hij niet weet of alleen beaamt, blijft één zin over.
-  const goed = l.filter((v) => bron[v]),
-    rest = l.filter((v) => !bron[v]);
+  const goed = l.filter((v) => bron[v] || v === 'tel'),
+    rest = l.filter((v) => !bron[v] && v !== 'tel');
   zeg(
     [
       ...new Set([
@@ -265,6 +266,7 @@ export function straksGezegd(s: Spel, g: Gesprek, n = 4): string[] {
 
 export const feiten = (s: Spel, g: Gesprek, v: string): string | null => {
   const { z, m, w } = zaakVan(s, g.zaak);
+  if (v === 'tel' && !g.extern) return g.regels.some((r) => r.w === 'b' && r.t.includes(nummerVan(s, g))) ? `Telefoonnummer: ${nummerVan(s, g)}` : null;
   return v === 'hoelaat' && m.rit
     ? `Ophalen om ${klok(s, z.op, false)}`
     : feitVan(z, m)[v]
