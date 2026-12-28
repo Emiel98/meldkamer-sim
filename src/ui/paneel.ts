@@ -92,10 +92,13 @@ export function paneel(x: Spel): TemplateResult {
   }}>${ic.sluit}</button></div>
     ${ui.paneel === 'log' ? logboek(x) : ui.paneel === 'chat' ? chatvak(x) : html`<div class="rol">${l.map((p) => html`<div class="punt e${p.ernst}"><div><b>${p.tekst}</b><small>${p.sub}</small></div><button class="knop ${p.ernst === 1 ? 'groen' : ''}" @click=${() => doe(p)}>${KNOP[p.soort]}</button></div>`)}${l.length ? nothing : html`<p class="leeg">${nietsTeDoen(x)}</p>`}</div>`}</aside>`;
 }
+let logVolgorde: 'nieuw' | 'oud' = 'nieuw';
+let logIncident = '';
 function logboek(x: Spel): TemplateResult {
   const z = ui.logZoek.trim().toLowerCase(),
     l = [...x.log]
-      .reverse()
+      .sort((a, b) => logVolgorde === 'nieuw' ? b.t - a.t : a.t - b.t)
+      .filter((r) => !logIncident || r.incident === logIncident)
       .filter((r) => !z || `${r.wie} ${r.tekst} ${r.incident ?? ''} ${r.eenheid ?? ''}`.toLowerCase().includes(z))
       .slice(0, 120);
   return html`<div class="zoek"><label class="wis" for="logzoek">Zoek in het logboek</label><input id="logzoek" type="search" placeholder="Zoek op eenheid, incident of tekst" .value=${live(ui.logZoek)} @input=${(
@@ -103,7 +106,7 @@ function logboek(x: Spel): TemplateResult {
   ) => {
     ui.logZoek = (e.target as HTMLInputElement).value;
     ververs();
-  }} /></div><div class="rol klad">${l.map(
+  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button></div><div class="rol klad">${l.map(
     (r) =>
       html`<p class=${r.wie === 'SYS' ? 'sys' : ''}><span>${klok(x, r.t)}</span><span>${r.wie}</span><span>${
         r.incident
