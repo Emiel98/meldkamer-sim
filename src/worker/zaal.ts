@@ -1,3 +1,6 @@
+import { MEERSTRATEN } from '../spel/straatzoek';
+import type { Plek } from '../spel/gebied';
+import { type Fout, keurVersie, telFout, verseFouten } from '../spel/fouten';
 import type { Waar } from '../spel/vrienden';
 import { DurableObject } from 'cloudflare:workers';
 import { MELDINGEN, WAREN } from '../spel/meldingen';
@@ -85,6 +88,7 @@ const naamVan = (v: unknown): string =>
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
 
 interface ZaalEnv extends StatusEnv {
+  /** staat alleen aan bij de testomgeving */ OMGEVING?: string;
   SPELER: DurableObjectNamespace<Speler>;
   SESSIE: DurableObjectNamespace<Sessie>;
   TELLER: DurableObjectNamespace<Teller>;
@@ -469,6 +473,13 @@ export class Zaal extends DurableObject<ZaalEnv> {
       if (!this.status || Date.now() - this.status.op > 15_000) this.status = await this.maakStatus();
       return json({ status: this.status });
     }
+    if (pad === '/api/beheer/fouten' && req.method === 'POST') {
+      if (!mag('problemen')) return MAGNIET;
+      await this.ctx.storage.delete('fouten');
+      await log('Lijst met fouten leeggemaakt');
+      if (this.status) this.status.fouten = [];
+      return json({ ok: true });
+    }
     if (pad === '/api/beheer/live') {
       const r = this.open('beheer', { r: 'beheer', kijkt: null, toestel: toestelVan(req), ik }, req);
       if (r.status === 101) {
@@ -485,7 +496,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
   private status?: Systeemstatus;
   private async maakStatus(): Promise<Systeemstatus> {
     const t = (n: string) => this.env.TELLER.get(this.env.TELLER.idFromName(n)),
-      [controles, v, b, a] = await Promise.all([
+      [controles, v, b, a, versie, fouten] = await Promise.all([
         controleer(this.env),
         t('buiten')
           .vul()
@@ -494,6 +505,10 @@ export class Zaal extends DurableObject<ZaalEnv> {
           .verbruik()
           .catch(() => null),
         this.accounts(),
+        this.env.ASSETS.fetch(new Request('https://meldkamer/versie.json'))
+          .then(async (r) => (r.ok ? keurVersie(await r.json()) : null))
+          .catch(() => null),
+        this.ctx.storage.get<Fout[]>('fouten'),
       ]);
     return {
       op: Date.now(),
@@ -502,6 +517,9 @@ export class Zaal extends DurableObject<ZaalEnv> {
       verbruik: b ? verbruikVan(b.tel, b.max) : [],
       accounts: a.length,
       spelen: this.lijst().length,
+      versie,
+      test: this.env.OMGEVING === 'test',
+      fouten: fouten ?? [],
     };
   }
 
@@ -514,6 +532,8 @@ export class Zaal extends DurableObject<ZaalEnv> {
     f(d, uur);
     await this.ctx.storage.put(k, d);
     if (!al) {
+      const f = await this.ctx.storage.get<Fout[]>('fouten');
+      if (f) await this.ctx.storage.put('fouten', verseFouten(f, op));
       const l = [...(await this.ctx.storage.list({ prefix: 'tel:' })).keys()];
       if (l.length > 120) await this.ctx.storage.delete(l.slice(0, l.length - 120));
     }
@@ -610,6 +630,11 @@ export class Zaal extends DurableObject<ZaalEnv> {
     const l = [...(await this.ctx.storage.list({ prefix: 'prob:', limit: 500 })).keys()];
     if (l.length > 400) await this.ctx.storage.delete(l.slice(0, Math.min(128, l.length - 400)));
     await this.telProblemen();
+  }
+  /** Een fout op het scherm van een speler. Er komt nooit bij te staan van wie. */
+  async meldFout(tekst: string, versie: string): Promise<void> {
+    const l = (await this.ctx.storage.get<Fout[]>('fouten')) ?? [];
+    await this.ctx.storage.put('fouten', telFout(l, { tekst, versie }, Date.now()));
   }
   /** Zegt tegen het beheer hoeveel er nog niet is bekeken. */
   private async telProblemen(): Promise<void> {
@@ -808,6 +833,15 @@ export class Zaal extends DurableObject<ZaalEnv> {
   async zetKorpsKamer(k: Kamer, weg: string): Promise<void> {
     await this.ctx.storage.put(`kdata:${k.id}`, k);
     if (weg) await this.ctx.storage.delete([`kdata:${weg}`, `loopt:${weg}`]);
+  }
+  /** Een straat die een speler opzocht, zodat ook de routes hem kennen. */
+  async voegPlek(id: string, p: Plek): Promise<boolean> {
+    const k = await this.ctx.storage.get<Kamer>(`kdata:${id}`);
+    if (!k) return false;
+    if (k.plekken.some((x) => x.id === p.id)) return true;
+    if (k.plekken.filter((x) => x.bij).length >= MEERSTRATEN) return false;
+    await this.ctx.storage.put(`kdata:${id}`, { ...k, plekken: [...k.plekken, p] });
+    return true;
   }
   /** De dienst die in deze meldkamer loopt, zodat ook wie meespeelt betaald krijgt vanaf het moment dat hij instapt. */
   async zetDienst(kamer: string, d: { id: string; op: number; per: number }): Promise<void> {

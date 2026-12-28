@@ -385,6 +385,7 @@ export type Actie =
   | { d: 'zeg'; tekst: string }
   | { d: 'voor'; veld: Voor }
   | { d: 'maak' }
+  | /** een straat die de speler opzocht en die nog niet in de dienst zat */ { d: 'plek'; p: Plek }
   | /** een incident zonder gesprek */ { d: 'nieuw'; veld: Voor }
   | { d: 'koppel'; incident: string }
   | { d: 'kies'; incident: string }

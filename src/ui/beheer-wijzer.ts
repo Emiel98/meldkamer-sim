@@ -126,6 +126,8 @@ const VAST: Wijzer[] = [
   w('nu', 'Laatste diensten', 'Laatste diensten', 'gespeeld vandaag'),
   w('inbox', 'Problemen van spelers', '', 'klachten fouten bugs inbox vragen antwoord'),
   w('status', 'Werkt alles?', 'Onderdelen', 'storing kapot server systeemstatus routes weer kaart'),
+  w('status', 'Welke versie er draait', 'Versie', 'commit build bouw update staging test'),
+  w('status', 'Fouten bij spelers', 'Fouten op het scherm', 'crash vastlopen bug storing foutenlog'),
   w('status', 'Verbruik vandaag', 'Verbruik vandaag', 'daggrens kosten limiet cloudflare'),
   w(
     'spelers',

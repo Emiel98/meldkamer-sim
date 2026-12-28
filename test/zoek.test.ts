@@ -155,6 +155,13 @@ describe('een plaats zoeken door te typen', () => {
       expect(namen('brandweer epe', true)[0]).toBe('Brandweer Epe');
       expect(bureaus()).toHaveLength(1);
     }));
+  it('een straat die er niet is, geeft geen andere straten uit die plaats', () =>
+    met(() => {
+      expect(namen('Molenkampstraat Epe')).toEqual([]);
+      expect(namen('epe molenkampstraat')).toEqual([]);
+      expect(zoekPlek('hopstraat epe').half).toBeUndefined();
+      expect(zoekPlek('hosptraat epe').half).toBe(true);
+    }));
   it('haalt het huisnummer eruit, maar laat namen met een cijfer heel', () =>
     met(() => {
       expect(zoekPlek('hopstraat 12')).toMatchObject({ nr: '12', lijst: [{ id: 'e0' }] });

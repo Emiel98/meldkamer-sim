@@ -1,4 +1,5 @@
 /** Wat de speler doet. De dienst zelf: tempo, voertuigen, instellingen, avonden en stoppen. */
+import { keurExtra, MEERSTRATEN } from '../straatzoek';
 import { keurWeer } from '../bijzonder';
 import { gebruikEigen, keurLijst, metLopend } from '../eigen';
 import { keurEventNu } from '../event';
@@ -23,6 +24,15 @@ import type { Actie, Spel } from './types';
 /** Geeft `false` als deze actie hier niet hoort. */
 export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
   switch (a.d) {
+    case 'plek': {
+      const k = s.kamer,
+        p = keurExtra(a.p);
+      if (!k || !p || k.plekken.some((x) => x.id === p.id)) break;
+      if (k.plekken.filter((x) => x.bij).length >= MEERSTRATEN) break;
+      s.kamer = { ...k, plekken: [...k.plekken, p] };
+      gebruik(s.kamer);
+      break;
+    }
     case 'erbij': {
       const k = s.kamer,
         e = k ? a.eenheden.filter((v) => !k.eenheden.some((x) => x.id === v.id)) : [],

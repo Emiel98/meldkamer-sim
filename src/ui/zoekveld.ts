@@ -3,8 +3,10 @@ import { live } from 'lit-html/directives/live.js';
 import { DIENST } from '../spel/eenheden';
 import { AARD, plekNaam, ziekenhuizen, type Plek } from '../spel/gebied';
 import { zoekPlek, zoekSoort } from '../spel/zoek';
+import type { Gevondenstraat } from '../spel/straatzoek';
 import { SOORTEN, type SoortId } from './soorten';
 import { ververs, waarTekst } from './staat';
+import { meerStraten, voegStraat } from './straatnet';
 
 /** Het zoekveld waar nu in wordt getypt. Er is er altijd hooguit één open. */
 let nu: { sleutel: string; tekst: string; op: number; el: HTMLInputElement } | null = null;
@@ -46,12 +48,12 @@ interface Veld {
   waarde: string;
   leeg: string;
   niets: string;
-  zoek: (t: string) => { l: Keus[]; meer?: string };
+  zoek: (t: string) => { l: Keus[]; meer?: string; /** andere tekst als er nog niets is */ niets?: string };
 }
 /** Eén zoekveld met een lijst eronder. Typen, pijltjes, Enter en Escape werken; tikken ook. */
 function veld(v: Veld): TemplateResult {
   const z = nu?.sleutel === v.sleutel && nu.el.isConnected ? nu : null,
-    { l, meer } = z ? v.zoek(z.tekst) : { l: [] as Keus[], meer: undefined },
+    { l, meer, niets } = z ? v.zoek(z.tekst) : { l: [] as Keus[], meer: undefined, niets: undefined },
     id = `zoek-${v.sleutel.replace(/[^\w-]/g, '')}`,
     neem = (k: Keus): void => {
       const el = nu?.sleutel === v.sleutel ? nu.el : undefined;
@@ -98,7 +100,7 @@ function veld(v: Veld): TemplateResult {
           z.el.blur();
         }
       }} />
-    ${z && (z.tekst.trim() || l.length) ? html`<div class="zoeklijst" id=${id} role="listbox" aria-label=${v.label} style=${plaats(z.el)} @pointerdown=${(e: Event) => e.preventDefault()} @mousedown=${(e: Event) => e.preventDefault()} @click=${(e: Event) => e.preventDefault()}>${l.length ? html`${l.map((k, i) => html`<div role="option" id="${id}-${i}" class=${i === z.op ? 'nu' : ''} aria-selected=${i === z.op} @click=${() => neem(k)}><span>${k.naam}</span><small>${k.sub}</small></div>`)}${meer ? html`<p>${meer}</p>` : nothing}` : html`<p>${v.niets}</p>`}</div>` : nothing}</div>`;
+    ${z && (z.tekst.trim() || l.length) ? html`<div class="zoeklijst" id=${id} role="listbox" aria-label=${v.label} style=${plaats(z.el)} @pointerdown=${(e: Event) => e.preventDefault()} @mousedown=${(e: Event) => e.preventDefault()} @click=${(e: Event) => e.preventDefault()}>${l.length ? html`${l.map((k, i) => html`<div role="option" id="${id}-${i}" class=${i === z.op ? 'nu' : ''} aria-selected=${i === z.op} @click=${() => neem(k)}><span>${k.naam}</span><small>${k.sub}</small></div>`)}${meer ? html`<p>${meer}</p>` : nothing}` : html`<p>${niets ?? v.niets}</p>`}</div>` : nothing}</div>`;
 }
 /** Typ wat er aan de hand is en kies uit wat erbij past. Een tikfout maakt niet uit. */
 export const soortKeuze = (sleutel: string, soort: SoortId | undefined, kies: (x: SoortId) => void): TemplateResult =>
@@ -139,10 +141,36 @@ export const plekKeuze = (
                 .map((p) => keus(p))
             : [],
         };
-      const g = zoekPlek(t, o.posten);
+      const g = zoekPlek(t, o.posten),
+        vol = g.lijst.length >= 7 && !g.half,
+        net = vol ? [] : meerStraten(t),
+        eigen = new Map(g.lijst.map((p) => [`${p.straat}|${p.plaats}`, p])),
+        straat = (x: Gevondenstraat): Keus => {
+          const p = eigen.get(`${x.straat}|${x.plaats}`);
+          return p
+            ? keus(p, g.nr)
+            : {
+                naam: `${x.straat}${g.nr ? ` ${g.nr}` : ''}`,
+                sub: x.plaats,
+                neem: () => void voegStraat(x, g.nr).then((id) => id && kies(id, g.nr)),
+              };
+        },
+        erbij = net ?? [],
+        // Wat maar half past, telt pas als de server niets beters weet.
+        wacht = g.half && net === undefined,
+        l =
+          g.half && (wacht || erbij.length)
+            ? erbij.map(straat)
+            : [
+                ...g.lijst.map((p) => keus(p, g.nr)),
+                ...erbij.filter((x) => !eigen.has(`${x.straat}|${x.plaats}`)).map(straat),
+              ];
       return {
-        l: g.lijst.map((p) => keus(p, g.nr)),
-        ...(g.meer ? { meer: `Nog ${g.meer} die ook passen. Typ verder om hem te vinden.` } : {}),
+        l: l.slice(0, 8),
+        ...(net === undefined && !l.length ? { niets: 'Zoekt in alle straten van je gebied.' } : {}),
+        ...(g.meer && !g.half && !erbij.length
+          ? { meer: `Nog ${g.meer} die ook passen. Typ verder om hem te vinden.` }
+          : {}),
       };
     },
   });

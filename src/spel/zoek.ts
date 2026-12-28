@@ -225,6 +225,7 @@ export interface Gevonden {
   /** de beste, goed voor de lijst */ lijst: Plek[];
   /** hoeveel er nog meer passen */ meer: number;
   /** het huisnummer dat iemand erbij typte */ nr?: string;
+  /** het past niet precies: een woord klopt niet of er zit een tikfout in */ half?: true;
 }
 /** Hoe mensen een ziekenhuis, bureau of ander soort plek noemen. */
 const plekOok = (p: Plek): string[] =>
@@ -271,6 +272,7 @@ export function zoekPlek(tekst: string, posten = false, hoogst = 7): Gevonden {
     woorden = t.length ? t : zonder;
   if (!woorden.length) return { lijst: [], meer: 0 };
   const cel = new Set(bureaus().map((p) => p.id)),
+    dorpen = new Set(alles().flatMap((x) => x.plaats)),
     mag = alles().filter(({ p }) => posten || p.soort !== 'post' || cel.has(p.id)),
     los = [
       woorden,
@@ -288,6 +290,9 @@ export function zoekPlek(tekst: string, posten = false, hoogst = 7): Gevonden {
             ),
           ),
           raak = n.filter(Number.isFinite);
+        // Klopt alleen de plaats, en de straat niet, dan is het niet wat iemand zoekt.
+        if (raak.length < n.length && w.every((q, i) => dorpen.has(q) || n[i] >= 3))
+          return { p: x.p, mis: w.length, score: 0 };
         return { p: x.p, mis: n.length - raak.length, score: raak.reduce((a, b) => a + b, 0) };
       })
       .filter((x) => x.mis < w.length);
@@ -314,7 +319,8 @@ export function zoekPlek(tekst: string, posten = false, hoogst = 7): Gevonden {
       lijst: goed.slice(0, hoogst).map((x) => x.p),
       meer: Math.max(0, goed.length - hoogst),
       ...(nr ? { nr } : {}),
+      ...(l.mis || best >= 3 ? { half: true as const } : {}),
     };
   }
-  return { lijst: [], meer: 0 };
+  return { lijst: [], meer: 0, ...(nr ? { nr } : {}) };
 }

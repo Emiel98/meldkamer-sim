@@ -12,7 +12,7 @@ Bijgewerkt op 28 december 2026. Alles gaat alleen naar `staging`. `main` (`5a559
 | P5 | Meldingsworkflow en incidentbeheer | In uitvoering, zie `P5-VOORTGANG.md` |
 | P6 | Achtervolgingen | In uitvoering |
 | P7 | Communicatie, realisme, beoordeling | In uitvoering, zie `P7-VOORTGANG.md` |
-| P8 | Beheer | Niet gestart |
+| P8 | Beheer | In uitvoering, zie `P8-VOORTGANG.md` |
 | P9 | Werkplekken | In uitvoering, zie `P9-VOORTGANG.md` |
 | P10 | Eindcontrole | Niet gestart |
 
@@ -25,9 +25,10 @@ Niet gestart betekent hier: in deze ronde nog niet nagelopen. Het spel heeft op 
 | `09cb444` | Communicatiecentrum, werkplek, bewaren op het toestel | Geslaagd | Geslaagd |
 | `27f6753`, `fbec415` | Afscherming van gegevens van bellers, `makkelijk-bedienen` | Geslaagd | Geslaagd |
 | `98f308a` | Neem op en vragen weer in beeld | Geslaagd | Geslaagd |
+| `0bc2767` | Zelf een incident maken, alle incidenten terugzien | Zie GitHub | Zie Cloudflare |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.
 
-## Bekende beperking
-De stagingsite zelf is vanuit de ontwikkelomgeving nog niet te openen: het netwerk laat dat adres niet toe. De browsertests draaien op dezelfde code met een lokale server.
+## Controle op de stagingsite zelf
+Sinds 28 december is staging vanuit de ontwikkelomgeving te openen. Op `98f308a` nagespeeld met een eigen proefaccount: account maken, korps kiezen, dienst beginnen, opnemen, kaart met echte kaartbeelden, herladen en verder spelen. Geen fouten in de browser.

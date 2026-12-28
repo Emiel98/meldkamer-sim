@@ -14,6 +14,7 @@
   "env": {
     "staging": {
       "name": "meldkamer-sim-staging",
+      "vars": { "OMGEVING": "test" },
       "workers_dev": true,
       "preview_urls": false,
       "assets": {

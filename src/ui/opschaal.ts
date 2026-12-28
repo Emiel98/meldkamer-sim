@@ -127,7 +127,7 @@ export const NIEUWS = '2026-12-28';
 export const NIEUW: [string, string][] = [
   [
     'Zelf een incident maken',
-    'Met Nieuw boven de lijst maak je een incident zonder beller. Met Alles zie je elk incident van je dienst terug, ook wat gesloten is.',
+    'Met Nieuw boven de lijst maak je een incident zonder beller. Met Alles zie je elk incident van je dienst terug, ook wat gesloten is. Je kunt elke echte straat in je gebied kiezen.',
   ],
   [
     'Zie waarom je een cijfer kreeg',

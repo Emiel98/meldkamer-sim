@@ -26,11 +26,16 @@ const v = {
     bezig: false,
     mijn: null as MijnProbleem[] | null,
   },
-  storing: string[] = [];
+  storing: string[] = [],
+  gestuurd = new Set<string>();
 const noteer = (t: unknown): void => {
   const x = String(t).slice(0, 200);
   if (x && !storing.includes(x)) storing.push(x);
   if (storing.length > 4) storing.shift();
+  // Eén keer per soort fout, en hooguit vijf per bezoek. Lukt het niet, dan gaat het spel gewoon door.
+  if (!x || gestuurd.has(x) || gestuurd.size >= 5 || import.meta.env.DEV) return;
+  gestuurd.add(x);
+  void vraagServer('/api/fout', { tekst: x, versie: versie() }).catch(() => {});
 };
 addEventListener('error', (e) => {
   if (e.message) noteer(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`);

@@ -20,6 +20,7 @@ export interface Plek {
   /** naam van een ziekenhuis, post of gevangenis */ naam?: string;
   /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true;
   /** echte huisnummers op of vlak bij deze plek */ nrs?: string[];
+  /** tijdens de dienst opgezocht door de speler; hier komt nooit vanzelf een melding */ bij?: true;
 }
 
 const p = (
@@ -145,7 +146,7 @@ export const plek = (id: string): Plek => {
 };
 export const kentPlek = (id: string | null): id is string => id !== null && opId.has(id);
 /** Straten en wegen. Water, natuur, sport en campings horen hier niet bij; die vraag je met `buiten()`. */
-export const adressen = (): Plek[] => nu.filter((x) => x.soort === 'adres' && !x.aard);
+export const adressen = (): Plek[] => nu.filter((x) => x.soort === 'adres' && !x.aard && !x.bij);
 export const buiten = (a?: Aard): Plek[] => nu.filter((x) => x.soort === 'adres' && !!x.aard && (!a || x.aard === a));
 export const ziekenhuizen = (): Plek[] => nu.filter((x) => x.soort === 'ziekenhuis');
 /** Politiebureaus met een cel. In een eigen meldkamer zonder bureau telt elke post waar politie staat. */

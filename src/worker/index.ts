@@ -2,12 +2,15 @@
  * Server van Meldkamer. Levert het spel en rekent routes uit tussen vaste plaatsen.
  * Hier staat niets in dat geld kan kosten: geen AI en geen betaalde dienst. Alles wat een gratis dienst van een ander belast, heeft een grens per dag en per bezoeker.
  */
+import { vlak } from '../spel/zoek';
+import { keurFout } from '../spel/fouten';
 import { DurableObject } from 'cloudflare:workers';
-import { PLEKKEN, type Plek } from '../spel/gebied';
+import { isNr, PLEKKEN, type Plek } from '../spel/gebied';
 import type { Kamer } from '../spel/kamer';
 import { leesLimieten, type RouteData } from '../spel/route';
 import { Sessie } from './sessie';
-import { adressenVoor, zoekNummers } from './straten';
+import { kanMeer, ontleed, plaatsenBij, plekVan, type Regelstraat, zoekRegels } from '../spel/straatzoek';
+import { adresbestand, adressenVoor, zoekNummers } from './straten';
 import { buitenVoor, isVol, LEEG, vulVerder, type Vulstand } from './buiten';
 import type { Straat } from '../spel/korps';
 import { NL, type Plaats } from '../spel/nederland';
@@ -39,6 +42,7 @@ interface Env {
 }
 type Soort =
   | 'probleem'
+  | 'fout'
   | 'drone'
   | 'vak'
   | 'weer'
@@ -48,11 +52,13 @@ type Soort =
   | 'nieuw'
   | 'inlog'
   | 'straten'
+  | 'straat'
   | 'vriend'
   | 'paneel';
 /** Grenzen per dag voor alle spelers samen, en per speler of bezoeker per dag en per minuut. Zo kan één iemand niet alles opmaken. */
 const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = {
   probleem: { dag: 400, eigen: 15, minuut: 3 },
+  fout: { dag: 1000, eigen: 20, minuut: 5 },
   /** eigen plek en twee foto's: drie per incident */ drone: { dag: 6000, eigen: 600, minuut: 24 },
   /** een stukje straat voor wie meerijdt; wat al bekend is, telt niet mee */ vak: {
     dag: 9000,
@@ -66,6 +72,7 @@ const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = {
   nieuw: { dag: 300, eigen: 10, minuut: 3 },
   inlog: { dag: 20000, eigen: 300, minuut: 10 },
   straten: { dag: 4000, eigen: 1500, minuut: 60 },
+  straat: { dag: 15000, eigen: 1500, minuut: 60 },
   vriend: { dag: 6000, eigen: 200, minuut: 20 },
   /** een telefoon koppelen; telt per bezoeker, want die is niet ingelogd */ paneel: {
     dag: 1500,
@@ -140,6 +147,17 @@ export class Teller extends DurableObject<Env> {
       l,
       zaad,
     );
+  }
+  /** Zoekt een straat in alle adressen van deze plaatsen. Met `precies` is de tekst al de hele naam van de straat. */
+  async zoekStraat(l: Plaats[], tekst: string, precies: boolean): Promise<Regelstraat[]> {
+    const { straat, in: waar } = precies ? { straat: vlak(tekst), in: l } : ontleed(tekst, l),
+      bestanden = await Promise.all(
+        waar.slice(0, 40).map(async (p) => {
+          const r = await this.env.ASSETS.fetch(new Request(`https://meldkamer${adresbestand(p)}`));
+          return { p, tekst: r.ok ? await r.text() : '' };
+        }),
+      );
+    return zoekRegels(bestanden, straat, precies ? 200 : 7);
   }
   /** Water, bos en recreatie voor een dienst. In een eigen `Teller`, want de kaartgegevens zijn groot. */
   async buiten(l: Plaats[], zaad: number): Promise<Straat[]> {
@@ -251,6 +269,13 @@ export class Teller extends DurableObject<Env> {
 const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Response =>
   Response.json(d, { status, headers: { 'x-content-type-options': 'nosniff', 'cache-control': 'no-store', ...extra } });
 let vulling: { op: number; t: string } | null = null;
+const leesJson = (t: string): unknown => {
+  try {
+    return JSON.parse(t);
+  } catch {
+    return null;
+  }
+};
 const DRUK = 'Het is nu te druk. Probeer het over een minuut nog eens.';
 
 /** Plaatsen waar routes tussen mogen: die van het spel zelf, of die van een bewaarde meldkamer. */
@@ -400,7 +425,7 @@ async function route(
   return bewaar(d);
 }
 
-const MET_LOGIN = /^\/api\/(probleem|drone|vak|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
+const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|vak|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => {
   const r = new Request(adres, req);
@@ -443,6 +468,37 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       });
     if (url.pathname === '/api/regels' && req.method === 'GET')
       return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
+    if (pad === '/api/straten') {
+      const post = req.method === 'POST',
+        d = post
+          ? (leesJson((await req.text()).slice(0, 1000)) as {
+              kamer?: unknown;
+              straat?: unknown;
+              plaats?: unknown;
+              nr?: unknown;
+            } | null)
+          : { kamer: url.searchParams.get('kamer'), straat: url.searchParams.get('q'), plaats: '', nr: '' };
+      if (post && req.headers.get('origin') !== url.origin) return json({ fout: 'Niet toegestaan' }, 403);
+      const id = typeof d?.kamer === 'string' && kanMeer(d.kamer) ? d.kamer : null;
+      if (!id || typeof d?.straat !== 'string' || typeof d.plaats !== 'string')
+        return json({ fout: 'Onleesbaar' }, 400);
+      if (!(await mag('straat')())) return json({ fout: DRUK }, 429);
+      const kamer = await haalKamer(env, id);
+      if (!kamer) return json({ fout: 'Deze dienst bestaat niet meer.' }, 404);
+      const l = (await env.TELLER.get(env.TELLER.idFromName('buiten')).zoekStraat(
+        plaatsenBij(kamer, NL.plaats),
+        d.straat.slice(0, 90),
+        post,
+      )) as unknown as Regelstraat[];
+      if (!post) return json({ lijst: l.map(({ straat, plaats }) => ({ straat, plaats })) });
+      const x = l.find((q) => q.straat === d.straat && q.plaats === d.plaats),
+        p = x && plekVan(x, isNr(d.nr) ? d.nr : undefined);
+      if (!p) return json({ fout: 'Deze straat is er niet.' }, 404);
+      if (!(await zaal(env).voegPlek(id, p)))
+        return json({ fout: 'Er kunnen geen straten meer bij in deze dienst.' }, 409);
+      kamers.delete(id);
+      return json({ plek: p });
+    }
     if (pad === '/api/weer' && req.method === 'GET') {
       const x = Number(url.searchParams.get('x')),
         y = Number(url.searchParams.get('y'));
@@ -561,6 +617,13 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         const d = (await req.json().catch(() => null)) as { stil?: unknown } | null;
         await zaal(env).zetStil(naamSleutel(ik!), d?.stil === true);
         return json(await zaal(env).ranglijst(naamSleutel(ik!)));
+      }
+      if (pad === '/api/fout') {
+        const t = await req.text(),
+          x = t.length < 2000 ? keurFout(leesJson(t)) : null;
+        // Een vol logboek is geen probleem voor de speler, dus die hoort daar niets van.
+        if (x && (await mag('fout')())) await zaal(env).meldFout(x.tekst, x.versie);
+        return json({ ok: true });
       }
       if (pad === '/api/probleem') {
         const t = await req.text();
