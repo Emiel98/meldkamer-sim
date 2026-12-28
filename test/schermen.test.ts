@@ -5,6 +5,7 @@ import { openSpel, SCHERMEN, type Venster, sluitSpel } from './hulp-scherm';
 vi.setConfig({ testTimeout: 30_000 });
 afterEach(() => {
   sluitSpel();
+  history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
 });
 const veld = (naam: string): HTMLInputElement | null => document.querySelector(`[data-les="${naam}"] input`);
@@ -34,6 +35,17 @@ async function maakIncident(v: Venster): Promise<void> {
 
 for (const scherm of SCHERMEN)
   describe(scherm.naam, () => {
+    it('een gedeelde link staat meteen op het beginscherm, ook als je al een korps hebt', async () => {
+      history.replaceState(null, '', '/?code=QWERT');
+      const v = await openSpel(scherm, 1, 'begin');
+      expect(v.tekst()).toContain('Je bent uitgenodigd om mee te spelen');
+      expect(v.tekst()).toContain('Code QWERT');
+      expect(v.metTekst('Doe mee')).toBeTruthy();
+      await v.klik(v.metTekst('Niet nu'), 'niet nu');
+      expect(v.tekst()).not.toContain('Je bent uitgenodigd');
+      expect(location.search).toBe('');
+    });
+
     it('opnemen: de beller komt aan de lijn, en er is nog niets ingevuld', async () => {
       const v = await openSpel(scherm);
       await v.belt('hart');

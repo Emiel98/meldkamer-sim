@@ -100,7 +100,11 @@ const klokken: ReturnType<typeof setInterval>[] = [],
 export function sluitSpel(): void {
   for (const k of klokken.splice(0)) clearInterval(k);
 }
-export async function openSpel(scherm: Proefscherm, niveau: 1 | 2 | 3 = 1): Promise<Venster> {
+export async function openSpel(
+  scherm: Proefscherm,
+  niveau: 1 | 2 | 3 = 1,
+  tot: 'dienst' | 'begin' = 'dienst',
+): Promise<Venster> {
   vi.stubGlobal('setInterval', (...x: Parameters<typeof setInterval>) => {
     const k = echt(...x);
     klokken.push(k);
@@ -228,6 +232,7 @@ export async function openSpel(scherm: Proefscherm, niveau: 1 | 2 | 3 = 1): Prom
     gestuurd,
   };
   for (let i = 0; i < 50 && !v.metTekst('Begin alleen'); i++) await teken();
+  if (tot === 'begin') return v;
   await v.klik(v.metTekst('Begin alleen'), 'een dienst beginnen');
   // Een vorige test kan nog een open dienst bewaren. Dan vraagt het spel eerst of die weg mag.
   const opnieuw = v.metTekst('Begin toch opnieuw');

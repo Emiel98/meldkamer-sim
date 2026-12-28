@@ -60,6 +60,7 @@ export interface KamerInfo {
   op: number;
   keer: number;
 }
+const LINK = (new URLSearchParams(location.search).get('code') ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 5);
 const lijst = {
   kamers: [] as KamerInfo[],
   sessies: [] as Openbaar[],
@@ -67,8 +68,30 @@ const lijst = {
   meer: '',
   /** wat je wilde beginnen terwijl er nog een dienst openstaat */ wil: null as (() => Promise<void>) | null,
   bezig: false,
-  code: new URLSearchParams(location.search).get('code') ?? '',
+  code: LINK,
+  /** uit een gedeelde link of een bericht op je telefoon; staat bovenaan tot je meedoet of nee zegt */ link: LINK,
 };
+/** Klaar met de link. Hij gaat ook uit de adresbalk, anders komt hij na verversen terug. */
+function linkWeg(): void {
+  lijst.link = lijst.code = '';
+  history.replaceState(null, '', location.pathname);
+}
+/** Iemand deelde zijn dienst met je. Lukt meedoen niet, dan staat hier waarom. */
+function linkkaart(): TemplateResult | typeof nothing {
+  const fout = samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing;
+  if (!lijst.link) return fout;
+  return html`${fout}<div class="uitnodiging"><div><b>Je bent uitgenodigd om mee te spelen</b><small>Code ${lijst.link.toUpperCase()}</small><button class="knop groen" @click=${() => {
+    doeMee(lijst.link);
+    // Kwam er een dienst, dan is de link gebruikt. Anders blijft hij staan om het nog eens te proberen.
+    setTimeout(() => {
+      if (st.s) linkWeg();
+    }, 9500);
+  }}>Doe mee</button><button class="knop" @click=${() => {
+    samen.fout = '';
+    linkWeg();
+    ververs();
+  }}>Niet nu</button></div></div>`;
+}
 async function haal(): Promise<void> {
   lijst.op = Date.now();
   const [k, s] = await Promise.allSettled([
@@ -108,6 +131,11 @@ const verder = (): void =>
 export function gaVerder(): void {
   const b = wasBezig();
   if (!b || !ACCOUNT || st.s) return;
+  if (lijst.link && lijst.link.toUpperCase() !== b.code) {
+    // Je dienst gaat door, en de uitnodiging staat in de balk erboven.
+    ui.vriend = { van: '', wat: 'link', code: lijst.link.toUpperCase() };
+  }
+  if (lijst.link) linkWeg();
   if (b.gast) {
     if (b.code) doeMee(b.code);
   } else if (hervatbaar()) verder();
@@ -206,7 +234,7 @@ function dienstblok(k: Korps): TemplateResult {
   const { n, keuze, bezig } = dienstplek(k),
     dicht = lijst.bezig || bezig || !n,
     kan = !!hervatbaar();
-  return html`<h3>Begin je dienst</h3>${uitnodigingen()}${hervatknop()}${
+  return html`<h3>Begin je dienst</h3>${linkkaart()}${uitnodigingen()}${hervatknop()}${
     !keur.les && !kan
       ? html`<div class="lesbord"><div><b>Nieuw hier? Begin met de leerdienst</b><small>Tien minuten, met uitleg bij elke stap. Je korps verandert er niet door.</small></div><button class="knop ${k.missies ? '' : 'groen'}" ?disabled=${lijst.bezig} @click=${leer}>Begin de leerdienst</button><button class="knop dof" @click=${() => {
           keur.les = true;

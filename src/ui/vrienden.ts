@@ -198,6 +198,8 @@ export function nodigvak(): TemplateResult | typeof nothing {
     }}>${al ? 'Uitgenodigd' : f.straks === x.s ? 'Even wachten' : 'Nodig uit'}</button></div>`;
   })}${l.length ? nothing : html`<p class="klein">${f.r?.l.length ? 'Al je vrienden spelen al mee.' : 'Je hebt nog geen vrienden. Je voegt ze toe op het beginscherm, bij Samen.'}</p>`}</div>`;
 }
+const wegUit = (): string =>
+  samen.code && !samen.baas ? 'Je gaat dan weg uit deze dienst.' : 'Je eigen dienst wordt bewaard.';
 /** Balk tijdens je dienst. Je eigen dienst wordt bewaard als je overstapt. */
 export function vriendbalk(): TemplateResult | typeof nothing {
   const v = ui.vriend;
@@ -207,6 +209,11 @@ export function vriendbalk(): TemplateResult | typeof nothing {
       ververs();
     },
     sluit = html`<button class="weg altijd" aria-label="Sluit bericht" @click=${weg}>${ic.sluit}</button>`;
+  if (v.wat === 'link')
+    return html`<div class="hint taak" role="status"><span>Je bent <b>uitgenodigd</b> om mee te spelen. ${wegUit()}</span><button class="nu" @click=${() => {
+      ui.vriend = null;
+      stapOver(v.code ?? '');
+    }}>Doe mee</button>${sluit}</div>`;
   if (v.wat === 'vraagt') {
     const x = f.r?.in.find((q) => q.naam === v.van);
     return html`<div class="hint taak" role="status"><span><b>${v.van}</b> wil vrienden worden.</span>${
@@ -219,5 +226,5 @@ export function vriendbalk(): TemplateResult | typeof nothing {
     }${sluit}</div>`;
   }
   const x = geldig().find((q) => q.naam === v.van);
-  return html`<div class="hint taak" role="status"><span><b>${v.van}</b> nodigt je uit om mee te spelen. ${samen.code && !samen.baas ? 'Je gaat dan weg uit deze dienst.' : 'Je eigen dienst wordt bewaard.'}</span>${x ? html`<button class="nu" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button>` : nothing}${sluit}</div>`;
+  return html`<div class="hint taak" role="status"><span><b>${v.van}</b> nodigt je uit om mee te spelen. ${wegUit()}</span>${x ? html`<button class="nu" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button>` : nothing}${sluit}</div>`;
 }

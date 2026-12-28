@@ -179,7 +179,8 @@ export const ui = {
   toast: null as Cijfer | null,
   /** een vriend nodigt je uit of wil vrienden worden, terwijl je speelt */ vriend: null as {
     van: string;
-    wat: 'nodigt' | 'vraagt';
+    wat: 'nodigt' | 'vraagt' | 'link';
+    /** bij een gedeelde link */ code?: string;
   } | null,
   /** eretekens die er net bij kwamen */ ere: [] as string[],
   /** trede die je korps net haalde, of 0 */ trede: 0,
