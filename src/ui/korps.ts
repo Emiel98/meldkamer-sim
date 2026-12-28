@@ -42,7 +42,11 @@ import {
   POSTSOORT,
   schoolVoor,
   schoolPrijs,
-  schoolLokalen, lokaalPrijs, lokaalCapaciteit, schoolMaximum, schoolBezet,
+  schoolLokalen,
+  lokaalPrijs,
+  lokaalCapaciteit,
+  schoolMaximum,
+  schoolBezet,
   SPECS,
   wagenPrijs,
   vol,
@@ -78,16 +82,17 @@ import { openVoorstel, sluitVoorstel, voorstelbewerken, voorstelOpen } from './v
 /** Actuele aankoopprijzen, berekend met dezelfde functies als de aankoopacties. */
 function kostenoverzicht(k: Korps, n: Nederland): TemplateResult {
   const nu = Date.now();
-  const rij = (naam: string, prijs: number) => html`<div class="doerij"><span>${naam}</span><em>${euro(prijs)}</em></div>`;
+  const rij = (naam: string, prijs: number) =>
+    html`<div class="doerij"><span>${naam}</span><em>${euro(prijs)}</em></div>`;
   return html`<section class="vak los2"><h2>Kostenoverzicht</h2>
     <p class="in2">Actuele prijzen inclusief toepasselijke kortingen en gratis tegoeden. Tegoeden kunnen maar één keer worden gebruikt. Prijzen kunnen wijzigen na een aankoop.</p>
-    <details><summary class="in2">Voertuigen</summary>${(Object.keys(WAGEN) as Rol[]).map(r => rij(ROL[r], wagenPrijs(k, r, nu)))}</details>
-    <details><summary class="in2">Gebouwen</summary>${(Object.keys(POSTSOORT) as Postsoort[]).map(p => rij(POSTSOORT[p].naam, postPrijs(p, nu, k)))}</details>
-    <details><summary class="in2">Personeel</summary>${DIENSTEN.map(d => rij(DIENST[d] + ' – basis', mensPrijs(k, d, { id: '', naam: '' }, nu)))}</details>
-    <details><summary class="in2">Opleidingen (per medewerker)</summary>${(Object.keys(OPLEIDING) as Spec[]).map(sp => rij(OPLEIDING[sp].naam, lesPrijs(sp, nu)))}</details>
-    <details><summary class="in2">Opleidingscentra en uitbreidingen</summary>${DIENSTEN.map(d => rij(DIENST[d], schoolPrijs(d)))}${rij('Extra leslokaal', lokaalPrijs())}</details>
-    <details><summary class="in2">Voertuigonderhoud</summary>${k.wagens.length ? k.wagens.map(w => rij(w.id + " – " + ROL[w.rol], beurtPrijs(w, nu))) : html`<p class="in2">Nog geen voertuigen.</p>`}</details>
-    <details><summary class="in2">Extra meldkamers</summary>${n.mk.map((m, i) => meldkamersVan(k).includes(i) ? html`<div class="doerij"><span>${m.naam}</span><em>In bezit</em></div>` : html`<div class="doerij"><span>${m.naam}<small>${waaromNiet(k, i)}</small></span><em>${euro(mkPrijs(k, i, nu))}</em></div>`)}</details>
+    <details><summary class="in2">Voertuigen</summary>${(Object.keys(WAGEN) as Rol[]).map((r) => rij(ROL[r], wagenPrijs(k, r, nu)))}</details>
+    <details><summary class="in2">Gebouwen</summary>${(Object.keys(POSTSOORT) as Postsoort[]).map((p) => rij(POSTSOORT[p].naam, postPrijs(p, nu, k)))}</details>
+    <details><summary class="in2">Personeel</summary>${DIENSTEN.map((d) => rij(DIENST[d] + ' – basis', mensPrijs(k, d, { id: '', naam: '' }, nu)))}</details>
+    <details><summary class="in2">Opleidingen (per medewerker)</summary>${(Object.keys(OPLEIDING) as Spec[]).map((sp) => rij(OPLEIDING[sp].naam, lesPrijs(sp, nu)))}</details>
+    <details><summary class="in2">Opleidingscentra en uitbreidingen</summary>${DIENSTEN.map((d) => rij(DIENST[d], schoolPrijs(d)))}${rij('Extra leslokaal', lokaalPrijs())}</details>
+    <details><summary class="in2">Voertuigonderhoud</summary>${k.wagens.length ? k.wagens.map((w) => rij(w.id + ' – ' + ROL[w.rol], beurtPrijs(w, nu))) : html`<p class="in2">Nog geen voertuigen.</p>`}</details>
+    <details><summary class="in2">Extra meldkamers</summary>${n.mk.map((m, i) => (meldkamersVan(k).includes(i) ? html`<div class="doerij"><span>${m.naam}</span><em>In bezit</em></div>` : html`<div class="doerij"><span>${m.naam}<small>${waaromNiet(k, i)}</small></span><em>${euro(mkPrijs(k, i, nu))}</em></div>`))}</details>
     <details><summary class="in2">Overig</summary>${rij('Drone', dronePrijs(nu))}</details>
   </section>`;
 }
@@ -880,16 +885,26 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     }</p>${terug}`;
   }
   if (s.w === 'school') {
-    const x = n.school[s.i], d = x.d, eigen = schoolLokalen(k, d), dichtbij = schoolVoor(k, n, d);
-    const open = () => { st.d = d; naarTab('les'); };
-    if (x !== dichtbij) return html`${kop('school', x.naam, x.plaats)}<p>Voor ${DIENST[d].toLowerCase()}. Dit is een externe locatie. Je eigen centrum per hulpdienst is gekoppeld aan ${dichtbij.naam}.</p><button class="knop" @click=${open}>Naar opleidingsbeheer</button>${terug}`;
+    const x = n.school[s.i],
+      d = x.d,
+      eigen = schoolLokalen(k, d),
+      dichtbij = schoolVoor(k, n, d);
+    const open = () => {
+      st.d = d;
+      naarTab('les');
+    };
+    if (x !== dichtbij)
+      return html`${kop('school', x.naam, x.plaats)}<p>Voor ${DIENST[d].toLowerCase()}. Dit is een externe locatie. Je eigen centrum per hulpdienst is gekoppeld aan ${dichtbij.naam}.</p><button class="knop" @click=${open}>Naar opleidingsbeheer</button>${terug}`;
     return html`${kop('school', x.naam, x.plaats)}
-      ${eigen ? html`<p><b>In bezit</b></p><p>Leslokalen: ${eigen} / ${schoolMaximum()}<br>Bezette opleidingsplaatsen: ${schoolBezet(k, d)} / ${eigen * lokaalCapaciteit()}</p>
+      ${
+        eigen
+          ? html`<p><b>In bezit</b></p><p>Leslokalen: ${eigen} / ${schoolMaximum()}<br>Bezette opleidingsplaatsen: ${schoolBezet(k, d)} / ${eigen * lokaalCapaciteit()}</p>
         <button class="knop groen" @click=${open}>Bekijk opleidingen</button>
-        <button class="knop" ?disabled=${st.bezig || k.geld < lokaalPrijs() || eigen >= schoolMaximum()} @click=${() => stuur({d: 'schooluitbreid', dienst: d}, 'Leslokaal toegevoegd.')}>Uitbreiden (${euro(lokaalPrijs())})</button>`
-      : html`<p><b>Niet in bezit</b></p><p>Aankoopprijs: <b>${euro(schoolPrijs(d))}</b></p><p>Na aankoop kun je hier personeel opleiden. Je krijgt één leslokaal met ${lokaalCapaciteit()} opleidingsplaatsen. Opleidingen worden afzonderlijk per medewerker betaald.</p>
-        <button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(d)} @click=${() => stuur({d: 'school', dienst: d}, 'Opleidingscentrum gekocht.')}>Koop opleidingscentrum</button>
-        ${k.geld < schoolPrijs(d) ? html`<p>Onvoldoende saldo. Je komt ${euro(schoolPrijs(d) - k.geld)} tekort.</p>` : nothing}`}
+        <button class="knop" ?disabled=${st.bezig || k.geld < lokaalPrijs() || eigen >= schoolMaximum()} @click=${() => stuur({ d: 'schooluitbreid', dienst: d }, 'Leslokaal toegevoegd.')}>Uitbreiden (${euro(lokaalPrijs())})</button>`
+          : html`<p><b>Niet in bezit</b></p><p>Aankoopprijs: <b>${euro(schoolPrijs(d))}</b></p><p>Na aankoop kun je hier personeel opleiden. Je krijgt één leslokaal met ${lokaalCapaciteit()} opleidingsplaatsen. Opleidingen worden afzonderlijk per medewerker betaald.</p>
+        <button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(d)} @click=${() => stuur({ d: 'school', dienst: d }, 'Opleidingscentrum gekocht.')}>Koop opleidingscentrum</button>
+        ${k.geld < schoolPrijs(d) ? html`<p>Onvoldoende saldo. Je komt ${euro(schoolPrijs(d) - k.geld)} tekort.</p>` : nothing}`
+      }
       ${terug}`;
   }
   if (s.w === 'zorg') {
@@ -1145,9 +1160,18 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
         prijs = mensPrijs(k, st.d, s ?? { id: '', naam: '', ...(spec ? { spec } : {}) }),
         beschikbaar = !spec || !!s,
         kan = beschikbaar && k.mensen.length < 300 && prijs <= k.geld && !st.bezig;
-      return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? `${OPLEIDING[spec].naam} · ${kandidaten.length} beschikbaar` : 'Basisopleiding · Altijd beschikbaar'}</small></span><button class="knop ${kan ? 'groen' : ''}" ?disabled=${!kan} aria-label="Neem ${titel.toLowerCase()} aan" @click=${() => { if (!spec) stuur({ d: 'aanname', dienst: st.d, id: BASIS_AANNAME, post: p.id }, `Basispersoneel aangenomen op ${p.naam}.`); else if (s) stuur({ d: 'aanname', dienst: st.d, id: s.id, post: p.id }, `${s.naam} werkt nu op ${p.naam}.`); }}>${prijs ? euro(prijs) : 'Gratis'}</button></div>`;
+      return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? `${OPLEIDING[spec].naam} · ${kandidaten.length} beschikbaar` : 'Basisopleiding · Altijd beschikbaar'}</small></span><button class="knop ${kan ? 'groen' : ''}" ?disabled=${!kan} aria-label="Neem ${titel.toLowerCase()} aan" @click=${() => {
+        if (!spec)
+          stuur(
+            { d: 'aanname', dienst: st.d, id: BASIS_AANNAME, post: p.id },
+            `Basispersoneel aangenomen op ${p.naam}.`,
+          );
+        else if (s) stuur({ d: 'aanname', dienst: st.d, id: s.id, post: p.id }, `${s.naam} werkt nu op ${p.naam}.`);
+      }}>${prijs ? euro(prijs) : 'Gratis'}</button></div>`;
     })}</section>
-    <section class="vak los2"><h2>Opleidingen in dienst</h2>${([undefined, ...SPECS.filter((s) => OPLEIDING[s].d === st.d)] as (Spec | undefined)[]).map((s) => {
+    <section class="vak los2"><h2>Opleidingen in dienst</h2>${(
+      [undefined, ...SPECS.filter((s) => OPLEIDING[s].d === st.d)] as (Spec | undefined)[]
+    ).map((s) => {
       const aantal = k.mensen.filter((m) => m.d === st.d && (s ? m.spec.includes(s) : !m.spec.length)).length;
       return html`<div class="mensrij"><i class="hoofd ${st.d}">${ic.school}</i><span><b>${s ? OPLEIDING[s].titel : 'Basisopleiding'}</b><small>${s ? OPLEIDING[s].naam : 'Geen specialisatie'}</small></span><b>${aantal}</b></div>`;
     })}</section>
@@ -1241,9 +1265,19 @@ function zitvenster(k: Korps, w: Wagen): TemplateResult {
 function lestab(k: Korps, n: Nederland): TemplateResult {
   const s = schoolVoor(k, n, st.d),
     eigen = k.mensen.filter((m) => m.d === st.d);
-  return html`<div class="tabkop"><h2>Opleiding</h2></div>${dienstkeuze(() => 0)}<section class="vak"><h2>Eigen opleidingscentrum ${DIENST[st.d]}</h2>${k.scholen?.[st.d] ? html`<p class="in2"><b>In bezit</b> · Leslokalen: ${schoolLokalen(k, st.d)} / ${schoolMaximum()}. Bezet: ${schoolBezet(k, st.d)} / ${schoolLokalen(k, st.d) * lokaalCapaciteit()} plaatsen.</p><button class="knop groen" ?disabled=${st.bezig || k.geld < lokaalPrijs() || schoolLokalen(k, st.d) >= schoolMaximum()} @click=${() => stuur({d: 'schooluitbreid', dienst: st.d}, 'Leslokaal toegevoegd.')}>Uitbreiden (${euro(lokaalPrijs())})</button>` : html`<p class="in2"><b>Niet in bezit</b> · Aankoopprijs: ${euro(schoolPrijs(st.d))}. Eén leslokaal met ${lokaalCapaciteit()} plaatsen inbegrepen. De opleidingskosten per medewerker komen boven op de aankoopprijs.</p>${k.geld < schoolPrijs(st.d) ? html`<p>Onvoldoende saldo. Je komt ${euro(schoolPrijs(st.d) - k.geld)} tekort.</p>` : nothing}<button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(st.d)} @click=${() => stuur({d: 'school', dienst: st.d}, 'Opleidingscentrum gekocht.')}>Koop opleidingscentrum</button>`}</section><p class="in2">${k.scholen?.[st.d] ? 'Je mensen gaan naar je eigen opleidingscentrum.' : 'Koop eerst een eigen opleidingscentrum om personeel op te leiden.'} De tijd loopt door als je het spel sluit. Zolang iemand leert, rijdt hij niet mee. Wil je een bericht als het klaar is? Zet dat aan bij Overzicht, onder Instellingen.</p>
+  return html`<div class="tabkop"><h2>Opleiding</h2></div>${dienstkeuze(() => 0)}<section class="vak"><h2>Eigen opleidingscentrum ${DIENST[st.d]}</h2>${k.scholen?.[st.d] ? html`<p class="in2"><b>In bezit</b> · Leslokalen: ${schoolLokalen(k, st.d)} / ${schoolMaximum()}. Bezet: ${schoolBezet(k, st.d)} / ${schoolLokalen(k, st.d) * lokaalCapaciteit()} plaatsen.</p><button class="knop groen" ?disabled=${st.bezig || k.geld < lokaalPrijs() || schoolLokalen(k, st.d) >= schoolMaximum()} @click=${() => stuur({ d: 'schooluitbreid', dienst: st.d }, 'Leslokaal toegevoegd.')}>Uitbreiden (${euro(lokaalPrijs())})</button>` : html`<p class="in2"><b>Niet in bezit</b> · Aankoopprijs: ${euro(schoolPrijs(st.d))}. Eén leslokaal met ${lokaalCapaciteit()} plaatsen inbegrepen. De opleidingskosten per medewerker komen boven op de aankoopprijs.</p>${k.geld < schoolPrijs(st.d) ? html`<p>Onvoldoende saldo. Je komt ${euro(schoolPrijs(st.d) - k.geld)} tekort.</p>` : nothing}<button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(st.d)} @click=${() => stuur({ d: 'school', dienst: st.d }, 'Opleidingscentrum gekocht.')}>Koop opleidingscentrum</button>`}</section><p class="in2">${k.scholen?.[st.d] ? 'Je mensen gaan naar je eigen opleidingscentrum.' : 'Koop eerst een eigen opleidingscentrum om personeel op te leiden.'} De tijd loopt door als je het spel sluit. Zolang iemand leert, rijdt hij niet mee. Wil je een bericht als het klaar is? Zet dat aan bij Overzicht, onder Instellingen.</p>
     <section class="vak"><h2>Lopende opleidingen – ${DIENST[st.d]}</h2>
-      ${eigen.some(m => m.les) ? eigen.filter(m => m.les).sort((a,b) => a.les!.klaar - b.les!.klaar).map(m => html`<div class="doerij"><span><b>${m.naam}</b><br><small>${OPLEIDING[m.les!.spec].naam} · ${m.les!.school}</small></span><span><b>${duur(Math.max(0, (m.les!.klaar - Date.now()) / 1000))}</b><br><small>Klaar: ${klaarOm(m.les!.klaar)}</small></span></div>`) : html`<p class="in2">Er zijn momenteel geen lopende opleidingen.</p>`}
+      ${
+        eigen.some((m) => m.les)
+          ? eigen
+              .filter((m) => m.les)
+              .sort((a, b) => a.les!.klaar - b.les!.klaar)
+              .map(
+                (m) =>
+                  html`<div class="doerij"><span><b>${m.naam}</b><br><small>${OPLEIDING[m.les!.spec].naam} · ${m.les!.school}</small></span><span><b>${duur(Math.max(0, (m.les!.klaar - Date.now()) / 1000))}</b><br><small>Klaar: ${klaarOm(m.les!.klaar)}</small></span></div>`,
+              )
+          : html`<p class="in2">Er zijn momenteel geen lopende opleidingen.</p>`
+      }
     </section>
     ${SPECS.filter((x) => OPLEIDING[x].d === st.d && (x !== 'drone' || heeft('drone'))).map((x) => {
       const o = OPLEIDING[x],
@@ -1274,7 +1308,10 @@ function lestab(k: Korps, n: Nederland): TemplateResult {
                 )} /><span>${m.naam}<small>${postNaam(m.post)} ${specs(m)}</small></span></label>`,
             )}<button class="knop groen groot" ?disabled=${!gek.length || st.bezig || prijs > k.geld || !schoolLokalen(k, st.d) || schoolBezet(k, st.d) + gek.length > schoolLokalen(k, st.d) * lokaalCapaciteit()} @click=${() => {
               const ids = gek.map((m) => m.id);
-              void stuur({ d: 'les', ids, spec: x }, `${mensen(ids.length)} op weg naar ${k.scholen?.[st.d] ? 'je eigen opleidingscentrum' : s.naam}.`).then((ok) => {
+              void stuur(
+                { d: 'les', ids, spec: x },
+                `${mensen(ids.length)} op weg naar ${k.scholen?.[st.d] ? 'je eigen opleidingscentrum' : s.naam}.`,
+              ).then((ok) => {
                 if (ok) {
                   st.spec = '';
                   st.lessen.clear();

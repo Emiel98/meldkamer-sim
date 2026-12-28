@@ -25,7 +25,6 @@ import {
   nieuwePosten,
   OPLEIDING,
   salaris,
-
   WAGEN,
   werkBij,
   werkgebied,
@@ -75,18 +74,24 @@ describe('Basispersoneel aannemen', () => {
     let k = begin('Apeldoorn');
     k.geld = 20_000;
     k.gratis.po = k.gratis.br = k.gratis.am = 0;
-    for (const [dienst, post] of [['po', k.posten[0]], ['br', k.posten[1]], ['am', k.posten[2]]] as const) {
+    for (const [dienst, post] of [
+      ['po', k.posten[0]],
+      ['br', k.posten[1]],
+      ['am', k.posten[2]],
+    ] as const) {
       k.soll[dienst] = [];
-      const n = k.mensen.length, geld = k.geld;
+      const n = k.mensen.length,
+        geld = k.geld;
       for (let i = 0; i < 2; i++) k = goed(k, { d: 'aanname', dienst, id: BASIS_AANNAME, post });
       expect(k.mensen).toHaveLength(n + 2);
-      expect(k.mensen.slice(-2).every(m => m.d === dienst && m.spec.length === 0 && m.post === post)).toBe(true);
+      expect(k.mensen.slice(-2).every((m) => m.d === dienst && m.spec.length === 0 && m.post === post)).toBe(true);
       expect(k.geld).toBe(geld - 2000);
     }
   });
   it('houdt de gratis aanname, geld-, post- en personeelsgrenzen en wisselende specialisten intact', () => {
     let k = begin('Apeldoorn');
-    const post = k.posten[1], actie = { d: 'aanname', dienst: 'br', id: BASIS_AANNAME, post } as const;
+    const post = k.posten[1],
+      actie = { d: 'aanname', dienst: 'br', id: BASIS_AANNAME, post } as const;
     k.soll.br = [{ id: 'specialist', naam: 'Proef Medewerker', spec: 'hv' }];
     const geld = k.geld;
     k = goed(k, actie);
@@ -97,7 +102,9 @@ describe('Basispersoneel aannemen', () => {
     expect(fout(k, { ...actie, post: k.posten[0] })).toContain('Kies een post');
     k.gratis.br = 0;
     expect(fout({ ...k, geld: 0 }, actie)).toBeTruthy();
-    expect(fout({ ...k, mensen: Array.from({ length: 300 }, (_, i) => ({ ...k.mensen[0], id: `proef${i}` })) }, actie)).toContain('300');
+    expect(
+      fout({ ...k, mensen: Array.from({ length: 300 }, (_, i) => ({ ...k.mensen[0], id: `proef${i}` })) }, actie),
+    ).toContain('300');
   });
 });
 
@@ -537,7 +544,7 @@ describe('ervaring, onderhoud en ranglijst', () => {
     const wagens = k.wagens.slice(0, 2);
     for (const w of wagens) w.slijt = 80;
     const som = wagens.reduce((n, w) => n + beurtPrijs(w, T), 0);
-    const ids = wagens.map(w => w.id);
+    const ids = wagens.map((w) => w.id);
     k.geld = som - 1;
     const voor = structuredClone(k);
     expect(fout(k, { d: 'beurt', ids })).toContain('nodig');
@@ -545,7 +552,7 @@ describe('ervaring, onderhoud en ranglijst', () => {
     k.geld = som;
     const klaar = goed(k, { d: 'beurt', ids: [...ids, ids[0]] });
     expect(klaar.geld).toBe(0);
-    expect(klaar.wagens.filter(w => ids.includes(w.id)).every(w => !w.slijt)).toBe(true);
+    expect(klaar.wagens.filter((w) => ids.includes(w.id)).every((w) => !w.slijt)).toBe(true);
     expect(klaar.boek[0].b).toBe(-som);
     expect(klaar.boek[0].wat).toBe('Onderhoud, 2 voertuigen');
     expect(fout(klaar, { d: 'beurt', ids })).toContain('geen onderhoud');
@@ -557,7 +564,7 @@ describe('ervaring, onderhoud en ranglijst', () => {
     const klaar = goed(k, { d: 'auto', aan: true });
     expect(klaar.geld).toBe(0);
     expect(klaar.wagens[0].slijt).toBeUndefined();
-    expect(klaar.wagens.slice(1).every(w => w.slijt === 80)).toBe(true);
+    expect(klaar.wagens.slice(1).every((w) => w.slijt === 80)).toBe(true);
   });
   it('onderhoud kan vanzelf, en gaat nooit onder nul', () => {
     let k = goed(vol(), { d: 'auto', aan: true });
@@ -651,7 +658,6 @@ describe('samen spelen met een ander korps', () => {
   });
 });
 
-
 describe('P3 cumulatieve geldstromen', () => {
   it('bewaart inkomsten en uitgaven na meer dan zestig boekingen en herladen', () => {
     let k = begin('Apeldoorn');
@@ -668,7 +674,10 @@ describe('P3 cumulatieve geldstromen', () => {
   it('migreert oude historie precies eenmaal en blijft onvolledigheid vermelden', () => {
     const k = begin('Apeldoorn');
     delete k.geldstromen;
-    k.boek = [{ t: T - 10, wat: 'Oud inkomen', b: 200 }, { t: T - 20, wat: 'Oude aankoop', b: -50 }];
+    k.boek = [
+      { t: T - 10, wat: 'Oud inkomen', b: 200 },
+      { t: T - 20, wat: 'Oude aankoop', b: -50 },
+    ];
     expect(geldstromen(k, T)).toEqual({ inkomsten: 200, uitgaven: 50, vanaf: T - 20, volledig: false });
     expect(k.geldstromen).toBeUndefined();
     const u = doeBeheer(k, { d: 'geld', b: 100, reden: 'Nieuwe boeking' }, NL, T);
@@ -684,7 +693,16 @@ describe('P3 cumulatieve geldstromen', () => {
     expect(b.k.boek).toHaveLength(1);
     expect(b.k.boek[0].b).toBe(a.erbij + b.erbij);
     expect(geldstromen(b.k, T).inkomsten).toBe(a.erbij + b.erbij);
-    k = betaal(b.k, 'geldstroom-test', 0, [{ m: 'hart', c: 8 }, { m: 'hart', c: 9 }], T + 2).k;
+    k = betaal(
+      b.k,
+      'geldstroom-test',
+      0,
+      [
+        { m: 'hart', c: 8 },
+        { m: 'hart', c: 9 },
+      ],
+      T + 2,
+    ).k;
     expect(k.geld).toBe(b.k.geld);
     expect(k.geldstromen).toEqual(b.k.geldstromen);
   });

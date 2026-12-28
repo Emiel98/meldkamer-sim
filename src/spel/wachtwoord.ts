@@ -85,7 +85,8 @@ export function wachtwoordFout(ww: string, naam: string, min = MINWACHTWOORD, ov
   const c = wachtwoordControle(ww, naam, min, over);
   if (!c.lengte) return `Kies een wachtwoord van minstens ${min} tekens.`;
   if (!c.variatie) return 'Gebruik minstens 5 verschillende tekens.';
-  if (!c.onvoorspelbaar) return 'Kies een minder voorspelbaar wachtwoord. Je spelnaam, bekende woorden, jaartallen en cijferreeksen tellen niet mee bij de sterktecontrole.';
+  if (!c.onvoorspelbaar)
+    return 'Kies een minder voorspelbaar wachtwoord. Je spelnaam, bekende woorden, jaartallen en cijferreeksen tellen niet mee bij de sterktecontrole.';
   return '';
 }
 

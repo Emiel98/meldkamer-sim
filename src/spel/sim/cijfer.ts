@@ -233,11 +233,20 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
     b.afloop = 'slecht';
     b.punt(aanrij === undefined ? 1 : 3, 4);
     if (i?.ingezet.length) {
-      const ids = new Set([...z.geweest, ...s.incidenten.filter((x) => x.zaak === z.id && goedePlek(x, f.w)).flatMap((x) => Object.keys(x.terplaatse))]);
-      const ontbreekt = tekort(nodigNu(z), [...ids].map((x) => vast(x).rol));
-      b.beter.push(ontbreekt.length
-        ? 'Ontbrekende inzet: ' + ontbreekt.map((x) => x.n + ' × ' + x.rol.map((rol) => ROL[rol]).join(' of ')).join(', ')
-        : 'Volledige inzet is niet tijdig geregistreerd');
+      const ids = new Set([
+        ...z.geweest,
+        ...s.incidenten.filter((x) => x.zaak === z.id && goedePlek(x, f.w)).flatMap((x) => Object.keys(x.terplaatse)),
+      ]);
+      const ontbreekt = tekort(
+        nodigNu(z),
+        [...ids].map((x) => vast(x).rol),
+      );
+      b.beter.push(
+        ontbreekt.length
+          ? 'Ontbrekende inzet: ' +
+              ontbreekt.map((x) => x.n + ' × ' + x.rol.map((rol) => ROL[rol]).join(' of ')).join(', ')
+          : 'Volledige inzet is niet tijdig geregistreerd',
+      );
     }
     if (aanrij === undefined && nooit) b.niets = m.slecht;
   } else {

@@ -185,7 +185,7 @@ describe('regels van de beheerder', () => {
   it('een prijsverhoging na aankoop verhoogt de verkoopvergoeding niet', () => {
     zetRegels({ ...STANDAARDREGELS, wagen: { NH: 1000 } });
     const k: Korps = { ...korps(), geld: 100_000, gratis: { w: 0, po: 0, br: 0, am: 0 } };
-    const u = doeKorps(k, { d: 'wagen', rol: 'NH', post: k.posten.find(x => x.startsWith('p'))! }, NL, T);
+    const u = doeKorps(k, { d: 'wagen', rol: 'NH', post: k.posten.find((x) => x.startsWith('p'))! }, NL, T);
     if ('fout' in u || !u.k) throw new Error('Aankoop mislukt');
     const bewaard = JSON.parse(JSON.stringify(u.k)) as Korps;
     zetRegels({ ...STANDAARDREGELS, wagen: { NH: 50_000 } });
@@ -201,7 +201,7 @@ describe('regels van de beheerder', () => {
     zetRegels(goed(STANDAARDREGELS, actie({ soort: 'korting', x: 45 })));
     const k: Korps = { ...korps(), geld: 100_000, gratis: { w: 0, po: 0, br: 0, am: 0 } };
     const prijs = wagenPrijs(k, 'NH', T);
-    const u = doeKorps(k, { d: 'wagen', rol: 'NH', post: k.posten.find(x => x.startsWith('p'))! }, NL, T);
+    const u = doeKorps(k, { d: 'wagen', rol: 'NH', post: k.posten.find((x) => x.startsWith('p'))! }, NL, T);
     if ('fout' in u || !u.k) throw new Error('Aankoop mislukt');
     const w = u.k.wagens.at(-1)!;
     expect(w.aankoop).toBe(prijs);

@@ -150,7 +150,8 @@ describe('Groei van een korps', () => {
       [8, 8, 45],
     ]) {
       for (const zaad of [1, 2, 3, 11, 77]) {
-        const k = speel(7, uren, tempo, max, undefined, zaad), g = groei(k)!;
+        const k = speel(7, uren, tempo, max, undefined, zaad),
+          g = groei(k)!;
         // De limieten blijven werken, ook wanneer voertuigen eerder betaalbaar zijn.
         // Alleen de gratis voertuigen van nieuwe treden mogen boven de normale ruimte uitkomen.
         expect(k.posten.length).toBeLessThanOrEqual(Math.min(MAXPOSTEN, g.posten));
@@ -171,8 +172,14 @@ describe('Groei van een korps', () => {
     expect(l.at(-1)!.trede).toBe(5);
   });
   it('laat extra meldkamers alleen na de vereiste meldingen en voor de ingestelde prijs kopen', () => {
-    const regels = gebiedRegels(), k = nieuw(), ander = (k.mk + 1) % NL.mk.length;
-    const actie: KorpsActie = { d: 'meldkamer', mk: ander, plaats: NL.plaats.findIndex((p) => NL.mk[ander].regios.includes(p.regio)) };
+    const regels = gebiedRegels(),
+      k = nieuw(),
+      ander = (k.mk + 1) % NL.mk.length;
+    const actie: KorpsActie = {
+      d: 'meldkamer',
+      mk: ander,
+      plaats: NL.plaats.findIndex((p) => NL.mk[ander].regios.includes(p.regio)),
+    };
     const kandidaat = { ...k, gratis: { ...k.gratis, mk: 0 }, missies: regels.na - 1, geld: 1e8 };
     expect(waaromNiet(kandidaat, ander)).toContain('nog 1');
     expect(lukt(kandidaat, actie)).toBe(false);
@@ -196,7 +203,8 @@ describe('Groei van een korps', () => {
     let q = k;
     while (q.wagens.length < 12) q = doe(q, { d: 'wagen', rol: 'NH', post: k.posten[0] });
     expect(wagenPrijs(q, 'NH', T)).toBe(WAGEN.NH.prijs);
-    const kandidaat = { id: 'test', naam: 'Test' }, agent = { ...kandidaat, spec: 'hond' as const };
+    const kandidaat = { id: 'test', naam: 'Test' },
+      agent = { ...kandidaat, spec: 'hond' as const };
     const basis = { ...k, gratis: { ...k.gratis, po: 0 } };
     const gegroeid = { ...q, gratis: { ...q.gratis, po: 0 }, mensen: [...q.mensen, ...q.mensen, ...q.mensen] };
     expect(mensPrijs(gegroeid, 'po', kandidaat, T)).toBe(mensPrijs(basis, 'po', kandidaat, T));

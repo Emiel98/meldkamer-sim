@@ -38,7 +38,8 @@ const eigen = (op = T) => nieuwBewijs({ id: 'dienst-een', op, per: 80, eigen: tr
 
 describe('Controle door de server', () => {
   it('keert uitsluitend loon uit voor een dienst waarvan het account eigenaar is', () => {
-    const b = eigen(), gast = nieuwBewijs({ id: 'gast-dienst', op: T, per: 80 });
+    const b = eigen(),
+      gast = nieuwBewijs({ id: 'gast-dienst', op: T, per: 80 });
     const controle = { ...LEGECONTROLE, l: [b, gast, losBewijs('oude-dienst', T, 0)] };
     expect(eigenBewijs(controle, b.id)).toEqual(b);
     expect(eigenBewijs(controle, gast.id)).toBeUndefined();

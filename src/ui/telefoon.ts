@@ -73,10 +73,23 @@ class LocatieKaart extends HTMLElement {
   private kaart?: L.Map;
   private laag?: L.LayerGroup;
   private sleutel = '';
-  connectedCallback(): void { this.style.display = 'block'; this.style.height = '180px'; this.teken(); }
-  disconnectedCallback(): void { this.kaart?.remove(); this.kaart = undefined; this.laag = undefined; this.sleutel = ''; }
-  static get observedAttributes(): string[] { return ['data-punten', 'data-exact']; }
-  attributeChangedCallback(): void { if (this.isConnected) this.teken(); }
+  connectedCallback(): void {
+    this.style.display = 'block';
+    this.style.height = '180px';
+    this.teken();
+  }
+  disconnectedCallback(): void {
+    this.kaart?.remove();
+    this.kaart = undefined;
+    this.laag = undefined;
+    this.sleutel = '';
+  }
+  static get observedAttributes(): string[] {
+    return ['data-punten', 'data-exact'];
+  }
+  attributeChangedCallback(): void {
+    if (this.isConnected) this.teken();
+  }
   private teken(): void {
     const sleutel = (this.dataset.punten ?? '') + this.dataset.exact;
     if (sleutel === this.sleutel || !this.dataset.punten) return;
@@ -84,19 +97,32 @@ class LocatieKaart extends HTMLElement {
     if (!punten.length) return;
     if (!this.kaart) {
       this.kaart = L.map(this, { zoomControl: true, attributionControl: true }).setView(punten[0], 14);
-      L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', { attribution: 'Kadaster, CC BY 4.0', maxZoom: 18 }).addTo(this.kaart);
+      L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', {
+        attribution: 'Kadaster, CC BY 4.0',
+        maxZoom: 18,
+      }).addTo(this.kaart);
       this.laag = L.layerGroup().addTo(this.kaart);
     }
     this.sleutel = sleutel;
     this.laag!.clearLayers();
     if (this.dataset.exact === 'true') {
-      L.marker(punten[0], { icon: L.divIcon({ className: 'incident-locatiepin', html: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42"><path d="M16 40S2 24 2 16a14 14 0 0 1 28 0C30 24 16 40 16 40Z" fill="#c62828" stroke="white" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="white"/></svg>', iconSize: [32, 42], iconAnchor: [16, 40] }), title: 'Exacte incidentlocatie' }).addTo(this.laag!);
+      L.marker(punten[0], {
+        icon: L.divIcon({
+          className: 'incident-locatiepin',
+          html: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42"><path d="M16 40S2 24 2 16a14 14 0 0 1 28 0C30 24 16 40 16 40Z" fill="#c62828" stroke="white" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="white"/></svg>',
+          iconSize: [32, 42],
+          iconAnchor: [16, 40],
+        }),
+        title: 'Exacte incidentlocatie',
+      }).addTo(this.laag!);
       this.kaart.setView(punten[0], 17);
     } else {
       const grenzen = L.latLngBounds(punten).pad(0.25);
       const midden = grenzen.getCenter();
       const straal = Math.max(150, ...punten.map((punt) => midden.distanceTo(L.latLng(punt)))) * 1.15;
-      const cirkel = L.circle(midden, { radius: straal, color: '#2879bd', weight: 2, fillOpacity: 0.12 }).addTo(this.laag!);
+      const cirkel = L.circle(midden, { radius: straal, color: '#2879bd', weight: 2, fillOpacity: 0.12 }).addTo(
+        this.laag!,
+      );
       this.kaart.fitBounds(cirkel.getBounds(), { maxZoom: 14, padding: [12, 12] });
     }
     requestAnimationFrame(() => this.kaart?.invalidateSize());
@@ -109,8 +135,9 @@ export function locatieVenster(x: Spel, g: Gesprek): TemplateResult | typeof not
   if (g.extern || g.door !== st.ik || g.opgenomen === undefined) return nothing;
   const { w } = zaakVan(x, g.zaak);
   const p = plek(w.plek);
-  const exact = g.lijn === 'oms' || ((g.gevraagd.includes('adres') || g.gevraagd.includes('paal')) &&
-    adresKeuzes(x, g).some((k) => k.plek === w.plek));
+  const exact =
+    g.lijn === 'oms' ||
+    ((g.gevraagd.includes('adres') || g.gevraagd.includes('paal')) && adresKeuzes(x, g).some((k) => k.plek === w.plek));
   const straat = plekken().filter((k) => p.straat && k.straat === p.straat && k.plaats === p.plaats);
   const gebiedPunten = straat.length > 1 ? straat : plekken().filter((k) => k.plaats === p.plaats);
   const punten = (exact ? [p] : gebiedPunten).map((k) => [k.ll[1], k.ll[0]]);
@@ -140,7 +167,10 @@ export function telefoon(x: Spel): TemplateResult {
     belt = wachtrij(x),
     wacht = x.gesprekken.filter((q) => q.status === 'wacht'),
     bezig = vanAnder(x, st.ik).filter((q) => mijnTaken(x).includes('bel') || !!q.incident),
-    mee = g || !mijnTaken(x).includes('bel') ? undefined : (bezig.find((q) => q.id === ui.lees) ?? bezig.find((q) => `-${q.id}` !== ui.lees));
+    mee =
+      g || !mijnTaken(x).includes('bel')
+        ? undefined
+        : (bezig.find((q) => q.id === ui.lees) ?? bezig.find((q) => `-${q.id}` !== ui.lees));
   const mijnBel = mijnTaken(x).includes('bel'),
     voor = mijnBel ? '' : `Voor ${namen(wieDoet(x, 'bel'))}`;
   const vorige = eerder(x);
@@ -149,7 +179,7 @@ export function telefoon(x: Spel): TemplateResult {
       'wachtrij',
       'Telefoon',
       html`<div class="rol">${g ? html`<div class="oproep nu"><b>${duurTekst(x.tijd - g.opgenomen!)}</b><div>${gebied(x, g)}<small>${g.extern ? `Over ${g.incident ?? 'een incident'}` : naam(x, g)}</small></div><span>In gesprek</span></div>` : nothing}
-      ${belt.map((q) => html`<div class="oproep ${q.lijn === '112' ? '' : q.lijn} ${mijnBel ? '' : 'ander'}"><b>${duurTekst(x.tijd - q.begon)}</b><div>${gebied(x, q)}<small>${voor || (q.soort === 'terug' ? 'Belt opnieuw' : LIJN[q.lijn])}${q.lijn === 'oms' ? '' : `, ${(nummerBekend(x, q) ? nummerVan(x, q) : 'nummer onbekend')}`}</small></div><button data-les="opnemen" title=${g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : nothing} @click=${() => op(q.id)}>${mijnBel ? (q.lijn === 'oms' ? 'Neem aan' : 'Neem op') : 'Neem over'}</button></div>`)}
+      ${belt.map((q) => html`<div class="oproep ${q.lijn === '112' ? '' : q.lijn} ${mijnBel ? '' : 'ander'}"><b>${duurTekst(x.tijd - q.begon)}</b><div>${gebied(x, q)}<small>${voor || (q.soort === 'terug' ? 'Belt opnieuw' : LIJN[q.lijn])}${q.lijn === 'oms' ? '' : `, ${nummerBekend(x, q) ? nummerVan(x, q) : 'nummer onbekend'}`}</small></div><button data-les="opnemen" title=${g && q.lijn !== 'oms' ? 'Je beller gaat even in de wacht' : nothing} @click=${() => op(q.id)}>${mijnBel ? (q.lijn === 'oms' ? 'Neem aan' : 'Neem op') : 'Neem over'}</button></div>`)}
       ${wacht.map((q) => html`<div class="oproep pauze"><b>${duurTekst(x.tijd - q.wachtOp!)}</b><div>${gebied(x, q)}<small>${q.extern ? 'In de wacht' : `${naam(x, q)}, in de wacht`}</small></div><button @click=${() => op(q.id)}>Haal terug</button></div>`)}
       ${bezig.map(
         (q) =>
@@ -393,9 +423,9 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
           ? mijnTaken(x).every((t) => t === 'bel')
             ? html`<p class="mededeling" role="status">Incident ${inc.id} doorgezet naar uitgifte. Blijf aan de lijn.</p>`
             : html`<button class="knop aan" @click=${() => {
-              stuur({ d: 'kies', incident: inc.id });
-              naarScherm(2);
-            }}>${inc.ingezet.length ? 'Bekijk de inzet' : 'Kies eenheden'}</button>`
+                stuur({ d: 'kies', incident: inc.id });
+                naarScherm(2);
+              }}>${inc.ingezet.length ? 'Bekijk de inzet' : 'Kies eenheden'}</button>`
           : html`<button data-les="maak" class="knop groen" ?disabled=${!veld.plek || !veld.soort} @click=${() => {
               stuur({ d: 'maak' });
               if (mijnTaken(x).some((t) => t !== 'bel')) naarScherm(2);

@@ -18,9 +18,14 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
   switch (a.d) {
     case 'kom': {
       const e = eenheid(s, a.eenheid),
-        q = e?.sa?.find((x) => x.urgent && (!x.incident || x.incident === e.incident || (e.status === 'BD' && x.vraag))) ?? e?.sa?.find((x) => !x.incident || x.incident === e.incident);
+        q =
+          e?.sa?.find(
+            (x) => x.urgent && (!x.incident || x.incident === e.incident || (e.status === 'BD' && x.vraag)),
+          ) ?? e?.sa?.find((x) => !x.incident || x.incident === e.incident);
       if (e?.sa) {
-        e.sa = e.sa.filter((x) => !x.incident || x.incident === e.incident || (e.status === 'BD' && x.urgent && x.vraag));
+        e.sa = e.sa.filter(
+          (x) => !x.incident || x.incident === e.incident || (e.status === 'BD' && x.urgent && x.vraag),
+        );
         if (!e.sa.length) e.sa = undefined;
       }
       if (!q) break;
@@ -38,7 +43,8 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       lesAf(s, 'begrepen');
       const e = eenheid(s, p.eenheid);
       for (const q of s.porto)
-        if (q.eenheid === p.eenheid && q.van === 'e' && !q.vraag && q.t <= p.t && q.incident === p.incident) q.antwoord ??= s.tijd;
+        if (q.eenheid === p.eenheid && q.van === 'e' && !q.vraag && q.t <= p.t && q.incident === p.incident)
+          q.antwoord ??= s.tijd;
       roep(
         s,
         e,

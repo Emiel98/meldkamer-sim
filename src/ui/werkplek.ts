@@ -169,7 +169,7 @@ function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
 function incident(x: Spel, g: Gesprek | undefined): TemplateResult {
   const i = incidentNu(x, st.ik),
     nieuw = !!g && !g.extern && !g.incident && g.lijn !== 'oms';
-  if (g && !g.extern && (nieuw && ui.ander !== g.id || mijnTaken(x).every((t) => t === 'bel') && !!g.incident))
+  if (g && !g.extern && ((nieuw && ui.ander !== g.id) || (mijnTaken(x).every((t) => t === 'bel') && !!g.incident)))
     return monitor(
       'm-incident',
       g.incident ? `Incident ${g.incident}` : 'Nieuw incident',

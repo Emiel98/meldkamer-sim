@@ -23,11 +23,11 @@ describe('informatie die de melder al gegeven heeft', () => {
     doe(s, { d: 'vraag', id: 'adres' }, R);
     expect(g.gevraagd).not.toContain('paal');
     expect(bekendeInfo(s, g).has('paal')).toBe(true);
-    expect(adresKeuzes(s, g).some(k => k.plek === w.plek && k.nr === w.nr)).toBe(true);
+    expect(adresKeuzes(s, g).some((k) => k.plek === w.plek && k.nr === w.nr)).toBe(true);
     expect(antwoordOp(s, g, 'paal').tekst).toContain(w.nr);
     const oud = structuredClone(s);
     const gg = oud.gesprekken[0];
-    gg.regels = gg.regels.filter(r => r.w !== 'b' || !r.t.includes(w.nr!));
+    gg.regels = gg.regels.filter((r) => r.w !== 'b' || !r.t.includes(w.nr!));
     expect(bekendeInfo(oud, gg).has('paal')).toBe(false);
     beoordeel(s, g.zaak);
     beoordeel(oud, gg.zaak);

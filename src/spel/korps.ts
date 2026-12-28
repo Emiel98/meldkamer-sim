@@ -467,13 +467,16 @@ export const extraPlek = (k: Korps, wat: 'post' | 'wagen'): number =>
 /** Alleen posten worden duurder naarmate een korps er meer koopt. */
 const postMetGroei = (b: number, k: Korps | undefined): number =>
   k && groeiRegels().aan
-    ? duurder(b, k.posten.length - 3 - beginRegels().posten - (k.extra ?? []).reduce((a, x) => a + x.p, 0), groeiRegels().post)
+    ? duurder(
+        b,
+        k.posten.length - 3 - beginRegels().posten - (k.extra ?? []).reduce((a, x) => a + x.p, 0),
+        groeiRegels().post,
+      )
     : b;
-export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number =>
-    k.gratis.w > 0 ? 0 : kost(vast_(rol), nu),
+export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now()): number => (k.gratis.w > 0 ? 0 : kost(vast_(rol), nu)),
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
     k?.gratis.p && s !== 'he' ? 0 : kost(postMetGroei(regels().post[s] ?? POSTSOORT[s].prijs, k), nu),
-  lesPrijs = (s: Spec, nu = Date.now()): number => les_(s) === 0 ? 0 : Math.max(1, kost(les_(s), nu));
+  lesPrijs = (s: Spec, nu = Date.now()): number => (les_(s) === 0 ? 0 : Math.max(1, kost(les_(s), nu)));
 /** Een eigen drone vliegt als er iemand is met de opleiding dronepiloot, die niet op school zit. */
 export const dronePrijs = (nu = Date.now()): number => kost(droneRegels().prijs, nu),
   dronePiloot = (k: Korps): Mens | undefined => k.mensen.find((m) => m.spec.includes('drone') && !m.les),
@@ -482,7 +485,10 @@ export const lesDuur = (s: Spec, nu = Date.now()): number =>
   Math.max(
     60,
     Math.round(
-      ((regels().lesMinuten?.[s] ? regels().lesMinuten![s]! * 60 : OPLEIDING[s].duur) * regels().lestijd * Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) / 10_000,
+      ((regels().lesMinuten?.[s] ? regels().lesMinuten![s]! * 60 : OPLEIDING[s].duur) *
+        regels().lestijd *
+        Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) /
+        10_000,
     ),
   );
 export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number =>
@@ -532,7 +538,7 @@ export const schoolLokalen = (k: Korps, d: Dienst): number => Number(k.scholen?.
 export const lokaalPrijs = (): number => regels().lokaalPrijs ?? 100000;
 export const lokaalCapaciteit = (): number => regels().lokaalCapaciteit ?? 5;
 export const schoolMaximum = (): number => regels().schoolMaximum ?? 5;
-export const schoolBezet = (k: Korps, d: Dienst): number => k.mensen.filter(m => m.d === d && m.les).length;
+export const schoolBezet = (k: Korps, d: Dienst): number => k.mensen.filter((m) => m.d === d && m.les).length;
 export const schoolPrijs = (d: Dienst): number => regels().schoolPrijs?.[d] ?? 500000;
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
   nl.school
@@ -589,7 +595,7 @@ export const RANGXP = [0, 40, 160, 420, 900],
   SLIJT = 3,
   BEURT = 70,
   PECH = 85;
-const veiligeXp = (m: Pick<Mens, 'xp'>): number => Number.isFinite(m.xp) ? Math.max(0, Math.min(9999, m.xp!)) : 0;
+const veiligeXp = (m: Pick<Mens, 'xp'>): number => (Number.isFinite(m.xp) ? Math.max(0, Math.min(9999, m.xp!)) : 0);
 export const rang = (m: Pick<Mens, 'xp'>): number => RANGXP.findLastIndex((x) => veiligeXp(m) >= x);
 export const rangNaam = (m: Mens): string => RANG[m.d][rang(m)];
 /** Ervaring tot de volgende rang, van 0 tot 1. Bij de hoogste rang altijd 1. */
@@ -656,15 +662,17 @@ function naarGarage(k: Korps, l: Wagen[], nu: number): number {
 
 /* ---------- Kiezen en kopen ---------- */
 export function geldstromen(k: Korps, nu: number): NonNullable<Korps['geldstromen']> {
-  return k.geldstromen ?? {
-    inkomsten: k.boek.reduce((n, x) => n + Math.max(0, x.b), 0),
-    uitgaven: k.boek.reduce((n, x) => n + Math.max(0, -x.b), 0),
-    vanaf: k.boek.reduce((t, x) => Math.min(t, x.t), nu),
-    volledig: false,
-  };
+  return (
+    k.geldstromen ?? {
+      inkomsten: k.boek.reduce((n, x) => n + Math.max(0, x.b), 0),
+      uitgaven: k.boek.reduce((n, x) => n + Math.max(0, -x.b), 0),
+      vanaf: k.boek.reduce((t, x) => Math.min(t, x.t), nu),
+      volledig: false,
+    }
+  );
 }
 function telGeldstroom(k: Korps, nu: number, b: number): void {
-  const g = k.geldstromen ??= geldstromen(k, nu);
+  const g = (k.geldstromen ??= geldstromen(k, nu));
   g.inkomsten += Math.max(0, b);
   g.uitgaven += Math.max(0, -b);
 }
@@ -761,10 +769,11 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         const p = op(s);
         if (!p) continue;
         while (k.gratis[s] > 0 && k.mensen.length < 300) {
-          const kandidaat = k.soll[s].find((x) => x.spec) ?? k.soll[s][0] ?? {
-            id: BASIS_AANNAME,
-            naam: sollicitant(s, k.zaad, k.blok, 6 + k.teller + 1).naam,
-          };
+          const kandidaat = k.soll[s].find((x) => x.spec) ??
+            k.soll[s][0] ?? {
+              id: BASIS_AANNAME,
+              naam: sollicitant(s, k.zaad, k.blok, 6 + k.teller + 1).naam,
+            };
           neemAan(k, s, kandidaat, p.id);
           k.gratis[s]--;
         }
@@ -861,10 +870,10 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const p = post(a.post),
         s = DIENSTEN.includes(a.dienst)
           ? a.id === BASIS_AANNAME
-            ? k.soll[a.dienst].find((x) => !x.spec) ?? {
+            ? (k.soll[a.dienst].find((x) => !x.spec) ?? {
                 id: BASIS_AANNAME,
                 naam: sollicitant(a.dienst, k.zaad, k.blok, 6 + k.teller + 1).naam,
-              }
+              })
             : k.soll[a.dienst].find((x) => x.id === a.id)
           : undefined;
       if (!s) return f('Deze sollicitant is er niet meer.');
@@ -967,10 +976,16 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec)))
         return f('Niet iedereen kan deze opleiding nu volgen.');
       if (!schoolLokalen(k, o.d)) return f('Koop eerst een eigen opleidingscentrum voor deze dienst.');
-      if (schoolBezet(k, o.d) + l.length > schoolLokalen(k, o.d) * lokaalCapaciteit()) return f('Niet genoeg vrije opleidingsplaatsen.');
+      if (schoolBezet(k, o.d) + l.length > schoolLokalen(k, o.d) * lokaalCapaciteit())
+        return f('Niet genoeg vrije opleidingsplaatsen.');
       const b = lesPrijs(a.spec, nu) * l.length;
       if (k.geld < b) return arm(b);
-      for (const m of l) m!.les = { spec: a.spec, klaar: nu + lesDuur(a.spec, nu) * 1000, school: 'Eigen opleidingscentrum ' + DIENST[o.d] };
+      for (const m of l)
+        m!.les = {
+          spec: a.spec,
+          klaar: nu + lesDuur(a.spec, nu) * 1000,
+          school: 'Eigen opleidingscentrum ' + DIENST[o.d],
+        };
       boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b);
       return { k };
     }

@@ -19,7 +19,16 @@ type Zeg = Partial<Pick<Spraak, 'vraag' | 'incident' | 'urgent' | 'pat' | 'soort
 /** Een eenheid wil iets melden. Met spraakaanvragen wacht hij tot je hem oproept. */
 export function praat(s: Spel, e: Eenheid, tekst: string, x: Zeg = {}): void {
   if (!x.vraag && !x.urgent && s.opties.meldt < 100 && kans(s) * 100 > s.opties.meldt) return;
-  if (e.sa?.some((q) => q.tekst === tekst && (q.incident ?? e.incident) === (x.incident ?? e.incident) && q.urgent === !!x.urgent && q.vraag === !!x.vraag)) return;
+  if (
+    e.sa?.some(
+      (q) =>
+        q.tekst === tekst &&
+        (q.incident ?? e.incident) === (x.incident ?? e.incident) &&
+        q.urgent === !!x.urgent &&
+        q.vraag === !!x.vraag,
+    )
+  )
+    return;
   const q: Spraak = { t: s.tijd, urgent: false, vraag: false, ...x, incident: x.incident ?? e.incident, tekst };
   if (s.opties.spraak) {
     (e.sa ??= []).push(q);

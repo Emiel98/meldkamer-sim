@@ -395,18 +395,27 @@ function teken(): void {
 }
 
 /* ---------- Het toestel ---------- */
-let slot: WakeLockSentinel | null = null, wachtOpSlot = false, probeerNa = 0;
+let slot: WakeLockSentinel | null = null,
+  wachtOpSlot = false,
+  probeerNa = 0;
 const wilWakker = (): boolean => !document.hidden && (p.fase === 'aan' || p.fase === 'zoekt');
 async function wakker(): Promise<void> {
   if (!wilWakker()) {
-    if (slot) { const oud = slot; slot = null; await oud.release().catch(() => undefined); }
+    if (slot) {
+      const oud = slot;
+      slot = null;
+      await oud.release().catch(() => undefined);
+    }
     return;
   }
-  if (slot && !slot.released || wachtOpSlot || !('wakeLock' in navigator) || Date.now() < probeerNa) return;
+  if ((slot && !slot.released) || wachtOpSlot || !('wakeLock' in navigator) || Date.now() < probeerNa) return;
   wachtOpSlot = true;
   try {
     const nieuw = await navigator.wakeLock.request('screen');
-    if (!wilWakker()) { await nieuw.release(); return; }
+    if (!wilWakker()) {
+      await nieuw.release();
+      return;
+    }
     slot = nieuw;
     nieuw.addEventListener('release', () => {
       if (slot === nieuw) slot = null;
@@ -429,9 +438,18 @@ document.addEventListener('visibilitychange', () => {
   if (lijn && p.fase !== 'los' && p.fase !== 'elders' && (!lijn.open || Date.now() - wegOp > 15_000)) void verbind();
 });
 addEventListener('pointerdown', () => void wakker(), { passive: true });
-addEventListener('focus', () => { probeerNa = 0; void wakker(); });
-addEventListener('pageshow', () => { probeerNa = 0; void wakker(); });
-setInterval(() => { teken(); void wakker(); }, 1000);
+addEventListener('focus', () => {
+  probeerNa = 0;
+  void wakker();
+});
+addEventListener('pageshow', () => {
+  probeerNa = 0;
+  void wakker();
+});
+setInterval(() => {
+  teken();
+  void wakker();
+}, 1000);
 void wakker();
 try {
   sessionStorage.removeItem('laadpoging');

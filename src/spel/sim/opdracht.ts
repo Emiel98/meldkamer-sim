@@ -308,12 +308,12 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
                     : e.status === 'UG'
                       ? 'Wij zijn bezig met uitrukken.'
                       : e.status === 'AR'
-                    ? `Nog onderweg, ongeveer ${minuten(over(s, e))}.`
-                    : e.status === 'AL'
-                      ? 'Wij stappen nu in.'
-                      : e.rit
-                        ? `Wij rijden naar ${plekNaam(e.rit.naar)}. Nog ongeveer ${minuten(over(s, e))}.`
-                        : 'Rustig hier, wij zijn vrij.',
+                        ? `Nog onderweg, ongeveer ${minuten(over(s, e))}.`
+                        : e.status === 'AL'
+                          ? 'Wij stappen nu in.'
+                          : e.rit
+                            ? `Wij rijden naar ${plekNaam(e.rit.naar)}. Nog ongeveer ${minuten(over(s, e))}.`
+                            : 'Rustig hier, wij zijn vrij.',
         );
       break;
     }

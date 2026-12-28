@@ -294,7 +294,14 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     i.klaarOp = s.tijd + (alleenZorg ? 0 : m.duur * droneMaal(z) * korter(s));
     if (eerste && i.klaarOp - s.tijd >= 120) {
       const diensten = new Set(ter.map((id) => vast(id).dienst));
-      praat(s, eerste, diensten.size > 1 ? 'Alle benodigde hulpdiensten zijn ter plaatse. Wij stemmen de werkzaamheden onderling af.' : 'De benodigde eenheden zijn ter plaatse. Wij zijn bezig met de afhandeling.', { incident: i.id });
+      praat(
+        s,
+        eerste,
+        diensten.size > 1
+          ? 'Alle benodigde hulpdiensten zijn ter plaatse. Wij stemmen de werkzaamheden onderling af.'
+          : 'De benodigde eenheden zijn ter plaatse. Wij zijn bezig met de afhandeling.',
+        { incident: i.id },
+      );
     }
   } else if (mist.length && eerste && !i.zonder && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
     const komt = tekort(nodigNu(z), [...komenEr(s, i, z), ...z.geweest.map((x) => vast(x).rol)]);
@@ -422,7 +429,9 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     });
     return;
   }
-  const al = i.eenheden.filter((id) => id !== e.id && i.terplaatse[id] !== undefined && eenheid(s, id).status === 'TP').map((id) => vast(id).rol),
+  const al = i.eenheden
+      .filter((id) => id !== e.id && i.terplaatse[id] !== undefined && eenheid(s, id).status === 'TP')
+      .map((id) => vast(id).rol),
     pat = patienten(s, z.id),
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
@@ -459,7 +468,14 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
         { incident: i.id },
       );
     else if (!al.some((x) => ROLDIENST[x] === ROLDIENST[rol]))
-      praat(s, e, ROLDIENST[rol] === 'po' ? 'Wij zijn ter plaatse en stemmen de beveiliging van de omgeving af met de aanwezige hulpdiensten.' : 'Wij zijn ter plaatse en stemmen onze inzet af met de aanwezige hulpdiensten.', { incident: i.id });
+      praat(
+        s,
+        e,
+        ROLDIENST[rol] === 'po'
+          ? 'Wij zijn ter plaatse en stemmen de beveiliging van de omgeving af met de aanwezige hulpdiensten.'
+          : 'Wij zijn ter plaatse en stemmen onze inzet af met de aanwezige hulpdiensten.',
+        { incident: i.id },
+      );
   }
   if (al.length === 0 && z.laterGemeld === undefined && !m.later) i.laatsteVraag = s.tijd;
 }

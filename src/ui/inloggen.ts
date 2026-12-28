@@ -182,7 +182,8 @@ export const veld = (label: string, k: 'naam' | 'ww' | 'nieuw' | 'code', auto: s
     nieuw = auto === 'new-password',
     naam = k === 'nieuw' ? ACCOUNT : acc.naam,
     c = nieuw ? wachtwoordControle(acc[k], naam) : undefined,
-    check = (goed: boolean, t: string) => html`<li class=${!acc[k] ? '' : goed ? 'voldaan' : 'onvoldaan'}><span aria-hidden="true">${!acc[k] ? '○' : goed ? '✓' : '×'}</span> ${t}${acc[k] ? (goed ? ' — voldoet' : ' — nog niet') : ''}</li>`;
+    check = (goed: boolean, t: string) =>
+      html`<li class=${!acc[k] ? '' : goed ? 'voldaan' : 'onvoldaan'}><span aria-hidden="true">${!acc[k] ? '○' : goed ? '✓' : '×'}</span> ${t}${acc[k] ? (goed ? ' — voldoet' : ' — nog niet') : ''}</li>`;
   return html`<label class="los">${label}<input name=${k} type=${geheim && !acc.toon ? 'password' : 'text'} autocomplete=${auto} autocapitalize=${k === 'code' ? 'characters' : 'none'} spellcheck="false" maxlength=${geheim ? 200 : 40} aria-describedby=${nieuw ? `ww-regels-${k}` : nothing} aria-invalid=${nieuw && acc[k] ? String(!c?.geldig) : nothing} .value=${live(acc[k])} @input=${(
     e: Event,
   ) => {

@@ -16,7 +16,11 @@ export const PREMIUMDEEL: Record<
     uitleg: 'Zonder premium stuur je voertuigen zelf naar de garage',
     zin: 'onderhoud dat vanzelf gaat',
   },
-  sluiten: { naam: 'Incident vroegtijdig sluiten', uitleg: 'Lopende incidenten afsluiten voordat ze afgehandeld zijn', zin: 'incidenten vroegtijdig sluiten' },
+  sluiten: {
+    naam: 'Incident vroegtijdig sluiten',
+    uitleg: 'Lopende incidenten afsluiten voordat ze afgehandeld zijn',
+    zin: 'incidenten vroegtijdig sluiten',
+  },
   paneel: {
     naam: 'Telefoon als bedieningspaneel',
     uitleg: 'Een telefoon of tablet koppelen met een QR-code, met knoppen naast de pc',
@@ -76,7 +80,7 @@ export function grensVan(r: PremiumRegels | undefined, p: Premium | null | undef
   const max = hoogsteTempo(r, p, nu),
     g: Grens = {
       ...(premiumMag(r, 'sluiten', p, nu) ? {} : { nietVroegSluiten: true as const }),
-    ...(max < HOOGSTE ? { max } : {}),
+      ...(max < HOOGSTE ? { max } : {}),
       ...(premiumMag(r, 'drone', p, nu) ? {} : { geenDrone: true as const }),
     };
   return g.max || g.geenDrone || g.nietVroegSluiten ? g : null;

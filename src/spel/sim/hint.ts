@@ -232,11 +232,20 @@ export function punten(s: Spel, wie?: string): Punt[] {
         incident: i.id,
         soort: 'rit',
       });
-    else if (i.rit?.op === undefined && !i.ingezet.length && !wachtOp(s, i).length && (s.tijd - i.gemaakt > 60 || wie !== undefined && Object.keys(s.plekken).length > 1))
+    else if (
+      i.rit?.op === undefined &&
+      !i.ingezet.length &&
+      !wachtOp(s, i).length &&
+      (s.tijd - i.gemaakt > 60 || (wie !== undefined && Object.keys(s.plekken).length > 1))
+    )
       uit.push({
         id: `le${i.id}`,
         tekst:
-          s.tijd - i.gemaakt <= 60 ? `Nieuw incident ${i.id}` : i.soort && soort(i.soort).bel ? `Bel een instantie voor ${i.id}` : `Incident ${i.id} heeft nog geen eenheid`,
+          s.tijd - i.gemaakt <= 60
+            ? `Nieuw incident ${i.id}`
+            : i.soort && soort(i.soort).bel
+              ? `Bel een instantie voor ${i.id}`
+              : `Incident ${i.id} heeft nog geen eenheid`,
         sub: i.soort ? soort(i.soort).naam : 'Soort nog niet gekozen',
         ernst: 2,
         t: i.gemaakt,
@@ -282,7 +291,9 @@ export function punten(s: Spel, wie?: string): Punt[] {
               ? t.includes('bel') || i.ingezet.some((x) => t.includes(vast(x).dienst))
               : nodig(i).length
                 ? nodig(i).some((d) => t.includes(d))
-                : p.soort === 'leeg' && Object.keys(s.plekken).length > 1 ? t.some((d) => d !== 'bel') : t.includes('bel');
+                : p.soort === 'leeg' && Object.keys(s.plekken).length > 1
+                  ? t.some((d) => d !== 'bel')
+                  : t.includes('bel');
   };
   return uit.filter(mijn).sort((a, b) => a.ernst - b.ernst || a.t - b.t);
 }

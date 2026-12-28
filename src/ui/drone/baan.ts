@@ -47,12 +47,14 @@ export const wegstof = (): T.MeshStandardMaterial[] =>
           // Een rustige woonstraat: warme klinkers, geen midden- of rijstrookmarkering.
           if (k === 4) {
             const r = dobbel(41);
-            g.fillStyle = '#75685e'; g.fillRect(0, 0, w, h);
-            for (let y = -8; y < h; y += 8) for (let x = -16; x < w; x += 16) {
-              const a = 103 + Math.floor(r() * 29);
-              g.fillStyle = `rgb(${a + 18},${a - 3},${a - 13})`;
-              g.fillRect(x + ((y / 8) % 2) * 8, y, 15, 7);
-            }
+            g.fillStyle = '#75685e';
+            g.fillRect(0, 0, w, h);
+            for (let y = -8; y < h; y += 8)
+              for (let x = -16; x < w; x += 16) {
+                const a = 103 + Math.floor(r() * 29);
+                g.fillStyle = `rgb(${a + 18},${a - 3},${a - 13})`;
+                g.fillRect(x + ((y / 8) % 2) * 8, y, 15, 7);
+              }
             return;
           }
           asfalt(g, w, h, ['#66645f', '#5c5a57', '#565553', '#5c5a57'][k]);
@@ -101,7 +103,13 @@ export const stoepstof = (): T.MeshStandardMaterial =>
     polygonOffsetUnits: -1,
   }));
 /** Een strook weg langs punten. */
-export function strook(p: Punt3[], breed: (i: number) => number, y: number, mat: T.Material | T.Material[], materiaal?: (i: number) => number): T.Mesh {
+export function strook(
+  p: Punt3[],
+  breed: (i: number) => number,
+  y: number,
+  mat: T.Material | T.Material[],
+  materiaal?: (i: number) => number,
+): T.Mesh {
   const a: number[] = [],
     u: number[] = [],
     ix: number[] = [];
@@ -129,10 +137,15 @@ export function strook(p: Punt3[], breed: (i: number) => number, y: number, mat:
   g.setIndex(ix);
   // Eén groep per aaneengesloten wegtype, ook als het type midden in een gestreamd vak verandert.
   if (materiaal && p.length > 1) {
-    let van = 0, soort = materiaal(1);
+    let van = 0,
+      soort = materiaal(1);
     for (let i = 2; i < p.length; i++) {
       const k = materiaal(i);
-      if (k !== soort) { g.addGroup(van, (i - 1) * 6 - van, soort); van = (i - 1) * 6; soort = k; }
+      if (k !== soort) {
+        g.addGroup(van, (i - 1) * 6 - van, soort);
+        van = (i - 1) * 6;
+        soort = k;
+      }
     }
     g.addGroup(van, ix.length - van, soort);
   }

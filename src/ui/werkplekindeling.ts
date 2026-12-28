@@ -3,18 +3,31 @@ import { geldigeIndeling, standaardIndeling, verplaats, type Indeling } from '..
 import { lees, schrijf, ververs } from './staat';
 import { ic } from './icons';
 const SLEUTEL = 'werkplek-indeling';
-let eigen = lees<unknown>(SLEUTEL, null), indeling: Indeling = geldigeIndeling(eigen) ? eigen : standaardIndeling();
+let eigen = lees<unknown>(SLEUTEL, null),
+  indeling: Indeling = geldigeIndeling(eigen) ? eigen : standaardIndeling();
 let aanpassen = false;
-let sleep: { id: string; maat: 'xy' | 'x' | 'y'; x: number; y: number; breed: number; hoog: number; begin: Indeling } | null = null;
+let sleep: {
+  id: string;
+  maat: 'xy' | 'x' | 'y';
+  x: number;
+  y: number;
+  breed: number;
+  hoog: number;
+  begin: Indeling;
+} | null = null;
 export const eigenWand = (): boolean => aanpassen || geldigeIndeling(eigen);
 export const vakStijl = (id: string): string => {
   const v = indeling[id];
   return eigenWand() && v ? `grid-area:${v.y + 1}/${v.x + 1}/span ${v.h}/span ${v.w}` : '';
 };
-const bewaar = (): void => { eigen = indeling; schrijf(SLEUTEL, indeling); };
+const bewaar = (): void => {
+  eigen = indeling;
+  schrijf(SLEUTEL, indeling);
+};
 function start(e: PointerEvent, id: string, maat: 'xy' | 'x' | 'y'): void {
   if (e.button !== 0 || sleep) return;
-  const h = e.currentTarget as HTMLElement, b = h.closest('.wpschermen')?.getBoundingClientRect();
+  const h = e.currentTarget as HTMLElement,
+    b = h.closest('.wpschermen')?.getBoundingClientRect();
   if (!b || !b.width || !b.height) return;
   e.preventDefault();
   h.setPointerCapture(e.pointerId);
@@ -23,8 +36,8 @@ function start(e: PointerEvent, id: string, maat: 'xy' | 'x' | 'y'): void {
 function schuif(e: PointerEvent): void {
   if (!sleep) return;
   const s = sleep;
-  const dx = s.maat === 'y' ? 0 : Math.round((e.clientX - s.x) * 12 / s.breed);
-  const dy = s.maat === 'x' ? 0 : Math.round((e.clientY - s.y) * 12 / s.hoog);
+  const dx = s.maat === 'y' ? 0 : Math.round(((e.clientX - s.x) * 12) / s.breed);
+  const dy = s.maat === 'x' ? 0 : Math.round(((e.clientY - s.y) * 12) / s.hoog);
   indeling = verplaats(s.begin, s.id, dx, dy, true);
   ververs();
 }
@@ -44,10 +57,34 @@ function toets(e: KeyboardEvent, id: string, maat: 'xy' | 'x' | 'y'): void {
   bewaar();
   ververs();
 }
-export const indelingKnoppen = (): TemplateResult => html`<button class="knop" aria-pressed=${aanpassen} title="Maak panelen verplaatsbaar en instelbaar" @click=${() => { aanpassen = !aanpassen; if (!aanpassen) bewaar(); ververs(); }}>${aanpassen ? 'Klaar met indelen' : 'Indeling aanpassen'}</button>${aanpassen ? html`<span class="indelinguitleg">↔ rechts = breedte · ↕ onder = hoogte · ↘ hoek = beide</span><button class="knop" @click=${() => { indeling = standaardIndeling(); eigen = null; schrijf(SLEUTEL, null); aanpassen = false; ververs(); }}>Herstel indeling</button>` : nothing}`;
-const maatknop = (id: string, maat: 'x' | 'y' | 'xy', klas: string, titel: string, label: string, teken: string): TemplateResult => html`<button class="maatvat ${klas}" title=${titel} aria-label=${label} @pointerdown=${(e: PointerEvent) => start(e, id, maat)} @pointermove=${schuif} @pointerup=${stop} @pointercancel=${stop} @keydown=${(e: KeyboardEvent) => toets(e, id, maat)}>${teken}</button>`;
+export const indelingKnoppen = (): TemplateResult =>
+  html`<button class="knop" aria-pressed=${aanpassen} title="Maak panelen verplaatsbaar en instelbaar" @click=${() => {
+    aanpassen = !aanpassen;
+    if (!aanpassen) bewaar();
+    ververs();
+  }}>${aanpassen ? 'Klaar met indelen' : 'Indeling aanpassen'}</button>${
+    aanpassen
+      ? html`<span class="indelinguitleg">↔ rechts = breedte · ↕ onder = hoogte · ↘ hoek = beide</span><button class="knop" @click=${() => {
+          indeling = standaardIndeling();
+          eigen = null;
+          schrijf(SLEUTEL, null);
+          aanpassen = false;
+          ververs();
+        }}>Herstel indeling</button>`
+      : nothing
+  }`;
+const maatknop = (
+  id: string,
+  maat: 'x' | 'y' | 'xy',
+  klas: string,
+  titel: string,
+  label: string,
+  teken: string,
+): TemplateResult =>
+  html`<button class="maatvat ${klas}" title=${titel} aria-label=${label} @pointerdown=${(e: PointerEvent) => start(e, id, maat)} @pointermove=${schuif} @pointerup=${stop} @pointercancel=${stop} @keydown=${(e: KeyboardEvent) => toets(e, id, maat)}>${teken}</button>`;
 export const handvat = (id: string, maat = false): TemplateResult | typeof nothing => {
   if (!aanpassen) return nothing;
-  if (!maat) return html`<button class="sleepvat" title="Sleep om te verplaatsen" aria-label="Verplaats paneel met pijltjestoetsen" @pointerdown=${(e: PointerEvent) => start(e, id, 'xy')} @pointermove=${schuif} @pointerup=${stop} @pointercancel=${stop} @keydown=${(e: KeyboardEvent) => toets(e, id, 'xy')}>${ic.schuif}</button>`;
+  if (!maat)
+    return html`<button class="sleepvat" title="Sleep om te verplaatsen" aria-label="Verplaats paneel met pijltjestoetsen" @pointerdown=${(e: PointerEvent) => start(e, id, 'xy')} @pointermove=${schuif} @pointerup=${stop} @pointercancel=${stop} @keydown=${(e: KeyboardEvent) => toets(e, id, 'xy')}>${ic.schuif}</button>`;
   return html`${maatknop(id, 'x', 'maatx', 'Sleep om breder of smaller te maken', 'Pas alleen de breedte aan met pijltjestoetsen', '↔')}${maatknop(id, 'y', 'maaty', 'Sleep om hoger of lager te maken', 'Pas alleen de hoogte aan met pijltjestoetsen', '↕')}${maatknop(id, 'xy', 'maatxy', 'Sleep om breedte en hoogte tegelijk aan te passen', 'Pas breedte en hoogte aan met pijltjestoetsen', '↘')}`;
 };

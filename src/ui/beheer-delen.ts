@@ -713,12 +713,12 @@ const uitRegels = (r: Regels): Record<string, string> =>
       ...Object.entries(GEWOON.wagen).map(([k, b]) => [`w.${k}`, r.wagen[k as Rol] ?? b]),
       ...Object.entries(GEWOON.post).map(([k, b]) => [`p.${k}`, r.post[k as Postsoort] ?? b]),
       ...Object.entries(GEWOON.les).map(([k, b]) => [`l.${k}`, r.les[k as Spec] ?? b]),
-      ...SPECS.map(s => [`t.${s}`, r.lesMinuten?.[s] ?? 0]),
+      ...SPECS.map((s) => [`t.${s}`, r.lesMinuten?.[s] ?? 0]),
       ['lokaalPrijs', r.lokaalPrijs ?? 100000],
       ['lokaalCapaciteit', r.lokaalCapaciteit ?? 5],
       ['schoolMaximum', r.schoolMaximum ?? 5],
       ['sollicitatieMinuten', r.sollicitatieMinuten ?? 180],
-      ...DIENSTEN.map(d => [`s.${d}`, r.schoolPrijs?.[d] ?? 500000]),
+      ...DIENSTEN.map((d) => [`s.${d}`, r.schoolPrijs?.[d] ?? 500000]),
       ['mens', r.mens],
       ['loon', r.loon],
       ['lestijd', r.lestijd],
@@ -726,10 +726,17 @@ const uitRegels = (r: Regels): Record<string, string> =>
       ['mis2', (r.mis ?? STANDAARDMIS)[1]],
     ].map(([k, b]) => [k, String(b)]),
   );
-const GEWONE = { lokaalPrijs: 100000, lokaalCapaciteit: 5, schoolMaximum: 5, sollicitatieMinuten: 180, mens: 1000, loon: 100, lestijd: 100, mis1: STANDAARDMIS[0], mis2: STANDAARDMIS[1] } as Record<
-    string,
-    number
-  >,
+const GEWONE = {
+    lokaalPrijs: 100000,
+    lokaalCapaciteit: 5,
+    schoolMaximum: 5,
+    sollicitatieMinuten: 180,
+    mens: 1000,
+    loon: 100,
+    lestijd: 100,
+    mis1: STANDAARDMIS[0],
+    mis2: STANDAARDMIS[1],
+  } as Record<string, number>,
   gewoonVan = (k: string): number =>
     k.startsWith('w.')
       ? GEWOON.wagen[k.slice(2) as Rol]
@@ -737,7 +744,11 @@ const GEWONE = { lokaalPrijs: 100000, lokaalCapaciteit: 5, schoolMaximum: 5, sol
         ? GEWOON.post[k.slice(2) as Postsoort]
         : k.startsWith('l.')
           ? GEWOON.les[k.slice(2) as Spec]
-          : k.startsWith('t.') ? 0 : k.startsWith('s.') ? 500000 : GEWONE[k];
+          : k.startsWith('t.')
+            ? 0
+            : k.startsWith('s.')
+              ? 500000
+              : GEWONE[k];
 function prijzen(): TemplateResult {
   const p = (v.prijs ??= uitRegels(beheer.regels)),
     nu = uitRegels(beheer.regels),
@@ -749,7 +760,7 @@ function prijzen(): TemplateResult {
           .map(([k, x]) => [k.slice(2), x]),
       );
   const veld = (k: string, naam: string, uitleg = '') =>
-    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${!['sollicitatieMinuten','lokaalCapaciteit','schoolMaximum'].includes(k) && !k.startsWith('t.') && Number(p[k]) !== gewoonVan(k) ? `${uitleg ? ' ' : ''}Gewoon ${PROCENT.includes(k) ? `${gewoonVan(k)}%` : euro(gewoonVan(k))}` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
+    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${!['sollicitatieMinuten', 'lokaalCapaciteit', 'schoolMaximum'].includes(k) && !k.startsWith('t.') && Number(p[k]) !== gewoonVan(k) ? `${uitleg ? ' ' : ''}Gewoon ${PROCENT.includes(k) ? `${gewoonVan(k)}%` : euro(gewoonVan(k))}` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
       e: Event,
     ) => {
       p[k] = (e.target as HTMLInputElement).value.replace(/[^\d]/g, '');

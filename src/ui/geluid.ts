@@ -73,7 +73,7 @@ export const zet = (aan: boolean): void => {
   if (hoofd) hoofd.gain.value = aan ? 1 : 0;
 };
 export function volumes(tel: number, porto: number, effecten: number): void {
-  const begrens = (v: number) => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
+  const begrens = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1);
   if (telefoon) telefoon.gain.value = begrens(tel);
   if (radio) radio.gain.value = begrens(porto);
   if (uit) uit.gain.value = begrens(effecten);
@@ -406,7 +406,10 @@ export function speel(
     l.connect(v);
     eind = v;
   }
-  eind.connect(k).connect(g).connect((porto ? radio : telefoon) ?? uit);
+  eind
+    .connect(k)
+    .connect(g)
+    .connect((porto ? radio : telefoon) ?? uit);
   const op = Math.max(ctx.currentTime + 0.02, na),
     duur = b.duration / toon;
   s.start(op);
@@ -419,7 +422,10 @@ export function speel(
     q.type = 'bandpass';
     q.frequency.value = 1700;
     n.gain.value = 0.035;
-    kraak.connect(q).connect(n).connect(radio ?? uit);
+    kraak
+      .connect(q)
+      .connect(n)
+      .connect(radio ?? uit);
     kraak.start(op);
   }
   s.onended = () => {

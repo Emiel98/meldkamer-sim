@@ -841,7 +841,16 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
         vacht = new T.MeshStandardMaterial({ color: kat ? '#34302d' : '#9a6534' }),
         donker = new T.MeshStandardMaterial({ color: kat ? '#211e1d' : '#38251b' }),
         neus = new T.MeshStandardMaterial({ color: '#181719' });
-      const bol = (ouder: T.Group, mat: T.MeshStandardMaterial, x: number, y: number, z: number, bx: number, by: number, bz: number): T.Mesh => {
+      const bol = (
+        ouder: T.Group,
+        mat: T.MeshStandardMaterial,
+        x: number,
+        y: number,
+        z: number,
+        bx: number,
+        by: number,
+        bz: number,
+      ): T.Mesh => {
         const m = new T.Mesh(new T.SphereGeometry(1, 10, 8), mat);
         m.position.set(x, y, z);
         m.scale.set(bx, by, bz);
@@ -850,21 +859,21 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
         return m;
       };
       bol(g, vacht, 0, 0.43, 0, 0.16, 0.19, 0.38);
-      bol(g, donker, 0, 0.51, -0.02, 0.145, 0.135, 0.30);
+      bol(g, donker, 0, 0.51, -0.02, 0.145, 0.135, 0.3);
       bol(g, vacht, 0, 0.49, 0.25, 0.16, 0.21, 0.18);
       bol(g, vacht, 0, 0.68, 0.37, 0.135, 0.14, 0.15);
-      bol(g, donker, 0, 0.64, 0.49, 0.10, 0.08, kat ? 0.065 : 0.15);
+      bol(g, donker, 0, 0.64, 0.49, 0.1, 0.08, kat ? 0.065 : 0.15);
       bol(g, neus, 0, 0.67, kat ? 0.55 : 0.62, 0.055, 0.035, 0.035);
       const poten: T.Group[] = [];
       for (const kant of [-1, 1]) {
-        bol(g, neus, kant * 0.10, 0.72, 0.45, 0.023, 0.024, 0.022);
-        const oor = new T.Mesh(new T.ConeGeometry(0.085, 0.20, 6), donker);
+        bol(g, neus, kant * 0.1, 0.72, 0.45, 0.023, 0.024, 0.022);
+        const oor = new T.Mesh(new T.ConeGeometry(0.085, 0.2, 6), donker);
         oor.position.set(kant * 0.115, kat ? 0.82 : 0.72, 0.31);
         oor.rotation.z = kant * (kat ? -0.18 : -2.35);
         w.zet(oor, 0.75, g);
         for (const z of [-0.24, 0.24]) {
           const poot = new T.Group();
-          poot.position.set(kant * 0.11, 0.40, z);
+          poot.position.set(kant * 0.11, 0.4, z);
           g.add(poot);
           bol(poot, vacht, 0, -0.12, 0, 0.065, 0.15, 0.07);
           bol(poot, donker, 0, -0.29, 0.015, 0.047, 0.13, 0.05);
@@ -876,18 +885,25 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
       staart.position.set(0, 0.45, -0.32);
       g.add(staart);
       const boog = new T.CatmullRomCurve3([
-        new T.Vector3(0, 0, 0), new T.Vector3(0, 0.03, -0.15),
-        new T.Vector3(0, kat ? 0.34 : 0.13, -0.31), new T.Vector3(0, kat ? 0.48 : 0.24, -0.36),
+        new T.Vector3(0, 0, 0),
+        new T.Vector3(0, 0.03, -0.15),
+        new T.Vector3(0, kat ? 0.34 : 0.13, -0.31),
+        new T.Vector3(0, kat ? 0.48 : 0.24, -0.36),
       ]);
       w.zet(new T.Mesh(new T.TubeGeometry(boog, 8, 0.036, 6, false), donker), 0.72, staart);
       if (kat) g.scale.setScalar(0.52);
       s.add(g);
       let tijd = 0;
-      return { g, beweeg: (dt, loopt) => {
-        tijd += dt;
-        poten.forEach((poot, i) => { poot.rotation.x = loopt ? Math.sin(tijd * 12 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.46 : 0; });
-        staart.rotation.y = Math.sin(tijd * (loopt ? 5 : 2)) * 0.42;
-      } };
+      return {
+        g,
+        beweeg: (dt, loopt) => {
+          tijd += dt;
+          poten.forEach((poot, i) => {
+            poot.rotation.x = loopt ? Math.sin(tijd * 12 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.46 : 0;
+          });
+          staart.rotation.y = Math.sin(tijd * (loopt ? 5 : 2)) * 0.42;
+        },
+      };
     };
     const buur = mens(naastWeg(langs(spoorweg, -34), 3), true),
       hond = dier(false),
@@ -897,8 +913,10 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
     hond.g.position.z += 0.9;
     w.stappen.push((dt) => {
       if (!buur.userData.weg.length) buur.userData.weg.push(...lus.map((q) => [...q] as Punt));
-      const dx = buur.position.x - 0.9 - hond.g.position.x, dz = buur.position.z + 0.9 - hond.g.position.z,
-        k = Math.min(1, dt * 3), loopt = Math.hypot(dx, dz) > 0.04;
+      const dx = buur.position.x - 0.9 - hond.g.position.x,
+        dz = buur.position.z + 0.9 - hond.g.position.z,
+        k = Math.min(1, dt * 3),
+        loopt = Math.hypot(dx, dz) > 0.04;
       hond.g.position.x += dx * k;
       hond.g.position.z += dz * k;
       if (loopt) {

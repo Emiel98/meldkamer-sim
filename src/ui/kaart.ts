@@ -293,7 +293,8 @@ export class Kaart {
           el.dataset.h = html;
         }
       }
-      if (!this.klein) k.getElement()?.setAttribute('title', `${j.auto} · ${j.kenteken} · ${Math.max(0, Number(j.snel) || 0)} km/u`);
+      if (!this.klein)
+        k.getElement()?.setAttribute('title', `${j.auto} · ${j.kenteken} · ${Math.max(0, Number(j.snel) || 0)} km/u`);
       // De auto blijft in beeld zolang je dit incident bekijkt.
       if (!this.klein && nu?.id === j.incident && !m.getBounds().pad(-0.18).contains([j.ll[1], j.ll[0]]))
         m.panTo([j.ll[1], j.ll[0]], { animate: true });

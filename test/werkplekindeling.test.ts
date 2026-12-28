@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { geldigeIndeling, standaardIndeling, verplaats } from '../src/spel/werkplekindeling';
 describe('Eigen werkplekindeling', () => {
   it('wisselt panelen zonder overlap', () => {
-    const l = standaardIndeling(), n = verplaats(l, 'm-lijst', 4, 0, false);
+    const l = standaardIndeling(),
+      n = verplaats(l, 'm-lijst', 4, 0, false);
     expect(n['m-lijst'].x).toBe(4);
     expect(n['m-kaart'].x).toBe(0);
     expect(geldigeIndeling(n)).toBe(true);

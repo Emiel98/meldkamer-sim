@@ -38,7 +38,12 @@ export function herijk(s: Spel, r: Routes, e: Eenheid): void {
   const verschil = (1 - f) * (nu - rit.duur);
   rit.duur = nu;
   rit.begon = s.tijd - f * nu;
-  if (e.status === 'AR' && e.incident && verschil >= 120 && !e.sa?.some((q) => q.incident === e.incident && q.tekst.startsWith('Onze aanrijtijd'))) {
+  if (
+    e.status === 'AR' &&
+    e.incident &&
+    verschil >= 120 &&
+    !e.sa?.some((q) => q.incident === e.incident && q.tekst.startsWith('Onze aanrijtijd'))
+  ) {
     praat(s, e, `Onze aanrijtijd is langer geworden. Nog ongeveer ${over(s, e)} minuten.`, { incident: e.incident });
   }
 }
@@ -52,7 +57,12 @@ export function anderePrio(s: Spel, r: Routes, e: Eenheid, prio: Prio): boolean 
   rit.prio = prio;
   rit.duur = ritDuur(r, rit.delen, rijMaal(s), rit);
   if (e.status === 'AR' && e.incident) {
-    praat(s, e, `Wij rijden nu met prioriteit ${prio}${prio === 1 ? ' met zwaailicht en sirene' : ''}. Verwachte aanrijtijd: ongeveer ${over(s, e)} minuten.`, { incident: e.incident });
+    praat(
+      s,
+      e,
+      `Wij rijden nu met prioriteit ${prio}${prio === 1 ? ' met zwaailicht en sirene' : ''}. Verwachte aanrijtijd: ongeveer ${over(s, e)} minuten.`,
+      { incident: e.incident },
+    );
   }
   return true;
 }

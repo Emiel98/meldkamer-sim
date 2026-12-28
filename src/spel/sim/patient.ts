@@ -243,7 +243,10 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     if (heli && p.arts && heli.pat === undefined) {
       heli.pat = p.id;
       p.klaar = Math.max(p.klaar!, s.tijd + 300);
-      praat(s, heli, 'Wij hebben de patiënt samen met de ambulance in behandeling.', { incident: heli.incident, pat: p.id });
+      praat(s, heli, 'Wij hebben de patiënt samen met de ambulance in behandeling.', {
+        incident: heli.incident,
+        pat: p.id,
+      });
     }
     if (s.tijd < p.klaar! || wachtArts || wachtTil) continue;
     if (!p.naar) {
@@ -264,8 +267,15 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       p.naar = { plek: z1.plek.id, afd: z1.afd, door: 'eenheid' };
       if (s.opties.zorg === 'auto' && z1.kan) boek(s, p, z1.plek.id, p.afd, aankomstOp(s, p, z1.plek.id));
     }
-    const tilhulp = p.tilOp !== undefined ? daar.find((x) => (p.til === 'TS' ? ['TS', 'HW'] : ['HW']).includes(vast(x.id).rol)) : undefined;
-    if (tilhulp) praat(s, tilhulp, 'De tilassistentie is afgerond. De ambulance kan met de patiënt vertrekken.', { incident: tilhulp.incident, pat: p.id });
+    const tilhulp =
+      p.tilOp !== undefined
+        ? daar.find((x) => (p.til === 'TS' ? ['TS', 'HW'] : ['HW']).includes(vast(x.id).rol))
+        : undefined;
+    if (tilhulp)
+      praat(s, tilhulp, 'De tilassistentie is afgerond. De ambulance kan met de patiënt vertrekken.', {
+        incident: tilhulp.incident,
+        pat: p.id,
+      });
     rijdMet(s, r, i, e, p, p.naar.plek, p.kleur);
     if (heli && heli.pat === p.id) {
       heli.status = 'NZ';

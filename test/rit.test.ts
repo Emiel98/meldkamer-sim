@@ -4,7 +4,17 @@ import { nieuwSpel, stap } from '../src/spel/sim';
 import { naarRD, VAK, VAKX, VAKY, vakGoed, vakVan } from '../src/spel/rd';
 import { kruis, schat, type Routes } from '../src/spel/route';
 import { haalVak } from '../src/worker/drone';
-import { bijBaan, lokaal, maakBaan, wegsoort, wegMateriaal, zone30, rijOffset, overlapt, vrijeVoertuigPlek } from '../src/ui/drone/lijn';
+import {
+  bijBaan,
+  lokaal,
+  maakBaan,
+  wegsoort,
+  wegMateriaal,
+  zone30,
+  rijOffset,
+  overlapt,
+  vrijeVoertuigPlek,
+} from '../src/ui/drone/lijn';
 
 const R: Routes = (a, b) => schat(a, b);
 describe('meerijden', () => {
@@ -92,7 +102,7 @@ describe('meerijden', () => {
     const bezet = [a];
     for (let i = 0; i < 3; i++) {
       const q = vrijeVoertuigPlek(a, bezet);
-      expect(bezet.every(b => !overlapt(b, q))).toBe(true);
+      expect(bezet.every((b) => !overlapt(b, q))).toBe(true);
       expect(q.z).toBeLessThan(0);
       bezet.push(q);
     }

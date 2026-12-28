@@ -192,7 +192,7 @@ describe('zonder AI', () => {
 
 describe('P7.1 spontane communicatie', () => {
   it('een ongeruste melder vraagt maximaal eenmaal spontaan naar hulp', () => {
-    const m = MELDINGEN.find(x => x.gemoed === 'bang' && !x.geen && !x.lastig && !x.lijn)!;
+    const m = MELDINGEN.find((x) => x.gemoed === 'bang' && !x.geen && !x.lastig && !x.lijn)!;
     expect(m).toBeDefined();
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
     s.rooster = [{ t: 1, m: m.id, w: 0 }];
@@ -200,7 +200,12 @@ describe('P7.1 spontane communicatie', () => {
     for (let i = 0; i < 4; i++) stap(s, 1, R);
     doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
     const g = gesprekNu(s)!;
-    const hulp = () => g.regels.filter(r => r.w === 'b' && ['Weet u al wanneer er hulp komt?', 'Kunt u al iemand sturen?', 'Is er al hulp onderweg?'].includes(r.t));
+    const hulp = () =>
+      g.regels.filter(
+        (r) =>
+          r.w === 'b' &&
+          ['Weet u al wanneer er hulp komt?', 'Kunt u al iemand sturen?', 'Is er al hulp onderweg?'].includes(r.t),
+      );
     expect(hulp()).toHaveLength(0);
     for (let i = 0; i < 110; i++) stap(s, 1, R);
     expect(hulp()).toHaveLength(1);
@@ -210,7 +215,7 @@ describe('P7.1 spontane communicatie', () => {
 });
 
 it('P7.1: verbroken verbinding plant precies één nieuwe oproep', () => {
-  const m = MELDINGEN.find(x => x.gemoed === 'gehaast' && !x.geen && !x.lastig && !x.lijn)!;
+  const m = MELDINGEN.find((x) => x.gemoed === 'gehaast' && !x.geen && !x.lastig && !x.lijn)!;
   expect(m).toBeDefined();
   const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
   s.rooster = [{ t: 1, m: m.id, w: 0 }];
@@ -224,11 +229,13 @@ it('P7.1: verbroken verbinding plant precies één nieuwe oproep', () => {
   expect(g.status).toBe('klaar');
   expect(s.zaken[g.zaak].terugOp).toBe(s.tijd + 20);
   for (let i = 0; i < 21; i++) stap(s, 1, R);
-  expect(s.gesprekken.filter(q => q.zaak === g.zaak && q.soort === 'terug')).toHaveLength(1);
+  expect(s.gesprekken.filter((q) => q.zaak === g.zaak && q.soort === 'terug')).toHaveLength(1);
 });
 
 it('P7.1: aanvullende informatie wordt eenmaal spontaan gegeven', () => {
-  const m = MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn && ['veilig', 'wapens', 'letsel', 'aantal'].some(v => x.antw[v]))!;
+  const m = MELDINGEN.find(
+    (x) => !x.geen && !x.lastig && !x.lijn && ['veilig', 'wapens', 'letsel', 'aantal'].some((v) => x.antw[v]),
+  )!;
   expect(m).toBeDefined();
   const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
   s.rooster = [{ t: 1, m: m.id, w: 0 }];
@@ -241,16 +248,20 @@ it('P7.1: aanvullende informatie wordt eenmaal spontaan gegeven', () => {
   s.tijd = g.opgenomen! + 90;
   spontaneBeller(s, g);
   spontaneBeller(s, g);
-  expect(g.regels.filter(r => r.w === 'b' && r.t.startsWith('O ja, nog iets: '))).toHaveLength(1);
+  expect(g.regels.filter((r) => r.w === 'b' && r.t.startsWith('O ja, nog iets: '))).toHaveLength(1);
   expect(g.gevraagd).not.toContain('adres');
   expect(g.gevraagd).not.toContain('tel');
 });
 
 describe('P7.2 concrete informatieherkenning', () => {
   it('herkent uitgesproken scenario-informatie, niet tekst van de centralist', () => {
-    const m = MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn && /^\\d+ gewonden/i.test(x.antw.aantal ?? '')) ?? MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn && /^(een|twee|drie|vier) gewonden/i.test(x.antw.aantal ?? ''));
+    const m =
+      MELDINGEN.find((x) => !x.geen && !x.lastig && !x.lijn && /^\\d+ gewonden/i.test(x.antw.aantal ?? '')) ??
+      MELDINGEN.find(
+        (x) => !x.geen && !x.lastig && !x.lijn && /^(een|twee|drie|vier) gewonden/i.test(x.antw.aantal ?? ''),
+      );
     // Gebruik een concrete synthetische variant zonder de originele scenario's blijvend te wijzigen.
-    const bron = m ?? MELDINGEN.find(x => !x.geen && !x.lastig && !x.lijn)!;
+    const bron = m ?? MELDINGEN.find((x) => !x.geen && !x.lastig && !x.lijn)!;
     const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
     s.rooster = [{ t: 1, m: bron.id, w: 0 }];
     s.gepland = 1e9;

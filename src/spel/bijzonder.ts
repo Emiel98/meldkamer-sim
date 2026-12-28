@@ -520,7 +520,9 @@ const AUTO = [
 const letter = (s: Spel): string => LETTERS[Math.floor(kans(s) * LETTERS.length)];
 export const jaagt = (s: Spel, i: Incident): Jacht | undefined => s.jachten?.find((j) => j.incident === i.id && !j.uit);
 const volgers = (s: Spel, i: Incident): Eenheid[] =>
-  [...new Set(i.eenheden)].map((x) => eenheid(s, x)).filter((e) => e.status === 'AV' && e.incident === i.id && ['NH', 'VK'].includes(vast(e.id).rol));
+  [...new Set(i.eenheden)]
+    .map((x) => eenheid(s, x))
+    .filter((e) => e.status === 'AV' && e.incident === i.id && ['NH', 'VK'].includes(vast(e.id).rol));
 function volgende(s: Spel, r: Routes, j: Jacht): void {
   const hier = plek(j.naar),
     l = adressen()
@@ -529,18 +531,27 @@ function volgende(s: Spel, r: Routes, j: Jacht): void {
       .filter((x) => x.d > 500)
       .sort((a, b) => a.d - b.d)
       .slice(0, 7),
-    alternatief = l.length ? l : adressen()
-      .filter((p) => p.id !== hier.id && afstandM(p.ll, hier.ll) > 0)
-      .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 7),
+    alternatief = l.length
+      ? l
+      : adressen()
+          .filter((p) => p.id !== hier.id && afstandM(p.ll, hier.ll) > 0)
+          .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
+          .sort((a, b) => a.d - b.d)
+          .slice(0, 7),
     p = (alternatief[Math.floor(kans(s) * alternatief.length)] ?? { p: hier }).p,
     delen = [{ van: hier.id, naar: p.id, a: 0, b: 1 }];
   r(hier.id, p.id);
   j.van = hier.id;
   j.naar = p.id;
   j.geweest = [...j.geweest, hier.id].slice(-8);
-  j.rit = { delen, naar: p.id, begon: s.tijd, duur: Math.max(35, ritDuur(r, delen, 1, { prio: 1, soort: 'licht' })), prio: 1, soort: 'licht' };
+  j.rit = {
+    delen,
+    naar: p.id,
+    begon: s.tijd,
+    duur: Math.max(35, ritDuur(r, delen, 1, { prio: 1, soort: 'licht' })),
+    prio: 1,
+    soort: 'licht',
+  };
   j.snel = Math.round(opRit(r, j.rit, s.tijd + j.rit.duur / 2).kmu);
 }
 /** Een auto rijdt door bij een stopteken. Zonder vrije politie gebeurt er niets. */
@@ -586,7 +597,12 @@ export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
   i.plek = j.naar;
   (s.jachten ??= []).push(j);
   if (s.weer?.soort === 'glad' || s.weer?.soort === 'mist' || s.weer?.soort === 'storm') {
-    noteer(s, i, 'SYS', 'Verhoogd achtervolgingsrisico door weersomstandigheden. Beoordeel of voortzetten verantwoord is.');
+    noteer(
+      s,
+      i,
+      'SYS',
+      'Verhoogd achtervolgingsrisico door weersomstandigheden. Beoordeel of voortzetten verantwoord is.',
+    );
   }
   noteer(s, i, e.id, `${auto}, kenteken ${kenteken}, rijdt door na een stopteken`);
   zend(
@@ -705,7 +721,16 @@ export function stapJacht(s: Spel, r: Routes): void {
         e.status = 'AV';
         e.rit = undefined;
         e.plek = j.van;
-        zend(s, e, { tekst: `Meldkamer, ${e.id} heeft het vluchtende voertuig in beeld en sluit aan bij de achtervolging.`, af: true, incident: i.id }, 1);
+        zend(
+          s,
+          e,
+          {
+            tekst: `Meldkamer, ${e.id} heeft het vluchtende voertuig in beeld en sluit aan bij de achtervolging.`,
+            af: true,
+            incident: i.id,
+          },
+          1,
+        );
       }
     }
     const l = volgers(s, i);
@@ -717,14 +742,23 @@ export function stapJacht(s: Spel, r: Routes): void {
     }
     if (s.tijd < j.rit.begon + j.rit.duur) continue;
     j.keer++;
-    const klaar = i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP' && e.plek === j.naar && ['NH', 'VK'].includes(vast(e.id).rol)),
+    const klaar = i.eenheden
+        .map((x) => eenheid(s, x))
+        .filter((e) => e.status === 'TP' && e.plek === j.naar && ['NH', 'VK'].includes(vast(e.id).rol)),
       kan = kans(s);
     if (!l.length && !klaar.length) {
       einde(s, r, j, i, 'weg');
       continue;
     }
     const pak = klaar.length ? 0.85 : l.length >= 3 ? 0.5 : l.length === 2 ? 0.2 : 0.05,
-      crash = s.weer?.soort === 'glad' ? 0.12 : s.weer?.soort === 'mist' || s.weer?.soort === 'storm' ? 0.09 : s.weer?.soort === 'regen' ? 0.07 : 0.05,
+      crash =
+        s.weer?.soort === 'glad'
+          ? 0.12
+          : s.weer?.soort === 'mist' || s.weer?.soort === 'storm'
+            ? 0.09
+            : s.weer?.soort === 'regen'
+              ? 0.07
+              : 0.05,
       weg = l.length <= 1 && j.keer > 5 ? 0.3 : 0;
     if (kan < pak || j.keer >= 16) {
       einde(s, r, j, i, 'gepakt');

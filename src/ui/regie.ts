@@ -204,8 +204,7 @@ function stemmenBij(s: Spel, t: Taak[]): void {
   const nr = (p?: Porto): number => (p ? Number(p.id.slice(1)) : 0),
     laatste = nr(s.porto[s.porto.length - 1]),
     n = portoTot;
-  if (n !== null && laatste > n)
-    portoRij.push(...s.porto.filter((p) => nr(p) > n && p.van === 'e' && portoVoor(p, t)));
+  if (n !== null && laatste > n) portoRij.push(...s.porto.filter((p) => nr(p) > n && p.van === 'e' && portoVoor(p, t)));
   portoTot = laatste;
   if (!keur.portostem) {
     portoRij = [];
@@ -216,7 +215,8 @@ function stemmenBij(s: Spel, t: Taak[]): void {
   portoRij = portoRij.slice(0, 20);
   if (g || ui.neemt || ui.hoort || !portoRij.length || spraak.praatNu() || geluid.toestelPraat()) return;
   const p = portoRij.shift()!;
-  if (spraak.kanEcht()) spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
+  if (spraak.kanEcht())
+    spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
   else geluid.leesVoor(p.tekst, /[1469]$/.test(p.eenheid), true, 'porto');
 }
 /** Laat de nieuwste zin van jouw beller horen. */
@@ -234,11 +234,17 @@ function spreek(voor: number): void {
   gezegd = r.id;
   if (!keur.geluid) return;
   const m = melding(s.zaken[g.zaak].m),
-    gemoed = g.extern ? 'kalm' :
-      g.regels.some((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.') &&
-      (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') ? 'kalm' :
-      m.gemoed === 'bang' && g.opgenomen !== undefined && s.tijd - g.opgenomen >= 120 &&
-      !s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0) ? 'paniek' : m.gemoed,
+    gemoed = g.extern
+      ? 'kalm'
+      : g.regels.some((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.') &&
+          (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward')
+        ? 'kalm'
+        : m.gemoed === 'bang' &&
+            g.opgenomen !== undefined &&
+            s.tijd - g.opgenomen >= 120 &&
+            !s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0)
+          ? 'paniek'
+          : m.gemoed,
     zelf = () => {
       if (!keur.voorlezen) return;
       if (metEcht !== g.id && (metToestel === g.id || !spraak.kanEcht())) {
@@ -606,7 +612,11 @@ function verbindSamen(code: string): void {
           if (nieuw) {
             geluid.start();
             geluid.zet(keur.geluid);
-  geluid.volumes((keur.volumeTel ?? 100)/100, (keur.volumePorto ?? 100)/100, (keur.volumeEffecten ?? 100)/100);
+            geluid.volumes(
+              (keur.volumeTel ?? 100) / 100,
+              (keur.volumePorto ?? 100) / 100,
+              (keur.volumeEffecten ?? 100) / 100,
+            );
             void geluid.laadEigen();
             ui.scherm = 1;
           }
@@ -1051,7 +1061,15 @@ function omgeving(): void {
   if (mis > vorigeMis && keur.geluid && !g && !ui.neemt && !ui.hoort) geluid.mis();
   vorigeMis = mis;
   // Op oudejaarsavond knalt het buiten, het meest rond middernacht.
-  if (actief && !g && !ui.neemt && !ui.hoort && s.feest && Math.random() < (uurNu(s) >= 23.95 || uurNu(s) < 0.6 ? 0.16 : 0.012)) geluid.knal();
+  if (
+    actief &&
+    !g &&
+    !ui.neemt &&
+    !ui.hoort &&
+    s.feest &&
+    Math.random() < (uurNu(s) >= 23.95 || uurNu(s) < 0.6 ? 0.16 : 0.012)
+  )
+    geluid.knal();
 }
 function cijferToast(): void {
   const s = st.s;
@@ -1247,7 +1265,7 @@ export async function begin(
 ): Promise<void> {
   geluid.start();
   geluid.zet(keur.geluid);
-  geluid.volumes((keur.volumeTel ?? 100)/100, (keur.volumePorto ?? 100)/100, (keur.volumeEffecten ?? 100)/100);
+  geluid.volumes((keur.volumeTel ?? 100) / 100, (keur.volumePorto ?? 100) / 100, (keur.volumeEffecten ?? 100) / 100);
   void geluid.laadEigen();
   gemeld = false;
   ui.fout = '';

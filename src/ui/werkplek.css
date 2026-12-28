@@ -1950,10 +1950,22 @@
   grid-template: repeat(12, minmax(0, 1fr)) / repeat(12, minmax(0, 1fr));
   gap: 3px;
 }
-.wpschermen.eigenindeling > .mon { display: flex; }
-.sleepvat, .maatvat { touch-action: none; user-select: none; }
-.beeld > header > .sleepvat { cursor: grab; flex: none; font-size: 1.15em; }
-.beeld > header > .sleepvat:active { cursor: grabbing; }
+.wpschermen.eigenindeling > .mon {
+  display: flex;
+}
+.sleepvat,
+.maatvat {
+  touch-action: none;
+  user-select: none;
+}
+.beeld > header > .sleepvat {
+  cursor: grab;
+  flex: none;
+  font-size: 1.15em;
+}
+.beeld > header > .sleepvat:active {
+  cursor: grabbing;
+}
 .mon .maatvat {
   position: absolute;
   z-index: 1001;
@@ -1965,8 +1977,27 @@
   touch-action: none;
   user-select: none;
 }
-.mon .maatx { right: 0; top: 50%; cursor: ew-resize; }
-.mon .maaty { right: 50%; bottom: 0; cursor: ns-resize; }
-.mon .maatxy { right: 0; bottom: 0; cursor: nwse-resize; }
-.indelinguitleg { align-self: center; color: #d7ecff; font-size: .82em; margin: 0 .4em; }
-.wpschermen:has(.sleepvat) .mon { outline: 1px solid #6cafe9; }
+.mon .maatx {
+  right: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+.mon .maaty {
+  right: 50%;
+  bottom: 0;
+  cursor: ns-resize;
+}
+.mon .maatxy {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+.indelinguitleg {
+  align-self: center;
+  color: #d7ecff;
+  font-size: 0.82em;
+  margin: 0 0.4em;
+}
+.wpschermen:has(.sleepvat) .mon {
+  outline: 1px solid #6cafe9;
+}

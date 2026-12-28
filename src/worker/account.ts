@@ -715,8 +715,7 @@ export class Speler extends DurableObject<AccountEnv> {
     items: { m: string; c: number; e?: string[]; p?: number }[],
     regels: string,
   ): Promise<
-    | { korps: string; erbij: number; n: number; per: number[]; niveau: Niveauinfo; verdacht: Verdenking[] }
-    | Nee
+    { korps: string; erbij: number; n: number; per: number[]; niveau: Niveauinfo; verdacht: Verdenking[] } | Nee
   > {
     const m = await this.binnen(token);
     if ('fout' in m) return m;

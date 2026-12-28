@@ -406,7 +406,9 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
     const van = Math.max(0, Math.floor((s - 400) / 2)),
       tot = Math.min(baan.x.length, Math.ceil((s + 1600) / 2));
     for (let i = van; i < tot - 1; i += 3) {
-      const j = Math.min(tot - 1, i + 3), dx = baan.x[j] - baan.x[i], dz = baan.z[j] - baan.z[i],
+      const j = Math.min(tot - 1, i + 3),
+        dx = baan.x[j] - baan.x[i],
+        dz = baan.z[j] - baan.z[i],
         t = klem(((x - baan.x[i]) * dx + (z - baan.z[i]) * dz) / (dx * dx + dz * dz || 1), 0, 1),
         a = (baan.x[i] + t * dx - x) ** 2 + (baan.z[i] + t * dz - z) ** 2;
       if (a < af) af = a;
@@ -485,11 +487,21 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
   /* De eigen weg, in stukken van tachtig meter. */
   const stroken = new Map<number, T.Mesh>(),
     LANG = 80,
-    zoneMark = new T.MeshStandardMaterial({ map: doek(128, 192, (g, w, h) => {
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = '#f2eee5'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = 'bold 100px sans-serif'; g.fillText('30', w/2, h/2);
-    }), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4 });
+    zoneMark = new T.MeshStandardMaterial({
+      map: doek(128, 192, (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = '#f2eee5';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = 'bold 100px sans-serif';
+        g.fillText('30', w / 2, h / 2);
+      }),
+      transparent: true,
+      depthWrite: false,
+      roughness: 1,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+    });
   function weglijn(): void {
     if (!baan || heli || baan.nep) return;
     const van = Math.max(0, Math.floor((s - 200) / LANG)),
@@ -513,8 +525,10 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       if (k * LANG + 27 < baan.lang && zone30(mark.v) && zone30(bijBaan(baan, k * LANG + 20).v)) {
         const w = wegsoort(mark.v);
         for (const kant of [1, -1]) {
-          const geo = new T.PlaneGeometry(1.7, 2.8); geo.rotateX(-Math.PI / 2);
-          const bord = new T.Mesh(geo, zoneMark), af = kant > 0 ? w.rij : w.tegen;
+          const geo = new T.PlaneGeometry(1.7, 2.8);
+          geo.rotateX(-Math.PI / 2);
+          const bord = new T.Mesh(geo, zoneMark),
+            af = kant > 0 ? w.rij : w.tegen;
           bord.position.set(mark.x - mark.dz * af, 0.05, mark.z + mark.dx * af);
           bord.rotation.y = Math.atan2(mark.dx, mark.dz) + (kant > 0 ? Math.PI : 0);
           m.add(bord);
@@ -823,7 +837,8 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       r = Math.atan2(Math.sin(r), Math.cos(r));
       g.rotation.y += r * k;
       const vrij = vrijeVoertuigPlek({ x: g.position.x, z: g.position.z, h: g.rotation.y, l: b.w.l, b: b.w.b }, bezet);
-      g.position.x = vrij.x; g.position.z = vrij.z;
+      g.position.x = vrij.x;
+      g.position.z = vrij.z;
       bezet.push(vrij);
       flits(b.w, tijd + b.x, b.spoed);
     }
@@ -1016,7 +1031,8 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       ro.disconnect();
       for (const v of vakken.values()) v?.weg();
       wis();
-      zoneMark.map?.dispose(); zoneMark.dispose();
+      zoneMark.map?.dispose();
+      zoneMark.dispose();
       w.g.traverse((q) => {
         const m = q as T.Mesh;
         if (m.material) for (const k of [m.material].flat()) k.dispose();
