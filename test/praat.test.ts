@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { gewoonweg, pastBij, verbeter, vragenUit, zegtEenheid } from '../src/spel/praat';
+import { gewoonweg, pastBij, verbeter, vragenUit, zegtEenheid, NIETS } from '../src/spel/praat';
 import { MELDINGEN } from '../src/spel/meldingen';
 import { nieuwSpel, doe, gesprekNu, stap } from '../src/spel/sim';
 import { VRAGEN } from '../src/spel/vragen';
@@ -108,6 +108,16 @@ describe('eigen vragen begrijpen', () => {
       ]),
     ).toBe('b');
     expect(pastBij('is dat zo', [['a', 'Dat is zo']])).toBeUndefined();
+  });
+  it('geruststellende reacties gelden niet als feitelijke informatie bij herhalen', () => {
+    expect(NIETS.has('Ik probeer rustig te blijven. Ik luister naar u.')).toBe(true);
+    expect(NIETS.has('Ik luister nog steeds. Wat wilt u weten?')).toBe(true);
+    expect(NIETS.has('Begrepen. Ik luister naar u.')).toBe(true);
+    expect(NIETS.has('Het adres is Kerkstraat 12.')).toBe(false);
+  });
+  it('portofoon bevestigt algemene berichten zonder inzet te verzinnen', () => {
+    expect(zegtEenheid('Ter informatie', [], 0)).toBe('Begrepen, meldkamer.');
+    expect(zegtEenheid('Ter informatie', [], 0.5)).toBe('Ontvangen, meldkamer.');
   });
   it('een eenheid zegt altijd iets', () => {
     expect(zegtEenheid('Zie je de hond nog?', ['De hond loopt los.'], 0)).toBe('De hond loopt los.');
