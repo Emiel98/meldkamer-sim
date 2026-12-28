@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { dienstMag } from './wagens';
-import { BLUST, VONDST, type Drone, type VondstId } from '../../spel/drone';
+import { BLUST, type Drone, type VondstId } from '../../spel/drone';
 import { ROLDIENST, type Rol } from '../../spel/eenheden';
 import { DICHT, type DronePlek } from '../../spel/rd';
 import { binnen, bouwStraat, midden, omvang, vlakHoogte, type Deel, type Plek, type Punt, type Straat } from './plek';
@@ -1002,4 +1002,3 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
     begin: { x, z, h: d.soort === 'zoek' ? 54 : 46, hoek, kantel: d.soort === 'zoek' ? 0.36 : 0.6 },
   };
 }
-export const vondstTekst = (id: VondstId): (typeof VONDST)[VondstId] => VONDST[id];

@@ -657,6 +657,9 @@ locatie-kaart {
   border-color: var(--lijn);
   color: var(--s);
 }
+:root:not([data-layout='werkplek']) .vraagtabs .knop:hover:not(:disabled) {
+  color: #fff;
+}
 .vraagtabs .kort {
   display: none;
 }

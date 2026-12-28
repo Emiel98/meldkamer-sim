@@ -7,15 +7,15 @@ Bijgewerkt op 28 december 2026. Alleen staging. Volledig afgerond betekent: gebo
 | P7.1 | 112-gesprekken | In test | `test/realisme.test.ts`, `test/praat.test.ts` |
 | P7.2 | Informatieherkenning en privacy | In test | `test/privacy.test.ts` in alle vier de schermen |
 | P7.3 | Portofoon | In test | Dringend, herhalen en situatierapport in `test/realisme.test.ts` |
-| P7.4 | Statusovergangen | In uitvoering | Bestaande tests; eigen controle volgt |
-| P7.5 | Aanrijtijden | In uitvoering | Rijtijden staan in het rapport |
-| P7.6 | Samenwerking | In uitvoering | Eigen controle volgt |
-| P7.7 | Geluid | In uitvoering | Eigen controle volgt |
+| P7.4 | Statusovergangen | In test | `test/duurproef.test.ts`: niemand blijft vastzitten |
+| P7.5 | Aanrijtijden | In test | `test/rit.test.ts`, rijtijden in het rapport |
+| P7.6 | Samenwerking | In test | Browser met twee accounts: beide nemen op, en de tweede neemt waar als de leider wegvalt |
+| P7.7 | Geluid | Geïmplementeerd | Code nagelopen: los volume voor telefoon, portofoon en effecten. Niet beluisterd |
 | P7.8 | Communicatiecentrum | In test | `test/logboek.test.ts`, `test/opslag.test.ts`, browser op 1440 in klassiek |
 | P7.9 | Beoordeling | In test | `test/realisme.test.ts`, `test/bijzonder.test.ts`, rapport in de browser op alle breedtes |
-| P7.10 | Realisme in het beheer | In test | `test/beheermenu.test.ts`; naspelen in de browser volgt |
-| P7.11 | Automatische kwaliteitscontrole | In uitvoering | — |
-| P7.12 | Praktijktests | In uitvoering | Zie hieronder |
+| P7.10 | Realisme in het beheer | In test | `test/beheermenu.test.ts`, bewaren en terugzetten in de browser |
+| P7.11 | Automatische kwaliteitscontrole | In test | Testcentrum in het beheer, duurproeven |
+| P7.12 | Praktijktests | In test | Zie hieronder |
 
 ## P7.8 Communicatiecentrum
 - Acceptatie: markeren, ongelezen, tellers, spoed, zoeken, filters, volgorde, direct openen, breedte en hoogte instellen, bewaren en terugzetten.

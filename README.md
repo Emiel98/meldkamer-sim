@@ -17,7 +17,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Chat:** met eenheden, instanties en medespelers, ook terwijl je belt.
 - **Verdachten:** na een aanhouding maakt de eenheid zelf een vervolgmelding en rijdt naar het bureau. Via de politielijn komen aanvragen voor vervoer tussen straat, bureau en gevangenis.
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
-- **Opschalen:** middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, burgerhulp met AED, een verzamelplek en bijstand van een ander korps. Is er een andere speler in de buurt, dan komt de hulp van hem en krijgt hij daar geld voor. Eenheden vragen er zelf om als een incident groeit.
+- **Opschalen:** middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, burgerhulp met AED, een verzamelplek voor als het nog niet veilig is.
 - **Achtervolgingen:** een auto rijdt door na een stopteken. Je volgt hem live op de kaart, stuurt eenheden bij of staakt de achtervolging.
 - **Echt weer:** gladheid, mist, storm en regen in je gebied maken ritten langer en geven andere meldingen. Je kunt het uitzetten.
 - **Oud en nieuw:** van 31 december zes uur 's avonds tot nieuwjaarsochtend zes uur vanzelf, en daarbuiten te kiezen bij het begin van een dienst.

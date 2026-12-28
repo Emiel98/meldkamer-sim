@@ -6,4 +6,4 @@
 4. Voor elke commit `npm run vorm`, voor elke push `npm run ci:build`. Een push naar `staging` zet Cloudflare vanzelf online op de testsite.
 
 ## Hierna
-- P7.9 en P7.10 naspelen in de browser, daarna de rest van P7, P8 en P9.
+- Zie Wat nog openstaat in `P0-P10-EINDRAPPORT.md`.

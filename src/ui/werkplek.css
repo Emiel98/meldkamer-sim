@@ -1141,6 +1141,9 @@
       border-color: #7f9ab4;
       font-weight: 700;
     }
+    .knop.aan:hover:not(:disabled) {
+      background: #fff;
+    }
   }
   .vraaggroep {
     padding: 0.4em 0.45em;
@@ -2029,10 +2032,7 @@
   color: #e6f1fb;
   font-size: 14px;
 }
-.indeelbalk .knop[aria-pressed='false'] {
-  opacity: 0.6;
-  text-decoration: line-through;
-}
+
 .wpschermen:has(.sleepvat) .mon {
   outline: 1px solid #6cafe9;
 }
@@ -2040,9 +2040,21 @@
   grid-row: 2;
   min-width: 0;
 }
-.indeelbalk .knop {
+[data-layout='werkplek'] .wp .indeelbalk .knop {
   min-height: 32px;
   border-color: #6cafe9;
   background: #1d4a80;
   color: #fff;
+}
+[data-layout='werkplek'] .wp .indeelbalk .knop:hover:not(:disabled) {
+  background: #28609f;
+  color: #fff;
+}
+/* Een verborgen paneel: leesbaar, maar duidelijk uit. */
+[data-layout='werkplek'] .wp .indeelbalk .knop[aria-pressed='false'],
+[data-layout='werkplek'] .wp .indeelbalk .knop[aria-pressed='false']:hover:not(:disabled) {
+  border-style: dashed;
+  background: transparent;
+  color: #cfe0ee;
+  text-decoration: line-through;
 }

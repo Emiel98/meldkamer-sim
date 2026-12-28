@@ -4,19 +4,19 @@ Bijgewerkt op 28 december 2026. Alles gaat alleen naar `staging`. `main` (`5a559
 
 | Deel | Onderwerp | Status |
 |---|---|---|
-| P0 | Architectuur, beveiliging, betrouwbaarheid | Niet gestart |
-| P1 | Personeel, werving, opleidingen | In uitvoering, zie `P1-VOORTGANG.md` |
+| P0 | Architectuur, beveiliging, betrouwbaarheid | In test, zie `P0-VOORTGANG.md` |
+| P1 | Personeel, werving, opleidingen | In test, zie `P1-VOORTGANG.md` |
 | P2 | Voertuigen, gebouwen, standplaatsen | In test, zie `P2-VOORTGANG.md` |
 | P3 | Economie | In test, zie `P3-VOORTGANG.md` |
-| P4 | Meldingen en scenario's | Niet gestart |
-| P5 | Meldingsworkflow en incidentbeheer | In uitvoering, zie `P5-VOORTGANG.md` |
+| P4 | Meldingen en scenario's | In test, zie `P4-VOORTGANG.md` |
+| P5 | Meldingsworkflow en incidentbeheer | In test, zie `P5-VOORTGANG.md` |
 | P6 | Achtervolgingen | In test, zie `P6-VOORTGANG.md` |
-| P7 | Communicatie, realisme, beoordeling | In uitvoering, zie `P7-VOORTGANG.md` |
-| P8 | Beheer | In uitvoering, zie `P8-VOORTGANG.md` |
-| P9 | Werkplekken | In uitvoering, zie `P9-VOORTGANG.md` |
-| P10 | Eindcontrole | Niet gestart |
+| P7 | Communicatie, realisme, beoordeling | In test, zie `P7-VOORTGANG.md` |
+| P8 | Beheer | In test, zie `P8-VOORTGANG.md` |
+| P9 | Werkplekken | In test, zie `P9-VOORTGANG.md` |
+| P10 | Eindcontrole | In test, zie `P10-VOORTGANG.md` |
 
-Niet gestart betekent hier: in deze ronde nog niet nagelopen. Het spel heeft op die punten al veel. `ONTWIKKELPLAN-P0-P10.md` blijft staan als eerdere administratie.
+In test betekent: gebouwd, automatisch getest en grotendeels in de browser nagespeeld. Wat nog openstaat, staat in `P0-P10-EINDRAPPORT.md`. `ONTWIKKELPLAN-P0-P10.md` blijft staan als eerdere administratie.
 
 ## Publicaties op staging
 | Commit | Inhoud | Actions | Cloudflare |

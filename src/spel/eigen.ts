@@ -141,7 +141,6 @@ export function gebruikEigen(l: EigenMelding[] | undefined): void {
     }),
   );
 }
-export const eigenNu = (): EigenMelding[] => nu ?? [];
 /** Bij een nieuwe lijst tijdens een dienst: wat nog loopt, blijft bestaan zoals het was. */
 export const metLopend = (oud: EigenMelding[] | undefined, l: EigenMelding[], bezig: Set<string>): EigenMelding[] => [
   ...l.filter((e) => !(bezig.has(e.id) && oud?.some((x) => x.id === e.id))),
