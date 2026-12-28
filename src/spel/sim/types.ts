@@ -191,6 +191,7 @@ export interface Porto {
   t: number;
   tekst: string;
   /** wacht op antwoord van de centralist */ vraag: boolean;
+  urgent?: boolean;
   incident?: string;
   antwoord?: number;
   pat?: string;
