@@ -282,7 +282,7 @@ export class Kaart {
           zIndexOffset: 2000,
           interactive: !this.klein,
         }).addTo(m);
-        if (!this.klein) k.getElement()?.setAttribute('aria-label', j.auto);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', `${j.auto}, ${j.kenteken}, achtervolging`);
         k.on('click', () => this.stuur({ d: 'kies', incident: j.incident }));
         this.jacht.set(j.id, k);
       } else {
@@ -293,6 +293,7 @@ export class Kaart {
           el.dataset.h = html;
         }
       }
+      if (!this.klein) k.getElement()?.setAttribute('title', `${j.auto} · ${j.kenteken} · ${Math.max(0, Number(j.snel) || 0)} km/u`);
       // De auto blijft in beeld zolang je dit incident bekijkt.
       if (!this.klein && nu?.id === j.incident && !m.getBounds().pad(-0.18).contains([j.ll[1], j.ll[0]]))
         m.panTo([j.ll[1], j.ll[0]], { animate: true });
