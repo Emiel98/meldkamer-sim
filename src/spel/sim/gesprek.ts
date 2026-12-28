@@ -177,7 +177,7 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     ? 'kalm' : wachtLang && m.gemoed === 'bang' ? 'paniek' : m.gemoed;
   let l = vragenUit(t, (v) => v in bron);
   // Een geruststelling verandert de toon, nooit de feiten of urgentie van de melding.
-  if (!l.length && !g.extern && g.lijn === '112' &&
+  if ((!l.length || l.every((v) => v === 'rustig' || v === 'blijf')) && !g.extern && g.lijn === '112' &&
       /^(?:blijf rustig|probeer rustig te blijven|ik blijf aan de lijn|ik blijf bij u|u bent niet alleen)[.! ]*$/i.test(t.trim())) {
     const eerder = g.regels.filter((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.').length;
     if (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') {
@@ -185,6 +185,7 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     } else {
       zeg('Begrepen. Ik luister naar u.');
     }
+    bekend(s, g, l);
     return;
   }
   const los = l.length ? undefined : gewoonweg(t);
