@@ -401,12 +401,12 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
         continue;
       }
       const x = WAGEN[w.rol],
-        vast = hier.filter((m) => m.wagen === w.id),
+        vast = hier.filter((m) => m.wagen === w.id && m.d === ROLDIENST[w.rol]),
         kan = (m: Mens) => m.spec.includes(x.spec!),
         sv = x.spec ? vast.filter(kan).slice(0, x.met) : [],
-        sp = [...sv, ...(x.spec ? pak(x.met - sv.length, kan) : [])],
+        sp = [...sv, ...(x.spec ? pak(x.met - sv.length, (m) => m.d === ROLDIENST[w.rol] && kan(m)) : [])],
         rv = vast.filter((m) => !sp.includes(m)).slice(0, x.bemand - x.met),
-        rest = [...rv, ...pak(x.bemand - x.met - rv.length, (m) => !sp.includes(m))],
+        rest = [...rv, ...pak(x.bemand - x.met - rv.length, (m) => m.d === ROLDIENST[w.rol] && !sp.includes(m))],
         deel = [...sv, ...vast.filter((m) => !sv.includes(m))].slice(0, x.bemand);
       if (sp.length < x.met) {
         const n = x.met - sp.length;
