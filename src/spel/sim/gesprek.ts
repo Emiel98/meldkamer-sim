@@ -171,7 +171,10 @@ export function zegtBeller(s: Spel, g: Gesprek): void {
     zeg = (x: string): void => zegt(s, g, 'b', x);
   // Afgeleid uit de gespreksgeschiedenis: geen nieuw opslagformaat nodig.
   const gerust = g.regels.filter((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.').length;
-  const gemoed = gerust && (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') ? 'kalm' : m.gemoed;
+  const wachtLang = g.opgenomen !== undefined && s.tijd - g.opgenomen >= 120 &&
+    !s.incidenten.some((i) => i.zaak === g.zaak && i.ingezet.length > 0);
+  const gemoed = gerust && (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward')
+    ? 'kalm' : wachtLang && m.gemoed === 'bang' ? 'paniek' : m.gemoed;
   let l = vragenUit(t, (v) => v in bron);
   // Een geruststelling verandert de toon, nooit de feiten of urgentie van de melding.
   if (!l.length && !g.extern && g.lijn === '112' &&
