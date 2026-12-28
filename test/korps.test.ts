@@ -6,6 +6,8 @@ import { NL } from '../src/spel/nederland';
 import { ranglijst } from '../src/spel/account';
 import {
   beurtPrijs,
+  doeBeheer,
+  geldstromen,
   BASIS_AANNAME,
   kortKorps,
   moetNaGarage,
@@ -530,6 +532,33 @@ describe('ervaring, onderhoud en ranglijst', () => {
     expect(k.wagens[0].slijt).toBeUndefined();
     expect(doeKorps(k, { d: 'beurt', ids: [w.id] }, NL, T)).toHaveProperty('fout');
   });
+  it('onderhoud van meerdere voertuigen vereist het volledige getoonde bedrag', () => {
+    const k = vol();
+    const wagens = k.wagens.slice(0, 2);
+    for (const w of wagens) w.slijt = 80;
+    const som = wagens.reduce((n, w) => n + beurtPrijs(w, T), 0);
+    const ids = wagens.map(w => w.id);
+    k.geld = som - 1;
+    const voor = structuredClone(k);
+    expect(fout(k, { d: 'beurt', ids })).toContain('nodig');
+    expect(k).toEqual(voor);
+    k.geld = som;
+    const klaar = goed(k, { d: 'beurt', ids: [...ids, ids[0]] });
+    expect(klaar.geld).toBe(0);
+    expect(klaar.wagens.filter(w => ids.includes(w.id)).every(w => !w.slijt)).toBe(true);
+    expect(klaar.boek[0].b).toBe(-som);
+    expect(klaar.boek[0].wat).toBe('Onderhoud, 2 voertuigen');
+    expect(fout(klaar, { d: 'beurt', ids })).toContain('geen onderhoud');
+  });
+  it('automatisch onderhoud blijft betaalbare voertuigen afzonderlijk onderhouden', () => {
+    const k = vol();
+    for (const w of k.wagens) w.slijt = 80;
+    k.geld = beurtPrijs(k.wagens[0], T);
+    const klaar = goed(k, { d: 'auto', aan: true });
+    expect(klaar.geld).toBe(0);
+    expect(klaar.wagens[0].slijt).toBeUndefined();
+    expect(klaar.wagens.slice(1).every(w => w.slijt === 80)).toBe(true);
+  });
   it('onderhoud kan vanzelf, en gaat nooit onder nul', () => {
     let k = goed(vol(), { d: 'auto', aan: true });
     k = werk(k, 30, [k.wagens[0].id]);
@@ -619,5 +648,44 @@ describe('samen spelen met een ander korps', () => {
     expect(vanMij({ kamer: '' }, kamer, ids)).toEqual([]);
     expect(vanMij(null, kamer, ids)).toEqual([]);
     expect(vanMij({ kamer: 'korps_abc_4' }, undefined, ids)).toEqual([]);
+  });
+});
+
+
+describe('P3 cumulatieve geldstromen', () => {
+  it('bewaart inkomsten en uitgaven na meer dan zestig boekingen en herladen', () => {
+    let k = begin('Apeldoorn');
+    const start = k.geld;
+    for (let i = 0; i < 80; i++) {
+      const u = doeBeheer(k, { d: 'geld', b: i % 2 ? -25 : 100, reden: 'Testboeking' }, NL, T + i);
+      if ('fout' in u || !u.k) throw new Error('Testboeking mislukt');
+      k = JSON.parse(JSON.stringify(u.k)) as Korps;
+    }
+    expect(k.boek).toHaveLength(60);
+    expect(k.geld).toBe(start + 3000);
+    expect(geldstromen(k, T + 80)).toMatchObject({ inkomsten: 4000, uitgaven: 1000, volledig: true });
+  });
+  it('migreert oude historie precies eenmaal en blijft onvolledigheid vermelden', () => {
+    const k = begin('Apeldoorn');
+    delete k.geldstromen;
+    k.boek = [{ t: T - 10, wat: 'Oud inkomen', b: 200 }, { t: T - 20, wat: 'Oude aankoop', b: -50 }];
+    expect(geldstromen(k, T)).toEqual({ inkomsten: 200, uitgaven: 50, vanaf: T - 20, volledig: false });
+    expect(k.geldstromen).toBeUndefined();
+    const u = doeBeheer(k, { d: 'geld', b: 100, reden: 'Nieuwe boeking' }, NL, T);
+    if ('fout' in u || !u.k) throw new Error('Testboeking mislukt');
+    expect(geldstromen(u.k, T)).toEqual({ inkomsten: 300, uitgaven: 50, vanaf: T - 20, volledig: false });
+    expect(geldstromen(werkBij(u.k, T + 1), T + 1)).toEqual(u.k.geldstromen);
+    expect(k.geldstromen).toBeUndefined();
+  });
+  it('telt samengevoegde salarisboekingen eenmaal en betaalt een herhaling niet', () => {
+    let k = begin('Apeldoorn');
+    const a = betaal(k, 'geldstroom-test', 0, [{ m: 'hart', c: 8 }], T);
+    const b = betaal(a.k, 'geldstroom-test', 1, [{ m: 'hart', c: 9 }], T + 1);
+    expect(b.k.boek).toHaveLength(1);
+    expect(b.k.boek[0].b).toBe(a.erbij + b.erbij);
+    expect(geldstromen(b.k, T).inkomsten).toBe(a.erbij + b.erbij);
+    k = betaal(b.k, 'geldstroom-test', 0, [{ m: 'hart', c: 8 }, { m: 'hart', c: 9 }], T + 2).k;
+    expect(k.geld).toBe(b.k.geld);
+    expect(k.geldstromen).toEqual(b.k.geldstromen);
   });
 });

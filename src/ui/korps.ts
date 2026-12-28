@@ -86,7 +86,7 @@ function kostenoverzicht(k: Korps, n: Nederland): TemplateResult {
     <details><summary class="in2">Personeel</summary>${DIENSTEN.map(d => rij(DIENST[d] + ' – basis', mensPrijs(k, d, { id: '', naam: '' }, nu)))}</details>
     <details><summary class="in2">Opleidingen (per medewerker)</summary>${(Object.keys(OPLEIDING) as Spec[]).map(sp => rij(OPLEIDING[sp].naam, lesPrijs(sp, nu)))}</details>
     <details><summary class="in2">Opleidingscentra en uitbreidingen</summary>${DIENSTEN.map(d => rij(DIENST[d], schoolPrijs(d)))}${rij('Extra leslokaal', lokaalPrijs())}</details>
-    <details><summary class="in2">Voertuigonderhoud</summary>${k.wagens.length ? k.wagens.map(w => rij(w.id + " – " + ROL[w.rol], beurtPrijs(w))) : html`<p class="in2">Nog geen voertuigen.</p>`}</details>
+    <details><summary class="in2">Voertuigonderhoud</summary>${k.wagens.length ? k.wagens.map(w => rij(w.id + " – " + ROL[w.rol], beurtPrijs(w, nu))) : html`<p class="in2">Nog geen voertuigen.</p>`}</details>
     <details><summary class="in2">Extra meldkamers</summary>${n.mk.map((m, i) => meldkamersVan(k).includes(i) ? html`<div class="doerij"><span>${m.naam}</span><em>In bezit</em></div>` : html`<div class="doerij"><span>${m.naam}<small>${waaromNiet(k, i)}</small></span><em>${euro(mkPrijs(k, i, nu))}</em></div>`)}</details>
     <details><summary class="in2">Overig</summary>${rij('Drone', dronePrijs(nu))}</details>
   </section>`;
@@ -1015,7 +1015,7 @@ function garage(k: Korps): TemplateResult | typeof nothing {
     som = l.reduce((a, w) => a + beurtPrijs(w), 0),
     nodig = moetNaGarage(k).length;
   if (!k.wagens.some((w) => w.slijt) && !k.auto) return nothing;
-  return html`<section class="garage ${nodig ? 'nodig' : ''}"><div><b>${nodig ? `${nodig} ${nodig === 1 ? 'voertuig heeft' : 'voertuigen hebben'} onderhoud nodig` : 'Onderhoud'}</b><small>${nodig ? 'Ze vertrekken trager, en vallen op den duur onderweg stil.' : 'Voertuigen slijten van elke melding. Vanaf 70% vertrekken ze trager.'}</small></div>${l.length ? html`<button class="knop ${nodig ? 'groen' : ''}" ?disabled=${st.bezig || k.geld < Math.min(...l.map((w) => beurtPrijs(w)))} @click=${() => stuur({ d: 'beurt', ids: l.map((w) => w.id) }, 'De voertuigen zijn nagekeken.')}>Kijk ${l.length === 1 ? l[0].id : `alle ${l.length}`} na voor ${euro(som)}</button>` : nothing}
+  return html`<section class="garage ${nodig ? 'nodig' : ''}"><div><b>${nodig ? `${nodig} ${nodig === 1 ? 'voertuig heeft' : 'voertuigen hebben'} onderhoud nodig` : 'Onderhoud'}</b><small>${nodig ? 'Ze vertrekken trager, en vallen op den duur onderweg stil.' : 'Voertuigen slijten van elke melding. Vanaf 70% vertrekken ze trager.'}</small></div>${l.length ? html`<button class="knop ${nodig ? 'groen' : ''}" ?disabled=${st.bezig || k.geld < som} @click=${() => stuur({ d: 'beurt', ids: l.map((w) => w.id) }, 'De voertuigen zijn nagekeken.')}>Kijk ${l.length === 1 ? l[0].id : `alle ${l.length}`} na voor ${euro(som)}</button>` : nothing}
     <label class="vink"><input type="checkbox" .checked=${live(!!k.auto && heeft('onderhoud'))} ?disabled=${st.bezig || !heeft('onderhoud')} @change=${(e: Event) => void stuur({ d: 'auto', aan: (e.target as HTMLInputElement).checked })} /><span>Doe het onderhoud vanzelf<small>${heeft('onderhoud') ? 'Na elke melding, zodra een voertuig op 70% zit en er genoeg geld is' : 'Dit hoort bij premium. Je stuurt voertuigen nu zelf naar het onderhoud'}</small></span></label></section>`;
 }
 const slijtbalk = (w: Wagen): TemplateResult => {

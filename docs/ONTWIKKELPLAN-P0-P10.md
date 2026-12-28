@@ -261,3 +261,22 @@ P3: centraal kostenoverzicht uitbreiden met extra meldkamers en resterende koste
 | P10.23 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
 | P10.24 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
 | P10.25 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## Uitvoeringslog 28 december 2026 — P3
+
+De oorspronkelijke tabel bevat geen subopdrachtomschrijvingen. Teruggevonden oudere opdrachten gebruiken een andere nummering (bijvoorbeeld P3.10 voor incidentbeloningen, terwijl het vorige hervatbericht extra meldkamers noemt). De nummering wordt daarom niet stilzwijgend opnieuw ingevuld. De oorspronkelijke uitgebreide opdrachttekst is opgevraagd; onafhankelijke reparaties gaan door.
+
+### P3 — handmatig voertuigonderhoud en financiële regressies
+
+- Prioriteit: Hoog. Status: In test.
+- Opdracht: laat de getoonde totaalprijs, servercontrole, afschrijving en onderhoudsresultaat bij een groepsaankoop overeenkomen; behoud automatisch onderhoud per betaalbaar voertuig. Verifieer cumulatieve inkomsten/uitgaven bij afgekapt transactieboek, oude accounts en herhaalde incidentbetaling.
+- Gevonden fout: de knop voor alle voertuigen controleerde alleen de goedkoopste onderhoudsbeurt. De server deed hetzelfde en onderhield vervolgens slechts een betaalbaar deel, ondanks de bevestiging dat de voertuigen waren nagekeken.
+- Opgelost: zowel frontend als server vereisen het volledige totaalbedrag bij handmatig onderhoud. Dubbele ID's tellen eenmaal. Automatisch onderhoud blijft per voertuig werken. Kostenoverzicht gebruikt één tijdstip voor alle onderhoudsprijzen.
+- Bestanden: `src/spel/korps.ts`, `src/ui/korps.ts`, `test/korps.test.ts`, dit ontwikkelplan.
+- Tests: eerste volledige `npm run ci:build` geslaagd (48 bestanden, 1927 tests; build geslaagd). Gerichte aanvullende controle: 35 korpstests geslaagd, inclusief vijf nieuwe regressies. TypeScript na bronwijziging geslaagd. Definitieve volledige `npm run ci:build` geslaagd: 48 bestanden, 1932 tests, TypeScript en Vite-build.
+- Commit: zie de commit die dit uitvoeringslog toevoegt. Cloudflare-build en deployment van deze wijziging: nog niet gestart.
+- Praktijktest: staging geopend; accountformulier zichtbaar. Ingelogde browserpraktijktest nog niet uitgevoerd. Geen echte spelersgegevens gewijzigd.
+- Testlocatie: Korps → Voertuigen → Onderhoud; Korps → Voortgang → Geld en Kostenoverzicht.
+- Resterend: ingelogde browsercontrole, nieuwe staging-build en deployment controleren; volledige P3 en overige fases blijven open.
+- Hervatpunt: volledige controle afronden, commit uitsluitend naar staging pushen, Cloudflare-build/deployment verifiëren. Daarna kostenoverzicht en aankoopvoorwaarden verder afwerken.
+- Laatste wijzigingsdatum: 2026-12-28 (Europe/Amsterdam).

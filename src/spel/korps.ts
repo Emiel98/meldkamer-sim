@@ -974,7 +974,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const ids = new Set(Array.isArray(a.ids) ? a.ids : []),
         l = k.wagens.filter((w) => ids.has(w.id) && w.slijt);
       if (!l.length) return f('Deze voertuigen hebben nog geen onderhoud nodig.');
-      const b = Math.min(...l.map((w) => beurtPrijs(w, nu)));
+      const b = l.reduce((som, w) => som + beurtPrijs(w, nu), 0);
       if (k.geld < b) return arm(b);
       naarGarage(
         k,
