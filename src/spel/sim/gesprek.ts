@@ -342,3 +342,14 @@ export function draaiVerhaal(s: Spel, g: Gesprek): void {
       if (f) noteer(s, i, wieNr(g.door ?? EERST), f);
     }
 }
+
+/** Een ongeruste melder vraagt uit zichzelf naar hulp, maximaal eenmaal per gesprek. */
+export function spontaneBeller(s: Spel, g: Gesprek): void {
+  if (g.extern || g.chat || g.lijn !== '112' || g.soort === 'dubbel' || g.status !== 'gesprek' || g.bezig || g.opgenomen === undefined) return;
+  const { m } = zaakVan(s, g.zaak);
+  if (m.geen || m.lastig || s.tijd - g.opgenomen < 90 || s.incidenten.some(i => i.zaak === g.zaak && i.ingezet.length > 0)) return;
+  const zinnen = ['Weet u al wanneer er hulp komt?', 'Kunt u al iemand sturen?', 'Is er al hulp onderweg?'];
+  if (g.regels.some(r => r.w === 'b' && zinnen.includes(r.t))) return;
+  if (m.gemoed !== 'bang' && m.gemoed !== 'paniek' && m.gemoed !== 'gehaast') return;
+  zegt(s, g, 'b', zinnen[Math.floor(kans(s) * zinnen.length)]);
+}
