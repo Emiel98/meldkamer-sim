@@ -36,6 +36,8 @@ export function bekendeInfo(s: Spel, g: Gesprek): Set<string> {
     if (regels.some((t) => bevat(t, nr) || (!!getal && bevat(t, norm(getal)) &&
         (!!richting && bevat(t, richting) || /\b(hectometerpaal|paal)\b/.test(t))))) uit.add('paal');
   }
+  // Een expliciet genoemde plaats bij de juiste straat telt ook zonder aparte plaatsvraag.
+  if (p.straat && p.plaats && regels.some((t) => bevat(t, norm(p.straat)) && bevat(t, norm(p.plaats)))) uit.add('plaats');
   // Wanneer de exacte straat én huisnummer samen zijn genoemd, is die informatie bekend.
   if (w.nr && p.straat && regels.some((t) => bevat(t, norm(p.straat)) && bevat(t, norm(w.nr!)))) uit.add('adres');
   return uit;
