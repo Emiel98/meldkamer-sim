@@ -20,6 +20,7 @@ export interface Speler {
   /** zoveel seconden wachten met alarmeren */ wacht?: number;
   /** zet de prioriteit niet hoger als dat wordt gevraagd */ geenHaast?: boolean;
   /** stuurt deze eenheden meteen mee */ extra?: Rol[];
+  /** stuurt niemand terug als het meevalt */ laatKomen?: boolean;
   /** doet na het eerste alarm niets meer */ stil?: boolean;
 }
 function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
@@ -40,6 +41,7 @@ function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
     if (p.soort === 'alert') doe(s, { d: 'waarschuw', incident: van, soort: 'nl' }, R);
     if (p.soort === 'erger' && p.x && !o.geenHaast)
       doe(s, { d: 'form', incident: van, veld: { prio: p.x as 1 | 2 } }, R);
+    if (p.soort === 'mee' && !o.laatKomen) doe(s, { d: 'mee', incident: van }, R);
     if (p.rol) {
       doe(s, { d: 'voorstel', incident: van, rol: p.rol }, R);
       doe(s, { d: 'alarmeer', incident: van }, R);

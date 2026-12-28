@@ -46,6 +46,7 @@ function regel(s: Spel, i: Incident): void {
     if (p.soort === 'erger' && p.x) doe(s, { d: 'form', incident: van, veld: { prio: p.x as 1 | 2 } }, R);
     if (p.soort === 'grip' && p.x) doe(s, { d: 'grip', incident: van, x: p.x }, R);
     if (p.soort === 'alert') doe(s, { d: 'waarschuw', incident: van, soort: 'nl' }, R);
+    if (p.soort === 'mee') doe(s, { d: 'mee', incident: van }, R);
     if (p.rol) {
       doe(s, { d: 'voorstel', incident: van, rol: p.rol }, R);
       doe(s, { d: 'alarmeer', incident: van }, R);

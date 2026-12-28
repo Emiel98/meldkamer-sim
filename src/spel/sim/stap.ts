@@ -17,6 +17,7 @@ import { noteert } from './buiten';
 import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
 import { doe } from './doen';
 import { stapErger, teLaat } from './erger';
+import { stapMeevaller } from './meevaller';
 import { bel, draaiVerhaal, ophangen, zegtBeller, spontaneBeller } from './gesprek';
 import { aanwezig, goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
 import { weet } from './opdracht';
@@ -282,6 +283,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (m.later && z.laterGemeld === undefined) return;
   const loopt = incs[0] === i && stapErger(s, i, z, m, eerste, sinds),
     groeit = groei(s, i, z, m, eerste, sinds) || loopt;
+  if (incs[0] === i) stapMeevaller(s, z, m, w, incs, sinds);
   const externen = externBij(m);
   if (eerste && sinds !== undefined && s.tijd - sinds > 200)
     for (const [n, x] of externen.entries()) {

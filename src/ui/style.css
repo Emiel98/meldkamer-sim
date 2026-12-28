@@ -7386,6 +7386,10 @@ select.koppel {
   display: inline-flex;
   gap: 6px;
   margin-left: 10px;
+  vertical-align: middle;
+}
+.vak > h2 span > .lijstknoppen {
+  margin-left: 10px;
 }
 .lijstknoppen .logknop {
   min-height: 26px;

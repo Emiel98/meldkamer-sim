@@ -77,6 +77,10 @@ export interface Zaak {
     /** verandert niet meer */ uit?: true;
     /** alles was er al voordat het erger kon worden */ voor?: true;
   };
+  /** wie er terug kon omdat het meeviel; een lege lijst betekent dat niemand het meldde */ mee?: {
+    op: number;
+    wie: string[];
+  };
   burgernet?: { t: number; op: number; /** er was een signalement */ weet: boolean; uit?: 'tip' | 'niets' };
   aed?: { op: number; er?: boolean };
   /** de drone boven dit incident */ drone?: Drone;
@@ -447,4 +451,5 @@ export type Actie =
   | /** lastige meldingen aan of uit */ { d: 'lastig'; aan: boolean }
   | /** een geplande avond begint of stopt */ { d: 'event'; e: EventNu | null }
   | /** laat een eenheid gaan die er eerder is dan wie klaarstaat */ { d: 'wissel'; incident: string }
+  | /** stuurt terug wie volgens de eenheid niet nodig is */ { d: 'mee'; incident: string }
   | { d: 'stop' };

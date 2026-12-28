@@ -3,9 +3,9 @@ import { GRIP, isOudNieuw, gevaarBij, jaagt, schaalNaam, WEERTEKST } from '../sp
 import type { Rol } from '../spel/eenheden';
 import { plek } from '../spel/gebied';
 import { soort } from '../spel/meldingen';
-import { eenheid, klok, uurNu, type Incident, type Porto, type Spel } from '../spel/sim';
+import { eenheid, kanTerug, klok, uurNu, type Incident, type Porto, type Spel } from '../spel/sim';
 import { ic } from './icons';
-import { leidt, naarScherm, stuur, ui, ververs } from './staat';
+import { leidt, naarScherm, st, stuur, ui, ververs } from './staat';
 
 /* Alles wat een incident groter maakt dan een gewone inzet. Beide layouts tonen dit als tabblad bij het incident. */
 const GROOT = ['schaal', 'grip', 'alert'];
@@ -40,11 +40,16 @@ export function grootknop(p: Porto, i: Incident | undefined): TemplateResult | t
         }}>Kondig GRIP ${n} af</button>`
       : html`<button class="knop groen" @click=${() => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' })}>Verstuur NL-Alert</button>`;
 }
-/** Wordt het erger, dan vraagt de eenheid om meer haast. */
+/** Wordt het erger, dan vraagt de eenheid om meer haast. Valt het mee, dan kan er iemand terug. */
 export const ergerknop = (p: Porto, i: Incident | undefined): TemplateResult | typeof nothing =>
   p.soort === 'erger' && p.x && i?.status === 'open' && i.prio && i.prio > p.x
     ? html`<button class="knop groen" @click=${() => stuur({ d: 'form', incident: i.id, veld: { prio: p.x as 1 | 2 } })}>Zet op prioriteit ${p.x}</button>`
-    : nothing;
+    : p.soort === 'mee' && i?.status === 'open' && st.s && kanTerug(st.s, st.s.zaken[i.zaak]).length
+      ? html`<button class="knop groen" @click=${() => {
+          stuur({ d: 'mee', incident: i.id });
+          stuur({ d: 'porto', id: p.id });
+        }}>Stuur terug</button>`
+      : nothing;
 const knop = (
   naam: string,
   uitleg: unknown,

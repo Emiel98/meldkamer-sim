@@ -1,0 +1,43 @@
+# Handleiding Meldkamer
+
+## Beginnen
+1. Maak een account met een naam en een wachtwoord. Bewaar de herstelcode goed: daarmee kies je een nieuw wachtwoord als je het oude vergeet.
+2. Kies een meldkamer en een stad of dorp als basis.
+3. Vul je posten. Met **Kies voor mij** kun je meteen rijden.
+4. Volg de leerdienst als je nieuw bent. Kies daarna **Begin alleen** of **Begin samen**.
+
+## Een melding afhandelen
+1. **Neem op.** Je ziet alleen het gebied van de beller, niet het adres of nummer.
+2. **Vraag door.** Begin met het adres en wat er is gebeurd. Je kunt ook zelf typen of praten.
+3. **Vul in.** Typ de straat, de soort en kies de prioriteit. Elke echte straat in je gebied is te vinden.
+4. **Maak incident.** Belt iemand over iets wat al loopt, kies dan **Koppel aan een incident**.
+5. **Stuur eenheden.** Neem het voorstel over of kies zelf, en alarmeer.
+6. **Luister naar de portofoon.** Eenheden vragen soms om meer hulp of om informatie.
+7. **Sluit af** als alles klaar is. Je krijgt een cijfer. Met **Bekijk waarom** zie je wat je kunt verbeteren.
+
+Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
+
+## Achtervolging
+De auto staat op de kaart met kenteken, snelheid en richting. Stuur extra eenheden om hem klem te rijden. Wordt het te gevaarlijk, bijvoorbeeld door gladheid, dan is stoppen een goede keuze.
+
+## Je korps
+- **Personeel:** basispersoneel kun je altijd aannemen. Specialisten wisselen elke drie uur.
+- **Opleiding:** koop eerst een opleidingscentrum van € 500.000 per dienst. Daarna betaal je per persoon. De tijd loopt door als je het spel sluit.
+- **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
+- **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.
+
+## Samen spelen
+Kies **Begin samen** en deel de code. In het venster **Samen spelen** kies je wie de aanname en wie de uitgifte doet. Valt de leider weg, dan neemt een ander het na een paar tellen over.
+
+## Je werkplek indelen
+- **Werkplek:** kies **Indeling**. Sleep panelen, maak ze groter of kleiner, of verberg ze. **Herstel standaard** zet alles terug.
+- **Klassiek:** sleep de randen tussen de vakken. Dubbelklik op een rand voor de standaardmaat.
+- **Meer schermen:** kies **Schermen verdelen** en open een onderdeel in een eigen venster.
+
+## Voor beheerders
+Ga naar `/beheer`.
+- **Vandaag:** wie speelt er, problemen van spelers, en bij **Status** of alles werkt en welke versie er draait.
+- **Spelers:** een korps aanpassen, waarschuwen, blokkeren, overal uitloggen of een reservekopie terugzetten.
+- **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon en cijfers.
+- **Geld en groei:** prijzen, begin, groei en premium.
+- **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

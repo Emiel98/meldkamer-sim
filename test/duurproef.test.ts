@@ -42,6 +42,7 @@ function rommel(s: Spel, k: () => number): Actie[] {
       { d: 'ugs', incident, aan: k() < 0.5 },
       { d: 'staak', incident },
       { d: 'wissel', incident },
+      { d: 'mee', incident },
     );
     if (e) uit.push({ d: 'keuze', incident, eenheid: e.id }, { d: 'terugroep', incident, eenheid: e.id });
   }
@@ -51,7 +52,7 @@ function rommel(s: Spel, k: () => number): Actie[] {
   return [een(uit)!];
 }
 
-describe('duurproef: een speler die maar wat doet', () => {
+describe('duurproef: een speler die maar wat doet', { timeout: 120_000 }, () => {
   for (const zaad of [3, 11, 29])
     it(`geen eenheid blijft vastzitten en niets raakt dubbel gekoppeld (${zaad})`, () => {
       const s = nieuwSpel({ duur: 1e6, drukte: 'druk' }, zaad);

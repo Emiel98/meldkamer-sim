@@ -10,6 +10,7 @@ import { eenheid, noteer, takenVan, wieNr } from './basis';
 import { beoordeel } from './cijfer';
 import { mag, voorstel } from './kiezen';
 import { maakZelf } from './gesprek';
+import { kanTerug, noteerTerug } from './meevaller';
 import { roep, zend } from './porto';
 import { anderePrio, los, vertrek } from './rijden';
 import type { Actie, Spel } from './types';
@@ -104,6 +105,22 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       break;
     case 'wissel':
       wissel(s, r, i, wie);
+      break;
+    case 'mee':
+      if (i?.status === 'open') {
+        const l = kanTerug(s, s.zaken[i.zaak]);
+        if (!l.length) break;
+        noteerTerug(s, i, nr, l);
+        for (const x of l) {
+          const e = eenheid(s, x);
+          los(
+            s,
+            r,
+            s.incidenten.find((q) => q.id === e.incident)!,
+            e,
+          );
+        }
+      }
       break;
     case 'opnieuw': {
       const t = i?.taken.findLast((x) => x.eenheid === a.eenheid && !x.weg);

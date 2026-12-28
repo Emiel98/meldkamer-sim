@@ -366,6 +366,8 @@ function cijferErger(z: Zaak, i: Incident | undefined, b: Oordeel): void {
 /** Wat er verder meetelt bij een gewone melding. */
 function cijferVerder(f: Feiten, b: Oordeel): void {
   const { s, z, m, i, pat } = f;
+  if (z.mee?.wie.length && !z.mee.wie.some((x) => s.incidenten.some((q) => q.zaak === z.id && q.terplaatse[x])))
+    b.goed.push('Op tijd teruggestuurd wie niet nodig was');
   if (i && i.overbodig > 0)
     b.punt(
       Math.max(3, 9 - i.overbodig * 2),

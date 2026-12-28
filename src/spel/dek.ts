@@ -10,6 +10,7 @@ import {
   gebied,
   gesprekNu,
   incidentNu,
+  kanTerug,
   klok,
   magAntwoord,
   nogOpen,
@@ -743,6 +744,21 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
             { a: [{ d: 'form', incident: q.id, veld: { prio: p.x as 1 | 2 } }] },
           )
         : undefined;
+    if (p.soort === 'mee' && q?.status === 'open' && kanTerug(x, x.zaken[q.zaak]).length)
+      return [
+        k(
+          `mee:${p.id}`,
+          'Stuur terug',
+          { i: 'terug', k: 'groen', b: 4, h: 2 },
+          {
+            a: [
+              { d: 'mee', incident: q.id },
+              { d: 'porto', id: p.id },
+            ],
+          },
+        ),
+        klaar('Begrepen', { b: 4, h: undefined, k: 'gewoon' }),
+      ];
     if (p.rol && q && mijn.includes(ROLDIENST[p.rol[0]]))
       return [
         ...(haast ? [haast] : []),

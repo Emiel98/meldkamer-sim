@@ -42,7 +42,7 @@ export interface RealismeRegels {
   /** na zoveel seconden wordt een vraag over de porto dringend */ dringend: number;
   /** eenheden vertellen tussendoor hoe het gaat */ sitrep: boolean;
   /** diensten melden dat ze samen afstemmen */ samen: boolean;
-  /** hoe vaak er iets onverwachts gebeurt, zoals pech of een tweede beller, in procenten van gewoon */ onverwacht: number;
+  /** hoe vaak er iets onverwachts gebeurt, zoals pech, een tweede beller of een melding die meevalt, in procenten van gewoon */ onverwacht: number;
   /** hoeveel tijd een speler krijgt voor een 10, in procenten van gewoon */ tijd: number;
   /** hoe zwaar elk onderdeel telt, in procenten van gewoon */ weging: Record<Deel, number>;
 }
@@ -127,7 +127,7 @@ export const REALISMEVELD: Record<
   },
   onverwacht: {
     naam: 'Onverwachte gebeurtenissen',
-    uitleg: 'Pech onderweg en een tweede beller. Bij 0 nooit, bij 100 gewoon.',
+    uitleg: 'Pech onderweg, een tweede beller en een melding die meevalt. Bij 0 nooit, bij 100 gewoon.',
     eenheid: '%',
     min: 0,
     max: 300,
