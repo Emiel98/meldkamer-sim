@@ -1,3 +1,4 @@
+import { nummerBekend } from './bellers';
 /** Wat de speler doet. Bellers en instanties: opnemen, vragen, invullen en bellen. */
 import { vul } from '../meldingen';
 import { snelVan } from '../nummers';
@@ -105,7 +106,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
         g.voor,
       );
       g.incident = n.id;
-      noteer(s, n, nr, `${n.melder}, ${gebied(s, g)}, ${nummerVan(s, g)}`);
+      noteer(s, n, nr, `${n.melder}, ${gebied(s, g)}, ${nummerBekend(s, g) ? nummerVan(s, g) : 'nummer onbekend'}`);
       if (g.soort !== 'dubbel') noteer(s, n, nr, `Melder: ${openingVan(s, g)}`);
       if (g.soort !== 'dubbel')
         for (const v of g.gevraagd) {
@@ -197,6 +198,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
     case 'terugbel': {
       if (g) break;
       const eerst = a.gesprek ? s.gesprekken.find((x) => x.id === a.gesprek && !x.extern) : undefined;
+      if (eerst && !nummerBekend(s, eerst)) break;
       if (eerst && !s.incidenten.some((x) => x.zaak === eerst.zaak && x.status === 'open')) {
         belAf(s, eerst, wie);
         break;
