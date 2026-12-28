@@ -348,6 +348,20 @@ export function spontaneBeller(s: Spel, g: Gesprek): void {
   if (g.extern || g.chat || g.lijn !== '112' || g.soort === 'dubbel' || g.status !== 'gesprek' || g.bezig || g.opgenomen === undefined) return;
   const { m } = zaakVan(s, g.zaak);
   if (m.geen || m.lastig || s.tijd - g.opgenomen < 90 || s.incidenten.some(i => i.zaak === g.zaak && i.ingezet.length > 0)) return;
+  const verstreken = s.tijd - g.opgenomen;
+  const onderbroken = s.gesprekken.some(q => q.zaak === g.zaak && q.regels.some(r => r.w === 's' && r.t === 'De verbinding is onverwacht verbroken.'));
+  if (verstreken >= 150 && !onderbroken && g.soort !== 'terug' && g.soort !== 'terugbel' && m.gemoed === 'gehaast' && g.id.charCodeAt(g.id.length - 1) % 7 === 0) {
+    zegt(s, g, 's', 'De verbinding is onverwacht verbroken.');
+    g.status = 'klaar'; g.einde = s.tijd; g.bezig = false;
+    const { z } = zaakVan(s, g.zaak);
+    z.terugOp = s.tijd + 20;
+    return;
+  }
+  const extra = ['gevaar', 'gewond', 'aantal'].find(v => m.antw[v] && !bekendeInfo(s, g).has(v));
+  if (extra && !g.regels.some(r => r.w === 'b' && r.t.startsWith('O ja, nog iets: '))) {
+    const a = antwoordOp(s, g, extra);
+    if (!a.niets) { zegt(s, g, 'b', 'O ja, nog iets: ' + a.tekst); bekend(s, g, [extra]); return; }
+  }
   const zinnen = ['Weet u al wanneer er hulp komt?', 'Kunt u al iemand sturen?', 'Is er al hulp onderweg?'];
   if (g.regels.some(r => r.w === 'b' && zinnen.includes(r.t))) return;
   if (m.gemoed !== 'bang' && m.gemoed !== 'paniek' && m.gemoed !== 'gehaast') return;
