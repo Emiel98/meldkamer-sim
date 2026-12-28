@@ -441,7 +441,7 @@ function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       er = al.some((x) => ROLDIENST[x] === hoofd),
       eigen =
         ROLDIENST[rol] === hoofd || !m.nodig.some((x) => x.rol.some((q) => ROLDIENST[q] === hoofd && kanRol([q])));
-    if (eigen && !er) praat(s, e, eersteVan(m, z.hoe), { incident: i.id });
+    if (eigen && !er) praat(s, e, `Meldkamer, wij zijn ter plaatse. ${eersteVan(m, z.hoe)}`, { incident: i.id });
     else if (!al.length)
       praat(
         s,
