@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gewoonweg, pastBij, verbeter, vragenUit, zegtEenheid, NIETS } from '../src/spel/praat';
 import { MELDINGEN } from '../src/spel/meldingen';
 import { nieuwSpel, doe, gesprekNu, stap } from '../src/spel/sim';
+import { spontaneBeller } from '../src/spel/sim/gesprek';
 import { VRAGEN } from '../src/spel/vragen';
 import { samen } from '../src/ui/opname';
 
@@ -205,4 +206,22 @@ describe('P7.1 spontane communicatie', () => {
     expect(g.gevraagd).not.toContain('tel');
     expect(g.gevraagd).not.toContain('adres');
   });
+});
+
+it('P7.1: verbroken verbinding plant precies één nieuwe oproep', () => {
+  const m = MELDINGEN.find(x => x.gemoed === 'gehaast' && !x.geen && !x.lastig && !x.lijn)!;
+  expect(m).toBeDefined();
+  const s = nieuwSpel({ duur: 7200, drukte: 'normaal', begin: 13 * 3600 }, 7);
+  s.rooster = [{ t: 1, m: m.id, w: 0 }];
+  s.gepland = 1e9;
+  for (let i = 0; i < 4; i++) stap(s, 1, R);
+  doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R);
+  const g = gesprekNu(s)!;
+  g.id = 'g1';
+  s.tijd = g.opgenomen! + 150;
+  spontaneBeller(s, g);
+  expect(g.status).toBe('klaar');
+  expect(s.zaken[g.zaak].terugOp).toBe(s.tijd + 20);
+  for (let i = 0; i < 21; i++) stap(s, 1, R);
+  expect(s.gesprekken.filter(q => q.zaak === g.zaak && q.soort === 'terug')).toHaveLength(1);
 });
