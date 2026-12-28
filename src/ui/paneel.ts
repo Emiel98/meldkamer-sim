@@ -8,7 +8,7 @@ import { SNEL, TAAK, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import { chatvak } from './chat';
 import { ic } from './icons';
 import { eruit, GEENLIJN, kiesTaken, openSamen, verlaat, zetOpenbaar } from './regie';
-import { leidt, naarScherm, samen, st, stuur, toonPorto, ui, ververs } from './staat';
+import { leidt, naarScherm, samen, st, stuur, toonPorto, ui, ververs, lees, schrijf } from './staat';
 
 const KNOP: Record<Punt['soort'], string> = {
   spraak: 'Kom maar',
@@ -101,9 +101,11 @@ let logLimiet = 120;
 let logBelangrijk = false;
 let logDienstNr = '';
 const logSterren = new Set<number>();
+const logSleutel = () => `meldkamer-logsterren:${logDienstNr}`;
+function bewaarSterren(): void { schrijf(logSleutel(), [...logSterren]); }
 function logboek(x: Spel): TemplateResult {
   const dienstNr = `${x.nr ?? ''}:${x.datum}:${x.begin}`;
-  if (logDienstNr !== dienstNr) { logDienstNr = dienstNr; logSterren.clear(); logBelangrijk = false; logIncident = ''; logEenheid = ''; }
+  if (logDienstNr !== dienstNr) { logDienstNr = dienstNr; logSterren.clear(); for (const id of lees<number[]>(logSleutel(), [])) if (Number.isFinite(id)) logSterren.add(id); logBelangrijk = false; logIncident = ''; logEenheid = ''; logDienst = ''; logLimiet = 120; }
   const z = ui.logZoek.trim().toLowerCase(),
     l = [...x.log]
       .sort((a, b) => logVolgorde === 'nieuw' ? b.t - a.t : a.t - b.t)
@@ -127,7 +129,7 @@ function logboek(x: Spel): TemplateResult {
               naarScherm(2);
             }}>${r.incident}</button> `
           : nothing
-      }${r.tekst} <button class="koppeling" aria-label=${logSterren.has(r.id) ? 'Verwijder markering' : 'Markeer als belangrijk'} aria-pressed=${logSterren.has(r.id)} @click=${() => { if (logSterren.has(r.id)) logSterren.delete(r.id); else logSterren.add(r.id); ververs(); }}>${logSterren.has(r.id) ? '★' : '☆'}</button></span></p>`,
+      }${r.tekst} <button class="koppeling" aria-label=${logSterren.has(r.id) ? 'Verwijder markering' : 'Markeer als belangrijk'} aria-pressed=${logSterren.has(r.id)} @click=${() => { if (logSterren.has(r.id)) logSterren.delete(r.id); else logSterren.add(r.id); bewaarSterren(); ververs(); }}>${logSterren.has(r.id) ? '★' : '☆'}</button></span></p>`,
   )}${l.length ? nothing : html`<p class="leeg">Niets gevonden.</p>`}${l.length > logLimiet ? html`<button class="knop" @click=${() => { logLimiet += 120; ververs(); }}>Meer berichten tonen</button>` : nothing}</div>`;
 }
 
