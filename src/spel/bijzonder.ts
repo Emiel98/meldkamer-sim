@@ -520,7 +520,7 @@ const AUTO = [
 const letter = (s: Spel): string => LETTERS[Math.floor(kans(s) * LETTERS.length)];
 export const jaagt = (s: Spel, i: Incident): Jacht | undefined => s.jachten?.find((j) => j.incident === i.id && !j.uit);
 const volgers = (s: Spel, i: Incident): Eenheid[] =>
-  i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'AV');
+  [...new Set(i.eenheden)].map((x) => eenheid(s, x)).filter((e) => e.status === 'AV' && e.incident === i.id && ['NH', 'VK'].includes(vast(e.id).rol));
 function volgende(s: Spel, r: Routes, j: Jacht): void {
   const hier = plek(j.naar),
     l = adressen()
@@ -693,7 +693,7 @@ export function stapJacht(s: Spel, r: Routes): void {
     j.hoek = p.hoek;
     j.snel = Math.max(0, Math.round(p.kmu));
     for (const e of i.eenheden.map((x) => eenheid(s, x))) {
-      if (e.status !== 'AR' || !['NH', 'VK'].includes(vast(e.id).rol)) continue;
+      if (e.status !== 'AR' || e.incident !== i.id || !['NH', 'VK'].includes(vast(e.id).rol)) continue;
       if (e.rit && (e.rit.naar !== j.naar || e.rit.prio !== 1)) vertrek(s, r, e, j.naar, 1);
       if (afstandM(e.ll, j.ll) < 380) {
         e.status = 'AV';
