@@ -43,6 +43,8 @@ export interface RealismeRegels {
   /** eenheden vertellen tussendoor hoe het gaat */ sitrep: boolean;
   /** diensten melden dat ze samen afstemmen */ samen: boolean;
   /** hoe vaak er iets onverwachts gebeurt, zoals pech, een tweede beller of een melding die meevalt, in procenten van gewoon */ onverwacht: number;
+  /** hoe lang het werk ter plaatse duurt, in procenten van gewoon */ werk: number;
+  /** hoeveel procent eerder het werk klaar is met één extra voertuig */ hulp: number;
   /** zoveel minuten duurt het werk ter plaatse hooguit, vanaf dat alle hulp er is; 0 is geen grens */ duur: number;
   /** hoeveel tijd een speler krijgt voor een 10, in procenten van gewoon */ tijd: number;
   /** hoe zwaar elk onderdeel telt, in procenten van gewoon */ weging: Record<Deel, number>;
@@ -60,6 +62,8 @@ export const STANDAARDREALISME: RealismeRegels = {
   sitrep: true,
   samen: true,
   onverwacht: 100,
+  werk: 100,
+  hulp: 30,
   duur: 0,
   tijd: 100,
   weging: gelijk(),
@@ -134,6 +138,22 @@ export const REALISMEVELD: Record<
     min: 0,
     max: 300,
   },
+  werk: {
+    naam: 'Hoe lang het werk ter plaatse duurt',
+    uitleg:
+      'Telt vanaf dat alle hulp ter plaatse is, ook voor het helpen van een patiënt. Bij 50 is elke melding twee keer zo snel klaar, bij 200 duurt hij twee keer zo lang.',
+    eenheid: '%',
+    min: 25,
+    max: 300,
+  },
+  hulp: {
+    naam: 'Sneller klaar met een extra voertuig',
+    uitleg:
+      'Zoveel tijd gaat eraf bij één voertuig meer dan nodig, als het van de juiste soort is. Met twee of drie extra gaat het nog sneller. Bij 0 maakt extra hulp niets uit.',
+    eenheid: '%',
+    min: 0,
+    max: 45,
+  },
   duur: {
     naam: 'Hoe lang een melding hooguit duurt',
     uitleg:
@@ -157,9 +177,12 @@ export const EENHEID = { '%': '%', sec: ' seconden', min: ' minuten' } as const;
 export const REALISMEGETAL = Object.keys(REALISMEVELD) as Getal[];
 
 /** Drie moeilijkheden om mee te beginnen. De weging en hoe lang een melding duurt, blijven wat ze waren. */
+/** Hoe lang een melding duurt, staat los van de moeilijkheid. */
+type Duur = 'duur' | 'werk' | 'hulp';
+const DUUR: Duur[] = ['duur', 'werk', 'hulp'];
 export type Niveau = 'rustig' | 'gewoon' | 'zwaar';
 export const NIVEAUNAAM: Record<Niveau, string> = { rustig: 'Rustig', gewoon: 'Gewoon', zwaar: 'Zwaar' };
-export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | 'duur'>> = {
+export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | Duur>> = {
   rustig: {
     emotie: 50,
     spontaan: 150,
@@ -174,7 +197,7 @@ export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | 'duur'>> = {
     onverwacht: 50,
     tijd: 150,
   },
-  gewoon: (({ weging: _, duur: __, ...r }) => r)(STANDAARDREALISME),
+  gewoon: (({ weging: _, duur: __, werk: ___, hulp: ____, ...r }) => r)(STANDAARDREALISME),
   zwaar: {
     emotie: 100,
     spontaan: 60,
@@ -193,7 +216,7 @@ export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | 'duur'>> = {
 /** Welke moeilijkheid dit precies is, of niets als er iets is aangepast. */
 export const niveauVan = (r: RealismeRegels): Niveau | undefined =>
   (Object.keys(NIVEAU) as Niveau[]).find((n) =>
-    (Object.keys(NIVEAU[n]) as (keyof Omit<RealismeRegels, 'weging' | 'duur'>)[]).every((k) => NIVEAU[n][k] === r[k]),
+    (Object.keys(NIVEAU[n]) as (keyof Omit<RealismeRegels, 'weging' | Duur>)[]).every((k) => NIVEAU[n][k] === r[k]),
   );
 
 const heel = (v: unknown, min: number, max: number): number | null => {
@@ -225,7 +248,12 @@ export function keurRealisme(ruw: unknown): RealismeRegels | { fout: string } {
 /** Wat er veranderde, voor het logboek van het beheer. */
 export function realismeVerschil(oud: RealismeRegels, nu: RealismeRegels): string[] {
   const n = niveauVan(nu);
-  if (n && n !== niveauVan(oud) && oud.duur === nu.duur && DELEN.every((k) => oud.weging[k] === nu.weging[k]))
+  if (
+    n &&
+    n !== niveauVan(oud) &&
+    DUUR.every((k) => oud[k] === nu[k]) &&
+    DELEN.every((k) => oud.weging[k] === nu.weging[k])
+  )
     return [`moeilijkheid ${NIVEAUNAAM[n].toLowerCase()}`];
   const aan = (x: boolean): string => (x ? 'aan' : 'uit');
   return [

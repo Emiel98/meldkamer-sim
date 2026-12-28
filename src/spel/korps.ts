@@ -24,6 +24,7 @@ import {
   beginRegels,
   STANDAARDBEGIN,
   prioKost,
+  teveelKost,
   actief,
   droneRegels,
   gebiedRegels,
@@ -582,6 +583,11 @@ export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?:
     ) * 10
   );
 }
+/** Zoveel van het salaris blijft altijd over, ook als je veel te veel eenheden stuurde. */
+const BLIJFT = 0.1;
+/** Wat er van het salaris afgaat voor eenheden die er meer waren dan nodig. */
+export const afTeveel = (bruto: number, over?: readonly number[]): number =>
+  Math.min(teveelKost(over), Math.floor((bruto * (1 - BLIJFT)) / 10) * 10);
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
 /* ---------- Ervaring en onderhoud ---------- */
@@ -1052,6 +1058,7 @@ export function betaal(
     c: number;
     /** voertuigen die erheen gingen */ e?: string[];
     /** gekozen prioriteit */ p?: number;
+    /** eenheden meer dan nodig: politie, brandweer, ambulance */ o?: number[];
   }[],
   nu: number,
   vanzelf = true,
@@ -1078,7 +1085,8 @@ export function betaal(
     if (van + i !== b.n || b.n >= grens.tot || k.uur.n >= grens.uur) continue;
     b.n++;
     k.uur.n++;
-    const s = salaris(x.m, x.c, nu, x.p);
+    const vol = salaris(x.m, x.c, nu, x.p),
+      s = vol - afTeveel(vol, x.o);
     per[i] = s;
     if (s) {
       erbij += s;

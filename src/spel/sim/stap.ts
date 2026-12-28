@@ -18,6 +18,7 @@ import { noteert } from './buiten';
 import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
 import { doe } from './doen';
 import { stapErger, teLaat } from './erger';
+import { stapAlvast } from './alvast';
 import { stapMeevaller } from './meevaller';
 import { bel, draaiVerhaal, ophangen, zegtBeller, spontaneBeller } from './gesprek';
 import {
@@ -328,10 +329,12 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
           nodigNu(z),
           ter.map((id) => vast(id).rol),
         );
+  if (mist.length && !groeit) stapAlvast(s, r, i, z, m);
   if (!mist.length && i.compleet === undefined && !groeit) {
     i.compleet = s.tijd;
     i.hulp = hulp;
-    i.klaarOp = s.tijd + (alleenZorg ? 0 : hooguit(m.duur * droneMaal(z)) * korter(s) * hulpMaal(hulp));
+    i.klaarOp =
+      s.tijd + (alleenZorg || z.alvast !== undefined ? 0 : hooguit(m.duur * droneMaal(z)) * korter(s) * hulpMaal(hulp));
     if (eerste && i.klaarOp - s.tijd >= 120) {
       const diensten = new Set(ter.map((id) => vast(id).dienst));
       praat(
@@ -500,6 +503,8 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     const nu = nodigNu(z);
     if (kanHelpen(nu, rol) && helpers(nu, [...al, rol]) > helpers(nu, al))
       praat(s, e, 'Wij helpen hier mee, dan is het werk eerder klaar.', { incident: i.id });
+    else if (rol === 'AMB' && !m.rit && pat.some((p) => p.mee && p.status === 'plaats'))
+      praat(s, e, 'Wij helpen hier mee met de patiënt, dan kan de ambulance eerder weg.', { incident: i.id });
     else if (!LEIDING.includes(rol) && rol !== 'RR') {
       i.overbodig++;
       e.tot = s.tijd + 300;
@@ -543,7 +548,7 @@ export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
     ? mee
         .flatMap((x) => x.eenheden.map((q) => ({ x, e: eenheid(s, q) })))
         .filter(({ e }) => e.status === 'TP' && CELROL.includes(vast(e.id).rol))
-        .slice(0, pakAantal(m, s.zaken[i.zaak].hoe))
+        .slice(0, Math.max(0, pakAantal(m, s.zaken[i.zaak].hoe) - (s.zaken[i.zaak].alvast ?? 0)))
     : [];
   let gebracht = false;
   for (const { x, e } of brengt) {

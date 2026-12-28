@@ -117,6 +117,25 @@ describe('regels van de beheerder', () => {
     expect(loon(2)).toBe(vol * 0.75);
     zetRegels(null);
   });
+  it('een eenheid te veel kost wat het beheer instelt, maar nooit het hele salaris', () => {
+    const vol = salaris('hart', 7.5, T),
+      krijg = (o?: number[]) => betaal(korps(), 'd-veel-1', 0, [{ m: 'hart', c: 7.5, o }], T);
+    expect(krijg().erbij).toBe(vol);
+    expect(krijg([1, 0, 0]).erbij).toBe(vol - 150);
+    expect(krijg([1, 1, 1]).per).toEqual([vol - 700]);
+    expect(krijg([50, 50, 50]).erbij).toBeGreaterThanOrEqual(vol * 0.1);
+    const r = goed(STANDAARDREGELS, { d: 'prijzen', ...prijzen, teveel: { po: '40', br: 0, am: 60 } });
+    expect(r.teveel).toEqual({ po: 40, br: 0, am: 60 });
+    zetRegels(r);
+    expect(krijg([1, 2, 1]).erbij).toBe(vol - 100);
+    // Wie de prijzen bewaart zonder dit veld, laat het zoals het was.
+    expect(goed(r, { d: 'prijzen', ...prijzen, start: 1 }).teveel).toEqual(r.teveel);
+    expect(fout({ d: 'prijzen', ...prijzen, teveel: { po: -1 } })).toContain('te veel');
+    const { teveel: _, ...oud } = STANDAARDREGELS;
+    zetRegels(oud);
+    expect(krijg([1, 0, 0]).erbij).toBe(vol - 150);
+    zetRegels(null);
+  });
   it('onzin komt er niet door', () => {
     expect(fout({ d: 'prijzen', ...prijzen })).toContain('niets veranderd');
     for (const x of [

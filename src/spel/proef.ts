@@ -23,11 +23,13 @@ import type { ExternId } from './zorg';
 /** Speelt een melding na zoals een goede centralist dat doet, in de vaste meldkamer. Zo weet het beheer dat een eigen melding goed kan aflopen. */
 const R: Routes = (a, b) => schat(a, b);
 export interface Proef {
+  /** eenheden die er meer waren dan nodig */ over?: number[];
   cijfer: number;
   goed: string[];
   beter: string[];
   verhaal: string;
   /** speeltijd in seconden */ duur: number;
+  /** toen was alle hulp ter plaatse */ er?: number;
 }
 function regel(s: Spel, i: Incident): void {
   for (const e of s.eenheden) {
@@ -118,7 +120,15 @@ function speelNa(mid: string, eigen: EigenMelding[]): Proef | { fout: string } {
     doe(s, { d: 'sluit', incident: i.id }, R);
     const c = s.cijfers[0];
     return c
-      ? { cijfer: c.cijfer, goed: c.goed, beter: c.beter, verhaal: c.verhaal, duur: Math.round(s.tijd) }
+      ? {
+          cijfer: c.cijfer,
+          goed: c.goed,
+          beter: c.beter,
+          verhaal: c.verhaal,
+          duur: Math.round(s.tijd),
+          er: i.compleet,
+          over: c.over,
+        }
       : { fout: 'Er kwam geen cijfer.' };
   } finally {
     zetRegels(was);

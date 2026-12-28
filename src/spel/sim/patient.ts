@@ -10,7 +10,8 @@ import { hooguit } from '../regels';
 import { type Afd, AFD, BEZET, type Patient, patientenBij } from '../zorg';
 import { wachtOp } from './alarm';
 import { eenheid, id, kans, logt, noteer, tussen, wieNr, zaakVan } from './basis';
-import { tekort } from './kiezen';
+import { aanwezig, nodigNu, tekort } from './kiezen';
+import { hulpMaal, MEEHELPERS } from './meehelpen';
 import { praat, roep, zend } from './porto';
 import { vertrek } from './rijden';
 import { kanRol } from './rooster';
@@ -115,7 +116,7 @@ const BEHANDEL: Record<1 | 2 | 3, number> = { 1: 480, 2: 540, 3: 420 };
 /** Eerst kijken wat er is, dan pas helpen. */
 const KIJKT = 90;
 /** Hoe lang het helpen van een patiënt duurt, binnen wat het beheer toestaat. */
-export const behandel = (kleur: 1 | 2 | 3): number => hooguit(KIJKT + BEHANDEL[kleur]) - KIJKT;
+export const behandel = (kleur: 1 | 2 | 3, tijd = hooguit): number => tijd(KIJKT + BEHANDEL[kleur]) - KIJKT;
 
 /** Alles rond de patiënten van één zaak, terwijl de ambulance ter plaatse is. */
 /** Zoveel korter helpen ze iemand die niet mee hoeft als er al een volgende melding op ze wacht. */
@@ -129,6 +130,11 @@ export function helpRest(s: Spel, z: Zaak, kort: boolean): number {
       .map((p) => KIJKT + behandel(p.kleur) * (kort ? KORT : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds)),
   );
 }
+/** Zoveel ambulances staan er zonder eigen patiënt, terwijl iedereen al wordt geholpen. */
+const overAmb = (s: Spel, z: Zaak, daar: Eenheid[]): number =>
+  patienten(s, z.id).some((p) => p.mee && p.status === 'plaats' && !p.eenheid)
+    ? 0
+    : Math.min(MEEHELPERS, daar.filter((e) => vast(e.id).rol === 'AMB' && !e.pat).length);
 /** Komt er al zo iemand zodra hij vrij is? Dan vraagt een eenheid er niet nog een keer om. */
 const straks = (s: Spel, incs: Incident[], rol: Rol[]): boolean =>
   incs.some((x) => wachtOp(s, x).some((e) => rol.includes(vast(e.id).rol)));
@@ -272,6 +278,12 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         pat: p.id,
       });
     }
+    // Een ambulance die over is, helpt mee. Gaat die weer weg, dan duurt de rest weer langer.
+    const mee = overAmb(s, z, daar);
+    if (mee !== (p.hulp ?? 0)) {
+      if (p.klaar! > s.tijd) p.klaar = s.tijd + ((p.klaar! - s.tijd) * hulpMaal(mee)) / hulpMaal(p.hulp ?? 0);
+      p.hulp = mee;
+    }
     if (s.tijd < p.klaar! || wachtArts || wachtTil) continue;
     if (!p.naar) {
       if (s.opties.zorg === 'zelf') {
@@ -312,6 +324,19 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
   }
 }
 
+function laatAmbulancesGaan(s: Spel, i: Incident): void {
+  const z = s.zaken[i.zaak],
+    mist = (l: Rol[]): number => tekort(nodigNu(z), l).reduce((a, x) => a + x.n, 0);
+  let rollen = aanwezig(s, z);
+  for (const e of i.eenheden.map((q) => eenheid(s, q))) {
+    if (e.status !== 'TP' || vast(e.id).rol !== 'AMB' || e.pat) continue;
+    const k = rollen.indexOf('AMB'),
+      zonder = rollen.filter((_, n) => n !== k);
+    if (mist(zonder) > mist(rollen)) continue;
+    rollen = zonder;
+    e.tot = s.tijd + 20;
+  }
+}
 function rijdMet(s: Spel, r: Routes, i: Incident, e: Eenheid, p: Patient, naar: string, prio: Prio): void {
   p.status = 'onderweg';
   p.vertrok = s.tijd;
@@ -322,6 +347,8 @@ function rijdMet(s: Spel, r: Routes, i: Incident, e: Eenheid, p: Patient, naar: 
   e.status = 'NZ';
   e.sa = undefined;
   for (const q of s.porto) if (q.eenheid === e.id && q.vraag && q.antwoord === undefined) q.antwoord = s.tijd;
+  // Is iedereen geholpen, dan gaan de ambulances die meehielpen ook weer weg. Wie hier nodig is, blijft.
+  if (!patienten(s, p.zaak).some((x) => x.mee && x.status === 'plaats')) laatAmbulancesGaan(s, i);
   vertrek(s, r, e, naar, prio);
   if (e.rit!.duur < 5) e.rit!.duur = 5;
   noteer(s, i, 'SYS', `${e.id} rijdt met ${isRit(s, p) ? 'de patiënt' : patCode(p)} naar ${plekNaam(naar)}`);

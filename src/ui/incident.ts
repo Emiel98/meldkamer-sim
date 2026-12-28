@@ -33,6 +33,8 @@ import {
   wachtOp,
   hierna,
   kanHierna,
+  nietVrijVoor,
+  omleiding,
   ziekenhuisKeuzes,
   type Incident,
   type Spel,
@@ -308,15 +310,27 @@ export function mistNu(x: Spel, i: Incident): Rol[] {
   return l.filter((r) => mijn.includes(ROLDIENST[r]));
 }
 const kort = (r: Rol): string => (KORT[r] ?? ROL[r]).toLowerCase();
+/** Voor de balk bij een nieuw incident: welke dienst van jou nu niemand vrij heeft. */
+export function tekortTekst(x: Spel, id: string): string {
+  const i = x.incidenten.find((q) => q.id === id),
+    mijn = mijnTaken(x),
+    d = i ? [...new Set(nietVrijVoor(x, i).map((r) => ROLDIENST[r]))].filter((q) => mijn.includes(q)) : [];
+  return d.length ? `, geen ${d.map((q) => DIENST[q].toLowerCase()).join(' en ')} vrij` : '';
+}
 /** Zegt wie er nu niet vrij is, en dat je alvast iemand kunt klaarzetten. */
 function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
   const b = i.status === 'open' ? eerder(x, i) : null;
   if (b && mijnTaken(x).includes(vast(b.nu.id).dienst))
     return html`<p class="hint wissel"><span><b>${b.nu.id} kan er eerder zijn:</b> over ${minuten(b.aan)}, in plaats van ${b.wacht.id} over ${minuten(b.was)}.</span><button class="knop groen" @click=${() => stuur({ d: 'wissel', incident: i.id })}>Wissel</button></p>`;
   const mist = [...new Set(mistNu(x, i))],
+    om = mist.length ? omleiding(x, i, mist) : null,
     kanLater = x.eenheden.some((e) => mist.includes(vast(e.id).rol) && kanHierna(i, e));
   return mist.length
-    ? html`<p class="hint"><b>Nu niet vrij: ${mist.map(kort).join(', ')}.</b>${kanLater ? ' Kies hieronder wie er na zijn melding heen gaat.' : ''}</p>`
+    ? html`<p class="hint"><b>Nu niet vrij: ${mist.map(kort).join(', ')}.</b>${kanLater ? ' Kies hieronder wie er na zijn melding heen gaat.' : ''}</p>${
+        om
+          ? html`<p class="hint wissel"><span><b>${om.e.id} is onderweg naar iets minder dringends:</b> ${om.van.soort ? soort(om.van.soort).naam.toLowerCase() : om.van.id}, prioriteit ${om.van.prio}.</span><button class="knop groen" @click=${() => stuur({ d: 'omleid', incident: i.id, eenheid: om.e.id })}>Stuur hierheen</button></p>`
+          : nothing
+      }`
     : nothing;
 }
 /** Eenheden die nog bezig zijn. Tik erop, dan gaan ze hierna naar dit incident. */

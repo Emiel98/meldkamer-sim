@@ -9,12 +9,14 @@ import {
   droneKlaar,
   drukteVoor,
   inDienst,
+  afTeveel,
   korpsIn,
   nieuweEre,
   nieuweOpdr,
   nieuweTrede,
   nieuweWagens,
   pechKans,
+  salaris,
   vanMij,
   type Korps,
 } from '../spel/korps';
@@ -38,6 +40,7 @@ import {
   zelfdeTempo,
   zetKlok,
   type Actie,
+  type Cijfer,
   type Gesprek,
   type Instelling,
   type Porto,
@@ -797,15 +800,22 @@ const LOON = 'meldkamer-loon',
 /** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
 export const betaaldVoor = (s: Spel, i: number): number | undefined =>
   loon.dienst === s.nr && loon.per[i] >= 0 ? loon.per[i] : undefined;
+/** Het salaris voor een melding: wat de server betaalde, of anders een schatting. `af` ging eraf voor eenheden die er te veel waren. */
+export function loonVoor(s: Spel, c: Cijfer): { netto: number; af: number } {
+  const vol = salaris(s.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio),
+    af = afTeveel(vol, c.over);
+  return { netto: betaaldVoor(s, s.cijfers.indexOf(c)) ?? vol - af, af };
+}
 /** Wat deze melding extra opleverde, omdat er een weekopdracht mee klaar was. */
 export const extraVoor = (s: Spel, i: number): number => (loon.dienst === s.nr ? (loon.bij[i] ?? 0) : 0);
-type Loon = { dienst: string; items: { m: string; c: number; e?: string[]; p?: number }[] };
+type Loon = { dienst: string; items: { m: string; c: number; e?: string[]; p?: number; o?: number[] }[] };
 const loonVan = (s: Spel): Loon => ({
   dienst: s.nr!,
   items: s.cijfers.map((c) => ({
     m: s.zaken[c.zaak]?.m ?? '',
     c: c.cijfer,
     ...(c.prio ? { p: c.prio } : {}),
+    ...(c.over ? { o: c.over } : {}),
     e: vanMij(acc.info?.korps, s.kamer, [
       ...new Set(s.incidenten.filter((i) => i.zaak === c.zaak).flatMap((i) => i.ingezet)),
     ]).slice(0, 16),

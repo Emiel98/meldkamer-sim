@@ -1,4 +1,5 @@
 /** Wat de speler doet. Een incident: gegevens, eenheden kiezen, alarmeren, opschalen en sluiten. */
+import { leidOm } from './omleid';
 import { burgerhulp, doorrijden, gripOp, schaalOp, staak, verzamel, waarschuw } from '../bijzonder';
 import { doeDrone } from '../drone';
 import { vast } from '../eenheden';
@@ -103,6 +104,9 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
         s.eenheden.find((x) => x.id === a.eenheid),
         wie,
       );
+      break;
+    case 'omleid':
+      leidOm(s, r, i, a.eenheid, wie);
       break;
     case 'wissel':
       wissel(s, r, i, wie);

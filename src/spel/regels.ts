@@ -94,6 +94,10 @@ export interface Regels {
   /** hoe echt bellers en eenheden doen en hoe zwaar elk deel van het cijfer telt; ontbreekt het, dan geldt de standaard */ realisme?: RealismeRegels;
   /** ontbreekt bij regels van voor de drone */ drone?: DroneRegels;
   /** hoeveel procent salaris je misloopt als je prioriteit er één of twee naast zit */ mis?: [number, number];
+  /** euro per eenheid die er meer was dan nodig; ontbreekt het, dan geldt de standaard */ teveel?: Record<
+    Dienst,
+    number
+  >;
   /** ontbreekt bij regels van voor dit onderdeel */ begin?: BeginRegels;
   /** meldingen die het beheer maakte of veranderde */ eigen?: EigenMelding[];
   /** geplande avonden */ events?: Evenement[];
@@ -103,6 +107,8 @@ export interface Regels {
   /** een meldkamer erbij kopen; ontbreekt het, dan geldt de standaard */ gebied?: GebiedRegels;
 }
 export const STANDAARDMIS: [number, number] = [25, 50];
+/** Wat een eenheid kost die er meer was dan nodig. */
+export const STANDAARDTEVEEL: Record<Dienst, number> = { po: 150, br: 300, am: 250 };
 export const STANDAARDDRONE: DroneRegels = {
   aan: true,
   procent: { brand: 25, buiten: 25, zoek: 25, weg: 25 },
@@ -127,6 +133,7 @@ export const STANDAARDREGELS: Regels = {
   drone: STANDAARDDRONE,
   erger: STANDAARDERGER,
   mis: STANDAARDMIS,
+  teveel: STANDAARDTEVEEL,
   begin: STANDAARDBEGIN,
 };
 export const ACTIE: Record<Actiesoort, { naam: string; eenheid: string; min: number; max: number; begin: number }> = {
@@ -145,18 +152,23 @@ export const zetRegels = (r: Regels | null | undefined): void => {
   droneRegels = (): DroneRegels => nu_.drone ?? STANDAARDDRONE,
   ergerRegels = (): ErgerRegels => nu_.erger ?? STANDAARDERGER,
   realismeRegels = (): RealismeRegels => nu_.realisme ?? STANDAARDREALISME,
-  /** Zoveel seconden als het beheer hooguit toestaat voor het werk aan een melding. */ hooguit = (
-    sec: number,
-  ): number => {
-    // Ontbreekt in regels van voor deze instelling.
-    const max = realismeRegels().duur;
-    return max ? Math.min(sec, max * 60) : sec;
-  },
+  /** Hoe lang werk aan een melding duurt met de instellingen van het beheer: eerst het percentage, dan de bovengrens. */ hooguit =
+    (sec: number): number => {
+      // Ontbreekt in regels van voor deze instelling.
+      const { duur: max, werk = 100 } = realismeRegels() as Partial<RealismeRegels>,
+        tijd = (sec * werk) / 100;
+      return max ? Math.min(tijd, max * 60) : tijd;
+    },
   beginRegels = (): BeginRegels => nu_.begin ?? STANDAARDBEGIN;
 /** Procenten salaris die een verkeerde prioriteit kost. Nul als hij klopt of niet meetelt. */
 export const prioKost = (goed: number, koos: number | undefined): number => {
   const n = koos ? Math.abs(goed - koos) : 0;
   return n ? (nu_.mis ?? STANDAARDMIS)[Math.min(2, n) - 1] : 0;
+};
+/** Wat te veel gestuurde eenheden kosten, per dienst geteld: politie, brandweer, ambulance. */
+export const teveelKost = (n: readonly number[] | undefined): number => {
+  const k = nu_.teveel ?? STANDAARDTEVEEL;
+  return n ? k.po * (n[0] ?? 0) + k.br * (n[1] ?? 0) + k.am * (n[2] ?? 0) : 0;
 };
 export const loopt = (a: Actie, nu: number): boolean => a.van <= nu && a.tot > nu;
 export const actief = (soort: Actiesoort, nu: number): Actie[] =>
@@ -201,6 +213,7 @@ export type RegelActie =
       lestijd?: unknown;
       lesMinuten?: unknown;
       sollicitatieMinuten?: unknown;
+      teveel?: unknown;
       schoolPrijs?: unknown;
       lokaalPrijs?: unknown;
       lokaalCapaciteit?: unknown;
@@ -302,6 +315,14 @@ export function doeRegels(
       if (loon === null || t === null)
         return { fout: 'Salaris mag 10 tot 1000 procent zijn, de lestijd 1 tot 500 procent.' };
       if (mis[0] === null || mis[1] === null) return { fout: 'Een verkeerde prioriteit mag 0 tot 100 procent kosten.' };
+      const eerst = oud.teveel ?? STANDAARDTEVEEL,
+        nieuw = (a.teveel ?? {}) as Record<string, unknown>,
+        teveel = {} as Record<Dienst, number>;
+      for (const d of ['po', 'br', 'am'] as Dienst[]) {
+        const b = heel(nieuw[d] ?? eerst[d], 0, 100_000);
+        if (b === null) return { fout: 'Een eenheid te veel mag 0 tot 100.000 euro kosten.' };
+        teveel[d] = b;
+      }
       const sollicitatieMinuten = heel(a.sollicitatieMinuten ?? oud.sollicitatieMinuten ?? 180, 1, 1440);
       if (sollicitatieMinuten === null) return { fout: 'Verversing personeel: 1 tot 1440 minuten.' };
       const lokaalPrijs = heel(a.lokaalPrijs ?? oud.lokaalPrijs ?? 100000, 0, 10000000);
@@ -354,6 +375,9 @@ export function doeRegels(
           loon !== oud.loon ? `salaris op ${loon}%` : '',
           t !== oud.lestijd ? `lestijd op ${t}%` : '',
           mis[0] !== was[0] || mis[1] !== was[1] ? `verkeerde prioriteit kost ${mis[0]}% of ${mis[1]}%` : '',
+          (['po', 'br', 'am'] as Dienst[]).some((d) => teveel[d] !== eerst[d])
+            ? `een eenheid te veel kost ${teveel.po}, ${teveel.br} en ${teveel.am} euro (politie, brandweer, ambulance)`
+            : '',
         ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       Object.assign(r, {
@@ -371,6 +395,7 @@ export function doeRegels(
         lokaalCapaciteit,
         schoolMaximum,
         mis,
+        teveel,
       });
       return { r, wat: wat.join(', ').replace(/^./, (c) => c.toUpperCase()) };
     }

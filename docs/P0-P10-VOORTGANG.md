@@ -38,6 +38,8 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `bef622c` | Tests krijgen op trage computers genoeg tijd | Geslaagd | Geslaagd |
 | `4c3b7c7` | Samen spelen: gekozen incident staat meteen open, spoed en mislukt alarm altijd in beeld | Geslaagd | Geslaagd, met twee spelers nagespeeld |
 | `578c9a8` | Extra voertuigen helpen mee, maximale duur van een melding in het beheer | Geslaagd | Geslaagd |
+| `70f9a1a` | Ongezien meekijken, een service-pin werkt één keer, antwoord bij een achtervolging | Geslaagd | Geslaagd |
+| `7f580d8` | Niet opnieuw vragen om hulp die al is toegezegd | Geslaagd | Geslaagd, met twee spelers nagespeeld |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

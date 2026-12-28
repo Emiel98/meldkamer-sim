@@ -21,7 +21,7 @@
 Details en bewijs staan in `P0-VOORTGANG.md` tot en met `P10-VOORTGANG.md`. De publicaties staan in `P0-P10-VOORTGANG.md`.
 
 ## Tests
-- 2055 automatische tests, allemaal geslaagd.
+- 2738 automatische tests, allemaal geslaagd.
 - 671 meldingen nagespeeld met goede keuzes: het laagste cijfer is een 9,3.
 - In de browser: hele meldingen op 360, 390, 768, 1280 en 1920, samen spelen met twee accounts en vijf losse vensters.
 - In de browser op telefoon en computer: tweede post openen, voertuig en collega overplaatsen, voertuig verkopen, afscheid nemen. Een grote brand van opnemen tot rapport, met drie keer opschalen, NL-Alert en GRIP. Een eigen indeling voor Aanname naast die voor Alles.

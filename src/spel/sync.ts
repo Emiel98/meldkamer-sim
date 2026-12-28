@@ -94,7 +94,17 @@ export function betrouwbaar(s: Spel): boolean {
   )
     return false;
   // Een rapport bij een cijfer gaat het scherm op, dus de vorm moet kloppen.
-  if (!soms(o.cijfers, (l) => rij(l) && l.every((c) => soms(c.rapport, keurRapport)))) return false;
+  if (
+    !soms(
+      o.cijfers,
+      (l) =>
+        rij(l) &&
+        l.every(
+          (c) => soms(c.rapport, keurRapport) && soms(c.over, (o) => rij(o) && o.every((n) => Number.isFinite(n))),
+        ),
+    )
+  )
+    return false;
   if (!k) return true;
   if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
   return (

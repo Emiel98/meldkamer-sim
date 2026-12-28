@@ -1,7 +1,7 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
-import { ROL, vast } from '../eenheden';
+import { DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
 import { adresTekst, type Melding, sleutelVan, soort, type Waar, wortel } from '../meldingen';
@@ -9,6 +9,7 @@ import { DEEL, DELEN, type Deel } from '../realisme';
 import { prioKost, realismeRegels } from '../regels';
 import type { Prio } from '../route';
 import { vraag } from '../vragen';
+import { CELROL, pakAantal } from './verdachte';
 import { AFD, EXTERN, type Patient } from '../zorg';
 import { klok, twee, zaakVan } from './basis';
 import { goedePlek, nodigNu, tekort } from './kiezen';
@@ -460,6 +461,35 @@ const LOCATIE = ['adres', 'plaats', 'paal', 'waarheen', 'verdieping'],
   VEILIG = ['veilig', 'wapens', 'gas', 'dader'];
 const vraagDeel = (v: string): Deel =>
   LOCATIE.includes(v) ? 'locatie' : VEILIG.includes(v) ? 'veiligheid' : 'uitvraag';
+/** Hoeveel eenheden er ter plaatse kwamen boven wat er nodig was, per dienst. Wat pas later nodig kon blijken, telt als nodig. */
+export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
+  const uit = [0, 0, 0];
+  if (m.geen || m.buiten || m.cel || m.jacht) return uit;
+  const er = [...new Set(s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => Object.keys(x.terplaatse)))].map(
+      (x) => vast(x).rol,
+    ),
+    // Elke patiënt mag een eigen ambulance hebben, en een arts of tilhulp als dat nodig was.
+    altijd = [...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra],
+    mee = pat.filter((p) => p.mee).length,
+    agent = altijd.filter((x) => x.rol.some((q) => CELROL.includes(q))).reduce((n, x) => n + x.n, 0),
+    pak = pakAantal(m, z.hoe),
+    amb = altijd.filter((x) => x.rol.includes('AMB')).reduce((n, x) => n + x.n, 0),
+    nodig = [
+      ...altijd,
+      ...(mee > amb ? [{ rol: ['AMB'] as Rol[], n: mee - amb }] : []),
+      ...(pak > agent ? [{ rol: CELROL, n: pak - agent }] : []),
+      ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
+    ];
+  let mist = tekort(nodig, []).reduce((n, x) => n + x.n, 0);
+  const nu: Rol[] = [];
+  for (const rol of er) {
+    const na = tekort(nodig, [...nu, rol]).reduce((n, x) => n + x.n, 0);
+    nu.push(rol);
+    if (na < mist) mist = na;
+    else if (!LEIDING.includes(rol) && rol !== 'RR' && rol !== 'MMT') uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
+  }
+  return uit;
+}
 /** Alleen van de laatste cijfers blijft het hele rapport bewaard, zodat een lange dienst klein blijft. */
 const RAPPORTEN = 40;
 function kortHouden(s: Spel): void {
@@ -549,7 +579,9 @@ export function beoordeel(s: Spel, zid: string): void {
   const gewicht = som.reduce((n, x) => n + x.k, 0),
     ruw = gewicht ? som.reduce((n, x) => n + x.c * x.k, 0) / gewicht : 10,
     cijfer = Math.round(Math.max(1, Math.min(gedaan && !b.niets ? 10 : 2.5, ruw)) * 10) / 10;
+  const over = teVeel(s, z, m, pat);
   s.cijfers.push({
+    ...(over.some(Boolean) ? { over } : {}),
     zaak: zid,
     titel: m.geen ? 'Geen spoed' : soort(m.soort[0]).naam,
     plaats: `${adresTekst(w.plek, w.nr)}, ${plek(w.plek).plaats}`,

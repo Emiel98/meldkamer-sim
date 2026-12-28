@@ -52,6 +52,7 @@ export interface Patient {
   gevraagd?: number;
   tilOp?: number;
   artsOp?: number;
+  /** zoveel extra ambulances helpen nu mee */ hulp?: number;
   /** door jou gekozen of door de eenheid voorgesteld */ naar?: { plek: string; afd?: Afd; door: 'jij' | 'eenheid' };
   weiger?: { plek: string; tekst: string; t: number };
   bed?: string;

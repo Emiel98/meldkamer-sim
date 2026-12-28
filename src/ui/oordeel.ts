@@ -33,8 +33,13 @@ function punten(c: Cijfer): TemplateResult {
   return html`<ul>${c.goed.map((t) => html`<li class="g">${ic.ok}<span>${t}</span></li>`)}${af.map(([t, n]) => html`<li class="b">${ic.stuur}<span>${t}</span><b class="min">−${getal(n)}</b></li>`)}${tips.map((t) => html`<li class="b tip">${ic.stuur}<span>${t}</span></li>`)}</ul>`;
 }
 /** Eén beoordeelde melding. `open` laat de opbouw van het cijfer meteen zien. */
-export const oordeel = (c: Cijfer, loon?: number, open = false): TemplateResult =>
-  html`<div class="oordeel"><span class="cijfer ${cijferKlas(c.cijfer)}">${getal(c.cijfer)}</span><h3>${c.titel}, ${c.plaats}</h3><p>${c.verhaal}${loon === undefined ? nothing : loon ? html` <b class="plus">+${euro(loon)}</b>` : ' Hier krijg je geen salaris voor.'}</p>${punten(c)}${
+/** Wat er van het salaris afging voor eenheden die er meer waren dan nodig. */
+export function afTekst(c: Cijfer, af: number): string {
+  const n = (c.over ?? []).reduce((a, b) => a + b, 0);
+  return n && af ? `, ${euro(af)} eraf voor ${n} ${n === 1 ? 'eenheid' : 'eenheden'} te veel` : '';
+}
+export const oordeel = (c: Cijfer, loon?: { netto: number; af: number }, open = false): TemplateResult =>
+  html`<div class="oordeel"><span class="cijfer ${cijferKlas(c.cijfer)}">${getal(c.cijfer)}</span><h3>${c.titel}, ${c.plaats}</h3><p>${c.verhaal}${loon === undefined ? nothing : loon.netto ? html` <b class="plus">+${euro(loon.netto)}</b>${afTekst(c, loon.af)}` : ' Hier krijg je geen salaris voor.'}</p>${punten(c)}${
     c.rapport
       ? html`<details class="opbouw" ?open=${open}><summary>Zo is dit cijfer opgebouwd</summary>${delen(c.rapport)}${feiten(c, c.rapport)}</details>`
       : nothing

@@ -48,6 +48,7 @@ export interface Zaak {
     >
   >;
   /** eenheden die hun werk hebben gedaan en weer weg zijn */ geweest: string[];
+  /** de politie ging deels al weg en één auto wacht op de ambulance; zoveel verdachten zijn al mee */ alvast?: number;
   /** afgesproken ophaaltijd */ op?: number;
   fout?: string;
   /** gemaakt door een eenheid, als vervolg op dit incident */ vervolg?: string;
@@ -228,6 +229,7 @@ export interface Cijfer {
   beter: string[];
   aanrij?: number;
   /** gekozen prioriteit, als die meetelt voor het salaris */ prio?: Prio;
+  /** eenheden die er meer waren dan nodig: politie, brandweer, ambulance; ontbreekt als dat er geen waren */ over?: number[];
   /** het rapport; ontbreekt bij oude diensten en bij cijfers van langer geleden */ rapport?: Rapport;
 }
 /** Waar een cijfer uit is opgebouwd. */
@@ -403,6 +405,11 @@ export type Actie =
   | { d: 'alarmeer'; incident: string }
   | { d: 'opnieuw'; incident: string; eenheid: string }
   | { d: 'terugroep'; incident: string; eenheid: string }
+  | /** een eenheid die naar iets minder dringends rijdt, gaat meteen naar dit incident */ {
+      d: 'omleid';
+      incident: string;
+      eenheid: string;
+    }
   | { d: 'sluit'; incident: string; premiumSluiten?: boolean }
   | { d: 'kom'; eenheid: string }
   | { d: 'porto'; id: string; /** in plaats van Begrepen */ zeg?: 'goed' | 'hoogte' }

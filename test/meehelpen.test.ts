@@ -58,14 +58,16 @@ function speel(wagens: number, later?: number, ook: string[] = []): { s: Spel; i
 const duur = ({ i }: { i: Incident }): number => i.klaarOp! - i.compleet!;
 
 describe('extra voertuigen helpen mee', () => {
-  it('een of twee van de juiste soort maken het werk korter, en meer dan twee niet', () => {
+  it('een tot drie van de juiste soort maken het werk steeds korter, en meer dan drie niet', () => {
     const nodig = [{ rol: ['TS' as const], n: 1 }];
     expect(helpers(nodig, ['TS'])).toBe(0);
     expect(helpers(nodig, ['TS', 'TS'])).toBe(1);
-    expect(helpers(nodig, ['TS', 'TS', 'TS', 'TS'])).toBe(2);
+    expect(helpers(nodig, ['TS', 'TS', 'TS', 'TS', 'TS'])).toBe(3);
     expect(helpers(nodig, ['TS', 'NH', 'AMB'])).toBe(0);
     expect(kanHelpen([{ rol: ['AMB'], n: 1 }], 'AMB')).toBe(false);
-    expect([0, 1, 2, 3].map(hulpMaal)).toEqual([1, 0.7, 0.5, 0.5]);
+    [1, 0.7, 0.5, 0.4, 0.4].forEach((x, n) => expect(hulpMaal(n, 30)).toBeCloseTo(x, 5));
+    expect(hulpMaal(3, 0)).toBe(1);
+    expect(hulpMaal(3, 45)).toBe(0.25);
   });
   it('in een dienst is een containerbrand met een extra wagen eerder klaar, zonder strafpunt', () => {
     const een = speel(1),
@@ -86,6 +88,29 @@ describe('extra voertuigen helpen mee', () => {
       met = speel(1, undefined, [am]);
     expect(met.i.overbodig).toBe(1);
     expect(duur(met)).toBeCloseTo(duur(speel(1)), 0);
+  });
+});
+
+describe('hoe lang een melding duurt', () => {
+  afterEach(() => zetRegels(null));
+  const zet = (x: object): void => zetRegels({ ...STANDAARDREGELS, realisme: { ...STANDAARDREALISME, ...x } });
+  it('het beheer maakt al het werk korter of langer', () => {
+    const gewoon = duur(speel(1));
+    zet({ werk: 50 });
+    expect(duur(speel(1))).toBeCloseTo(gewoon / 2, 0);
+    expect(behandel(2)).toBe(225);
+    zet({ werk: 200 });
+    expect(duur(speel(1))).toBeCloseTo(gewoon * 2, 0);
+    // De bovengrens gaat voor.
+    zet({ werk: 200, duur: 3 });
+    expect(duur(speel(1))).toBeCloseTo(180, 0);
+  });
+  it('het beheer kiest hoeveel een extra voertuig scheelt', () => {
+    const gewoon = duur(speel(1));
+    zet({ hulp: 0 });
+    expect(duur(speel(2))).toBeCloseTo(gewoon, 0);
+    zet({ hulp: 45 });
+    expect(duur(speel(2))).toBeCloseTo(gewoon * 0.55, 0);
   });
 });
 

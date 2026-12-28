@@ -712,7 +712,7 @@ export class Speler extends DurableObject<AccountEnv> {
     token: string,
     dienst: string,
     van: number,
-    items: { m: string; c: number; e?: string[]; p?: number }[],
+    items: { m: string; c: number; e?: string[]; p?: number; o?: number[] }[],
     regels: string,
   ): Promise<
     { korps: string; erbij: number; n: number; per: number[]; niveau: Niveauinfo; verdacht: Verdenking[] } | Nee
@@ -1328,10 +1328,13 @@ export async function accountApi(
     case '/api/account/loon': {
       const items = (Array.isArray(d.items) ? d.items : [])
           .slice(0, 200)
-          .map((x: { m?: unknown; c?: unknown; e?: unknown; p?: unknown } | null) => ({
+          .map((x: { m?: unknown; c?: unknown; e?: unknown; p?: unknown; o?: unknown } | null) => ({
             m: String(x?.m ?? '').slice(0, 24),
             c: Number(x?.c) || 0,
             ...([1, 2, 3].includes(Number(x?.p)) ? { p: Number(x!.p) } : {}),
+            ...(Array.isArray(x?.o)
+              ? { o: x.o.slice(0, 3).map((q: unknown) => Math.max(0, Math.min(50, Math.floor(Number(q)) || 0))) }
+              : {}),
             e: (Array.isArray(x?.e) ? x.e : [])
               .slice(0, 16)
               .filter((q): q is string => typeof q === 'string' && q.length < 20),

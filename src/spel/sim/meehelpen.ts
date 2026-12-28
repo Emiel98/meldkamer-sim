@@ -1,15 +1,18 @@
 /** Extra voertuigen van de juiste soort: samen zijn ze ter plaatse eerder klaar. */
 import { LEIDING, type Rol } from '../eenheden';
 import type { Nodig } from '../meldingen';
+import { realismeRegels } from '../regels';
 import { tekort } from './kiezen';
 
-/** Zoveel van het werk blijft over met geen, een of twee extra voertuigen. Meer dan twee lopen elkaar in de weg. */
-const WERK = [1, 0.7, 0.5];
+/** Hoeveel keer de winst van één extra voertuig je krijgt met geen, een, twee of drie extra. Nog meer lopen elkaar in de weg. */
+const WINST = [0, 1, 5 / 3, 2];
 /** Zoveel extra voertuigen kunnen hooguit meehelpen. */
-export const MEEHELPERS = WERK.length - 1;
-export const hulpMaal = (n: number): number => WERK[Math.min(MEEHELPERS, Math.max(0, n))];
+export const MEEHELPERS = WINST.length - 1;
+/** Zoveel van het werk blijft over. Het beheer stelt de winst in bij Realisme; een kwart blijft altijd staan. */
+export const hulpMaal = (n: number, winst = realismeRegels().hulp ?? 30): number =>
+  Math.max(0.25, 1 - (winst / 100) * WINST[Math.min(MEEHELPERS, Math.max(0, n))]);
 
-/** Zij helpen een patiënt of geven leiding. Het werk zelf gaat daar niet sneller van. */
+/** Zij helpen een patiënt of geven leiding. Het werk zelf gaat daar niet sneller van; een extra ambulance helpt wel bij de patiënt (`verzorg()`). */
 const ZORG: Rol[] = ['AMB', 'ZA', 'RR', 'MMT'];
 const aantal = (l: Nodig[]): number => l.reduce((a, x) => a + x.n, 0);
 /** Kan dit voertuig helpen bij het werk dat hier nodig is? */

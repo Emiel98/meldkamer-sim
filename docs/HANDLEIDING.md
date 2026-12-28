@@ -24,6 +24,7 @@ De auto staat op de kaart met kenteken, snelheid en richting. Stuur extra eenhed
 - **Personeel:** basispersoneel kun je altijd aannemen. Specialisten wisselen elke drie uur.
 - **Opleiding:** koop eerst een opleidingscentrum van € 500.000 per dienst. Daarna betaal je per persoon. De tijd loopt door als je het spel sluit.
 - **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
+- **Te veel eenheden:** extra voertuigen van de juiste soort maken het werk eerder klaar, maar per eenheid te veel gaat er iets van je salaris af. Het beheer stelt het bedrag per dienst in bij **Prijzen**.
 - **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.
 
 ## Samen spelen
@@ -38,7 +39,7 @@ Kies **Begin samen** en deel de code. In het venster **Samen spelen** kies je wi
 Ga naar `/beheer`.
 - **Vandaag:** wie speelt er, problemen van spelers, en bij **Status** of alles werkt en welke versie er draait.
 - **Spelers:** een korps aanpassen, waarschuwen, blokkeren, overal uitloggen of een reservekopie terugzetten.
-- **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon en cijfers.
+- **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon, cijfers en hoe lang een melding duurt: de werktijd, hoeveel extra voertuigen schelen en een maximum.
 - **Geld en groei:** prijzen, begin, groei en premium.
 - **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

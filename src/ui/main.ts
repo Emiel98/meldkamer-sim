@@ -1,4 +1,5 @@
 import { zonderInzet } from '../spel/sim/hint';
+import { tekortTekst } from './incident';
 import { samenMet } from '../spel/sim/samenvoegen';
 import { verstelTabbladen } from './raster';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
@@ -19,7 +20,7 @@ import {
 } from '../spel/sim';
 import { balk } from './balk';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
-import { salaris, euro } from '../spel/korps';
+import { euro } from '../spel/korps';
 import { acc, pinTekst, waarschuwing } from './account';
 import { editor, startEditor } from './editor';
 import { eenheidvenster, overzicht } from './eenheden';
@@ -32,11 +33,11 @@ import { kaart, tekenKaart } from './kaartscherm';
 import { opRoute, routes } from './net';
 import { korpsNu, korpsscherm } from './korps';
 import { NIEUW, NIEUWS, nieuwvenster, weervenster } from './opschaal';
-import { oordeel } from './oordeel';
+import { afTekst, oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
 import { metStappen, niveaubericht, stappenbalk } from './niveau';
 import { beginToetsen, metToetsen } from './sneltoetsen';
-import { betaaldVoor, extraVoor, klaarMelden, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
+import { extraVoor, klaarMelden, loonVoor, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
@@ -146,7 +147,7 @@ function hintbalk(x: Spel): TemplateResult {
       [nieuw] = wacht,
       prio = x.incidenten.find((i) => i.id === nieuw?.incident)?.prio;
     if (nieuw && !vol)
-      return html`<div class="hint taak" role="status"><span><b>Nieuw incident${prio ? `, prioriteit ${prio}` : ''}</b> · ${nieuw.sub}${wacht.length > 1 ? `, en nog ${wacht.length - 1}` : ''}</span><button @click=${() => {
+      return html`<div class="hint taak" role="status"><span><b>Nieuw incident${prio ? `, prioriteit ${prio}` : ''}</b> · ${nieuw.sub}${tekortTekst(x, nieuw.incident!)}${wacht.length > 1 ? `, en nog ${wacht.length - 1}` : ''}</span><button @click=${() => {
         gezienIncident.add(sleutel(nieuw));
         stuur({ d: 'kies', incident: nieuw.incident! });
         naarScherm(2);
@@ -311,13 +312,10 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
 
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing {
   if (x.loon && !samen.baas) return ' Salaris voor de eigenaar van de meldkamer.';
-  const b =
-    x.loon && acc.info?.korps
-      ? (betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio))
-      : 0;
+  const { netto: b, af } = x.loon && acc.info?.korps ? loonVoor(x, c) : { netto: 0, af: 0 };
   const bij = extraVoor(x, x.cijfers.indexOf(c));
   return b
-    ? html` <b class="plus">+${euro(b)}</b>${bij ? html`<br /><b class="plus">+${euro(bij)}</b> voor een weekopdracht` : nothing}`
+    ? html` <b class="plus">+${euro(b)}</b>${afTekst(c, af)}${bij ? html`<br /><b class="plus">+${euro(bij)}</b> voor een weekopdracht` : nothing}`
     : x.loon && acc.info?.korps
       ? ' Geen salaris.'
       : nothing;

@@ -2,8 +2,8 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { plek } from '../spel/gebied';
 import { type Melding, melding, soort, stuurbaar, VERS, waarVan } from '../spel/meldingen';
-import { heeftPlek, past, vrij } from '../spel/sim';
-import { vast } from '../spel/eenheden';
+import { heeftPlek, past, tekort, vrij } from '../spel/sim';
+import { DIENST, ROLDIENST, vast } from '../spel/eenheden';
 import type { Aanwezig, Dienst as Klus, NaarBeheer, VanBeheer } from '../spel/live';
 import { Ontvanger } from '../spel/sync';
 import { ic } from './icons';
@@ -260,6 +260,23 @@ const plaatsenVoor = (m: Melding): number[] => {
   }
   return uit;
 };
+/** Waarschuwt als de speler nu niemand vrij heeft voor deze melding. Sturen mag dan nog steeds. */
+function bezetTekst(id: string): TemplateResult | typeof nothing {
+  const m = stuurbaar().find((x) => x.id === id),
+    s = st.s;
+  if (!m || !s) return nothing;
+  const vrije = s.eenheden.filter(vrij).map((e) => vast(e.id).rol),
+    d = [
+      ...new Set(
+        tekort(m.jacht ? [{ rol: ['NH', 'VK'], n: 1 }] : m.nodig, vrije)
+          .filter((x) => x.rol.some((q) => s.eenheden.some((e) => vast(e.id).rol === q)))
+          .map((x) => DIENST[ROLDIENST[x.rol[0]]].toLowerCase()),
+      ),
+    ];
+  return d.length
+    ? html`<p role="status">Nu te weinig vrij: ${d.join(' en ')}. De speler moet dan kiezen of wachten.</p>`
+    : nothing;
+}
 let meldOpen = false;
 let meldZoek = '',
   meldDienst = '',
@@ -341,7 +358,7 @@ export function kijkbalk(): TemplateResult {
                 (k) =>
                   html`<option value="${m.id}.${k}">${m.jacht ? 'Automatisch bij politie-eenheid' : plek(waarVan(m, k).plek).plaats}</option>`,
               ),
-            )}</select></div><button class="knop" ?disabled=${!beheer.meld || !regie?.open}>Stuur melding</button></form><span role="status">${beheer.gestuurd}</span></section>`
+            )}</select></div>${meldType ? bezetTekst(meldType) : nothing}<button class="knop" ?disabled=${!beheer.meld || !regie?.open}>Stuur melding</button></form><span role="status">${beheer.gestuurd}</span></section>`
         : nothing
     }`
         : nothing

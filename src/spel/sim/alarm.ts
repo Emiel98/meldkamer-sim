@@ -14,6 +14,7 @@ import { goedePlek, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './ki
 import { behandel, helpRest, isRit, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
+import { alvast } from './alvast';
 import { CELROL, pakAantal } from './verdachte';
 
 export function run(s: Spel, t: Taak, wie: string, hoe: Run['hoe'], goed: boolean): void {
@@ -131,6 +132,8 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       );
     }
   }
+  const a = alvast(s, i, z, m);
+  if (a?.vrij.includes(e)) return { sec: Math.max(0, a.op - s.tijd), plek: i.plek };
   // Wie er al is, wacht op de anderen die nog komen, en tot de laatste patiënt weg is.
   const komt = (x: Eenheid): number =>
       x.status === 'AR' && x.rit
@@ -173,7 +176,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
   if (m.verdacht && CELROL.includes(v.rol)) {
     const eerst = i.eenheden.filter((x) => CELROL.includes(vast(x).rol)).indexOf(e.id),
       b = bureaus().sort((x, y) => afstandM(x.ll, plek(i.plek!).ll) - afstandM(y.ll, plek(i.plek!).ll))[0];
-    if (b && eerst >= 0 && eerst < pakAantal(m, z.hoe)) return weg(ter, b.id, 120);
+    if (b && eerst >= 0 && eerst < pakAantal(m, z.hoe) - (z.alvast ?? 0)) return weg(ter, b.id, 120);
   }
   return { sec: heen + ter, plek: i.plek };
 }
