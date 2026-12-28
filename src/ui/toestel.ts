@@ -1,3 +1,4 @@
+import { nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { Korps } from '../spel/korps';
@@ -142,7 +143,7 @@ function laatst(x: Spel): TemplateResult {
     const uit = g.soort === 'terugbel' || !!g.extern,
       i = x.incidenten.find((q) => q.zaak === g.zaak),
       sn = g.extern ? snelVan(x.kamer).find((q) => q.wie === g.extern && (!g.naam || q.naam === g.naam)) : undefined;
-    return html`<div class="belrij ${g.status === 'gemist' ? 'gemist' : ''}"><div><b>${naamVan(x, g)}</b><span>${nummerVan(x, g)}</span><small>${klok(x, g.begon, false)}, ${g.status === 'gemist' ? 'niet opgenomen' : `${uit ? 'jij belde, ' : ''}${duurTekst((g.einde ?? g.begon) - (g.opgenomen ?? g.begon))}`}. ${gebied(x, g) === naamVan(x, g) ? '' : `${gebied(x, g)}. `}${i ? `Incident ${i.id}` : ''}</small></div><button class="knop" aria-label="Bel ${naamVan(x, g)}" ?disabled=${bezig || (!!g.extern && (!nu || !sn || standVan(x, sn, nu).gebeld))} @click=${klik(
+    return html`<div class="belrij ${g.status === 'gemist' ? 'gemist' : ''}"><div><b>${naamVan(x, g)}</b><span>${nummerBekend(x, g) ? nummerVan(x, g) : 'Nummer onbekend'}</span><small>${klok(x, g.begon, false)}, ${g.status === 'gemist' ? 'niet opgenomen' : `${uit ? 'jij belde, ' : ''}${duurTekst((g.einde ?? g.begon) - (g.opgenomen ?? g.begon))}`}. ${gebied(x, g) === naamVan(x, g) ? '' : `${gebied(x, g)}. `}${i ? `Incident ${i.id}` : ''}</small></div><button class="knop" aria-label="Bel ${naamVan(x, g)}" ?disabled=${bezig || !nummerBekend(x, g) || (!!g.extern && (!nu || !sn || standVan(x, sn, nu).gebeld))} @click=${klik(
       () => {
         if (g.extern) belSnel(x, sn!, nu!);
         else stuur({ d: 'terugbel', gesprek: g.id });
@@ -166,7 +167,7 @@ function snelkiezen(x: Spel, chat: () => void): TemplateResult {
       : [];
   return html`${melders.map(
     (g) =>
-      html`<div class="belrij melder"><div><b>${naamVan(x, g)}</b><span>${nummerVan(x, g)}</span><small>${g.soort === 'dubbel' && !g.weer ? 'Tweede melder' : 'Melder'} van ${nu}</small></div><button class="knop groen" ?disabled=${bezig} @click=${klik(
+      html`<div class="belrij melder"><div><b>${naamVan(x, g)}</b><span>${nummerBekend(x, g) ? nummerVan(x, g) : 'Nummer onbekend'}</span><small>${g.soort === 'dubbel' && !g.weer ? 'Tweede melder' : 'Melder'} van ${nu}</small></div><button class="knop groen" ?disabled=${bezig || !nummerBekend(x, g)} @click=${klik(
         () => {
           stuur({ d: 'terugbel', gesprek: g.id });
           dicht();
