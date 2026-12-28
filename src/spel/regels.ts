@@ -7,6 +7,7 @@ import { gebiedVerschil, keurGebied, MKNAAM, STANDAARDGEBIED, type GebiedRegels 
 import { keurGroei, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from './groei';
 import { MELDINGEN, soort } from './meldingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
+import { keurPlus, plusVerschil, STANDAARDPLUS, type PlusRegels } from './plus';
 import { PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type Premiumdeel, type PremiumRegels } from './premium';
 import type { Nederland, Post, Postsoort } from './nederland';
 import { keurRealisme, realismeVerschil, STANDAARDREALISME, type RealismeRegels } from './realisme';
@@ -105,6 +106,7 @@ export interface Regels {
   /** ontbreekt zolang het nooit is ingesteld: dan heeft iedereen alles */ premium?: PremiumRegels;
   /** weekopdrachten; ontbreekt het, dan geldt de standaard */ week?: WeekRegels;
   /** hoe snel een korps groeit; ontbreekt het, dan geldt de standaard */ groei?: GroeiRegels;
+  /** wat afwijkt bij de extra onderdelen; ontbreekt iets, dan geldt de gewone waarde */ plus?: Partial<PlusRegels>;
   /** een meldkamer erbij kopen; ontbreekt het, dan geldt de standaard */ gebied?: GebiedRegels;
 }
 export const STANDAARDMIS: [number, number] = [25, 50];
@@ -153,6 +155,7 @@ export const zetRegels = (r: Regels | null | undefined): void => {
   droneRegels = (): DroneRegels => nu_.drone ?? STANDAARDDRONE,
   ergerRegels = (): ErgerRegels => nu_.erger ?? STANDAARDERGER,
   realismeRegels = (): RealismeRegels => nu_.realisme ?? STANDAARDREALISME,
+  plus = (): PlusRegels => (nu_.plus ? { ...STANDAARDPLUS, ...nu_.plus } : STANDAARDPLUS),
   /** Hoe lang werk aan een melding duurt met de instellingen van het beheer: eerst het percentage, dan de bovengrens. */ hooguit =
     (sec: number): number => {
       // Ontbreekt in regels van voor deze instelling.
@@ -241,6 +244,7 @@ export type RegelActie =
       prijs?: unknown;
     }
   | { d: 'realisme'; realisme: unknown }
+  | { d: 'plus'; plus: unknown }
   | { d: 'erger'; aan?: unknown; kans?: unknown; laat?: unknown }
   | { d: 'melding'; melding: unknown }
   | { d: 'meldingweg'; id: string }
@@ -498,6 +502,18 @@ export function doeRegels(
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       r.realisme = n;
       return { r, wat: `Realisme: ${wat.join(', ')}` };
+    }
+    case 'plus': {
+      const n = keurPlus(a.plus);
+      if ('fout' in n) return n as { fout: string };
+      const nieuw = { ...oud.plus, ...n };
+      // Wat weer gewoon is, hoeft niet bewaard te blijven.
+      for (const k of Object.keys((a.plus ?? {}) as object)) if (!(k in n)) delete nieuw[k as keyof PlusRegels];
+      const wat = plusVerschil(oud.plus ?? {}, nieuw);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      if (Object.keys(nieuw).length) r.plus = nieuw;
+      else delete r.plus;
+      return { r, wat: `Extra: ${wat.join(', ')}` };
     }
     case 'drone': {
       const o = oud.drone ?? STANDAARDDRONE,

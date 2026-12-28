@@ -1,8 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { ziekenhuizen } from '../spel/gebied';
+import { bureaus, ziekenhuizen } from '../spel/gebied';
 
 import { AFD, AFDELINGEN, KLEUR, type Afd, type Patient } from '../spel/zorg';
-import { bezet, capaciteit, incidentNu, klok, type Spel } from '../spel/sim';
+import { bezet, capaciteit, incidentNu, klok, vrijeCellen, type Spel } from '../spel/sim';
+import { plus } from '../spel/regels';
 import type { Opties } from '../spel/kamer';
 import { patient } from './incident';
 import { leidt, naarScherm, plekNaam, segment, st, stuur, ui, vak, waarTekst } from './staat';
@@ -55,7 +56,7 @@ export function zorg(x: Spel): TemplateResult {
     nu = incidentNu(x, st.ik);
   return html`<main class="rooster r5">
     ${vak('patienten', 'Patiënten', html`${leidt() ? html`<div class="kiesrij">${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, x.opties.zorg, (v) => stuur({ d: 'optie', o: { zorg: v } }))}</div>` : nothing}<div class="rol">${pat.map((p) => patient(x, p))}${pat.length ? nothing : html`<p class="leeg">Nu geen patiënten. Zodra een ambulance een patiënt heeft onderzocht, zie je die hier.</p>`}</div>`, pat.filter((p) => !p.naar).length || nothing)}
-    ${vak('bedden', 'Vrije plekken', html`<div class="rol"><table><thead><tr><th>Afdeling</th>${zh.map((z) => html`<th>${plekNaam(z.id)}</th>`)}</tr></thead><tbody>${afd.map((a) => html`<tr class=${a === nodig ? 'nodig' : ''}><td>${AFD[a]}</td>${zh.map((z) => cel(x, z.id, a))}</tr>`)}</tbody></table><p class="leeg">De balkjes tonen de komende drie uur, per half uur. De aantallen zijn verzonnen voor dit spel.</p></div>`)}
+    ${vak('bedden', 'Vrije plekken', html`<div class="rol"><table><thead><tr><th>Afdeling</th>${zh.map((z) => html`<th>${plekNaam(z.id)}</th>`)}</tr></thead><tbody>${afd.map((a) => html`<tr class=${a === nodig ? 'nodig' : ''}><td>${AFD[a]}</td>${zh.map((z) => cel(x, z.id, a))}</tr>`)}</tbody></table><p class="leeg">De balkjes tonen de komende drie uur, per half uur. De aantallen zijn verzonnen voor dit spel.</p>${cellen(x)}</div>`)}
     ${vak(
       'ritten',
       'Geplande ritten',
@@ -78,6 +79,17 @@ export function zorg(x: Spel): TemplateResult {
       eigen.length || nothing,
     )}
   </main>`;
+}
+/** De politiebureaus met hun vrije cellen. */
+function cellen(x: Spel): TemplateResult | typeof nothing {
+  const l = bureaus();
+  if (!plus().celAan || !l.length) return nothing;
+  return html`<table class="cellen"><thead><tr><th>Politiebureau</th><th>Vrije cellen</th></tr></thead><tbody>${l.map(
+    (b) => {
+      const n = vrijeCellen(x, b.id);
+      return html`<tr><td>${plekNaam(b.id)}</td><td class=${n ? '' : 'vol'}><b>${n}</b> van ${plus().celAantal}</td></tr>`;
+    },
+  )}</tbody></table>`;
 }
 function cel(x: Spel, z: string, a: Afd): TemplateResult {
   const n = capaciteit(x, z, a);

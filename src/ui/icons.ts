@@ -63,6 +63,9 @@ export const ic = {
   ),
   maan: i(svg`<path d="M19 14.500A8 8 0 1 1 10 4.200a6.500 6.500 0 0 0 9 10.300z"/>`),
   dekking: i(svg`<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>`),
+  route: i(
+    svg`<circle cx="6" cy="19" r="2.500"/><circle cx="18" cy="5" r="2.500"/><path d="M8.500 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500"/>`,
+  ),
   kroon: i(svg`<path d="M4 18 3 7l5 4 4-6 4 6 5-4-1 11zM4 21h16"/>`),
   groei: i(svg`<path d="M4 18l6-6 4 4 7-8"/><path d="M15 8h6v6"/>`),
   balken: i(svg`<path d="M4 21V11M10 21V4M16 21v-7M22 21H2"/>`),

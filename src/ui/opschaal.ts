@@ -133,6 +133,18 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-28';
 export const NIEUW: [string, string][] = [
   [
+    'Eigen surveillanceroutes',
+    'Kies Routes op de kaart, tik de punten aan en zet er een politieauto op. Na een melding rijdt hij verder waar hij was.',
+  ],
+  [
+    'Cellen op het bureau',
+    'Een bureau heeft een vast aantal cellen. Zit het vol, dan rijdt de politie door naar een ander bureau. Bij Vrije plekken zie je waar ruimte is.',
+  ],
+  [
+    'Diensttijden',
+    'Bepaal per voertuig hoe laat het rijdt, bijvoorbeeld alleen overdag. Je krijgt dan geen meldingen voor iets wat er niet is.',
+  ],
+  [
     'Extra voertuigen helpen mee',
     'Stuur je extra voertuigen van een soort die er nodig is, dan is het werk eerder klaar. Een extra ambulance helpt bij de patiënt. Dat kost geen punten, maar wel geld: per eenheid te veel gaat er iets van je salaris af.',
   ],

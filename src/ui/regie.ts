@@ -931,6 +931,14 @@ function bijwerken(): void {
     voerUit({ d: 'erbij', eenheden: [], plekken: [], drone: true }, st.ik);
     gebruikt = s.kamer;
   }
+  for (const v of s.kamer.eenheden) {
+    const w = hier.wagens.find((x) => x.id === v.id);
+    if (w && JSON.stringify(w.uren) !== JSON.stringify(v.uren)) {
+      voerUit({ d: 'uren', id: v.id, uren: w.uren ?? null }, st.ik);
+      if (s.druk) voerUit({ d: 'belasting', druk: s.druk, b: drukteVoor(s.kamer.eenheden, s.druk) }, st.ik);
+      gebruikt = s.kamer;
+    }
+  }
   const l = nieuweWagens(hier, s.kamer),
     om = hier.wagens.filter((w) => s.kamer!.eenheden.some((v) => v.id === w.id && v.thuis !== w.post)),
     cel = !s.kamer.plekken.some((p) => p.soort === 'gevangenis') && celVroeg !== s.nr;

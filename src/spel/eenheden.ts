@@ -150,8 +150,24 @@ export const vast = (id: string): Vast => {
   return x;
 };
 /** Heeft deze eenheid dienst op dit uur (0 tot 24)? */
-export const heeftDienst = (x: Vast, uur: number): boolean =>
+export const heeftDienst = (x: Pick<Vast, 'uren'>, uur: number): boolean =>
   !x.uren || (x.uren[0] < x.uren[1] ? uur >= x.uren[0] && uur < x.uren[1] : uur >= x.uren[0] || uur < x.uren[1]);
+
+/** Een begin van 0 tot 23 uur en een einde van 1 tot 24 uur. Een nacht mag over twaalf uur heen. */
+export function keurUren(v: unknown): [number, number] | null {
+  if (!Array.isArray(v) || v.length !== 2) return null;
+  const [a, b] = v as unknown[];
+  return Number.isInteger(a) &&
+    Number.isInteger(b) &&
+    (a as number) >= 0 &&
+    (a as number) <= 23 &&
+    (b as number) >= 1 &&
+    (b as number) <= 24 &&
+    (a as number) !== (b as number) &&
+    !(a === 0 && b === 24)
+    ? [a as number, b as number]
+    : null;
+}
 
 /** Een stuk van een vaste route: van fractie `a` naar fractie `b`. Bij b < a rijdt de eenheid terug. Een helikopter vliegt recht vanaf `los`. */
 export interface Deel {
@@ -201,8 +217,11 @@ export interface Eenheid {
   mislukt?: boolean;
   /** er wacht een volgende melding, dus hij maakt het kort */ volgrit?: boolean;
   /** waar hij heen gaat zodra hij vrij is, de eerste vooraan */ hierna?: { i: string; wie: string }[];
+  /** staat met een verdachte bij een vol bureau */ wachtCel?: true;
   /** surveilleert rond deze plek */ surv?: string;
   survOp?: number;
+  /** rijdt deze eigen route, en bij welk punt hij is */ ronde?: string;
+  rondeNr?: number;
   /** is al eens op pad geweest */ geweest?: boolean;
   /** valt op dit moment stil, als hij dan nog rijdt */ pech?: number;
   /** staat in de garage tot dan */ stuk?: number;

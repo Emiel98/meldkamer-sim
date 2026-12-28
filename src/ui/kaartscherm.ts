@@ -4,7 +4,10 @@ import { incidentNu, vrij, type Spel } from '../spel/sim';
 import { dekking, STREEF, type Dekking } from '../spel/dekking';
 import { ic } from './icons';
 import { Kaart } from './kaart';
+import { openRondes, rondeOpKaart, rondes, rondevak } from './rondes';
 import {
+  BEHEER,
+  mijnTaken,
   opGsm,
   aanDeWand,
   bewaarKeur,
@@ -62,6 +65,7 @@ export function tekenKaart(x: Spel): void {
   const q = dekkingNu(x);
   grote.dek(q?.sleutel ?? '', () => q!.d.vakken);
   grote.teken(x, ui.filter);
+  rondeOpKaart(grote);
   if (!smal.matches) kleine.teken(x, ui.filter);
 }
 const volg: Record<Status, number> = {
@@ -125,6 +129,9 @@ function dekvak(): TemplateResult | typeof nothing {
         : nothing
     }<p class="klein">Geschat voor de eerste eenheid met prioriteit 1.</p></div>`;
 }
+/** Alleen wie de politie aanstuurt, tekent routes. */
+const kanRondes = (): boolean =>
+  !BEHEER && !!st.s && mijnTaken(st.s).includes('po') && st.s.eenheden.some((e) => vast(e.id).dienst === 'po');
 export const kaartvlak = (): TemplateResult =>
   html`<div class="kaartvlak" data-les="kaart">${grote.el}<div class="kaartknoppen">${DIENSTEN.map(
     (d) =>
@@ -153,9 +160,17 @@ export const kaartvlak = (): TemplateResult =>
           ververs();
         }}>Donker</button><button class="knop ${ui.dek ? 'aan' : ''}" aria-pressed=${!!ui.dek} title="Zie waar je op tijd bent en waar niet" @click=${() => {
           ui.dek = ui.dek ? '' : 'am';
+          rondes.open = false;
           ververs();
-        }}>${ic.dekking} Dekking</button>`
-  }</div>${dekvak()}</div>`;
+        }}>${ic.dekking} Dekking</button>${
+          kanRondes()
+            ? html`<button class="knop ${rondes.open ? 'aan' : ''}" aria-pressed=${rondes.open} title="Teken een route die de politie rijdt" @click=${() => {
+                ui.dek = '';
+                openRondes();
+              }}>${ic.route} Routes</button>`
+            : nothing
+        }`
+  }</div>${dekvak()}${rondevak(st.s)}</div>`;
 export function kaart(x: Spel): TemplateResult {
   const i = incidentNu(x, st.ik),
     lijst = x.eenheden

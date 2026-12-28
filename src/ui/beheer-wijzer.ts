@@ -1,6 +1,7 @@
 import type { Recht } from '../spel/beheerders';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
 import { OPLEIDING, POSTSOORT, SPECS, WAGEN } from '../spel/korps';
+import { PLUSGROEP, PLUSVELD, type Plusgroep, type Plusveld } from '../spel/plus';
 import type { Postsoort } from '../spel/nederland';
 import { past, vlak } from '../spel/zoek';
 import type { Tab } from './beheer';
@@ -51,6 +52,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
       { t: 'acties', naam: 'Acties' },
       { t: 'evenementen', naam: 'Evenementen' },
       { t: 'week', naam: 'Weekopdrachten' },
+      { t: 'extra', naam: 'Extra', vol: 'Extra onderdelen' },
     ],
   },
   {
@@ -91,6 +93,7 @@ export const NODIG: Partial<Record<Tab, Recht>> = {
   drone: 'regels',
   erger: 'regels',
   realisme: 'regels',
+  extra: 'regels',
   inzet: 'regels',
   test: 'regels',
   meldingen: 'regels',
@@ -223,7 +226,12 @@ const PRIJS: Wijzer[] = [
   ),
   ...DIENSTEN.map((d) => w('prijzen', `Prijzen van ${DIENST[d].toLowerCase()}`, DIENST[d], 'kosten kopen')),
 ];
-export const WIJZERS: Wijzer[] = [...VAST, ...PRIJS];
+/** Elk getal van een extra onderdeel is op naam te vinden. */
+const EXTRA: Wijzer[] = (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) => [
+  w('extra', PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
+  ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) => w('extra', q.naam, q.naam, PLUSGROEP[g].naam)),
+]);
+export const WIJZERS: Wijzer[] = [...VAST, ...PRIJS, ...EXTRA];
 
 const woorden = (t: string): string[] => vlak(t).split(' ').filter(Boolean);
 const LIJST = [

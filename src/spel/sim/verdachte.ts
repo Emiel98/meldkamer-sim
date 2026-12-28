@@ -1,9 +1,10 @@
 /** Verdachten naar het bureau of de gevangenis brengen. */
 import { type Eenheid, type Rol, vast } from '../eenheden';
-import { afstandM, bureaus, plekNaam } from '../gebied';
+import { plekNaam } from '../gebied';
 import { melding, type Melding, soort, type Waar } from '../meldingen';
 import type { Prio, Routes } from '../route';
 import { eenheid, id, noteer, zaakVan } from './basis';
+import { bureauVoor, inCel } from './cel';
 import { nieuwIncident } from './gesprek';
 import { praat, zend } from './porto';
 import { los, naarHuis, vertrek } from './rijden';
@@ -36,7 +37,7 @@ function metVerdachte(s: Spel, r: Routes, i: Incident, e: Eenheid, naar: string,
 
 /** Na een aanhouding maakt de eenheid zelf een vervolgmelding. Geeft het bureau, of niets als er geen bureau is. */
 export function maakVervolg(s: Spel, r: Routes, i: Incident, e: Eenheid, m: Melding): string | undefined {
-  const naar = bureaus().sort((a, b) => afstandM(a.ll, e.ll) - afstandM(b.ll, e.ll))[0];
+  const { kies: naar, dichtst, vol } = bureauVoor(s, e.ll);
   if (!naar) return undefined;
   const zid = id(s, 'z'),
     oud = zaakVan(s, i.zaak).w;
@@ -63,6 +64,12 @@ export function maakVervolg(s: Spel, r: Routes, i: Incident, e: Eenheid, m: Meld
   noteer(s, n, e.id, `Vervolg op ${i.id}, ${i.soort ? soort(i.soort).naam.toLowerCase() : 'incident'}`);
   noteer(s, n, e.id, `Verdachte: ${m.verdacht!.wie}`);
   metVerdachte(s, r, n, e, naar.id, 2);
+  if (vol)
+    praat(s, e, `Alle bureaus zitten vol. Wij wachten bij ${plekNaam(naar.id)} tot er een cel vrij is.`, {
+      incident: n.id,
+    });
+  else if (naar.id !== dichtst!.id)
+    praat(s, e, `${plekNaam(dichtst!.id)} zit vol. Wij rijden door naar ${plekNaam(naar.id)}.`, { incident: n.id });
   return naar.id;
 }
 
@@ -114,6 +121,7 @@ export function afgeleverd(s: Spel, r: Routes, e: Eenheid, i: Incident | undefin
   const z = s.zaken[i.zaak];
   if (z.boef) z.boef.over = s.tijd;
   if (z.vervolg) {
+    inCel(s, e.plek, i);
     los(s, r, i, e);
     zelfDicht(s, i, `Verdachte zit in de cel bij ${waar}. Incident gesloten`);
   } else if (i.status === 'open') klaar(s, r, i, melding(z.m));

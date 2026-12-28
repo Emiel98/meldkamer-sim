@@ -2,7 +2,18 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { plek, plekNaam, bureaus, gevangenissen } from '../spel/gebied';
 import { DIENST, DIENSTEN, STATUS, vast, type Dienst, type Status } from '../spel/eenheden';
 import { adresTekst, soort } from './soorten';
-import { verwacht, wachtOp, eenheid, klok, takenVan, type Actie, type Incident, type Spel } from '../spel/sim';
+import {
+  heeftCellen,
+  verwacht,
+  vrijeCellen,
+  wachtOp,
+  eenheid,
+  klok,
+  takenVan,
+  type Actie,
+  type Incident,
+  type Spel,
+} from '../spel/sim';
 import { jaagt } from '../spel/bijzonder';
 import { TAKEN, type Taak } from '../spel/taken';
 import { RIJWIJZE, type Prio } from '../spel/route';
@@ -111,6 +122,11 @@ export const PRIOHULP: Record<Prio, string> = {
 };
 export const statusVlak = (s: Status): TemplateResult =>
   html`<span class="st" style="background:${statusKleur(s)}" title=${STATUS[s].naam}>${s}</span>`;
+/** Hoeveel cellen er vrij zijn, of niets als dat hier niet telt. */
+export const celTekst = (x: Spel, id: string): string => {
+  const n = heeftCellen(id) ? vrijeCellen(x, id) : Infinity;
+  return n === Infinity ? '' : n ? `${n} ${n === 1 ? 'cel' : 'cellen'} vrij` : 'vol';
+};
 /** Waar een verdachte heen kan. */
 export const celKeuze = (nu: string | undefined, kies: (x: string) => void): TemplateResult =>
   html`<select @change=${(e: Event) => {
@@ -123,7 +139,7 @@ export const celKeuze = (nu: string | undefined, kies: (x: string) => void): Tem
     ] as const
   ).map(([n, l]) =>
     l.length
-      ? html`<optgroup label=${n}>${l.map((p) => html`<option value=${p.id} ?selected=${nu === p.id}>${plekNaam(p.id)}</option>`)}</optgroup>`
+      ? html`<optgroup label=${n}>${l.map((p) => html`<option value=${p.id} ?selected=${nu === p.id}>${[plekNaam(p.id), st.s ? celTekst(st.s, p.id) : ''].filter(Boolean).join(', ')}</option>`)}</optgroup>`
       : nothing,
   )}</select>`;
 const vraagt = (x: Spel, i: Incident): boolean =>

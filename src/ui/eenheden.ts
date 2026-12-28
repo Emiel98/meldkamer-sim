@@ -7,6 +7,7 @@ import { SURVROLLEN } from '../spel/bijzonder';
 import { plek } from '../spel/gebied';
 import { hierna, incidentNu, kanHierna, klok, verwacht, vrij, type Opdracht, type Spel } from '../spel/sim';
 import { ritknopEen } from './rit';
+import { rondesHier } from './rondes';
 import { patient } from './incident';
 import { acc } from './account';
 import { antwoorden, magAntwoord, openChat, vragenknoppen } from './chat';
@@ -86,7 +87,9 @@ export function tegel(x: Spel, e: Eenheid): TemplateResult {
             : e.status === 'NZ' && e.rit
               ? `Naar ${plekNaam(e.rit.naar)}`
               : e.surv && vrij(e)
-                ? 'Surveilleert'
+                ? e.ronde
+                  ? `Route ${x.rondes?.find((r) => r.id === e.ronde)?.naam ?? ''}`
+                  : 'Surveilleert'
                 : e.status === 'SB'
                   ? `Voorpost ${plekNaam(e.voorpost ?? e.plek)}`
                   : e.stuk
@@ -142,7 +145,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
       ${nu && (kanHierna(nu, e) || hierna(x, e).includes(nu)) ? html`<button class="knop ${hierna(x, e).includes(nu) ? 'aan' : ''}" @click=${() => stuur({ d: 'hierna', incident: nu.id, eenheid: id })}>${hierna(x, e).includes(nu) ? `Gaat hierna naar ${nu.id}` : `Stuur hierna naar ${nu.id}`}</button>` : nothing}
       ${i && ['AL', 'AR', 'TP'].includes(e.status) ? html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Roep terug</button>` : nothing}
       ${e.mislukt && i ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Alarmeer opnieuw</button>` : nothing}
-      ${kanSurv(e) ? html`<button class="knop ${e.surv ? 'aan' : ''}" aria-pressed=${!!e.surv} @click=${() => stuur({ d: 'surveilleer', eenheid: id, aan: !e.surv })}>${e.surv ? 'Stop met surveilleren' : 'Surveilleer in deze buurt'}</button>` : nothing}
+      ${kanSurv(e) ? html`<button class="knop ${e.surv ? 'aan' : ''}" aria-pressed=${!!e.surv} @click=${() => stuur({ d: 'surveilleer', eenheid: id, aan: !e.surv })}>${e.surv ? 'Stop met surveilleren' : 'Surveilleer in deze buurt'}</button>${rondesHier(x).map((r) => (e.ronde === r.id ? nothing : html`<button class="knop" @click=${() => stuur({ d: 'surveilleer', eenheid: id, aan: true, ronde: r.id })}>Rijd route ${r.naam}</button>`))}` : nothing}
       ${vrij(e) && !e.surv && (e.voorpost || e.plek !== v.thuis) ? html`<button class="knop" @click=${doe('post')}>Terug naar post</button>` : nothing}
       ${vrij(e) ? html`<button class="knop" @click=${doe('uit')}>Uit dienst</button>` : uit ? html`<button class="knop" @click=${doe('in')}>Vraag in dienst</button>` : nothing}
       ${uit || vrij(e) ? nothing : html`<button class="knop dof" title="Alleen als een eenheid vastzit" @click=${doe('terugzet')}>Zet met de hand terug</button>`}</div>

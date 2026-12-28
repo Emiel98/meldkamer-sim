@@ -77,7 +77,12 @@ describe(
               { d: 'post', id: een(NL.post)!.id },
               { d: 'sluit', id: post },
               { d: 'uit', id: wagen, uit: r() < 0.5 },
+              { d: 'uren', id: wagen, uren: een([null, [7, 19], [19, 7], [5, 5]] as ([number, number] | null)[])! },
               { d: 'beurt', ids: [wagen] },
+              {
+                d: 'rondes',
+                lijst: een([[], [{ id: 'r1', naam: 'Centrum', punten: [NL.post[0].ll, NL.post[1].ll] }]])! as never,
+              },
             ])!,
             voor = JSON.stringify(k),
             u = doeKorps(k, a, NL, nu, Math.floor(r() * 1e9));

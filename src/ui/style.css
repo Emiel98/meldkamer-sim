@@ -1348,6 +1348,11 @@ legend {
   font-weight: 400;
 }
 
+.tweevelden {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
 .naamveld {
   display: grid;
   gap: 6px;
@@ -5748,6 +5753,54 @@ b.pin {
   box-shadow: 0 6px 20px #0008;
   max-height: calc(100% - 118px);
   overflow: auto;
+}
+.rondevak .ronde {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.rondevak .ronde .naamveld,
+.rondevak .ronde select {
+  width: 100%;
+}
+.rondevak .ronde p {
+  margin: 0;
+}
+.leaflet-doek.tekent {
+  cursor: crosshair;
+}
+.k-ronde b {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 26px;
+  height: 26px;
+  line-height: 22px;
+  text-align: center;
+  border: 2px solid #fff;
+  border-radius: 13px;
+  background: #1d55b8;
+  color: #fff;
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  .kaartvlak:has(.dekvak.tekent) > .kaartknoppen {
+    display: none;
+  }
+  .dekvak.tekent {
+    inset: auto 8px 22px;
+    width: auto;
+    padding: 8px;
+    gap: 6px;
+  }
+  .dekvak.tekent .naamveld {
+    grid-template-columns: auto 1fr;
+    display: grid;
+    align-items: center;
+    gap: 8px;
+  }
+  .dekvak.tekent .opdrachten .knop {
+    padding-inline: 8px;
+  }
 }
 .dekvak .segment .knop {
   flex: 1;

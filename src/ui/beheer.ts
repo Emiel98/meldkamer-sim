@@ -23,6 +23,7 @@ export type Tab =
   | 'test'
   | 'erger'
   | 'realisme'
+  | 'extra'
   | 'inzet'
   | 'nu'
   | 'inbox'

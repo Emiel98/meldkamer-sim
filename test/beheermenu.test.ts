@@ -44,6 +44,7 @@ describe('indeling van het beheer', () => {
       drone: 'regels',
       erger: 'regels',
       realisme: 'regels',
+      extra: 'regels',
       test: 'regels',
       inzet: 'regels',
       meldingen: 'regels',
@@ -108,7 +109,8 @@ describe('zoeken in het beheer', () => {
       'beheer-test',
     ]
       .map(lees)
-      .join('\n');
+      .join('\n')
+      .concat(readFileSync(new URL('../src/spel/plus.ts', import.meta.url), 'utf8'));
     // namen van voertuigen, posten en diensten komen uit het spel zelf
     for (const x of WIJZERS.filter(
       (y) => y.bij && !y.naam.startsWith('Prijs van ') && !y.naam.startsWith('Prijzen van '),

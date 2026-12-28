@@ -49,6 +49,7 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
       zaad: zaad & 0x7fffffff || 1,
       volg: 1000,
       ...(kamer ? { kamer } : {}),
+      ...(kamer?.rondes?.length ? { rondes: kamer.rondes } : {}),
       ...(eigen?.length && !les ? { eigen } : {}),
       ...(inst.feest === 'oudnieuw' ? { feest: inst.feest } : {}),
       opties: { ...OPTIES, ...k.opties, ...inst.opties },
@@ -109,7 +110,7 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
     return s;
   }
   // De eerste melding is rustig, zodat je kunt wennen.
-  const eerst = BEGIN.filter((m) => !melding(m).uit && past(melding(m)) && opTijd(s, melding(m)));
+  const eerst = BEGIN.filter((m) => !melding(m).uit && past(melding(m), heeftDan(s)) && opTijd(s, melding(m)));
   if (eerst.length) zetKlaar(s, melding(eerst[Math.floor(kans(s) * eerst.length)]), 6);
   plan(s, 150);
   return s;
@@ -131,6 +132,11 @@ export const heeftPlek = (m: Melding): boolean =>
 export const past = (m: Melding, heb = eigenVloot().map((v) => v.rol)): boolean =>
   !tekort(m.nodig, heb).length && heeftPlek(m);
 
+/** Wat er op dat moment in dienst is. Een voertuig met diensttijden telt buiten die tijd niet mee. */
+export const heeftDan = (s: Spel, t = s.tijd): Rol[] => {
+  const uur = uurNu(s, t);
+  return eigenVloot().flatMap((v) => (heeftDienst(v, uur) ? [v.rol] : []));
+};
 /** Hoort deze melding bij het uur en de maand waarin hij komt? */
 export const opTijd = (s: Spel, m: Melding, t = s.tijd): boolean =>
   pastNu(m, uurNu(s, t), dagNu(s, t).getUTCMonth() + 1);
@@ -138,7 +144,7 @@ export const opTijd = (s: Spel, m: Melding, t = s.tijd): boolean =>
 function keuzeOp(s: Spel, t: number, ook: (m: Melding) => boolean): Melding[] {
   const uur = uurNu(s, t),
     maand = dagNu(s, t).getUTCMonth() + 1,
-    heb = eigenVloot().map((v) => v.rol);
+    heb = heeftDan(s, t);
   return MELDINGEN.filter(
     (m) => ook(m) && pastNu(m, uur, maand) && kanNu(s, m) && (!m.rit || t < s.inst.duur - RITTIJD) && past(m, heb),
   );
@@ -210,7 +216,13 @@ function kies(s: Spel, cat: Cat, t: number): void {
   }
   if (s.lastig && kans(s) < LASTIGKANS) {
     const l = MELDINGEN.filter(
-      (m) => m.lastig && !m.uit && catVan(m) === cat && past(m) && opTijd(s, m, t) && !s.recent.includes(m.id),
+      (m) =>
+        m.lastig &&
+        !m.uit &&
+        catVan(m) === cat &&
+        past(m, heeftDan(s, t)) &&
+        opTijd(s, m, t) &&
+        !s.recent.includes(m.id),
     );
     if (l.length) {
       zetKlaar(s, l[Math.floor(kans(s) * l.length)], t);

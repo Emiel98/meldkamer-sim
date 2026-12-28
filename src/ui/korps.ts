@@ -1215,7 +1215,7 @@ function indeeltab(k: Korps, n: Nederland): TemplateResult {
       ${w.map((x) => {
         const b = bez.get(x.id)!,
           mag = l.filter((q) => magOp(x.rol, q.soort));
-        return html`<div class="indeel"><div class="wagenkop">${tekening(x.rol)}<span><b>${x.id}</b> ${ROL[x.rol]}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || 'Klaar om te rijden'}</small></span>${
+        return html`<div class="indeel"><div class="wagenkop">${tekening(x.rol)}<span><b>${x.id}</b> ${ROL[x.rol]}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(x)}</small></span>${
           mag.length > 1
             ? html`<label>Staat op<select .value=${live(x.post)} ?disabled=${st.bezig} @change=${(e: Event) => {
                 const q = (e.target as HTMLSelectElement).value;
@@ -1394,14 +1394,45 @@ function dialoog(k: Korps, n: Nederland): TemplateResult | typeof nothing {
     );
   return nothing;
 }
+/** Wanneer een voertuig rijdt. De vaste keuzes zijn de gewone diensten. */
+const DIENSTTIJD: [string, [number, number] | null][] = [
+  ['Hele dag', null],
+  ['Dag, 7:00 tot 19:00', [7, 19]],
+  ['Avond, 15:00 tot 23:00', [15, 23]],
+  ['Nacht, 19:00 tot 7:00', [19, 7]],
+];
+export const urenTekst = (u?: [number, number]): string => (u ? `van ${u[0]}:00 tot ${u[1]}:00` : 'de hele dag');
+const klaarTekst = (w: Wagen): string => (w.uren ? `Rijdt ${urenTekst(w.uren)}` : 'Klaar om te rijden');
+function diensttijd(w: Wagen): TemplateResult {
+  const nu = JSON.stringify(w.uren ?? null),
+    eigen = !!w.uren && !DIENSTTIJD.some(([, u]) => JSON.stringify(u) === nu),
+    kies = (u: [number, number] | null): void => {
+      void stuur({ d: 'uren', id: w.id, uren: u }, `${w.id} rijdt nu ${urenTekst(u ?? undefined)}.`);
+    },
+    uur = (n: 0 | 1, naam: string): TemplateResult =>
+      html`<label class="naamveld">${naam}<select .value=${live(String(w.uren![n]))} ?disabled=${st.bezig} @change=${(
+        e: Event,
+      ) => {
+        const u: [number, number] = [...w.uren!];
+        u[n] = Number((e.target as HTMLSelectElement).value);
+        kies(u);
+      }}>${Array.from({ length: 24 }, (_, i) => i + n).map((i) => html`<option value=${i} ?selected=${i === w.uren![n]}>${i}:00</option>`)}</select></label>`;
+  return html`<label class="naamveld">Rijdt<select .value=${live(eigen ? 'eigen' : nu)} ?disabled=${st.bezig} @change=${(
+    e: Event,
+  ) => {
+    const v = (e.target as HTMLSelectElement).value;
+    kies(v === 'eigen' ? [8, 18] : (JSON.parse(v) as [number, number] | null));
+  }}>${DIENSTTIJD.map(([naam, u]) => html`<option value=${JSON.stringify(u)} ?selected=${!eigen && JSON.stringify(u) === nu}>${naam}</option>`)}<option value="eigen" ?selected=${eigen}>Zelf kiezen</option></select></label>${eigen ? html`<div class="tweevelden">${uur(0, 'Van')}${uur(1, 'Tot')}</div>` : nothing}`;
+}
 function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
   const bez = bemanning(k),
     b = bez.get(w.id)!,
     l = postenVoor(k, n, ROLDIENST[w.rol]).filter((p) => magOp(w.rol, p.soort)),
     x = WAGEN[w.rol];
-  return html`<div class="grootwagen">${tekening(w.rol)}<div><b>${ROL[w.rol]}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || 'Klaar om te rijden'}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.bemand === 1 ? 'rijdt één persoon' : `rijden ${x.bemand} mensen`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${plekken(k, w, bez)}
+  return html`<div class="grootwagen">${tekening(w.rol)}<div><b>${ROL[w.rol]}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.bemand === 1 ? 'rijdt één persoon' : `rijden ${x.bemand} mensen`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${plekken(k, w, bez)}
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= BEURT ? ', na onderhoud ook' : ''}.</p>`}
     ${l.length > 1 ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }), 'Staat op') : html`<p>Staat op ${postNaam(w.post)}.</p>`}
+    ${diensttijd(w)}
     <div class="opdrachten"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'uit', id: w.id, uit: !w.uit })}>${w.uit ? 'Zet weer in dienst' : 'Zet uit dienst'}</button>${
       b.mist && !w.uit
         ? html`<button class="knop groen" @click=${() => {

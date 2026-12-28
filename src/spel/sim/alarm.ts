@@ -3,7 +3,7 @@ import { rijMaal } from '../bijzonder';
 import { EXTERN, externBij } from '../zorg';
 import { droneSchat } from '../drone';
 import { DIENST, DIENSTEN, type Eenheid, type Rol, type Spraak, vast } from '../eenheden';
-import { afstandM, bureaus, plek, plekNaam } from '../gebied';
+import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
 import { type Melding, soort } from '../meldingen';
 import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
@@ -11,6 +11,7 @@ import { hooguit } from '../regels';
 import { helpers, hulpMaal } from './meehelpen';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
 import { goedePlek, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
+import { bureauVoor } from './cel';
 import { behandel, helpRest, isRit, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
@@ -77,7 +78,7 @@ function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; p
     if (p && k) return weg(50 + behandel(p.kleur), k, p.kleur === 1 ? 420 : 540);
   }
   if (m.verdacht && CELROL.includes(rol)) {
-    const b = bureaus().sort((x, y) => afstandM(x.ll, plek(hier).ll) - afstandM(y.ll, plek(hier).ll))[0];
+    const b = bureauVoor(s, plek(hier).ll).kies;
     if (b) return weg(hooguit(m.duur), b.id, 120);
   }
   return { sec: hooguit(m.duur), plek: hier };
@@ -175,7 +176,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
     ter = Math.max(0, eind0 - heen, i.zonder ? 0 : wachtBuiten(s, z, m) - heen, help, ...pat.map((x) => x - heen));
   if (m.verdacht && CELROL.includes(v.rol)) {
     const eerst = i.eenheden.filter((x) => CELROL.includes(vast(x).rol)).indexOf(e.id),
-      b = bureaus().sort((x, y) => afstandM(x.ll, plek(i.plek!).ll) - afstandM(y.ll, plek(i.plek!).ll))[0];
+      b = bureauVoor(s, plek(i.plek!).ll).kies;
     if (b && eerst >= 0 && eerst < pakAantal(m, z.hoe) - (z.alvast ?? 0)) return weg(ter, b.id, 120);
   }
   return { sec: heen + ter, plek: i.plek };

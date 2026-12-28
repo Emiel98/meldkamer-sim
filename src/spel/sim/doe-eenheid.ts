@@ -10,6 +10,7 @@ import { herkenPorto, opdracht } from './opdracht';
 import { bestemming } from './patient';
 import { roep, zend } from './porto';
 import { buiten, naarHuis } from './rijden';
+import { haltes, keurRondes } from '../ronde';
 import type { Actie, Spel } from './types';
 
 /** Geeft `false` als deze actie hier niet hoort. */
@@ -116,13 +117,16 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
             (a.eenheid === 'po' || x.id === a.eenheid) &&
             SURVROLLEN.includes(vast(x.id).rol) &&
             x.status !== 'BD' &&
-            !!x.surv !== a.aan,
+            (!!x.surv !== a.aan || (a.aan && x.ronde !== a.ronde)),
         ),
-        e = l.find(vrij) ?? l[0];
-      if (!e) break;
+        e = l.find(vrij) ?? l[0],
+        ronde = a.ronde ? s.rondes?.find((x) => x.id === a.ronde) : undefined;
+      if (!e || (a.ronde && !(ronde && haltes(ronde).length))) break;
       for (const [n, x] of l.entries()) {
         x.surv = a.aan ? (a.eenheid === 'po' ? vast(x.id).thuis : (x.rit?.naar ?? x.plek)) : undefined;
         x.survOp = s.tijd + 4 + n * 7;
+        x.ronde = a.aan ? ronde?.id : undefined;
+        x.rondeNr = undefined;
         if (a.aan) x.voorpost = undefined;
         else if (vrij(x) && x.plek !== vast(x.id).thuis) naarHuis(s, r, x);
       }
@@ -134,18 +138,31 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         a.aan
           ? allen
             ? 'Aan alle politie: ga surveilleren.'
-            : `Surveilleer rond ${plekNaam(e.surv!)}.`
+            : ronde
+              ? `Rijd de route ${ronde.naam}.`
+              : `Surveilleer rond ${plekNaam(e.surv!)}.`
           : `${allen ? 'Aan alle politie: s' : 'S'}top maar met surveilleren.`,
       );
       zend(
         s,
         e,
         {
-          tekst: a.aan ? 'Begrepen, wij rijden rondjes door de buurt.' : 'Begrepen, wij gaan terug naar de post.',
+          tekst: ronde
+            ? 'Begrepen, wij rijden de route.'
+            : a.aan
+              ? 'Begrepen, wij rijden rondjes door de buurt.'
+              : 'Begrepen, wij gaan terug naar de post.',
           af: true,
         },
         3,
       );
+      break;
+    }
+    case 'rondes': {
+      const l = keurRondes(a.lijst);
+      if ('fout' in l) break;
+      if (l.length) s.rondes = l;
+      else delete s.rondes;
       break;
     }
     default:

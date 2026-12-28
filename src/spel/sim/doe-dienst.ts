@@ -1,6 +1,7 @@
 /** Wat de speler doet. De dienst zelf: tempo, voertuigen, instellingen, avonden en stoppen. */
 import { keurExtra, MEERSTRATEN } from '../straatzoek';
 import { keurWeer } from '../bijzonder';
+import { keurUren, vast } from '../eenheden';
 import { gebruikEigen, keurLijst, metLopend } from '../eigen';
 import { keurEventNu } from '../event';
 import { plek, plekNaam } from '../gebied';
@@ -85,6 +86,30 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         e.ll = plek(a.post).ll;
       } else if (vrij(e) && !e.voorpost) naarHuis(s, r, e);
       logt(s, e.id, `Staat voortaan op ${plekNaam(a.post)}`, { eenheid: e.id });
+      break;
+    }
+    case 'uren': {
+      const k = s.kamer,
+        e = eenheid(s, a.id),
+        u = a.uren && keurUren(a.uren);
+      if (!k?.eenheden.some((x) => x.id === a.id) || !e || (a.uren && !u)) break;
+      s.kamer = {
+        ...k,
+        eenheden: k.eenheden.map((x) => {
+          if (x.id !== a.id) return x;
+          const { uren: _u, ...q } = x;
+          return u ? { ...q, uren: u } : q;
+        }),
+      };
+      gebruik(s.kamer);
+      const v = vast(a.id);
+      // Wie de hele dag rijdt, hoort nu in dienst te zijn. De rest regelt het rooster zelf.
+      if (!u && e.status === 'BD' && e.stuk === undefined) {
+        e.status = rust(v);
+        logt(s, v.id, 'Komt in dienst', { eenheid: v.id });
+      }
+      if (!u) e.sa = e.sa?.filter((q) => q.soort !== 'uitmelden');
+      if (!e.sa?.length) e.sa = undefined;
       break;
     }
     case 'stil':

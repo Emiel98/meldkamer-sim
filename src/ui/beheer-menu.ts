@@ -32,6 +32,7 @@ const TABICOON: Record<Tab, TemplateResult> = {
   drone: ic.drone,
   erger: ic.vuur,
   realisme: ic.schuif,
+  extra: ic.plus,
   inzet: ic.lijst,
   kamers: ic.schermen,
   acties: ic.ster,

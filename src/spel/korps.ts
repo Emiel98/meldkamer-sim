@@ -1,5 +1,5 @@
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
-import { DIENST, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
+import { DIENST, heeftDienst, keurUren, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
 import { gebiedPrijs, MKNAAM, SAMEN } from './gebieden';
 import {
@@ -19,6 +19,7 @@ import { vindMelding, type Inzet } from './meldingen';
 import type { Bedden } from './zorg';
 import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
 import { keurSnel, type Snel } from './nummers';
+import { keurRondes, type Ronde } from './ronde';
 import {
   eventsNu,
   beginRegels,
@@ -149,6 +150,7 @@ export interface Wagen {
   rol: Rol;
   post: string;
   /** staat uit dienst */ uit?: boolean;
+  /** rijdt alleen van dit uur tot dat uur; ontbreekt het, dan de hele dag */ uren?: [number, number];
   /** kreeg je bij de start */ gratis?: boolean;
   /** Werkelijk betaalde aankoopprijs; ontbreekt bij voertuigen van voor deze registratie. */ aankoop?: number;
   /** slijtage in procent */ slijt?: number;
@@ -204,6 +206,7 @@ export interface Korps {
   /** eigen drone, werkt zodra er een piloot is */ drone?: true;
   /** eigen snelkiesnummers */ nummers?: Snel[];
   /** eigen inzetvoorstel per soort melding */ inzet?: Inzet;
+  /** eigen surveillanceroutes */ rondes?: Ronde[];
   /** hoe vaak iets gelukt is, voor de eretekens */ tel?: Tellen;
   /** behaalde eretekens, met wanneer */ ere?: Record<string, number>;
   /** weekopdrachten van deze week */ opdr?: Weekstand;
@@ -227,6 +230,7 @@ export type KorpsActie =
   | { d: 'wagen'; rol: Rol; post: string }
   | { d: 'verkoop'; id: string }
   | { d: 'uit'; id: string; uit: boolean }
+  | /** diensttijd van een voertuig; `null` is de hele dag */ { d: 'uren'; id: string; uren: [number, number] | null }
   | { d: 'aanname'; dienst: Dienst; id: string; post: string }
   | { d: 'ontsla'; id: string }
   | { d: 'zet'; wat: 'mens' | 'wagen'; id: string; post: string }
@@ -246,6 +250,7 @@ export type KorpsActie =
   | /** koop een eigen drone */ { d: 'drone' }
   | /** eigen snelkiesnummers; leeg is de gewone lijst */ { d: 'nummers'; lijst: Snel[] | null }
   | /** eigen inzetvoorstellen; leeg is overal het gewone */ { d: 'inzet'; lijst: Inzet | null }
+  | /** eigen surveillanceroutes */ { d: 'rondes'; lijst: Ronde[] }
   | /** koop een meldkamer erbij, met een plaats waar je daar begint */ { d: 'meldkamer'; mk: number; plaats: number }
   | /** waar je volgende dienst is */ { d: 'werkt'; mk: number }
   | { d: 'gelezen' }
@@ -871,6 +876,20 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       else delete w.uit;
       return { k };
     }
+    case 'uren': {
+      const w = k.wagens.find((x) => x.id === a.id);
+      if (!w) return f('Dit voertuig is niet van jou.');
+      if (a.uren === null) {
+        delete w.uren;
+        return { k };
+      }
+      const u = keurUren(a.uren);
+      if (!u) return f('Kies een begin en een einde die niet gelijk zijn.');
+      if (!k.wagens.some((x) => x !== w && !x.uren && !x.uit))
+        return f('Laat minstens één voertuig de hele dag rijden. Anders is er soms niemand in dienst.');
+      w.uren = u;
+      return { k };
+    }
     case 'aanname': {
       const p = post(a.post),
         s = DIENSTEN.includes(a.dienst)
@@ -1017,6 +1036,13 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const l = keurInzet(a.lijst);
       if (Object.keys(l).length) k.inzet = l;
       else delete k.inzet;
+      return { k };
+    }
+    case 'rondes': {
+      const l = keurRondes(a.lijst);
+      if ('fout' in l) return f(l.fout);
+      if (l.length) k.rondes = l;
+      else delete k.rondes;
       return { k };
     }
     case 'nummers': {
@@ -1322,27 +1348,34 @@ const DRUK = { rustig: 0.7, normaal: 1, druk: 1.5 },
     arrest: [0.2, 1.4, 1.4, 1],
     instantie: [0.4, 1.2, 1.4, 1],
   };
+/** Welk deel van een blok van zes uur dit voertuig rijdt. */
+const deelVanBlok = (w: { uren?: [number, number] }, uur: number): number =>
+  w.uren ? [0, 1, 2, 3, 4, 5].filter((n) => heeftDienst(w, uur + n)).length / 6 : 1;
 /** Zoveel meldingen per uur als je voertuigen aankunnen. Een groter korps krijgt het dus vanzelf drukker. */
-export function drukteVoor(l: { rol: Rol }[], x: Korps['drukte']): Belasting {
-  const n = (...r: Rol[]) => l.filter((w) => r.includes(w.rol)).length,
-    f = DRUK[x],
-    per = {
-      am: n('AMB', 'RR') * 1.15,
-      po: n('NH', 'VK', 'HG') * 1.1,
-      br: n('TS') * 1.1,
-      vervoer: n('ZA') * 1.5 + n('AMB') * 0.25,
-      oms: n('TS') * 0.35,
-      overig: 0.6 + l.length * 0.05,
-      arrest: n('NH', 'VK') * 0.35,
-      instantie: 0.7 + l.length * 0.05,
-    };
-  return (Object.keys(per) as (keyof typeof per)[]).flatMap((cat) =>
+export function drukteVoor(l: { rol: Rol; uren?: [number, number] }[], x: Korps['drukte']): Belasting {
+  const f = DRUK[x],
+    per = [0, 6, 12, 18].map((uur) => perBlok(l, uur));
+  return (Object.keys(per[0]) as (keyof (typeof per)[0])[]).flatMap((cat) =>
     [0, 6, 12, 18].map((uur, i) => ({
       cat,
       uur,
-      aantal: per[cat] ? Math.max(1, Math.round(per[cat] * f * VORM[cat][i] * 6)) : 0,
+      aantal: per[i][cat] ? Math.max(1, Math.round(per[i][cat] * f * VORM[cat][i] * 6)) : 0,
     })),
   );
+}
+function perBlok(l: { rol: Rol; uren?: [number, number] }[], uur: number) {
+  const som = (q: typeof l): number => q.reduce((a, w) => a + deelVanBlok(w, uur), 0),
+    n = (...r: Rol[]): number => som(l.filter((w) => r.includes(w.rol)));
+  return {
+    am: n('AMB', 'RR') * 1.15,
+    po: n('NH', 'VK', 'HG') * 1.1,
+    br: n('TS') * 1.1,
+    vervoer: n('ZA') * 1.5 + n('AMB') * 0.25,
+    oms: n('TS') * 0.35,
+    overig: 0.6 + som(l) * 0.05,
+    arrest: n('NH', 'VK') * 0.35,
+    instantie: 0.7 + som(l) * 0.05,
+  };
 }
 const dichtst = <T extends { ll: LL }>(l: T[], ll: LL, n: number): T[] =>
   l
@@ -1497,6 +1530,7 @@ const postPlek = (p: Post): Plek => ({
     thuis: w.post,
     uitruk: uitrukVan(w, ploeg),
     ...(pechKans(w) ? { pech: pechKans(w) } : {}),
+    ...(w.uren ? { uren: w.uren } : {}),
   });
 /** De gevangenissen waar dit korps verdachten heen brengt: de twee dichtst bij de basis, en één bij elke extra basis. */
 export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => [
@@ -1614,6 +1648,7 @@ export function kamerVan(
     opties: {},
     ...(droneKlaar(k) ? { drone: true as const } : {}),
     ...(k.nummers ? { snel: k.nummers } : {}),
+    ...(k.rondes ? { rondes: k.rondes } : {}),
     ...(mk === undefined ? {} : { mk }),
   };
 }

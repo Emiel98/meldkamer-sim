@@ -154,4 +154,8 @@
 - `test/duurproef.test.ts` laat een speler uren willekeurig klikken en kijkt of er niemand vast komt te zitten; `test/korpsproef.test.ts` doet dat met kopen en aannemen. Een nieuwe actie komt in die lijsten.
 - Het testcentrum in het beheer (`src/ui/beheer-test.ts`) speelt meldingen na met `proefId()` en stuurt niets naar spelers. Een melding met een eigen verloop hoort niet bij `proefbaar()`.
 - Een knop moet ook leesbaar zijn met de muis erop, in beide layouts. De werkplek heeft lichte knoppen: zet bij een donkere knop daar ook de kleur voor `:hover`.
+- Losse onderdelen met een eigen schakelaar en getallen staan in `src/spel/plus.ts` (`plus()` uit `regels.ts`). Een groep en velden toevoegen is genoeg: het beheer (tab Extra), zoeken en keuren volgen vanzelf.
+- Naar welk bureau een verdachte gaat, zegt alleen `bureauVoor()` (`src/spel/sim/cel.ts`). Hoeveel cellen anderen bezetten, ligt vast per datum, uur en bureau en gebruikt geen `kans()`.
+- Diensttijden (`uren` in `Wagen` en `Vast`) gaan langs `heeftDienst()`. Eén voertuig rijdt altijd de hele dag, en `heeftDan()` zorgt dat er geen melding komt voor iets wat dan niet rijdt.
+- Een eigen route (`src/spel/ronde.ts`, scherm `src/ui/rondes.ts`) bewaart punten, geen id's van straten: `haltes()` zoekt per dienst de straat die er nu bij ligt.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

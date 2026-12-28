@@ -7,7 +7,7 @@ import { TWEEDE } from '../lastig';
 import { korter, lesTik } from '../les';
 import { melding, type Melding, soort, vindMelding, waarVan } from '../meldingen';
 import { zegtEenheid } from '../praat';
-import { hooguit, realismeRegels } from '../regels';
+import { hooguit, plus, realismeRegels } from '../regels';
 import { opRit, type Routes, schatRit, VERTREKT } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
 import { hierna, rijDoor, wachtOp } from './alarm';
@@ -16,6 +16,7 @@ import { eenheid, groet, id, kans, logt, noteer, opKlok, twee, uurNu, zaakVan } 
 import { zegt } from './bellers';
 import { noteert } from './buiten';
 import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
+import { vrijeCellen } from './cel';
 import { doe } from './doen';
 import { stapErger, teLaat } from './erger';
 import { stapAlvast } from './alvast';
@@ -182,6 +183,11 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
       else if (e.status === 'VV') {
         e.status = 'OV';
         e.tot = s.tijd + (e.volgrit ? 120 : 300);
+        if (i && s.zaken[i.zaak].vervolg && !vrijeCellen(s, e.plek, e.id)) {
+          e.wachtCel = true;
+          e.tot += plus().celWacht * 60;
+          noteer(s, i, 'SYS', `Geen cel vrij bij ${plekNaam(e.plek)}, ${e.id} wacht`);
+        }
         logt(s, e.id, `Met de verdachte bij ${plekNaam(e.plek)}`, { incident: e.incident, eenheid: e.id });
       } else if (e.status === 'TR') e.status = 'OP';
     }
@@ -220,7 +226,10 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     noteer(s, i, 'SYS', `${e.id} was niet nodig en is weer vrij`);
     los(s, r, i, e);
   }
-  if (e.status === 'OV' && e.tot !== undefined && s.tijd >= e.tot) afgeleverd(s, r, e, i);
+  if (e.status === 'OV' && e.tot !== undefined && s.tijd >= e.tot) {
+    delete e.wachtCel;
+    afgeleverd(s, r, e, i);
+  }
   if (e.status === 'AZ' && e.tot !== undefined && s.tijd >= e.tot) {
     const p = s.patienten.find((x) => x.id === e.pat);
     if (p?.status === 'onderweg' && p.eenheid === e.id) p.status = 'over';

@@ -127,6 +127,8 @@ export function valtStil(s: Spel, r: Routes, e: Eenheid, i: Incident): void {
   e.pech = undefined;
   e.voorpost = undefined;
   e.surv = undefined;
+  e.ronde = undefined;
+  e.rondeNr = undefined;
   e.hierna = undefined;
   e.stuk = s.tijd + 900;
   noteer(s, i, 'SYS', `${e.id} staat stil met pech`);

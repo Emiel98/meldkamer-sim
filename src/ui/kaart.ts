@@ -98,6 +98,7 @@ export class Kaart {
     m.on('moveend', () => {
       if (this.el.clientWidth) this.vorig = { m: m.getCenter(), z: m.getZoom() };
     });
+    m.on('click', (e) => this.opTik?.([e.latlng.lng, e.latlng.lat]));
     this.wacht.observe(this.el);
   }
   private wil: { plek: string; zoom: number } | null = null;
@@ -185,6 +186,38 @@ export class Kaart {
         },
       ).addTo(g);
     this.dekvlak = g.addTo(this.map);
+  }
+  private rondevlak?: L.LayerGroup;
+  private rondeSleutel = '';
+  /** Wat er met een tik op een lege plek van de kaart gebeurt, bij het tekenen van een route. */
+  opTik: ((ll: [number, number]) => void) | null = null;
+  /** Tekent een surveillanceroute met genummerde punten. Zonder punten gaat hij weg. */
+  ronde(punten: [number, number][], tekent: boolean): void {
+    const m = this.map,
+      sleutel = JSON.stringify(punten);
+    if (!m) return;
+    this.el.classList.toggle('tekent', tekent);
+    if (this.rondeSleutel === sleutel) return;
+    this.rondeSleutel = sleutel;
+    this.rondevlak?.remove();
+    this.rondevlak = undefined;
+    if (!punten.length) return;
+    const g = L.layerGroup(),
+      l = punten.map(([x, y]): [number, number] => [y, x]);
+    if (l.length > 1)
+      L.polyline([...l, l[0]], { color: KLEUR.po, weight: 4, dashArray: '10 7', interactive: false }).addTo(g);
+    for (const [n, p] of l.entries())
+      L.marker(p, {
+        icon: L.divIcon({ className: 'k-ronde', html: `<b>${n + 1}</b>`, iconSize: [0, 0] }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(g);
+    this.rondevlak = g.addTo(m);
+  }
+  /** Zet alle punten in beeld. */
+  omvat(punten: [number, number][]): void {
+    if (punten.length)
+      this.map?.fitBounds(L.latLngBounds(punten.map(([x, y]) => [y, x])), { padding: [60, 60], maxZoom: 15 });
   }
   teken(s: Spel, filter: Set<string>): void {
     if (!this.el.isConnected || !this.el.clientWidth) return;

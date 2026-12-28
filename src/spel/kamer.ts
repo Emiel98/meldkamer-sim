@@ -1,3 +1,4 @@
+import type { Ronde } from './ronde';
 import type { Snel } from './nummers';
 import { isAard, isNr, plekken as nuPlekken, PLEKKEN, zetPlekken, type LL, type Plek } from './gebied';
 import { ROL, ROLDIENST, VLOOT, zetVloot, type Rol, type Vast } from './eenheden';
@@ -82,6 +83,7 @@ export interface Kamer {
   opties: Partial<Opties>;
   /** het korps heeft een eigen drone met een piloot */ drone?: true;
   /** eigen snelkiesnummers van het korps */ snel?: Snel[];
+  /** eigen surveillanceroutes van het korps */ rondes?: Ronde[];
   /** voor welke meldkamer van het korps deze dienst is, als het er meer heeft */ mk?: number;
 }
 export const STANDAARD: Kamer = {

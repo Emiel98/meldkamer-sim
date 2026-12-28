@@ -154,6 +154,7 @@ export const MAXLEDEN = 6;
 export const LEIDERACTIES: Actie['d'][] = [
   'heel',
   'stal',
+  'uren',
   'vaart',
   'langer',
   'erbij',

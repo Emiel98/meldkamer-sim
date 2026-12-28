@@ -2,6 +2,7 @@ import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
 import { wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
+import { haltes } from './ronde';
 import { duur as ritDuur, opRit, type Routes } from './route';
 import {
   eenheid,
@@ -477,10 +478,29 @@ export const SURVROLLEN: Rol[] = ['NH', 'VK', 'HG'];
 export function surveilleer(s: Spel, r: Routes): void {
   for (const e of s.eenheden) {
     if (!e.surv || e.rit || e.incident || !vrij(e) || s.tijd < (e.survOp ?? 0)) continue;
+    const ronde = e.ronde ? s.rondes?.find((x) => x.id === e.ronde) : undefined,
+      langs = ronde ? haltes(ronde) : [];
+    if (langs.length) {
+      // Na een melding gaat hij verder waar hij was gebleven.
+      let n = (e.rondeNr ?? 0) % langs.length;
+      if (langs[n] === e.plek) n = (n + 1) % langs.length;
+      e.rondeNr = n;
+      e.status = 'VR';
+      vertrek(s, r, e, langs[n], 3);
+      e.rit!.duur *= 1.3;
+      e.survOp = s.tijd + e.rit!.duur + tussen(s, 5, 20);
+      continue;
+    }
+    if (e.ronde) {
+      e.ronde = undefined;
+      e.rondeNr = undefined;
+    }
     const basis = plek(e.surv).ll,
       l = adressen().filter((p) => p.id !== e.plek && afstandM(p.ll, basis) < 3200 && !/^[AN]\d/.test(p.straat));
     if (!l.length) {
       e.surv = undefined;
+      e.ronde = undefined;
+      e.rondeNr = undefined;
       continue;
     }
     const p = l[Math.floor(kans(s) * l.length)];

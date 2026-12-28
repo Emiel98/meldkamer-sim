@@ -68,6 +68,7 @@ export { magAntwoord, praat, zend, roep } from './sim/porto';
 export { vrij, schatting, type Keus, uitleg, voorstel, tekort, nodigNu, VERVANGT } from './sim/kiezen';
 export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';
+export { heeftCellen, vrijeCellen } from './sim/cel';
 export { hierna, wachtOp, kanHierna, verwacht, eerder, type Eerder } from './sim/alarm';
 export { herkenPorto, verteld, weet } from './sim/opdracht';
 export { type Nog, nogDuur } from './sim/nog';

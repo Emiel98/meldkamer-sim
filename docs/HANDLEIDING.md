@@ -20,10 +20,16 @@ Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen 
 ## Achtervolging
 De auto staat op de kaart met kenteken, snelheid en richting. Stuur extra eenheden om hem klem te rijden. Wordt het te gevaarlijk, bijvoorbeeld door gladheid, dan is stoppen een goede keuze.
 
+## Politie op straat
+- **Surveilleren:** een vrije auto kan rondrijden in zijn buurt.
+- **Eigen route:** kies op de kaart **Routes** en **Teken een route**. Tik de punten aan, geef hem een naam en kies een eenheid. De route blijft bewaard bij je korps.
+- **Cellen:** een bureau heeft een vast aantal cellen. Bij **Vrije plekken** zie je waar ruimte is. Zit alles vol, dan wacht de auto langer op het bureau.
+
 ## Je korps
 - **Personeel:** basispersoneel kun je altijd aannemen. Specialisten wisselen elke drie uur.
 - **Opleiding:** koop eerst een opleidingscentrum van € 500.000 per dienst. Daarna betaal je per persoon. De tijd loopt door als je het spel sluit.
 - **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
+- **Diensttijden:** open een voertuig en kies van hoe laat tot hoe laat het rijdt. Er moet altijd één voertuig de hele dag rijden.
 - **Te veel eenheden:** extra voertuigen van de juiste soort maken het werk eerder klaar, maar per eenheid te veel gaat er iets van je salaris af. Het beheer stelt het bedrag per dienst in bij **Prijzen**.
 - **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.
 
@@ -40,6 +46,7 @@ Ga naar `/beheer`.
 - **Vandaag:** wie speelt er, problemen van spelers, en bij **Status** of alles werkt en welke versie er draait.
 - **Spelers:** een korps aanpassen, waarschuwen, blokkeren, overal uitloggen of een reservekopie terugzetten.
 - **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon, cijfers en hoe lang een melding duurt: de werktijd, hoeveel extra voertuigen schelen, hoeveel er meehelpen en een maximum. Kijk je mee met een speler, dan staat bij een open incident hoe lang het ongeveer nog duurt. De speler ziet dat niet.
+- **Acties, Extra:** onderdelen van het spel aan of uit zetten en instellen, zoals de cellen.
 - **Geld en groei:** prijzen, begin, groei en premium.
 - **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

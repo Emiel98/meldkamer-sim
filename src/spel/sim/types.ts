@@ -13,6 +13,7 @@ import type { Inzet, Nodig, SoortId, Waar } from '../meldingen';
 import type { Snel } from '../nummers';
 import type { Grens } from '../premium';
 import type { Deel } from '../realisme';
+import type { Ronde } from '../ronde';
 import type { Prio } from '../route';
 import type { Taak as Werk } from '../taken';
 import type { Afd, ExternId, Patient } from '../zorg';
@@ -255,6 +256,14 @@ export interface Bed {
   pat?: string;
 }
 
+/** Een verdachte die jouw politie in de cel zette. */
+export interface Cel {
+  plek: string;
+  incident: string;
+  van: number;
+  tot: number;
+}
+
 export interface Logregel {
   id: number;
   t: number;
@@ -329,6 +338,7 @@ export interface Spel {
   eenheden: Eenheid[];
   patienten: Patient[];
   bedden: Bed[];
+  /** wie er door jouw politie in de cel zit */ cellen?: Cel[];
   porto: Porto[];
   straks: Omit<Porto, 'id' | 'dienst'>[];
   kanaal: Record<Dienst, number>;
@@ -336,6 +346,7 @@ export interface Spel {
   log: Logregel[];
   actief: Record<string, string | undefined>;
   plekken: Record<string, Werkplek>;
+  /** eigen surveillanceroutes */ rondes?: Ronde[];
 }
 
 /** Vaste vragen en opdrachten over de porto. */
@@ -371,6 +382,11 @@ export type Actie =
       id: string;
       post: string;
       naam: string;
+    }
+  | /** een voertuig krijgt een andere diensttijd; `null` is de hele dag */ {
+      d: 'uren';
+      id: string;
+      uren: [number, number] | null;
     }
   | /** nieuwe meldingen op pauze of weer aan; dat mag iedereen die meespeelt */ {
       d: 'stil';
@@ -446,7 +462,9 @@ export type Actie =
       d: 'surveilleer';
       eenheid: string;
       aan: boolean;
+      /** een eigen route in plaats van rondjes door de buurt */ ronde?: string;
     }
+  | /** de eigen surveillanceroutes, na een wijziging */ { d: 'rondes'; lijst: Ronde[] }
   | { d: 'weer'; w: Weer | null }
   | { d: 'feest'; aan: boolean; /** oudejaarsavond begon of eindigde */ vanzelf?: boolean }
   | { d: 'belasting'; b: Belasting; druk?: Instelling['drukte'] }
