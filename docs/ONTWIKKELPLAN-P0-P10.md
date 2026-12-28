@@ -1,9 +1,9 @@
 # Ontwikkelplan P0–P10
 
-Uitsluitend staging. Main en productie niet wijzigen. Volgorde P1–P9, P0, P10. Geen afronding zonder verificatie.
+Uitsluitend staging. Main en productie niet wijzigen. Volgorde P3–P9, P1, P2, P0, P10. Geen afronding zonder verificatie.
 
 ## Hervatpunt
-P1.1: vergelijk actuele stagingcode met aangeleverde patch; controleer eigendom, kosten, capaciteit en offline voortgang. Volledige lokale checkout momenteel geblokkeerd door DNS. Geen tests of deployments geverifieerd. Bestaande functionaliteit nog niet per subpunt beoordeeld.
+P3: centraal kostenoverzicht uitbreiden met extra meldkamers en resterende kostencategorieën; regressietests en deployment verifiëren. P1 en P2 blijven open. Geen tests of deployments als geslaagd registreren zonder bewijs.
 
 ## P1 – Opleidingen en personeel
 
@@ -49,7 +49,7 @@ P1.1: vergelijk actuele stagingcode met aangeleverde patch; controleer eigendom,
 
 | Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P3.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.1 | In uitvoering | Normaal | src/ui/korps.ts | 2026-12-28 | 0d763eb | Niet geverifieerd | Niet geverifieerd | Niet geverifieerd | Volledige verificatie open | Korps → Voortgang → Kostenoverzicht |
 | P3.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
 | P3.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
 | P3.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
@@ -62,9 +62,9 @@ P1.1: vergelijk actuele stagingcode met aangeleverde patch; controleer eigendom,
 | P3.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
 | P3.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
 | P3.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
-| P3.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
-| P3.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
-| P3.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.14 | In uitvoering | Normaal | src/ui/korps.ts | 2026-12-28 | e3fd30a | Niet geverifieerd | Niet geverifieerd | Niet geverifieerd | Volledige verificatie open | Korps → Voortgang → Geld |
+| P3.15 | In uitvoering | Normaal | src/spel/korps.ts; src/ui/korps.ts | 2026-12-28 | 968812a; e3fd30a | Niet geverifieerd | Niet geverifieerd | Niet geverifieerd | Volledige verificatie open | Korps → Voortgang → Geld |
+| P3.16 | In uitvoering | Normaal | src/spel/korps.ts | 2026-12-28 | 84440c7 | Niet geverifieerd | Niet geverifieerd | Niet geverifieerd | Volledige verificatie open | Aankopen met nulprijs |
 | P3.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
 
 ## P4 – Spelbalans
