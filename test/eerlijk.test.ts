@@ -108,13 +108,13 @@ describe('het slot klopt met wat er gebeurde', () => {
   };
   it('op tijd: aangehouden, mee naar het bureau, en dat staat ook in het slot', () => {
     const { s } = speel(0);
-    expect(s.porto.some((p) => /^Verdachte aangehouden/.test(p.tekst))).toBe(true);
+    expect(s.porto.some((p) => /^(?:Meldkamer, wij zijn ter plaatse\. )?Verdachte aangehouden/.test(p.tekst))).toBe(true);
     expect(s.incidenten.some((i) => i.soort === 'arrestant')).toBe(true);
     expect(s.cijfers[0].verhaal).toBe(melding('loerder').goed);
   });
   it('veel te laat: de verdachte is weg, en er gaat niemand mee', () => {
     const { s } = speel(2400);
-    expect(s.porto.some((p) => /^Verdachte aangehouden/.test(p.tekst))).toBe(false);
+    expect(s.porto.some((p) => /^(?:Meldkamer, wij zijn ter plaatse\. )?Verdachte aangehouden/.test(p.tekst))).toBe(false);
     expect(s.porto.some((p) => /al weg/.test(p.tekst))).toBe(true);
     expect(s.incidenten.some((i) => i.soort === 'arrestant')).toBe(false);
     expect(s.cijfers[0].verhaal).toBe(melding('loerder').slecht);
