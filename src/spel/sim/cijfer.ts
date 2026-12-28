@@ -69,15 +69,16 @@ function cijferJacht(s: Spel, zid: string): void {
         : hoe === 'crash'
           ? 6.8
           : hoe === 'gestaakt'
-            ? 6
+            ? 8
             : hoe === 'weg'
               ? 3.6
               : 5,
     c = hielp ? uit : zei ? Math.min(uit, 5.5) : 2;
   if (!hielp) beter.push(zei ? 'Je stuurde niemand om te helpen' : 'Je deed niets: de eenheid stond er alleen voor');
   if (hoe === 'gepakt') goed.push(`Verdachte klemgereden na ${Math.max(1, Math.round(j!.duur / 60))} minuten`);
-  if (j && j.n > 2) goed.push('Genoeg eenheden bij de achtervolging');
-  else beter.push('Stuur meer eenheden: wie eerder op de route staat, kan de auto stoppen');
+  if (hoe === 'gestaakt') goed.push('Je koos ervoor de achtervolging te beëindigen uit veiligheidsoverwegingen');
+  else if (j && j.n > 2) goed.push('Genoeg eenheden bij de achtervolging');
+  else beter.push('Beoordeel of extra ondersteuning nodig is');
   if (hoe === 'crash') beter.push('Bij hoge snelheid kun je een achtervolging ook staken');
   s.cijfers.push({
     zaak: zid,
