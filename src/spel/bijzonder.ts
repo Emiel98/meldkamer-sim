@@ -535,8 +535,8 @@ function volgende(s: Spel, r: Routes, j: Jacht): void {
   j.van = hier.id;
   j.naar = p.id;
   j.geweest = [...j.geweest, hier.id].slice(-8);
-  j.snel = Math.round(tussen(s, 7, 17)) * 10;
-  j.rit = { delen, naar: p.id, begon: s.tijd, duur: Math.max(35, ritDuur(r, delen, 0.62)) };
+  j.rit = { delen, naar: p.id, begon: s.tijd, duur: Math.max(35, ritDuur(r, delen, 1, { prio: 1, soort: 'licht' })), prio: 1, soort: 'licht' };
+  j.snel = Math.round(opRit(r, j.rit, s.tijd + j.rit.duur / 2).kmu);
 }
 /** Een auto rijdt door bij een stopteken. Zonder vrije politie gebeurt er niets. */
 export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
@@ -686,6 +686,7 @@ export function stapJacht(s: Spel, r: Routes): void {
     const p = opRit(r, j.rit, s.tijd);
     j.ll = p.ll;
     j.hoek = p.hoek;
+    j.snel = Math.max(0, Math.round(p.kmu));
     for (const e of i.eenheden.map((x) => eenheid(s, x))) {
       if (e.status !== 'AR' || !['NH', 'VK'].includes(vast(e.id).rol)) continue;
       if (e.rit && e.rit.naar !== j.naar) vertrek(s, r, e, j.naar, 1);
