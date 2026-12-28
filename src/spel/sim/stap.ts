@@ -7,10 +7,11 @@ import { TWEEDE } from '../lastig';
 import { korter, lesTik } from '../les';
 import { melding, type Melding, soort, vindMelding, waarVan } from '../meldingen';
 import { zegtEenheid } from '../praat';
-import { realismeRegels } from '../regels';
+import { hooguit, realismeRegels } from '../regels';
 import { opRit, type Routes, schatRit, VERTREKT } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
 import { hierna, rijDoor, wachtOp } from './alarm';
+import { helpers, hulpMaal, kanHelpen } from './meehelpen';
 import { eenheid, groet, id, kans, logt, noteer, opKlok, twee, uurNu, zaakVan } from './basis';
 import { zegt } from './bellers';
 import { noteert } from './buiten';
@@ -250,7 +251,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (m.geen || z.vervolg || (m.jacht && !z.jacht)) return;
   if (z.zelf) {
     const er = i.eenheden.filter((x) => eenheid(s, x).status === 'TP').map((x) => i.terplaatse[x] ?? s.tijd);
-    if (er.length && s.tijd - Math.min(...er) >= m.duur) klaar(s, r, i, m);
+    if (er.length && s.tijd - Math.min(...er) >= hooguit(m.duur)) klaar(s, r, i, m);
     return;
   }
   stapOmgeving(s, i, z, m, goedePlek(i, w));
@@ -303,9 +304,17 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     }
   const mist = tekort(nodigNu(z), aanwezig(s, z)),
     alleenZorg = m.nodig.every((x) => ['AMB', 'ZA'].includes(x.rol[0]));
+  const hulp =
+    alleenZorg || i.zonder
+      ? 0
+      : helpers(
+          nodigNu(z),
+          ter.map((id) => vast(id).rol),
+        );
   if (!mist.length && i.compleet === undefined && !groeit) {
     i.compleet = s.tijd;
-    i.klaarOp = s.tijd + (alleenZorg ? 0 : m.duur * droneMaal(z) * korter(s));
+    i.hulp = hulp;
+    i.klaarOp = s.tijd + (alleenZorg ? 0 : hooguit(m.duur * droneMaal(z)) * korter(s) * hulpMaal(hulp));
     if (eerste && i.klaarOp - s.tijd >= 120) {
       const diensten = new Set(ter.map((id) => vast(id).dienst));
       praat(
@@ -330,6 +339,14 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
         incident: i.id,
         rol: komt[0].rol,
       });
+  }
+  // Ook wat er tijdens het werk bij kwam, blijft binnen de grens van het beheer.
+  if (i.klaarOp !== undefined && i.compleet !== undefined && !i.zonder)
+    i.klaarOp = Math.min(i.klaarOp, i.compleet + hooguit(Infinity));
+  // Komt er tijdens het werk een extra voertuig bij, of gaat er een weg, dan geldt dat voor wat er nog te doen is.
+  if (i.klaarOp !== undefined && !i.zonder && i.klaarOp > s.tijd && hulp !== (i.hulp ?? 0)) {
+    i.klaarOp = s.tijd + ((i.klaarOp - s.tijd) * hulpMaal(hulp)) / hulpMaal(i.hulp ?? 0);
+    i.hulp = hulp;
   }
   const wachtPat = patienten(s, z.id).some((p) => p.status === 'plaats'),
     wachtExt = externen.some((x) => z.extern[x]?.er === undefined);
@@ -463,7 +480,10 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   i.aankomstPrio ??= i.prio;
   if (m.verdacht && CELROL.includes(vast(e.id).rol)) z.hoe ??= hoeOpTijd(m, wachtTot(s, z, i, s.tijd));
   if (!open.some((x) => x.rol.includes(rol))) {
-    if (!LEIDING.includes(rol) && rol !== 'RR') {
+    const nu = nodigNu(z);
+    if (kanHelpen(nu, rol) && helpers(nu, [...al, rol]) > helpers(nu, al))
+      praat(s, e, 'Wij helpen hier mee, dan is het werk eerder klaar.', { incident: i.id });
+    else if (!LEIDING.includes(rol) && rol !== 'RR') {
       i.overbodig++;
       e.tot = s.tijd + 300;
       praat(s, e, 'Er zijn hier al genoeg eenheden. Wij gaan zo weer terug.', { incident: i.id });

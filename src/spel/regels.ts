@@ -145,6 +145,13 @@ export const zetRegels = (r: Regels | null | undefined): void => {
   droneRegels = (): DroneRegels => nu_.drone ?? STANDAARDDRONE,
   ergerRegels = (): ErgerRegels => nu_.erger ?? STANDAARDERGER,
   realismeRegels = (): RealismeRegels => nu_.realisme ?? STANDAARDREALISME,
+  /** Zoveel seconden als het beheer hooguit toestaat voor het werk aan een melding. */ hooguit = (
+    sec: number,
+  ): number => {
+    // Ontbreekt in regels van voor deze instelling.
+    const max = realismeRegels().duur;
+    return max ? Math.min(sec, max * 60) : sec;
+  },
   beginRegels = (): BeginRegels => nu_.begin ?? STANDAARDBEGIN;
 /** Procenten salaris die een verkeerde prioriteit kost. Nul als hij klopt of niet meetelt. */
 export const prioKost = (goed: number, koos: number | undefined): number => {
@@ -453,7 +460,7 @@ export function doeRegels(
     case 'realisme': {
       const n = keurRealisme(a.realisme);
       if ('fout' in n) return n;
-      const wat = realismeVerschil(oud.realisme ?? STANDAARDREALISME, n);
+      const wat = realismeVerschil({ ...STANDAARDREALISME, ...oud.realisme }, n);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       r.realisme = n;
       return { r, wat: `Realisme: ${wat.join(', ')}` };

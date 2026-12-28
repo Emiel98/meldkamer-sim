@@ -136,7 +136,7 @@ describe('realisme uit het beheer', () => {
   it('keurt de standaard en de drie moeilijkheden, en herkent ze', () => {
     expect(keurRealisme(STANDAARDREALISME)).toEqual(STANDAARDREALISME);
     for (const n of ['rustig', 'gewoon', 'zwaar'] as const) {
-      const r = { ...NIVEAU[n], weging: STANDAARDREALISME.weging };
+      const r = { ...NIVEAU[n], duur: 15, weging: STANDAARDREALISME.weging };
       expect(keurRealisme(r)).toEqual(r);
       expect(niveauVan(r)).toBe(n);
     }
@@ -150,6 +150,8 @@ describe('realisme uit het beheer', () => {
       { ...STANDAARDREALISME, tijd: 1e9 },
       { ...STANDAARDREALISME, spontaan: 12 },
       { ...STANDAARDREALISME, emotie: 'veel' },
+      { ...STANDAARDREALISME, duur: 1 },
+      { ...STANDAARDREALISME, duur: 61 },
       { ...STANDAARDREALISME, weging: { ...STANDAARDREALISME.weging, alarm: -1 } },
       { ...STANDAARDREALISME, weging: Object.fromEntries(DELEN.map((k) => [k, 0])) },
     ])

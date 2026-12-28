@@ -7,9 +7,11 @@ import { afstandM, bureaus, plek, plekNaam } from '../gebied';
 import { korter } from '../les';
 import { type Melding, soort } from '../meldingen';
 import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
+import { hooguit } from '../regels';
+import { helpers, hulpMaal } from './meehelpen';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
 import { goedePlek, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
-import { BEHANDEL, helpRest, isRit, patienten, ziekenhuisKeuzes } from './patient';
+import { behandel, helpRest, isRit, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
 import { CELROL, pakAantal } from './verdachte';
@@ -64,20 +66,20 @@ function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; p
       sec: tot + rijSec(s, hier, naar, prio, rol) + daar,
       plek: naar,
     });
-  if (!goedePlek(i, w) || m.geen || m.buiten) return { sec: m.duur, plek: hier };
+  if (!goedePlek(i, w) || m.geen || m.buiten) return { sec: hooguit(m.duur), plek: hier };
   const op = Math.max(0, Math.max(i.rit?.op ?? 0, z.op ?? 0) - 60 - s.tijd - na);
-  if (m.cel) return w.naar ? weg(Math.max(op, 150), w.naar, 120) : { sec: m.duur, plek: hier };
+  if (m.cel) return w.naar ? weg(Math.max(op, 150), w.naar, 120) : { sec: hooguit(m.duur), plek: hier };
   if (['AMB', 'ZA'].includes(rol)) {
-    if (m.rit) return w.naar ? weg(Math.max(op, 180), w.naar, 300) : { sec: m.duur, plek: hier };
+    if (m.rit) return w.naar ? weg(Math.max(op, 180), w.naar, 300) : { sec: hooguit(m.duur), plek: hier };
     const p = patienten(s, z.id).find((x) => x.status === 'plaats' && x.mee && (!x.eenheid || x.eenheid === e.id)),
       k = p && (p.naar?.plek ?? ziekenhuisKeuzes(s, p)[0]?.plek.id);
-    if (p && k) return weg(50 + BEHANDEL[p.kleur], k, p.kleur === 1 ? 420 : 540);
+    if (p && k) return weg(50 + behandel(p.kleur), k, p.kleur === 1 ? 420 : 540);
   }
   if (m.verdacht && CELROL.includes(rol)) {
     const b = bureaus().sort((x, y) => afstandM(x.ll, plek(hier).ll) - afstandM(y.ll, plek(hier).ll))[0];
-    if (b) return weg(m.duur, b.id, 120);
+    if (b) return weg(hooguit(m.duur), b.id, 120);
   }
-  return { sec: m.duur, plek: hier };
+  return { sec: hooguit(m.duur), plek: hier };
 }
 
 /** Hoe lang een eenheid nog bezig is als je hem een volgende melding geeft, en waar hij dan vrijkomt. Niets als dat nog niet te zeggen is. */
@@ -101,8 +103,9 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
         ? (tot ?? v.uitruk * VERTREKT[prio] + 5) + rijSec(s, e.plek, i.plek, prio, v.rol, bekend)
         : rest;
   if (e.status === 'TP' && tot !== undefined) return { sec: tot, plek: i.plek }; // Onderweg weet nog niemand dat het adres niet klopt of dat er niets aan de hand is, dus dat verklapt de schatting niet.
-  if (!goedePlek(i, w)) return e.status === 'TP' ? null : { sec: heen + m.duur, plek: i.plek };
-  if (m.geen || m.buiten) return { sec: heen + (e.status === 'TP' ? 300 : Math.max(300, m.duur)), plek: i.plek };
+  if (!goedePlek(i, w)) return e.status === 'TP' ? null : { sec: heen + hooguit(m.duur), plek: i.plek };
+  if (m.geen || m.buiten)
+    return { sec: heen + (e.status === 'TP' ? 300 : Math.max(300, hooguit(m.duur))), plek: i.plek };
   const weg = (na: number, naar: string, daar: number) => ({
       sec: heen + na + rijSec(s, i.plek!, naar, prio, v.rol) + daar,
       plek: naar,
@@ -122,7 +125,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       const k = p.naar?.plek ?? ziekenhuisKeuzes(s, p)[0]?.plek.id;
       if (!k) return null;
       return weg(
-        p.klaar !== undefined ? Math.max(0, p.klaar - s.tijd) : Math.max(0, 50 - sinds) + BEHANDEL[p.kleur],
+        p.klaar !== undefined ? Math.max(0, p.klaar - s.tijd) : Math.max(0, 50 - sinds) + behandel(p.kleur),
         k,
         (p.kleur === 1 ? 420 : 540) * 0.6,
       );
@@ -148,13 +151,20 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       .map((p) =>
         p.klaar !== undefined
           ? p.klaar - s.tijd
-          : 50 + BEHANDEL[p.kleur] + Math.min(...mee.filter((x) => vast(x.id).rol === 'AMB').map(komt), 900),
+          : 50 + behandel(p.kleur) + Math.min(...mee.filter((x) => vast(x.id).rol === 'AMB').map(komt), 900),
       ),
     eind0 =
       i.klaarOp !== undefined
         ? i.klaarOp - s.tijd + (z.drone?.stand === 'wacht' ? (m.duur * z.drone.procent) / 100 : 0)
         : laatste +
-          m.duur * droneSchat(s, z, m) * korter(s) +
+          hooguit(m.duur * droneSchat(s, z, m)) *
+            korter(s) *
+            hulpMaal(
+              helpers(
+                nodigNu(z),
+                mee.map((x) => vast(x.id).rol),
+              ),
+            ) +
           (m.later && z.laterGemeld === undefined ? 300 : 0) +
           (m.erger && !z.erger?.uit ? 90 : 0),
     // Wie niet mee hoeft, wordt ter plaatse geholpen. Dat begint zodra de eerste er is.

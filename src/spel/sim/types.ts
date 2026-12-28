@@ -179,6 +179,7 @@ export interface Incident {
   terplaatse: Record<string, number>;
   compleet?: number;
   klaarOp?: number;
+  /** zoveel extra voertuigen helpen mee; `klaarOp` rekent daar al mee */ hulp?: number;
   status: 'open' | 'afgehandeld' | 'gesloten';
   gesloten?: number;
   laatsteVraag?: number;

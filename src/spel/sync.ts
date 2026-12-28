@@ -190,3 +190,15 @@ export class Ontvanger {
     return betrouwbaar(s) ? s : null;
   }
 }
+
+/** Een incident dat een medespeler net opende, en tot wanneer dat zonder antwoord van de leider in beeld blijft. */
+export interface Gekozen {
+  id: string;
+  tot: number;
+}
+/** Houdt dat incident open in de stand. Geeft false als dat niet meer hoeft: de leider weet het, het duurt te lang of het incident is er niet meer. */
+export function houdOpen(s: Spel, ik: string, k: Gekozen, nu: number): boolean {
+  if (s.actief[ik] === k.id || nu > k.tot || !s.incidenten.some((i) => i.id === k.id)) return false;
+  s.actief = { ...s.actief, [ik]: k.id };
+  return true;
+}

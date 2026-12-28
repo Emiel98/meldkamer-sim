@@ -6,6 +6,7 @@ import { korter } from '../les';
 import { melding, type Melding, type Waar, wortel } from '../meldingen';
 import { leeftijdVan, sekseVan } from '../persoon';
 import { type Prio, type Routes, schatRit } from '../route';
+import { hooguit } from '../regels';
 import { type Afd, AFD, BEZET, type Patient, patientenBij } from '../zorg';
 import { eenheid, id, kans, logt, noteer, tussen, wieNr, zaakVan } from './basis';
 import { tekort } from './kiezen';
@@ -109,7 +110,11 @@ export function maakPatienten(s: Spel, z: Zaak): void {
   }
 }
 
-export const BEHANDEL: Record<1 | 2 | 3, number> = { 1: 480, 2: 540, 3: 420 };
+const BEHANDEL: Record<1 | 2 | 3, number> = { 1: 480, 2: 540, 3: 420 };
+/** Eerst kijken wat er is, dan pas helpen. */
+const KIJKT = 90;
+/** Hoe lang het helpen van een patiënt duurt, binnen wat het beheer toestaat. */
+export const behandel = (kleur: 1 | 2 | 3): number => hooguit(KIJKT + BEHANDEL[kleur]) - KIJKT;
 
 /** Alles rond de patiënten van één zaak, terwijl de ambulance ter plaatse is. */
 /** Zoveel korter helpen ze iemand die niet mee hoeft als er al een volgende melding op ze wacht. */
@@ -120,7 +125,7 @@ export function helpRest(s: Spel, z: Zaak, kort: boolean): number {
     0,
     ...patienten(s, z.id)
       .filter((p) => p.status === 'plaats' && !p.mee && !isRit(s, p))
-      .map((p) => 90 + BEHANDEL[p.kleur] * (kort ? KORT : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds)),
+      .map((p) => KIJKT + behandel(p.kleur) * (kort ? KORT : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds)),
   );
 }
 export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
@@ -148,7 +153,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         );
       }
       const kort = daar.every((e) => e.hierna?.length);
-      if (s.tijd - p.sinds > 90 + BEHANDEL[p.kleur] * (kort ? KORT : 1)) p.status = 'behandeld';
+      if (s.tijd - p.sinds > KIJKT + behandel(p.kleur) * (kort ? KORT : 1)) p.status = 'behandeld';
       continue;
     }
     if (!p.eenheid) {
@@ -204,7 +209,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     if (p.bekend === undefined) {
       if (sinds < 50 * snel) continue;
       p.bekend = s.tijd;
-      p.klaar = s.tijd + BEHANDEL[p.kleur] * snel * korter(s);
+      p.klaar = s.tijd + behandel(p.kleur) * snel * korter(s);
       noteer(s, i, e.id, `Patiënt: ${p.sekse === 'm' ? 'man' : 'vrouw'}, ${p.oud} jaar. ${p.wat}. Urgentie ${p.kleur}`);
     }
     if (p.gemeld === undefined && s.tijd - p.bekend > 14) {

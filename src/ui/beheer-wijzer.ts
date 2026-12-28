@@ -156,6 +156,12 @@ const VAST: Wijzer[] = [
   w('erger', 'Wanneer hulp te laat is', 'Wanneer wordt het erger?', 'beller terugbellen streeftijd uit de hand'),
   w('realisme', 'Moeilijkheid van het spel', 'Moeilijkheid', 'makkelijker zwaarder niveau rustig'),
   w('realisme', 'Gedrag van bellers', 'Bellers', 'emotie melder ophangen terugbellen spontaan wacht lijn'),
+  w(
+    'realisme',
+    'Hoe lang een melding hooguit duurt',
+    'Eenheden',
+    'maximum maximale duur werk ter plaatse minuten afronden sneller klaar',
+  ),
   w('realisme', 'Berichten over de porto', 'Eenheden', 'portofoon dringend situatierapport afstemming samenwerking'),
   w('realisme', 'Onverwachte gebeurtenissen', 'Eenheden', 'pech tweede beller dynamisch toeval'),
   w('realisme', 'Hoe streng het cijfer is', 'Beoordeling', 'reactietijd tijd weging criteria punten'),

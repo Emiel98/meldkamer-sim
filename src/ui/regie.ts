@@ -47,7 +47,7 @@ import { vast, vloot } from '../spel/eenheden';
 import { TAKEN, type Taak } from '../spel/taken';
 import type { Stem } from '../spel/uitspraak';
 import { vulAan } from '../spel/geheim';
-import { Ontvanger, Zender, type Lap } from '../spel/sync';
+import { type Gekozen, houdOpen, Ontvanger, Zender, type Lap } from '../spel/sync';
 import { LEIDERACTIES, vat, type Kort, type NaarLid, type NaarSpeler, type VanLid, type VanSpeler } from '../spel/live';
 import type { Niveauinfo } from '../spel/niveau';
 import { niveau, zetNiveau } from './niveau';
@@ -160,12 +160,9 @@ opActie((a) => {
   } else if (st.rol === 'venster') kanaal.postMessage({ t: 'actie', a });
 });
 /** Welk incident een medespeler net opende. Zonder dit stond het vorige nog in beeld tot de leider antwoordde, en ging Voorstel naar het verkeerde incident. */
-let koos: { id: string; tot: number } | null = null;
+let koos: Gekozen | null = null;
 function houdKeuze(s: Spel): void {
-  if (!koos) return;
-  if (s.actief[st.ik] === koos.id || performance.now() > koos.tot || !s.incidenten.some((i) => i.id === koos!.id))
-    koos = null;
-  else s.actief = { ...s.actief, [st.ik]: koos.id };
+  if (koos && !houdOpen(s, st.ik, koos, performance.now())) koos = null;
 }
 export function voerUit(a: Actie, wie: string): void {
   const s = st.s;

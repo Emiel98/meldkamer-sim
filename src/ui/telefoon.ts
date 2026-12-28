@@ -296,7 +296,9 @@ export const portolijst = (
 })}
       ${berichten.map((p) => bericht(x, p))}${berichten.length || wil.length ? nothing : html`<p class="leeg">${mijn.some((t) => t !== 'bel') || ui.porto ? 'Nog geen berichten van eenheden.' : "De porto is voor je collega's. Tik op een dienst om mee te luisteren."}</p>`}`;
 function portofoon(x: Spel): TemplateResult {
-  const { mijn, wil, berichten, open } = portoNu(x);
+  const { mijn, wil, berichten, open } = portoNu(x),
+    // Bij de aanname staat er niets open: dat doet een collega.
+    vanMij = wil.length + open.filter((p) => portoVoor(p, mijn)).length;
   return vak(
     'portovak',
     'Portofoon',
@@ -310,7 +312,7 @@ function portofoon(x: Spel): TemplateResult {
       }}><b>${DIENST[d]}</b><small>${mijn.includes(d) ? (n ? `${n} open` : 'Rustig') : namen(wieDoet(x, d))}</small></button>`;
     })}</div>
     <div class="rol">${portolijst(x, wil, berichten)}</div>${BEHEER ? nothing : html`<div class="actierij"><button class="knop" @click=${() => openChat()}>${ic.stuur} Chat met eenheden en instanties</button></div>`}`,
-    wil.length + open.length ? `${wil.length + open.length} open` : nothing,
+    vanMij ? `${vanMij} open` : nothing,
   );
 }
 function bericht(x: Spel, p: Porto): TemplateResult {

@@ -131,6 +131,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-28';
 export const NIEUW: [string, string][] = [
   [
+    'Extra voertuigen helpen mee',
+    'Stuur je een of twee voertuigen extra van een soort die er nodig is, dan is het werk eerder klaar. Dat kost geen punten meer.',
+  ],
+  [
     'Zelf een incident maken',
     'Met Nieuw boven de lijst maak je een incident zonder beller. Met Alles zie je elk incident van je dienst terug, ook wat gesloten is. Je kunt elke echte straat in je gebied kiezen.',
   ],

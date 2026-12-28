@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { doe, nieuwSpel, stap, type Spel } from '../src/spel/sim';
 import { STANDAARD } from '../src/spel/kamer';
 import { schat, type Routes } from '../src/spel/route';
-import { Ontvanger, Zender } from '../src/spel/sync';
+import { houdOpen, Ontvanger, Zender } from '../src/spel/sync';
 const R: Routes = (a, b) => schat(a, b);
 it('de ander krijgt precies dezelfde stand, met weinig gegevens', () => {
   const s = nieuwSpel({ duur: 3600, drukte: 'druk' }, 77),
@@ -92,4 +92,19 @@ describe('een stand van een ander toestel', () => {
       expect(over(s)).toBeNull();
     }
   });
+});
+
+it('een incident dat een medespeler opent, blijft open tot de leider het ook weet', () => {
+  const s = nieuwSpel({ duur: 3600, drukte: 'rustig' }, 3);
+  s.incidenten = [{ id: '14-1' }, { id: '14-2' }] as Spel['incidenten'];
+  s.actief = { '1': '14-2', '2': '14-1' };
+  const k = { id: '14-2', tot: 4000 };
+  // De stand van de leider is van net voor de tik: daar staat het vorige nog open.
+  expect(houdOpen(s, '2', k, 100)).toBe(true);
+  expect(s.actief).toEqual({ '1': '14-2', '2': '14-2' });
+  expect(houdOpen(s, '2', k, 200)).toBe(false);
+  s.actief = { '2': '14-1' };
+  expect(houdOpen(s, '2', k, 5000)).toBe(false);
+  expect(houdOpen(s, '2', { id: '14-9', tot: 4000 }, 100)).toBe(false);
+  expect(s.actief['2']).toBe('14-1');
 });

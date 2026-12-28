@@ -43,6 +43,7 @@ export interface RealismeRegels {
   /** eenheden vertellen tussendoor hoe het gaat */ sitrep: boolean;
   /** diensten melden dat ze samen afstemmen */ samen: boolean;
   /** hoe vaak er iets onverwachts gebeurt, zoals pech, een tweede beller of een melding die meevalt, in procenten van gewoon */ onverwacht: number;
+  /** zoveel minuten duurt het werk ter plaatse hooguit, vanaf dat alle hulp er is; 0 is geen grens */ duur: number;
   /** hoeveel tijd een speler krijgt voor een 10, in procenten van gewoon */ tijd: number;
   /** hoe zwaar elk onderdeel telt, in procenten van gewoon */ weging: Record<Deel, number>;
 }
@@ -59,6 +60,7 @@ export const STANDAARDREALISME: RealismeRegels = {
   sitrep: true,
   samen: true,
   onverwacht: 100,
+  duur: 0,
   tijd: 100,
   weging: gelijk(),
 };
@@ -66,7 +68,7 @@ type Getal = Exclude<keyof RealismeRegels, 'sitrep' | 'samen' | 'weging'>;
 /** Wat elk getal mag zijn, en hoe het heet in het beheer. Een 0 bij `nul` betekent nooit. */
 export const REALISMEVELD: Record<
   Getal,
-  { naam: string; uitleg: string; eenheid: '%' | 'sec'; min: number; max: number; nul?: true }
+  { naam: string; uitleg: string; eenheid: '%' | 'sec' | 'min'; min: number; max: number; nul?: true }
 > = {
   emotie: {
     naam: 'Bellers met emotie',
@@ -132,6 +134,15 @@ export const REALISMEVELD: Record<
     min: 0,
     max: 300,
   },
+  duur: {
+    naam: 'Hoe lang een melding hooguit duurt',
+    uitleg:
+      'Telt vanaf dat alle hulp ter plaatse is, ook voor het helpen van een patiënt. Wachten op een instantie en de rit naar het ziekenhuis tellen niet mee. Bij 0 geen grens.',
+    eenheid: 'min',
+    min: 2,
+    max: 60,
+    nul: true,
+  },
   tijd: {
     naam: 'Tijd voor een goed cijfer',
     uitleg:
@@ -141,12 +152,14 @@ export const REALISMEVELD: Record<
     max: 300,
   },
 };
+/** Hoe de eenheid achter een getal staat. */
+export const EENHEID = { '%': '%', sec: ' seconden', min: ' minuten' } as const;
 export const REALISMEGETAL = Object.keys(REALISMEVELD) as Getal[];
 
-/** Drie moeilijkheden om mee te beginnen. De weging blijft wat hij was. */
+/** Drie moeilijkheden om mee te beginnen. De weging en hoe lang een melding duurt, blijven wat ze waren. */
 export type Niveau = 'rustig' | 'gewoon' | 'zwaar';
 export const NIVEAUNAAM: Record<Niveau, string> = { rustig: 'Rustig', gewoon: 'Gewoon', zwaar: 'Zwaar' };
-export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging'>> = {
+export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | 'duur'>> = {
   rustig: {
     emotie: 50,
     spontaan: 150,
@@ -161,7 +174,7 @@ export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging'>> = {
     onverwacht: 50,
     tijd: 150,
   },
-  gewoon: (({ weging: _, ...r }) => r)(STANDAARDREALISME),
+  gewoon: (({ weging: _, duur: __, ...r }) => r)(STANDAARDREALISME),
   zwaar: {
     emotie: 100,
     spontaan: 60,
@@ -180,7 +193,7 @@ export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging'>> = {
 /** Welke moeilijkheid dit precies is, of niets als er iets is aangepast. */
 export const niveauVan = (r: RealismeRegels): Niveau | undefined =>
   (Object.keys(NIVEAU) as Niveau[]).find((n) =>
-    (Object.keys(NIVEAU[n]) as (keyof Omit<RealismeRegels, 'weging'>)[]).every((k) => NIVEAU[n][k] === r[k]),
+    (Object.keys(NIVEAU[n]) as (keyof Omit<RealismeRegels, 'weging' | 'duur'>)[]).every((k) => NIVEAU[n][k] === r[k]),
   );
 
 const heel = (v: unknown, min: number, max: number): number | null => {
@@ -212,12 +225,12 @@ export function keurRealisme(ruw: unknown): RealismeRegels | { fout: string } {
 /** Wat er veranderde, voor het logboek van het beheer. */
 export function realismeVerschil(oud: RealismeRegels, nu: RealismeRegels): string[] {
   const n = niveauVan(nu);
-  if (n && n !== niveauVan(oud) && DELEN.every((k) => oud.weging[k] === nu.weging[k]))
+  if (n && n !== niveauVan(oud) && oud.duur === nu.duur && DELEN.every((k) => oud.weging[k] === nu.weging[k]))
     return [`moeilijkheid ${NIVEAUNAAM[n].toLowerCase()}`];
   const aan = (x: boolean): string => (x ? 'aan' : 'uit');
   return [
     ...REALISMEGETAL.filter((k) => oud[k] !== nu[k]).map(
-      (k) => `${REALISMEVELD[k].naam.toLowerCase()} ${nu[k]}${REALISMEVELD[k].eenheid === '%' ? '%' : ' seconden'}`,
+      (k) => `${REALISMEVELD[k].naam.toLowerCase()} ${nu[k]}${EENHEID[REALISMEVELD[k].eenheid]}`,
     ),
     oud.sitrep !== nu.sitrep ? `tussenberichten ${aan(nu.sitrep)}` : '',
     oud.samen !== nu.samen ? `berichten over afstemming ${aan(nu.samen)}` : '',

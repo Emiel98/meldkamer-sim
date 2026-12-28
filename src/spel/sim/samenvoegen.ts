@@ -76,6 +76,7 @@ export function voegSamen(s: Spel, r: Routes, i: Incident, j: Incident, wie = EE
   if (i.compleet === undefined && zelfdePlek && !nieuw) {
     i.compleet = j.compleet;
     i.klaarOp = j.klaarOp;
+    i.hulp = j.hulp;
   }
 
   for (const e of s.eenheden) {

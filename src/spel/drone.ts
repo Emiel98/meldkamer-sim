@@ -1,8 +1,9 @@
+import { hulpMaal } from './sim/meehelpen';
 import { vast, type Eenheid, type Rol } from './eenheden';
 import { hash } from './korps';
 import { kamerNu } from './kamer';
 import { wortel, wortelSoort, type Melding } from './meldingen';
-import { droneRegels, type DroneSoort } from './regels';
+import { hooguit, droneRegels, type DroneSoort } from './regels';
 import { eenheid, klok, noteer, roep, uurNu, wieNr, zend, type Incident, type Spel, type Zaak } from './sim';
 
 /** De drone boven een incident. `wacht`: hij hangt klaar, `kijkt`: iemand kijkt mee, `zelf`: de eenheden doen het zonder, `af`: alles is doorgegeven. */
@@ -235,7 +236,9 @@ export function stapDrone(
   const meer = d.gezien.length ? 'de rest' : 'dit';
   d.stand = 'zelf';
   for (const x of s.incidenten)
-    if (x.zaak === i.zaak && x.status === 'open' && x.klaarOp !== undefined) x.klaarOp += (m.duur * d.procent) / 100;
+    if (x.zaak === i.zaak && x.status === 'open' && x.klaarOp !== undefined)
+      // Extra voertuigen en de grens van het beheer gelden ook voor deze extra tijd.
+      x.klaarOp += (hooguit(m.duur * (1 + d.procent / 100)) - hooguit(m.duur)) * hulpMaal(x.hulp ?? 0);
   noteer(
     s,
     i,
