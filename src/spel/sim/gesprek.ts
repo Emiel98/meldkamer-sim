@@ -354,11 +354,12 @@ export function spontaneBeller(s: Spel, g: Gesprek): void {
     zegt(s, g, 'b', 'Hallo? Bent u er nog?');
     zegt(s, g, 's', 'De verbinding is onverwacht verbroken.');
     g.status = 'klaar'; g.einde = s.tijd; g.bezig = false;
+    delete g.vraagOp;
     const { z } = zaakVan(s, g.zaak);
-    z.terugOp = s.tijd + 20;
+    if (!z.klaar && !s.incidenten.some(i => i.zaak === g.zaak)) z.terugOp = s.tijd + 20;
     return;
   }
-  const extra = ['gevaar', 'gewond', 'aantal'].find(v => vraag(v) && m.antw[v] && !bekendeInfo(s, g).has(v));
+  const extra = ['veilig', 'wapens', 'letsel', 'aantal'].find(v => vraag(v) && m.antw[v] && !bekendeInfo(s, g).has(v));
   if (extra && !g.regels.some(r => r.w === 'b' && r.t.startsWith('O ja, nog iets: '))) {
     const a = antwoordOp(s, g, extra);
     if (!a.niets) { zegt(s, g, 'b', 'O ja, nog iets: ' + a.tekst); bekend(s, g, [extra]); return; }
