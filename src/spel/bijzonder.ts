@@ -529,7 +529,12 @@ function volgende(s: Spel, r: Routes, j: Jacht): void {
       .filter((x) => x.d > 500)
       .sort((a, b) => a.d - b.d)
       .slice(0, 7),
-    p = (l[Math.floor(kans(s) * l.length)] ?? { p: hier }).p,
+    alternatief = l.length ? l : adressen()
+      .filter((p) => p.id !== hier.id && afstandM(p.ll, hier.ll) > 0)
+      .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 7),
+    p = (alternatief[Math.floor(kans(s) * alternatief.length)] ?? { p: hier }).p,
     delen = [{ van: hier.id, naar: p.id, a: 0, b: 1 }];
   r(hier.id, p.id);
   j.van = hier.id;
