@@ -7042,3 +7042,16 @@ select.koppel {
 .ww-regels small { display: block; margin-top: 5px; line-height: 1.4; }
 .ww-regels .voldaan { color: #83e6a4; }
 .ww-regels .onvoldaan { color: #ffada3; }
+
+/* Compacte telefoonwachtrij: ruimte voor meerdere bellers. */
+.wachtrij .rol { scrollbar-width: thin; }
+.wachtrij .oproep { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; min-height: 42px; padding: 4px 8px; gap: 8px; }
+.wachtrij .oproep > b { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.wachtrij .oproep > div { min-width: 0; padding: 0; line-height: 1.25; }
+.wachtrij .oproep small { font-size: 0.75rem; }
+.wachtrij .oproep button { min-height: 30px; padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; color: #fff; background: #137a3c; }
+.wachtrij .oproep button:hover { background: #106431; }
+.wachtrij .oproep.oms button { background: #b52c22; }
+.wachtrij .oproep.zorg button, .wachtrij .oproep.pauze button { background: #e5b343; color: #201600; }
+.wachtrij .oproep.politie button, .wachtrij .oproep button.lees { background: #34566f; }
+.wachtrij .actierij { padding: 4px 8px; }
