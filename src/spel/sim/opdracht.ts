@@ -308,7 +308,11 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
                 ? `De patiënt is stabiel. Over ${minuten(over(s, e))} zijn wij er.`
                 : e.status === 'AZ'
                   ? 'Wij dragen de patiënt nu over.'
-                  : e.status === 'AR'
+                  : e.status === 'AV'
+                    ? 'Wij zijn bezig met een achtervolging.'
+                    : e.status === 'UG'
+                      ? 'Wij zijn bezig met uitrukken.'
+                      : e.status === 'AR'
                     ? `Nog onderweg, ongeveer ${minuten(over(s, e))}.`
                     : e.status === 'AL'
                       ? 'Wij stappen nu in.'
@@ -362,7 +366,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
       zeg('Begrepen, wij rijden terug.');
       break;
     case 'uit':
-      if (!vrij(e)) break;
+      if (!vrij(e) || e.incident || e.rit) break;
       roep(s, e, wie, 'Jullie mogen uit dienst.');
       buiten(s, e);
       break;
