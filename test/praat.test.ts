@@ -261,9 +261,9 @@ describe('P7.2 concrete informatieherkenning', () => {
     try {
       bron.antw.aantal = 'Twee gewonden';
       g.gevraagd = [];
-      g.regels = [{ w: 'c', t: 'Twee gewonden' } as typeof g.regels[number]];
+      g.regels = [{ id: 1, w: 'j', t: 'Twee gewonden' }];
       expect(bekendeInfo(s, g).has('aantal')).toBe(false);
-      g.regels = [{ w: 'b', t: 'Twee gewonden' } as typeof g.regels[number]];
+      g.regels = [{ id: 2, w: 'b', t: 'Twee gewonden' }];
       expect(bekendeInfo(s, g).has('aantal')).toBe(true);
       expect(bekendeInfo(s, g).has('tel')).toBe(false);
     } finally {
