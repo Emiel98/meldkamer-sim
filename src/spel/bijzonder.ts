@@ -603,8 +603,8 @@ export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
 }
 function einde(s: Spel, r: Routes, j: Jacht, i: Incident, hoe: NonNullable<Jacht['uit']>['hoe']): void {
   const z = s.zaken[i.zaak],
-    l = i.eenheden.map((x) => eenheid(s, x)),
-    bij = l.filter((e) => e.status === 'AV' || e.status === 'TP'),
+    l = [...new Set(i.eenheden)].map((x) => eenheid(s, x)).filter((e) => e.incident === i.id),
+    bij = l.filter((e) => (e.status === 'AV' || e.status === 'TP') && ['NH', 'VK'].includes(vast(e.id).rol)),
     e = bij[0];
   j.uit = { hoe, t: s.tijd };
   z.jacht = { hoe, duur: s.tijd - j.begon, n: bij.length };
@@ -648,7 +648,7 @@ function einde(s: Spel, r: Routes, j: Jacht, i: Incident, hoe: NonNullable<Jacht
     x.ll = p.ll;
     i.terplaatse[x.id] ??= s.tijd;
   }
-  if (hoe === 'crash') z.extra.push({ rol: ['AMB'], n: 1 });
+  if (hoe === 'crash' && !z.extra.some((x) => x.rol.includes('AMB'))) z.extra.push({ rol: ['AMB'], n: 1 });
   i.laatsteVraag = s.tijd - 190;
   if (e)
     zend(
