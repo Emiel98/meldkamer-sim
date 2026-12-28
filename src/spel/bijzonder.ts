@@ -687,7 +687,7 @@ export function stapJacht(s: Spel, r: Routes): void {
     j.ll = p.ll;
     j.hoek = p.hoek;
     for (const e of i.eenheden.map((x) => eenheid(s, x))) {
-      if (e.status !== 'AR') continue;
+      if (e.status !== 'AR' || !['NH', 'VK'].includes(vast(e.id).rol)) continue;
       if (e.rit && e.rit.naar !== j.naar) vertrek(s, r, e, j.naar, 1);
       if (afstandM(e.ll, j.ll) < 380) {
         e.status = 'AV';
@@ -705,7 +705,7 @@ export function stapJacht(s: Spel, r: Routes): void {
     }
     if (s.tijd < j.rit.begon + j.rit.duur) continue;
     j.keer++;
-    const klaar = i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP' && e.plek === j.naar),
+    const klaar = i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP' && e.plek === j.naar && ['NH', 'VK'].includes(vast(e.id).rol)),
       kan = kans(s);
     if (!l.length && !klaar.length) {
       einde(s, r, j, i, 'weg');
