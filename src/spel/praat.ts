@@ -115,11 +115,11 @@ export const GEWOONWEG: Record<Exclude<Gewoonweg, 'herhaal'>, Zinnen> = {
   groet: {
     paniek: ['Hallo? Ik heb hulp nodig, nu!', 'Hallo, hoort u mij? Ik weet niet wat ik moet doen.', 'Ik ben er nog, kunt u mij helpen?'],
     bang: ['Hallo, kunt u mij helpen?', 'Ik vind dit heel eng. Kunt u aan de lijn blijven?', 'Ik weet niet goed waar ik moet beginnen.'],
-    boos: ['Ja, hallo. Komt er nog iemand?'],
+    boos: ['Ja, hallo. Komt er nog iemand?', 'Hallo, ik wil graag uitleggen wat er is gebeurd.'],
     kalm: ['Goedendag, ik heb hulp nodig.', 'Hallo, ik wil graag iets melden.', 'Goedendag, ik zal proberen uit te leggen wat er aan de hand is.'],
-    fluister: ['Hallo. Ik moet zacht praten.'],
+    fluister: ['Hallo. Ik moet zacht praten.', 'Kunt u mij verstaan? Ik kan niet hard praten.'],
     verward: ['O, hallo. Ben ik goed verbonden?', 'Even denken, ik weet niet goed hoe ik dit moet uitleggen.', 'Hallo? Kunt u mij helpen?'],
-    gehaast: ['Ja, hallo, ik heb haast.'],
+    gehaast: ['Ja, hallo, ik heb haast.', 'Hallo, ik zal het zo duidelijk mogelijk vertellen.'],
   },
   dank: {
     paniek: ['Ja, ja, maar komt er iemand?'],
@@ -150,11 +150,11 @@ export const GEWOONWEG: Record<Exclude<Gewoonweg, 'herhaal'>, Zinnen> = {
   },
   ja: {
     paniek: ['Komt er iemand?'],
-    bang: ['Wat moet ik doen?'],
+    bang: ['Wat moet ik doen?', 'Ik luister. Wat wilt u nog weten?'],
     boos: ['En nu?'],
-    kalm: ['Wat wilt u nog weten?'],
+    kalm: ['Wat wilt u nog weten?', 'Ik luister, vraagt u maar.'],
     fluister: ['En nu?'],
-    verward: ['Ja. Wat nu?'],
+    verward: ['Ja. Wat nu?', 'Ik probeer het te volgen. Wat wilt u weten?'],
     gehaast: ['Verder nog iets?'],
   },
 };
