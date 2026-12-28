@@ -72,6 +72,7 @@ import {
 import { kanGroot, KORT, opschalen, vraagtGroot } from './opschaal';
 import { ritVelden } from './telefoon';
 import { jaagt } from '../spel/bijzonder';
+import { samenMet } from '../spel/sim/samenvoegen';
 import { openProbleem } from './probleem';
 import { vastleggen } from './voorstel';
 import { plekKeuze, soortKeuze } from './zoekveld';
@@ -161,7 +162,32 @@ export function gegevens(x: Spel, i: Incident): TemplateResult {
     isRit = i.soort === 'vervoer' || i.soort === 'arrestant';
   return html`<div class="velden"><label class="heel">Straat en plaats${plekKeuze(`ip${i.id}`, i.plek, (p, nr) => zet({ plek: p, ...(nr ? { nr } : {}) }), { nr: i.nr })}</label><label>Nummer of aanwijzing<input .value=${i.nr ?? ''} maxlength="60" @change=${(e: Event) => zet({ nr: (e.target as HTMLInputElement).value.trim() })} /></label><div class="veld">Prioriteit${prioKeuze(i.prio, (p) => zet({ prio: p }))}</div><label class="heel">Soort melding${soortKeuze(`i${i.id}`, i.soort, (k) => zet({ soort: k }))}</label>${x.zaken[i.zaak].vervolg ? html`<label class="heel">Bestemming${celKeuze(i.rit?.naar, (p) => zet({ rit: { ...i.rit, naar: p } }))}</label>` : isRit ? ritVelden(x, i, zet, i.id) : nothing}
         <div class="heel veld">Bijzonderheden<div class="chips">${GEVAREN.map(([k, n]) => html`<button class="chip ${i.gevaren.includes(k) ? 'gevaar' : ''}" aria-pressed=${i.gevaren.includes(k)} @click=${() => stuur({ d: 'gevaar', incident: i.id, wat: k })}>${n}</button>`)}</div></div>
-        ${externen(x, i)}</div>`;
+        ${samenkeuze(x, i)}${externen(x, i)}</div>`;
+}
+const naamKort = (i: Incident): string => `${i.soort ? soort(i.soort).naam : 'Soort onbekend'}, ${waarTekst(i)}`;
+/** Staan er twee incidenten van hetzelfde open? Alleen wat dicht bij elkaar ligt, staat in de lijst. */
+function samenkeuze(x: Spel, i: Incident): TemplateResult | typeof nothing {
+  const l = samenMet(x, i);
+  if (!l.length) return nothing;
+  return html`<label class="heel">Samenvoegen met een ander incident<select class="koppel" @change=${(e: Event) => {
+    const v = e.target as HTMLSelectElement;
+    if (!v.value) return;
+    ui.voeg = v.value;
+    ui.venster = 'voegsamen';
+    v.value = '';
+    ververs();
+  }}><option value="">Kies een incident in de buurt</option>${l.map((j) => html`<option value=${j.id}>${j.id}, ${naamKort(j)}</option>`)}</select></label>`;
+}
+export function voegvenster(i: Incident, j: Incident, dicht: () => void): TemplateResult {
+  const n = j.eenheden.length,
+    weg = (): void => {
+      dicht();
+      ververs();
+    };
+  return html`<p>Dit incident blijft: <b>${i.id}</b>, ${naamKort(i)}.</p><p>Dit gaat erin op: <b>${j.id}</b>, ${naamKort(j)}.</p><p>${n ? `${n === 1 ? 'De eenheid, het' : `De ${n} eenheden, het`} kladblok en de bellers gaan mee.` : 'Het kladblok en de bellers gaan mee.'} Dit kun je niet terugdraaien. Doe het alleen als het echt om hetzelfde gaat.</p><div class="actierij los"><button class="knop" @click=${weg}>Toch niet</button><button class="knop groen" @click=${() => {
+    stuur({ d: 'samen', incident: i.id, met: j.id });
+    weg();
+  }}>Voeg samen</button></div>`;
 }
 /** Wat klaar is, gaat meteen dicht. Loopt het nog, dan vraagt het spel eerst of je dat echt wilt. */
 export function sluit(i: Incident): void {

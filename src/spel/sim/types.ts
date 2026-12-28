@@ -421,6 +421,7 @@ export type Actie =
       incident?: string;
       gesprek?: string;
     }
+  | /** `met` gaat op in `incident` */ { d: 'samen'; incident: string; met: string }
   | { d: 'schaal'; incident: string; x: number }
   | { d: 'grip'; incident: string; x: number }
   | { d: 'waarschuw'; incident: string; soort: 'burgernet' | 'nl' }

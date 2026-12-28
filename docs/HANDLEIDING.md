@@ -10,7 +10,7 @@
 1. **Neem op.** Je ziet alleen het gebied van de beller, niet het adres of nummer.
 2. **Vraag door.** Begin met het adres en wat er is gebeurd. Je kunt ook zelf typen of praten.
 3. **Vul in.** Typ de straat, de soort en kies de prioriteit. Elke echte straat in je gebied is te vinden.
-4. **Maak incident.** Belt iemand over iets wat al loopt, kies dan **Koppel aan een incident**.
+4. **Maak incident.** Belt iemand over iets wat al loopt, kies dan **Koppel aan een incident**. Heb je er al twee gemaakt, dan kun je ze bij **Gegevens** samenvoegen.
 5. **Stuur eenheden.** Neem het voorstel over of kies zelf, en alarmeer.
 6. **Luister naar de portofoon.** Eenheden vragen soms om meer hulp of om informatie. Valt het mee, dan zeggen ze wie er terug kan. Kies dan **Stuur terug**.
 7. **Sluit af** als alles klaar is. Je krijgt een cijfer. Met **Bekijk waarom** zie je wat je kunt verbeteren.

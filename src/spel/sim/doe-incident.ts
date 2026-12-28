@@ -13,6 +13,7 @@ import { maakZelf } from './gesprek';
 import { kanTerug, noteerTerug } from './meevaller';
 import { roep, zend } from './porto';
 import { anderePrio, los, vertrek } from './rijden';
+import { voegSamen } from './samenvoegen';
 import type { Actie, Spel } from './types';
 
 /** Geeft `false` als deze actie hier niet hoort. */
@@ -159,6 +160,11 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
           if (s.actief[k] === i.id) s.actief[k] = s.incidenten.find((x) => x.status !== 'gesloten')?.id;
       }
       break;
+    case 'samen': {
+      const j = s.incidenten.find((x) => x.id === a.met);
+      if (i && j) voegSamen(s, r, i, j, wie);
+      break;
+    }
     case 'schaal':
       if (i) schaalOp(s, r, i, Math.round(a.x), wie);
       break;

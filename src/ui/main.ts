@@ -1,3 +1,4 @@
+import { samenMet } from '../spel/sim/samenvoegen';
 import { verstelTabbladen } from './raster';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import './werkplek.css';
@@ -24,7 +25,7 @@ import { editor, startEditor } from './editor';
 import { eenheidvenster, overzicht } from './eenheden';
 import { ic } from './icons';
 import { vast } from '../spel/eenheden';
-import { incidenten, inzetlijst, sluitvenster, uitlegvenster } from './incident';
+import { incidenten, inzetlijst, sluitvenster, voegvenster, uitlegvenster } from './incident';
 import { instellingen, layoutkeuze, schermenvenster, stopvenster, vraagStop, vraagtLayout } from './instel';
 import { beginStemmen, proefzin, STEMMB, stemmen } from './spraak';
 import { kaart, tekenKaart } from './kaartscherm';
@@ -289,6 +290,10 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
       return venster('Incidenten van deze dienst', dicht, allevenster(x, dicht), true);
     case 'sluiten':
       return i && i.status !== 'gesloten' ? venster('Incident sluiten?', dicht, sluitvenster(i, dicht)) : nothing;
+    case 'voegsamen': {
+      const j = i && samenMet(x, i).find((q) => q.id === ui.voeg);
+      return j ? venster('Incidenten samenvoegen?', dicht, voegvenster(i, j, dicht)) : nothing;
+    }
     case 'stoppen':
       return venster('Dienst beëindigen?', dicht, stopvenster(x, dicht));
     case 'uitleg':

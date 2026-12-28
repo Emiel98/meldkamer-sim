@@ -33,6 +33,23 @@ async function maakIncident(v: Venster): Promise<void> {
   await v.klik(v.knop('maak'), 'incident maken');
 }
 
+/** Naar het incident, en daar naar het deel met de gegevens. */
+async function naarGegevens(v: Venster): Promise<void> {
+  for (const t of ['Incidenten', '', 'Gegevens']) {
+    if (!t) {
+      // Op een telefoon staat eerst de lijst er, en opent een regel het incident.
+      const rij = document.querySelector<HTMLElement>('tr.kies');
+      if (rij && !document.body.textContent?.includes('Straat en plaats')) rij.click();
+      await v.teken();
+      continue;
+    }
+    const b = [...document.querySelectorAll<HTMLButtonElement>('nav button, [role=tab], .tabs button')].find((x) =>
+      x.textContent?.trim().startsWith(t),
+    );
+    if (b && !document.body.textContent?.includes('Samenvoegen met een ander incident')) await v.klik(b, t);
+  }
+}
+
 for (const scherm of SCHERMEN)
   describe(scherm.naam, () => {
     it('een gedeelde link staat meteen op het beginscherm, ook als je al een korps hebt', async () => {
@@ -61,6 +78,36 @@ for (const scherm of SCHERMEN)
       expect(document.querySelectorAll('.prio [aria-pressed="true"]')).toHaveLength(0);
       expect(veld('soort')!.value).toBe('');
       expect(veld('plaats')!.value).toBe('');
+    });
+
+    it('samenvoegen: eerst vraagt het spel of je het zeker weet, daarna is er één incident', async () => {
+      const v = await openSpel(scherm);
+      await maakIncident(v);
+      const a = v.spel().incidenten[0];
+      await v.voerUit({ d: 'ophangen' });
+      expect(v.tekst()).not.toContain('Samenvoegen met een ander incident');
+      await v.voerUit({ d: 'nieuw', veld: { plek: a.plek, soort: a.soort, prio: 2 } });
+      const b = v.spel().incidenten[1];
+      await v.voerUit({ d: 'kies', incident: a.id });
+      await naarGegevens(v);
+      const kies = async (): Promise<void> => {
+        const l = [...document.querySelectorAll('label')].find((x) =>
+          x.textContent?.includes('Samenvoegen met een ander'),
+        );
+        const k = l?.querySelector('select');
+        if (!k) throw new Error(`Geen keuze om samen te voegen. In beeld: ${v.tekst().slice(0, 500)}`);
+        k.value = b.id;
+        k.dispatchEvent(new Event('change', { bubbles: true }));
+        await v.teken();
+      };
+      await kies();
+      expect(document.querySelector('dialog')?.textContent).toContain('Incidenten samenvoegen?');
+      await v.klik(v.metTekst('Toch niet'), 'toch niet');
+      expect(v.spel().incidenten).toHaveLength(2);
+      await kies();
+      await v.klik(v.metTekst('Voeg samen'), 'voeg samen');
+      expect(v.spel().incidenten.map((i) => i.id)).toEqual([a.id]);
+      expect(document.querySelector('dialog')).toBeNull();
     });
 
     it('incident maken: wat je vraagt en invult, staat in het incident', async () => {
