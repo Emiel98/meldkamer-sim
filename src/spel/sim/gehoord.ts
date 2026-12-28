@@ -21,10 +21,21 @@ export function bekendeInfo(s: Spel, g: Gesprek): Set<string> {
   const bron = dubbelVan(g, m)?.antw ?? antwVan(z, m),
     naam = beller(s, g).naam,
     p = plek(w.plek);
+  // Herken korte maar concrete scenario-antwoorden uitsluitend in echte meldertekst.
+  const concreet: Record<string, RegExp> = {
+    voertuig: /\b(kenteken|auto|bus|scooter|motor|fiets)\b/,
+    vlucht: /\b(richting|naar|links|rechts|noord|zuid|oost|west)\b/,
+    aantal: /\b(\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s+(gewonden|slachtoffers|personen|mensen)\b/,
+    wapens: /\b(mes|pistool|wapen|geweer)\b/,
+    gas: /\b(gas|gasfles|gasflessen)\b/,
+    letsel: /\b(bloed|wond|gebroken|gewond|letsel)\b/,
+    veilig: /\b(veilig|gevaar|bedreigd)\b/,
+  };
   for (const [id, antwoord] of Object.entries(bron)) {
     if (id === 'tel' || uit.has(id) || !vraag(id) || vraag(id)?.groep === 'zeg') continue;
     const a = norm(vul(antwoord, w, naam));
     // Volledige, onderscheidende formuleringen die ook bij een andere vraag kunnen zijn gegeven.
+    if (concreet[id]?.test(a) && !/^(ja|nee|geen idee|weet ik niet|dat weet ik niet)\b/.test(a) && regels.some(t => bevat(t, a))) uit.add(id);
     if (a.length >= 15 && a.split(' ').length >= 3 && !/^(ja|nee|geen idee|dat weet ik niet|weet ik niet|volgens mij)\b/.test(a)
       && regels.some((t) => bevat(t, a))) uit.add(id);
   }
