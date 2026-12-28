@@ -211,8 +211,8 @@ function stemmenBij(s: Spel, t: Taak[]): void {
     portoRij = [];
     return;
   }
-  portoRij = portoRij.filter((p) => s.tijd - p.t < (p.vraag ? 180 : 60));
-  portoRij.sort((a, b) => Number(b.vraag) - Number(a.vraag) || a.t - b.t);
+  portoRij = portoRij.filter((p) => s.tijd - p.t < (p.urgent ? 300 : p.vraag ? 180 : 60));
+  portoRij.sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent) || Number(b.vraag) - Number(a.vraag) || a.t - b.t);
   portoRij = portoRij.slice(0, 20);
   if (g || ui.neemt || ui.hoort || !portoRij.length || spraak.praatNu()) return;
   const p = portoRij.shift()!;
