@@ -1,5 +1,5 @@
 /** Wie er belt, vanwaar, en wie er het eerst aan de beurt is. */
-import { plek } from '../gebied';
+import { type LL, plek } from '../gebied';
 import type { Gemoed, Melding } from '../meldingen';
 import { kaal, mobiel, type Snel, snelVan, STANDAARDSNEL, vastNummer } from '../nummers';
 import { realismeRegels } from '../regels';
@@ -80,6 +80,27 @@ export const nummerBekend = (s: Spel, g: Gesprek): boolean =>
       q.gevraagd.includes('tel') &&
       q.regels.some((r) => r.w === 'b' && r.t.includes(nummerVan(s, q))),
   );
+
+/** Voor op het scherm. Een nummer dat niemand noemde, staat er nooit. */
+export const nummerTekst = (s: Spel, g: Gesprek): string => (nummerBekend(s, g) ? nummerVan(s, g) : 'Nummer onbekend');
+/** Bij welke beller van een incident je kunt terugbellen. Van een brandmelder is het nummer altijd bekend. */
+export const terugTeBellen = (s: Spel, zaak: string): Gesprek | undefined =>
+  s.gesprekken.find(
+    (q) => q.zaak === zaak && !q.extern && q.opgenomen !== undefined && (q.lijn === 'oms' || nummerBekend(s, q)),
+  );
+/** Straal van het gebied waar een beller vandaan belt, in meters. */
+export const GLOBAAL = 1000;
+/** Het midden van dat gebied. De beller zit er ergens in, maar nooit precies in het midden. */
+export function globaleplek(s: Spel, g: Gesprek): LL {
+  const [lng, lat] = plek(zaakVan(s, g.zaak).w.plek).ll,
+    n = [...`${s.datum}${s.begin}${g.zaak}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7),
+    hoek = ((n % 360) * Math.PI) / 180,
+    m = GLOBAAL * (0.35 + (Math.floor(n / 360) % 50) / 100);
+  return [
+    lng + (m * Math.cos(hoek)) / (111_320 * Math.cos((lat * Math.PI) / 180)),
+    lat + (m * Math.sin(hoek)) / 111_320,
+  ];
+}
 
 /** Wie hoort er bij een ingetoetst nummer of een sneltoets? */
 export function zoekNummer(s: Spel, t: string): { snel?: Snel; gesprek?: Gesprek } | null {

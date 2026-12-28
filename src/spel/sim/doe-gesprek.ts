@@ -1,5 +1,5 @@
 import { bekendeInfo } from './gehoord';
-import { nummerBekend } from './bellers';
+import { nummerBekend, terugTeBellen } from './bellers';
 /** Wat de speler doet. Bellers en instanties: opnemen, vragen, invullen en bellen. */
 import { vul } from '../meldingen';
 import { snelVan } from '../nummers';
@@ -205,7 +205,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
         break;
       }
       const q = eerst ? s.incidenten.find((x) => x.zaak === eerst.zaak && x.status === 'open')! : i;
-      if (!q) break;
+      if (!q || (!eerst && !terugTeBellen(s, q.zaak))) break;
       const { z, m, w } = zaakVan(s, q.zaak),
         n: Gesprek = {
           id: id(s, 'g'),

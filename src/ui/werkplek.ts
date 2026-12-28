@@ -3,7 +3,8 @@ import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, vast, type Eenheid } from '../spel/eenheden';
 import {
   beller,
-  nummerVan,
+  nummerTekst,
+  terugTeBellen,
   gebied,
   gesprekNu,
   incidentNu,
@@ -278,9 +279,7 @@ function telefoonpaneel(x: Spel, g: Gesprek | undefined): TemplateResult {
   ];
   const i = incidentNu(x, st.ik),
     over = i?.status === 'open' ? i : undefined,
-    melder =
-      over &&
-      x.gesprekken.find((q) => q.zaak === over.zaak && !q.extern && q.lijn !== 'oms' && q.opgenomen !== undefined),
+    melder = over && terugTeBellen(x, over.zaak),
     waarom = g ? 'Je bent in gesprek' : over ? `Over ${over.id}` : 'Kies eerst een incident';
   return html`<section class="toestel" aria-label="Telefoon"><div class="ruit"><div class="lijnen"><h3>Lijnen</h3><div class="toetsen">${[...lijnen, ...STIL.slice(0, Math.max(0, 8 - lijnen.length))].map(toets)}</div></div>
     <div class="belzelf"><h3>Bel zelf${over ? `, over ${over.id}` : ''}</h3><div class="toetsen">${toets({
@@ -292,7 +291,7 @@ function telefoonpaneel(x: Spel, g: Gesprek | undefined): TemplateResult {
         ververs();
       },
       uitleg: 'Toets een nummer in, of bel een eerdere beller terug',
-    })}${toets({ naam: 'Melder', sub: melder ? nummerVan(x, melder) : 'Terugbellen', klas: 'blauw', uit: !over || !!g, doe: () => stuur({ d: 'terugbel', incident: over!.id }), uitleg: waarom })}${snelVan(
+    })}${toets({ naam: 'Melder', sub: !over ? 'Terugbellen' : melder ? nummerTekst(x, melder) : 'Nummer onbekend', klas: 'blauw', uit: !melder || !!g, doe: () => stuur({ d: 'terugbel', incident: over!.id }), uitleg: over && !g && !melder ? 'Vraag tijdens het gesprek naar het terugbelnummer' : waarom })}${snelVan(
       x.kamer,
     ).map((q) => {
       const s = standVan(x, q, over?.id);

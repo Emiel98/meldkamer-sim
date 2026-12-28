@@ -6,7 +6,7 @@ import {
   gebied,
   gesprekNu,
   incidentNu,
-  nummerVan,
+  nummerTekst,
   rinkelt,
   wachtrij,
   type Gesprek,
@@ -107,7 +107,7 @@ export function gesprekGsm(x: Spel, g: Gesprek): TemplateResult {
           ? LIJN[g.lijn]
           : '112-beller';
   return html`<main class="gsm bel">${erbij(x, g)}
-    <div class="gkop ${g.lijn}"><div><strong>${wie}</strong><small>${g.extern ? (inc ? `Over ${inc.id}` : '') : `${g.lijn === '112' ? 'Omgeving' : 'Vanuit'} ${gebied(x, g)}, ${nummerVan(x, g)}`}</small></div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
+    <div class="gkop ${g.lijn}"><div><strong>${wie}</strong><small>${g.extern ? (inc ? `Over ${inc.id}` : '') : `${g.lijn === '112' ? 'Omgeving' : 'Vanuit'} ${gebied(x, g)}, ${nummerTekst(x, g).replace('Nummer', 'nummer')}`}</small></div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="regel ${ui.hoort ? 'j' : 'b typt'}">…</p>` : nothing}</div>
     ${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}
     ${neem === nothing ? nothing : html`<div class="gneem">${neem}</div>`}

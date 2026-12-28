@@ -13,7 +13,7 @@ import {
   klok,
   magAntwoord,
   nogOpen,
-  nummerVan,
+  nummerTekst,
   portoVoor,
   ritKeuze,
   takenVan,
@@ -221,7 +221,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         toon: 'let',
         sinds: g.opgenomen,
         groot: g.extern ? beller(x, g).naam : `${LIJN[g.lijn]} uit ${gebied(x, g)}`,
-        klein: rij.length ? 'Neem je een ander op, dan gaat je beller in de wacht.' : nummerVan(x, g),
+        klein: rij.length ? 'Neem je een ander op, dan gaat je beller in de wacht.' : nummerTekst(x, g),
         l: [
           ophangen({ b: 4, h: 2 }),
           ...rijtje,
@@ -236,7 +236,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
           toon: 'gaat',
           sinds: rij[0].status === 'wacht' ? rij[0].wachtOp : rij[0].begon,
           groot: rij[0].lijn === 'oms' ? gebied(x, rij[0]) : `${LIJN[rij[0].lijn]} uit ${gebied(x, rij[0])}`,
-          klein: `${rij[0].lijn === 'oms' ? 'Automatische brandmelding' : nummerVan(x, rij[0])}${rij.length > 1 ? `. Er ${rij.length === 2 ? 'wacht' : 'wachten'} nog ${rij.length - 1}.` : ''}`,
+          klein: `${rij[0].lijn === 'oms' ? 'Automatische brandmelding' : nummerTekst(x, rij[0])}${rij.length > 1 ? `. Er ${rij.length === 2 ? 'wacht' : 'wachten'} nog ${rij.length - 1}.` : ''}`,
           l: [
             neem(rij[0], { b: 4, h: 3 }),
             ...(rijtje.length

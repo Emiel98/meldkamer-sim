@@ -1,8 +1,8 @@
 import { zaakVan } from '../spel/sim/basis';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { plek, plekken } from '../spel/gebied';
-import { nummerBekend } from '../spel/sim/bellers';
+import { plek } from '../spel/gebied';
+import { GLOBAAL, globaleplek, nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, type Rol, type Spraak } from '../spel/eenheden';
@@ -117,10 +117,7 @@ class LocatieKaart extends HTMLElement {
       }).addTo(this.laag!);
       this.kaart.setView(punten[0], 17);
     } else {
-      const grenzen = L.latLngBounds(punten).pad(0.25);
-      const midden = grenzen.getCenter();
-      const straal = Math.max(150, ...punten.map((punt) => midden.distanceTo(L.latLng(punt)))) * 1.15;
-      const cirkel = L.circle(midden, { radius: straal, color: '#2879bd', weight: 2, fillOpacity: 0.12 }).addTo(
+      const cirkel = L.circle(punten[0], { radius: GLOBAAL, color: '#2879bd', weight: 2, fillOpacity: 0.12 }).addTo(
         this.laag!,
       );
       this.kaart.fitBounds(cirkel.getBounds(), { maxZoom: 14, padding: [12, 12] });
@@ -138,10 +135,9 @@ export function locatieVenster(x: Spel, g: Gesprek): TemplateResult | typeof not
   const exact =
     g.lijn === 'oms' ||
     ((g.gevraagd.includes('adres') || g.gevraagd.includes('paal')) && adresKeuzes(x, g).some((k) => k.plek === w.plek));
-  const straat = plekken().filter((k) => p.straat && k.straat === p.straat && k.plaats === p.plaats);
-  const gebiedPunten = straat.length > 1 ? straat : plekken().filter((k) => k.plaats === p.plaats);
-  const punten = (exact ? [p] : gebiedPunten).map((k) => [k.ll[1], k.ll[0]]);
-  return html`<section class="plaatsbalk" aria-label="Locatievenster" aria-live="polite"><strong>${exact ? 'Incidentlocatie bekend' : 'Globale locatie van de melding'}</strong><div>${p.straat || gebied(x, g)}${exact && w.nr ? ' ' + w.nr : ''}, ${p.plaats}</div><small>${exact ? 'Adres opgevraagd' : 'Exacte locatie onbekend. Vraag het adres of de hectometerpaal.'}</small><locatie-kaart data-punten=${JSON.stringify(punten)} data-exact=${String(exact)}></locatie-kaart><div>Telefoonnummer: ${nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend'}</div></section>`;
+  // Voor de uitvraag staat alleen het gebied in de pagina, ook niet verborgen de echte plek.
+  const [lng, lat] = exact ? p.ll : globaleplek(x, g);
+  return html`<section class="plaatsbalk" aria-label="Locatievenster" aria-live="polite"><strong>${exact ? 'Incidentlocatie bekend' : 'Globale locatie van de melding'}</strong><div>${exact ? `${p.straat || gebied(x, g)}${w.nr ? ` ${w.nr}` : ''}, ${p.plaats}` : `Omgeving ${gebied(x, g)}`}</div><small>${exact ? 'Adres opgevraagd' : 'Exacte locatie onbekend. Vraag het adres of de hectometerpaal.'}</small><locatie-kaart data-punten=${JSON.stringify([[lat, lng]])} data-exact=${String(exact)}></locatie-kaart><div>Telefoonnummer: ${nummerBekend(x, g) ? nummerVan(x, g) : 'onbekend'}</div></section>`;
 }
 export const naam = (x: Spel, g: Gesprek): string =>
   g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : 'Naam onbekend';

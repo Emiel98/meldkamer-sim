@@ -5,7 +5,7 @@ Bijgewerkt op 28 december 2026. Alleen staging. Volledig afgerond betekent: gebo
 | Nummer | Omschrijving | Status | Bewijs |
 |---|---|---|---|
 | P7.1 | 112-gesprekken | In test | `test/realisme.test.ts`, `test/praat.test.ts` |
-| P7.2 | Informatieherkenning en privacy | In uitvoering | Controle bij samen spelen volgt |
+| P7.2 | Informatieherkenning en privacy | In test | `test/privacy.test.ts` in alle vier de schermen |
 | P7.3 | Portofoon | In test | Dringend, herhalen en situatierapport in `test/realisme.test.ts` |
 | P7.4 | Statusovergangen | In uitvoering | Bestaande tests; eigen controle volgt |
 | P7.5 | Aanrijtijden | In uitvoering | Rijtijden staan in het rapport |
@@ -30,3 +30,8 @@ Bijgewerkt op 28 december 2026. Alleen staging. Volledig afgerond betekent: gebo
 - Werk: tabblad Realisme in het deel Meldingen. Bestanden: `src/spel/realisme.ts`, `src/ui/beheer-realisme.ts`.
 
 Commit van P7.9 en P7.10: `3420020`. GitHub Actions en de Cloudflare-build daarvan zijn geslaagd.
+
+## P7.2 Privacy
+- Lekken gedicht: het nummer stond al in beeld op het bedieningspaneel (twee plekken), de telefoon en de knop Melder. Het locatievenster toonde de straat voor de uitvraag. Terugbellen kon zonder dat het nummer bekend was.
+- De cirkel op de kaart is een kilometer groot en ligt nooit precies om de beller.
+- Beperking: wie samen speelt, krijgt de hele stand in zijn browser, want elke browser moet de dienst kunnen overnemen. Het scherm toont niets wat niet gevraagd is, maar iemand die de gegevens van zijn eigen browser uitpluist, kan ze vinden. Dat verandert pas als de server het spel zelf rekent.
