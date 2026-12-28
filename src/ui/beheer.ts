@@ -213,6 +213,7 @@ export const uitgelogd = (): void => {
   void wieBenIk();
 };
 export function kijk(id: string | null): void {
+  meldZoek = meldDienst = meldType = beheer.meld = "";
   beheer.kijkt = id;
   neemStand(null);
   ontvanger.leeg();
@@ -246,6 +247,7 @@ const plaatsenVoor = (m: (typeof MELDINGEN)[number]): number[] => {
   }
   return uit;
 };
+let meldZoek = "", meldDienst = "", meldType = "";
 export function kijkbalk(): TemplateResult {
   const p = beheer.spelers.find((q) => q.id === beheer.kijkt);
   return html`<div class="kijkbalk"><button class="knop" @click=${() => kijk(null)}>${ic.terug} Alle spelers</button><b>Je kijkt mee met ${p?.naam ?? 'een speler'}</b>
@@ -273,10 +275,7 @@ export function kijkbalk(): TemplateResult {
       regie?.stuur({ t: 'melding', id: beheer.kijkt, m, w: Number(w) });
       beheer.meld = '';
       naarPlek('Melding gestuurd, hij komt nu binnen');
-    }}><select aria-label="Extra melding" @change=${(e: Event) => {
-      beheer.meld = (e.target as HTMLSelectElement).value;
-      ververs();
-    }}><option value="" ?selected=${!beheer.meld}>Laat een melding binnenkomen</option>${MELDINGEN.filter(heeftPlek).map((m) => html`<optgroup label=${`${m.geen ? `Geen spoed, ${m.id}` : (m.titel ?? soort(m.soort[0]).naam)}${past(m) ? '' : ' (hij mist een voertuig)'}`}>${plaatsenVoor(m).map((k) => html`<option value="${m.id}.${k}" ?selected=${beheer.meld === `${m.id}.${k}`}>${m.geen ? 'Geen spoed' : (m.titel ?? soort(m.soort[0]).naam)}, ${plek(waarVan(m, k).plek).plaats}</option>`)}</optgroup>`)}</select><button class="knop" ?disabled=${!beheer.meld}>Stuur</button></form>`
+    }}><div style="display:grid;gap:8px;min-width:260px"><input aria-label="Zoek melding" placeholder="Zoek bijvoorbeeld achtervolging" .value=${live(meldZoek)} @input=${(e: Event) => { meldZoek = (e.target as HTMLInputElement).value; meldType = ""; beheer.meld = ""; ververs(); }} /><select aria-label="Discipline" .value=${live(meldDienst)} @change=${(e: Event) => { meldDienst = (e.target as HTMLSelectElement).value; meldType = ""; beheer.meld = ""; ververs(); }}><option value="">Alle disciplines</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select><select aria-label="Meldingstype" .value=${live(meldType)} @change=${(e: Event) => { meldType = (e.target as HTMLSelectElement).value; beheer.meld = ""; ververs(); }}><option value="">Kies meldingstype</option>${MELDINGEN.filter(heeftPlek).filter(m => (!meldDienst || soort(m.soort[0]).dienst === meldDienst) && ((m.jacht ? "Achtervolging " : "") + (m.titel ?? soort(m.soort[0]).naam) + " " + m.id).toLowerCase().includes(meldZoek.toLowerCase())).map(m => html`<option value=${m.id}>${m.jacht ? "Achtervolging: " : ""}${m.titel ?? soort(m.soort[0]).naam} · Prio ${m.prio}${past(m) ? "" : " (mist voertuig)"}</option>`)}</select><select aria-label="Locatie" .value=${live(beheer.meld)} @change=${(e: Event) => { beheer.meld = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Kies locatie</option>${MELDINGEN.filter(heeftPlek).filter(m => m.id === meldType).flatMap(m => plaatsenVoor(m).map(k => html`<option value="${m.id}.${k}">${m.jacht ? "Automatisch bij politie-eenheid" : plek(waarVan(m,k).plek).plaats}</option>`))}</select></div><button class="knop" ?disabled=${!beheer.meld}>Stuur</button></form>`
         : nothing
     }
     <span role="status">${beheer.gestuurd}</span></div>`;
