@@ -7185,48 +7185,163 @@ select.koppel {
   }
 }
 
-/* P7.8: communicatiecentrum, compacte filters en leesbare berichten. */
-.paneel .zoek {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px;
-  align-items: center;
+/* Communicatiecentrum: logboek, filters en de maat van het paneel */
+.paneel {
+  position: relative;
 }
-.paneel .zoek > input[type='search'],
-.paneel .zoek > small {
-  grid-column: 1/-1;
+.paneel.eigenhoogte {
+  align-self: flex-start;
+  max-height: 100%;
+}
+.paneelgreep {
+  position: absolute;
+  z-index: 25;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+}
+.paneelgreep.b {
+  inset: 0 auto 0 -5px;
+  width: 10px;
+  cursor: col-resize;
+}
+.paneelgreep.h {
+  inset: auto 0 -3px;
+  height: 10px;
+  cursor: row-resize;
+}
+.paneelgreep:hover,
+.paneelgreep:focus-visible {
+  background: #4f9dff66;
+}
+.logbalk {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--lijn);
+}
+.logbalk input {
   width: 100%;
   min-width: 0;
 }
-.paneel .zoek > label:not(.wis) {
+.logknoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.logknop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.logknop svg,
+.logster svg {
+  width: 15px;
+  height: 15px;
+}
+.logknop[aria-pressed='true'],
+.logknop[aria-expanded='true'] {
+  border-color: #1d6fb8;
+  background: #1d6fb8;
+  color: #fff;
+}
+.logfilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.logfilters label {
   min-width: 0;
   font-size: 12px;
 }
-.paneel .zoek select {
+.logfilters select {
   display: block;
   width: 100%;
   min-width: 0;
   margin-top: 3px;
 }
-.paneel .zoek > .knop {
-  min-width: 0;
-  white-space: normal;
+.logtel {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
-.paneel .klad p {
-  grid-template-columns: minmax(48px, 64px) minmax(60px, 84px) minmax(0, 1fr);
-  gap: 6px;
+.loglijst {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.paneel .klad p > span {
-  min-width: 0;
+.loglijst > li {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--lijn);
+  border-left: 4px solid transparent;
+}
+.logregel p {
+  margin: 2px 0 0;
   overflow-wrap: anywhere;
 }
-.paneel .klad span:nth-child(2) {
-  white-space: normal;
+.logregel.sys p {
+  opacity: 0.8;
 }
-.paneel .klad .koppeling[aria-pressed='true'] {
+.loglijst > .logregel.nieuw {
+  border-left-color: #1d6fb8;
+}
+.loglijst > .logregel.spoed {
+  border-left-color: #c62828;
+}
+.logkop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 13px;
+}
+.logkop time {
+  font-variant-numeric: tabular-nums;
+}
+.logspoed,
+.lognieuw {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #c62828;
+  color: #fff;
+  font-size: 11px;
+}
+.lognieuw {
+  background: #1d6fb8;
+}
+.logster {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.45;
+  cursor: pointer;
+}
+.logster[aria-pressed='true'] {
   color: #b7791f;
-  font-weight: 700;
+  opacity: 1;
+}
+.logster[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.paneel .tabrij .tel.spoed {
+  background: #c62828;
+  color: #fff;
 }
 .paneel .tabrij .tel {
   font-variant-numeric: tabular-nums;

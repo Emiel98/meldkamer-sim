@@ -122,8 +122,20 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-26e';
+export const NIEUWS = '2026-12-28';
 const NIEUW: [string, string][] = [
+  [
+    'Zie waarom je een cijfer kreeg',
+    'Bij elk cijfer staat nu wat goed ging, wat punten kostte en hoe het incident verliep.',
+  ],
+  [
+    'Je eigen werkplek',
+    'Verplaats, vergroot of verberg de schermen aan de wand met Indeling. Elke rol en elk scherm onthoudt zijn eigen indeling.',
+  ],
+  [
+    'Een overzichtelijk logboek',
+    'Zie wat nieuw is, markeer berichten en filter op spoed, incident, dienst of eenheid. Het paneel maak je zo breed en hoog als je wilt.',
+  ],
   [
     'Vijfhonderd nieuwe meldingen',
     'Er zijn nu ruim 750 verschillende bellers: van een partybus in de berm tot een wasbeer in het toiletgebouw. Je hoort dus veel minder vaak dezelfde.',

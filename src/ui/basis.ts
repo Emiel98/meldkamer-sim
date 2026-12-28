@@ -35,9 +35,16 @@ export const st: { s: Spel | null; rol: RolHier; /** nummer van jouw werkplek */
 /** Gegevens van een account staan apart van die van een gast. Zo raken twee spelers op één toestel niets van elkaar kwijt. */
 export const MERK = 'meldkamer-account';
 const achter = (naam: string): string => (naam ? `@${naam.toLowerCase()}` : ''),
+  kopie = <T>(d: T): T => (Array.isArray(d) ? [...d] : d && typeof d === 'object' ? { ...d } : d) as T,
   uitOpslag = <T>(k: string, d: T): T => {
     try {
-      return { ...d, ...(JSON.parse(localStorage.getItem(k) ?? '{}') as T) };
+      const v = JSON.parse(localStorage.getItem(k) ?? 'null') as T | null;
+      if (v === null) return kopie(d);
+      // Een lijst of getal komt terug zoals het was; alleen een object krijgt aangevuld wat er nog niet in stond.
+      if (d === null) return v;
+      if (typeof d !== 'object') return typeof v === typeof d ? v : d;
+      if (Array.isArray(d) || Array.isArray(v)) return Array.isArray(d) && Array.isArray(v) ? v : kopie(d);
+      return typeof v === 'object' ? { ...d, ...v } : { ...d };
     } catch {
       return d;
     }

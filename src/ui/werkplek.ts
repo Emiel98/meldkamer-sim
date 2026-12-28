@@ -77,7 +77,7 @@ import {
   zegbalk,
 } from './telefoon';
 import { teVervoeren } from './zorg';
-import { eigenWand, handvat, indelingKnoppen, vakStijl } from './werkplekindeling';
+import { eigenWand, handvat, indeelbalk, indelingKnoppen, vakStijl } from './werkplekindeling';
 
 /** Eén beeldscherm. De titelbalk zet het groot in beeld, over het hele venster. */
 const groot = (n: Scherm) => (): void => {
@@ -368,5 +368,5 @@ function wand(x: Spel): TemplateResult {
 export function werkplek(x: Spel, hint: TemplateResult): TemplateResult {
   const g = gesprekNu(x, st.ik);
   if (ui.ander && ui.ander !== g?.id) ui.ander = '';
-  return html`<div class="wp">${wand(x)}${hint}<main class="wpschermen ${eigenWand() ? 'eigenindeling' : ''}">${incidenten(x)}${monitor('m-kaart', 'Kaart', 3, kaartvlak())}${rechtsboven(x)}${aanname(x, g)}${incident(x, g)}${inzet(x)}</main><div class="bureau">${telefoonpaneel(x, g)}${portopaneel(x)}</div>${ui.paneel ? paneel(x) : nothing}</div>`;
+  return html`<div class="wp">${wand(x)}<div class="wpboven">${hint}${indeelbalk()}</div><main class="wpschermen ${eigenWand() ? 'eigenindeling' : ''}">${incidenten(x)}${monitor('m-kaart', 'Kaart', 3, kaartvlak())}${rechtsboven(x)}${aanname(x, g)}${incident(x, g)}${inzet(x)}</main><div class="bureau">${telefoonpaneel(x, g)}${portopaneel(x)}</div>${ui.paneel ? paneel(x) : nothing}</div>`;
 }

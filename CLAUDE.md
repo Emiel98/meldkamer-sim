@@ -125,4 +125,7 @@
 - Hoe realistisch bellers, porto en onverwachte wendingen zijn, staat in `src/spel/realisme.ts` en `Regels.realisme` (`realismeRegels()`), aan te passen in het beheer bij Realisme. Gebruik nooit een vaste kans. `proefMelding()` speelt zonder deze instellingen.
 - Elk punt in `cijfer.ts` hoort bij een `Deel`. Het rapport (`src/spel/sim/rapport.ts`) legt de aftrek uit, en die telt precies op tot het cijfer. Een oud cijfer zonder rapport blijft werken.
 - Of doorgaan met een achtervolging gevaarlijk is, zegt alleen `gevaarBij()`. Staken bij gevaar geeft een hoog cijfer, meteen staken zonder reden niet.
+- `lees()` geeft een lijst of getal terug zoals het bewaard is en vult alleen een object aan. `test/opslag.test.ts` bewaakt dat.
+- Zoeken, filteren en ongelezen berichten in het logboek staan in `src/spel/logboek.ts`, het scherm in `src/ui/logboek.ts`. De maat van het zijpaneel gaat altijd langs `begrensPaneel()`.
+- De indeling van de wand (`src/spel/werkplekindeling.ts`) is per rol en per schermmaat. Een paneel dat er niet in staat, is verborgen. In de leerdienst geldt altijd de standaard. De grepen van klassiek staan in `src/ui/raster.ts`.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.

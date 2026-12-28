@@ -1,0 +1,32 @@
+# P7 – Communicatie, realisme en beoordeling
+
+Bijgewerkt op 28 december 2026. Alleen staging. Volledig afgerond betekent: gebouwd, automatisch getest en in de browser nagespeeld.
+
+| Nummer | Omschrijving | Status | Bewijs |
+|---|---|---|---|
+| P7.1 | 112-gesprekken | In test | `test/realisme.test.ts`, `test/praat.test.ts` |
+| P7.2 | Informatieherkenning en privacy | In uitvoering | Controle bij samen spelen volgt |
+| P7.3 | Portofoon | In test | Dringend, herhalen en situatierapport in `test/realisme.test.ts` |
+| P7.4 | Statusovergangen | In uitvoering | Bestaande tests; eigen controle volgt |
+| P7.5 | Aanrijtijden | In uitvoering | Rijtijden staan in het rapport |
+| P7.6 | Samenwerking | In uitvoering | Eigen controle volgt |
+| P7.7 | Geluid | In uitvoering | Eigen controle volgt |
+| P7.8 | Communicatiecentrum | In test | `test/logboek.test.ts`, `test/opslag.test.ts`, browser op 1440 in klassiek |
+| P7.9 | Beoordeling | In test | `test/realisme.test.ts`, `test/bijzonder.test.ts`; naspelen in de browser volgt |
+| P7.10 | Realisme in het beheer | In test | `test/beheermenu.test.ts`; naspelen in de browser volgt |
+| P7.11 | Automatische kwaliteitscontrole | In uitvoering | — |
+| P7.12 | Praktijktests | In uitvoering | — |
+
+## P7.8 Communicatiecentrum
+- Acceptatie: markeren, ongelezen, tellers, spoed, zoeken, filters, volgorde, direct openen, breedte en hoogte instellen, bewaren en terugzetten.
+- Werk: logboek in een eigen bestand, inklapbare filters, regels met Nieuw en Spoed, grepen voor breedte en hoogte (muis en toetsen), dubbelklik of knop voor de standaard.
+- Probleem: het logboek crashte bij openen, ongelezen stond altijd op 0 en de breedte kwam niet terug. Oorzaak: `lees()` maakte van een lijst of getal een los object. Opgelost in `src/ui/basis.ts`.
+
+## P7.9 Beoordeling
+- Werk: deelcijfers, uitleg per aftrek die precies optelt, tijdlijn en rijtijden. Bestanden: `src/spel/sim/cijfer.ts`, `rapport.ts`, `src/ui/oordeel.ts`.
+- Gewijzigde verwachting: meteen staken zonder gevaar geeft 6,5 in plaats van 8, want dat was salaris zonder werk. Staken bij gevaar geeft 9.
+
+## P7.10 Realisme
+- Werk: tabblad Realisme in het deel Meldingen. Bestanden: `src/spel/realisme.ts`, `src/ui/beheer-realisme.ts`.
+
+Commit van P7.9 en P7.10: `3420020`. GitHub Actions en de Cloudflare-build daarvan zijn geslaagd.
