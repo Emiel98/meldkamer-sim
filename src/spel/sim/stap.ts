@@ -292,6 +292,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (!mist.length && i.compleet === undefined && !groeit) {
     i.compleet = s.tijd;
     i.klaarOp = s.tijd + (alleenZorg ? 0 : m.duur * droneMaal(z) * korter(s));
+    if (eerste && i.klaarOp - s.tijd >= 120) praat(s, eerste, 'De benodigde eenheden zijn ter plaatse. Wij zijn bezig met de afhandeling.', { incident: i.id });
   } else if (mist.length && eerste && !i.zonder && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
     const komt = tekort(nodigNu(z), [...komenEr(s, i, z), ...z.geweest.map((x) => vast(x).rol)]);
     i.laatsteVraag = s.tijd;
@@ -353,12 +354,13 @@ export function stap(s: Spel, dt: number, r: Routes): void {
         {
           tekst: zegtEenheid(
             p.tekst,
-            weet(s, e)
+            (p.incident === e.incident ? weet(s, e) : [])
               .filter((x) => !/^(Jullie|Incident|Er zijn genoeg)/.test(x))
               .map((x) => x.replace(/^Van de melder: /, '')),
             kans(s),
           ),
           af: true,
+          incident: p.incident,
         },
         1,
       );
