@@ -40,6 +40,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `578c9a8` | Extra voertuigen helpen mee, maximale duur van een melding in het beheer | Geslaagd | Geslaagd |
 | `70f9a1a` | Ongezien meekijken, een service-pin werkt één keer, antwoord bij een achtervolging | Geslaagd | Geslaagd |
 | `7f580d8` | Niet opnieuw vragen om hulp die al is toegezegd | Geslaagd | Geslaagd, met twee spelers nagespeeld |
+| `5f17c20` | Instelbare duur, kosten van te veel eenheden, omleiden naar spoed | Geslaagd | Geslaagd, met twee spelers nagespeeld |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.
