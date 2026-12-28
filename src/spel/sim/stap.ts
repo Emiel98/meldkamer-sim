@@ -495,7 +495,7 @@ export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
       s,
       e,
       {
-        tekst: `Wij zijn hier klaar en ${door ? 'rijden door naar de volgende melding' : 'gaan terug'}. Het incident kan dicht.`,
+        tekst: `Meldkamer, ${i.zonder ? 'wij hebben de melding zo goed mogelijk afgehandeld met de beschikbare eenheden' : 'de werkzaamheden ter plaatse zijn afgerond'}. ${door ? 'Wij rijden door naar de volgende melding.' : 'Wij komen weer beschikbaar.'} Het incident kan dicht.`,
         incident: i.id,
       },
       1,
