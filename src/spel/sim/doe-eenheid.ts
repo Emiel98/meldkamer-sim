@@ -33,6 +33,15 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       if (!e.sa.length) e.sa = undefined;
       roep(s, e, wie, `${e.id}, zegt u het maar.`);
       zend(s, e, q, 2);
+      // Heeft hij nog meer te zeggen over deze melding, dan doet hij dat in één keer. Na een vraag wacht hij op antwoord.
+      for (let v = q; !v.vraag && e.sa;) {
+        const n = e.sa.find((x) => (x.incident ?? e.incident) === (v.incident ?? e.incident));
+        if (!n) break;
+        e.sa = e.sa.filter((x) => x !== n);
+        if (!e.sa.length) e.sa = undefined;
+        zend(s, e, n, 2);
+        v = n;
+      }
       lesAf(s, 'kom');
       break;
     }

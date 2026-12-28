@@ -20,7 +20,18 @@ import { doe } from './doen';
 import { stapErger, teLaat } from './erger';
 import { stapMeevaller } from './meevaller';
 import { bel, draaiVerhaal, ophangen, zegtBeller, spontaneBeller } from './gesprek';
-import { aanwezig, goedePlek, laterTekst, NOGNODIG, nodigNu, opsomming, samen, tekort, vrij } from './kiezen';
+import {
+  aanwezig,
+  goedePlek,
+  laterTekst,
+  NOGNODIG,
+  nodigNu,
+  opsomming,
+  samen,
+  tekort,
+  vrij,
+  wachtTekst,
+} from './kiezen';
 import { weet } from './opdracht';
 import { maakPatienten, overdracht, patienten, verzorg } from './patient';
 import { bezorg, praat, zend } from './porto';
@@ -278,7 +289,13 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (m.later && z.laterGemeld === undefined && eerste && sinds !== undefined && s.tijd - sinds > 70) {
     z.laterGemeld = s.tijd;
     const mist = tekort(nodigNu(z), komenEr(s, i, z));
-    praat(s, eerste, laterTekst(z), { vraag: mist.length > 0, incident: i.id, rol: mist[0]?.rol });
+    // Is wat hij vraagt al onderweg, dan vraagt hij het niet nog een keer.
+    const komt = !mist.length && tekort(nodigNu(z), aanwezig(s, z)).length > 0;
+    praat(s, eerste, komt ? wachtTekst(laterTekst(z)) : laterTekst(z), {
+      vraag: mist.length > 0,
+      incident: i.id,
+      rol: mist[0]?.rol,
+    });
     i.laatsteVraag = s.tijd;
   }
   if (m.later && z.laterGemeld === undefined) return;

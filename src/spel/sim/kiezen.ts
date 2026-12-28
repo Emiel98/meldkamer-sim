@@ -140,6 +140,10 @@ export function laterTekst(z: Zaak): string {
   return verhaal.join(' ') || 'Wij lossen het hier zelf op.';
 }
 
+/** Dezelfde zin als er al iemand komt: wachten in plaats van vragen. */
+export const wachtTekst = (t: string): string =>
+  t.replace(/(^|[.!?] )Graag ((?:een|de|nog een) [^.!?]*?)( erbij)?(?=[.!?])/g, '$1Wij wachten op $2');
+
 export const goedePlek = (i: Incident, w: Waar): boolean => i.plek === w.plek;
 
 /** Wie er is geweest of er nu staat. Een ambulance die met een patiënt vertrok, telt mee. */

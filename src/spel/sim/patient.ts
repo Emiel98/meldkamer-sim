@@ -1,5 +1,5 @@
 /** Patiënten, ziekenhuizen en bedden. */
-import { type Eenheid, vast } from '../eenheden';
+import { type Eenheid, type Rol, vast } from '../eenheden';
 import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
 import { STANDAARD } from '../kamer';
 import { korter } from '../les';
@@ -8,6 +8,7 @@ import { leeftijdVan, sekseVan } from '../persoon';
 import { type Prio, type Routes, schatRit } from '../route';
 import { hooguit } from '../regels';
 import { type Afd, AFD, BEZET, type Patient, patientenBij } from '../zorg';
+import { wachtOp } from './alarm';
 import { eenheid, id, kans, logt, noteer, tussen, wieNr, zaakVan } from './basis';
 import { tekort } from './kiezen';
 import { praat, roep, zend } from './porto';
@@ -128,6 +129,9 @@ export function helpRest(s: Spel, z: Zaak, kort: boolean): number {
       .map((p) => KIJKT + behandel(p.kleur) * (kort ? KORT : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds)),
   );
 }
+/** Komt er al zo iemand zodra hij vrij is? Dan vraagt een eenheid er niet nog een keer om. */
+const straks = (s: Spel, incs: Incident[], rol: Rol[]): boolean =>
+  incs.some((x) => wachtOp(s, x).some((e) => rol.includes(vast(e.id).rol)));
 export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
   const daar = incs.flatMap((i) => i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP')),
     rit = !!m.rit;
@@ -164,6 +168,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
           !rit &&
           s.tijd - (p.gevraagd ?? 0) > 300 &&
           !incs.some((x) => x.eenheden.some((q) => vast(q).rol === 'AMB' && eenheid(s, q).status !== 'TP')) &&
+          !straks(s, incs, ['AMB']) &&
           daar.every((x) => vast(x.id).rol !== 'AMB' || x.pat)
         ) {
           p.gevraagd = s.tijd;
@@ -238,7 +243,8 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         tekort(
           [{ rol: p.til === 'TS' ? ['TS', 'HW'] : ['HW'], n: 1 }],
           incs.flatMap((x) => x.eenheden.map((q) => vast(q).rol)),
-        ).length
+        ).length &&
+        !straks(s, incs, p.til === 'TS' ? ['TS', 'HW'] : ['HW'])
       )
         praat(
           s,
