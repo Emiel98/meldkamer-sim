@@ -585,6 +585,9 @@ export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
   volgende(s, r, j);
   i.plek = j.naar;
   (s.jachten ??= []).push(j);
+  if (s.weer?.soort === 'glad' || s.weer?.soort === 'mist' || s.weer?.soort === 'storm') {
+    noteer(s, i, 'SYS', 'Verhoogd achtervolgingsrisico door weersomstandigheden. Beoordeel of voortzetten verantwoord is.');
+  }
   noteer(s, i, e.id, `${auto}, kenteken ${kenteken}, rijdt door na een stopteken`);
   zend(
     s,
@@ -718,7 +721,7 @@ export function stapJacht(s: Spel, r: Routes): void {
       continue;
     }
     const pak = klaar.length ? 0.85 : l.length >= 3 ? 0.5 : l.length === 2 ? 0.2 : 0.05,
-      crash = 0.05,
+      crash = s.weer?.soort === 'glad' ? 0.12 : s.weer?.soort === 'mist' || s.weer?.soort === 'storm' ? 0.09 : s.weer?.soort === 'regen' ? 0.07 : 0.05,
       weg = l.length <= 1 && j.keer > 5 ? 0.3 : 0;
     if (kan < pak || j.keer >= 16) {
       einde(s, r, j, i, 'gepakt');
