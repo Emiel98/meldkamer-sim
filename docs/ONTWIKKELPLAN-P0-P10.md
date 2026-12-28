@@ -1,0 +1,263 @@
+# Ontwikkelplan P0–P10
+
+Uitsluitend staging. Main en productie niet wijzigen. Volgorde P1–P9, P0, P10. Geen afronding zonder verificatie.
+
+## Hervatpunt
+P1.1: vergelijk actuele stagingcode met aangeleverde patch; controleer eigendom, kosten, capaciteit en offline voortgang. Volledige lokale checkout momenteel geblokkeerd door DNS. Geen tests of deployments geverifieerd. Bestaande functionaliteit nog niet per subpunt beoordeeld.
+
+## P1 – Opleidingen en personeel
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P1.1 | In uitvoering | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.2 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.3 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.4 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.5 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.6 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.7 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.8 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.9 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.10 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.11 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.12 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.13 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.14 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+| P1.15 | Niet gestart | Hoog | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P2 – Gebouwen en uitbreidingen
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P2.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P2.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P3 – Speleconomie
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P3.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P3.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P4 – Spelbalans
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P4.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P4.18 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P5 – Incidentafhandeling
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P5.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P5.18 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P6 – Achtervolgingen
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P6.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P6.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P7 – Telefonie en voertuigen
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P7.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P7.18 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P8 – Beheer
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P8.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P8.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P9 – Gebruikerservaring
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P9.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.18 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.19 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P9.20 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P0 – Technische stabiliteit
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P0.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.18 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.19 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.20 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.21 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.22 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.23 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.24 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P0.25 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+
+## P10 – Eindcontrole
+
+| Nummer | Status | Prioriteit | Bestanden | Datum | Commit | Tests | Build | Deployment | Beperking | Praktijktest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P10.1 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.2 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.3 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.4 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.5 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.6 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.7 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.8 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.9 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.10 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.11 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.12 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.13 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.14 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.15 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.16 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.17 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.18 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.19 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.20 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.21 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.22 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.23 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.24 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
+| P10.25 | Niet gestart | Normaal | — | — | — | Niet geverifieerd | — | — | — | — |
