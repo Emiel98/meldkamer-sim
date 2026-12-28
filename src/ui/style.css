@@ -7043,15 +7043,14 @@ select.koppel {
 .ww-regels .voldaan { color: #83e6a4; }
 .ww-regels .onvoldaan { color: #ffada3; }
 
-/* Compacte telefoonwachtrij: ruimte voor meerdere bellers. */
-.wachtrij .rol { scrollbar-width: thin; }
-.wachtrij .oproep { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; min-height: 42px; padding: 4px 8px; gap: 8px; }
-.wachtrij .oproep > b { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.wachtrij .oproep > div { min-width: 0; padding: 0; line-height: 1.25; }
-.wachtrij .oproep small { font-size: 0.75rem; }
-.wachtrij .oproep button { min-height: 30px; padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; color: #fff; background: #137a3c; }
-.wachtrij .oproep button:hover { background: #106431; }
-.wachtrij .oproep.oms button { background: #b52c22; }
-.wachtrij .oproep.zorg button, .wachtrij .oproep.pauze button { background: #e5b343; color: #201600; }
-.wachtrij .oproep.politie button, .wachtrij .oproep button.lees { background: #34566f; }
-.wachtrij .actierij { padding: 4px 8px; }
+
+/* Klassieke telefoonwachtrij: vaste kolommen en een afzonderlijke scrollzone. */
+.r1 .wachtrij .rol { flex: 1 1 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-gutter: stable; }
+.r1 .wachtrij .oproep { grid-template-columns: 56px minmax(0, 1fr) 104px; min-height: 48px; align-items: stretch; }
+.r1 .wachtrij .oproep > div { min-width: 0; align-self: center; overflow-wrap: anywhere; }
+.r1 .wachtrij .oproep button { margin: 4px; border-radius: 2px; color: #fff; background: #137a3c; }
+.r1 .wachtrij .oproep.oms button { background: #b52c22; }
+.r1 .wachtrij .oproep.zorg button, .r1 .wachtrij .oproep.pauze button { background: #e5b343; color: #201600; }
+.r1 .wachtrij .oproep.politie button, .r1 .wachtrij .oproep button.lees { background: #34566f; }
+.r1 .wachtrij .actierij { flex: 0 0 auto; border-top: 1px solid var(--lijn); padding: 6px; }
+@media (min-width: 921px) { .r1 .wachtrij { min-height: 200px; } .r1:not(.belt) { grid-template-rows: minmax(200px, auto) minmax(0, 1fr); } }
