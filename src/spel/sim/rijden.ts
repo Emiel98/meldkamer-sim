@@ -102,7 +102,7 @@ export const buiten = (s: Spel, e: Eenheid): void => {
 };
 
 export const over = (s: Spel, e: Eenheid): number =>
-  e.rit ? Math.max(1, Math.round((e.rit.begon + e.rit.duur - s.tijd) / 60)) : 0;
+  e.rit ? Math.max(0, Math.ceil((e.rit.begon + e.rit.duur - s.tijd) / 60)) : 0;
 
 /** Een voertuig dat te lang geen onderhoud kreeg, valt onderweg stil. Een kwartier later is het weer gemaakt. */
 export function valtStil(s: Spel, r: Routes, e: Eenheid, i: Incident): void {
