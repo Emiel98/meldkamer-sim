@@ -1,3 +1,4 @@
+import { vast } from '../spel/eenheden';
 import { nodigvak } from './vrienden';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -94,11 +95,15 @@ export function paneel(x: Spel): TemplateResult {
 }
 let logVolgorde: 'nieuw' | 'oud' = 'nieuw';
 let logIncident = '';
+let logDienst = '';
+let logEenheid = '';
 function logboek(x: Spel): TemplateResult {
   const z = ui.logZoek.trim().toLowerCase(),
     l = [...x.log]
       .sort((a, b) => logVolgorde === 'nieuw' ? b.t - a.t : a.t - b.t)
       .filter((r) => !logIncident || r.incident === logIncident)
+      .filter((r) => !logEenheid || r.eenheid === logEenheid)
+      .filter((r) => !logDienst || x.eenheden.some((e) => e.id === r.eenheid && vast(e.id).dienst === logDienst))
       .filter((r) => !z || `${r.wie} ${r.tekst} ${r.incident ?? ''} ${r.eenheid ?? ''}`.toLowerCase().includes(z))
       .slice(0, 120);
   return html`<div class="zoek"><label class="wis" for="logzoek">Zoek in het logboek</label><input id="logzoek" type="search" placeholder="Zoek op eenheid, incident of tekst" .value=${live(ui.logZoek)} @input=${(
@@ -106,7 +111,7 @@ function logboek(x: Spel): TemplateResult {
   ) => {
     ui.logZoek = (e.target as HTMLInputElement).value;
     ververs();
-  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button></div><div class="rol klad">${l.map(
+  }} /><label>Incident <select .value=${live(logIncident)} @change=${(e: Event) => { logIncident = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle incidenten</option>${[...new Set(x.log.flatMap((r) => r.incident ? [r.incident] : []))].map((id) => html`<option value=${id}>${id}</option>`)}</select></label><label>Hulpdienst <select .value=${live(logDienst)} @change=${(e: Event) => { logDienst = (e.target as HTMLSelectElement).value; logEenheid = ''; ververs(); }}><option value="">Alle hulpdiensten</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select></label><label>Eenheid <select .value=${live(logEenheid)} @change=${(e: Event) => { logEenheid = (e.target as HTMLSelectElement).value; ververs(); }}><option value="">Alle eenheden</option>${x.eenheden.filter((e) => !logDienst || vast(e.id).dienst === logDienst).map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><button class="knop" @click=${() => { logVolgorde = logVolgorde === 'nieuw' ? 'oud' : 'nieuw'; ververs(); }}>${logVolgorde === 'nieuw' ? 'Nieuwste eerst' : 'Oudste eerst'}</button></div><div class="rol klad">${l.map(
     (r) =>
       html`<p class=${r.wie === 'SYS' ? 'sys' : ''}><span>${klok(x, r.t)}</span><span>${r.wie}</span><span>${
         r.incident
