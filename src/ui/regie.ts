@@ -230,7 +230,9 @@ function spreek(voor: number): void {
   gezegd = r.id;
   if (!keur.geluid) return;
   const m = melding(s.zaken[g.zaak].m),
-    gemoed = g.extern ? 'kalm' : m.gemoed,
+    gemoed = g.extern ? 'kalm' :
+      g.regels.some((r) => r.w === 'b' && r.t === 'Ik probeer rustig te blijven. Ik luister naar u.') &&
+      (m.gemoed === 'paniek' || m.gemoed === 'bang' || m.gemoed === 'verward') ? 'kalm' : m.gemoed,
     zelf = () => {
       if (!keur.voorlezen) return;
       if (metEcht !== g.id && (metToestel === g.id || !spraak.kanEcht())) {
