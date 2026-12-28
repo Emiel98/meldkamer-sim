@@ -108,19 +108,20 @@ let logEenheid = '';
 let logLimiet = 120;
 let logBelangrijk = false;
 let logUrgent = false;
-const dringend = (tekst: string): boolean => /\b(dringend|spoed|prio 1|prioriteit 1|assistentie nodig)\b/i.test(tekst);
+const dringendTekst = (tekst: string): boolean => /\b(dringend|spoed|prio 1|prioriteit 1|assistentie nodig)\b/i.test(tekst);
 let logDienstNr = '';
 const logSterren = new Set<number>();
 const logSleutel = () => `meldkamer-logsterren:${logDienstNr}`;
 function bewaarSterren(): void { schrijf(logSleutel(), [...logSterren]); }
 function logboek(x: Spel): TemplateResult {
   const dienstNr = `${x.nr ?? ''}:${x.datum}:${x.begin}`;
-  if (logDienstNr !== dienstNr) { logDienstNr = dienstNr; logSterren.clear(); for (const id of lees<number[]>(logSleutel(), [])) if (Number.isFinite(id)) logSterren.add(id); logBelangrijk = false; logIncident = ''; logEenheid = ''; logDienst = ''; logLimiet = 120; }
+  if (logDienstNr !== dienstNr) { logDienstNr = dienstNr; logUrgent = false; logSterren.clear(); for (const id of lees<number[]>(logSleutel(), [])) if (Number.isFinite(id)) logSterren.add(id); logBelangrijk = false; logIncident = ''; logEenheid = ''; logDienst = ''; logLimiet = 120; }
+  const dringend = (r: Spel['log'][number]): boolean => dringendTekst(r.tekst) || x.porto.some(p => p.urgent && p.eenheid === r.eenheid && p.tekst === r.tekst && Math.abs(p.t - r.t) <= 3);
   const z = ui.logZoek.trim().toLowerCase(),
     l = [...x.log]
       .sort((a, b) => logVolgorde === 'nieuw' ? b.t - a.t : a.t - b.t)
       .filter((r) => !logBelangrijk || logSterren.has(r.id))
-      .filter((r) => !logUrgent || dringend(r.tekst))
+      .filter((r) => !logUrgent || dringend(r))
       .filter((r) => !logIncident || r.incident === logIncident)
       .filter((r) => !logEenheid || r.eenheid === logEenheid)
       .filter((r) => !logDienst || x.eenheden.some((e) => e.id === r.eenheid && vast(e.id).dienst === logDienst))
@@ -140,7 +141,7 @@ function logboek(x: Spel): TemplateResult {
               naarScherm(2);
             }}>${r.incident}</button> `
           : nothing
-      }${dringend(r.tekst) ? html`<strong style="color:#c2410c">Spoed · </strong>` : nothing}${r.tekst} <button class="koppeling" aria-label=${logSterren.has(r.id) ? 'Verwijder markering' : 'Markeer als belangrijk'} aria-pressed=${logSterren.has(r.id)} @click=${() => { if (logSterren.has(r.id)) logSterren.delete(r.id); else logSterren.add(r.id); bewaarSterren(); ververs(); }}>${logSterren.has(r.id) ? '★' : '☆'}</button></span></p>`,
+      }${dringend(r) ? html`<strong style="color:#c2410c">Spoed · </strong>` : nothing}${r.tekst} <button class="koppeling" aria-label=${logSterren.has(r.id) ? 'Verwijder markering' : 'Markeer als belangrijk'} aria-pressed=${logSterren.has(r.id)} @click=${() => { if (logSterren.has(r.id)) logSterren.delete(r.id); else logSterren.add(r.id); bewaarSterren(); ververs(); }}>${logSterren.has(r.id) ? '★' : '☆'}</button></span></p>`,
   )}${l.length ? nothing : html`<p class="leeg">Niets gevonden.</p>`}${l.length > logLimiet ? html`<button class="knop" @click=${() => { logLimiet += 120; ververs(); }}>Meer berichten tonen</button>` : nothing}</div>`;
 }
 
