@@ -1042,14 +1042,14 @@ function omgeving(): void {
   const sa = s.eenheden.reduce((n, e) => n + (t.includes(vast(e.id).dienst) ? (e.sa?.length ?? 0) : 0), 0),
     p = s.porto.findLast((x) => x.van === 'e' && portoVoor(x, t)),
     n = (p ? Number(p.id.slice(1)) : 0) + sa * 1e-3;
-  if (n > vorigePorto && vorigePorto && keur.geluid) geluid.porto(sa > 0 || !!p?.vraag);
+  if (n > vorigePorto && vorigePorto && keur.geluid && !g && !ui.neemt && !ui.hoort) geluid.porto(sa > 0 || !!p?.vraag);
   vorigePorto = n || 1;
   stemmenBij(s, t);
   const mis = s.eenheden.filter((e) => e.mislukt && t.includes(vast(e.id).dienst)).length;
-  if (mis > vorigeMis && keur.geluid) geluid.mis();
+  if (mis > vorigeMis && keur.geluid && !g && !ui.neemt && !ui.hoort) geluid.mis();
   vorigeMis = mis;
   // Op oudejaarsavond knalt het buiten, het meest rond middernacht.
-  if (actief && s.feest && Math.random() < (uurNu(s) >= 23.95 || uurNu(s) < 0.6 ? 0.16 : 0.012)) geluid.knal();
+  if (actief && !g && !ui.neemt && !ui.hoort && s.feest && Math.random() < (uurNu(s) >= 23.95 || uurNu(s) < 0.6 ? 0.16 : 0.012)) geluid.knal();
 }
 function cijferToast(): void {
   const s = st.s;
