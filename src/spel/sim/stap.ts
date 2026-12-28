@@ -292,7 +292,10 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (!mist.length && i.compleet === undefined && !groeit) {
     i.compleet = s.tijd;
     i.klaarOp = s.tijd + (alleenZorg ? 0 : m.duur * droneMaal(z) * korter(s));
-    if (eerste && i.klaarOp - s.tijd >= 120) praat(s, eerste, 'De benodigde eenheden zijn ter plaatse. Wij zijn bezig met de afhandeling.', { incident: i.id });
+    if (eerste && i.klaarOp - s.tijd >= 120) {
+      const diensten = new Set(ter.map((id) => vast(id).dienst));
+      praat(s, eerste, diensten.size > 1 ? 'Alle benodigde hulpdiensten zijn ter plaatse. Wij stemmen de werkzaamheden onderling af.' : 'De benodigde eenheden zijn ter plaatse. Wij zijn bezig met de afhandeling.', { incident: i.id });
+    }
   } else if (mist.length && eerste && !i.zonder && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
     const komt = tekort(nodigNu(z), [...komenEr(s, i, z), ...z.geweest.map((x) => vast(x).rol)]);
     i.laatsteVraag = s.tijd;
