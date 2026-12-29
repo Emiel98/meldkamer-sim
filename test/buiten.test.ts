@@ -20,7 +20,8 @@ import {
 } from '../src/worker/buiten';
 
 const R: Routes = (a, b) => schat(a, b),
-  SOORT = Object.keys(AARD) as Aard[];
+  // Luchthavens, grenzen en stations horen bij de marechaussee, zie kmar.test.ts.
+  SOORT: Aard[] = ['water', 'natuur', 'sport', 'camping'];
 const b = (i: number, aard: Aard): Plek => ({
   id: `b${aard}${i}`,
   straat: `${AARD[aard]} ${'abcdef'[i]}`,

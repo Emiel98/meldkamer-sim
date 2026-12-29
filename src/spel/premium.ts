@@ -1,5 +1,5 @@
 /** Regels voor premium die scherm, server en beheer delen. Zolang het uit staat, heeft iedereen alles. Betalen zit hier niet in: het beheer geeft premium met de hand. */
-export type Premiumdeel = 'tempo' | 'drone' | 'onderhoud' | 'paneel' | 'sluiten';
+export type Premiumdeel = 'tempo' | 'drone' | 'onderhoud' | 'paneel' | 'sluiten' | 'kazerne';
 export const PREMIUMDEEL: Record<
   Premiumdeel,
   { naam: string; uitleg: string; /** zoals het in een zin staat */ zin: string }
@@ -20,6 +20,11 @@ export const PREMIUMDEEL: Record<
     uitleg: 'Lopende incidenten afsluiten voordat ze afgehandeld zijn',
     zin: 'incidenten vroegtijdig sluiten',
   },
+  kazerne: {
+    naam: 'Marechausseekazerne openen',
+    uitleg: 'Wie zijn premium verliest, houdt de kazernes die er al zijn',
+    zin: 'een marechausseekazerne openen',
+  },
   paneel: {
     naam: 'Telefoon als bedieningspaneel',
     uitleg: 'Een telefoon of tablet koppelen met een QR-code, met knoppen naast de pc',
@@ -31,12 +36,15 @@ export const PREMIUMDELEN = Object.keys(PREMIUMDEEL) as Premiumdeel[],
   HOOGSTE = 8;
 export interface PremiumRegels {
   /** het verschil geldt nu */ aan: boolean;
-  /** wat alleen voor premium is */ deel: Record<Exclude<Premiumdeel, 'sluiten'>, boolean> & { sluiten?: boolean };
+  /** wat alleen voor premium is */ deel: Record<Exclude<Premiumdeel, 'sluiten' | 'kazerne'>, boolean> & {
+    sluiten?: boolean;
+    kazerne?: boolean;
+  };
   /** hoogste snelheid zonder premium */ max: number;
 }
 export const STANDAARDPREMIUM: PremiumRegels = {
   aan: false,
-  deel: { tempo: true, drone: true, onderhoud: true, paneel: true, sluiten: true },
+  deel: { tempo: true, drone: true, onderhoud: true, paneel: true, sluiten: true, kazerne: true },
   max: 2,
 };
 /** Regels van voordat een onderdeel bestond, missen het. Iets nieuws hoort dan bij premium. */

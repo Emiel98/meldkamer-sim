@@ -172,13 +172,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29e';
+export const NIEUWS = '2026-12-29f';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Open een marechausseekazerne',
+    'De Koninklijke Marechaussee krijgt eigen kazernes en eigen mensen. Kies Marechaussee op de kaart van je korps. Heb je al voertuigen van de marechaussee, dan rijden die met hun ploeg vanzelf naar je eerste kazerne in dat gebied.',
+  ],
   [
     'Je voertuigen rijden echt naar hun nieuwe post',
     'Zet je een voertuig op een andere post, dan rijdt het erheen. Je volgt het op de kaart van je korps.',

@@ -329,7 +329,7 @@ export type RegelActie =
       welkom?: unknown;
     };
 const ROLLEN = Object.keys(ROL) as Rol[],
-  POSTEN: Postsoort[] = ['po', 'br', 'am', 'he'],
+  POSTEN: Postsoort[] = ['po', 'br', 'am', 'he', 'km'],
   heel = (v: unknown, min: number, max: number): number | null => {
     const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
     return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null;

@@ -1,8 +1,9 @@
 import ruw from './nederland.json';
 import type { LL } from './gebied';
+import { KAZERNES } from './kmar';
 
 /** Heel Nederland: posten, zorg, opleidingscentra, plaatsen en snelwegen. Gemaakt met scripts/nederland. */
-export type Postsoort = 'po' | 'br' | 'am' | 'he';
+export type Postsoort = 'po' | 'br' | 'am' | 'he' | /** marechaussee, zie `kmar.ts` */ 'km';
 export type Zorgsoort =
   | /** academisch of traumacentrum */ 'zu'
   | /** met spoedeisende hulp */ 'zs'
@@ -89,7 +90,7 @@ const plek = <S>(r: R7) => ({
   ll: [r[5], r[6]] as LL,
   regio: r[7],
 });
-const post = j.post.map((r) => plek<Postsoort>(r));
+const post = [...j.post.map((r) => plek<Postsoort>(r)), ...KAZERNES];
 export const NL: Nederland = {
   regio: j.regio,
   mk: j.mk.map(([naam, plaats, lo, la, regios], nr) => ({ nr, naam, plaats, ll: [lo, la], regios })),

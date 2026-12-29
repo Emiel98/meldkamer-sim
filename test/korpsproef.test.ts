@@ -6,7 +6,8 @@ import {
   doeKorps,
   inzetbaar,
   OPLEIDING,
-  POSTSOORT,
+  magOp,
+  magWerken,
   WAGEN,
   type Korps,
   type KorpsActie,
@@ -14,6 +15,7 @@ import {
 } from '../src/spel/korps';
 import { HANGERS } from '../src/spel/aanhanger';
 import { UITVOERING, UITVOERINGEN } from '../src/spel/uitvoering';
+import { KAZERNES } from '../src/spel/kmar';
 import { NL } from '../src/spel/nederland';
 import type { Dienst, Rol } from '../src/spel/eenheden';
 
@@ -25,9 +27,7 @@ const vers = (): Korps => {
     mk = NL.mk.findIndex((m) => m.regios.includes(pl.regio)),
     bij = (soorten: string[]): string =>
       NL.post
-        .filter(
-          (p) => soorten.includes(POSTSOORT[p.soort].d) && Math.hypot(p.ll[0] - pl.ll[0], p.ll[1] - pl.ll[1]) < 0.3,
-        )
+        .filter((p) => soorten.includes(p.soort) && Math.hypot(p.ll[0] - pl.ll[0], p.ll[1] - pl.ll[1]) < 0.3)
         .sort(
           (a, b) =>
             Math.hypot(a.ll[0] - pl.ll[0], a.ll[1] - pl.ll[1]) - Math.hypot(b.ll[0] - pl.ll[0], b.ll[1] - pl.ll[1]),
@@ -81,7 +81,7 @@ describe(
               { d: 'schooluitbreid', dienst: d },
               { d: 'les', ids: [mens, een(k.mensen)?.id ?? ''], spec: een(Object.keys(OPLEIDING) as Spec[])! },
               { d: 'les', ids: [mens], spec: een(Object.keys(OPLEIDING) as Spec[])!, wagen },
-              { d: 'post', id: een(NL.post)!.id },
+              { d: 'post', id: een(r() < 0.2 ? KAZERNES : NL.post)!.id },
               { d: 'sluit', id: post },
               { d: 'vak', id: post, vak: een([null, 'water', 'natuur', 'snelweg'] as const)! },
               { d: 'uit', id: wagen, uit: r() < 0.5 },
@@ -110,6 +110,8 @@ describe(
           expect(new Set(k.mensen.map((m) => m.id)).size).toBe(k.mensen.length);
           expect(new Set(k.wagens.map((w) => w.id)).size).toBe(k.wagens.length);
           for (const x of [...k.mensen, ...k.wagens]) expect(k.posten, `${n} ${a.d}`).toContain(x.post);
+          for (const m of k.mensen) expect(magWerken(m, NL.opPost.get(m.post)!.soort), `${n} ${a.d}`).toBe(true);
+          for (const w of k.wagens) expect(magOp(w, NL.opPost.get(w.post)!.soort), `${n} ${a.d}`).toBe(true);
           const rijdt = [...bemanning(k).values()].flatMap((b) => b.mensen.map((m) => m.id));
           expect(new Set(rijdt).size, `${n} ${a.d}: iemand rijdt op twee voertuigen`).toBe(rijdt.length);
           for (const id of rijdt)

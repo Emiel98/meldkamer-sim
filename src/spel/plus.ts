@@ -65,6 +65,7 @@ export type Plusgroep =
   | 'vakles'
   | 'oefen'
   | 'platform'
+  | 'kmar'
   | 'verhuis';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   voortgang: {
@@ -97,6 +98,12 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
     naam: 'Oefenen met de ploeg',
     uitleg: 'Een voertuig oefent en is zo lang niet inzetbaar. Iedereen aan boord krijgt ervaring.',
     blad: 'opleiding',
+  },
+  kmar: {
+    naam: 'Marechaussee',
+    uitleg:
+      'Een speler opent een marechausseekazerne met eigen mensen. De prijs staat bij Prijzen, en of het bij premium hoort bij Premium.',
+    blad: 'delen',
   },
   platform: {
     naam: 'Helikopterplatform',
@@ -367,6 +374,12 @@ export const PLUSVELD = {
     oefenXp: getal('Ervaring per persoon', 'Een melding geeft ongeveer 7 punten.', 'stuks', 10, 0, 500),
     oefenDag: getal('Keer per dag', 'Voor elk voertuig.', 'stuks', 1, 1, 24),
     oefenPrijs: getal('Prijs', 'Per keer.', 'euro', 0, 0, 100000),
+  },
+  kmar: {
+    kmAan: aan(
+      'Kazernes te openen',
+      'Uit: voertuigen van de marechaussee kunnen op een politiebureau staan. Wie een kazerne heeft, houdt die.',
+    ),
   },
   platform: {
     platformAan: aan('Platform nodig', 'Uit: een politiehelikopter kan op elk politiebureau staan.'),

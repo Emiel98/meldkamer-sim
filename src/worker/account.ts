@@ -725,7 +725,9 @@ export class Speler extends DurableObject<AccountEnv> {
           ? 'onderhoud'
           : actie.d === 'drone' || (actie.d === 'les' && actie.spec === 'drone')
             ? 'drone'
-            : null;
+            : actie.d === 'post' && nl.opPost.get(actie.id)?.soort === 'km'
+              ? 'kazerne'
+              : null;
     if (deel && !premiumMag(regelsNu().premium, deel, m.premium, Date.now())) return nee('Dit hoort bij premium.', 400);
     const u = doeKorps(oud, actie, nl, Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
     if ('fout' in u) return nee(u.fout, 400);
@@ -944,6 +946,12 @@ export class Speler extends DurableObject<AccountEnv> {
     const nl = metRegels(regels),
       nu = Date.now();
     if (u.d === 'mens' && u.spec === 'drone' && !premiumMag(regelsNu().premium, 'drone', m.premium, nu))
+      return nee('Dit hoort bij premium.', 400);
+    if (
+      u.d === 'post' &&
+      nl.opPost.get(u.id)?.soort === 'km' &&
+      !premiumMag(regelsNu().premium, 'kazerne', m.premium, nu)
+    )
       return nee('Dit hoort bij premium.', 400);
     const r = besteed(heleMunten(regelsNu().munten), { beurs, korps: werkBij(oud, nu) }, u, hoogst, nl, nu, ref);
     if ('fout' in r) return nee(r.fout, 400);

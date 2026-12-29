@@ -239,7 +239,7 @@ export function extrabeheer(): TemplateResult {
           vloot = v;
         })}>${VLOOTNAAM[v]}<small>${WAGENS.filter((x) => vlootVan(x) === v).length} soorten</small></button>`,
     )}</nav>
-    <div class="vlootkop"><p class="in0">${vloot === 'km' ? 'De marechaussee staat op een politiebureau en telt bij een melding mee als politie. ' : ''}Tik op een voertuig om het aan te passen.</p><button class="knop" @click=${klik(
+    <div class="vlootkop"><p class="in0">${vloot === 'km' ? 'De marechaussee staat op een eigen kazerne en telt bij een melding ook mee als politie. ' : ''}Tik op een voertuig om het aan te passen.</p><button class="knop" @click=${klik(
       () => {
         for (const x of ids)
           if (alle) open.delete(x);

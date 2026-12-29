@@ -2,7 +2,7 @@ import { isVakles, isVoor, LESNUMMER, OPLEIDING, RANG, SPECS, VAKLES, type Spec,
 import { HANG, isHang, type Hang } from './aanhanger';
 import { BEMAND, UITRUK } from './plus';
 import { telSeizoen, type Periode, type Seizoenstand } from './seizoen';
-import { isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
+import { isKmar, isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
 import { rollenVan } from './meenemen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
@@ -141,18 +141,27 @@ export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: numb
   br: { naam: 'Kazerne', d: 'br', prijs: 12000 },
   am: { naam: 'Ambulancepost', d: 'am', prijs: 10000 },
   he: { naam: 'Basis traumahelikopter', d: 'am', prijs: 40000 },
+  km: { naam: 'Marechausseekazerne', d: 'po', prijs: 15000 },
 };
 /** Wat een nieuwe speler gewoon gratis krijgt. De beheerder kan dat aanpassen: `beginRegels()`. */
 export const GRATISWAGENS = STANDAARDBEGIN.wagens,
   GRATISMENSEN = STANDAARDBEGIN.mensen.po;
 /** Welke voertuigen op welke post mogen staan. */
-export const magOp = (rol: Rol, p: Postsoort): boolean =>
-  rol === 'MMT' ? p === 'he' : p !== 'he' && ROLDIENST[rol] === p;
+export const magOp = (w: { rol: Rol; type?: Uitvoering }, p: Postsoort): boolean =>
+  isKmar(w)
+    ? p === 'km' || (p === 'po' && !plus().kmAan)
+    : w.rol === 'MMT'
+      ? p === 'he'
+      : p !== 'he' && ROLDIENST[w.rol] === p;
+/** De marechaussee heeft eigen mensen. Zij werken alleen op een kazerne, en niemand anders werkt daar. */
+export const magWerken = (m: Pick<Mens, 'd' | 'km'>, p: Postsoort): boolean =>
+  POSTSOORT[p].d === m.d && !!m.km === (p === 'km');
 
 export interface Mens {
   id: string;
   naam: string;
   d: Dienst;
+  /** hoort bij de marechaussee */ km?: true;
   spec: Spec[];
   post: string;
   /** vaste plek: een voertuig, of `-` voor reserve. Leeg: het spel verdeelt */ wagen?: string;
@@ -268,9 +277,11 @@ export const waaromGeenVak = (k: Korps, p: { id: string; soort: Postsoort }): st
     ? 'Specialisaties staan nu uit.'
     : p.soort === 'he'
       ? 'De helikopter vliegt overal heen. Deze post heeft geen specialisatie nodig.'
-      : !k.vak?.[p.id] && Object.keys(k.vak ?? {}).length >= plus().vakMax
-        ? `Je hebt al ${plus().vakMax} gespecialiseerde posten. Meer kan niet.`
-        : '';
+      : p.soort === 'km'
+        ? 'Een marechausseekazerne heeft geen specialisatie.'
+        : !k.vak?.[p.id] && Object.keys(k.vak ?? {}).length >= plus().vakMax
+          ? `Je hebt al ${plus().vakMax} gespecialiseerde posten. Meer kan niet.`
+          : '';
 function zetVak(k: Korps, id: string, v: Vak | null): void {
   const { [id]: _, ...rest } = k.vak ?? {},
     l = v ? { ...rest, [id]: v } : rest;
@@ -666,8 +677,11 @@ const postMetGroei = (b: number, k: Korps | undefined): number =>
     : b;
 export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now(), type?: Uitvoering): number =>
     k.gratis.w > 0 && magGratis(rol, type) ? 0 : kost(wagenEis(rol, type).prijs, nu),
+  /** Een basis voor de helikopter en een marechausseekazerne horen nooit bij de gratis posten. */ gratisPost = (
+    s: Postsoort,
+  ): boolean => s !== 'he' && s !== 'km',
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
-    k?.gratis.p && s !== 'he' ? 0 : kost(postMetGroei(regels().post[s] ?? POSTSOORT[s].prijs, k), nu),
+    k?.gratis.p && gratisPost(s) ? 0 : kost(postMetGroei(regels().post[s] ?? POSTSOORT[s].prijs, k), nu),
   /** `extern` is op een landelijke school: duurder en langer. */
   lesPrijs = (s: Spec, nu = Date.now(), extern = false): number =>
     les_(s) === 0 ? 0 : Math.max(1, Math.round((kost(les_(s), nu) * (extern ? plus().externPrijs : 100)) / 100));
@@ -764,7 +778,10 @@ export function lesplek(k: Korps, d: Dienst): Lesplek | null {
 export const lesOpen = (s: Spec): boolean =>
   isVakles(s) ? !!plus().vaklesAan : s === 'ic' || s === 'groot' ? !!plus().zorgLesAan : true;
 /** De opleidingen die iemand van deze dienst nu kan volgen. */
-export const lessenVoor = (d: Dienst): Spec[] => SPECS.filter((s) => isVoor(s, d) && lesOpen(s));
+/** De marechaussee heeft geen paarden en geen helikopter, dus ook geen ruiters en vliegers. */
+export const pastBij = (s: Spec, km = false): boolean => !km || (s !== 'paard' && s !== 'heli');
+export const lessenVoor = (d: Dienst, km = false): Spec[] =>
+  SPECS.filter((s) => isVoor(s, d) && lesOpen(s) && pastBij(s, km));
 /** Waarom iemand deze opleiding nog niet kan volgen, of leeg als het mag. */
 export function lesMist(m: Pick<Mens, 'd' | 'spec' | 'xp'>, s: Spec): string {
   const l = lesEis(s),
@@ -1010,9 +1027,40 @@ function nieuweWagen(k: Korps, rol: Rol, p: Post, gratis: boolean, type?: Uitvoe
   return w;
 }
 export const nieuweNaam = (k: Korps, d: Dienst): string => sollicitant(d, k.zaad, k.blok, 6 + k.teller + 1).naam;
-export function neemAan(k: Korps, d: Dienst, s: Sollicitant, post: string): void {
-  k.mensen.push({ id: `m${++k.teller}`, naam: s.naam, d, spec: s.spec ? [s.spec] : [], post });
+export function neemAan(k: Korps, d: Dienst, s: Sollicitant, post: string, km = false): void {
+  k.mensen.push({
+    id: `m${++k.teller}`,
+    naam: s.naam,
+    d,
+    ...(km ? { km: true as const } : {}),
+    spec: s.spec ? [s.spec] : [],
+    post,
+  });
   k.soll[d] = k.soll[d].map((x) => (x.id === s.id ? sollicitant(d, k.zaad, k.blok, 6 + ++k.teller) : x));
+}
+
+/** Een voertuig rijdt met zijn ploeg naar een andere post. */
+function verhuis(nl: Nederland, w: Wagen, p: Post, mee: Mens[], nu: number): void {
+  const oud = nl.opPost.get(w.post);
+  if (plus().verhuisAan && oud) w.reis = { van: w.post, start: nu, klaar: nu + reisMin(w, oud.ll, p.ll) * 60_000 };
+  w.post = p.id;
+  for (const m of mee) {
+    m.post = p.id;
+    m.wagen = w.id;
+    if (p.soort === 'km') m.km = true;
+    else delete m.km;
+  }
+}
+/** Voertuigen van de marechaussee stonden vroeger op een politiebureau. Ze gaan met hun ploeg naar de eerste kazerne in dat gebied. */
+function naarKazerne(k: Korps, nl: Nederland, p: Post, nu: number): void {
+  if (p.soort !== 'km') return;
+  const regios = nl.mk.find((m) => m.regios.includes(p.regio))?.regios ?? [],
+    bez = bemanning(k);
+  for (const w of k.wagens) {
+    const oud = nl.opPost.get(w.post);
+    if (!isKmar(w) || oud?.soort !== 'po' || !regios.includes(oud.regio) || w.oefen || w.reis) continue;
+    verhuis(nl, w, p, zitOp(k, w, bez), nu);
+  }
 }
 
 /** `ruim`: de grens van de trede telt niet, want er is met credits betaald. De vaste grens telt altijd. */
@@ -1120,13 +1168,15 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Deze post ligt buiten het gebied van je meldkamer.');
       if (k.posten.includes(a.id)) return f('Deze post is al van jou.');
       if (!nl.post.includes(p)) return f('Deze post is er niet meer.');
+      if (p.soort === 'km' && !plus().kmAan) return f('Een marechausseekazerne openen kan nu niet.');
       if (vol(k, 'post') && !(ruim && k.posten.length < MAXPOSTEN)) return f(vol(k, 'post'));
       const b = postPrijs(p.soort, nu, k);
       if (k.geld < b) return arm(b);
-      if (!b && k.gratis.p && p.soort !== 'he') {
+      if (!b && k.gratis.p && gratisPost(p.soort)) {
         if (!--k.gratis.p) delete k.gratis.p;
       } else boekt(k, nu, p.naam, -b, 'posten');
       k.posten.push(p.id);
+      naarKazerne(k, nl, p, nu);
       return { k };
     }
     case 'meldkamer': {
@@ -1186,7 +1236,12 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (a.type !== undefined && (!isUitvoering(a.type) || UITVOERING[a.type].rol !== a.rol))
         return f('Deze uitvoering bestaat niet.');
       if (a.type && !plus()[`${a.type}Aan`]) return f(`${wagenNaam(a)} is nu niet te koop.`);
-      if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`);
+      if (!magOp(a, p.soort))
+        return f(
+          isKmar(a)
+            ? 'Een voertuig van de marechaussee staat op een marechausseekazerne. Open er eerst één.'
+            : `${ROL[a.rol]} kan niet op deze post staan.`,
+        );
       if (!kanLanden(k, a.rol, p.id)) return f(GEENPLATFORM);
       if (nogTot(k, a.rol)) return f(`${ROL[a.rol]} komt vrij na nog ${nogTot(k, a.rol)} betaalde meldingen.`);
       const b = wagenPrijs(k, a.rol, nu, a.type),
@@ -1314,10 +1369,11 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!s) return f('Deze sollicitant is er niet meer.');
       if (!p || POSTSOORT[p.soort].d !== a.dienst)
         return f(`Kies een post van de dienst ${DIENST[a.dienst].toLowerCase()}.`);
+      if (s.spec && !pastBij(s.spec, p.soort === 'km')) return f('Deze sollicitant kan niet op een kazerne werken.');
       if (k.mensen.length >= 300) return f('Meer dan 300 mensen kan niet.');
       const b = mensPrijs(k, a.dienst, s, nu);
       if (k.geld < b) return arm(b);
-      neemAan(k, a.dienst, s, p.id);
+      neemAan(k, a.dienst, s, p.id, p.soort === 'km');
       if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b, 'mensen');
       else if (k.gratis[a.dienst] > 0) k.gratis[a.dienst]--;
       return { k };
@@ -1333,23 +1389,15 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!p) return f('Kies een post die van jou is.');
       if (a.wat === 'wagen') {
         const w = k.wagens.find((x) => x.id === a.id);
-        if (!w || !magOp(w.rol, p.soort)) return f('Dit voertuig kan niet op die post staan.');
+        if (!w || !magOp(w, p.soort)) return f('Dit voertuig kan niet op die post staan.');
         if (w.post === p.id) return { k };
         if (w.oefen) return f(`${w.id} oefent nog.`);
         if (w.reis) return f(`${w.id} is nog onderweg.`);
         if (!kanLanden(k, w.rol, p.id)) return f(GEENPLATFORM);
-        const mee = zitOp(k, w),
-          oud = nl.opPost.get(w.post);
-        if (plus().verhuisAan && oud)
-          w.reis = { van: w.post, start: nu, klaar: nu + reisMin(w, oud.ll, p.ll) * 60_000 };
-        w.post = p.id;
-        for (const m of mee) {
-          m.post = p.id;
-          m.wagen = w.id;
-        }
+        verhuis(nl, w, p, zitOp(k, w), nu);
       } else {
         const m = k.mensen.find((x) => x.id === a.id);
-        if (!m || POSTSOORT[p.soort].d !== m.d) return f('Deze persoon hoort bij een andere dienst.');
+        if (!m || !magWerken(m, p.soort)) return f('Deze persoon hoort bij een andere dienst.');
         if (oefent(m.id)) return f(oefent(m.id));
         if (m.post !== p.id) {
           m.post = p.id;
@@ -1365,7 +1413,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!a.wagen || a.wagen === '-') {
         if (a.post) {
           const p = post(a.post);
-          if (!p || POSTSOORT[p.soort].d !== m.d) return f('Deze persoon hoort bij een andere dienst.');
+          if (!p || !magWerken(m, p.soort)) return f('Deze persoon hoort bij een andere dienst.');
           m.post = p.id;
         }
         if (a.wagen) m.wagen = '-';
@@ -1374,7 +1422,8 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       }
       const w = k.wagens.find((x) => x.id === a.wagen);
       if (!w) return f('Dit voertuig is niet van jou.');
-      if (ROLDIENST[w.rol] !== m.d) return f('Deze persoon hoort bij een andere dienst.');
+      if (ROLDIENST[w.rol] !== m.d || !magWerken(m, nl.opPost.get(w.post)?.soort ?? 'po'))
+        return f('Deze persoon hoort bij een andere dienst.');
       if (m.les) return f(`${m.naam} is nog op opleiding.`);
       if (w.oefen) return f(`${w.id} oefent nog.`);
       const b = bemanning(k),
@@ -1433,7 +1482,11 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.');
       if (!lesOpen(a.spec)) return f('Deze opleiding is er nu niet.');
       const d = l[0]?.d ?? o.d;
-      if (l.some((m) => !m || m.d !== d || !isVoor(a.spec, d) || m.les || m.spec.includes(a.spec)))
+      if (
+        l.some(
+          (m) => !m || m.d !== d || !isVoor(a.spec, d) || !pastBij(a.spec, m.km) || m.les || m.spec.includes(a.spec),
+        )
+      )
         return f('Niet iedereen kan deze opleiding nu volgen.');
       const nog = l.find((m) => lesMist(m!, a.spec));
       if (nog) return f(`${nog.naam} kan dit nog niet volgen. ${lesMist(nog, a.spec)}.`);
@@ -1448,7 +1501,11 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
             : 'Niet genoeg vrije opleidingsplaatsen.',
         );
       const w = a.wagen === undefined ? undefined : k.wagens.find((x) => x.id === a.wagen);
-      if (a.wagen !== undefined && (!w || ROLDIENST[w.rol] !== d)) return f('Dit voertuig is niet van jou.');
+      if (
+        a.wagen !== undefined &&
+        (!w || ROLDIENST[w.rol] !== d || l.some((m) => !magWerken(m!, nl.opPost.get(w.post)?.soort ?? 'po')))
+      )
+        return f('Dit voertuig is niet van jou.');
       const b = lesPrijs(a.spec, nu, waar.extern) * l.length;
       if (k.geld < b) return arm(b);
       for (const m of l) {
@@ -1712,7 +1769,7 @@ export function doeBeheer(
     }
     case 'wagen': {
       const p = mijn(a.post);
-      if (!p || !Object.hasOwn(WAGEN, a.rol) || !magOp(a.rol, p.soort))
+      if (!p || !Object.hasOwn(WAGEN, a.rol) || !magOp(a, p.soort))
         return f('Dit voertuig kan niet op die post staan.');
       if (a.type !== undefined && (!isUitvoering(a.type) || UITVOERING[a.type].rol !== a.rol))
         return f('Deze uitvoering bestaat niet.');
@@ -1736,7 +1793,14 @@ export function doeBeheer(
       if (k.mensen.length >= 300) return f('Deze speler heeft al 300 mensen.');
       const n = ++k.teller,
         naam = sollicitant(a.dienst, k.zaad ^ 7, k.blok, 900 + n).naam;
-      k.mensen.push({ id: `m${n}`, naam, d: a.dienst, spec: s ? [s] : [], post: p.id });
+      k.mensen.push({
+        id: `m${n}`,
+        naam,
+        d: a.dienst,
+        ...(p.soort === 'km' ? { km: true as const } : {}),
+        spec: s ? [s] : [],
+        post: p.id,
+      });
       nieuws(`${naam} werkt nu voor je, gestuurd door de beheerder.`);
       return { k, wat: `Persoon gegeven: ${naam}${s ? `, ${OPLEIDING[s].titel.toLowerCase()}` : ''}` };
     }
@@ -1754,6 +1818,7 @@ export function doeBeheer(
         return f('Deze post ligt buiten het gebied van deze speler.');
       if (k.posten.length >= 60) return f('Deze speler heeft al zestig posten.');
       k.posten.push(p.id);
+      naarKazerne(k, nl, p, nu);
       nieuws(`Je kreeg een post van de beheerder: ${p.naam}.`);
       return { k, wat: `Post gegeven: ${p.naam}` };
     }
@@ -1786,7 +1851,7 @@ export function doeBeheer(
     }
     case 'vak': {
       const p = nl.opPost.get(a.id);
-      if (!p || !k.posten.includes(p.id) || p.soort === 'he') return f('Kies een post van deze speler.');
+      if (!p || !k.posten.includes(p.id) || !gratisPost(p.soort)) return f('Kies een post van deze speler.');
       if (a.vak !== null && !isVak(a.vak)) return f('Kies een specialisatie.');
       zetVak(k, p.id, a.vak);
       const wat = a.vak ? VAK[a.vak].naam.toLowerCase() : 'gewone post';
@@ -1988,7 +2053,7 @@ export function korpsIn(k: Korps, nl: Nederland, mk = k.mk): Korps {
 const MAXPLAATSEN = 18;
 /** Plaatsen waar je meldingen krijgt: rond elke post, de grootste eerst. Werk je overal tegelijk, dan om de beurt uit elk gebied. */
 export function werkgebied(k: Korps, nl: Nederland): Nederland['plaats'] {
-  const p = k.posten.map((id) => nl.opPost.get(id)!).filter((x) => x.soort !== 'he'),
+  const p = k.posten.map((id) => nl.opPost.get(id)!).filter((x) => gratisPost(x.soort)),
     bases = basesVan(k),
     per = meldkamersVan(k).map((mk) =>
       nl.plaats
@@ -2012,7 +2077,8 @@ const postPlek = (p: Post): Plek => ({
     ll: p.ll,
     soort: 'post',
     naam: p.naam,
-    ...(p.soort === 'po' ? { politie: true as const } : {}),
+    ...(p.soort === 'po' || p.soort === 'km' ? { politie: true as const } : {}),
+    ...(p.soort === 'km' ? { kmar: true as const } : {}),
   }),
   celPlek = (c: Gevangenis): Plek => ({
     id: c.id,

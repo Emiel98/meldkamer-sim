@@ -7,6 +7,12 @@ export const AARD = {
   natuur: 'Bos en natuur',
   sport: 'Sport en park',
   camping: 'Camping en vakantiepark',
+  luchthaven: 'Luchthaven',
+  grens: 'Grensovergang',
+  defensie: 'Defensieterrein',
+  haven: 'Zeehaven',
+  trein: 'Station',
+  bewaking: 'Bewaakt gebouw',
 } as const;
 export type Aard = keyof typeof AARD;
 export const isAard = (v: unknown): v is Aard => typeof v === 'string' && Object.hasOwn(AARD, v);
@@ -16,9 +22,10 @@ export interface Plek {
   plaats: string;
   ll: LL;
   soort: 'adres' | 'post' | 'ziekenhuis' | 'gevangenis';
-  /** geen straat, maar water, natuur, een sportterrein of een camping */ aard?: Aard;
+  /** geen straat, maar water, natuur, een sportterrein, een luchthaven of iets anders met een eigen naam */ aard?: Aard;
   /** naam van een ziekenhuis, post of gevangenis */ naam?: string;
   /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true;
+  /** een kazerne van de marechaussee */ kmar?: true;
   /** echte huisnummers op of vlak bij deze plek */ nrs?: string[];
   /** tijdens de dienst opgezocht door de speler; hier komt nooit vanzelf een melding */ bij?: true;
 }

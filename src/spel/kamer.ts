@@ -178,6 +178,7 @@ export function keurKamer(ruw: unknown): { kamer: Kamer } | { fout: string } {
       ...(n ? { naam: n } : {}),
       ...(p.soort === 'adres' && isAard(p.aard) ? { aard: p.aard } : {}),
       ...(p.politie === true && p.soort === 'post' ? { politie: true as const } : {}),
+      ...(p.kmar === true && p.soort === 'post' ? { kmar: true as const } : {}),
       ...(p.soort === 'adres' && !isAard(p.aard) ? metNrs(p.nrs) : {}),
     });
   }

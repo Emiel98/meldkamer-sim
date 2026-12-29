@@ -592,17 +592,17 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
             ? html`<div class="geefrij">${kies(
                 `w${id}`,
                 (Object.keys(WAGEN) as Rol[])
-                  .filter((r) => magOp(r, p.soort))
-                  .flatMap((r): [string, string][] => [
-                    [r, ROL[r]],
-                    ...uitvoeringenVan(r).map((u): [string, string] => [`${r}:${u}`, UITVOERING[u].naam]),
-                  ]),
+                  .flatMap((r) => [{ rol: r }, ...uitvoeringenVan(r).map((type) => ({ rol: r, type }))])
+                  .filter((x) => magOp(x, p.soort))
+                  .map((x): [string, string] =>
+                    'type' in x ? [`${x.rol}:${x.type}`, UITVOERING[x.type].naam] : [x.rol, ROL[x.rol]],
+                  ),
                 'Kies een voertuig',
               )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => {
                 const [rol, type] = v.geef[`w${id}`].split(':') as [Rol, Uitvoering?];
                 pas({ d: 'wagen', rol, ...(type ? { type } : {}), post: id });
               }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => isVoor(s, d)).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
-                p.soort === 'he'
+                p.soort === 'he' || p.soort === 'km'
                   ? nothing
                   : html`<div class="blok">${segment<Vak | ''>(
                       'Specialisatie',
@@ -766,7 +766,10 @@ function posten(): TemplateResult {
       f
         ? html`<section class="vak"><h2>Nieuwe post</h2><div class="blok">${segment(
             'Wat voor post is het?',
-            (Object.keys(POSTSOORT) as Postsoort[]).map((s) => [s, s === 'he' ? 'Helikopter' : DIENST[POSTSOORT[s].d]]),
+            (Object.keys(POSTSOORT) as Postsoort[]).map((s) => [
+              s,
+              s === 'he' ? 'Helikopter' : s === 'km' ? 'Marechaussee' : DIENST[POSTSOORT[s].d],
+            ]),
             f.soort,
             (s) => {
               f.soort = s;

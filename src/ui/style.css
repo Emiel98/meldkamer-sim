@@ -2666,6 +2666,10 @@ a.knop {
   --d: #f6cc1b;
   color: #14212b;
 }
+.k-post b.km {
+  --d: #b3aaff;
+  color: #14202b;
+}
 .k-post b.leeg {
   opacity: 0.72;
 }
@@ -3452,6 +3456,9 @@ h2.d.br {
 h2.d.am {
   border-color: var(--am);
 }
+h2.d.km {
+  border-color: #b3aaff;
+}
 svg.wagen {
   overflow: visible;
 }
@@ -3506,6 +3513,9 @@ small.klaar {
 }
 .hoofd.am {
   background: var(--am);
+}
+.hoofd.km {
+  background: #b3aaff;
 }
 .kan {
   display: inline-block;
@@ -3728,6 +3738,7 @@ b.water svg {
   padding: 18px;
   overflow: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
 }
@@ -4712,6 +4723,10 @@ h3.in2 {
 }
 .kaartpaneel .dienstrij {
   margin: 8px 0;
+}
+.kaartpaneel .dienstrij.vier {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
 }
 .korpsin .actierij.los {
   gap: 8px;
@@ -8354,6 +8369,7 @@ select.koppel {
 }
 .koopknoppen {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .koopknoppen .knop:first-child {

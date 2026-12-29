@@ -476,6 +476,8 @@ export const basisRollen = (v: Soortig): Rol[] => {
 export const heeftRol = (v: Soortig, l: Rol[]): boolean => basisRollen(v).some((x) => l.includes(x));
 /** Hoe dit voertuig rijdt, als dat anders is dan zijn soort. */
 export const rijdtAls = (v: Soortig): Wagensoort | undefined => (hangVan(v) ? 'zwaar' : data(v)?.rijdt);
+/** Is dit een voertuig van de marechaussee? */
+export const isKmar = (v: Soortig): boolean => !!data(v)?.kmar;
 export const isNat = (u: Uitvoering): u is Natte =>
   UITVOERING[u].rol === 'TS' || UITVOERING[u].rol === 'HW' || UITVOERING[u].rol === 'WT';
 /** Kan dit voertuig goed tegen slecht weer? */

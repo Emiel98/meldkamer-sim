@@ -229,7 +229,13 @@ export class Kaart {
       if (this.postbeeld.get(id) !== beeld) {
         this.postbeeld.set(id, beeld);
         el.style.display = weg ? 'none' : '';
-        const [teken, soort] = dienst ? POSTTEKEN[dienst] : (['gebouw', 'Post'] as const),
+        const kmar = !!plek(id).kmar,
+          [teken, soort] = kmar
+            ? (['schild', 'Marechaussee'] as const)
+            : dienst
+              ? POSTTEKEN[dienst]
+              : (['gebouw', 'Post'] as const),
+          kleur = kmar ? 'km' : (dienst ?? ''),
           naam = plekNaam(id);
         el.setAttribute(
           'aria-label',
@@ -237,8 +243,8 @@ export class Kaart {
         );
         render(
           this.klein
-            ? html`<b class=${dienst ?? ''}></b>`
-            : html`<b class="${dienst ?? ''} ${er.length ? '' : 'leeg'} ${gekozen ? 'kz' : ''}">${ic[teken]}</b><i class="${wacht ? 'al' : ''} ${roept ? 'sa' : ''}">${er.length}</i><span>${naam}</span>`,
+            ? html`<b class=${kleur}></b>`
+            : html`<b class="${kleur} ${er.length ? '' : 'leeg'} ${gekozen ? 'kz' : ''}">${ic[teken]}</b><i class="${wacht ? 'al' : ''} ${roept ? 'sa' : ''}">${er.length}</i><span>${naam}</span>`,
           el,
         );
       }

@@ -14,6 +14,7 @@ import {
   type Korps,
 } from '../src/spel/korps';
 import { melding } from '../src/spel/meldingen';
+import { KAZERNES } from '../src/spel/kmar';
 import { NL } from '../src/spel/nederland';
 import { doeRegels, regels, zetRegels } from '../src/spel/regels';
 import { liters, literSom, waterTekst } from '../src/spel/tank';
@@ -45,10 +46,14 @@ function korps(): Korps {
 describe('uitvoeringen van voertuigen', () => {
   it('kopen: eigen prijs, roepnummer en tank, en ze tellen als hun gewone soort', () => {
     let k = korps();
-    k.posten = [...k.posten, NL.post.find((p) => p.soort === 'he')!.id];
+    k.posten = [...k.posten, NL.post.find((p) => p.soort === 'he')!.id, KAZERNES[0].id];
     for (const type of UITVOERINGEN) {
       const x = UITVOERING[type],
-        br = x.rol === 'MMT' ? k.posten[3] : k.posten[['po', 'br', 'am'].indexOf(ROLDIENST[x.rol])],
+        br = x.kmar
+          ? k.posten[4]
+          : x.rol === 'MMT'
+            ? k.posten[3]
+            : k.posten[['po', 'br', 'am'].indexOf(ROLDIENST[x.rol])],
         n = goed({ ...k, missies: 9999, geld: 500_000 }, { d: 'wagen', rol: x.rol, type, post: br }),
         w = n.wagens.at(-1)!;
       expect(w, type).toMatchObject({ rol: x.rol, type, aankoop: x.prijs });

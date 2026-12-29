@@ -69,6 +69,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `066e4d7` | Opleidingen deel 1 tot en met 4 | Geslaagd | Geslaagd |
 | `ea4fa7d` | Gratis voertuigen kiezen, eigen roepnummers en posten op de kaart | Geslaagd | Geslaagd |
 | `c67d57f` | Opleidingen deel 5 tot en met 7 | Geslaagd | Geslaagd |
+| `2c9959f` | Helikopterplatform, opleidingscentrum kiezen, echt verhuizen, posten op de kaart | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.
