@@ -77,7 +77,7 @@ describe('alle instellingen', () => {
       velden = [...blok.matchAll(/^ {2}(?:\/\*\*.*?\*\/ )?(\w+)\??:/gm)].map((m) => m[1]),
       al = new Set(instellingen(STANDAARDREGELS, GEWOON).map((x) => x.id.split('.')[0]));
     // Dit zijn geen waarden maar lijsten die het beheer zelf maakt, elk met een eigen scherm.
-    const lijsten = ['v', 'acties', 'bij', 'weg', 'bericht', 'eigen', 'events'];
+    const lijsten = ['v', 'acties', 'bij', 'weg', 'bericht', 'eigen', 'events', 'seizoeneigen'];
     expect(velden.filter((x) => !al.has(x) && !lijsten.includes(x))).toEqual([]);
   });
   it('zet één instelling terug zonder de rest te raken', () => {

@@ -3578,6 +3578,37 @@ small.klaar {
 .kaartpaneel p {
   color: #d5e2eb;
 }
+.seizoenrij {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--lijn);
+}
+.seizoenrij > span {
+  flex: 1;
+  min-width: 0;
+}
+.seizoenrij small {
+  display: block;
+  color: var(--s);
+}
+.seizoenrij .penning {
+  width: 40px;
+  height: 40px;
+}
+.seizoenvorm {
+  border-top: 1px solid var(--lijn);
+}
+.seizoenvorm .actierij {
+  padding: 0;
+  border: 0;
+}
+.dagkeus {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 6px;
+}
 .vakkeuze {
   display: grid;
   gap: 6px;
@@ -5881,6 +5912,36 @@ b.pin {
   background: #b9a9ee;
   color: #160b3a;
   border-color: #e6dffb;
+}
+.penning.kerst,
+.penning.sinterklaas {
+  background: #ff8b7a;
+  color: #3a0a03;
+  border-color: #ffd9d2;
+}
+.penning.koningsdag,
+.penning.halloween {
+  background: #ffa63d;
+  color: #331b00;
+  border-color: #ffe2bd;
+}
+.penning.zomer {
+  background: #7fd8e6;
+  color: #04262c;
+  border-color: #d3f2f7;
+}
+.penning.pasen,
+.penning.carnaval {
+  background: #9fdc8a;
+  color: #0d2a06;
+  border-color: #dcf4d3;
+}
+.doerij .penning {
+  width: 40px;
+  height: 40px;
+}
+.doerij .penning + span {
+  flex: 1;
 }
 .penning.nog {
   background: transparent;

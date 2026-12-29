@@ -12,6 +12,7 @@ import {
   afTeveel,
   korpsIn,
   nieuweEre,
+  nieuwSeizoen,
   nieuweOpdr,
   nieuweTrede,
   nieuweWagens,
@@ -830,7 +831,7 @@ async function stuurLoon(l: Loon, van: number): Promise<number> {
     van,
     items: l.items.slice(van, van + 200),
   });
-  const ere = nieuweEre(acc.info?.korps, r.korps);
+  const ere = [...nieuweEre(acc.info?.korps, r.korps), ...nieuwSeizoen(acc.info?.korps, r.korps)];
   if (ere.length) {
     ui.ere = [...ui.ere, ...ere];
     ereTot = Math.max(Date.now(), ui.toast ? toastTot : 0) + 12000;

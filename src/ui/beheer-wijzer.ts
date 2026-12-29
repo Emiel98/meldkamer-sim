@@ -178,6 +178,12 @@ const VAST: Wijzer[] = [
   w('kamers', 'Eigen meldkamers van spelers', '', 'gemaakt verwijderen oefenen'),
   w('acties', 'Actie of korting maken', '', 'dubbel salaris gratis cadeau weekend aanbieding feestdag'),
   w('evenementen', 'Evenement plannen', '', 'storm avond oud en nieuw aankondiging'),
+  w(
+    'evenementen',
+    'Seizoensacties',
+    'Seizoensacties',
+    'kerst pasen koningsdag sinterklaas halloween carnaval zomer verzamelen',
+  ),
   w('teams', 'Teams bekijken of aanpassen', '', 'groep chat berichten naam leden verwijderen lezen'),
   w('week', 'Weekopdrachten en beloning', '', 'doelen opdracht geld maandag'),
   w('prijzen', 'Salaris dat overblijft', 'Salaris dat minstens overblijft', 'aftrek te veel eenheden minimum'),

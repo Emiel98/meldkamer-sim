@@ -19,11 +19,13 @@ import {
   type Regels,
 } from './regels';
 import { STANDAARDWEEK } from './opdrachten';
+import { dagTekst, SEIZOEN, SEIZOENEN, STANDAARDSEIZOEN } from './seizoen';
 import type { Postsoort } from './nederland';
 import type { Spec } from './korps';
 
 /** Het tabblad van het beheer waar je deze instelling verandert. */
-export type Instelplek = 'prijzen' | 'begin' | 'groei' | 'week' | 'drone' | 'erger' | 'realisme' | 'extra' | 'premium';
+export type Instelplek =
+  'prijzen' | 'begin' | 'groei' | 'week' | 'evenementen' | 'drone' | 'erger' | 'realisme' | 'extra' | 'premium';
 export interface Instelling {
   /** pad in de regels, met punten */ id: string;
   t: Instelplek;
@@ -72,6 +74,7 @@ const vol = (r: Regels, g: Gewoon): Boom => ({
   groei: r.groei ?? STANDAARDGROEI,
   gebied: r.gebied ?? STANDAARDGEBIED,
   week: r.week ?? STANDAARDWEEK,
+  seizoen: { ...STANDAARDSEIZOEN, ...r.seizoen },
   plus: { ...STANDAARDPLUS, ...r.plus },
   premium: volledig(r.premium),
 });
@@ -206,6 +209,20 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     ],
   },
   {
+    t: 'evenementen',
+    groep: 'Seizoensacties',
+    rijen: SEIZOENEN.flatMap((k): Rij[] => {
+      const n = SEIZOEN[k].naam;
+      return [
+        [`seizoen.${k}.aan`, n, aan],
+        [`seizoen.${k}.van`, `${n}: eerste dag`, (x) => dagTekst(String(x)), n],
+        [`seizoen.${k}.tot`, `${n}: laatste dag`, (x) => dagTekst(String(x)), n],
+        [`seizoen.${k}.doel`, `${n}: doel`, (x) => `${tel(x)} ${SEIZOEN[k].ding}`, n],
+        [`seizoen.${k}.geld`, `${n}: beloning`, euro, n],
+      ];
+    }),
+  },
+  {
     t: 'realisme',
     groep: 'Realisme',
     rijen: [
@@ -322,6 +339,11 @@ export function zetGewoon(oud: Regels, id: string, g: Gewoon): { r: Regels; wat:
     const mis = plusFout(r.plus);
     if (mis) return { fout: mis };
     if (!Object.keys(r.plus).length) delete r.plus;
+  }
+  // Eén dag terugzetten kan een actie geven die niet klopt, bijvoorbeeld een begin zonder einde.
+  for (const s of SEIZOENEN) {
+    const z = r.seizoen?.[s];
+    if (z && !z.van !== !z.tot) Object.assign(z, { van: '', tot: '' });
   }
   for (const n of [r.groei && keurGroei(r.groei), r.gebied && keurGebied(r.gebied)])
     if (n && 'fout' in n) return { fout: `Dat kan nog niet. ${n.fout}` };

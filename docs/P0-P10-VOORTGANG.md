@@ -50,6 +50,8 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `0ae79d9` | Vervolg op dezelfde plek | Geslaagd | Geslaagd |
 | `fbe5290` | Eigen kleur per voertuigsoort | Geslaagd | Geslaagd |
 | `28d82c4` | Teams en grote teaminzet | Geslaagd | Geslaagd |
+| `6f5cd45` | Gespecialiseerde posten | Geslaagd | Geslaagd |
+| `9ca7d0c` | Inzetvoorstellen delen met een link | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

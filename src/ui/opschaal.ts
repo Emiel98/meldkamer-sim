@@ -157,6 +157,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Seizoensacties',
+    'Rond oud en nieuw, Pasen, Koningsdag en andere dagen verzamel je iets met je meldingen, voor een ereteken dat er alleen dan is. Nu zijn het oliebollen. Je vindt het bij Voortgang.',
+  ],
+  [
     'Inzetvoorstellen delen',
     'Stuur je eigen inzetvoorstellen met een link naar een ander. Die kiest zelf wat hij overneemt. Je vindt het bij Jouw inzetvoorstel.',
   ],

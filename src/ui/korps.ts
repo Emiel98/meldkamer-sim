@@ -77,7 +77,7 @@ import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, 
 import { tekening } from './voertuig';
 import { koopvak, magKopen, mkLijst, mkRegel, teKoop, werkkeuze } from './gebieden';
 import { groeivak, volregel } from './groei';
-import { weekregel, weekvak } from './weekopdrachten';
+import { seizoenregel, seizoenvak, weekregel, weekvak } from './weekopdrachten';
 import { erevak } from './eretekens';
 import { openVoorstel, sluitVoorstel, voorstelbewerken, voorstelOpen, voorstelTitel } from './voorstel';
 
@@ -646,7 +646,7 @@ function berichten(k: Korps): TemplateResult {
     b = r.bericht && r.bericht.tot > nu ? r.bericht : null;
   return html`${premiumeinde()}${b ? html`<p class="mededeling" role="status">${b.tekst}</p>` : nothing}${r.acties.filter((a) => loopt(a, nu) && !(a.soort === 'cadeau' && k.gehad?.includes(a.id))).map((a) => html`<p class="actiestrook"><b>${a.naam}</b><span>${actieTekst(a)}, tot ${totTekst(a.tot)}.</span></p>`)}
     ${(r.events ?? []).filter((e) => eventBekend(e, nu)).map((e) => html`<p class="actiestrook avond"><b>${e.naam}</b><span>${e.tekst ? `${e.tekst} ` : ''}${eventTekst(e)}. ${e.van > nu ? `Begint ${totTekst(e.van)}, tot ${totTekst(e.tot)}` : `Bezig tot ${totTekst(e.tot)}`}.</span></p>`)}
-    ${k.nieuws?.length ? html`<section class="vak los2 nieuws"><h2>${k.nieuws.every((n) => n.buur) ? 'Van andere spelers' : k.nieuws.some((n) => n.buur) ? 'Nieuws' : 'Van de beheerder'}</h2>${k.nieuws.map((n) => html`<div class="doerij"><span>${n.tekst}</span></div>`)}<div class="actierij"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'gelezen' })}>Gelezen</button></div></section>` : nothing}`;
+    ${k.nieuws?.length ? html`<section class="vak los2 nieuws"><h2>${k.nieuws.every((n) => n.buur) ? 'Van andere spelers' : k.nieuws.some((n) => n.buur || n.spel) ? 'Nieuws' : 'Van de beheerder'}</h2>${k.nieuws.map((n) => html`<div class="doerij"><span>${n.tekst}</span></div>`)}<div class="actierij"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'gelezen' })}>Gelezen</button></div></section>` : nothing}`;
 }
 function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
   const rijdt = inzetbaar(k).length,
@@ -732,12 +732,12 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
           }</section>${wat.oefen ?? nothing}</div><div>
       ${doen.length && !leeg ? html`<section class="vak los2"><h2>Nog te doen</h2>${doen.map(([t, f]) => html`<button class="doerij" @click=${klik(f)}>${t}${ic.verder}</button>`)}</section>` : nothing}
       <section class="stand vier"><div><b>${rijdt}</b><small>${rijdt === 1 ? 'voertuig klaar' : 'voertuigen klaar'}</small></div><div><b>${k.mensen.length}</b><small>mensen</small></div><div><b>${k.posten.length}</b><small>${k.posten.length === 1 ? 'post' : 'posten'}</small></div><div><b>${k.missies}</b><small>meldingen betaald</small></div></section>
-      ${leeg ? nothing : weekregel(k, () => naarDeel('voortgang'))}
+      ${leeg ? nothing : html`${seizoenregel(k, () => naarDeel('voortgang'))}${weekregel(k, () => naarDeel('voortgang'))}`}
       ${les.length ? html`<section class="vak los2"><h2>Op opleiding</h2>${les.map((m) => html`<div class="doerij"><span>${m.naam}<small>${OPLEIDING[m.les!.spec].naam}</small></span><em>${klaarOm(m.les!.klaar)}</em></div>`)}</section>` : nothing}</div></div>`
         : deel === 'samen'
           ? html`<div class="overzicht">${wat.mee ? html`<div>${wat.mee}</div>` : nothing}<div>${ranglijstvak()}</div></div>`
           : deel === 'voortgang'
-            ? html`<div class="overzicht"><div>${groeivak(k)}${weekvak(k)}
+            ? html`<div class="overzicht"><div>${groeivak(k)}${seizoenvak(k)}${weekvak(k)}
       <section class="vak los2"><h2>Geld<span>Saldo: ${euro(k.geld)}</span></h2><div class="doerij"><span>Inkomsten</span><em class="plus">${euro(geldstromen(k, Date.now()).inkomsten)}</em></div><div class="doerij"><span>Uitgaven</span><em>${euro(geldstromen(k, Date.now()).uitgaven)}</em></div>${geldstromen(k, Date.now()).volledig ? nothing : html`<p class="in2">Historische bedragen zijn onvolledig. De totalen bevatten de beschikbare boekingen en nieuwe transacties.</p>`}<details><summary class="in2">Recente transacties (${k.boek.length})</summary>${k.boek.length ? k.boek.map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}, ${new Date(x.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${euro(Math.abs(x.b))}</em></div>`) : html`<p class="in2">Je krijgt salaris voor elke melding die je afrondt. Hoe beter je cijfer, hoe meer je verdient.</p>`}</details></section>
       ${b.length ? html`<p class="in2 cijferregel">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div><div>${kostenoverzicht(k, n)}${niveauvak()}${erevak(k)}</div></div>`
             : html`<div class="overzicht">${wat.instel ? html`<div>${wat.instel}</div>` : nothing}<div><section class="vak los2"><h2>Inzetvoorstel</h2><button class="doerij" @click=${() => openVoorstel()}><span>Bepaal zelf wat je standaard stuurt<small>${Object.keys(k.inzet ?? {}).length ? `Bij ${Object.keys(k.inzet!).length} ${Object.keys(k.inzet!).length === 1 ? 'soort' : 'soorten'} aangepast` : 'Bijvoorbeeld bij een woningbrand'}</small></span>${ic.verder}</button></section>

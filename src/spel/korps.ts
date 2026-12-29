@@ -1,4 +1,5 @@
 import { UITRUK } from './plus';
+import { telSeizoen, type Periode, type Seizoenstand } from './seizoen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, heeftDienst, keurUren, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
@@ -235,6 +236,7 @@ export interface Korps {
     t: number;
     tekst: string;
     /** komt van een andere speler */ buur?: true;
+    /** komt van het spel zelf, zoals een teambeloning */ spel?: true;
   }[];
   /** cadeaus die al zijn uitgedeeld */ gehad?: string[];
   /** onderhoud gaat vanzelf */ auto?: boolean;
@@ -246,6 +248,7 @@ export interface Korps {
   /** eigen surveillanceroutes */ rondes?: Ronde[];
   /** hoe vaak iets gelukt is, voor de eretekens */ tel?: Tellen;
   /** behaalde eretekens, met wanneer */ ere?: Record<string, number>;
+  /** wat er bij een seizoensactie is verzameld */ seizoen?: Seizoenstand;
   /** weekopdrachten van deze week */ opdr?: Weekstand;
   /** hoogste trede die dit korps haalde, zie `groei.ts` */ trede?: number;
   /** meldkamers die erbij zijn gekocht, zie `gebieden.ts` */ extra?: Gebied[];
@@ -1198,6 +1201,7 @@ export function betaal(
     aantal = 0;
   const voor = k.missies,
     gehaald: Opdracht[] = [],
+    seizoen: Periode[] = [],
     per: number[] = [],
     bez = bemanning(k);
   for (const [i, x] of items.slice(0, 200).entries()) {
@@ -1213,6 +1217,7 @@ export function betaal(
       k.missies++;
       telMee((k.tel ??= {}), (k.ere ??= {}), x, k.missies, nu);
       gehaald.push(...telWeek(k, x, weekRegels(), weekVan(nu), nu));
+      seizoen.push(...telSeizoen(k, x.c, regels(), nu));
       if (x.e?.length) gebruikt(k, x.e, x.c, bez);
     }
   }
@@ -1221,6 +1226,11 @@ export function betaal(
     boekt(k, nu, 'Weekopdracht gehaald', o.geld);
     k.verdiend += o.geld;
   }
+  for (const p of seizoen)
+    if (p.s.geld) {
+      boekt(k, nu, `${p.s.naam}: alle ${p.s.ding} gevonden`, p.s.geld);
+      k.verdiend += p.s.geld;
+    }
   if (erbij) {
     const v = dezeWeek(k, nu);
     k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal };
@@ -1255,6 +1265,9 @@ export function cadeaus(oud: Korps, nu: number): Korps | null {
 /** Eretekens die er tussen twee standen van een korps bij kwamen. */
 export const nieuweEre = (was: Korps | null | undefined, nu: Korps): string[] =>
   was ? Object.keys(nu.ere ?? {}).filter((id) => !(id in (was.ere ?? {}))) : [];
+/** Seizoensacties die er tussen twee standen van een korps zijn gehaald. */
+export const nieuwSeizoen = (was: Korps | null | undefined, nu: Korps): string[] =>
+  was ? Object.keys(nu.seizoen?.ere ?? {}).filter((id) => !(id in (was.seizoen?.ere ?? {}))) : [];
 /** Weekopdrachten die er tussen twee standen van een korps bij kwamen. */
 export const nieuweOpdr = (was: Korps | null | undefined, nu: Korps): string[] =>
   was ? Object.keys(nu.opdr?.klaar ?? {}).filter((id) => !(was.opdr?.w === nu.opdr!.w && id in was.opdr.klaar)) : [];
@@ -1296,7 +1309,7 @@ export const kortKorps = (k: Korps): Korpskort => ({
 /** Geld van het spel zelf, met een bericht erbij. */
 export function krijgt(k: Korps, nu: number, wat: string, b: number, tekst: string): Korps {
   const n = structuredClone(k);
-  n.nieuws = [{ t: nu, tekst }, ...(n.nieuws ?? [])].slice(0, 5);
+  n.nieuws = [{ t: nu, tekst, spel: true as const }, ...(n.nieuws ?? [])].slice(0, 5);
   boekt(n, nu, wat, b);
   return n;
 }

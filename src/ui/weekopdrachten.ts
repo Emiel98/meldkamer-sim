@@ -1,9 +1,10 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { euro, weekVan, type Korps } from '../spel/korps';
 import { opdrachtTekst, weeklijst, type Weekregel } from '../spel/opdrachten';
-import { weekRegels } from '../spel/regels';
+import { regels, weekRegels } from '../spel/regels';
 import { ic } from './icons';
-import { penning } from './eretekens';
+import { penning, seizoenpenning } from './eretekens';
+import { loopt, SEIZOENDUBBEL, type Periode } from '../spel/seizoen';
 import { ui, ververs } from './staat';
 
 /** Weekopdrachten op het overzicht van je korps, en de melding als je er een haalt. */
@@ -29,6 +30,29 @@ export function weekregel(k: Korps, open: () => void): TemplateResult | typeof n
     klaar = l.filter((x) => x.op !== undefined).length;
   if (!l.length) return nothing;
   return html`<section class="vak los2"><button class="doerij" @click=${open}><span>Weekopdrachten<small>${klaar === l.length ? 'Alles gehaald' : `${klaar} van ${l.length} gehaald, ${rest(nu).toLowerCase()}`}</small></span>${ic.verder}</button></section>`;
+}
+const nogDagen = (p: Periode): string => (p.rest <= 1 ? 'Laatste dag' : `Nog ${p.rest} dagen`),
+  heeftAl = (k: Korps, p: Periode): boolean => !!k.seizoen?.ere[p.sleutel];
+/** De seizoensactie die nu loopt, met hoeveel je al vond. */
+export function seizoenvak(k: Korps): TemplateResult | typeof nothing {
+  const l = loopt(regels(), Date.now());
+  return l.length
+    ? html`${l.map((p) => {
+        const n = k.seizoen?.n[p.sleutel] ?? 0,
+          klaar = heeftAl(k, p);
+        return html`<section class="vak los2 ere seizoen"><h2>${p.s.naam}<span>${nogDagen(p)}</span></h2><div class="ererij">${seizoenpenning(p.s.beeld, klaar)}<span><b>${klaar ? `Alle ${p.s.ding} gevonden` : `Verzamel ${p.s.doel} ${p.s.ding}`}</b>${
+          klaar
+            ? html`<small class="plus">Ereteken gehaald${p.s.geld ? `, ${euro(p.s.geld)} gekregen` : ''}</small>`
+            : html`<small>Beloning: een ereteken van dit jaar${p.s.geld ? ` en ${euro(p.s.geld)}` : ''}</small><span class="slijt"><i><b class="xp" style="width:${Math.min(100, Math.round((n / p.s.doel) * 100))}%"></b></i><strong>${n} van ${p.s.doel}</strong></span>`
+        }</span></div>${klaar ? nothing : html`<p class="in2 klein">Elke voldoende melding levert er een op. Met een ${SEIZOENDUBBEL} of hoger zijn het er twee.</p>`}</section>`;
+      })}`
+    : nothing;
+}
+export function seizoenregel(k: Korps, open: () => void): TemplateResult | typeof nothing {
+  const l = loopt(regels(), Date.now()).filter((p) => !heeftAl(k, p));
+  return l.length
+    ? html`<section class="vak los2">${l.map((p) => html`<button class="doerij" @click=${open}>${seizoenpenning(p.s.beeld, true)}<span>${p.s.naam}<small>${k.seizoen?.n[p.sleutel] ?? 0} van ${p.s.doel} ${p.s.ding}, ${nogDagen(p).toLowerCase()}</small></span>${ic.verder}</button>`)}</section>`
+    : nothing;
 }
 /** Melding in beeld als er net een opdracht is gehaald. */
 export function weektoast(): TemplateResult | typeof nothing {

@@ -1,3 +1,4 @@
+import { seizoenbeheer } from './beheer-seizoen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DUREN, type Kopie, type SpelerInfo, type Waarschuwing } from '../spel/account';
@@ -445,7 +446,7 @@ export function evenementen(): TemplateResult {
         .filter((e) => e.tot <= nu)
         .slice(-8)
         .reverse(),
-    )}`;
+    )}${seizoenbeheer()}`;
 }
 
 /* ---------- Bij één speler: waarschuwen, blokkeren en herstellen ---------- */

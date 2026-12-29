@@ -109,6 +109,7 @@ describe('zoeken in het beheer', () => {
       'beheer-premium',
       'beheer-toegang',
       'beheer-week',
+      'beheer-seizoen',
       'beheer-test',
       'beheer-alles',
     ]

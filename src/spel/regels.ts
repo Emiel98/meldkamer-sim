@@ -7,6 +7,18 @@ import { eventBekend, eventLoopt, keurEvent, type Evenement } from './event';
 import { gebiedVerschil, keurGebied, MKNAAM, STANDAARDGEBIED, type GebiedRegels } from './gebieden';
 import { keurGroei, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from './groei';
 import { MELDINGEN, soort } from './meldingen';
+import {
+  dagTekst,
+  keurEigenSeizoen,
+  keurZet,
+  MAXSEIZOENEIGEN,
+  schuift,
+  SEIZOEN,
+  STANDAARDSEIZOEN,
+  type EigenSeizoen,
+  type SeizoenId,
+  type Seizoenzet,
+} from './seizoen';
 import { zetGewoon } from './instellingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
 import { keurPlus, plusFout, plusVerschil, STANDAARDPLUS, type PlusRegels } from './plus';
@@ -107,6 +119,8 @@ export interface Regels {
   /** geplande avonden */ events?: Evenement[];
   /** ontbreekt zolang het nooit is ingesteld: dan heeft iedereen alles */ premium?: PremiumRegels;
   /** weekopdrachten; ontbreekt het, dan geldt de standaard */ week?: WeekRegels;
+  /** wat het beheer aan een vaste seizoensactie veranderde */ seizoen?: Partial<Record<SeizoenId, Seizoenzet>>;
+  /** seizoensacties die het beheer maakte */ seizoeneigen?: EigenSeizoen[];
   /** hoe snel een korps groeit; ontbreekt het, dan geldt de standaard */ groei?: GroeiRegels;
   /** wat afwijkt bij de extra onderdelen; ontbreekt iets, dan geldt de gewone waarde */ plus?: Partial<PlusRegels>;
   /** een meldkamer erbij kopen; ontbreekt het, dan geldt de standaard */ gebied?: GebiedRegels;
@@ -211,6 +225,9 @@ export type RegelActie =
   | { d: 'gebied'; gebied: unknown }
   | { d: 'weekeigen'; opdracht: Partial<Opdracht> }
   | { d: 'weekweg'; id: string }
+  | { d: 'seizoen'; id: string; zet: unknown }
+  | { d: 'seizoenbij'; seizoen: unknown }
+  | { d: 'seizoenweg'; id: string }
   | {
       d: 'prijzen';
       wagen?: unknown;
@@ -672,6 +689,41 @@ export function doeRegels(
       if (!e) return { fout: 'Deze opdracht is al weg.' };
       r.week = { ...o, eigen: o.eigen.filter((x) => x !== e) };
       return { r, wat: `Weekopdracht weg: ${opdrachtTekst(e)}` };
+    }
+    case 'seizoen': {
+      if (!Object.hasOwn(SEIZOEN, a.id)) return { fout: 'Deze seizoensactie is er niet.' };
+      const s = a.id as SeizoenId,
+        o = oud.seizoen?.[s] ?? STANDAARDSEIZOEN[s],
+        z = keurZet(a.zet, schuift(s));
+      if ('fout' in z) return z;
+      const wat = [
+        z.aan !== o.aan ? (z.aan ? 'aan' : 'uit') : '',
+        z.van !== o.van || z.tot !== o.tot
+          ? z.van
+            ? `${dagTekst(z.van)} tot en met ${dagTekst(z.tot)}`
+            : dagTekst('')
+          : '',
+        z.doel !== o.doel ? `doel ${z.doel}` : '',
+        z.geld !== o.geld ? euro(z.geld) : '',
+      ].filter(Boolean);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      r.seizoen = { ...oud.seizoen, [s]: z };
+      return { r, wat: `Seizoensactie ${SEIZOEN[s].naam}: ${wat.join(', ')}` };
+    }
+    case 'seizoenbij': {
+      const l = oud.seizoeneigen ?? [],
+        e = keurEigenSeizoen(a.seizoen, id);
+      if ('fout' in e) return e;
+      if (l.length >= MAXSEIZOENEIGEN)
+        return { fout: `Er zijn al ${MAXSEIZOENEIGEN} eigen seizoensacties. Haal er eerst een weg.` };
+      r.seizoeneigen = [...l, e];
+      return { r, wat: `Seizoensactie erbij: ${e.naam}, ${dagTekst(e.van)} tot en met ${dagTekst(e.tot)}` };
+    }
+    case 'seizoenweg': {
+      const e = oud.seizoeneigen?.find((x) => x.id === a.id);
+      if (!e) return { fout: 'Deze seizoensactie is al weg.' };
+      r.seizoeneigen = oud.seizoeneigen!.filter((x) => x !== e);
+      return { r, wat: `Seizoensactie weg: ${e.naam}` };
     }
     case 'premium': {
       const o = volledig(oud.premium),

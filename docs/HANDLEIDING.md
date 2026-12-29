@@ -17,6 +17,11 @@
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
+## Seizoensacties
+Acht keer per jaar verzamelen spelers iets met hun meldingen: oliebollen, serpentines, paaseieren, oranje vlaggen, ijsjes, pompoenen, pepernoten en kerstballen. Een voldoende levert er een op, een 8 of hoger twee. Wie ze allemaal heeft, krijgt een ereteken van dat jaar en geld. Carnaval en Pasen schuiven vanzelf mee.
+
+In het beheer staan ze bij Acties, Evenementen. Daar zet je een actie uit, kies je andere dagen, een ander doel of een andere beloning, of maak je er zelf een.
+
 ## Inzetvoorstellen delen
 Open Jouw inzetvoorstel en kies Deel alle voorstellen. Je krijgt een link. Wie hem opent, ziet wat er zou veranderen en kiest zelf wat hij overneemt. Alles zit in de link: de server bewaart er niets van. Uitzetten kan in het beheer bij Acties, Extra.
 
