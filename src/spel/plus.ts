@@ -22,6 +22,7 @@ export type Plusgroep =
   | 'plan'
   | 'team'
   | 'vak'
+  | 'delen'
   | 'cellen'
   | 'water'
   | 'rijden'
@@ -46,6 +47,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   vak: {
     naam: 'Gespecialiseerde posten',
     uitleg: 'Een speler maakt van een post een waterpost, natuurpost of snelwegpost.',
+    blad: 'delen',
+  },
+  delen: {
+    naam: 'Inzetvoorstellen delen',
+    uitleg: 'Een speler deelt zijn eigen voorstellen met een link. Er wordt niets extra bewaard.',
     blad: 'delen',
   },
   cellen: {
@@ -173,6 +179,9 @@ export const PLUSVELD = {
     ),
     inzetDeel: getal('Hooguit van één speler', 'Deel van alle voertuigen die nodig zijn.', '%', 60, 10, 95),
     inzetGeld: getal('Beloning voor de grote inzet', 'Voor elke speler die iets stuurde.', 'euro', 1500, 0, 1000000),
+  },
+  delen: {
+    deelAan: aan('Inzetvoorstellen delen', 'Staat dit uit, dan werkt een link ook niet meer.'),
   },
   vak: {
     vakAan: aan(

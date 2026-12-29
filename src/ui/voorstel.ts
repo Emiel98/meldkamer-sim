@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
+import { live } from 'lit-html/directives/live.js';
 import { ROL, ROLDIENST, DIENST, DIENSTEN, vast, type Rol } from '../spel/eenheden';
 import type { Korps } from '../spel/korps';
 import type { Inzet } from '../spel/meldingen';
@@ -8,6 +9,8 @@ import { ic } from './icons';
 import { korpsNu, zetKorps } from './korps';
 import { SOORTEN, type SoortId } from './soorten';
 import { samen, st, stuur, ververs } from './staat';
+import { INZETLINK, inzetNaarTekst, inzetUitTekst, zelfdeVoorstel } from '../spel/inzetlink';
+import { plus } from '../spel/regels';
 import { soortKeuze } from './zoekveld';
 
 /** Eigen inzetvoorstellen: wat de knop Voorstel kiest per soort melding. Ze horen bij het korps en gelden ook in een lopende dienst. */
@@ -20,6 +23,8 @@ const v = {
   fout: '',
   goed: '',
   bezig: false,
+  /** voorstellen uit een link van een ander */ link: null as Inzet | null,
+  /** wat je uit die link niet wilt */ niet: new Set<string>(),
   /** incident waarvoor je net iets vastlegde */ vast: '',
 };
 const ROLLEN = Object.keys(ROL) as Rol[],
@@ -32,9 +37,25 @@ function kies(k: SoortId): void {
   v.fout = v.goed = '';
   ververs();
 }
-export const voorstelOpen = (): boolean => v.open;
+/** Vist de voorstellen uit de link en haalt ze uit het adres, zodat ze na een keer verversen niet terugkomen. */
+function leesLink(): void {
+  if (!location.hash.startsWith(INZETLINK)) return;
+  v.link = inzetUitTekst(location.hash.slice(INZETLINK.length));
+  v.niet.clear();
+  history.replaceState(null, '', location.pathname + location.search);
+}
+leesLink();
+addEventListener('hashchange', () => {
+  leesLink();
+  ververs();
+});
+/** Een link blijft wachten tot je bent ingelogd en een korps hebt. */
+const linkOpen = (): boolean => !!v.link && !!plus().deelAan && magVoorstel();
+export const voorstelOpen = (): boolean => v.open || linkOpen();
+export const voorstelTitel = (): string => (linkOpen() ? 'Voorstellen van een ander' : 'Jouw inzetvoorstel');
 export function openVoorstel(k?: SoortId): void {
   v.open = true;
+  v.link = null;
   v.soort = '';
   v.fout = v.goed = '';
   if (k) kies(k);
@@ -42,14 +63,18 @@ export function openVoorstel(k?: SoortId): void {
 }
 export const sluitVoorstel = (): void => {
   v.open = false;
+  v.link = null;
   v.soort = '';
   ververs();
 };
-async function bewaar(k: SoortId, rij: Regel[] | null): Promise<boolean> {
-  if (v.bezig) return false;
+function bewaar(k: SoortId, rij: Regel[] | null): Promise<boolean> {
   const lijst: Inzet = { ...eigen() };
   if (rij?.length) lijst[k] = rij;
   else delete lijst[k];
+  return bewaarAlles(lijst);
+}
+async function bewaarAlles(lijst: Inzet): Promise<boolean> {
+  if (v.bezig) return false;
   v.bezig = true;
   v.fout = v.goed = '';
   ververs();
@@ -97,8 +122,54 @@ export function vastleggen(i: Incident): TemplateResult | typeof nothing {
       : nothing
   }<button class="knop" @click=${() => openVoorstel(k)}>Pas mijn voorstel aan</button></div></div>`;
 }
+/** Zet de link klaar om te sturen: op een telefoon via delen, anders gekopieerd. */
+async function deel(l: Inzet): Promise<void> {
+  const link = `${location.origin}/${INZETLINK}${inzetNaarTekst(l)}`;
+  v.fout = v.goed = '';
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches)
+      await navigator.share({ title: 'Meldkamer', text: 'Mijn inzetvoorstel', url: link });
+    else {
+      await navigator.clipboard.writeText(link);
+      v.goed = 'De link is gekopieerd. Stuur hem naar wie je wilt.';
+    }
+  } catch (e) {
+    if ((e as Error)?.name !== 'AbortError') v.fout = 'Kopiëren lukt niet in deze browser.';
+  }
+  ververs();
+}
+const regels = (rij: Regel[]): string => rij.map(([r, n]) => aantal(n, r)).join(', ');
+/** Wat er in een link van een ander zit. Je kiest zelf wat je overneemt. */
+function uitLink(l: Inzet): TemplateResult {
+  const mijn = eigen(),
+    alle = Object.entries(l) as [SoortId, Regel[]][],
+    nieuw = alle.filter(([k, rij]) => !zelfdeVoorstel(rij, mijn[k])),
+    wil = nieuw.filter(([k]) => !v.niet.has(k));
+  return html`<div class="voorstel"><p>${
+    nieuw.length
+      ? 'Iemand deelde deze inzetvoorstellen met je. Kies wat je overneemt. De rest van jouw voorstellen blijft zoals het is.'
+      : 'Je hebt deze voorstellen al.'
+  }</p>${nieuw.map(
+    ([k, rij]) =>
+      html`<label class="linkrij"><input type="checkbox" .checked=${live(!v.niet.has(k))} ?disabled=${v.bezig} @change=${() => {
+        if (!v.niet.delete(k)) v.niet.add(k);
+        ververs();
+      }} /><span><b>${SOORTEN[k].naam}</b><small>${regels(rij)}</small><small class="wordt">Nu: ${regels(mijn[k] ?? gewoon(k)) || 'geen voertuigen'}</small></span></label>`,
+  )}${v.fout ? html`<p class="fout" role="alert">${v.fout}</p>` : nothing}<div class="actierij los">${
+    nieuw.length
+      ? html`<button class="knop groen" ?disabled=${v.bezig || !wil.length} @click=${() =>
+          void bewaarAlles({ ...mijn, ...Object.fromEntries(wil) }).then((ok) => {
+            if (!ok) return;
+            openVoorstel();
+            v.goed = wil.length === 1 ? 'Eén voorstel overgenomen.' : `${wil.length} voorstellen overgenomen.`;
+            ververs();
+          })}>${wil.length === 1 ? 'Neem 1 voorstel over' : `Neem ${wil.length} voorstellen over`}</button>`
+      : nothing
+  }<button class="knop" @click=${sluitVoorstel}>${nieuw.length ? 'Niet nu' : 'Sluit'}</button></div></div>`;
+}
 /** Alle soorten met een eigen voorstel, en het aanpassen van één soort. */
 export function voorstelbewerken(): TemplateResult {
+  if (v.link && linkOpen()) return uitLink(v.link);
   const l = eigen(),
     k = v.soort,
     zet = (rij: Regel[]): void => {
@@ -146,5 +217,5 @@ export function voorstelbewerken(): TemplateResult {
         : nothing
     }
     ${v.fout ? html`<p class="fout" role="alert">${v.fout}</p>` : nothing}${v.goed ? html`<p class="goed" role="status">${v.goed}</p>` : nothing}
-    <h3>Door jou aangepast</h3>${Object.keys(l).length ? (Object.entries(l) as [SoortId, Regel[]][]).map(([q, rij]) => html`<button class="doerij" @click=${() => kies(q)}><span>${SOORTEN[q].naam}<small>${rij.map(([r, n]) => aantal(n, r)).join(', ')}</small></span>${ic.verder}</button>`) : html`<p class="klein">Nog niets. Overal geldt het gewone voorstel.</p>`}</div>`;
+    <h3>Door jou aangepast</h3>${Object.keys(l).length && plus().deelAan ? html`<div class="actierij los"><button class="knop" @click=${() => void deel(l)}>${Object.keys(l).length === 1 ? 'Deel dit voorstel' : 'Deel alle voorstellen'}</button>${k && l[k] && Object.keys(l).length > 1 ? html`<button class="knop" @click=${() => void deel({ [k]: l[k] })}>Deel alleen ${SOORTEN[k].naam.toLowerCase()}</button>` : nothing}</div>` : nothing}${Object.keys(l).length ? (Object.entries(l) as [SoortId, Regel[]][]).map(([q, rij]) => html`<button class="doerij" @click=${() => kies(q)}><span>${SOORTEN[q].naam}<small>${rij.map(([r, n]) => aantal(n, r)).join(', ')}</small></span>${ic.verder}</button>`) : html`<p class="klein">Nog niets. Overal geldt het gewone voorstel.</p>`}</div>`;
 }

@@ -5802,6 +5802,33 @@ b.pin {
 .voorstel h3 {
   margin-top: 6px;
 }
+/* Voorstellen uit een link van een ander. */
+.linkrij {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  background: var(--vak2);
+  border: 1px solid var(--lijn);
+  cursor: pointer;
+}
+.linkrij input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+}
+.linkrij span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.linkrij small {
+  font-size: 14px;
+}
+.linkrij .wordt {
+  color: var(--s);
+}
 .vastleggen {
   border-top: 1px solid var(--lijn);
   padding-top: 10px;

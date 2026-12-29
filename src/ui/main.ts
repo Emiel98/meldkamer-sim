@@ -90,7 +90,7 @@ import { haalVrienden, vriendbalk } from './vrienden';
 import { haalTeam, teamvak } from './team';
 import { eretoast } from './eretekens';
 import { openProbleem, probleemOpen, probleemvenster } from './probleem';
-import { sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
+import { sluitVoorstel, voorstelbewerken, voorstelOpen, voorstelTitel } from './voorstel';
 
 const app = document.getElementById('app')!;
 
@@ -254,7 +254,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
     );
   if (HOOFD && acc.info?.waarschuwing) return waarschuwing();
   if (probleemOpen()) return probleemvenster();
-  if (voorstelOpen()) return venster('Jouw inzetvoorstel', sluitVoorstel, voorstelbewerken());
+  if (voorstelOpen()) return venster(voorstelTitel(), sluitVoorstel, voorstelbewerken());
   switch (ui.venster) {
     case 'instel':
       return venster('Instellingen', dicht, instellingen(x));

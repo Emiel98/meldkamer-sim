@@ -157,6 +157,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Inzetvoorstellen delen',
+    'Stuur je eigen inzetvoorstellen met een link naar een ander. Die kiest zelf wat hij overneemt. Je vindt het bij Jouw inzetvoorstel.',
+  ],
+  [
     'Gespecialiseerde posten',
     'Maak van een post een waterpost, natuurpost of snelwegpost. De voertuigen zijn dan sneller weg naar zulke plekken en je verdient er meer. Tik op je post op de kaart.',
   ],

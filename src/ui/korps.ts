@@ -79,7 +79,7 @@ import { koopvak, magKopen, mkLijst, mkRegel, teKoop, werkkeuze } from './gebied
 import { groeivak, volregel } from './groei';
 import { weekregel, weekvak } from './weekopdrachten';
 import { erevak } from './eretekens';
-import { openVoorstel, sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
+import { openVoorstel, sluitVoorstel, voorstelbewerken, voorstelOpen, voorstelTitel } from './voorstel';
 
 /** Actuele aankoopprijzen, berekend met dezelfde functies als de aankoopacties. */
 function kostenoverzicht(k: Korps, n: Nederland): TemplateResult {
@@ -1371,7 +1371,7 @@ function dialoog(k: Korps, n: Nederland): TemplateResult | typeof nothing {
         })}>${knop}</button><button class="knop" @click=${klik(() => {
         st.zeker = '';
       })}>Toch niet</button></div>`;
-  if (voorstelOpen()) return venster('Jouw inzetvoorstel', sluitVoorstel, voorstelbewerken());
+  if (voorstelOpen()) return venster(voorstelTitel(), sluitVoorstel, voorstelbewerken());
   if (st.zeker === 'opnieuw')
     return venster(
       'Opnieuw beginnen',

@@ -17,6 +17,9 @@
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
+## Inzetvoorstellen delen
+Open Jouw inzetvoorstel en kies Deel alle voorstellen. Je krijgt een link. Wie hem opent, ziet wat er zou veranderen en kiest zelf wat hij overneemt. Alles zit in de link: de server bewaart er niets van. Uitzetten kan in het beheer bij Acties, Extra.
+
 ## Gespecialiseerde posten
 Tik bij Kaart op een eigen post en kies een specialisatie:
 - **Waterpost:** op of bij het water.
