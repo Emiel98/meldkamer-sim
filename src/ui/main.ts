@@ -32,7 +32,7 @@ import { beginStemmen, proefzin, STEMMB, stemmen } from './spraak';
 import { kaart, tekenKaart } from './kaartscherm';
 import { opRoute, routes } from './net';
 import { korpsNu, korpsscherm } from './korps';
-import { NIEUW, NIEUWS, nieuwvenster, weervenster } from './opschaal';
+import { nieuws, NIEUWS, nieuwvenster, weervenster } from './opschaal';
 import { afTekst, oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
 import { metStappen, niveaubericht, stappenbalk } from './niveau';
@@ -192,7 +192,7 @@ function hintbalk(x: Spel): TemplateResult {
       keur.nieuws = NIEUWS;
       bewaarKeur();
     };
-    return html`<div class="hint taak" role="status"><span>Nieuw in het spel: ${NIEUW[0][0].toLowerCase()}.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Nieuw in het spel: ${nieuws()[0][0].toLowerCase()}.</span><button @click=${() => {
       weg();
       ui.venster = 'nieuw';
       ververs();

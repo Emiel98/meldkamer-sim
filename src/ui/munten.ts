@@ -10,13 +10,13 @@ import {
   teKoop,
   voordeel,
   type ArtikelId,
-  type Bestelling,
   type Beurs,
   type Muntregels,
 } from '../spel/munten';
 import { regels } from '../spel/regels';
 import { acc, haalAccount, uitgezet, vraag } from './account';
 import { ic } from './icons';
+import { kassaOpen, kassavenster, openKassa } from './kassa';
 import { venster, ververs } from './staat';
 
 /** Je credits: hoeveel je hebt, wat je ervoor kunt krijgen en waar ze bleven. In de code heten ze munten. */
@@ -63,7 +63,7 @@ export function vraagCredits(b: Omit<Betaling, 'ref'> & { ref?: string }): void 
   void haal();
   ververs();
 }
-export const creditsOpen = (): boolean => !!vraagt || !!kassa;
+export const creditsOpen = (): boolean => !!vraagt || kassaOpen();
 const dicht = (): void => {
   if (!vraagt?.bezig) vraagt = null;
 };
@@ -86,7 +86,7 @@ async function betaal(): Promise<void> {
 }
 export function creditvenster(): TemplateResult | typeof nothing {
   const v = vraagt;
-  if (!v) return kassa ? kassavenster(kassa) : nothing;
+  if (!v) return kassavenster();
   const s = f.b?.saldo,
     mist = s === undefined ? 0 : v.prijs - s;
   return venster(
@@ -99,54 +99,6 @@ export function creditvenster(): TemplateResult | typeof nothing {
   );
 }
 
-/* ---------- Betalen naspelen, alleen op de testsite ---------- */
-let kassa: { b: Bestelling; ref: string; stap: 'kies' | 'bezig' | 'klaar' | 'mis'; fout: string } | null = null;
-/** De speler kiest zelf of de betaling lukt, zodat beide kanten te proberen zijn. */
-async function speelNa(lukt: boolean): Promise<void> {
-  const q = kassa;
-  if (!q || q.stap === 'bezig') return;
-  q.stap = 'bezig';
-  q.fout = '';
-  ververs();
-  try {
-    // Een echte betaling duurt ook even.
-    await new Promise((r) => setTimeout(r, 1200));
-    if (lukt) {
-      f.b = await vraag<Beurs>('/api/account/proefbetaling', { id: q.b.id, cent: q.b.cent, ref: q.ref });
-      await haalAccount();
-    }
-    q.stap = lukt ? 'klaar' : 'mis';
-  } catch (e) {
-    q.stap = 'mis';
-    if (uitgezet(e)) kassa = null;
-    else q.fout = e instanceof Error ? e.message : '';
-  }
-  ververs();
-}
-function kassavenster(q: NonNullable<typeof kassa>): TemplateResult {
-  const sluit = (): void => {
-      if (q.stap !== 'bezig') kassa = null;
-    },
-    knop = (tekst: string, doe: () => void, soort = ''): TemplateResult =>
-      html`<button class="knop ${soort}" @click=${() => {
-        doe();
-        ververs();
-      }}>${tekst}</button>`,
-    tot = acc.info?.premium?.tot;
-  return venster(
-    'Proefbetaling',
-    sluit,
-    html`<dl class="creditsom"><div><dt>Je bestelt</dt><dd>${q.b.naam}</dd></div><div class="over"><dt>Prijs</dt><dd>${prijsTekst(q.b.cent)}</dd></div></dl>${
-      q.stap === 'kies'
-        ? html`<p>Er gaat geen echt geld af. Kies hoe de betaling afloopt.</p><div class="actierij los">${knop('Betaling mislukt', () => void speelNa(false))}${knop('Betaling gelukt', () => void speelNa(true), 'groen')}</div>`
-        : q.stap === 'bezig'
-          ? html`<p role="status">De betaling wordt verwerkt.</p>`
-          : q.stap === 'klaar'
-            ? html`<p class="goed" role="status">Betaald. ${q.b.dagen ? (tot ? `Je hebt premium tot en met ${new Date(tot).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Je hebt nu premium.') : `Je hebt nu ${munten(f.b?.saldo ?? 0)}.`}</p><div class="actierij los">${knop('Klaar', sluit, 'groen')}</div>`
-            : html`<p class="fout" role="alert">${q.fout || 'De betaling is mislukt. Je hebt niets betaald en niets gekregen.'}</p><div class="actierij los">${knop('Sluit', sluit)}${knop('Probeer opnieuw', () => (q.stap = 'kies'), 'groen')}</div>`
-    }`,
-  );
-}
 /** Een knop met het bedrag. Hij blijft ook werken als je te weinig hebt: het venster zegt dan hoeveel je mist. */
 export const creditknop = (prijs: number, wat: string, doe: () => void, uit = false): TemplateResult =>
   html`<button class="knop creditknop" ?disabled=${uit} aria-label="${wat} voor ${munten(prijs)}" title=${munten(prijs)} @click=${doe}>${ic.credit}${prijs.toLocaleString('nl-NL')}</button>`;
@@ -207,8 +159,7 @@ export function bestelvak(): TemplateResult | typeof nothing {
         ververs();
       }}><span class="pakketteken">${x.dagen ? ic.ster : ic.credit}</span><span><b>${x.naam}</b>${x.munten && voordeel(r.pakket, i) ? html`<small>${voordeel(r.pakket, i)}% extra</small>` : nothing}</span><em>${prijsTekst(x.cent)}</em></button>`,
   )}</div><div class="in2 bestel"><button class="knop groen groot" ?disabled=${!proef} @click=${() => {
-    kassa = { b, ref: crypto.randomUUID(), stap: 'kies', fout: '' };
-    ververs();
+    openKassa(b, (x) => (f.b = x));
   }}>Bestel ${b.dagen ? 'premium' : b.naam} voor ${prijsTekst(b.cent)}</button>${proef ? nothing : html`<p>Bestellen kan nog niet. Je kunt hier vast zien wat het gaat kosten.</p>`}</div></section>`;
 }
 /** Nul is iets dat geen credits kostte, zoals premium voor geld. */

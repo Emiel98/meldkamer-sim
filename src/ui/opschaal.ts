@@ -1,3 +1,4 @@
+import { credits } from './munten';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { GRIP, isOudNieuw, gevaarBij, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
 import { type Rol, vast } from '../spel/eenheden';
@@ -172,11 +173,12 @@ export function weervenster(x: Spel): TemplateResult {
 
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-29';
+/** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
+const CREDITNIEUWS: [string, string] = [
+  'Credits verdienen en gebruiken',
+  'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
+];
 export const NIEUW: [string, string][] = [
-  [
-    'Credits verdienen en gebruiken',
-    'Zet het beheer ze aan, dan krijg je credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, of rond een melding eerder af.',
-  ],
   [
     'Zie waar je geld blijft',
     'Bij Overzicht staat nu Geld: wat je verdient en uitgeeft, per week. Een opleidingscentrum kost nog € 75.000. Kocht je er al een? Dan krijg je het verschil terug.',
@@ -284,10 +286,6 @@ export const NIEUW: [string, string][] = [
   [
     'Niemand vrij voor spoed',
     'Je ziet nu welke eenheid naar iets minder dringends rijdt en stuurt hem met één tik naar de spoedmelding. Wacht de politie alleen nog op een ambulance, dan blijft er één auto en kan de rest verder.',
-  ],
-  [
-    'Meekijken door een beheerder',
-    'Een beheerder kan ook zonder je service-pin met je dienst meekijken. Dat zie je dan niet. Wat hij ziet en waarom, staat op de pagina Privacy.',
   ],
   [
     'Zelf een incident maken',
@@ -501,5 +499,7 @@ export const NIEUW: [string, string][] = [
   ],
   ['Twee keer zoveel meldingen', 'Van een gaslucht en een vastzittende lift tot een vermist kind en een schietpartij.'],
 ];
+/** Wat er nu nieuw is. Credits staan er alleen bij als ze te gebruiken zijn. */
+export const nieuws = (): [string, string][] => (credits() ? [CREDITNIEUWS, ...NIEUW] : NIEUW);
 export const nieuwvenster = (dicht: () => void): TemplateResult =>
-  html`<div class="nieuw">${NIEUW.map(([n, t]) => html`<p><b>${n}</b><br />${t}</p>`)}</div><button class="knop groen groot" @click=${dicht}>Aan de slag</button>`;
+  html`<div class="nieuw">${nieuws().map(([n, t]) => html`<p><b>${n}</b><br />${t}</p>`)}</div><button class="knop groen groot" @click=${dicht}>Aan de slag</button>`;
