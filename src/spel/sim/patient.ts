@@ -193,7 +193,9 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       // Een ambulance met plek over neemt ook iemand mee die minder erg gewond is.
       const amb =
         daar.find((e) => (vast(e.id).rol === 'AMB' || (rit && vast(e.id).rol === 'ZA')) && !e.pat) ??
-        (rit || p.kleur === 1 ? undefined : daar.find((e) => e.pat && aanBoord(s, e).length < patPlek(vast(e.id))));
+        (rit || p.kleur === 1
+          ? undefined
+          : daar.find((e) => e.status === 'TP' && e.pat && aanBoord(s, e).length < patPlek(vast(e.id))));
       if (!amb) {
         if (
           daar.length &&

@@ -336,7 +336,7 @@ gas!: Het ruikt zoet, en er komt damp af.
 +buiten: Iedereen staat al op de parkeerplaats.
 +afstand: Goed, we lopen verder weg, tegen de wind in.
 waarmee: Op de parkeerplaats, bij de vlaggen.
-= TS GS OVD PO AMB
+= TS OVD PO AMB
 - Wij gaan er niet in voordat er gemeten is.
 * Ogen en keel geprikkeld/ROOK/SEH/2/25-55
 * Benauwd/LONG/SEH/2/25-55
@@ -355,7 +355,7 @@ klachten: Nee, ik sta een eind weg.
 +afstand: Ik houd de hond kort en ik blijf hier.
 waarmee: Bij de bocht, naast mijn fiets.
 x net gemeente
-= TS GS PO
+= TS PO
 - Een vat lekt. Wij wachten op de verkenner.
 1 De vaten zijn afgevoerd en de grond is schoongemaakt.
 2 De sloot moest helemaal worden leeggepompt.

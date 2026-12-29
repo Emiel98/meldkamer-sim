@@ -51,7 +51,12 @@ export function stapStof(
   if (s.tijd - Math.max(sinds, z.laterGemeld ?? 0) < KIJKT) return true;
   z.stof = s.tijd;
   const vraag = (rol: 'SB' | 'GS', genoeg: boolean, zin: string, anders: string): void => {
-    if (genoeg) return;
+    if (genoeg) {
+      // Wie hem al stuurde, stuurde niet te veel.
+      if (komt.some((v) => heeftRol(v, [rol])) && !nodigNu(z).some((x) => x.rol.includes(rol)))
+        z.extra.push({ rol: [rol], n: 1 });
+      return;
+    }
     if (!kanRol([rol])) {
       praat(s, eerste, `${zin} ${anders}`, { incident: i.id });
       return;

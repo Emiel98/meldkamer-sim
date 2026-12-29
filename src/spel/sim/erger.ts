@@ -1,7 +1,7 @@
 /** Een melding die uit de hand kan lopen. Is er op tijd genoeg hulp, dan blijft hij klein; anders wordt hij erger. */
 import { rollenVan } from '../meenemen';
 import { type Eenheid, type Rol, vast } from '../eenheden';
-import type { Erger, Melding } from '../meldingen';
+import type { Erger, Melding, Nodig } from '../meldingen';
 import { ergerRegels } from '../regels';
 import { kans, noteer } from './basis';
 import { bel } from './gesprek';
@@ -75,6 +75,8 @@ export function teLaat(s: Spel, z: Zaak, m: Melding): void {
   s.gesprekken[s.gesprekken.length - 1].weer = true;
 }
 
+/** Schuim en een meting maken het werk korter, maar zonder wordt het niet erger. */
+const werk = (l: Nodig[]): Nodig[] => l.filter((x) => x.rol[0] !== 'SB' && x.rol[0] !== 'GS');
 /** Kijkt na aankomst of het erger wordt. Geeft `true` zolang dat nog kan, want dan is het incident nog niet klaar. */
 export function stapErger(
   s: Spel,
@@ -95,17 +97,19 @@ export function stapErger(
   }
   if (s.tijd < Math.max(sinds, z.erger?.op ?? 0) + (e.na ?? NA)) return true;
   const er = aanwezig(s, z);
-  const mist = tekort(nodigNu(z), er).length > 0,
+  const mist = tekort(werk(nodigNu(z)), er).length > 0,
     // Wat een eenheid pas ter plaatse vroeg, telt vanaf dat moment: dat kon de speler niet eerder weten.
-    eerder =
-      tekort(samen([...m.nodig, ...z.extra.filter((x) => !z.stof || !['SB', 'GS'].includes(x.rol[0]))], z.id), er)
-        .length > 0,
-    duur = eerder ? wachtTot(s, z, i, s.tijd) : s.tijd - (z.laterGemeld ?? z.stof ?? s.tijd),
+    eerder = tekort(samen(werk([...m.nodig, ...z.extra]), z.id), er).length > 0,
+    duur = eerder ? wachtTot(s, z, i, s.tijd) : s.tijd - (z.laterGemeld ?? s.tijd),
     // Kwam de eerste al te laat, dan is het bij aankomst zeker erger, ook als de beller niet terugbelde.
     eersteLaat = !z.erger?.n && wachtTot(s, z, i, sinds) >= grens(m),
     laat = eersteLaat || (mist && duur > grens(m) + (e.na ?? NA));
   // Is alles wat dan nodig zou zijn er al, of rijdt het al, dan blijft het klein.
-  if (!laat && e.nodig.length && !tekort(samen([...nodigNu(z), ...e.nodig], z.id), [...er, ...opRol(s, z)]).length) {
+  if (
+    !laat &&
+    e.nodig.length &&
+    !tekort(samen(werk([...nodigNu(z), ...e.nodig]), z.id), [...er, ...opRol(s, z)]).length
+  ) {
     z.erger = { ...(z.erger ?? { n: 0, op: s.tijd }), uit: true, voor: true };
     return false;
   }
