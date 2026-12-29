@@ -5491,6 +5491,39 @@ b.pin {
     scrollbar-width: none;
   }
 }
+/* Op een smalle telefoon staan de tellers op hun knop, anders past het menu niet meer in de balk. */
+@media (max-width: 480px) {
+  .balk {
+    gap: 0;
+  }
+  .balk > .knop {
+    position: relative;
+  }
+  .balk > .knop .tel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  .agendaknop {
+    position: relative;
+    padding-right: 11px;
+  }
+  .agendaknop b {
+    position: absolute;
+    top: 3px;
+    right: 2px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 340px) {
+  .balk > .knop {
+    padding: 6px 4px;
+  }
+}
 
 .kiesrij > .knop {
   margin: 6px 6px 0 0;
