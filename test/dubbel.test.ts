@@ -319,6 +319,9 @@ describe('patiënten en verdachten meenemen', () => {
     zetRegels({ ...STANDAARDREGELS, plus: { patAMB: 2, celNH: 3 } });
     expect([patPlek('AMB'), celPlek({ rol: 'NH' } as never)]).toEqual([2, 3]);
   });
+  it('op een paard gaat niemand mee', () => {
+    expect([celPlek({ rol: 'ME', type: 'BB' }), meeTekst({ rol: 'ME', type: 'BB' })]).toEqual([0, '']);
+  });
   it('een ambulancebus neemt in één rit iedereen mee naar hetzelfde ziekenhuis', () => {
     const amb = STANDAARD.eenheden.find((v) => v.rol === 'AMB')!.id,
       s = dienst({ [amb]: 'GB' });

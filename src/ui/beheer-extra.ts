@@ -4,7 +4,7 @@ import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { ROL, ROLDIENST, ROLLEN, type Rol } from '../spel/eenheden';
 import { euro, wagenEis, wagenNaam } from '../spel/korps';
-import { UITVOERING, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
+import { UITVOERING, uitvoeringenVan, type Uitvoering, tePaard } from '../spel/uitvoering';
 import {
   PLOEGPAREN,
   PLUSBLAD,
@@ -89,7 +89,8 @@ const alsTekst = (r: Record<Pluskey, number>): Vorm =>
 
 /** Binnen het blok van een voertuig hoeft zijn naam er niet meer voor te staan. */
 function veldnaam(k: Pluskey, x: Wagensoort): string {
-  if (PLOEGPAREN.some(([min]) => min === k)) return 'Mensen op het voertuig';
+  if (PLOEGPAREN.some(([min]) => min === k))
+    return tePaard(x.type) ? 'Ruiters, elk op een eigen paard' : 'Mensen op het voertuig';
   if (/^schuim|Schuim$/.test(k)) return 'Schuim';
   if (k.startsWith('water')) return 'Water in de tank';
   return veldkort(k, wagenNaam(x));
@@ -176,7 +177,9 @@ export function extrabeheer(): TemplateResult {
       },
     )}>${tekening(x.rol, x.type)}<span><b>${wagenNaam(x)}</b><small>${[
       uit ? 'Niet te koop' : euro(eis.prijs),
-      w[min] === w[max] ? `${w[min]} ${w[min] === '1' ? 'persoon' : 'mensen'}` : `${w[min]} tot ${w[max]} mensen`,
+      w[min] === w[max]
+        ? `${w[min]} ${tePaard(x.type) ? (w[min] === '1' ? 'ruiter' : 'ruiters') : w[min] === '1' ? 'persoon' : 'mensen'}`
+        : `${w[min]} tot ${w[max]} ${tePaard(x.type) ? 'ruiters' : 'mensen'}`,
       ...(liter && w[liter] !== '0' ? [`${Number(w[liter]).toLocaleString('nl-NL')} liter`] : []),
       ...(mee && Number(w[mee])
         ? [

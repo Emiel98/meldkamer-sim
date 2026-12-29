@@ -78,6 +78,7 @@ const TEKENING: Record<Rol, TemplateResult> = {
   MMT: svg`<path d="M22 12h16q12 0 15 8 0 4-6 4H26q-6 0-7-6L4 14V9h3l3 3.500z" fill=${G}/><path d="M38 14q8 0 11 5H38z" fill=${RUIT}/><path d="M10 6h48M34 6v6M26 28.500h26M30 24v4.500M46 24v4.500M5.500 6v8" stroke="#cfdbe4" stroke-width="1.800" fill="none"/><path d="M22 18.500h14" stroke=${B} stroke-width="2.200"/>`,
 };
 /** Wat er anders uitziet dan de gewone soort. */
+const PAARD = svg`<path d="M12 27l3-9q-6 0-8 5l-1-1q1-8 9-8h17l6-8 2-3 1.500 2.500 4.500 4-1.500 2.500-4.500-1-3 8 1 8h-3l-2-7H21l-5 7z" fill="#8a5a35"/><path d="M26 14l1-8h4l1 4 4 1" stroke=${B} stroke-width="3.500" fill="none" stroke-linejoin="round"/><path d="M27 14l2 7" stroke=${RUIT} stroke-width="2.500"/><circle cx="29" cy="3.500" r="2.700" fill=${W}/><path d="M20 14.500h13v2.500H20z" fill=${W}/>`;
 const SOORT: Record<Uitvoering, TemplateResult> = {
   SI: bus(
     R,
@@ -135,7 +136,8 @@ const SOORT: Record<Uitvoering, TemplateResult> = {
     '#d5dee5',
     svg`<path d="M8 9.500h22v7H8zM13.500 9.500v7M19 9.500v7M24.500 9.500v7" fill=${RUIT} stroke="#8fa3b2" stroke-width="1.200"/>`,
   ),
-  BB: svg`<path d="M12 27l3-9q-6 0-8 5l-1-1q1-8 9-8h17l6-8 2-3 1.500 2.500 4.500 4-1.500 2.500-4.500-1-3 8 1 8h-3l-2-7H21l-5 7z" fill="#8a5a35"/><path d="M26 14l1-8h4l1 4 4 1" stroke=${B} stroke-width="3.500" fill="none" stroke-linejoin="round"/><path d="M27 14l2 7" stroke=${RUIT} stroke-width="2.500"/><circle cx="29" cy="3.500" r="2.700" fill=${W}/><path d="M20 14.500h13v2.500H20z" fill=${W}/>`,
+  // Twee ruiters naast elkaar, want het is altijd een groep.
+  BB: svg`<g transform="translate(23 5) scale(.8)" opacity=".75">${PAARD}</g><g transform="translate(-3 5) scale(.8)">${PAARD}</g>`,
   MA: suv(G, B, svg`<path d="M48 17h2.500v-2h2v2H55v2h-2.500v2h-2v-2H48z" fill=${R}/>`),
   RA: suv(G, B),
   OG: suv(G, R, svg`<path d="M9 23.500h12M27 23.500h12" stroke=${B} stroke-width="2"/>`),

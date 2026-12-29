@@ -10,7 +10,7 @@ import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
 import { droneRegels, gebiedRegels, plus } from '../spel/regels';
 import { schuim, waterTekst } from '../spel/tank';
-import { UITVOERING, UITVOERINGEN, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
+import { UITVOERING, UITVOERINGEN, uitvoeringenVan, type Uitvoering, tePaard } from '../spel/uitvoering';
 import { heeft, premiumeinde, topTempo } from './premium';
 import {
   dronePiloot,
@@ -1170,7 +1170,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
               prijs = wagenPrijs(k, r, Date.now(), type),
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
               wacht = nogTot(k, r);
-            return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
+            return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
               wacht
                 ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
                 : p
@@ -1272,8 +1272,10 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
   }`;
 }
 /** `4 tot 6 mensen`, `2 mensen` of `Eén persoon`. */
-const ploegTekst = (x: { bemand: number; plek: number }): string =>
-  x.plek > x.bemand ? `${x.bemand} tot ${x.plek} mensen` : x.bemand === 1 ? 'Eén persoon' : `${x.bemand} mensen`;
+const ploegTekst = (x: { bemand: number; plek: number }, type?: Uitvoering): string => {
+  const wie = tePaard(type) ? 'ruiters' : 'mensen';
+  return x.plek > x.bemand ? `${x.bemand} tot ${x.plek} ${wie}` : x.bemand === 1 ? 'Eén persoon' : `${x.bemand} ${wie}`;
+};
 /** De plekken op een voertuig. Tik op een plek om te kiezen wie er rijdt. */
 function plekken(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult {
   const x = wagenEis(w.rol, w.type, w.hang),
@@ -1538,7 +1540,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
     b = bez.get(w.id)!,
     l = postenVoor(k, n, ROLDIENST[w.rol]).filter((p) => magOp(w.rol, p.soort)),
     x = wagenEis(w.rol, w.type, w.hang);
-  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
+  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x, w.type)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}
     ${l.length > 1 ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }), 'Staat op') : html`<p>Staat op ${postNaam(w.post)}.</p>`}
     ${diensttijd(w)}

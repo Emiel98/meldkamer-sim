@@ -7,8 +7,8 @@ import type { Wagensoort } from './route';
 export type Natte = 'SI' | 'TT' | 'NB' | 'CT' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT' | 'OR';
 /** Voertuigen van de politie en de marechaussee. */
 export type Ziek = 'IC' | 'TA' | 'GB';
-export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BB' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
-export type Uitvoering = Natte | Blauw | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW' | 'GB';
+export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
+export type Uitvoering = Natte | Blauw | 'BB' | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW' | 'GB';
 export interface Uitvoerdata {
   rol: Rol;
   naam: string;
@@ -251,7 +251,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     rol: 'ME',
     naam: 'Politie te paard',
     kort: 'BP',
-    uitleg: 'Vier paarden in een vrachtwagen. Maakt indruk op een grote groep.',
+    uitleg: 'Elke ruiter heeft een eigen paard. Samen komen ze in een vrachtwagen. Maakt indruk op een grote groep.',
     prijs: 22000,
     water: 0,
     meer: 0,
@@ -487,4 +487,8 @@ export const isMotor = (v: Soortig): boolean =>
 export const gewoonCel = (v: Soortig): number =>
   data(v)?.cel ?? (['NH', 'VK'].includes(typeof v === 'string' ? v : v.rol) ? 1 : 0);
 export const isZiek = (u: Uitvoering): u is Ziek => UITVOERING[u].rol === 'AMB';
-export const isBlauw = (u: Uitvoering): u is Blauw => ['NH', 'VK', 'HG', 'ME', 'AT'].includes(UITVOERING[u].rol);
+/** Wie te paard gaat, zit er alleen op: zoveel mensen, zoveel paarden. */
+export const tePaard = (u?: Uitvoering): boolean => u === 'BB';
+/** Politie die iemand mee kan nemen. Op een paard kan dat niet. */
+export const isBlauw = (u: Uitvoering): u is Blauw =>
+  !tePaard(u) && ['NH', 'VK', 'HG', 'ME', 'AT'].includes(UITVOERING[u].rol);
