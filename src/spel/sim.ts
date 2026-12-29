@@ -41,6 +41,8 @@ export {
   zaakVan,
   gesprekNu,
   incidentNu,
+  stuurt,
+  STUREND,
   takenVan,
   vlootVoor,
   wieDoet,

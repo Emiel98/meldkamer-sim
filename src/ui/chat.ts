@@ -3,13 +3,13 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, vast, type Eenheid } from '../spel/eenheden';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS, WIL } from '../spel/instantie';
-import { incidentNu, klok, vrij, type Opdracht, type Porto, type Spel, magAntwoord } from '../spel/sim';
+import { incidentNu, klok, STUREND, vrij, type Opdracht, type Porto, type Spel, magAntwoord } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { EXTERN, EXTERNEN, type ExternId } from '../spel/zorg';
 import { ic } from './icons';
 import { ergerknop, grootknop } from './opschaal';
 import { chat } from './regie';
-import { over, samen, st, statusVlak, stuur, ui, ververs, waarTekst } from './staat';
+import { over, samen, st, statusVlak, stuur, ui, vanMij, ververs, waarTekst } from './staat';
 
 /** Vaste vragen en opdrachten voor een eenheid. */
 const VRAGEN: [Opdracht, string][] = [
@@ -42,7 +42,7 @@ export function vragenknoppen(e: Eenheid): TemplateResult {
               : k === 'sitrep' || k === 'positie'
                 ? true
                 : bezig;
-  return html`<div class="opdrachten">${VRAGEN.filter(([k]) => mag(k)).map(([k, n]) => html`<button class="knop" @click=${() => stuur({ d: 'opdracht', eenheid: e.id, wat: k })}>${n}</button>`)}</div>`;
+  return html`<div class="opdrachten">${VRAGEN.filter(([k]) => mag(k) && (!STUREND.includes(k) || !st.s || vanMij(st.s, e.id))).map(([k, n]) => html`<button class="knop" @click=${() => stuur({ d: 'opdracht', eenheid: e.id, wat: k })}>${n}</button>`)}</div>`;
 }
 /** Het nieuwste bericht van deze eenheid waar je nog niets op zei. Na een kwartier hoeft dat niet meer. */
 export { magAntwoord };

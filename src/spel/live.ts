@@ -14,6 +14,7 @@ export interface Kort {
   klaar: number;
   samen: number;
   kamer: string;
+  /** wat deze speler doet, als hij met anderen speelt */ rol?: string;
   /** stap van de leerdienst, of `klaar` */ les?: string;
 }
 export interface Aanwezig {

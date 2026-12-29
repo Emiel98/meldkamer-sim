@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Dienst, Rol } from '../src/spel/eenheden';
 import { gebruik, STANDAARD, type Kamer } from '../src/spel/kamer';
+import { groepVan } from '../src/spel/groep';
+import { KMKAMER } from '../src/spel/kmproef';
 import { melding, MELDINGEN } from '../src/spel/meldingen';
 import { schat, type Routes } from '../src/spel/route';
 import { allesVol, dienstenVan, doe, nieuwSpel, ruimte, stap, werk, type Spel } from '../src/spel/sim';
@@ -121,5 +123,52 @@ describe('niet meer meldingen dan je aankunt', () => {
     for (let n = 0; n < 5; n++) doe(s, { d: 'extra', m: 'hart', w: n }, R);
     expect(Object.keys(s.zaken)).toHaveLength(5);
     expect(werk(s).am.nu).toBeGreaterThan(werk(s).am.max);
+  });
+});
+
+describe('de rij aan de telefoon', () => {
+  // Wie nog eens belt over hetzelfde, telt hier niet mee: die komt altijd door.
+  const telop = (s: Spel): number => {
+    let top = 0;
+    for (let t = 0; t < 1800; t++) {
+      stap(s, 1, R);
+      top = Math.max(
+        top,
+        new Set(
+          s.gesprekken.filter((g, i) => g.status === 'belt' && s.gesprekken.findIndex((q) => q.zaak === g.zaak) === i),
+        ).size,
+      );
+    }
+    return top;
+  };
+  it('ook met een groot korps op 8x wachten er hooguit zes bellers voor één speler', () => {
+    const top = telop(dienst(korps(40, 15, 20), 3));
+    expect(top).toBeGreaterThan(3);
+    expect(top).toBeLessThanOrEqual(6);
+  });
+  it('nemen twee spelers op, dan mogen het er twee keer zoveel zijn', () => {
+    const s = dienst(korps(40, 15, 20), 3);
+    s.plekken = {
+      '1': { naam: 'A', rol: 'Aanname', taken: ['bel'], leider: true },
+      '2': { naam: 'B', rol: 'Aanname', taken: ['bel'] },
+      '3': { naam: 'C', rol: 'Alle uitgiftes', taken: ['po', 'km', 'br', 'am'] },
+    } as Spel['plekken'];
+    const top = telop(s);
+    expect(top).toBeGreaterThan(6);
+    expect(top).toBeLessThanOrEqual(12);
+  });
+});
+describe('wie telt voor de drukte', () => {
+  it('telt alleen voertuigen die een melding zelf aankunnen, en de marechaussee apart', () => {
+    expect(werk(dienst(korps(3, 2, 2, ['HG', 'HW', 'HV', 'WO', 'OVD']), 1))).toMatchObject({
+      po: { max: 4 },
+      br: { max: 3 },
+      am: { max: 3 },
+      km: { max: 1 },
+    });
+    const w = werk(dienst(KMKAMER, 1)),
+      km = KMKAMER.eenheden.filter((e) => groepVan(e) === 'km' && !['OVDP', 'HG'].includes(e.rol)).length;
+    expect(w.km.max).toBe(km + 1);
+    expect(dienstenVan(melding('kmscooter'))).toEqual(['km']);
   });
 });

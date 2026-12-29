@@ -1,10 +1,12 @@
-/** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. */
+/** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. De marechaussee telt apart. */
 import { rollenVan } from '../meenemen';
-import { type Dienst, DIENSTEN, eigenVloot, type Nodigrol, vast, nodigDienst } from '../eenheden';
+import { eigenVloot, type Nodigrol, vast } from '../eenheden';
+import { type Groep, GROEPEN, groepVan, nodigGroep } from '../groep';
 import { melding, type Melding } from '../meldingen';
 import type { Prio } from '../route';
 import { vrijOver } from './alarm';
-import { looptAf } from './basis';
+import { plus } from '../regels';
+import { looptAf, takenVan } from './basis';
 import { samen, tekort } from './kiezen';
 import { anderNu, opTijd } from './rooster';
 import type { Spel } from './types';
@@ -14,8 +16,8 @@ const EXTRA = 1;
 /** Bellers voor wie niemand hoeft te rijden: hooguit zoveel tegelijk, en iets meer bij een groot korps. */
 const LOS = 2,
   LOSDEEL = 4;
-/** Deze gaan mee, maar kunnen een melding niet alleen aan. */
-const TELTNIET: Nodigrol[] = ['OVDP', 'OVD', 'OVDG', 'MMT', 'ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
+/** Alleen deze kunnen een melding zelf aan. Een hoogwerker of een hond gaat mee, maar geeft geen ruimte voor meer meldingen. */
+const TELT: Nodigrol[] = ['NH', 'VK', 'KM', 'TS', 'AMB', 'RR', 'ZA'];
 /** Zoveel seconden wacht een melding op ruimte. Daarna vervalt hij, zodat er niet ineens een hele rij komt. */
 const GEDULD = 600;
 /** Zover vooruit mag een melding die wel kan, eerder komen in plaats van een die moet wachten. */
@@ -23,13 +25,13 @@ const VOORUIT = 900;
 
 const rollen = (): Set<Nodigrol> => new Set(eigenVloot().flatMap(rollenVan));
 /** Welke diensten bij deze melding moeten zijn, ook wat later pas nodig blijkt. Wat je niet hebt, telt niet. */
-export function dienstenVan(m: Melding, heb = rollen()): Dienst[] {
-  const uit = new Set<Dienst>(m.jacht ? ['po'] : []);
+export function dienstenVan(m: Melding, heb = rollen()): Groep[] {
+  const uit = new Set<Groep>(m.jacht ? ['po'] : []);
   for (const x of [...m.nodig, ...(m.later?.nodig ?? [])]) {
     const rol = x.rol.find((r) => heb.has(r));
-    if (rol) uit.add(nodigDienst(rol));
+    if (rol) uit.add(nodigGroep(rol));
   }
-  return DIENSTEN.filter((d) => uit.has(d));
+  return GROEPEN.filter((d) => uit.has(d));
 }
 /** De zaken die nu nog werk vragen. Wat is afgehandeld en alleen nog dicht moet, telt niet. */
 function bezig(s: Spel): Set<string> {
@@ -44,14 +46,21 @@ function bezig(s: Spel): Set<string> {
   return uit;
 }
 
+/** Wacht er al genoeg aan de telefoon? Hoe meer spelers opnemen, hoe meer er mogen wachten. */
+export function rijVol(s: Spel): boolean {
+  const nemenOp = Object.keys(s.plekken).filter((k) => takenVan(s, k).includes('bel')).length;
+  return s.gesprekken.filter((g) => g.status === 'belt').length >= plus().belMax * Math.max(1, nemenOp);
+}
+
 interface Drukte {
   nu: number;
   max: number;
 }
 /** Hoeveel meldingen elke dienst nu heeft, en hoeveel het er tegelijk mogen zijn. `los` zijn de meldingen zonder dienst. */
-export function werk(s: Spel): Record<Dienst | 'los', Drukte> {
-  const uit: Record<Dienst | 'los', Drukte> = {
+export function werk(s: Spel): Record<Groep | 'los', Drukte> {
+  const uit: Record<Groep | 'los', Drukte> = {
       po: { nu: 0, max: EXTRA },
+      km: { nu: 0, max: EXTRA },
       br: { nu: 0, max: EXTRA },
       am: { nu: 0, max: EXTRA },
       los: { nu: 0, max: 0 },
@@ -60,8 +69,8 @@ export function werk(s: Spel): Record<Dienst | 'los', Drukte> {
   let wagens = 0;
   for (const e of s.eenheden) {
     const v = vast(e.id);
-    if (!v.leen && e.status !== 'BD' && !TELTNIET.includes(v.rol)) {
-      uit[v.dienst].max++;
+    if (!v.leen && e.status !== 'BD' && rollenVan(v).some((x) => TELT.includes(x))) {
+      uit[groepVan(v)].max++;
       wagens++;
     }
   }
@@ -75,7 +84,7 @@ export function werk(s: Spel): Record<Dienst | 'los', Drukte> {
 }
 /** Heeft elke dienst die je hebt nu zijn handen vol? */
 export const allesVol = (s: Spel, w = werk(s)): boolean => {
-  const l = DIENSTEN.filter((d) => eigenVloot().some((v) => v.dienst === d));
+  const l = GROEPEN.filter((d) => eigenVloot().some((v) => groepVan(v) === d));
   return l.length > 0 && l.every((d) => w[d].nu >= w[d].max);
 };
 /** Zo snel moet er iemand vrij zijn voor een nieuwe melding, per prioriteit. Wat kan wachten, mag altijd komen. */
@@ -131,12 +140,13 @@ export function ruimte(s: Spel, m: Melding, st = standNu(s)): boolean {
  */
 export function volgende(s: Spel): Spel['rooster'][number] | undefined {
   if (!s.rooster.length || s.rooster[0].t > s.tijd) return undefined;
-  const st = standNu(s);
+  const st = standNu(s),
+    vol = !s.les && rijVol(s);
   while (s.rooster.length && s.rooster[0].t <= s.tijd) {
     const x = s.rooster[0];
-    if (s.les || ruimte(s, melding(x.m), st)) return s.rooster.shift();
+    if (s.les || (!vol && ruimte(s, melding(x.m), st))) return s.rooster.shift();
     const k = s.rooster.findIndex(
-      (y) => y.t <= s.tijd + VOORUIT && opTijd(s, melding(y.m)) && ruimte(s, melding(y.m), st),
+      (y) => !vol && y.t <= s.tijd + VOORUIT && opTijd(s, melding(y.m)) && ruimte(s, melding(y.m), st),
     );
     if (k > 0) {
       const [y] = s.rooster.splice(k, 1);
@@ -152,7 +162,7 @@ export function volgende(s: Spel): Spel['rooster'][number] | undefined {
       const j = s.recent.lastIndexOf(x.m);
       if (j >= 0) s.recent.splice(j, 1);
     };
-    const y = looptAf(s) || allesVol(s, st.w) ? undefined : anderNu(s, (m) => ruimte(s, m, st));
+    const y = vol || looptAf(s) || allesVol(s, st.w) ? undefined : anderNu(s, (m) => ruimte(s, m, st));
     if (y) {
       vergeet();
       return y;

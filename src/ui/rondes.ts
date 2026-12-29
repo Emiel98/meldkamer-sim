@@ -11,7 +11,7 @@ import { ic } from './icons';
 import type { Kaart } from './kaart';
 import { routes } from './net';
 import { zetKorps } from './korps';
-import { samen, st, stuur, ververs } from './staat';
+import { samen, st, stuur, vanMij, ververs } from './staat';
 
 /** Eigen surveillanceroutes op de kaart: tekenen, bewaren en een eenheid erheen sturen. */
 export const rondes = {
@@ -154,7 +154,12 @@ export function rondevak(x: Spel | null): TemplateResult | typeof nothing {
       ? l.map((r) => {
           const rijdt = x.eenheden.filter((e) => e.ronde === r.id).map((e) => e.id),
             vrij = x.eenheden.filter(
-              (e) => SURVROLLEN.includes(vast(e.id).rol) && e.status !== 'BD' && e.ronde !== r.id && !e.incident,
+              (e) =>
+                vanMij(x, e.id) &&
+                SURVROLLEN.includes(vast(e.id).rol) &&
+                e.status !== 'BD' &&
+                e.ronde !== r.id &&
+                !e.incident,
             );
           return html`<div class="ronde"><button class="knop ${rondes.zie === r.id ? 'aan' : ''}" aria-pressed=${rondes.zie === r.id} @click=${() => {
             rondes.zie = rondes.zie === r.id ? '' : r.id;
@@ -165,7 +170,7 @@ export function rondevak(x: Spel | null): TemplateResult | typeof nothing {
               ? html`<label class="naamveld">Stuur een eenheid<select .value=${live('')} @change=${(e: Event) => {
                   const id = (e.target as HTMLSelectElement).value;
                   if (id) stuur({ d: 'surveilleer', eenheid: id, aan: true, ronde: r.id });
-                }}><option value="">${vrij.length ? 'Kies een eenheid' : 'Niemand vrij'}</option>${vrij.map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><div class="opdrachten">${rijdt.map((id) => html`<button class="knop" @click=${() => stuur({ d: 'surveilleer', eenheid: id, aan: false })}>Stop ${id}</button>`)}<button class="knop" @click=${() => {
+                }}><option value="">${vrij.length ? 'Kies een eenheid' : 'Niemand vrij'}</option>${vrij.map((e) => html`<option value=${e.id}>${e.id}</option>`)}</select></label><div class="opdrachten">${rijdt.filter((id) => vanMij(x, id)).map((id) => html`<button class="knop" @click=${() => stuur({ d: 'surveilleer', eenheid: id, aan: false })}>Stop ${id}</button>`)}<button class="knop" @click=${() => {
                   rondes.nieuw = { ...r, punten: r.punten.map((p): LL => [...p]) };
                   rondes.fout = '';
                   ververs();

@@ -742,6 +742,14 @@ export const PLUSVELD = {
     pechVol: getal('Kans op pech bij 100% slijtage', 'Per rit.', '%', 14, 0, 100),
   },
   kansen: {
+    belMax: getal(
+      'Wachtende bellers',
+      'Hooguit zoveel tegelijk, voor elke speler die opneemt. Daarna komt er even geen nieuwe beller bij.',
+      'stuks',
+      6,
+      1,
+      50,
+    ),
     jachtKans: getal('Achtervolgingen', 'Deel van de meldingen voor de politie.', '%', 8, 0, 100),
     lastigKans: getal('Lastige bellers', 'Alleen bij een speler op het hoogste niveau.', '%', 15, 0, 100),
     feestKans: getal('Meldingen die bij een feestdag horen', 'Als er zo een past bij die dag.', '%', 60, 0, 100),

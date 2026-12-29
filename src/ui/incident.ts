@@ -51,6 +51,7 @@ import {
   duurTekst,
   getal,
   mijnTaken,
+  vanMij,
   minuten,
   openEenheid,
   opWerkplek,
@@ -258,7 +259,7 @@ export function alarmering(x: Spel, i: Incident): TemplateResult {
         .map((t) => {
           const r = t.runs[t.runs.length - 1],
             mis = r.uit === 'mis';
-          return html`<div class="taak ${t.weg ? 'weg' : ''} ${mis && !t.weg ? 'mis' : ''}"><b>${t.eenheid}</b><small>${t.weg ? 'Inzet beëindigd' : mis ? 'Pager niet bereikt' : r.uit === 'ok' ? 'Alarm ontvangen' : 'Alarm wordt verstuurd'}${t.weg ? '' : `, ${klok(x, r.t)}`}${t.runs.length > 1 ? `, ${t.runs.length} keer` : ''}</small>${mis && !t.weg ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: t.eenheid })}>Opnieuw</button>` : r.uit === 'ok' ? html`<i class="ok">${ic.ok}</i>` : html`<i></i>`}</div>`;
+          return html`<div class="taak ${t.weg ? 'weg' : ''} ${mis && !t.weg ? 'mis' : ''}"><b>${t.eenheid}</b><small>${t.weg ? 'Inzet beëindigd' : mis ? 'Pager niet bereikt' : r.uit === 'ok' ? 'Alarm ontvangen' : 'Alarm wordt verstuurd'}${t.weg ? '' : `, ${klok(x, r.t)}`}${t.runs.length > 1 ? `, ${t.runs.length} keer` : ''}</small>${mis && !t.weg && vanMij(x, t.eenheid) ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: t.eenheid })}>Opnieuw</button>` : r.uit === 'ok' ? html`<i class="ok">${ic.ok}</i>` : html`<i></i>`}</div>`;
         })}`,
   )}`;
 }
@@ -410,7 +411,7 @@ export function inzetDelen(
       bezig
         ? html`<div class="diensttitel">Ingezet</div>${i.eenheden.map((id) => {
             const e = eenheid(x, id);
-            return html`<div class="een ingezet ${e.sa ? 'wil' : ''}">${statusVlak(e.status, e.id)}<button class="naam" @click=${() => openEenheid(id)}>${id}</button><small>${e.sa ? 'Spraakaanvraag' : vast(id).naam}</small><span>${over(x, id)} ${e.sa ? html`<button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button>` : e.mislukt ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Opnieuw</button>` : e.status === 'VV' || e.status === 'OV' ? html`<button class="knop" @click=${() => openChat(id)}>Chat</button>` : html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Terug</button>`}</span></div>`;
+            return html`<div class="een ingezet ${e.sa ? 'wil' : ''}">${statusVlak(e.status, e.id)}<button class="naam" @click=${() => openEenheid(id)}>${id}</button><small>${e.sa ? 'Spraakaanvraag' : vast(id).naam}</small><span>${over(x, id)} ${e.sa ? html`<button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button>` : e.mislukt && vanMij(x, id) ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Opnieuw</button>` : e.status === 'VV' || e.status === 'OV' || !vanMij(x, id) ? html`<button class="knop" @click=${() => openChat(id)}>Chat</button>` : html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Terug</button>`}</span></div>`;
           })}`
         : nothing
     }

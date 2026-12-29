@@ -1660,6 +1660,10 @@ legend {
   padding: 6px 10px;
   flex-wrap: wrap;
 }
+.kijkbalk b small {
+  display: block;
+  font-weight: 400;
+}
 .kijkbalk form {
   display: flex;
   gap: 5px;
@@ -2490,16 +2494,14 @@ dialog .zeg {
 }
 .taken {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   width: 100%;
 }
 .taken .knop {
   min-height: 44px;
   padding: 6px 4px;
-}
-.taken.snel {
-  grid-template-columns: repeat(3, 1fr);
 }
 .taken.snel .knop {
   min-height: 40px;
@@ -2535,7 +2537,11 @@ dialog .zeg {
 }
 @media (max-width: 480px) {
   .taken:not(.snel) {
-    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .taken:not(.snel) .taak:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 .balken {
@@ -7776,7 +7782,7 @@ select.koppel {
   }
 }
 .uitvraag .vraaggroep,
-.groepen,
+.portovak,
 .werk .tabrij {
   container-type: inline-size;
 }
@@ -7791,7 +7797,7 @@ select.koppel {
 .groepen.vier {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-@container (max-width: 380px) {
+@container (max-width: 480px) {
   .groepen.vier {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

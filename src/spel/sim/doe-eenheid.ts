@@ -4,7 +4,7 @@ import { vast } from '../eenheden';
 import { plekNaam } from '../gebied';
 import { lesAf } from '../les';
 import { type Routes } from '../route';
-import { eenheid, logt, wieNr } from './basis';
+import { eenheid, logt, stuurt, wieNr } from './basis';
 import { vrij } from './kiezen';
 import { herkenPorto, opdracht } from './opdracht';
 import { bestemming } from './patient';
@@ -116,7 +116,7 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     case 'surveilleer': {
       const l = s.eenheden.filter(
           (x) =>
-            (a.eenheid === 'po' || x.id === a.eenheid) &&
+            (a.eenheid === 'po' ? stuurt(s, wie, x.id) : x.id === a.eenheid) &&
             SURVROLLEN.includes(vast(x.id).rol) &&
             x.status !== 'BD' &&
             (!!x.surv !== a.aan || (a.aan && x.ronde !== a.ronde)),
@@ -163,7 +163,9 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     }
     case 'agenda': {
       const g = agendaOpen(s).find((q) => q.id === a.id);
-      if (g) for (const x of a.eenheid === undefined ? planVoorstel(s, g) : [a.eenheid]) deelIn(s, r, g.id, wie, x);
+      if (g)
+        for (const x of a.eenheid === undefined ? planVoorstel(s, g).filter((q) => stuurt(s, wie, q)) : [a.eenheid])
+          deelIn(s, r, g.id, wie, x);
       break;
     }
     case 'rondes': {

@@ -3,7 +3,7 @@ import { type Eenheid, vast } from '../eenheden';
 import { groepVan, nodigGroep } from '../groep';
 import { melding, type Melding, type Waar, waarVan } from '../meldingen';
 import { TAKEN, type Taak as Werk } from '../taken';
-import type { Gesprek, Incident, Porto, Spel, Zaak } from './types';
+import type { Gesprek, Incident, Opdracht, Porto, Spel, Zaak } from './types';
 
 export const START = 20 * 3600 + 30 * 60;
 
@@ -92,6 +92,11 @@ export const vlootVoor = (s: Spel, wie = EERST): Spel => {
     ? s
     : { ...s, eenheden: s.eenheden.filter((e) => groepVan(vast(e.id)) !== (t.includes('po') ? 'km' : 'po')) };
 };
+
+/** Hiermee verandert wat een eenheid doet. Een vraag aan een eenheid van een ander mag altijd. */
+export const STUREND: Opdracht[] = ['omkeren', 'volgrit', 'post', 'terugzet', 'uit', 'in'];
+/** Mag deze speler dit voertuig sturen? Bij samen spelen stuurt ieder alleen de voertuigen van zijn eigen taak. */
+export const stuurt = (s: Spel, wie: string, eid: string): boolean => takenVan(s, wie).includes(groepVan(vast(eid)));
 
 /** De namen van wie dit doet. */
 export const wieDoet = (s: Spel, t: Werk): string[] =>

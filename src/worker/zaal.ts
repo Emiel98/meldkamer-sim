@@ -1150,6 +1150,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
             klaar: g(k.klaar),
             samen: g(k.samen),
             kamer: String(k.kamer ?? '').slice(0, 50),
+            ...(k.rol ? { rol: String(k.rol).slice(0, 80) } : {}),
             ...(les ? { les } : {}),
           },
         });

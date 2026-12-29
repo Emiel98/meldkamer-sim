@@ -19,7 +19,7 @@ import {
   type Zaak,
 } from '../spel/sim';
 import { ic } from './icons';
-import { leidt, naarScherm, st, stuur, ui, ververs } from './staat';
+import { leidt, mijnTaken, naarScherm, st, stuur, ui, ververs } from './staat';
 
 /* Alles wat een incident groter maakt dan een gewone inzet. Beide layouts tonen dit als tabblad bij het incident. */
 const GROOT = ['schaal', 'grip', 'alert'];
@@ -63,9 +63,11 @@ export const ergerknop = (p: Porto, i: Incident | undefined): TemplateResult | t
           stuur({ d: 'mee', incident: i.id });
           stuur({ d: 'porto', id: p.id });
         }}>Stuur terug</button>`
-      : p.soort === 'jacht' && i && st.s && jaagt(st.s, i)
+      : p.soort === 'jacht' && i && st.s && jaagt(st.s, i) && magStaken(st.s)
         ? html`<button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Stop de achtervolging</button>`
         : nothing;
+/** Een achtervolging stopt wie de politie of de marechaussee stuurt. */
+const magStaken = (x: Spel): boolean => mijnTaken(x).some((t) => t === 'po' || t === 'km');
 const knop = (
   naam: string,
   uitleg: unknown,
@@ -127,7 +129,7 @@ export function opschalen(x: Spel, i: Incident): TemplateResult {
       }).length,
       p = plek(j.naar),
       gevaar = gevaarBij(x, i, j);
-    return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p><b>Actief sinds:</b> ${Math.floor(Math.max(0, x.tijd - j.begon) / 60)} min ${Math.floor(Math.max(0, x.tijd - j.begon) % 60)} sec</p>${gevaar.length ? html`<p role="status"><b>Let op:</b> ${gevaar.join(', ')}. Weeg af of doorgaan nog veilig is.</p>` : nothing}<p>Beoordeel of extra ondersteuning nodig is en houd rekening met de veiligheid.</p><button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button></section></div>`;
+    return html`<div class="groot"><section class="grootblok jacht"><h3>${j.auto}<span class="kenteken">${j.kenteken}</span></h3><p>Rijdt rond de ${j.snel} kilometer per uur richting de ${p.straat} in ${p.plaats}. ${n ? `${n} ${n === 1 ? 'eenheid volgt' : 'eenheden volgen'} hem.` : 'Niemand heeft hem nu in beeld.'}</p><p><b>Actief sinds:</b> ${Math.floor(Math.max(0, x.tijd - j.begon) / 60)} min ${Math.floor(Math.max(0, x.tijd - j.begon) % 60)} sec</p>${gevaar.length ? html`<p role="status"><b>Let op:</b> ${gevaar.join(', ')}. Weeg af of doorgaan nog veilig is.</p>` : nothing}<p>Beoordeel of extra ondersteuning nodig is en houd rekening met de veiligheid.</p>${magStaken(x) ? html`<button class="knop rood" @click=${() => stuur({ d: 'staak', incident: i.id })}>Staak de achtervolging</button>` : nothing}</section></div>`;
   }
   return html`<div class="groot">
     ${s?.dienst === 'br' ? blok('Hoe groot is het?', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(schaalNaam(n, i.soort), n === (i.schaal ?? 0) + 1 ? 'Kies meteen wie erbij moet' : n <= (i.schaal ?? 0) ? 'Opgeschaald' : ['', 'Twee tot drie voertuigen', 'Drie tot vier voertuigen', 'Alles wat kan'][n], () => stuur({ d: 'schaal', incident: i.id, x: n }), { klaar: n <= (i.schaal ?? 0), wil: wil('schaal') && n === (i.schaal ?? 0) + 1 }))}</div>`, i.keuze.length ? `${i.keuze.length} klaar om te alarmeren` : nothing) : nothing}
@@ -173,13 +175,21 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29n';
+export const NIEUWS = '2026-12-29o';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Samen spelen: ieder zijn eigen voertuigen',
+    'Doe je alleen de uitgifte ambulance, dan stuur je geen politie meer, en andersom. Je kunt een voertuig van een ander nog wel iets vragen.',
+  ],
+  [
+    'Minder lange rij aan de telefoon',
+    'Wachten er al genoeg bellers, dan komt er even geen nieuwe melding bij. Een hoogwerker of een hondengeleider zorgt ook niet meer voor extra meldingen.',
+  ],
   [
     'Samen spelen: iemand voor de marechaussee',
     'Heb je voertuigen van de marechaussee, dan kan een van jullie alleen die aansturen. Kies bij Samen spelen voor Marechaussee. Kiest niemand dat, dan doet wie de politie heeft het erbij.',

@@ -95,6 +95,7 @@ import {
   lees,
   mijnTaken,
   opActie,
+  rolTekst,
   samen,
   schrijf,
   st,
@@ -492,6 +493,7 @@ function meldLive(nu: number): void {
         klaar: s.cijfers.length,
         samen: samen.leden.length,
         kamer: (s.kamer ?? STANDAARD).naam,
+        ...(samen.leden.length > 1 ? { rol: rolTekst(s) } : {}),
         ...(s.les && !s.les.door ? { les: ((q) => (q.klaar ? 'klaar' : (q.stap?.id ?? 'wachten')))(lesNu(s)) } : {}),
       },
       b = {

@@ -322,6 +322,8 @@ describe('bedieningspaneel', () => {
       heel(p.dek());
       doe(s, { d: 'maak' }, R, '1');
       doe(s, { d: 'ophangen' }, R, '1');
+      // Er wachten er nooit te veel tegelijk; de rest belt zodra er weer plek is.
+      loop(s, 20);
     }
     let d = p.dek();
     heel(d);

@@ -131,7 +131,7 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.
 
 ## Samen spelen
-Kies **Begin samen** en deel de code. In het venster **Samen spelen** kies je wie de aanname en wie de uitgifte doet. Heb je voertuigen van de marechaussee, dan kan iemand ook alleen die uitgifte doen; kiest niemand dat, dan hoort het bij de politie. Valt de leider weg, dan neemt een ander het na een paar tellen over.
+Kies **Begin samen** en deel de code. In het venster **Samen spelen** kies je wie de aanname en wie de uitgifte doet. Heb je voertuigen van de marechaussee, dan kan iemand ook alleen die uitgifte doen; kiest niemand dat, dan hoort het bij de politie. Je stuurt alleen de voertuigen van je eigen taak; een voertuig van een ander kun je wel iets vragen. Valt de leider weg, dan neemt een ander het na een paar tellen over.
 
 ## Je werkplek indelen
 - **Werkplek:** kies **Indeling**. Sleep panelen, maak ze groter of kleiner, of verberg ze. **Herstel standaard** zet alles terug.

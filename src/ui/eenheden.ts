@@ -7,7 +7,8 @@ import { RIJWIJZE } from '../spel/route';
 import { soort } from '../spel/meldingen';
 import { SURVROLLEN } from '../spel/bijzonder';
 import { plek } from '../spel/gebied';
-import { hierna, incidentNu, kanHierna, klok, verwacht, vrij, type Opdracht, type Spel } from '../spel/sim';
+import { hierna, incidentNu, kanHierna, klok, verwacht, vrij, wieDoet, type Opdracht, type Spel } from '../spel/sim';
+import { namen } from '../spel/taken';
 import { schuim, waterTekst } from '../spel/tank';
 import { plus } from '../spel/regels';
 import { wagenNaam } from '../spel/korps';
@@ -33,6 +34,7 @@ import {
   vak,
   ververs,
   waarTekst,
+  vanMij,
 } from './staat';
 
 const past = (e: Eenheid): boolean =>
@@ -44,7 +46,7 @@ const kanSurv = (e: Eenheid): boolean => SURVROLLEN.includes(vast(e.id).rol) && 
 /** Statusoverzicht: alle eenheden per dienst en per post. */
 export function overzicht(x: Spel): TemplateResult {
   const groepen = groepenHier(x),
-    surv = x.eenheden.filter(kanSurv),
+    surv = x.eenheden.filter((e) => kanSurv(e) && vanMij(x, e.id)),
     rijdt = surv.length > 0 && surv.every((e) => e.surv),
     tel = {
       alle: x.eenheden.filter((e) => !vast(e.id).weg).length,
@@ -112,6 +114,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
     nu = incidentNu(x, st.ik),
     p = x.patienten.find((q) => q.id === e.pat && ['plaats', 'onderweg'].includes(q.status)),
     uit = e.status === 'BD',
+    mijn = vanMij(x, id),
     berichten = x.porto.filter((q) => q.eenheid === id).slice(-6),
     antw = berichten.findLast((q) => magAntwoord(x, q));
   const doe = (wat: Opdracht) => () => stuur({ d: 'opdracht', eenheid: id, wat });
@@ -125,7 +128,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
           }}>${i.id}, ${i.soort ? soort(i.soort).naam : 'soort onbekend'}</button>`
         : nothing
     }${waterTekst(v) ? html`. ${plus().stofAan && schuim(v) ? 'Water en schuim' : 'Water'}: ${waterTekst(v)}` : nothing}${meeTekst(v) ? html`. Kan mee: ${meeTekst(v).toLowerCase()}` : nothing}</p>
-    ${hierna(x, e).length ? html`<p>Daarna: ${hierna(x, e).map((q, n) => html`${n ? ', ' : ''}${q.id}, ${q.soort ? soort(q.soort).naam.toLowerCase() : 'soort onbekend'}${((w) => (w ? `, aankomst rond ${klok(x, x.tijd + w.aan, false)}` : ''))(verwacht(x, e, q))} <button class="koppeling" @click=${() => stuur({ d: 'hierna', incident: q.id, eenheid: id })}>Haal weg</button>`)}</p>` : nothing}
+    ${hierna(x, e).length ? html`<p>Daarna: ${hierna(x, e).map((q, n) => html`${n ? ', ' : ''}${q.id}, ${q.soort ? soort(q.soort).naam.toLowerCase() : 'soort onbekend'}${((w) => (w ? `, aankomst rond ${klok(x, x.tijd + w.aan, false)}` : ''))(verwacht(x, e, q))}${mijn ? html` <button class="koppeling" @click=${() => stuur({ d: 'hierna', incident: q.id, eenheid: id })}>Haal weg</button>` : nothing}`)}</p>` : nothing}
     ${e.sa ? html`<div class="wil ${e.sa.some((q) => q.urgent) ? 'dringend' : ''}"><div><b>Wil iets zeggen</b><small>${e.sa.length > 1 ? `${e.sa.length} berichten` : 'Eén bericht'}</small></div><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button></div>` : nothing}
     ${berichten.length ? html`<div class="gesprekje">${berichten.map((q) => html`<p class="regel ${q.van === 'm' ? 'j' : 'b'}"><small>${klok(x, q.t, false)}</small>${q.tekst}</p>`)}</div>` : nothing}
     ${
@@ -144,7 +147,9 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
       }} /><button class="knop" aria-label="Verstuur bericht">${ic.stuur}</button></form><button class="knop" @click=${() => openChat(id)}>Open de chat ernaast</button>`
     }
     ${p && p.code !== 'RIT' ? html`<h3>Patiënt</h3>${patient(x, p)}` : nothing}
-    <h3>Sturen</h3><div class="opdrachten">
+    ${
+      mijn
+        ? html`<h3>Sturen</h3><div class="opdrachten">
       ${nu?.status === 'open' && nu.plek && (vrij(e) || nu.keuze.includes(id)) ? html`<button class="knop ${nu.keuze.includes(id) ? 'aan' : ''}" @click=${() => stuur({ d: 'keuze', incident: nu.id, eenheid: id })}>${nu.keuze.includes(id) ? `Gekozen voor ${nu.id}` : `Kies voor ${nu.id}`}</button>` : nothing}
       ${nu && (kanHierna(nu, e) || hierna(x, e).includes(nu)) ? html`<button class="knop ${hierna(x, e).includes(nu) ? 'aan' : ''}" @click=${() => stuur({ d: 'hierna', incident: nu.id, eenheid: id })}>${hierna(x, e).includes(nu) ? `Gaat hierna naar ${nu.id}` : `Stuur hierna naar ${nu.id}`}</button>` : nothing}
       ${i && ['AL', 'AR', 'TP'].includes(e.status) ? html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Roep terug</button>` : nothing}
@@ -153,5 +158,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
       ${vrij(e) && !e.surv && (e.voorpost || e.plek !== v.thuis) ? html`<button class="knop" @click=${doe('post')}>Terug naar post</button>` : nothing}
       ${vrij(e) ? html`<button class="knop" @click=${doe('uit')}>Uit dienst</button>` : uit ? html`<button class="knop" @click=${doe('in')}>Vraag in dienst</button>` : nothing}
       ${uit || vrij(e) ? nothing : html`<button class="knop dof" title="Alleen als een eenheid vastzit" @click=${doe('terugzet')}>Zet met de hand terug</button>`}</div>
-    ${vrij(e) ? html`<label class="los">Stuur naar een voorpost${plekKeuze(`v${id}`, e.voorpost, (q) => stuur({ d: 'voorpost', eenheid: id, plek: q }), { label: 'Voorpost', posten: true })}</label>` : nothing}`;
+    ${vrij(e) ? html`<label class="los">Stuur naar een voorpost${plekKeuze(`v${id}`, e.voorpost, (q) => stuur({ d: 'voorpost', eenheid: id, plek: q }), { label: 'Voorpost', posten: true })}</label>` : nothing}`
+        : html`<p class="klein">${namen(wieDoet(x, groepVan(v)))} stuurt dit voertuig. Je kunt het wel iets vragen.</p>`
+    }`;
 }

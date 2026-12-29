@@ -15,7 +15,7 @@ import {
   type Spel,
 } from '../spel/sim';
 import { ic } from './icons';
-import { mijnTaken, stuur, ui, ververs } from './staat';
+import { mijnTaken, stuur, vanMij, ui, ververs } from './staat';
 
 /** Geplande inzetten: wat er straks is, en wie jij daar neerzet. Beide layouts gebruiken deze knop en dit venster. */
 export function agendaknop(x: Spel): TemplateResult | typeof nothing {
@@ -34,7 +34,7 @@ function plan(x: Spel, g: Gepland): TemplateResult {
     mist = planMist(g),
     bezig = x.tijd >= g.van,
     mag = planDienst(g).some((d) => mijnTaken(x).includes(d)),
-    kan = x.eenheden.filter((e) => !g.wie.includes(e.id) && kanBij(x, g, e)),
+    kan = x.eenheden.filter((e) => !g.wie.includes(e.id) && vanMij(x, e.id) && kanBij(x, g, e)),
     over = Math.max(1, Math.ceil(((bezig ? g.tot : g.van) - x.tijd) / 60));
   const n = planVraagt(g).reduce((a, q) => a + q.n, 0),
     over2 = mist.reduce((a, q) => a + q.n, 0);
@@ -46,7 +46,7 @@ function plan(x: Spel, g: Gepland): TemplateResult {
         ? html`<ul>${g.wie.map((id) => {
             const e = eenheid(x, id),
               er = e.plek === g.plek && !e.rit;
-            return html`<li><b>${id}</b><small>${er ? 'Staat klaar' : (STATUS[e.status]?.naam ?? '')}</small>${mag ? html`<button class="knop" aria-label="Haal ${id} eraf" title="Haal ${id} eraf" @click=${() => stuur({ d: 'agenda', id: g.id, eenheid: id })}>${ic.sluit}</button>` : nothing}</li>`;
+            return html`<li><b>${id}</b><small>${er ? 'Staat klaar' : (STATUS[e.status]?.naam ?? '')}</small>${mag && vanMij(x, id) ? html`<button class="knop" aria-label="Haal ${id} eraf" title="Haal ${id} eraf" @click=${() => stuur({ d: 'agenda', id: g.id, eenheid: id })}>${ic.sluit}</button>` : nothing}</li>`;
           })}</ul>`
         : nothing
     }

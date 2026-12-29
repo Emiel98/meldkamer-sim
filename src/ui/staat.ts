@@ -10,13 +10,15 @@ import {
   wachtOp,
   eenheid,
   klok,
+  stuurt,
   takenVan,
   type Actie,
   type Incident,
   type Spel,
 } from '../spel/sim';
 import { jaagt } from '../spel/bijzonder';
-import { TAKEN, type Taak } from '../spel/taken';
+import { groepenHier } from '../spel/groep';
+import { taakTekst, type Taak } from '../spel/taken';
 import { RIJWIJZE, type Prio } from '../spel/route';
 import { ic } from './icons';
 import { routes } from './net';
@@ -51,8 +53,12 @@ export const naarScherm = (n: Scherm): void => {
   ververs();
 };
 /** Mag deze speler de klok en de drukte bedienen? */
-/** Wat jij doet. Wie meekijkt vanuit het beheer, ziet alles. */
-export const mijnTaken = (x: Spel): Taak[] => (BEHEER ? TAKEN : takenVan(x, st.ik));
+/** Wat jij doet. Wie meekijkt vanuit het beheer, ziet wat die speler ziet. */
+export const mijnTaken = (x: Spel): Taak[] => takenVan(x, st.ik);
+/** Stuur jij dit voertuig? */
+export const vanMij = (x: Spel, id: string): boolean => stuurt(x, st.ik, id);
+/** Hetzelfde in woorden, voor het beheer. */
+export const rolTekst = (x: Spel): string => taakTekst(mijnTaken(x), groepenHier(x).includes('km'));
 export const leidt = (): boolean => samen.baas && (st.rol === 'venster' || st.rol === 'leider');
 
 /* ---------- Tekst en kleine onderdelen ---------- */

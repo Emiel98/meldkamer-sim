@@ -12,7 +12,7 @@ import type { Probleem } from '../spel/probleem';
 import { STANDAARDREGELS, zetRegels, type Logregel, type Regels } from '../spel/regels';
 import { vraagServer } from './net';
 import { neemStand } from './regie';
-import { st, ui, ververs } from './staat';
+import { rolTekst, st, ui, ververs } from './staat';
 import type { KamerInfo } from './start';
 
 /* ---------- Beheer ---------- */
@@ -260,7 +260,7 @@ export const naarPlek = (tekst: string): void => {
 };
 export function kijkbalk(): TemplateResult {
   const p = beheer.spelers.find((q) => q.id === beheer.kijkt);
-  return html`<div class="kijkbalk"><button class="knop" @click=${() => kijk(null)}>${ic.terug} Alle spelers</button><b>Je kijkt ${beheer.stil ? 'ongezien ' : ''}mee met ${p?.naam ?? 'een speler'}</b>
+  return html`<div class="kijkbalk"><button class="knop" @click=${() => kijk(null)}>${ic.terug} Alle spelers</button><b>Je kijkt ${beheer.stil ? 'ongezien ' : ''}mee met ${p?.naam ?? 'een speler'}${st.s && Object.keys(st.s.plekken).length > 1 ? html`<small>${rolTekst(st.s)}</small>` : nothing}</b>
     ${
       mag('berichten')
         ? html`<form @submit=${(e: Event) => {
