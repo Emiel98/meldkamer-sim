@@ -2,7 +2,7 @@ import type { Rol } from './eenheden';
 import type { Spec } from './korps';
 
 /** Een aanhanger hangt achter een voertuig dat je al hebt. De sleutels staan in opgeslagen korpsen en diensten; nooit wijzigen. */
-export type Hang = 'DA' | 'MS' | 'BO' | 'PA';
+export type Hang = 'DA' | 'MS' | 'BO' | 'PA' | 'SA';
 export interface Hangdata {
   naam: string;
   uitleg: string;
@@ -41,6 +41,14 @@ export const HANG: Record<Hang, Hangdata> = {
     ook: 'RB',
     spec: 'boot',
     met: 1,
+  },
+  SA: {
+    naam: 'Schuimaanhanger',
+    uitleg: 'Schuim voor brandende brandstof.',
+    prijs: 6000,
+    meer: 0,
+    traag: 20,
+    voor: ['TS', 'HV', 'HW', 'WT'],
   },
   PA: {
     naam: 'Paardentrailer',

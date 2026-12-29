@@ -140,7 +140,7 @@ export const wagensoort = (v: Soortig): Wagensoort => {
   const eigen = rijdtAls(v),
     rol = typeof v === 'string' ? v : v.rol;
   if (eigen) return eigen;
-  return ['TS', 'HW', 'HV', 'WO', 'WT', 'RB'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
+  return ['TS', 'HW', 'HV', 'WO', 'WT', 'RB', 'SB', 'GS'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
 };
 export interface Wijze {
   prio?: Prio;

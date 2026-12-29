@@ -61,7 +61,9 @@ export type Spec =
   | 'heli'
   | 'pomp'
   | 'boot'
-  | 'paard';
+  | 'paard'
+  | 'schuim'
+  | 'stof';
 export interface Opleiding {
   naam: string;
   /** zo heet iemand die het kan */ titel: string;
@@ -138,6 +140,8 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
   },
   paard: { naam: 'Politie te paard', titel: 'Ruiter', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'ME' },
   pomp: { naam: 'Water over grote afstand', titel: 'Pompbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'WT' },
+  schuim: { naam: 'Blussen met schuim', titel: 'Schuimbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'SB' },
+  stof: { naam: 'Gevaarlijke stoffen', titel: 'Verkenner', d: 'br', prijs: 3000, duur: 90 * MIN, voor: 'GS' },
   boot: { naam: 'Varen met een reddingsboot', titel: 'Schipper', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'RB' },
 };
 export const SPECS = Object.keys(OPLEIDING) as Spec[];
@@ -162,6 +166,8 @@ export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; me
   HEP: { prijs: 60000, bemand: BEMAND.HEP, spec: 'heli', met: 1, uitruk: UITRUK.HEP },
   WT: { prijs: 20000, bemand: BEMAND.WT, spec: 'pomp', met: 1, uitruk: UITRUK.WT },
   RB: { prijs: 15000, bemand: BEMAND.RB, spec: 'boot', met: 1, uitruk: UITRUK.RB },
+  SB: { prijs: 24000, bemand: BEMAND.SB, spec: 'schuim', met: 1, uitruk: UITRUK.SB },
+  GS: { prijs: 16000, bemand: BEMAND.GS, spec: 'stof', met: 1, uitruk: UITRUK.GS },
 };
 /** Wat een voertuig nu nodig heeft en kost, met alles wat het beheer heeft ingesteld. */
 export function wagenEis(

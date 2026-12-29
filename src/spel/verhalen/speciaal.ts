@@ -270,6 +270,97 @@ waarmee: Op de aanlegplaats, ik zwaai.
 2 Iedereen leeft, maar twee mensen hebben brandwonden.
 3 Een man kwam niet meer boven.
 
+# tankstationbrand brandgebouw 1 m31 paniek vuur
+@ bij het tankstation
+> Het tankstation staat in brand! Er is iemand weggereden met de slang nog in zijn auto!
+? Brand bij de pomp van een tankstation
+gebeurd!: De slang scheurde en de benzine liep over de grond. Toen ging het in één keer aan!
+vuur!: De pomp en de grond eromheen! Het komt al tot de auto ernaast!
+binnen!: Iedereen is de winkel uit, ik heb zelf gekeken!
+aantal!: Eén man, die wilde de auto nog wegzetten!
+letsel!: Zijn handen zijn verbrand!
++afstand: We staan aan de overkant van de weg!
++rustig: Ik heb de noodknop ingedrukt!
+waarmee: Bij de overkant, ik zwaai!
+= TS2 OVD AMB PO
+- De plas benzine brandt. Water spoelt het alleen maar verder.
+* Handen verbrand/BRAND/SEH/2/25-50
+1 Een laag schuim en het was uit. De winkel ging na een week weer open.
+2 De pompen zijn weg, maar de tanks onder de grond bleven heel.
+3 Het vuur sloeg over op de winkel en drie auto's.
+
+# bootbrandstof brandbuiten 1 v48 paniek water maand=4-10 uur=9-22 terrein=water
+@ bij de jachthaven
+> Er brandt een boot in de haven en het water zelf staat ook in brand!
+? Brandende brandstof op het water in de jachthaven
+gebeurd!: Hij was aan het tanken en toen kwam er een steekvlam!
+vuur!: Er ligt een brandende plek om de boot, die drijft naar de andere boten!
+aantal!: De eigenaar sprong op de steiger, er is niemand meer aan boord!
+letsel: Hij heeft geschroeide wenkbrauwen, verder niets!
+gas!: Er staat een vat diesel op de steiger!
++afstand: We gaan allemaal de steiger af!
+waarmee: Bij de slagboom van de haven!
+= TS OVD PO
+- De brandstof drijft op het water. Zonder schuim krijgen wij dit niet uit.
+^ Er branden nu drie boten. => TS2 na80
+1 Alleen de boot waar het begon is verloren.
+2 Vier boten zijn uitgebrand, niemand raakte gewond.
+3 De halve steiger is weg.
+
+# hangarbrand brandgebouw 1 m44 gehaast vuur uur=7-22
+@ bij de hangar
+> Er staat een vliegtuigje in brand in onze hangar, en er staan er nog zes omheen!
+? Brand in een hangar met kleine vliegtuigen
+gebeurd!: We waren aan het lassen en er lekte nog brandstof!
+binnen!: Iedereen is buiten, ik heb de lijst erbij!
+vuur!: Het hele toestel, en de vloer eronder!
+gas!: Alle tanks zijn vol, we zouden vandaag vliegen!
+aantal!: Niemand gewond!
++afstand: Iedereen staat bij het hek!
+waarmee: Bij het hek aan de weg!
+= TS2 OVD PO
+- De vloer staat blank van de brandstof. Wij hebben schuim nodig.
+1 Vijf van de zeven toestellen zijn gered.
+2 De hangar is zwaar beschadigd, niemand raakte gewond.
+3 Alle toestellen en het dak zijn verloren.
+
+# laboratorium stof 1 v39 kalm stil uur=8-20
+@ bij het bedrijf
+> Er is bij ons een vat omgevallen en niemand weet zeker wat erin zat. Het etiket is weg.
+? Onbekende stof uit omgevallen vat
+gebeurd!: Een heftruck reed ertegenaan. Het loopt langzaam naar de put.
+binnen!: Iedereen is naar buiten. Twee collega's stonden er vlakbij.
+aantal!: Die twee hebben last van hun keel.
+klachten!: Ze hoesten en hun ogen tranen.
+gas!: Het ruikt zoet, en er komt damp af.
++buiten: Iedereen staat al op de parkeerplaats.
++afstand: Goed, we lopen verder weg, tegen de wind in.
+waarmee: Op de parkeerplaats, bij de vlaggen.
+= TS GS OVD PO AMB
+- Wij gaan er niet in voordat er gemeten is.
+* Ogen en keel geprikkeld/ROOK/SEH/2/25-55
+* Benauwd/LONG/SEH/2/25-55
+1 Het bleek een oplosmiddel. Na een uur kon iedereen weer aan het werk.
+2 Het bedrijf bleef twee dagen dicht.
+3 De stof liep het riool in, tot in de volgende straat.
+
+# strandvat stof 2 m57 kalm wind uur=8-20
+@ langs de weg
+> Er liggen hier vier blauwe vaten in de berm. Er zit een doodshoofd op.
+? Vaten met onbekende stof gedumpt in de berm
+gebeurd: Gisteren lagen ze er nog niet. Het lijkt wel afval van een drugslab.
+gas!: Eentje lekt. Het gras eromheen is helemaal bruin.
+aantal: Er is hier niemand, alleen ik en mijn hond.
+klachten: Nee, ik sta een eind weg.
++afstand: Ik houd de hond kort en ik blijf hier.
+waarmee: Bij de bocht, naast mijn fiets.
+x net gemeente
+= TS GS PO
+- Een vat lekt. Wij wachten op de verkenner.
+1 De vaten zijn afgevoerd en de grond is schoongemaakt.
+2 De sloot moest helemaal worden leeggepompt.
+3 Een voorbijganger ging te dichtbij kijken en werd ziek.
+
 # supduo boot 2 v26 bang wind maand=5-9 uur=10-21 terrein=water
 @ bij het strandje
 > Mijn vriendinnen zijn met hun plank afgedreven. Ze komen niet meer terug tegen de wind in.

@@ -15,7 +15,7 @@ const EXTRA = 1;
 const LOS = 2,
   LOSDEEL = 4;
 /** Deze gaan mee, maar kunnen een melding niet alleen aan. */
-const TELTNIET: Rol[] = ['OVDP', 'OVD', 'OVDG', 'MMT', 'ME', 'AT', 'HEP', 'WT', 'RB'];
+const TELTNIET: Rol[] = ['OVDP', 'OVD', 'OVDG', 'MMT', 'ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
 /** Zoveel seconden wacht een melding op ruimte. Daarna vervalt hij, zodat er niet ineens een hele rij komt. */
 const GEDULD = 600;
 /** Zover vooruit mag een melding die wel kan, eerder komen in plaats van een die moet wachten. */

@@ -24,7 +24,9 @@ export type Rol =
   | 'AT'
   | 'HEP'
   | 'WT'
-  | 'RB';
+  | 'RB'
+  | 'SB'
+  | 'GS';
 export const ROL: Record<Rol, string> = {
   NH: 'Noodhulp',
   VK: 'Verkeer',
@@ -45,6 +47,8 @@ export const ROL: Record<Rol, string> = {
   HEP: 'Politiehelikopter',
   WT: 'Watertankwagen',
   RB: 'Reddingsboot',
+  SB: 'Schuimblusvoertuig',
+  GS: 'Verkenning gevaarlijke stoffen',
 };
 export const ROLDIENST: Record<Rol, Dienst> = {
   NH: 'po',
@@ -66,6 +70,8 @@ export const ROLDIENST: Record<Rol, Dienst> = {
   HEP: 'po',
   WT: 'br',
   RB: 'br',
+  SB: 'br',
+  GS: 'br',
 };
 export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
@@ -93,6 +99,8 @@ export const ROLVRAAG: Record<Rol, string> = {
   HEP: 'de politiehelikopter',
   WT: 'een watertankwagen',
   RB: 'een reddingsboot',
+  SB: 'een schuimblusvoertuig',
+  GS: 'een verkenner gevaarlijke stoffen',
 };
 /** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, UG op de verzamelplek, AV achtervolgt, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, VV rijdt met verdachte, OV draagt de verdachte over, TR terug naar post, BD buiten dienst */
 export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'UG' | 'AV' | 'TP' | 'NZ' | 'AZ' | 'VV' | 'OV' | 'TR' | 'BD';
@@ -180,6 +188,8 @@ export const VLOOT: Vast[] = [
   v('HEP 24-50', 'HEP', 'Politiehelikopter', 'post-volkel', 180),
   v('WT 31-6', 'WT', 'Watertankwagen Elst', 'post-elst', 110),
   v('RB 40-5', 'RB', 'Reddingsboot Nijmegen', 'post-nijmegen', 120),
+  v('SB 30-6', 'SB', 'Schuimblusvoertuig Arnhem', 'post-arnhem', 120),
+  v('GS 30-9', 'GS', 'Verkenning gevaarlijke stoffen Arnhem', 'post-arnhem', 100),
 ];
 let nu: Vast[] = VLOOT,
   opId = new Map(VLOOT.map((x) => [x.id, x]));

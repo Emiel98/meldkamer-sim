@@ -1710,6 +1710,8 @@ function achterkant(kl: string): T.CanvasTexture {
 const EIGENMODEL: Partial<Record<Uitvoering, [Model, string?]>> = {
   HT: ['kraan'],
   AL: ['ladder'],
+  AG: ['suv', TINT.rood],
+  OW: ['kraan'],
   MO: ['motor', TINT.wit],
   WA: ['auto', TINT.wit],
   PB: ['bus'],
@@ -1745,6 +1747,8 @@ export const modelVan = (v: Soortig): [Model, string?] =>
       HEP: ['heli', TINT.wit],
       WT: ['spuit'],
       RB: ['kraan'],
+      SB: ['spuit'],
+      GS: ['bus', TINT.rood],
     } as Record<Rol, [Model, string?]>
   )[typeof v === 'string' ? v : v.rol] || ['politie'];
 export const dienstwagen = (v: Soortig, nr: string): Wagen => {

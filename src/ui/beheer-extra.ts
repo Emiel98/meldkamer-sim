@@ -44,9 +44,12 @@ const sleutel = (x: Wagensoort): string => x.type ?? x.rol;
 /** Alles wat er over één voertuig in te stellen is. */
 export const wagenVelden = ({ rol, type }: Wagensoort): Pluskey[] =>
   type
-    ? (Object.keys(PLUSVELD[`soort${type}`]) as Pluskey[])
-    : ([`ploeg${rol}`, `plek${rol}`, `water${rol}`, `uitruk${rol}`] as Pluskey[]).filter((k) => k in PLUSVELDEN);
-const HANGVELD = (h: Hang): Pluskey[] => Object.keys(PLUSVELD[`hang${h}`]) as Pluskey[],
+    ? ([...Object.keys(PLUSVELD[`soort${type}`]), `${type}Schuim`] as Pluskey[]).filter((k) => k in PLUSVELDEN)
+    : ([`ploeg${rol}`, `plek${rol}`, `water${rol}`, `schuim${rol}`, `uitruk${rol}`] as Pluskey[]).filter(
+        (k) => k in PLUSVELDEN,
+      );
+const HANGVELD = (h: Hang): Pluskey[] =>
+    ([...Object.keys(PLUSVELD[`hang${h}`]), `${h}Schuim`] as Pluskey[]).filter((k) => k in PLUSVELDEN),
   hangVloot = (h: Hang): Vloot => ROLDIENST[HANG[h].voor[0]];
 /** Welke voertuigen er open staan. */
 const open = new Set<string>();
@@ -76,10 +79,12 @@ const alsTekst = (r: Record<Pluskey, number>): Vorm =>
 /** Binnen het blok van een voertuig hoeft zijn naam er niet meer voor te staan. */
 function veldnaam(k: Pluskey, x: Wagensoort): string {
   if (PLOEGPAREN.some(([min]) => min === k)) return 'Mensen op het voertuig';
+  if (/^schuim|Schuim$/.test(k)) return 'Schuim';
   if (k.startsWith('water')) return 'Water in de tank';
   return veldkort(k, wagenNaam(x));
 }
 function veldkort(k: Pluskey, van: string): string {
+  if (k.endsWith('Schuim')) return 'Schuim';
   if (/Aan$|Koop$/.test(k)) return 'Te koop';
   const kort = PLUSVELDEN[k].naam.replace(`${van}: `, '');
   return kort[0].toUpperCase() + kort.slice(1);

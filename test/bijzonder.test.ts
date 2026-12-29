@@ -306,7 +306,7 @@ describe('achtervolging', () => {
   });
   it('een dienst die al liep, krijgt de nieuwe voertuigen erbij en houdt de rest', () => {
     const s = nieuwSpel({ duur: 3600, drukte: 'rustig' }, 3),
-      nieuw = ['ME', 'AT', 'HEP', 'WT', 'RB'];
+      nieuw = ['ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
     s.eenheden = s.eenheden.filter((e) => !nieuw.includes(vast(e.id).rol));
     const oud = s.eenheden.map((e) => e.id);
     loop(s, 2);

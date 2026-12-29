@@ -37,6 +37,7 @@ export type Plusgroep =
   | 'delen'
   | 'cellen'
   | 'water'
+  | 'stof'
   | 'tank'
   | 'ploeg'
   | `soort${Uitvoering}`
@@ -78,6 +79,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   water: {
     naam: 'Water bij brand',
     uitleg: 'Een grote brand of natuurbrand vraagt meer water dan de eerste wagens bij zich hebben.',
+    blad: 'delen',
+  },
+  stof: {
+    naam: 'Schuim en gevaarlijke stoffen',
+    uitleg: 'Brandende brandstof blus je met schuim. Lekt er iets gevaarlijks, dan moet eerst een verkenner meten.',
     blad: 'delen',
   },
   tank: {
@@ -163,6 +169,8 @@ export const UITRUK: Record<Rol, number> = {
   HEP: 180,
   WT: 110,
   RB: 120,
+  SB: 120,
+  GS: 100,
 };
 /** Zoveel mensen zitten er gewoon op een voertuig. In te stellen bij Extra, Voertuigen. */
 export const BEMAND: Record<Rol, number> = {
@@ -185,6 +193,8 @@ export const BEMAND: Record<Rol, number> = {
   HEP: 3,
   WT: 2,
   RB: 3,
+  SB: 2,
+  GS: 2,
 };
 /** Zoveel mensen kunnen er hooguit op. */
 export const PLEK: Record<Rol, number> = {
@@ -207,6 +217,8 @@ export const PLEK: Record<Rol, number> = {
   HEP: 4,
   WT: 3,
   RB: 5,
+  SB: 3,
+  GS: 4,
 };
 const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid: 'aan', gewoon: 1, min: 0, max: 1 }),
   getal = (
@@ -292,7 +304,20 @@ export const PLUSVELD = {
     waterNatuur: getal('Nodig bij een natuurbrand', 'Alleen bij prioriteit 1.', 'liter', 6000, 0, 100000),
     waterTraag: getal('Langer blussen zonder water', 'Als er helemaal geen water is.', '%', 100, 0, 300),
   },
+  stof: {
+    stofAan: aan(
+      'Schuim en metingen tellen mee',
+      'Staat dit uit, dan is alles met water te blussen en hoeft niemand te meten.',
+    ),
+    schuimWil: getal('Schuim nodig bij brandende brandstof', 'Zoveel moet er samen zijn.', 'liter', 1000, 0, 20000),
+    schuimTraag: getal('Langer blussen zonder schuim', 'Als er helemaal geen schuim is.', '%', 80, 0, 300),
+    stofTraag: getal('Langer bezig zonder meting', 'Als er geen verkenner bij is.', '%', 60, 0, 300),
+  },
   tank: {
+    schuimSB: getal('Schuim in een schuimblusvoertuig', 'Zoveel heeft hij bij zich.', 'liter', 3000, 0, 20000),
+    CTSchuim: getal('Schuim in een crashtender', 'Zoveel heeft hij bij zich.', 'liter', 800, 0, 20000),
+    SHSchuim: getal('Schuim in een schuimbak', 'Zoveel heeft hij bij zich.', 'liter', 8000, 0, 20000),
+    SASchuim: getal('Schuim in een schuimaanhanger', 'Zoveel zit erin.', 'liter', 1000, 0, 20000),
     waterTS: getal('In een tankautospuit', 'Zoveel heeft hij bij zich.', 'liter', 2000, 500, 20000),
     waterWT: getal('In een watertankwagen', 'Zoveel heeft hij bij zich.', 'liter', 12000, 1000, 50000),
     waterHW: getal('In een hoogwerker', 'Bij 0 heeft hij geen water bij zich.', 'liter', 0, 0, 20000),

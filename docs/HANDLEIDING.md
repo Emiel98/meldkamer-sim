@@ -72,9 +72,12 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Bijzondere voertuigen:** de Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot hebben eigen meldingen. Die komen pas als je het voertuig hebt en er opgeleide mensen op zitten. De politiehelikopter raakt een vluchtende auto niet kwijt.
 - **Water:** een tankautospuit heeft 2.000 liter bij zich, een watertankwagen 12.000. Een grote brand vraagt meer dan de eerste wagens hebben. Bij **Opschalen** zie je hoeveel er is en hoeveel er onderweg is. Is het te weinig, dan duurt het blussen langer.
 - **Uitvoeringen:** van de meeste voertuigen zijn er meer soorten te koop, elk met een eigen ploeg, prijs en tijd. Bij een melding telt zo'n voertuig als zijn gewone soort.
+- **Aanhangers:** tik in je korps op een voertuig om er een aanhanger voor te kopen: dompelpomp, motorspuit, schuim, boot of paardentrailer. Hij levert water of schuim, of geeft het voertuig er een taak bij. Aankoppelen kost tijd bij het vertrek. Je hangt hem op dezelfde post ook achter een ander voertuig, en verkoopt hem los.
+- **Schuim:** brandende brandstof blus je met schuim. Het schuimblusvoertuig, de schuimbak, de crashtender en de schuimaanhanger hebben schuim bij zich. Zonder schuim duurt het blussen langer.
+- **Gevaarlijke stoffen:** lekt er iets, dan vraagt de brandweer om een verkenner. Dat kan de verkenningswagen zijn, de adviseur of de ontsmettingswagen. Zonder meting duurt het werk langer.
 - **Dubbele taak:** een tankautospuit hulpverlening, tankautospuit waterredding, officier en snelle hulpverlener of intensivecare-ambulance doet twee taken tegelijk. Voor beide vragen is één voertuig genoeg.
 - **Verdachten:** per politievoertuig staat vast hoeveel verdachten er mee kunnen. Een arrestantenbus neemt er vijf mee, een motoragent niemand. Zijn er alleen motoren, dan vragen zij om een auto.
-- **Koninklijke Marechaussee:** staat op een politiebureau en telt bij een melding als politie. In de winkel en in het beheer heeft zij een eigen deel.
+- **Koninklijke Marechaussee:** staat op een politiebureau en telt bij een melding als politie. Bij Voertuigen en in het beheer heeft zij een eigen knop.
   - Telt als tankautospuit: snelle blusauto (500 liter, twee mensen), terreinspuit (3.000), natuurbrandwagen (4.000) en crashtender (10.000).
   - Telt als hoogwerker: autoladder.
   - Telt als watertankwagen: waterbak (10.000 liter), slangenwagen (15% meer water) en dompelpomp (25% meer water). De laatste twee hebben zelf geen water; ze halen meer uit wat er al is.

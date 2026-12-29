@@ -1,4 +1,5 @@
 /** Het valt mee: wie ter plaatse is, ziet dat niet iedereen nodig is, en de rest kan terug. */
+import { stofStraks } from '../stof';
 import { rollenVan } from '../uitvoering';
 import { type Eenheid, LEIDING, type Rol, ROLDIENST, vast } from '../eenheden';
 import { type Melding, melding, soort, type Waar } from '../meldingen';
@@ -25,6 +26,7 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
     nodig = [
       ...nodigNu(z),
       ...waterStraks(melding(z.m)),
+      ...stofStraks(melding(z.m)),
       ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],

@@ -1,4 +1,5 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
+import { stofMaal } from '../stof';
 import { heeftRol, rollenVan, type Soortig } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
@@ -168,6 +169,10 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
             m.duur *
               droneSchat(s, z, m) *
               handenMaal(mee.map((x) => vast(x.id))) *
+              stofMaal(
+                m,
+                mee.map((x) => vast(x.id)),
+              ) *
               waterMaal(
                 z,
                 m,

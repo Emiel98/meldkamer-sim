@@ -398,6 +398,8 @@ const UITRUK: Record<Rol, number> = {
   HEP: 180,
   WT: 110,
   RB: 120,
+  SB: 120,
+  GS: 100,
 };
 const VOOR: Partial<Record<Rol, string>> = { NH: 'PO', VK: 'PO', HG: 'PO', OVDP: 'OVD-P', OVDG: 'OVD-G' };
 function nieuweEenheid(k: Kamer, rol: Rol): Vast {

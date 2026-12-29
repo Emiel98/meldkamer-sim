@@ -1,4 +1,5 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
+import { stapStof, stofMaal, stofStraks } from '../stof';
 import { rollenVan } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
@@ -342,7 +343,8 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (m.later && z.laterGemeld === undefined) return;
   const loopt = incs[0] === i && stapErger(s, i, z, m, eerste, sinds),
     dorst = incs[0] === i && stapWater(s, i, z, m, sinds, komers(s, i, z)),
-    groeit = groei(s, i, z, m, eerste, sinds) || loopt || dorst;
+    kijkt = incs[0] === i && stapStof(s, i, z, m, sinds, komers(s, i, z)),
+    groeit = groei(s, i, z, m, eerste, sinds) || loopt || dorst || kijkt;
   if (incs[0] === i) stapMeevaller(s, z, m, w, incs, sinds);
   const externen = externBij(m);
   if (eerste && sinds !== undefined && s.tijd - sinds > 200)
@@ -386,7 +388,13 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
       s.tijd +
       (alleenZorg || z.alvast !== undefined
         ? 0
-        : hooguit(m.duur * droneMaal(z) * handenMaal(ter.map((id) => vast(id))) * waterMaal(z, m, aanwezigen(s, z))) *
+        : hooguit(
+            m.duur *
+              droneMaal(z) *
+              handenMaal(ter.map((id) => vast(id))) *
+              waterMaal(z, m, aanwezigen(s, z)) *
+              stofMaal(m, aanwezigen(s, z)),
+          ) *
           korter(s) *
           hulpMaal(hulp));
     if (eerste && i.klaarOp - s.tijd >= 120) {
@@ -548,6 +556,7 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
       ...waterStraks(m),
+      ...stofStraks(m),
       ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],

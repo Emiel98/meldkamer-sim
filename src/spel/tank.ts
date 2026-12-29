@@ -35,10 +35,26 @@ export const meerWater = (b: Bron): number => {
 /** Al het water samen, met wat slangen en pompen erbij doen. */
 export const literSom = (l: Bron[]): number =>
   Math.round(l.reduce((a, b) => a + liters(b), 0) * (1 + l.reduce((a, b) => a + meerWater(b), 0) / 100));
+/** Zoveel liter schuim heeft dit voertuig bij zich, met zijn aanhanger. */
+export function schuim(b: Bron): number {
+  const { rol, type, hang } = deel(b),
+    p = plus();
+  return (
+    (type === 'CT' ? p.CTSchuim : type === 'SH' ? p.SHSchuim : rol === 'SB' && !type ? p.schuimSB : 0) +
+    (hang === 'SA' ? p.SASchuim : 0)
+  );
+}
+export const schuimSom = (l: Bron[]): number => l.reduce((a, b) => a + schuim(b), 0);
 /** Kort op het scherm: `2.000 liter`, `15% meer water`, of niets. */
 export const waterTekst = (b: Bron): string => {
-  if (!plus().waterAan) return '';
-  const l = liters(b),
-    m = meerWater(b);
-  return [l ? `${l.toLocaleString('nl-NL')} liter` : '', m ? `${m}% meer water` : ''].filter(Boolean).join(', ');
+  const s = plus().stofAan ? schuim(b) : 0,
+    l = plus().waterAan ? liters(b) : 0,
+    m = plus().waterAan ? meerWater(b) : 0;
+  return [
+    l ? `${l.toLocaleString('nl-NL')} liter` : '',
+    m ? `${m}% meer water` : '',
+    s ? `${s.toLocaleString('nl-NL')} liter schuim` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
 };

@@ -186,7 +186,7 @@ const aanwezig = (s: Spel, i: Incident): Eenheid[] =>
       .filter((e) => e.status === 'TP'),
   erBij = (s: Spel, i: Incident): Eenheid | undefined => aanwezig(s, i)[0];
 /** Wie kan blussen. Zolang er geen van is, blust er niemand, ook niet op het beeld van de drone. */
-export const BLUST: Rol[] = ['TS', 'HW', 'HV', 'WO', 'WT'];
+export const BLUST: Rol[] = ['TS', 'HW', 'HV', 'WO', 'WT', 'SB', 'GS'];
 
 /** Loopt elke stap mee met een open incident waar al iemand is. */
 export function stapDrone(

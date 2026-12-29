@@ -3301,6 +3301,15 @@ button.mensrij:hover {
 .dienstrij .am {
   border-bottom-color: var(--am);
 }
+.dienstrij .km {
+  border-bottom-color: #2456a8;
+}
+@media (max-width: 560px) {
+  .dienstrij.vier {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+  }
+}
 .vak > h2.d {
   border-left: 6px solid;
 }

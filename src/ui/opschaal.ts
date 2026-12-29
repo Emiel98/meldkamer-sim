@@ -82,6 +82,8 @@ export const KORT: Partial<Record<Rol, string>> = {
   HG: 'Hondengeleider',
   WO: 'Duikteam',
   WT: 'Watertank',
+  SB: 'Schuimblusser',
+  GS: 'Verkenner',
   HEP: 'Helikopter',
 };
 
@@ -171,6 +173,14 @@ export function weervenster(x: Spel): TemplateResult {
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
+  [
+    'Schuim en gevaarlijke stoffen',
+    'Brandende benzine blus je met schuim. Lekt er iets onbekends, dan moet er eerst gemeten worden. Er zijn vijf nieuwe voertuigen voor en vijf nieuwe meldingen.',
+  ],
+  [
+    'Aanhangers',
+    'Koop een pomp, boot, schuimtank of paardentrailer voor achter een voertuig dat je al hebt. Tik daarvoor op het voertuig in je korps.',
+  ],
   [
     'Nieuwe voertuigen bij politie en ambulance',
     'Koop een motoragent, arrestantenbus, politie te paard, terreinambulance, een auto voor het traumateam en meer. De Koninklijke Marechaussee is er ook bij.',

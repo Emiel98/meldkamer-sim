@@ -66,6 +66,15 @@ const TEKENING: Record<Rol, TemplateResult> = {
     svg`<rect x="5" y="5" width="36" height="13" rx="6.500" fill="#cfdbe4"/><path d="M11 11.500q3-3 6 0t6 0 6 0 6 0" stroke=${B} stroke-width="1.800" fill="none"/>`,
   ),
   RB: svg`<path d="M4 12h42l10-3q-3 12-12 12H12q-7 0-8-9z" fill="#e2661a"/><path d="M4 14.500h47" stroke=${W} stroke-width="1.800"/><path d="M22 12V6h11l4 6z" fill=${RUIT} stroke=${W} stroke-width="1.200"/><path d="M8 24h44M52 24l6-2" stroke="#8fa3b2" stroke-width="2" fill="none"/><circle cx="26" cy="26" r="3" fill="#14212b" stroke="#8fa3b2"/>`,
+  SB: vracht(
+    R,
+    svg`<rect x="5" y="8" width="26" height="11" rx="5.500" fill="#f3e9c0"/><circle cx="12" cy="13.500" r="2.200" fill="#fff"/><circle cx="17.500" cy="12" r="1.800" fill="#fff"/><circle cx="23" cy="14.500" r="2.400" fill="#fff"/><path d="M36 9V5l10-2.500" stroke="#cfdbe4" stroke-width="2.200" fill="none"/>`,
+  ),
+  GS: bus(
+    R,
+    W,
+    svg`<path d="M17 8l6.500 6-6.500 6-6.500-6z" fill="#ffa63d" stroke=${RUIT} stroke-width="1"/><path d="M17 11v3.500M17 16.200v.800" stroke=${RUIT} stroke-width="1.800"/>`,
+  ),
   MMT: svg`<path d="M22 12h16q12 0 15 8 0 4-6 4H26q-6 0-7-6L4 14V9h3l3 3.500z" fill=${G}/><path d="M38 14q8 0 11 5H38z" fill=${RUIT}/><path d="M10 6h48M34 6v6M26 28.500h26M30 24v4.500M46 24v4.500M5.500 6v8" stroke="#cfdbe4" stroke-width="1.800" fill="none"/><path d="M22 18.500h14" stroke=${B} stroke-width="2.200"/>`,
 };
 /** Wat er anders uitziet dan de gewone soort. */
@@ -137,6 +146,19 @@ const SOORT: Record<Uitvoering, TemplateResult> = {
   ),
   TA: bus(G, B, svg`${kruis(17)}<path d="M57 25h5M57 22h5" stroke="#cfdbe4" stroke-width="1.800"/>`),
   PS: bus(W, '#3a9d8f', svg`<path d="M8 10h20v5.500H8z" fill=${RUIT}/>`),
+  SH: vracht(
+    R,
+    svg`<path d="M4 6h36v13H4z" fill="#f3e9c0"/><circle cx="11" cy="13.500" r="2.600" fill="#fff"/><circle cx="18" cy="11.500" r="2.200" fill="#fff"/><circle cx="25" cy="14" r="2.800" fill="#fff"/><circle cx="32.500" cy="12" r="2.200" fill="#fff"/><path d="M41 19V8h3" stroke="#8fa3b2" stroke-width="2" fill="none"/>`,
+  ),
+  AG: suv(
+    R,
+    W,
+    svg`<path d="M51 14.500l3.500 3.500-3.500 3.500-3.500-3.500z" fill="#ffa63d" stroke=${RUIT} stroke-width=".800"/>`,
+  ),
+  OW: vracht(
+    R,
+    svg`<path d="M5 10h34v9H5z" fill="none" stroke="#ffb3aa" stroke-width="1.200"/><path d="M10 19v-6h9M12.500 16v2M15.500 16v2M18.500 16v2" stroke="#9fd0ff" stroke-width="1.700" fill="none"/><path d="M31 11l4 3.500-4 3.500-4-3.500z" fill="#ffa63d"/>`,
+  ),
   KS: auto(BL, W, svg`<path d="M9 23.500h12M28 23.500h12" stroke="#ffa63d" stroke-width="1.800"/>`),
   KG: bus(
     BL,
@@ -166,6 +188,9 @@ const AANHANGER: Record<Hang, TemplateResult> = {
   ),
   BO: bak(
     svg`<path d="M6 11h40l8-2q-3 11-11 11H13q-6 0-7-9z" fill="#e2661a"/><path d="M6.500 13.500h44" stroke=${W} stroke-width="1.600"/><path d="M10 24h36" stroke="#8fa6b6" stroke-width="2.200"/>`,
+  ),
+  SA: bak(
+    svg`<path d="M10 21h36v4H10z" fill=${R}/><rect x="13" y="10" width="28" height="11" rx="5.500" fill="#f3e9c0"/><circle cx="20" cy="15.500" r="2.200" fill="#fff"/><circle cx="27" cy="14" r="1.900" fill="#fff"/><circle cx="33.500" cy="16" r="2.300" fill="#fff"/>`,
   ),
   PA: bak(
     svg`<path d="M8 25V9q0-3 3-3h27q8 1 8 9v10z" fill=${W}/><path d="M8 20h38" stroke=${B} stroke-width="2.200"/><path d="M14 9.500h9v6h-9zM27 9.500h9v6h-9z" fill=${RUIT}/>`,

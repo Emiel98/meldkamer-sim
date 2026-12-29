@@ -1,3 +1,4 @@
+import { stofStraks } from './stof';
 import { GRIPROL, schaalInzet, schaalNaam } from './bijzonder';
 import type { Dienst, Rol } from './eenheden';
 import { kanKopie } from './eigen';
@@ -85,6 +86,15 @@ function stappenVan(m: Melding): Stap[] {
   };
   if (m.later) stap('Later nodig', m.later.tekst, m.later.nodig);
   water(0);
+  for (const x of stofStraks(m))
+    if (!nu.some((q) => q.rol.includes(x.rol[0])))
+      stap(
+        x.rol[0] === 'SB' ? 'Schuim nodig' : 'Meting nodig',
+        x.rol[0] === 'SB'
+          ? 'Er brandt brandstof. De speler moet hier een schuimblusvoertuig sturen, of genoeg schuim op een andere wagen.'
+          : 'Niemand weet welke stof het is. De speler moet hier een verkenner gevaarlijke stoffen sturen.',
+        [x],
+      );
   if (patientenBij(m).some((p) => p.arts) && !nu.some((x) => x.rol.includes('MMT')))
     stap('Arts gevraagd', 'De ambulance vraagt om een arts.', [los('MMT')]);
   const e = ergerRegels();

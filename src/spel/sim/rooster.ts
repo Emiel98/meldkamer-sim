@@ -118,7 +118,7 @@ const thuis = (s: Spel, v: Vast): Eenheid => ({
   hoek: 0,
   plek: v.thuis,
 });
-const LATER: Rol[] = ['ME', 'AT', 'HEP', 'WT', 'RB'];
+const LATER: Rol[] = ['ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
 /** De vaste meldkamer kreeg er later voertuigen bij. Een dienst die toen al liep, krijgt ze ook. */
 export function voertuigenErbij(s: Spel): void {
   if (s.kamer) return;

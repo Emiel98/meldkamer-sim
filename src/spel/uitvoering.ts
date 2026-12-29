@@ -7,7 +7,7 @@ import type { Wagensoort } from './route';
 export type Natte = 'SI' | 'TT' | 'NB' | 'CT' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT' | 'OR';
 /** Voertuigen van de politie en de marechaussee. */
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BB' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
-export type Uitvoering = Natte | Blauw | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS';
+export type Uitvoering = Natte | Blauw | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW';
 export interface Uitvoerdata {
   rol: Rol;
   naam: string;
@@ -402,6 +402,43 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     plek: 6,
     uitruk: 90,
     kmar: true,
+  },
+  SH: {
+    rol: 'SB',
+    naam: 'Schuimbak',
+    kort: 'SBH',
+    uitleg: 'Een vrachtwagen met een grote bak schuim, voor een lange brand.',
+    prijs: 30000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 170,
+  },
+  AG: {
+    rol: 'GS',
+    naam: 'Adviseur gevaarlijke stoffen',
+    kort: 'AGS',
+    uitleg: 'Eén deskundige met een snelle auto. Meet zelf en geeft advies.',
+    prijs: 11000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 60,
+    rijdt: 'licht',
+  },
+  OW: {
+    rol: 'GS',
+    naam: 'Ontsmettingswagen',
+    kort: 'OSW',
+    uitleg: 'Meet, en spoelt mensen schoon die iets gevaarlijks op zich kregen.',
+    prijs: 21000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 5,
+    uitruk: 140,
   },
 };
 export const UITVOERINGEN = Object.keys(UITVOERING) as Uitvoering[];
