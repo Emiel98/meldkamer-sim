@@ -404,7 +404,9 @@ const invoer = (x: Spel, g: Gesprek) => {
 /** Wat je met één tik uit het gesprek overneemt. */
 export function overnemen(x: Spel, g: Gesprek): TemplateResult | typeof nothing {
   const { veld, zet } = invoer(x, g),
-    keuzes = adresKeuzes(x, g),
+    alle = adresKeuzes(x, g),
+    // Is de enige plek al overgenomen en is er geen nummer, zoals op een snelweg, dan valt er niets meer te kiezen.
+    keuzes = alle.some((k) => veld.plek !== k.plek || (k.nr && veld.nr !== k.nr)) ? alle : [],
     rit = ritKeuze(x, g),
     ritOver = rit && ((rit.naar && veld.rit?.naar !== rit.naar) || (rit.op !== undefined && veld.rit?.op !== rit.op));
   if (!(keuzes.length && (!veld.plek || !veld.nr)) && !(spoedKeuze(x, g) && veld.soort !== 'huisarts') && !ritOver)

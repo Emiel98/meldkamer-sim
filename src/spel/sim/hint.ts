@@ -314,7 +314,7 @@ export function punten(s: Spel, wie?: string): Punt[] {
               ? t.includes('bel') || i.ingezet.some((x) => t.includes(groepVan(vast(x))))
               : nodig(i).length
                 ? nodig(i).some((d) => t.includes(d))
-                : p.soort === 'leeg' && Object.keys(s.plekken).length > 1
+                : p.soort === 'leeg' && Object.keys(s.plekken).length > 1 && !(i.soort && soort(i.soort).bel)
                   ? t.some((d) => d !== 'bel')
                   : t.includes('bel');
   };

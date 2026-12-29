@@ -85,6 +85,8 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `1d06d18` | Geen dubbel bericht als iedereen er is | Geslaagd | Geslaagd |
 | `a51d026` | De winkel zegt waarom een voertuig niet te koop is | Geslaagd | Geslaagd |
 | `fb0832a` | Samen spelen: uitgifte marechaussee is een eigen taak | Geslaagd | Geslaagd |
+| `dff4a0d` | Ieder alleen zijn eigen voertuigen, kortere wachtrij, taak per speler zichtbaar | Geslaagd | Geslaagd |
+| `bcf13fd` | Bovenbalk past op een smalle telefoon | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

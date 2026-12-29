@@ -66,6 +66,19 @@ describe('niet meer meldingen dan je aankunt', () => {
     // Een tweede beller over hetzelfde voorval telt niet dubbel. Ook met bellers voor wie niemand hoeft te rijden, blijft het te overzien.
     expect(samen).toBeLessThanOrEqual(18);
   });
+  it('telt een melding voor meer voertuigen ook voor zoveel mee, maar nooit voor meer dan je zelf hebt', () => {
+    const groot = MELDINGEN.find((m) => m.nodig.some((x) => x.rol[0] === 'TS' && x.n === 2) && !m.later)!;
+    for (const [heb, telt] of [
+      [5, 2],
+      [1, 1],
+    ]) {
+      const s = dienst(korps(3, heb, 2), 3);
+      expect(werk(s).br.nu).toBe(0);
+      s.zaken.proef = { ...s.zaken.proef, id: 'proef', m: groot.id, extern: {} } as Spel['zaken'][string];
+      s.gesprekken.push({ id: 'gp', zaak: 'proef', status: 'belt', begon: s.tijd } as Spel['gesprekken'][number]);
+      expect(werk(s).br.nu).toBe(telt);
+    }
+  });
   it('is er weer ruimte, dan komt er vanzelf een nieuwe melding', () => {
     const s = dienst(korps(1, 1, 1), 5);
     for (let t = 0; t < 5400; t++) {

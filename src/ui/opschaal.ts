@@ -175,7 +175,7 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29o';
+export const NIEUWS = '2026-12-29p';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
@@ -188,7 +188,7 @@ export const NIEUW: [string, string][] = [
   ],
   [
     'Minder lange rij aan de telefoon',
-    'Wachten er al genoeg bellers, dan komt er even geen nieuwe melding bij. Een hoogwerker of een hondengeleider zorgt ook niet meer voor extra meldingen.',
+    'Wachten er al genoeg bellers, dan komt er even geen nieuwe melding bij. Een melding voor drie auto’s telt nu ook als drie. Een hoogwerker of een hondengeleider zorgt ook niet meer voor extra meldingen.',
   ],
   [
     'Samen spelen: iemand voor de marechaussee',

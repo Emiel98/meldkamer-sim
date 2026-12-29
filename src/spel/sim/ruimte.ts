@@ -33,6 +33,12 @@ export function dienstenVan(m: Melding, heb = rollen()): Groep[] {
   }
   return GROEPEN.filter((d) => uit.has(d));
 }
+/** Zoveel voertuigen van deze dienst heeft de melding nodig. Een melding voor drie auto's vraagt drie keer zoveel als een voor één. */
+const vraagt = (m: Melding, d: Groep, heb: Set<Nodigrol>): number =>
+  [...m.nodig, ...(m.later?.nodig ?? [])].reduce((n, x) => {
+    const rol = x.rol.find((q) => heb.has(q));
+    return rol && TELT.includes(rol) && nodigGroep(rol) === d ? n + x.n : n;
+  }, 0);
 /** De zaken die nu nog werk vragen. Wat is afgehandeld en alleen nog dicht moet, telt niet. */
 function bezig(s: Spel): Set<string> {
   const uit = new Set<string>();
@@ -76,8 +82,10 @@ export function werk(s: Spel): Record<Groep | 'los', Drukte> {
   }
   uit.los.max = Math.max(LOS, Math.ceil(wagens / LOSDEEL));
   for (const id of bezig(s)) {
-    const l = dienstenVan(melding(s.zaken[id].m), heb);
-    for (const d of l) uit[d].nu++;
+    const m = melding(s.zaken[id].m),
+      l = dienstenVan(m, heb);
+    // Een grote melding telt hooguit voor wat je zelf hebt, de rest komt van de buren.
+    for (const d of l) uit[d].nu += Math.max(1, Math.min(vraagt(m, d, heb), uit[d].max - EXTRA));
     if (!l.length) uit.los.nu++;
   }
   return uit;

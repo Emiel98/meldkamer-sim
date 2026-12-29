@@ -35,6 +35,18 @@ describe('uitgifte marechaussee', () => {
     doe(s, { d: 'werkplek', wie: '3' }, R);
     expect(takenVan(s, '2')).toEqual(['po', 'km']);
   });
+  it('laat een stroomstoring over aan wie belt, daar hoeft geen voertuig heen', () => {
+    const s = begin(['bel'], ['po'], ['km'], ['br'], ['am']);
+    doe(s, { d: 'nieuw', veld: { plek: KMKAMER.plekken.at(-1)!.id, soort: 'stroom', prio: 2 } }, R, '1');
+    const id = `le${s.incidenten.at(-1)!.id}`;
+    expect(['1', '2', '3', '4', '5'].map((w) => punten(s, w).some((p) => p.id === id))).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
   it('stuurt alleen eigen voertuigen, en de politie alleen de hare', () => {
     const s = begin(['bel'], ['po'], ['km']),
       grens = maak(s, 'kmgrens'),

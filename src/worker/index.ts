@@ -2,6 +2,7 @@
  * Server van Meldkamer. Levert het spel en rekent routes uit tussen vaste plaatsen.
  * Hier staat niets in dat geld kan kosten: geen AI en geen betaalde dienst. Alles wat een gratis dienst van een ander belast, heeft een grens per dag en per bezoeker.
  */
+import { eenKeer, inRij } from './rij';
 import { STANDAARDPLUS } from '../spel/plus';
 import { beheerderVan } from './beheerders';
 import { vlak } from '../spel/zoek';
@@ -272,23 +273,25 @@ const punt = (p: Plek): string => p.ll.map((x) => x.toFixed(5)).join();
 const ROUTEDIENST = 'https://valhalla1.openstreetmap.de';
 /** De maximumsnelheid en de verkeerslichten langs een route die al bekend is. */
 async function limieten(env: Env, lijn: string): Promise<{ l: [number, number][]; r?: number[] } | null> {
-  const x = await fetch(`${env.ROUTES ?? ROUTEDIENST}/trace_attributes`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)',
-    },
-    signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({
-      encoded_polyline: lijn,
-      costing: 'auto',
-      shape_match: 'edge_walk',
-      filters: {
-        attributes: ['edge.speed_limit', 'edge.speed', 'edge.end_shape_index', 'edge.traffic_signal'],
-        action: 'include',
+  const x = await inRij(() =>
+    fetch(`${env.ROUTES ?? ROUTEDIENST}/trace_attributes`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)',
       },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        encoded_polyline: lijn,
+        costing: 'auto',
+        shape_match: 'edge_walk',
+        filters: {
+          attributes: ['edge.speed_limit', 'edge.speed', 'edge.end_shape_index', 'edge.traffic_signal'],
+          action: 'include',
+        },
+      }),
     }),
-  }).catch(() => null);
+  );
   return x?.ok ? leesLimieten(await x.json().catch(() => null)) : null;
 }
 /** De laatste routes blijven even in het geheugen, dan hoeft de opslag niet open. */
@@ -356,26 +359,42 @@ async function route(
     await berg(sleutel, tekst);
     return new Response(tekst, { headers: { 'content-type': 'application/json', ...kop } });
   };
+  const klaar = (): Response | undefined => {
+    const v = vlug.get(sleutel);
+    return v ? new Response(v, { headers: { 'content-type': 'application/json', ...kop } }) : undefined;
+  };
+  return eenKeer(sleutel, klaar, () => haalRoute(env, van, naar, vroeger, bewaar, nogEven));
+}
+async function haalRoute(
+  env: Env,
+  van: Plek,
+  naar: Plek,
+  vroeger: string | undefined,
+  bewaar: (d: RouteData) => Promise<Response>,
+  nogEven: (t: string) => Response,
+): Promise<Response> {
   if (vroeger) {
     const d = JSON.parse(vroeger) as RouteData;
     if (d.s) return bewaar(d);
   }
   const a = van.ll,
     b = naar.ll;
-  const r = await fetch(`${env.ROUTES ?? ROUTEDIENST}/route`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)',
-    },
-    signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({
-      locations: [a, b].map(([lon, lat]) => ({ lon, lat, radius: 120, minimum_reachability: 50 })),
-      costing: 'auto',
-      units: 'kilometers',
-      directions_type: 'maneuvers',
+  const r = await inRij(() =>
+    fetch(`${env.ROUTES ?? ROUTEDIENST}/route`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'user-agent': 'Meldkamer-sim/0.1 (+https://github.com/Emiel98/meldkamer-sim)',
+      },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        locations: [a, b].map(([lon, lat]) => ({ lon, lat, radius: 120, minimum_reachability: 50 })),
+        costing: 'auto',
+        units: 'kilometers',
+        directions_type: 'maneuvers',
+      }),
     }),
-  }).catch(() => null);
+  );
   if (!r?.ok) {
     if (vroeger) return nogEven(vroeger);
     throw new Error(`Routedienst ${r?.status ?? 'reageert niet'}`);
