@@ -4127,6 +4127,9 @@ h3.in2 {
     width: 44px;
     height: 22px;
   }
+  .hangrij.heeft .knop {
+    grid-column: 1 / -1;
+  }
   .hangrij b {
     overflow-wrap: anywhere;
   }

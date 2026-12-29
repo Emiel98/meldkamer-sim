@@ -1511,7 +1511,7 @@ function hangblok(k: Korps, w: Wagen): TemplateResult | typeof nothing {
   if (w.hang) {
     const h = w.hang,
       l = k.wagens.filter((q) => q !== w && !q.hang && q.post === w.post && kanHang(q, h));
-    return html`<section class="hangblok"><h3>Aanhanger</h3><div class="hangrij">${tekenHang(h)}<span><b>${HANG[h].naam}</b><small>${HANG[h].uitleg}</small></span><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'hang', id: w.id, hang: null }, `${HANG[h].naam} verkocht.`)}>Verkoop voor ${euro(hangInruil(w))}</button></div>${
+    return html`<section class="hangblok"><h3>Aanhanger</h3><div class="hangrij heeft">${tekenHang(h)}<span><b>${HANG[h].naam}</b><small>${HANG[h].uitleg}</small></span><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'hang', id: w.id, hang: null }, `${HANG[h].naam} verkocht.`)}>Verkoop voor ${euro(hangInruil(w))}</button></div>${
       l.length
         ? html`<label class="naamveld">Hang achter een ander voertuig<select .value=${live('')} ?disabled=${st.bezig} @change=${(
             e: Event,
