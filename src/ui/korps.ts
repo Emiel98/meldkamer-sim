@@ -6,6 +6,7 @@ import { isOudNieuw } from '../spel/bijzonder';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
 import { droneRegels, gebiedRegels, plus } from '../spel/regels';
+import { liters } from '../spel/water';
 import { heeft, premiumeinde, topTempo } from './premium';
 import {
   dronePiloot,
@@ -1094,7 +1095,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
           prijs = wagenPrijs(k, r),
           al = k.wagens.filter((w) => w.rol === r).length,
           wacht = nogTot(k, r);
-        return html`<article>${tekening(r)}<h3>${ROL[r]}</h3><p>${x.bemand === 1 ? 'Eén persoon' : `${x.bemand} mensen`}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${al ? ` Je hebt er ${al}.` : ''}</p>${
+        return html`<article>${tekening(r)}<h3>${ROL[r]}</h3><p>${x.bemand === 1 ? 'Eén persoon' : `${x.bemand} mensen`}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${plus().waterAan && liters(r) ? ` ${liters(r).toLocaleString('nl-NL')} liter water.` : ''}${al ? ` Je hebt er ${al}.` : ''}</p>${
           wacht
             ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
             : p

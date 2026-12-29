@@ -327,7 +327,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
       if (i) stuur({ d: 'kies', incident: i.id });
       naarScherm(2);
     };
-  return html`<article class="bericht ${p.dienst} ${p.van === 'm' ? 'zelf' : ''} ${wacht ? 'vraagt' : ''}"><header><button class="naam" @click=${() => openEenheid(p.eenheid)}>${p.van === 'm' ? `${opWerkplek() && (p.door ?? '1') === st.ik ? 'Jij' : x.plekken[p.door ?? '1']?.naam || 'Jij'} aan ${p.eenheid}` : p.eenheid}</button>${klok(x, p.t, false)}</header>${p.tekst}${
+  return html`<article class="bericht ${p.dienst} ${p.van === 'm' ? 'zelf' : ''} ${wacht ? 'vraagt' : ''}"><header><button class="naam" @click=${() => openEenheid(p.eenheid)}>${p.van === 'm' ? html`${opWerkplek() && (p.door ?? '1') === st.ik ? 'Jij' : x.plekken[p.door ?? '1']?.naam || 'Jij'} aan <span>${p.eenheid}</span>` : p.eenheid}</button>${klok(x, p.t, false)}</header>${p.tekst}${
     wacht
       ? html`<div class="knoppen" data-les="begrepen">
     ${ergerknop(p, i)}${

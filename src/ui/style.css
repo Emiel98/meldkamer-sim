@@ -435,6 +435,12 @@ option {
   font-size: 14px;
   color: var(--s);
 }
+.bericht header .naam {
+  text-align: left;
+}
+.bericht header .naam span {
+  white-space: nowrap;
+}
 .bericht header b {
   color: var(--t);
 }
@@ -4437,6 +4443,23 @@ b.pin {
 .grootblok p {
   color: var(--s);
   font-size: 14px;
+}
+.waterbalk {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: var(--grond);
+  border: 1px solid var(--lijn);
+  overflow: hidden;
+}
+.waterbalk i,
+.waterbalk b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--po);
+}
+.waterbalk i {
+  opacity: 0.4;
 }
 .grootrij {
   display: grid;

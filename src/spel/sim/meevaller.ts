@@ -1,7 +1,8 @@
 /** Het valt mee: wie ter plaatse is, ziet dat niet iedereen nodig is, en de rest kan terug. */
 import { type Eenheid, LEIDING, type Rol, ROLDIENST, vast } from '../eenheden';
-import { type Melding, soort, type Waar } from '../meldingen';
+import { type Melding, melding, soort, type Waar } from '../meldingen';
 import { plus, realismeRegels } from '../regels';
+import { waterStraks } from '../water';
 import { eenheid, kans, noteer } from './basis';
 import { goedePlek, nodigNu, tekort } from './kiezen';
 import { patienten } from './patient';
@@ -22,6 +23,7 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
     pat = patienten(s, z.id),
     nodig = [
       ...nodigNu(z),
+      ...waterStraks(melding(z.m)),
       ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],

@@ -1,7 +1,7 @@
 import { ROL, type Rol } from './eenheden';
 
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
-export type Eenheidsoort = 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
+export type Eenheidsoort = 'liter' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
 export interface Plusveld {
   naam: string;
   uitleg: string;
@@ -19,7 +19,7 @@ export const PLUSBLAD: Record<Plusblad, string> = {
   verdienen: 'Verdienen',
 };
 export type Plusgroep =
-  'plan' | 'cellen' | 'rijden' | 'uitruk' | 'ervaring' | 'onderhoud' | 'kansen' | 'zorg' | 'loon' | 'niveau';
+  'plan' | 'cellen' | 'water' | 'rijden' | 'uitruk' | 'ervaring' | 'onderhoud' | 'kansen' | 'zorg' | 'loon' | 'niveau';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   plan: {
     naam: 'Geplande inzetten',
@@ -29,6 +29,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   cellen: {
     naam: 'Cellen op het bureau',
     uitleg: 'Een bureau kan vol zitten. Dan rijdt de politie door naar een bureau waar nog plek is.',
+    blad: 'delen',
+  },
+  water: {
+    naam: 'Water bij brand',
+    uitleg: 'Een grote brand of natuurbrand vraagt meer water dan de eerste wagens bij zich hebben.',
     blad: 'delen',
   },
   rijden: {
@@ -129,6 +134,16 @@ export const PLUSVELD = {
     celDuur: getal('Hoe lang iemand blijft', 'Daarna komt de cel weer vrij.', 'min', 90, 10, 720),
     celWacht: getal('Wachten bij een vol bureau', 'Zo lang staat de politie daar extra voor de deur.', 'min', 8, 0, 60),
   },
+  water: {
+    waterAan: aan('Water telt mee', 'Staat dit uit, dan is er altijd genoeg.'),
+    waterTS: getal('In een tankautospuit', 'Zoveel heeft hij bij zich.', 'liter', 2000, 500, 20000),
+    waterWT: getal('In een watertankwagen', 'Zoveel heeft hij bij zich.', 'liter', 12000, 1000, 50000),
+    water1: getal('Nodig bij een middelbrand', 'Zoveel moet er samen zijn.', 'liter', 4000, 0, 100000),
+    water2: getal('Nodig bij een grote brand', 'Zoveel moet er samen zijn.', 'liter', 10000, 0, 100000),
+    water3: getal('Nodig bij een zeer grote brand', 'Zoveel moet er samen zijn.', 'liter', 16000, 0, 100000),
+    waterNatuur: getal('Nodig bij een natuurbrand', 'Alleen bij prioriteit 1.', 'liter', 6000, 0, 100000),
+    waterTraag: getal('Langer blussen zonder water', 'Als er helemaal geen water is.', '%', 100, 0, 300),
+  },
   rijden: {
     rijTijd: getal('Tijd van elke rit', 'Geldt voor alle voertuigen.', '%', 100, 25, 300),
     rijRegen: getal('Bij veel regen', 'Zo lang duurt een rit dan.', '%', 106, 100, 300),
@@ -217,6 +232,7 @@ export const PLUSVELDEN = Object.assign({}, ...Object.values(PLUSVELD)) as Recor
 export const PLUSKEYS = Object.keys(PLUSVELDEN) as Pluskey[];
 export const STANDAARDPLUS = Object.fromEntries(PLUSKEYS.map((k) => [k, PLUSVELDEN[k].gewoon])) as PlusRegels;
 export const PLUSEENHEID: Record<Eenheidsoort, string> = {
+  liter: ' liter',
   aan: '',
   stuks: '',
   sec: ' seconden',

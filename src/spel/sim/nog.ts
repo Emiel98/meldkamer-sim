@@ -1,5 +1,6 @@
 /** Hoe lang een melding ongeveer nog duurt. Alleen voor het beheer: een speler vraagt het via de portofoon. */
 import { droneMaal } from '../drone';
+import { waterMaal } from '../water';
 import { vast } from '../eenheden';
 import { korter } from '../les';
 import { hooguit } from '../regels';
@@ -51,7 +52,7 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
         ? i.klaarOp - s.tijd
         : alleenZorg || z.alvast !== undefined
           ? 0
-          : hooguit(m.duur * droneMaal(z)) *
+          : hooguit(m.duur * droneMaal(z) * waterMaal(z, m, [...er, ...komen.map((e) => vast(e.id).rol)])) *
             korter(s) *
             hulpMaal(helpers(nodig, [...er, ...komen.map((e) => vast(e.id).rol)]));
   const rest = Math.max(0, werk, patRest(s, z));

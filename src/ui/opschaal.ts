@@ -1,9 +1,11 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { GRIP, isOudNieuw, gevaarBij, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
-import type { Rol } from '../spel/eenheden';
+import { type Rol, vast } from '../spel/eenheden';
+import { plus } from '../spel/regels';
+import { literSom, liters } from '../spel/water';
 import { plek } from '../spel/gebied';
 import { soort } from '../spel/meldingen';
-import { eenheid, kanTerug, klok, uurNu, type Incident, type Porto, type Spel } from '../spel/sim';
+import { aanwezig, eenheid, kanTerug, klok, uurNu, type Incident, type Porto, type Spel, type Zaak } from '../spel/sim';
 import { ic } from './icons';
 import { leidt, naarScherm, st, stuur, ui, ververs } from './staat';
 
@@ -73,6 +75,25 @@ export const KORT: Partial<Record<Rol, string>> = {
   HEP: 'Helikopter',
 };
 
+/** Hoeveel water er is, hoeveel er komt en hoeveel deze brand vraagt. */
+function waterblok(x: Spel, z: Zaak): TemplateResult | typeof nothing {
+  const wil = z.water?.wil;
+  if (!wil || !plus().waterAan) return nothing;
+  const l = (n: number): string => n.toLocaleString('nl-NL'),
+    er = literSom(aanwezig(x, z)),
+    komt = x.incidenten
+      .filter((q) => q.zaak === z.id && q.status === 'open')
+      .flatMap((q) => q.eenheden)
+      .filter((id) => ['AL', 'AR', 'UG'].includes(eenheid(x, id).status))
+      .reduce((n, id) => n + liters(vast(id).rol), 0),
+    deel = (n: number): string => `${Math.min(100, Math.round((n / wil) * 100))}%`;
+  return blok(
+    'Water',
+    html`<div class="waterbalk" role="img" aria-label="${l(er)} van ${l(wil)} liter water is er"><i style="width:${deel(er + komt)}"></i><b style="width:${deel(er)}"></b></div><p>${er >= wil ? 'Er is genoeg water.' : er + komt >= wil ? `Er is genoeg water onderweg: ${l(komt)} liter.` : `Nog ${l(wil - er - komt)} liter te weinig. Het blussen duurt zo langer.`}</p>`,
+    `${l(er)} van ${l(wil)} liter`,
+  );
+}
+
 export function opschalen(x: Spel, i: Incident): TemplateResult {
   const z = x.zaken[i.zaak],
     j = jaagt(x, i),
@@ -91,6 +112,7 @@ export function opschalen(x: Spel, i: Incident): TemplateResult {
   }
   return html`<div class="groot">
     ${s?.dienst === 'br' ? blok('Hoe groot is het?', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(schaalNaam(n, i.soort), n === (i.schaal ?? 0) + 1 ? 'Kies meteen wie erbij moet' : n <= (i.schaal ?? 0) ? 'Opgeschaald' : ['', 'Twee tot drie voertuigen', 'Drie tot vier voertuigen', 'Alles wat kan'][n], () => stuur({ d: 'schaal', incident: i.id, x: n }), { klaar: n <= (i.schaal ?? 0), wil: wil('schaal') && n === (i.schaal ?? 0) + 1 }))}</div>`, i.keuze.length ? `${i.keuze.length} klaar om te alarmeren` : nothing) : nothing}
+    ${waterblok(x, z)}
     ${blok(
       'Waarschuw de omgeving',
       html`<div class="grootrij">${knop('NL-Alert', i.alert !== undefined ? `Verstuurd om ${klok(x, i.alert, false)}` : 'Iedereen in de buurt krijgt een bericht: ramen en deuren dicht', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' }), { klaar: i.alert !== undefined, wil: wil('alert') })}
@@ -134,6 +156,10 @@ export function weervenster(x: Spel): TemplateResult {
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
+  [
+    'Water bij grote branden',
+    'Elke brandweerwagen heeft een vaste hoeveelheid water bij zich. Een grote brand vraagt meer. Bij Opschalen zie je hoeveel er is. Stuur een watertankwagen, anders duurt het blussen langer.',
+  ],
   [
     'Vijf nieuwe voertuigen',
     'De Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot. Koop ze bij je korps en leid er mensen voor op. Daarna krijg je er ook meldingen voor.',

@@ -2,6 +2,7 @@
 import { rijMaal } from '../bijzonder';
 import { EXTERN, externBij } from '../zorg';
 import { droneSchat } from '../drone';
+import { waterMaal } from '../water';
 import { DIENST, DIENSTEN, type Eenheid, type Rol, type Spraak, vast, vliegt } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
@@ -161,7 +162,15 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       i.klaarOp !== undefined
         ? i.klaarOp - s.tijd + (z.drone?.stand === 'wacht' ? (m.duur * z.drone.procent) / 100 : 0)
         : laatste +
-          hooguit(m.duur * droneSchat(s, z, m)) *
+          hooguit(
+            m.duur *
+              droneSchat(s, z, m) *
+              waterMaal(
+                z,
+                m,
+                mee.map((x) => vast(x.id).rol),
+              ),
+          ) *
             korter(s) *
             hulpMaal(
               helpers(

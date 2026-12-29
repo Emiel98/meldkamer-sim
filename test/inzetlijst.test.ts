@@ -57,6 +57,7 @@ describe('inzetlijst in het beheer', () => {
     expect(x.stappen.map((q) => q.titel)).toEqual([
       'Opschalen naar middelbrand',
       'Opschalen naar grote brand',
+      'Meer water nodig',
       'Opschalen naar zeer grote brand',
       'NL-Alert',
       'GRIP 1',
@@ -64,7 +65,8 @@ describe('inzetlijst in het beheer', () => {
     // Bij elke stap staat wat de speler zelf moet doen.
     for (const q of x.stappen) expect(q.tekst, q.titel).toContain('De speler moet hier');
     expect(kort(x.stappen[1].erbij)).toEqual(['1 TS']);
-    expect(kort(x.stappen[2].totaal)).toContain('4 TS');
+    expect(kort(x.stappen[2].erbij)).toEqual(['1 WT']);
+    expect(kort(x.stappen[3].totaal)).toContain('4 TS');
   });
   it('volgt de instellingen: erger uit, en voertuigen die later vrijkomen', () => {
     zetRegels({

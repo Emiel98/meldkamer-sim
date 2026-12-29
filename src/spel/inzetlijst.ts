@@ -7,6 +7,7 @@ import { MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './mel
 import { TREDEN } from './niveau';
 import { bijElkaar, verschil } from './nodig';
 import { beginRegels, ergerRegels } from './regels';
+import { waterWagens } from './water';
 import { wanneer } from './wanneer';
 import { EXTERN, externBij, patientenBij } from './zorg';
 
@@ -70,7 +71,20 @@ function stappenVan(m: Melding): Stap[] {
     uit.push({ titel, tekst, totaal, erbij: verschil(nu, totaal), ...(prio ? { prio } : {}) });
     nu = totaal;
   };
+  let tank = 0;
+  const water = (fase: number): void => {
+    const n = waterWagens(m, fase);
+    if (n <= tank) return;
+    tank = n;
+    if (nu.some((x) => x.rol.includes('WT') && x.n >= n)) return;
+    stap(
+      'Meer water nodig',
+      'De tankautospuiten hebben samen te weinig water bij zich. De speler moet hier een watertankwagen sturen.',
+      [{ rol: ['WT'], n }],
+    );
+  };
   if (m.later) stap('Later nodig', m.later.tekst, m.later.nodig);
+  water(0);
   if (patientenBij(m).some((p) => p.arts) && !nu.some((x) => x.rol.includes('MMT')))
     stap('Arts gevraagd', 'De ambulance vraagt om een arts.', [los('MMT')]);
   const e = ergerRegels();
@@ -78,12 +92,14 @@ function stappenVan(m: Melding): Stap[] {
     m.erger?.forEach((x, k) => stap(k ? `Wordt nog erger, stap ${k + 1}` : 'Wordt erger', x.tekst, x.nodig, x.prio));
   if (m.groot) {
     const { schaal, grip, alert } = m.groot;
-    for (let x = 1; x <= schaal; x++)
+    for (let x = 1; x <= schaal; x++) {
       stap(
         `Opschalen naar ${schaalNaam(x, m.soort[0]).toLowerCase()}`,
         'De eenheid vraagt erom. De speler moet hier zelf opschalen.',
         schaalInzet(x, m.soort[0]),
       );
+      water(x);
+    }
     if (alert)
       stap(
         'NL-Alert',

@@ -1,3 +1,4 @@
+import type { Kamer } from '../src/spel/kamer';
 /** Speelt één melding als een goede centralist, met wat je anders wilt doen. */
 import { INFOS } from '../src/spel/instantie';
 import { vast, type Rol } from '../src/spel/eenheden';
@@ -17,6 +18,7 @@ import {
 import type { ExternId } from '../src/spel/zorg';
 
 export interface Speler {
+  /** een andere meldkamer dan de vaste */ kamer?: Kamer;
   /** zoveel seconden wachten met alarmeren */ wacht?: number;
   /** zet de prioriteit niet hoger als dat wordt gevraagd */ geenHaast?: boolean;
   /** stuurt deze eenheden meteen mee */ extra?: Rol[];
@@ -60,7 +62,10 @@ function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
     }
 }
 export function goedeSpeler(id: string, R: Routes, o: Speler = {}): { s: Spel; i: Incident } {
-  const s = nieuwSpel({ duur: 99999, drukte: 'rustig', opties: { weer: false } }, 5),
+  const s = nieuwSpel(
+      { duur: 99999, drukte: 'rustig', opties: { weer: false }, ...(o.kamer ? { kamer: o.kamer } : {}) },
+      5,
+    ),
     loop = (t: number, klaar?: () => boolean): void => {
       for (let k = 0; k < t && !klaar?.(); k++) stap(s, 1, R);
     };

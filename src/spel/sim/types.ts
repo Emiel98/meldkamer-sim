@@ -71,6 +71,10 @@ export interface Zaak {
     alert?: number;
     grip?: number;
   };
+  /** voor welke maat al naar water is gekeken, en hoeveel liter er dan nodig is */ water?: {
+    fase: number;
+    wil: number;
+  };
   /** hoe vaak het erger werd en wanneer voor het laatst */ erger?: {
     n: number;
     op: number;

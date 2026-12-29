@@ -1,6 +1,7 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { droneMaal, stapDrone } from '../drone';
+import { stapWater, waterMaal, waterStraks } from '../water';
 import { DIENST, type Eenheid, heeftDienst, LEIDING, type Rol, ROLDIENST, STATUS, vast, vloot } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { TWEEDE } from '../lastig';
@@ -312,7 +313,8 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   }
   if (m.later && z.laterGemeld === undefined) return;
   const loopt = incs[0] === i && stapErger(s, i, z, m, eerste, sinds),
-    groeit = groei(s, i, z, m, eerste, sinds) || loopt;
+    dorst = incs[0] === i && stapWater(s, i, z, m, sinds, komenEr(s, i, z)),
+    groeit = groei(s, i, z, m, eerste, sinds) || loopt || dorst;
   if (incs[0] === i) stapMeevaller(s, z, m, w, incs, sinds);
   const externen = externBij(m);
   if (eerste && sinds !== undefined && s.tijd - sinds > 200)
@@ -345,7 +347,10 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     i.compleet = s.tijd;
     i.hulp = hulp;
     i.klaarOp =
-      s.tijd + (alleenZorg || z.alvast !== undefined ? 0 : hooguit(m.duur * droneMaal(z)) * korter(s) * hulpMaal(hulp));
+      s.tijd +
+      (alleenZorg || z.alvast !== undefined
+        ? 0
+        : hooguit(m.duur * droneMaal(z) * waterMaal(z, m, aanwezig(s, z))) * korter(s) * hulpMaal(hulp));
     if (eerste && i.klaarOp - s.tijd >= 120) {
       const diensten = new Set(ter.map((id) => vast(id).dienst));
       praat(
@@ -504,6 +509,7 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     pat = patienten(s, z.id),
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
+      ...waterStraks(m),
       ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],

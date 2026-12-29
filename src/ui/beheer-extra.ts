@@ -62,7 +62,7 @@ export function extrabeheer(): TemplateResult {
         .replace('.', ',')
         .replace(q.eenheid === 'cijfer' ? /[^\d,]/g : /[^\d]/g, '');
       ververs();
-    }} />${{ stuks: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
+    }} />${{ liter: 'liter', stuks: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
   };
   return html`<h2>Extra onderdelen</h2>${melding()}<p class="in0">Hier zet je onderdelen van het spel aan of uit, en stel je ze in. Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>
     <nav class="bladen" aria-label="Onderdelen van Extra">${(Object.keys(PLUSBLAD) as Plusblad[]).map(
