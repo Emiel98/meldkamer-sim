@@ -18,7 +18,7 @@ import {
   type KorpsActie,
   type Spec,
 } from './korps';
-import { schrijf, type Beurs, type Muntregels, munten } from './munten';
+import { metPremium, schrijf, type Beurs, type Muntregels, munten } from './munten';
 import type { Nederland } from './nederland';
 import { UITVOERING, type Uitvoering } from './uitvoering';
 import { groeiRegels, regels } from './regels';
@@ -171,12 +171,35 @@ export function verdien(b: Beurs, k: Korps, r: Muntregels, nu: number): Beurs {
     gehad.add(`w${w}-${id}`);
     geef(v.bijWeek, 'Weekopdracht gehaald');
   }
+  // Een ereteken blijft staan, dus wie opnieuw begint, krijgt deze credits geen tweede keer.
+  for (const [id, e] of Object.entries(k.seizoen?.ere ?? {}))
+    if (e.munt && !gehad.has(`z-${id}`)) {
+      gehad.add(`z-${id}`);
+      geef(e.munt, `${e.naam}: alles gevonden`);
+    }
   if (n === b && gehad.size === (b.gehad?.length ?? 0) && b.trede === Math.max(was, trede)) return b;
   // Van weken die voorbij zijn, hoeft niets meer bewaard te blijven.
   return {
     ...n,
     trede: Math.max(was, trede),
     gehad: [...gehad].filter((q) => !/^w\d/.test(q) || Number(/^w(\d+)/.exec(q)![1]) >= w - 1),
+  };
+}
+
+/** Dagen premium van een seizoensactie. Elke actie telt één keer. */
+export function seizoenPremium(
+  b: Beurs,
+  p: Premium | undefined,
+  k: Korps,
+  nu: number,
+): { beurs: Beurs; premium?: Premium } | null {
+  const nieuw = Object.entries(k.seizoen?.ere ?? {}).filter(([id, e]) => e.prem && !b.gehad?.includes(`p-${id}`));
+  if (!nieuw.length) return null;
+  let premium = p;
+  for (const [, e] of nieuw) premium = metPremium(premium, e.prem!, nu) ?? premium;
+  return {
+    beurs: { ...b, gehad: [...(b.gehad ?? []), ...nieuw.map(([id]) => `p-${id}`)] },
+    ...(premium && premium !== p ? { premium } : {}),
   };
 }
 

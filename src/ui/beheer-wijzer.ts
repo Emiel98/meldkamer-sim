@@ -183,8 +183,12 @@ const VAST: Wijzer[] = [
     'evenementen',
     'Seizoensacties',
     'Seizoensacties',
-    'kerst pasen koningsdag sinterklaas halloween carnaval zomer verzamelen',
+    'kerst pasen koningsdag sinterklaas halloween carnaval zomer verzamelen oliebollen beloning credits premium',
   ),
+  {
+    ...w('extra', 'Seizoensacties: hoe spelers iets vinden', 'Seizoensacties', 'oliebollen cijfer kaart tijd per dag'),
+    blad: 'verdienen',
+  },
   w('teams', 'Teams bekijken of aanpassen', '', 'groep chat berichten naam leden verwijderen lezen'),
   w('week', 'Weekopdrachten en beloning', '', 'doelen opdracht geld maandag'),
   w('prijzen', 'Salaris dat overblijft', 'Salaris dat minstens overblijft', 'aftrek te veel eenheden minimum'),

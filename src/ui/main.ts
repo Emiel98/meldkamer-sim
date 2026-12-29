@@ -38,7 +38,18 @@ import { paneel, samenvenster } from './paneel';
 import { metStappen, niveaubericht, stappenbalk } from './niveau';
 import { beginToetsen, metToetsen } from './sneltoetsen';
 import { agendavenster } from './agenda';
-import { extraVoor, klaarMelden, loonVoor, naarBegin, neemOp, opTeam, opVriend, start, voerUit } from './regie';
+import {
+  extraVoor,
+  klaarMelden,
+  vondVoor,
+  loonVoor,
+  naarBegin,
+  neemOp,
+  opTeam,
+  opVriend,
+  start,
+  voerUit,
+} from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
@@ -88,6 +99,7 @@ import { groeitoast } from './groei';
 import { weektoast } from './weekopdrachten';
 import { haalVrienden, vriendbalk } from './vrienden';
 import { haalTeam, teamvak } from './team';
+import { vondsttoast } from './vondst';
 import { eretoast } from './eretekens';
 import { openProbleem, probleemOpen, probleemvenster } from './probleem';
 import { sluitVoorstel, voorstelbewerken, voorstelOpen, voorstelTitel } from './voorstel';
@@ -318,27 +330,30 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing {
   if (x.loon && !samen.baas) return ' Salaris voor de eigenaar van de meldkamer.';
   const { netto: b, af } = x.loon && acc.info?.korps ? loonVoor(x, c) : { netto: 0, af: 0 };
-  const bij = extraVoor(x, x.cijfers.indexOf(c));
+  const bij = extraVoor(x, x.cijfers.indexOf(c)),
+    vond = vondVoor(x, x.cijfers.indexOf(c));
   return b
-    ? html` <b class="plus">+${euro(b)}</b>${afTekst(c, af)}${bij ? html`<br /><b class="plus">+${euro(bij)}</b> voor een weekopdracht` : nothing}`
+    ? html` <b class="plus">+${euro(b)}</b>${afTekst(c, af)}${bij ? html`<br /><b class="plus">+${euro(bij)}</b> voor een weekopdracht` : nothing}${vond ? html`<br />${vond}` : nothing}`
     : x.loon && acc.info?.korps
       ? ' Geen salaris.'
       : nothing;
 }
 const toast = (x: Spel): TemplateResult | typeof nothing =>
-  ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) && !(opGsm() && gesprekNu(x, st.ik))
-    ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => {
-        ui.oordeel = ui.toast;
-        ui.toast = null;
-        ververs();
-      }}>Bekijk waarom</button></div></div>`
-    : ui.ere.length && !ui.oordeel && HOOFD
-      ? eretoast()
-      : ui.weekklaar.length && !ui.oordeel && HOOFD
-        ? weektoast()
-        : ui.trede && !ui.oordeel && HOOFD
-          ? groeitoast(acc.info?.korps)
-          : nothing;
+  ui.vondst && !ui.oordeel
+    ? vondsttoast()
+    : ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) && !(opGsm() && gesprekNu(x, st.ik))
+      ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => {
+          ui.oordeel = ui.toast;
+          ui.toast = null;
+          ververs();
+        }}>Bekijk waarom</button></div></div>`
+      : ui.ere.length && !ui.oordeel && HOOFD
+        ? eretoast()
+        : ui.weekklaar.length && !ui.oordeel && HOOFD
+          ? weektoast()
+          : ui.trede && !ui.oordeel && HOOFD
+            ? groeitoast(acc.info?.korps)
+            : nothing;
 opNeem(neemOp);
 let regelTel = '',
   rijTel = '',

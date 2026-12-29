@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { eretekens, ERETEKENS, type Stand, type Tel } from '../spel/eretekens';
 import type { Korps } from '../spel/korps';
-import type { Seizoenbeeld } from '../spel/seizoen';
+import { beloning, type Seizoenbeeld } from '../spel/seizoen';
 import { korpsNu } from './korps';
 import { ic } from './icons';
 import { ui, ververs } from './staat';
@@ -60,7 +60,7 @@ export function eretoast(): TemplateResult | typeof nothing {
   const sz = ui.ere.flatMap((id) => korpsNu()?.seizoen?.ere[id] ?? []);
   if (!l.length && !sz.length) return nothing;
   if (sz.length)
-    return html`<div class="toast" role="status">${seizoenpenning(sz[0].beeld, true)}<div><b>Nieuw ereteken: ${sz[0].naam}</b><br />Je hebt alles gevonden.${l.length ? ` Ook nieuw: ${l.map((e) => e.naam).join(', ')}.` : ''}<br /><button @click=${() => {
+    return html`<div class="toast" role="status">${seizoenpenning(sz[0].beeld, true)}<div><b>Nieuw ereteken: ${sz[0].naam}</b><br />Je hebt alles gevonden${beloning(sz[0]) ? ` en je krijgt ${beloning(sz[0])}` : ''}.${l.length ? ` Ook nieuw: ${l.map((e) => e.naam).join(', ')}.` : ''}<br /><button @click=${() => {
       ui.ere = [];
       ververs();
     }}>Sluit</button></div></div>`;

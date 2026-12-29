@@ -14,6 +14,7 @@ import { routes } from './net';
 import { nogTeRijden } from '../spel/route';
 import type { Dekking, Tijdklas } from '../spel/dekking';
 import { ic } from './icons';
+import { Vondstmerk } from './vondst';
 import { openEenheid, st, statusKleur, wagenStreep } from './staat';
 
 /** Tekst van spelers komt nooit als opmaak op de kaart. */
@@ -84,6 +85,7 @@ export class Kaart {
   private onderLucht = false;
   private kamer = '';
   private laatst = '';
+  private vondst?: Vondstmerk;
   constructor(
     private klein: boolean,
     private stuur: (a: Actie) => void,
@@ -339,6 +341,7 @@ export class Kaart {
     }
     this.gebouwen();
     this.posten(s, filter);
+    if (!this.klein) (this.vondst ??= new Vondstmerk()).teken(m);
     for (const e of s.eenheden) {
       const v = vast(e.id),
         dienst = Object.hasOwn(KLEUR, v.dienst) ? v.dienst : 'po',

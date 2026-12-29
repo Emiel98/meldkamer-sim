@@ -83,6 +83,7 @@ describe(
               { d: 'les', ids: [mens], spec: een(Object.keys(OPLEIDING) as Spec[])!, wagen },
               { d: 'post', id: een(r() < 0.2 ? KAZERNES : NL.post)!.id },
               { d: 'sluit', id: post },
+              { d: 'raap' },
               { d: 'vak', id: post, vak: een([null, 'water', 'natuur', 'snelweg'] as const)! },
               { d: 'uit', id: wagen, uit: r() < 0.5 },
               { d: 'oefen', id: wagen },

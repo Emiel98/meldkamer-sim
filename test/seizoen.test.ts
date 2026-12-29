@@ -3,10 +3,16 @@ import { betaal, doeKorps, GEWOON, nieuwSeizoen, type Korps } from '../src/spel/
 import { MELDINGEN } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
 import { doeRegels, regels, STANDAARDREGELS, zetRegels, type Regels } from '../src/spel/regels';
+import { seizoenPremium, verdien } from '../src/spel/krediet';
+import { LEGEBEURS, STANDAARDMUNTEN, type Muntregels } from '../src/spel/munten';
+import { plusFout } from '../src/spel/plus';
+import { STANDAARDPREMIUM } from '../src/spel/premium';
 import {
+  beloning,
   keurEigenSeizoen,
   keurZet,
   loopt,
+  opKaart,
   paasdag,
   periode,
   SEIZOEN,
@@ -57,13 +63,15 @@ describe('seizoensacties', () => {
     }
     for (const j of [2027, 2028, 2029]) for (const s of SEIZOENEN) expect(gezien).toContain(`${s}-${j}`);
   });
-  it('telt voldoendes, en dubbel vanaf een 8', () => {
+  it('telt vanaf een 7, dubbel vanaf een 8, en niet te snel achter elkaar', () => {
     const k: Parameters<typeof telSeizoen>[0] = {},
       nu = op('2026-12-20');
-    telSeizoen(k, 5.4, {}, nu);
+    telSeizoen(k, 6.9, {}, nu);
     expect(k.seizoen).toBeUndefined();
-    telSeizoen(k, 5.5, {}, nu);
-    telSeizoen(k, 8, {}, nu);
+    telSeizoen(k, 7, {}, nu);
+    telSeizoen(k, 8, {}, nu + 4 * 60_000);
+    expect(k.seizoen!.n).toEqual({ 'kerst-2026': 1 });
+    telSeizoen(k, 8, {}, nu + 5 * 60_000);
     expect(k.seizoen!.n).toEqual({ 'kerst-2026': 3 });
     // Buiten de dagen telt er niets, en een oude telling verdwijnt zodra de volgende begint.
     telSeizoen(k, 9, {}, op('2027-01-15'));
@@ -75,10 +83,11 @@ describe('seizoensacties', () => {
     const nu = op('2026-12-20'),
       m = MELDINGEN.find((x) => x.nodig.length)!.id,
       items = Array.from({ length: 30 }, () => ({ m, c: 9 })),
-      k = korps(),
-      a = betaal(k, 'd', 0, items, nu, false).k;
+      k = korps();
+    zetRegels({ ...STANDAARDREGELS, plus: { szMeldMin: 0 } });
+    const a = betaal(k, 'd', 0, items, nu, false).k;
     expect(a.seizoen!.n['kerst-2026']).toBe(40);
-    expect(a.seizoen!.ere['kerst-2026']).toEqual({ t: nu, naam: 'Kerst 2026', beeld: 'kerst' });
+    expect(a.seizoen!.ere['kerst-2026']).toEqual({ t: nu, naam: 'Kerst 2026', beeld: 'kerst', geld: 10000 });
     expect(a.boek.filter((x) => x.wat.startsWith('Kerst'))).toHaveLength(1);
     expect(nieuwSeizoen(k, a)).toEqual(['kerst-2026']);
     const b = betaal(a, 'd', 30, items, nu, false).k;
@@ -87,6 +96,58 @@ describe('seizoensacties', () => {
     // Volgend jaar is er een nieuwe.
     const c = betaal(b, 'e', 0, items, op('2027-12-20'), false).k;
     expect(Object.keys(c.seizoen!.ere)).toEqual(['kerst-2026', 'kerst-2027']);
+  });
+  it('legt iets op de kaart, met tijd ertussen en een grens per dag', () => {
+    const nu = op('2026-12-20'),
+      k = korps(),
+      raap = (x: Korps, t: number) => doeKorps(x, { d: 'raap' }, NL, t);
+    expect(opKaart(k, {}, op('2026-12-15'))).toBeNull();
+    expect(raap(k, op('2026-12-15'))).toHaveProperty('fout');
+    zetRegels({ ...STANDAARDREGELS, plus: { szDag: 2, szKaartPer: 3 } });
+    let u = raap(k, nu);
+    if ('fout' in u) throw new Error(u.fout);
+    expect(u.k!.seizoen!.n).toEqual({ 'kerst-2026': 3 });
+    expect(raap(u.k!, nu + 14 * 60_000)).toHaveProperty('fout');
+    u = raap(u.k!, nu + 15 * 60_000);
+    if ('fout' in u) throw new Error(u.fout);
+    // Vandaag is het op, morgen ligt er weer iets.
+    expect(raap(u.k!, nu + 60 * 60_000)).toHaveProperty('fout');
+    expect(raap(u.k!, nu + 86400_000)).not.toHaveProperty('fout');
+    zetRegels({ ...STANDAARDREGELS, plus: { szKaart: 0 } });
+    expect(raap(u.k!, nu + 86400_000)).toHaveProperty('fout');
+  });
+  it('geeft credits en premium één keer, en alleen als die aan staan', () => {
+    const nu = op('2026-12-20'),
+      zet = (munten: boolean, premium: boolean) =>
+        zetRegels({
+          ...STANDAARDREGELS,
+          munten: { ...STANDAARDMUNTEN, aan: munten },
+          premium: { ...STANDAARDPREMIUM, aan: premium },
+          seizoen: { kerst: { ...STANDAARDSEIZOEN.kerst, doel: 1, munt: 7, prem: 5 } },
+        }),
+      haal = (): Korps => {
+        const u = doeKorps(korps(), { d: 'raap' }, NL, nu);
+        if ('fout' in u) throw new Error(u.fout);
+        return u.k!;
+      };
+    zet(false, false);
+    expect(haal().seizoen!.ere['kerst-2026']).not.toHaveProperty('munt');
+    expect(haal().seizoen!.ere['kerst-2026']).not.toHaveProperty('prem');
+    zet(true, true);
+    const k = haal(),
+      m = regels().munten as Muntregels;
+    expect(k.seizoen!.ere['kerst-2026']).toMatchObject({ munt: 7, prem: 5 });
+    const b = verdien({ ...LEGEBEURS, gehad: ['start'] }, k, m, nu);
+    expect(b.saldo).toBe(7);
+    expect(verdien(b, k, m, nu).saldo).toBe(7);
+    const p = seizoenPremium(b, undefined, k, nu)!;
+    expect(p.premium!.tot).toBe(nu + 5 * 86400_000);
+    expect(seizoenPremium(p.beurs, p.premium, k, nu)).toBeNull();
+    // Wie al premium zonder einddatum heeft, houdt dat.
+    expect(seizoenPremium(b, { sinds: 1, tot: 0 }, k, nu)!.premium).toBeUndefined();
+    expect(beloning({ geld: 10000, munt: 1, prem: 5 })).toBe('€\u00a010.000, 1 credit en 5 dagen premium');
+    expect(plusFout({ szMeld: 0, szKaart: 0 })).toContain('Seizoensacties');
+    expect(plusFout({ szMeld: 0 })).toBe('');
   });
   it('is helemaal in te stellen', () => {
     const doe = (r: Regels, a: Parameters<typeof doeRegels>[1]) => {
@@ -109,6 +170,13 @@ describe('seizoensacties', () => {
     expect(loopt(r, op('2026-06-01'))[0].s).toMatchObject({ naam: 'Verjaardag', ding: 'taartjes', beeld: 'eigen' });
     r = doe(r, { d: 'seizoenweg', id: r.seizoeneigen![0].id });
     expect(r.seizoeneigen).toEqual([]);
+    // Een eigen actie aanpassen houdt zijn sleutel, zodat wat spelers al vonden blijft staan.
+    const eigen = { naam: 'Verjaardag', ding: 'taartjes', van: '05-30', tot: '06-03', doel: 5, geld: 10 };
+    r = doe(r, { d: 'seizoenbij', seizoen: eigen });
+    const id = r.seizoeneigen![0].id;
+    r = doe(r, { d: 'seizoenbij', id, seizoen: { ...eigen, doel: 9, munt: 3, prem: 2 } });
+    expect(r.seizoeneigen).toHaveLength(1);
+    expect(r.seizoeneigen![0]).toMatchObject({ id, doel: 9, munt: 3, prem: 2 });
     expect(regels()).toBe(STANDAARDREGELS);
   });
   it('weigert wat niet kan', () => {
@@ -122,6 +190,9 @@ describe('seizoensacties', () => {
       { ...z, van: '01-01', tot: '06-01' },
       { ...z, doel: 0 },
       { ...z, geld: -1 },
+      { ...z, munt: 10_001 },
+      { ...z, prem: 366 },
+      { ...z, prem: 'x' },
     ])
       expect(keurZet(x, false)).toHaveProperty('fout');
     expect(keurZet({ ...z, van: '', tot: '' }, true)).not.toHaveProperty('fout');

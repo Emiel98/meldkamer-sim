@@ -172,13 +172,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29i';
+export const NIEUWS = '2026-12-29j';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Zoek mee op de kaart',
+    'Tijdens een seizoensactie, zoals nu met oud en nieuw, ligt er iets op de kaart: in je dienst en bij je korps. Tik erop om het te pakken. Een melding met een goed cijfer levert ook iets op. Heb je alles, dan krijg je een ereteken en een beloning. Je stand staat bij Voortgang.',
+  ],
   [
     'Meldingen voor de marechaussee',
     'Tweehonderd nieuwe meldingen, onder meer op de luchthaven, aan de grens, in havens en in de trein. Je krijgt ze als je een marechausseekazerne hebt met een eigen voertuig.',
@@ -290,10 +294,6 @@ export const NIEUW: [string, string][] = [
   [
     'Nieuwe brandweerwagens',
     'Je kunt nu ook een snelle blusauto, terreinspuit, natuurbrandwagen, crashtender, autoladder, waterbak, slangenwagen en dompelpomp kopen. Bij elk voertuig staat hoeveel water het bij zich heeft.',
-  ],
-  [
-    'Seizoensacties',
-    'Rond oud en nieuw, Pasen, Koningsdag en andere dagen verzamel je iets met je meldingen, voor een ereteken dat er alleen dan is. Nu zijn het oliebollen. Je vindt het bij Voortgang.',
   ],
   [
     'Inzetvoorstellen delen',

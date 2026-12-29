@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import { render, type TemplateResult } from 'lit-html';
 import 'leaflet/dist/leaflet.css';
+import { Vondstmerk } from './vondst';
 import type { LL } from '../spel/gebied';
 
 /** Namen staan alleen in een tooltip, nooit als permanent kaartlabel. */
@@ -36,6 +37,7 @@ export class Landkaart {
   private merken?: L.LayerGroup;
   private sleutel = '';
   private merkSleutel = '';
+  private vondst?: Vondstmerk;
   private wens: (() => void) | null = null;
   /** Waar op de lege kaart is getikt. */ opTik: ((ll: LL) => void) | null = null;
   constructor() {
@@ -140,6 +142,7 @@ export class Landkaart {
     const w = this.wens;
     this.wens = null;
     w?.();
+    (this.vondst ??= new Vondstmerk()).teken(this.map!);
   }
   private beweegt = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches;
   private doe(f: () => void): void {

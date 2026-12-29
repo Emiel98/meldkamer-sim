@@ -1,6 +1,7 @@
 import { isOudNieuw, type Weer } from '../spel/bijzonder';
 import { drukteNaar, gebruik, kamerNu, STANDAARD, type Kamer } from '../spel/kamer';
 import { weeklijst } from '../spel/opdrachten';
+import { loopt } from '../spel/seizoen';
 import { actief, eventsNu, regels, weekRegels } from '../spel/regels';
 import { gebruikEigen } from '../spel/eigen';
 import { eventTekst, eventWeer, voorDienst } from '../spel/event';
@@ -801,6 +802,7 @@ const LOON = 'meldkamer-loon',
     na: 0,
     per: [] as number[],
     /** wat er bij kwam voor weekopdrachten */ bij: [] as number[],
+    /** wat er bij kwam voor een seizoensactie */ vond: [] as string[],
     /** gemeld als meespeler */ mee: false,
   };
 /** Wat de server voor deze melding betaalde, of `undefined` als dat nog niet bekend is. */
@@ -814,6 +816,8 @@ export function loonVoor(s: Spel, c: Cijfer): { netto: number; af: number } {
 }
 /** Wat deze melding extra opleverde, omdat er een weekopdracht mee klaar was. */
 export const extraVoor = (s: Spel, i: number): number => (loon.dienst === s.nr ? (loon.bij[i] ?? 0) : 0);
+/** Wat deze melding voor een seizoensactie opleverde, in een korte zin. */
+export const vondVoor = (s: Spel, i: number): string => (loon.dienst === s.nr ? (loon.vond[i] ?? '') : '');
 type Loon = { dienst: string; items: { m: string; c: number; e?: string[]; p?: number; o?: number[] }[] };
 const loonVan = (s: Spel): Loon => ({
   dienst: s.nr!,
@@ -833,6 +837,15 @@ async function stuurLoon(l: Loon, van: number): Promise<number> {
     van,
     items: l.items.slice(van, van + 200),
   });
+  if (l.dienst === loon.dienst && r.per.length)
+    loon.vond[van + r.per.length - 1] = loopt(regels(), Date.now())
+      .map((p): string => {
+        const n = r.korps.seizoen?.n[p.sleutel] ?? 0,
+          er = n - (acc.info?.korps?.seizoen?.n[p.sleutel] ?? 0);
+        return er > 0 ? `+${er} ${p.s.ding}, je hebt er nu ${n} van de ${p.s.doel}.` : '';
+      })
+      .filter(Boolean)
+      .join(' ');
   const ere = [...nieuweEre(acc.info?.korps, r.korps), ...nieuwSeizoen(acc.info?.korps, r.korps)];
   if (ere.length) {
     ui.ere = [...ui.ere, ...ere];
@@ -853,6 +866,7 @@ async function stuurLoon(l: Loon, van: number): Promise<number> {
     ui.trede = trede;
     tredeTot = Math.max(Date.now(), ui.toast ? toastTot : 0, ereTot, weekTot) + 14000;
   }
+  if (ere.some((id) => r.korps.seizoen?.ere[id]?.prem)) void haalAccount();
   zetKorps(r.korps);
   zetNiveau(r.niveau);
   if (l.dienst === loon.dienst)
@@ -870,6 +884,7 @@ async function haalLoon(): Promise<void> {
     loon.na = 0;
     loon.per = [];
     loon.bij = [];
+    loon.vond = [];
     loon.mee = false;
   }
   if (s.cijfers.length <= loon.n || performance.now() < loon.na) return;

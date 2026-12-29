@@ -977,6 +977,29 @@ button.een:hover:not(:disabled) {
   border: 5px solid #ff4b38;
   animation: flits 1s ease-out infinite;
 }
+.k-vondst > div {
+  position: absolute;
+  left: -26px;
+  top: -26px;
+  cursor: pointer;
+  border-radius: 50%;
+  box-shadow: 0 3px 12px #0008;
+  animation: vondst 1.8s ease-in-out infinite;
+}
+.k-vondst .penning {
+  width: 52px;
+  height: 52px;
+}
+@keyframes vondst {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-vondst > div {
+    animation: none;
+  }
+}
 @keyframes flits {
   from {
     transform: scale(0.25);

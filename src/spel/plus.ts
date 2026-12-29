@@ -67,6 +67,7 @@ export type Plusgroep =
   | 'oefen'
   | 'platform'
   | 'kmar'
+  | 'seizoen'
   | 'verhuis';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   voortgang: {
@@ -99,6 +100,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
     naam: 'Oefenen met de ploeg',
     uitleg: 'Een voertuig oefent en is zo lang niet inzetbaar. Iedereen aan boord krijgt ervaring.',
     blad: 'opleiding',
+  },
+  seizoen: {
+    naam: 'Seizoensacties',
+    uitleg: 'Hoe een speler iets vindt, zoals oliebollen. De dagen, het doel en de beloning staan bij Evenementen.',
+    blad: 'verdienen',
   },
   kmar: {
     naam: 'Marechaussee',
@@ -406,6 +412,18 @@ export const PLUSVELD = {
       1,
       10,
     ),
+  },
+  seizoen: {
+    szMeld: aan('Met een melding', 'Een goed cijfer levert iets op.'),
+    szCijfer: getal('Melding: vanaf dit cijfer', 'Een lager cijfer levert niets op.', 'cijfer', 7, 1, 10),
+    szPer: getal('Melding: aantal', 'Per keer.', 'stuks', 1, 1, 100),
+    szTop: getal('Melding: extra vanaf dit cijfer', '', 'cijfer', 8, 1, 10),
+    szTopPer: getal('Melding: aantal extra', 'Komt er dan nog bij. Bij 0 is er niets extra.', 'stuks', 1, 0, 100),
+    szMeldMin: getal('Melding: tijd ertussen', 'Zo lang levert een volgende melding niets op.', 'min', 5, 0, 1440),
+    szKaart: aan('Op de kaart', 'Er ligt iets op de kaart om op te tikken, in de dienst en bij het korps.'),
+    szKaartMin: getal('Kaart: tijd ertussen', 'Zo lang na een vondst ligt er een nieuwe.', 'min', 15, 1, 1440),
+    szKaartPer: getal('Kaart: aantal', 'Per keer.', 'stuks', 1, 1, 100),
+    szDag: getal('Kaart: keer per dag', 'Hooguit, per speler.', 'stuks', 8, 1, 1000),
   },
   platform: {
     platformAan: aan('Platform nodig', 'Uit: een politiehelikopter kan op elk politiebureau staan.'),
@@ -792,6 +810,8 @@ export function plusFout(p: Partial<PlusRegels>): string {
     for (let i = 1; i < l.length; i++)
       if (w[l[i]] <= w[l[i - 1]])
         return `${PLUSVELDEN[l[i]].naam} moet meer zijn dan ${w[l[i - 1]].toLocaleString('nl-NL')}.`;
+  if (!w.szMeld && !w.szKaart)
+    return 'Seizoensacties: laat minstens één manier aan, met een melding of op de kaart. Een actie uitzetten kan bij Evenementen.';
   // Een kring van opleidingen kan niemand ooit beginnen.
   for (const s of LESNUMMER) {
     const langs: Spec[] = [s];

@@ -286,7 +286,7 @@ export type RegelActie =
   | { d: 'weekweg'; id: string }
   | { d: 'munten'; munten: unknown }
   | { d: 'seizoen'; id: string; zet: unknown }
-  | { d: 'seizoenbij'; seizoen: unknown }
+  | /** met `id` past het een eigen actie aan */ { d: 'seizoenbij'; seizoen: unknown; id?: string }
   | { d: 'seizoenweg'; id: string }
   | {
       d: 'prijzen';
@@ -779,7 +779,7 @@ export function doeRegels(
     case 'seizoen': {
       if (!Object.hasOwn(SEIZOEN, a.id)) return { fout: 'Deze seizoensactie is er niet.' };
       const s = a.id as SeizoenId,
-        o = oud.seizoen?.[s] ?? STANDAARDSEIZOEN[s],
+        o = { ...STANDAARDSEIZOEN[s], ...oud.seizoen?.[s] },
         z = keurZet(a.zet, schuift(s));
       if ('fout' in z) return z;
       const wat = [
@@ -791,6 +791,8 @@ export function doeRegels(
           : '',
         z.doel !== o.doel ? `doel ${z.doel}` : '',
         z.geld !== o.geld ? euro(z.geld) : '',
+        z.munt !== o.munt ? munten(z.munt ?? 0) : '',
+        z.prem !== o.prem ? `${z.prem} dagen premium` : '',
       ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       r.seizoen = { ...oud.seizoen, [s]: z };
@@ -798,8 +800,14 @@ export function doeRegels(
     }
     case 'seizoenbij': {
       const l = oud.seizoeneigen ?? [],
+        was = l.find((x) => x.id === a.id),
         e = keurEigenSeizoen(a.seizoen, id);
       if ('fout' in e) return e;
+      if (a.id !== undefined) {
+        if (!was) return { fout: 'Deze seizoensactie is al weg.' };
+        r.seizoeneigen = l.map((x) => (x === was ? { ...e, id: was.id } : x));
+        return { r, wat: `Seizoensactie aangepast: ${e.naam}` };
+      }
       if (l.length >= MAXSEIZOENEIGEN)
         return { fout: `Er zijn al ${MAXSEIZOENEIGEN} eigen seizoensacties. Haal er eerst een weg.` };
       r.seizoeneigen = [...l, e];

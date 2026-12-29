@@ -41,9 +41,13 @@ Bij Geld staat ook een plek om te bestellen: de pakketten met credits en premium
 **Proefbetalen.** Op de testsite speel je een betaling na. Kies een pakket en tik op Bestel. Daarna loop je de stappen door: je bestelling, je bank kiezen en de betaling goedkeuren. Op de computer staat er ook een QR-code als voorbeeld. Bij het goedkeuren kun je ook weigeren of een storing naspelen. De banken zijn verzonnen, en het spel vraagt nooit om bankgegevens. Er gaat geen echt geld af, maar je krijgt de credits of premium wel echt op je proefaccount. Op het echte spel werkt dit nooit, ook niet als de schakelaar aan staat. Uitzetten kan bij Premium en credits, Credits bestellen.
 
 ## Seizoensacties
-Acht keer per jaar verzamelen spelers iets met hun meldingen: oliebollen, serpentines, paaseieren, oranje vlaggen, ijsjes, pompoenen, pepernoten en kerstballen. Een voldoende levert er een op, een 8 of hoger twee. Wie ze allemaal heeft, krijgt een ereteken van dat jaar en geld. Carnaval en Pasen schuiven vanzelf mee.
+Acht keer per jaar verzamelen spelers iets: oliebollen, serpentines, paaseieren, oranje vlaggen, ijsjes, pompoenen, pepernoten en kerstballen. Dat kan op twee manieren:
+- **Op de kaart:** er ligt om de zoveel tijd iets, tijdens de dienst en bij het korps. De speler tikt erop. Standaard om de 15 minuten, hooguit 8 keer per dag.
+- **Met een melding:** vanaf een 7 levert een melding er een op, vanaf een 8 twee. Standaard hooguit eens per 5 minuten.
 
-In het beheer staan ze bij Acties, Evenementen. Daar zet je een actie uit, kies je andere dagen, een ander doel of een andere beloning, of maak je er zelf een.
+Wie ze allemaal heeft, krijgt een ereteken van dat jaar en een beloning: euro, credits, dagen premium of een mix. Elke beloning krijg je één keer per actie per jaar. Credits en premium horen er alleen bij zolang ze aan staan. Carnaval en Pasen schuiven vanzelf mee.
+
+In het beheer staan ze bij Acties, Evenementen. Daar zet je een actie uit, kies je andere dagen, een ander doel of een andere beloning, of maak je er zelf een. Hoe spelers iets vinden, stel je in bij Extra, Verdienen: het cijfer, het aantal, de tijd ertussen en het maximum per dag.
 
 ## Inzetvoorstellen delen
 Open Jouw inzetvoorstel en kies Deel alle voorstellen. Je krijgt een link. Wie hem opent, ziet wat er zou veranderen en kiest zelf wat hij overneemt. Alles zit in de link: de server bewaart er niets van. Uitzetten kan in het beheer bij Acties, Extra.

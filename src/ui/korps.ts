@@ -103,6 +103,7 @@ import { ic } from './icons';
 import { STANDAARDSNEL } from '../spel/nummers';
 import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { POSTTEKEN } from './kaart';
+import { vondsttoast } from './vondst';
 import { Landkaart, type Merk, type Punt } from './landkaart';
 import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, type Deel } from './staat';
 import { tekening, tekenHang } from './voertuig';
@@ -715,7 +716,7 @@ export function korpsscherm(k: Korps, wat: Inhoud, terug?: () => void): Template
       naarDeel('geld');
     },
   )}${terug ? nothing : html`<button class="knop" aria-label="Account van ${ACCOUNT}" @click=${() => open('ik')}>${ic.mens}<span class="tekst">${ACCOUNT}</span></button>`}</header>
-    ${st.tab === 'kaart' ? kaarttab(k, n) : html`<main class="korpsin">${melding()}${st.tab === 'start' ? overzicht(k, n, wat) : st.tab === 'wagens' ? wagentab(k, n) : st.tab === 'mensen' ? menstab(k, n) : st.tab === 'indeling' ? indeeltab(k, n) : lestab(k, n)}</main>`}</div>${dialoog(k, n)}`;
+    ${st.tab === 'kaart' ? kaarttab(k, n) : html`<main class="korpsin">${melding()}${st.tab === 'start' ? overzicht(k, n, wat) : st.tab === 'wagens' ? wagentab(k, n) : st.tab === 'mensen' ? menstab(k, n) : st.tab === 'indeling' ? indeeltab(k, n) : lestab(k, n)}</main>`}</div>${dialoog(k, n)}${vondsttoast()}`;
 }
 const totTekst = (t: number): string => {
   const d = new Date(t),
@@ -833,7 +834,7 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
         : deel === 'samen'
           ? html`<div class="overzicht">${wat.mee ? html`<div>${wat.mee}</div>` : nothing}<div>${ranglijstvak()}</div></div>`
           : deel === 'voortgang'
-            ? html`<div class="overzicht"><div>${groeivak(k)}${seizoenvak(k)}${weekvak(k)}
+            ? html`<div class="overzicht"><div>${groeivak(k)}${seizoenvak(k, () => naarTab('kaart'))}${weekvak(k)}
       ${b.length ? html`<p class="in2 cijferregel">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div><div>${niveauvak()}${erevak(k)}</div></div>`
             : deel === 'geld'
               ? html`<div class="overzicht"><div>${geldvak(k)}${muntvak()}${bestelvak()}</div><div>${kostenoverzicht(k, n)}<section class="vak los2"><h2>Laatste boekingen</h2><details><summary class="in2">Bekijk de laatste ${k.boek.length || ''}</summary>${k.boek.length ? k.boek.map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}, ${new Date(x.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${euro(Math.abs(x.b))}</em></div>`) : html`<p class="in2">Je krijgt salaris voor elke melding die je afrondt. Hoe beter je cijfer, hoe meer je verdient.</p>`}</details><div class="doerij"><span>Alles wat je verdiende</span><em>${euro(geldstromen(k, Date.now()).inkomsten)}</em></div><div class="doerij"><span>Alles wat je uitgaf</span><em>${euro(geldstromen(k, Date.now()).uitgaven)}</em></div></section></div></div>`

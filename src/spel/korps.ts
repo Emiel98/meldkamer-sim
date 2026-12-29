@@ -13,7 +13,8 @@ import {
 } from './opleiding';
 import { HANG, isHang, type Hang } from './aanhanger';
 import { BEMAND, UITRUK } from './plus';
-import { telSeizoen, type Periode, type Seizoenstand } from './seizoen';
+import { heleMunten, verdient } from './munten';
+import { raapOp, telSeizoen, type Periode, type Seizoen, type Seizoenstand } from './seizoen';
 import { isKmar, isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
 import { rollenVan } from './meenemen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
@@ -342,6 +343,7 @@ export type KorpsActie =
   | /** eigen surveillanceroutes */ { d: 'rondes'; lijst: Ronde[] }
   | /** koop een meldkamer erbij, met een plaats waar je daar begint */ { d: 'meldkamer'; mk: number; plaats: number }
   | /** waar je volgende dienst is */ { d: 'werkt'; mk: number }
+  | /** pakt van de kaart wat er bij een seizoensactie ligt */ { d: 'raap' }
   | { d: 'gelezen' }
   | { d: 'opnieuw' };
 type Uit = { k: Korps | null } | { fout: string };
@@ -1125,6 +1127,22 @@ export function ruitersTerug(oud: Korps, nl: Nederland): Korps | null {
   }
   return k;
 }
+/** Wat een seizoensactie nu oplevert. Credits en premium tellen alleen als je ze kunt gebruiken. */
+export const seizoenLoon = (s: Seizoen): { geld?: number; munt?: number; prem?: number } => ({
+  ...(s.geld ? { geld: s.geld } : {}),
+  ...(s.munt && verdient(heleMunten(regels().munten)) ? { munt: s.munt } : {}),
+  ...(s.prem && regels().premium?.aan ? { prem: s.prem } : {}),
+});
+/** De beloning voor seizoensacties die net klaar zijn. Credits en premium onthoudt het ereteken; de server schrijft ze bij. */
+function beloon(k: Korps, l: Periode[], nu: number): void {
+  for (const { s, sleutel } of l) {
+    if (s.geld) {
+      boekt(k, nu, `${s.naam}: alle ${s.ding} gevonden`, s.geld, 'beloning');
+      k.verdiend += s.geld;
+    }
+    Object.assign(k.seizoen!.ere[sleutel], seizoenLoon(s));
+  }
+}
 
 /** `ruim`: de grens van de trede telt niet, want er is met credits betaald. De vaste grens telt altijd. */
 export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: number, zaad = 1, ruim = false): Uit {
@@ -1602,6 +1620,12 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       );
       return { k };
     }
+    case 'raap': {
+      const klaar = raapOp(k, regels(), nu);
+      if (!klaar) return { fout: 'Er ligt nu niets op de kaart.' };
+      beloon(k, klaar, nu);
+      return { k };
+    }
     case 'auto':
       if (a.aan) {
         k.auto = true;
@@ -1711,11 +1735,7 @@ export function betaal(
     boekt(k, nu, 'Weekopdracht gehaald', o.geld, 'beloning');
     k.verdiend += o.geld;
   }
-  for (const p of seizoen)
-    if (p.s.geld) {
-      boekt(k, nu, `${p.s.naam}: alle ${p.s.ding} gevonden`, p.s.geld, 'beloning');
-      k.verdiend += p.s.geld;
-    }
+  beloon(k, seizoen, nu);
   if (erbij) {
     const v = dezeWeek(k, nu);
     k.week = { w: weekVan(nu), b: v.b + erbij, n: v.n + aantal };

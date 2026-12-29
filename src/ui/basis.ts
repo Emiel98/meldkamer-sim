@@ -1,3 +1,4 @@
+import type { Periode } from '../spel/seizoen';
 import type { Weeksoort } from '../spel/opdrachten';
 import type { Cijfer, Spel } from '../spel/sim';
 import type { Opties } from '../spel/kamer';
@@ -187,6 +188,7 @@ export const ui = {
   } | null,
   /** eretekens die er net bij kwamen */ ere: [] as string[],
   /** trede die je korps net haalde, of 0 */ trede: 0,
+  /** wat je net van de kaart pakte bij een seizoensactie */ vondst: null as { p: Periode; n: number } | null,
   /** weekopdrachten die er net bij kwamen */ weekklaar: [] as {
     tel: Weeksoort;
     n: number;

@@ -111,7 +111,7 @@ const vol = (r: Regels, g: Gewoon): Boom => ({
   groei: r.groei ?? STANDAARDGROEI,
   gebied: r.gebied ?? STANDAARDGEBIED,
   week: r.week ?? STANDAARDWEEK,
-  seizoen: { ...STANDAARDSEIZOEN, ...r.seizoen },
+  seizoen: Object.fromEntries(SEIZOENEN.map((k) => [k, { ...STANDAARDSEIZOEN[k], ...r.seizoen?.[k] }])),
   plus: { ...STANDAARDPLUS, ...r.plus },
   namen: { ...VASTENAAM, ...r.namen },
   fotos: { ...Object.fromEntries(NAAMSLEUTELS.map((k) => [k, ''])), ...r.fotos },
@@ -269,6 +269,8 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
         [`seizoen.${k}.tot`, `${n}: laatste dag`, (x) => dagTekst(String(x)), n],
         [`seizoen.${k}.doel`, `${n}: doel`, (x) => `${tel(x)} ${SEIZOEN[k].ding}`, n],
         [`seizoen.${k}.geld`, `${n}: beloning`, euro, n],
+        [`seizoen.${k}.munt`, `${n}: credits`, tel, n],
+        [`seizoen.${k}.prem`, `${n}: dagen premium`, tel, n],
       ];
     }),
   },

@@ -266,7 +266,9 @@ export function schrijf(b: Beurs, n: number, wat: string, nu: number, ref?: stri
 /** Ligt dit nu in de winkel? Premium alleen zolang het verschil aan staat: anders heeft iedereen het al. */
 export const teKoop = (r: Muntregels, k: ArtikelId, premiumAan: boolean): boolean =>
   r.aan && r.artikel[k].aan && (k !== 'premium' || premiumAan);
-const metPremium = (p: Premium | undefined, dagen: number, nu: number): Premium | null => {
+/** Kun je nu credits verdienen? */
+export const verdient = (r: Muntregels): boolean => r.aan && !!r.veld.verdienAan;
+export const metPremium = (p: Premium | undefined, dagen: number, nu: number): Premium | null => {
   const had = heeftPremium(p, nu) ? p : null;
   return had && !had.tot ? null : { sinds: had?.sinds ?? nu, tot: (had?.tot ?? nu) + dagen * 86400_000 };
 };
