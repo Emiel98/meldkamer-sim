@@ -17,6 +17,13 @@
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
+## Munten
+Munten zijn een tweede soort geld, van de speler zelf. Ze staan uit tot je ze aanzet bij Geld en groei, Premium en munten. Daar bepaal je ook wat er in de winkel ligt en wat het kost: geld voor het korps, een voertuig of post naar keuze, en premium.
+
+Je geeft munten bij Spelers, op de pagina van een speler, bij Premium en munten. Daar staat ook alles wat erbij en eraf ging. De speler ziet zijn munten en de winkel bij Voortgang.
+
+**Kopen voor echt geld kan nog niet.** Daarvoor moet eerst een betaaldienst worden gekozen en aangesloten. Tot die tijd kan niemand het aanzetten. De pakketten en prijzen kun je al klaarzetten.
+
 ## Seizoensacties
 Acht keer per jaar verzamelen spelers iets met hun meldingen: oliebollen, serpentines, paaseieren, oranje vlaggen, ijsjes, pompoenen, pepernoten en kerstballen. Een voldoende levert er een op, een 8 of hoger twee. Wie ze allemaal heeft, krijgt een ereteken van dat jaar en geld. Carnaval en Pasen schuiven vanzelf mee.
 

@@ -19,6 +19,7 @@ import {
   type SeizoenId,
   type Seizoenzet,
 } from './seizoen';
+import { ARTIKELEN, artikelTekst, heleMunten, keurMunten, munten, prijsTekst, type Muntregels } from './munten';
 import { zetGewoon } from './instellingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
 import { keurPlus, plusFout, plusVerschil, STANDAARDPLUS, type PlusRegels } from './plus';
@@ -118,6 +119,7 @@ export interface Regels {
   /** meldingen die het beheer maakte of veranderde */ eigen?: EigenMelding[];
   /** geplande avonden */ events?: Evenement[];
   /** ontbreekt zolang het nooit is ingesteld: dan heeft iedereen alles */ premium?: PremiumRegels;
+  /** munten en wat ze waard zijn; ontbreekt het, dan staan ze uit */ munten?: Muntregels;
   /** weekopdrachten; ontbreekt het, dan geldt de standaard */ week?: WeekRegels;
   /** wat het beheer aan een vaste seizoensactie veranderde */ seizoen?: Partial<Record<SeizoenId, Seizoenzet>>;
   /** seizoensacties die het beheer maakte */ seizoeneigen?: EigenSeizoen[];
@@ -225,6 +227,7 @@ export type RegelActie =
   | { d: 'gebied'; gebied: unknown }
   | { d: 'weekeigen'; opdracht: Partial<Opdracht> }
   | { d: 'weekweg'; id: string }
+  | { d: 'munten'; munten: unknown }
   | { d: 'seizoen'; id: string; zet: unknown }
   | { d: 'seizoenbij'; seizoen: unknown }
   | { d: 'seizoenweg'; id: string }
@@ -745,6 +748,29 @@ export function doeRegels(
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       r.premium = n;
       return { r, wat: `Premium: ${wat.join(', ')}` };
+    }
+    case 'munten': {
+      const o = heleMunten(oud.munten),
+        n = keurMunten(a.munten);
+      if ('fout' in n) return n;
+      const wat = [
+        n.aan !== o.aan ? (n.aan ? 'aan' : 'uit') : '',
+        n.kopen !== o.kopen ? `kopen voor echt geld ${n.kopen ? 'aan' : 'uit'}` : '',
+        ...ARTIKELEN.map((k) => {
+          const x = n.artikel[k];
+          return JSON.stringify(x) === JSON.stringify(o.artikel[k])
+            ? ''
+            : `${artikelTekst(k, x.n)} ${x.aan ? `voor ${munten(x.prijs)}` : 'niet te koop'}`;
+        }),
+        ...n.pakket.map((p, i) =>
+          JSON.stringify(p) === JSON.stringify(o.pakket[i])
+            ? ''
+            : `pakket ${i + 1}: ${munten(p.munten)} voor ${prijsTekst(p.cent)}`,
+        ),
+      ].filter(Boolean);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      r.munten = n;
+      return { r, wat: `Munten: ${wat.join(', ')}` };
     }
     case 'begin': {
       const o = oud.begin ?? STANDAARDBEGIN,

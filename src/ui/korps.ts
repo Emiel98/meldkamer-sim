@@ -77,6 +77,7 @@ import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, 
 import { tekening } from './voertuig';
 import { koopvak, magKopen, mkLijst, mkRegel, teKoop, werkkeuze } from './gebieden';
 import { groeivak, volregel } from './groei';
+import { muntvak } from './munten';
 import { seizoenregel, seizoenvak, weekregel, weekvak } from './weekopdrachten';
 import { erevak } from './eretekens';
 import { openVoorstel, sluitVoorstel, voorstelbewerken, voorstelOpen, voorstelTitel } from './voorstel';
@@ -739,7 +740,7 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
           : deel === 'voortgang'
             ? html`<div class="overzicht"><div>${groeivak(k)}${seizoenvak(k)}${weekvak(k)}
       <section class="vak los2"><h2>Geld<span>Saldo: ${euro(k.geld)}</span></h2><div class="doerij"><span>Inkomsten</span><em class="plus">${euro(geldstromen(k, Date.now()).inkomsten)}</em></div><div class="doerij"><span>Uitgaven</span><em>${euro(geldstromen(k, Date.now()).uitgaven)}</em></div>${geldstromen(k, Date.now()).volledig ? nothing : html`<p class="in2">Historische bedragen zijn onvolledig. De totalen bevatten de beschikbare boekingen en nieuwe transacties.</p>`}<details><summary class="in2">Recente transacties (${k.boek.length})</summary>${k.boek.length ? k.boek.map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}, ${new Date(x.t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${euro(Math.abs(x.b))}</em></div>`) : html`<p class="in2">Je krijgt salaris voor elke melding die je afrondt. Hoe beter je cijfer, hoe meer je verdient.</p>`}</details></section>
-      ${b.length ? html`<p class="in2 cijferregel">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div><div>${kostenoverzicht(k, n)}${niveauvak()}${erevak(k)}</div></div>`
+      ${b.length ? html`<p class="in2 cijferregel">Je laatste dienst kreeg een ${getal(b[b.length - 1].gem)}. Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}.</p>` : nothing}</div><div>${kostenoverzicht(k, n)}${niveauvak()}${muntvak()}${erevak(k)}</div></div>`
             : html`<div class="overzicht">${wat.instel ? html`<div>${wat.instel}</div>` : nothing}<div><section class="vak los2"><h2>Inzetvoorstel</h2><button class="doerij" @click=${() => openVoorstel()}><span>Bepaal zelf wat je standaard stuurt<small>${Object.keys(k.inzet ?? {}).length ? `Bij ${Object.keys(k.inzet!).length} ${Object.keys(k.inzet!).length === 1 ? 'soort' : 'soorten'} aangepast` : 'Bijvoorbeeld bij een woningbrand'}</small></span>${ic.verder}</button></section>
       <section class="vak los2"><h2>Snelkiesnummers</h2>${bewerkt() ? html`<div class="in2">${snelbewerken()}</div>` : html`<div class="snelkort">${(k.nummers ?? STANDAARDSNEL).map((q) => html`<span><i>${q.toets}</i>${q.naam}</span>`)}</div><button class="doerij" @click=${klik(beginBewerken)}>Pas je nummers aan${ic.verder}</button>`}</section></div></div>`
     }${wat.voet ?? nothing}`;

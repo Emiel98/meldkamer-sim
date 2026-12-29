@@ -16,6 +16,7 @@ import {
 } from '../spel/account';
 import {
   betaal,
+  boekt,
   cadeaus,
   doeBeheer,
   doeKorps,
@@ -35,6 +36,7 @@ import {
 } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import { NL, type Nederland, type Plaats } from '../spel/nederland';
+import { heleMunten, isRef, koop, LEGEBEURS, schrijf, type ArtikelId, type Beurs } from '../spel/munten';
 import { heeftPremium, hoogsteTempo, premiumMag, type Premium, type Premiumdeel } from '../spel/premium';
 import {
   controleer,
@@ -881,6 +883,57 @@ export class Speler extends DurableObject<AccountEnv> {
     const { premium: _p, ...rest } = m;
     await this.ctx.storage.put('mens', { ...rest, ...(p ? { premium: p } : {}) });
   }
+  /* ---------- Munten ---------- */
+  private async beurs(): Promise<Beurs> {
+    return (await this.ctx.storage.get<Beurs>('munten')) ?? LEGEBEURS;
+  }
+  /** De kenmerken gaan niet naar buiten; die zijn alleen om dubbel tellen te voorkomen. */
+  private toon = (b: Beurs): Beurs => ({ saldo: b.saldo, log: b.log.map(({ ref: _, ...x }) => x) });
+  async munten(token: string): Promise<{ b: Beurs } | Nee> {
+    const m = await this.binnen(token);
+    return 'fout' in m ? m : { b: this.toon(await this.beurs()) };
+  }
+  /** Koopt iets met munten. Munten, korps en premium gaan in één keer weg, zodat er nooit de helft blijft hangen. */
+  async koopMunt(
+    token: string,
+    id: string,
+    ref: string,
+    regels: string,
+  ): Promise<{ b: Beurs; wat: string; korps: string; premium: Premium | null } | Nee> {
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429);
+    const korps = await this.ctx.storage.get<Korps>('korps'),
+      beurs = await this.beurs();
+    if (!korps) return nee('Je hebt nog geen korps.', 400);
+    metRegels(regels);
+    const r = koop(
+      heleMunten(regelsNu().munten),
+      id as ArtikelId,
+      { beurs, korps, ...(m.premium ? { premium: m.premium } : {}) },
+      !!regelsNu().premium?.aan,
+      Date.now(),
+      ref,
+      boekt,
+    );
+    if ('fout' in r) return nee(r.fout, 400);
+    await this.ctx.storage.put({
+      munten: r.beurs,
+      korps: r.korps,
+      ...(r.premium ? { mens: { ...m, premium: r.premium } } : {}),
+    });
+    return { b: this.toon(r.beurs), wat: r.wat, korps: JSON.stringify(r.korps), premium: r.premium ?? null };
+  }
+  async beheerBeurs(): Promise<Beurs> {
+    return this.toon(await this.beurs());
+  }
+  /** Het beheer geeft munten of haalt ze weg. */
+  async beheerMunten(n: number, wat: string): Promise<{ b: Beurs } | { fout: string }> {
+    const b = schrijf(await this.beurs(), n, wat, Date.now());
+    if ('fout' in b) return b;
+    await this.ctx.storage.put('munten', b);
+    return { b: this.toon(b) };
+  }
   async premium(): Promise<Premium | null> {
     return (await this.mens())?.premium ?? null;
   }
@@ -1189,6 +1242,11 @@ export async function accountApi(
     const r = await speler(k.naam).vrienden(k.token);
     return 'fout' in r ? uit(r) : json(await beeld(r.v));
   }
+  if (req.method === 'GET' && pad === '/api/account/munten') {
+    if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401);
+    const r = await speler(k.naam).munten(k.token);
+    return 'fout' in r ? uit(r) : json(r.b);
+  }
   if (req.method === 'GET' && pad === '/api/account/team') {
     if (!k || !(await speler(k.naam).geldig(k.token))) return json({ fout: 'Je bent niet ingelogd.' }, 401);
     return json(await zaal.team(naamSleutel(k.naam)));
@@ -1328,6 +1386,14 @@ export async function accountApi(
       if (!(await mag('team')())) return json({ fout: 'Dat gaat te snel. Wacht even.' }, 429);
       const r = await zaal.teamDoe(naamSleutel(k.naam), a);
       return 'fout' in r ? json(r, 400) : json(r);
+    }
+    case '/api/account/munten': {
+      if (typeof d.id !== 'string' || !isRef(d.ref)) return json({ fout: VREEMD }, 400);
+      const r = await speler(k.naam).koopMunt(k.token, d.id.slice(0, 20), d.ref, await haalRegels(env));
+      if ('fout' in r) return uit(r);
+      await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps));
+      if (d.id === 'premium' && r.premium) await zaal.premiumGezien(naamSleutel(k.naam), r.premium);
+      return json({ ...r.b, wat: r.wat });
     }
     case '/api/account/gelezen': {
       const r = await speler(k.naam).gelezen(k.token, Number(d.t) || 0);

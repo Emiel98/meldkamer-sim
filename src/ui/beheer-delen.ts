@@ -364,7 +364,7 @@ type Blad = 'kort' | 'korps' | 'premium' | 'streng' | 'herstel';
 const BLADEN: [Blad, string, () => boolean][] = [
   ['kort', 'Overzicht', () => true],
   ['korps', 'Korps', () => !!v.korps],
-  ['premium', 'Premium', () => mag('premium')],
+  ['premium', 'Premium en munten', () => mag('premium')],
   ['streng', 'Waarschuwen', () => mag('spelers')],
   ['herstel', 'Herstellen', () => mag('spelers') || mag('wissen')],
 ];

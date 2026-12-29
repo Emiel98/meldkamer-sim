@@ -13,6 +13,7 @@ import { STANDAARD } from '../spel/kamer';
 import { zetRegels as zet_, type Regels } from '../spel/regels';
 import { gebruikEigen } from '../spel/eigen';
 import { klok, type Spel } from '../spel/sim';
+import { muntenOud } from './munten';
 import { premiumblok } from './premium';
 import {
   ACCOUNT,
@@ -162,6 +163,7 @@ export async function haalAccount(): Promise<void> {
 /** Prijzen, acties en mededelingen van de beheerder. Tijdens een dienst haalt het spel ze af en toe op. */
 export async function ververRegels(ookKorps = false, v = 0): Promise<void> {
   if (!ACCOUNT) return;
+  muntenOud();
   try {
     if (ookKorps) {
       const a = await vraag<AccountInfo>(`/api/account?v=${v}`);

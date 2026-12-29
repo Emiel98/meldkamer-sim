@@ -26,6 +26,7 @@ import type { Sessie } from './sessie';
 import { nieuweVapid, type Vapid } from './push';
 import { Rem, toestelVan } from './veilig';
 import { Beheerders, type Wie } from './beheerders';
+import { munten } from '../spel/munten';
 import { heeftPremium, keurTot, type Premium } from '../spel/premium';
 import { netjes, STAND, type MijnProbleem, type Probleem, type Stand } from '../spel/probleem';
 import { dagUur, legeDag, spelcijfers, telMinuten, type Dagtel } from '../spel/cijfers';
@@ -278,7 +279,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
         !mag(
           a?.d === 'bericht'
             ? 'berichten'
-            : a?.d === 'premium' || (a?.d === 'gewoon' && String(a.id).startsWith('premium'))
+            : a?.d === 'premium' || a?.d === 'munten' || (a?.d === 'gewoon' && /^(premium|munten)/.test(String(a.id)))
               ? 'premium'
               : 'regels',
         )
@@ -348,10 +349,16 @@ export class Zaal extends DurableObject<ZaalEnv> {
           uren?: number;
           id?: string;
           tot?: unknown;
+          aantal?: unknown;
         } | null,
         a = typeof d?.sleutel === 'string' ? await this.ctx.storage.get<SpelerInfo>(`account:${d.sleutel}`) : undefined;
       if (!a) return json({ fout: 'Deze speler bestaat niet meer.' }, 404);
-      if (!mag(d!.doe === 'wis' ? 'wissen' : d!.doe === 'premium' ? 'premium' : 'spelers')) return MAGNIET;
+      if (
+        !mag(
+          d!.doe === 'wis' ? 'wissen' : ['premium', 'munten', 'beurs'].includes(d!.doe ?? '') ? 'premium' : 'spelers',
+        )
+      )
+        return MAGNIET;
       const s = this.env.SPELER.get(this.env.SPELER.idFromName(a.sleutel));
       if (d!.doe === 'code') {
         await log(`${a.naam}: nieuwe herstelcode gemaakt`);
@@ -417,6 +424,18 @@ export class Zaal extends DurableObject<ZaalEnv> {
         await log(`${a.naam}: ${weg ? 'premium gestopt' : `premium${eind || ' zonder einddatum'}`}`);
         await this.seintje(a.naam);
         return json({ ok: true });
+      }
+      if (d!.doe === 'beurs') return json({ munten: await s.beheerBeurs() });
+      if (d!.doe === 'munten') {
+        const n = Math.round(Number(d!.aantal)),
+          reden = netjes(d!.tekst, 60).replace(/\n/g, ' '),
+          u = await s.beheerMunten(n, reden || (n > 0 ? 'Van de beheerder' : 'Weggehaald door de beheerder'));
+        if ('fout' in u) return json(u, 400);
+        if (n > 0 && (await this.regels()).munten?.aan)
+          await s.nieuws(`Je kreeg ${munten(n)} van de beheerder${reden ? `: ${reden}` : '.'}`, 'Je kreeg munten');
+        await log(`${a.naam}: ${munten(Math.abs(n))} ${n > 0 ? 'gegeven' : 'weggehaald'}${reden ? `, ${reden}` : ''}`);
+        await this.seintje(a.naam);
+        return json({ munten: u.b });
       }
       if (d!.doe === 'inorde') {
         if (!a.verdacht?.length) return json({ fout: 'Hier staat niets meer open.' }, 400);
@@ -836,6 +855,11 @@ export class Zaal extends DurableObject<ZaalEnv> {
       ...(!x.gemaakt && oud?.verdacht ? { verdacht: oud.verdacht } : {}),
       korps: x.gemaakt ? null : korps,
     } satisfies SpelerInfo);
+  }
+  /** Een speler kocht premium met munten. */
+  async premiumGezien(sleutel: string, premium: Premium): Promise<void> {
+    const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`);
+    if (oud) await this.ctx.storage.put(`account:${sleutel}`, { ...oud, premium } satisfies SpelerInfo);
   }
   async korpsGezien(sleutel: string, korps: Korpskort | null): Promise<void> {
     const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`);

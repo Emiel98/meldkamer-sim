@@ -757,7 +757,7 @@ function telGeldstroom(k: Korps, nu: number, b: number): void {
   g.inkomsten += Math.max(0, b);
   g.uitgaven += Math.max(0, -b);
 }
-const boekt = (k: Korps, nu: number, wat: string, b: number): void => {
+export const boekt = (k: Korps, nu: number, wat: string, b: number): void => {
   if (!b) return;
   telGeldstroom(k, nu, b);
   k.geld += b;

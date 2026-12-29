@@ -3609,6 +3609,31 @@ small.klaar {
   grid-template-columns: 84px minmax(0, 1fr);
   gap: 6px;
 }
+.muntrij {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--lijn);
+}
+.muntrij > span {
+  flex: 1;
+  min-width: 0;
+}
+.muntrij small {
+  display: block;
+  color: var(--s);
+}
+.muntrij .knop {
+  min-width: 120px;
+}
+.muntinstel {
+  border-top: 1px solid var(--lijn);
+}
+h3.in2 {
+  border-top: 1px solid var(--lijn);
+  padding-top: 14px;
+}
 .vakkeuze {
   display: grid;
   gap: 6px;

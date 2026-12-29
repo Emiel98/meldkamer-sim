@@ -4,6 +4,7 @@ import type { SpelerInfo } from '../spel/account';
 import { heeftPremium, PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type PremiumRegels } from '../spel/premium';
 import { beheer, haalAccounts, mag } from './beheer';
 import { doe, eerst, klik, melding, openSpeler, regel, zeker } from './beheer-delen';
+import { muntbeheer, muntengeven } from './beheer-munten';
 import { ic } from './icons';
 import { vraagServer } from './net';
 import { segment, ververs } from './staat';
@@ -26,7 +27,7 @@ export function premium(): TemplateResult {
     zonder = beheer.accounts.length - heeft.length;
   const rij = (a: SpelerInfo): TemplateResult =>
     html`<button class="spelerrij" @click=${() => openSpeler(a.sleutel)}><div><b>${a.naam}</b><small>${heeftPremium(a.premium, t) ? einde(a.premium!.tot) : `Liep tot en met ${dag(a.premium!.tot)}`}</small></div><span></span>${ic.verder}</button>`;
-  return html`<h2>Premium</h2>${melding()}<p class="in0">${nu.aan ? 'Het verschil staat aan. Wat hieronder is aangevinkt, is alleen voor spelers met premium.' : 'Het verschil staat uit. Iedereen heeft nu alles, ook zonder premium.'}</p>
+  return html`<h2>Premium en munten</h2>${melding()}<p class="in0">${nu.aan ? 'Het verschil staat aan. Wat hieronder is aangevinkt, is alleen voor spelers met premium.' : 'Het verschil staat uit. Iedereen heeft nu alles, ook zonder premium.'}</p>
     <section class="vak"><h2>Wat hoort bij premium?</h2><div class="blok">${segment<number>(
       'Verschil tussen gewoon en premium',
       [
@@ -66,7 +67,7 @@ export function premium(): TemplateResult {
         })}>Bewaar</button></div></section>
     <section class="vak"><h2>Wie heeft premium?<span>${heeft.length}</span></h2>${heeft.map(rij)}${heeft.length ? nothing : html`<p class="leeg">Nog niemand. Je geeft het bij Spelers, op de pagina van een speler.</p>`}</section>
     ${was.length ? html`<section class="vak"><h2>Afgelopen<span>${was.length}</span></h2>${was.map(rij)}</section>` : nothing}
-    <p class="klein">Speelt iemand samen, dan tellen de snelheid en de drone van wie de dienst begon. Meekijken en meerijden kan daarna alleen wie zelf premium heeft.</p>`;
+    <p class="klein">Speelt iemand samen, dan tellen de snelheid en de drone van wie de dienst begon. Meekijken en meerijden kan daarna alleen wie zelf premium heeft.</p>${muntbeheer()}`;
 }
 
 /* ---------- Bij één speler ---------- */
@@ -129,5 +130,5 @@ export function premiumgeven(a: SpelerInfo): TemplateResult | typeof nothing {
         : nothing
     }
     <p>${!goed ? 'Kies de laatste dag.' : tot ? `Premium loopt dan tot en met ${dag(tot)}.` : 'Premium loopt dan door tot jij het stopt.'} ${beheer.regels.premium?.aan ? '' : 'Het verschil staat nu nog uit, dus de speler merkt pas iets als je dat bij Premium aanzet.'}</p>
-    <div class="opdrachten"><button class="knop groen" ?disabled=${beheer.bezig || !goed} @click=${() => stuur(tot, `${a.naam} heeft premium${tot ? ` tot en met ${dag(tot)}` : ', zonder einddatum'}.`)}>${p ? 'Verander' : 'Geef premium'}</button>${p ? html`<button class="knop ${zeker('pweg') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst('pweg', () => stuur(null, `${a.naam} heeft geen premium meer.`))}>${zeker('pweg') ? 'Zeker?' : 'Stop premium'}</button>` : nothing}</div></div></section>`;
+    <div class="opdrachten"><button class="knop groen" ?disabled=${beheer.bezig || !goed} @click=${() => stuur(tot, `${a.naam} heeft premium${tot ? ` tot en met ${dag(tot)}` : ', zonder einddatum'}.`)}>${p ? 'Verander' : 'Geef premium'}</button>${p ? html`<button class="knop ${zeker('pweg') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst('pweg', () => stuur(null, `${a.naam} heeft geen premium meer.`))}>${zeker('pweg') ? 'Zeker?' : 'Stop premium'}</button>` : nothing}</div></div></section>${muntengeven(a)}`;
 }
