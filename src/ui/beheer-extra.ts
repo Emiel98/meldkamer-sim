@@ -2,8 +2,8 @@ import { HANG, HANGERS, type Hang } from '../spel/aanhanger';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
-import { ROL, ROLDIENST, ROLLEN, type Rol } from '../spel/eenheden';
-import { euro, wagenEis, wagenNaam } from '../spel/korps';
+import { DIENST, ROL, ROLDIENST, ROLLEN, type Rol } from '../spel/eenheden';
+import { euro, OPLEIDING, wagenEis, wagenNaam, type Spec } from '../spel/korps';
 import { UITVOERING, uitvoeringenVan, type Uitvoering, tePaard } from '../spel/uitvoering';
 import {
   PLOEGPAREN,
@@ -151,6 +151,22 @@ export function extrabeheer(): TemplateResult {
       )}</div>`;
     }
     if (PLOEGPAREN.some((x) => x[1] === k)) return html``;
+    if (k.startsWith('eisRang')) return html``;
+    if (k.startsWith('eisLes')) {
+      const s = k.slice(6) as Spec,
+        l: [Pluskey, string][] = [
+          [k, 'Opleiding'],
+          [`eisRang${s}`, 'Rang'],
+        ];
+      if (w.leerAan !== '1') return html``;
+      return html`<div class="prijsveld eisveld ${l.some(([x]) => w[x] !== nu[x]) ? 'anders' : ''}"><span>${OPLEIDING[s].naam}<small>${DIENST[OPLEIDING[s].d]}${l.some(([x]) => w[x] !== gewoon[x]) ? '. Aangepast' : ''}</small></span>${l.map(
+        ([x, kop]) =>
+          html`<label>${kop}<select aria-label=${PLUSVELDEN[x].naam} .value=${live(w[x])} @change=${(e: Event) => {
+            w[x] = (e.target as HTMLSelectElement).value;
+            ververs();
+          }}>${PLUSVELDEN[x].kies!.map(([n, t]) => html`<option value=${n} ?selected=${w[x] === String(n)}>${t}</option>`)}</select></label>`,
+      )}</div>`;
+    }
     return html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${q.uitleg} ${q.min.toLocaleString('nl-NL')} tot ${q.max.toLocaleString('nl-NL')}${PLUSEENHEID[q.eenheid]}.${w[k] !== gewoon[k] ? ` Gewoon ${q.gewoon.toLocaleString('nl-NL')}.` : ''}</small></span><span class="procent"><input inputmode=${q.eenheid === 'cijfer' ? 'decimal' : 'numeric'} maxlength=${q.eenheid === 'cijfer' ? 3 : String(q.max).length} autocomplete="off" aria-label=${q.naam} .value=${live(w[k])} @input=${(
       e: Event,
     ) => {
@@ -158,7 +174,7 @@ export function extrabeheer(): TemplateResult {
         .replace('.', ',')
         .replace(q.eenheid === 'cijfer' ? /[^\d,]/g : /[^\d]/g, '');
       ververs();
-    }} />${{ liter: 'liter', stuks: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
+    }} />${{ liter: 'liter', stuks: '', keus: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
   };
   /** Eén voertuig met alles wat erover in te stellen is. Dicht zie je het belangrijkste. */
   const blok = (x: Wagensoort): TemplateResult => {

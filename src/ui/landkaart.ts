@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { render, type TemplateResult } from 'lit-html';
 import 'leaflet/dist/leaflet.css';
 import type { LL } from '../spel/gebied';
 
@@ -23,6 +24,8 @@ export interface Merk {
   ll: LL;
   klas: string;
   tekst: string;
+  /** icoon in het merk */ beeld?: TemplateResult;
+  /** hoger ligt boven andere merken */ hoog?: number;
   klik?: () => void;
 }
 export class Landkaart {
@@ -115,12 +118,14 @@ export class Landkaart {
       this.merken!.clearLayers();
       for (const m of merken()) {
         const i = document.createElement('div');
-        i.appendChild(document.createElement('b'));
+        const vlak = i.appendChild(document.createElement('b'));
+        if (m.beeld) render(m.beeld, vlak);
         const k = L.marker([m.ll[1], m.ll[0]], {
           icon: L.divIcon({ className: `m-merk ${m.klas}`, html: i, iconSize: [0, 0] }),
           interactive: !!m.klik || !!m.tekst,
           keyboard: !!m.klik || !!m.tekst,
           bubblingMouseEvents: !m.klik,
+          zIndexOffset: m.hoog ?? 0,
         });
         if (m.klik) k.on('click', m.klik);
         if (m.tekst) {

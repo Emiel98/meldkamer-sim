@@ -170,6 +170,8 @@
   }
   .btabs {
     top: 52px;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 0;
     padding: 0;
   }

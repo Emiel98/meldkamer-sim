@@ -262,7 +262,9 @@ const PRIJS: Wijzer[] = [
 const EXTRA: Wijzer[] = (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) =>
   [
     w('extra', PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
-    ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) => w('extra', q.naam, q.naam, PLUSGROEP[g].naam)),
+    ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) =>
+      w('extra', q.naam, q.kies ? q.naam.split(':')[0] : q.naam, PLUSGROEP[g].naam),
+    ),
   ].map((x) => ({ ...x, blad: PLUSGROEP[g].blad })),
 );
 export const WIJZERS: Wijzer[] = [...VAST, ...PRIJS, ...EXTRA];

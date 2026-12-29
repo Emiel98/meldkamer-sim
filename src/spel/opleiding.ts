@@ -1,0 +1,143 @@
+import type { Dienst, Rol } from './eenheden';
+
+/** Alle opleidingen en rangen. Los van `korps.ts`, zodat ook `plus.ts` ze kent. */
+export type Spec =
+  | 'verkeer'
+  | 'hond'
+  | 'ovdp'
+  | 'hoogte'
+  | 'hv'
+  | 'duik'
+  | 'ovdb'
+  | 'solo'
+  | 'ovdg'
+  | 'mmt'
+  | 'drone'
+  | 'me'
+  | 'at'
+  | 'heli'
+  | 'pomp'
+  | 'boot'
+  | 'paard'
+  | 'schuim'
+  | 'stof';
+export interface Opleiding {
+  naam: string;
+  /** zo heet iemand die het kan */ titel: string;
+  d: Dienst;
+  prijs: number;
+  /** seconden echte tijd */ duur: number;
+  voor: Rol;
+}
+const MIN = 60,
+  UUR = 3600;
+export const OPLEIDING: Record<Spec, Opleiding> = {
+  verkeer: { naam: 'Verkeer op de snelweg', titel: 'Verkeersagent', d: 'po', prijs: 1500, duur: 30 * MIN, voor: 'VK' },
+  hond: {
+    naam: 'Werken met een politiehond',
+    titel: 'Hondengeleider',
+    d: 'po',
+    prijs: 3000,
+    duur: 90 * MIN,
+    voor: 'HG',
+  },
+  ovdp: {
+    naam: 'Officier van dienst politie',
+    titel: 'Officier van dienst',
+    d: 'po',
+    prijs: 5000,
+    duur: 2 * UUR,
+    voor: 'OVDP',
+  },
+  drone: { naam: 'Vliegen met een drone', titel: 'Dronepiloot', d: 'po', prijs: 2000, duur: 45 * MIN, voor: 'NH' },
+  hv: {
+    naam: 'Technische hulpverlening',
+    titel: 'Hulpverlener techniek',
+    d: 'br',
+    prijs: 1500,
+    duur: 30 * MIN,
+    voor: 'HV',
+  },
+  hoogte: { naam: 'Werken op hoogte', titel: 'Bediener hoogwerker', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'HW' },
+  duik: { naam: 'Brandweerduiker', titel: 'Duiker', d: 'br', prijs: 3500, duur: 2 * UUR, voor: 'WO' },
+  ovdb: {
+    naam: 'Officier van dienst brandweer',
+    titel: 'Officier van dienst',
+    d: 'br',
+    prijs: 5000,
+    duur: 2 * UUR,
+    voor: 'OVD',
+  },
+  solo: { naam: 'Alleen op pad', titel: 'Snelle hulpverlener', d: 'am', prijs: 2000, duur: 45 * MIN, voor: 'RR' },
+  ovdg: {
+    naam: 'Officier van dienst geneeskundig',
+    titel: 'Officier van dienst',
+    d: 'am',
+    prijs: 5000,
+    duur: 2 * UUR,
+    voor: 'OVDG',
+  },
+  mmt: {
+    naam: 'Medisch team traumahelikopter',
+    titel: 'Arts traumahelikopter',
+    d: 'am',
+    prijs: 8000,
+    duur: 3 * UUR,
+    voor: 'MMT',
+  },
+  me: { naam: 'Mobiele Eenheid', titel: 'Agent Mobiele Eenheid', d: 'po', prijs: 1500, duur: 45 * MIN, voor: 'ME' },
+  at: { naam: 'Arrestatieteam', titel: 'Lid arrestatieteam', d: 'po', prijs: 6000, duur: 3 * UUR, voor: 'AT' },
+  heli: {
+    naam: 'Vliegen met een politiehelikopter',
+    titel: 'Vlieger politiehelikopter',
+    d: 'po',
+    prijs: 8000,
+    duur: 3 * UUR,
+    voor: 'HEP',
+  },
+  paard: { naam: 'Politie te paard', titel: 'Ruiter', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'ME' },
+  pomp: { naam: 'Water over grote afstand', titel: 'Pompbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'WT' },
+  schuim: { naam: 'Blussen met schuim', titel: 'Schuimbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'SB' },
+  stof: { naam: 'Gevaarlijke stoffen', titel: 'Verkenner', d: 'br', prijs: 3000, duur: 90 * MIN, voor: 'GS' },
+  boot: { naam: 'Varen met een reddingsboot', titel: 'Schipper', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'RB' },
+};
+export const SPECS = Object.keys(OPLEIDING) as Spec[];
+/** Vijf rangen per dienst. Hoe hoger, hoe sneller de ploeg in de wagen zit. */
+export const RANG: Record<Dienst, string[]> = {
+  po: ['Aspirant', 'Agent', 'Hoofdagent', 'Brigadier', 'Inspecteur'],
+  br: ['Aspirant', 'Brandwacht', 'Hoofdbrandwacht', 'Onderbrandmeester', 'Brandmeester'],
+  am: ['Starter', 'Medewerker', 'Ervaren medewerker', 'Senior', 'Praktijkbegeleider'],
+};
+/** Vaste nummers van opleidingen in opgeslagen instellingen (`eisLes…`). Alleen achteraan aanvullen, nooit van plaats wisselen. */
+export const LESNUMMER: Spec[] = [
+  'verkeer',
+  'hond',
+  'ovdp',
+  'drone',
+  'hv',
+  'hoogte',
+  'duik',
+  'ovdb',
+  'solo',
+  'ovdg',
+  'mmt',
+  'me',
+  'at',
+  'heli',
+  'paard',
+  'pomp',
+  'schuim',
+  'stof',
+  'boot',
+];
+/** Gewone leerlijn: eerst deze opleiding, of eerst deze rang (0 is de laagste). In te stellen bij Extra, blad Opleiding. */
+export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
+  at: { les: 'me' },
+  heli: { rang: 2 },
+  ovdp: { rang: 3 },
+  ovdb: { rang: 3 },
+  ovdg: { rang: 3 },
+  duik: { les: 'boot' },
+  stof: { rang: 1 },
+  mmt: { les: 'solo' },
+};

@@ -413,7 +413,7 @@ export function wijzigingen(oud: Regels, nu: Regels, g: Gewoon): Wijziging[] {
       const schakelt =
         toon === aan ||
         toon === janee ||
-        (id.startsWith('plus.') && PLUSVELDEN[id.slice(5) as Pluskey].eenheid === 'aan');
+        (id.startsWith('plus.') && ['aan', 'keus'].includes(PLUSVELDEN[id.slice(5) as Pluskey].eenheid));
       return [
         { naam, oud: toon(x), nu: toon(y), ...(!schakelt && valtOp(x, y, haal(std, id)) ? { opvallend: true } : {}) },
       ];

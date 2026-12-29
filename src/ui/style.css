@@ -8640,3 +8640,137 @@ button.geld:hover {
   grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
 }
+
+/* Opleidingslocaties op de kaart: vierkant, in de kleur van de dienst */
+.stip.vierkant {
+  border-radius: 2px;
+}
+.m-merk.lesplaats b {
+  width: 16px;
+  height: 16px;
+  left: -8px;
+  top: -8px;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  box-shadow: none;
+  opacity: 0.6;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.m-merk.lesplaats.am b {
+  color: #14202b;
+}
+.m-merk.lesplaats b::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.m-merk.lesplaats svg {
+  width: 11px;
+  height: 11px;
+}
+.m-merk.lesplaats.groot b {
+  width: 30px;
+  height: 30px;
+  left: -15px;
+  top: -15px;
+  border: 2px solid #fff;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #14212b;
+  opacity: 1;
+}
+.m-merk.lesplaats.groot b > svg {
+  width: 20px;
+  height: 20px;
+}
+.m-merk.lesplaats.eigen b {
+  box-shadow: 0 0 0 4px #27a858;
+}
+.m-merk.lesplaats i {
+  position: absolute;
+  right: -11px;
+  top: -11px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #1d8a48;
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.m-merk.lesplaats.nu b {
+  opacity: 1;
+  outline: 4px solid #2a6aac;
+  outline-offset: 2px;
+}
+/* Iemand opleiden voor een voertuig */
+.kieslijst button.mensrij:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.leidkop {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px 22px;
+  border: 1px solid var(--lijn);
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+.leidkop span {
+  color: var(--s);
+  font-size: 14px;
+}
+.leidkop b {
+  display: block;
+  color: var(--t);
+  font-size: 16px;
+}
+.leidbalk .knop {
+  width: 100%;
+  margin: 4px 0 10px;
+}
+.centrumknoppen b {
+  white-space: nowrap;
+}
+.nogniet summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--s);
+  cursor: pointer;
+}
+.prijsveld.eisveld {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
+}
+.eisveld label {
+  font-size: 14px;
+  color: var(--s);
+}
+.eisveld select {
+  width: 100%;
+}
+@media (max-width: 920px) {
+  .lagen .laaglijst {
+    max-height: calc(52dvh - 150px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 600px) {
+  .centrumknoppen {
+    display: grid;
+  }
+  .leidkop {
+    grid-template-columns: auto 1fr;
+  }
+  .leidkop span:last-child {
+    grid-column: 1 / -1;
+  }
+  .prijsveld.eisveld {
+    grid-template-columns: 1fr 1fr;
+  }
+  .eisveld > span {
+    grid-column: 1 / -1;
+  }
+}

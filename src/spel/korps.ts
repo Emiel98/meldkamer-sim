@@ -1,3 +1,4 @@
+import { LESNUMMER, OPLEIDING, RANG, type Spec } from './opleiding';
 import { HANG, isHang, type Hang } from './aanhanger';
 import { BEMAND, UITRUK } from './plus';
 import { telSeizoen, type Periode, type Seizoenstand } from './seizoen';
@@ -47,107 +48,7 @@ import {
 } from './regels';
 
 /** Je eigen korps: posten, voertuigen, mensen, opleidingen en geld. Alles hier is zuiver rekenwerk; de server voert het uit en bewaart het. */
-export type Spec =
-  | 'verkeer'
-  | 'hond'
-  | 'ovdp'
-  | 'hoogte'
-  | 'hv'
-  | 'duik'
-  | 'ovdb'
-  | 'solo'
-  | 'ovdg'
-  | 'mmt'
-  | 'drone'
-  | 'me'
-  | 'at'
-  | 'heli'
-  | 'pomp'
-  | 'boot'
-  | 'paard'
-  | 'schuim'
-  | 'stof';
-export interface Opleiding {
-  naam: string;
-  /** zo heet iemand die het kan */ titel: string;
-  d: Dienst;
-  prijs: number;
-  /** seconden echte tijd */ duur: number;
-  voor: Rol;
-}
-const MIN = 60,
-  UUR = 3600;
-export const OPLEIDING: Record<Spec, Opleiding> = {
-  verkeer: { naam: 'Verkeer op de snelweg', titel: 'Verkeersagent', d: 'po', prijs: 1500, duur: 30 * MIN, voor: 'VK' },
-  hond: {
-    naam: 'Werken met een politiehond',
-    titel: 'Hondengeleider',
-    d: 'po',
-    prijs: 3000,
-    duur: 90 * MIN,
-    voor: 'HG',
-  },
-  ovdp: {
-    naam: 'Officier van dienst politie',
-    titel: 'Officier van dienst',
-    d: 'po',
-    prijs: 5000,
-    duur: 2 * UUR,
-    voor: 'OVDP',
-  },
-  drone: { naam: 'Vliegen met een drone', titel: 'Dronepiloot', d: 'po', prijs: 2000, duur: 45 * MIN, voor: 'NH' },
-  hv: {
-    naam: 'Technische hulpverlening',
-    titel: 'Hulpverlener techniek',
-    d: 'br',
-    prijs: 1500,
-    duur: 30 * MIN,
-    voor: 'HV',
-  },
-  hoogte: { naam: 'Werken op hoogte', titel: 'Bediener hoogwerker', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'HW' },
-  duik: { naam: 'Brandweerduiker', titel: 'Duiker', d: 'br', prijs: 3500, duur: 2 * UUR, voor: 'WO' },
-  ovdb: {
-    naam: 'Officier van dienst brandweer',
-    titel: 'Officier van dienst',
-    d: 'br',
-    prijs: 5000,
-    duur: 2 * UUR,
-    voor: 'OVD',
-  },
-  solo: { naam: 'Alleen op pad', titel: 'Snelle hulpverlener', d: 'am', prijs: 2000, duur: 45 * MIN, voor: 'RR' },
-  ovdg: {
-    naam: 'Officier van dienst geneeskundig',
-    titel: 'Officier van dienst',
-    d: 'am',
-    prijs: 5000,
-    duur: 2 * UUR,
-    voor: 'OVDG',
-  },
-  mmt: {
-    naam: 'Medisch team traumahelikopter',
-    titel: 'Arts traumahelikopter',
-    d: 'am',
-    prijs: 8000,
-    duur: 3 * UUR,
-    voor: 'MMT',
-  },
-  me: { naam: 'Mobiele Eenheid', titel: 'Agent Mobiele Eenheid', d: 'po', prijs: 1500, duur: 45 * MIN, voor: 'ME' },
-  at: { naam: 'Arrestatieteam', titel: 'Lid arrestatieteam', d: 'po', prijs: 6000, duur: 3 * UUR, voor: 'AT' },
-  heli: {
-    naam: 'Vliegen met een politiehelikopter',
-    titel: 'Vlieger politiehelikopter',
-    d: 'po',
-    prijs: 8000,
-    duur: 3 * UUR,
-    voor: 'HEP',
-  },
-  paard: { naam: 'Politie te paard', titel: 'Ruiter', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'ME' },
-  pomp: { naam: 'Water over grote afstand', titel: 'Pompbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'WT' },
-  schuim: { naam: 'Blussen met schuim', titel: 'Schuimbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'SB' },
-  stof: { naam: 'Gevaarlijke stoffen', titel: 'Verkenner', d: 'br', prijs: 3000, duur: 90 * MIN, voor: 'GS' },
-  boot: { naam: 'Varen met een reddingsboot', titel: 'Schipper', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'RB' },
-};
-export const SPECS = Object.keys(OPLEIDING) as Spec[];
+export { LESNUMMER, OPLEIDING, RANG, SPECS, type Opleiding, type Spec } from './opleiding';
 /** Prijs en bemanning. `met` is hoeveel daarvan de opleiding `spec` nodig hebben. */
 export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; met: number; uitruk: number }> = {
   NH: { prijs: 6000, bemand: BEMAND.NH, met: 0, uitruk: UITRUK.NH },
@@ -229,7 +130,12 @@ export interface Mens {
   spec: Spec[];
   post: string;
   /** vaste plek: een voertuig, of `-` voor reserve. Leeg: het spel verdeelt */ wagen?: string;
-  les?: { spec: Spec; klaar: number; school: string };
+  /** `extern`: op een landelijke school, dus niet in het eigen centrum */ les?: {
+    spec: Spec;
+    klaar: number;
+    school: string;
+    extern?: true;
+  };
   /** ervaring: elke melding telt mee met zijn cijfer */ xp?: number;
 }
 export interface Wagen {
@@ -357,7 +263,7 @@ export type KorpsActie =
     }
   | { d: 'school'; dienst: Dienst }
   | { d: 'schooluitbreid'; dienst: Dienst }
-  | { d: 'les'; ids: string[]; spec: Spec }
+  | /** `wagen`: rijdt daarna vast op dit voertuig */ { d: 'les'; ids: string[]; spec: Spec; wagen?: string }
   | { d: 'drukte'; x: Korps['drukte'] }
   | /** voertuigen nakijken in de garage */ { d: 'beurt'; ids: string[] }
   | { d: 'auto'; aan: boolean }
@@ -594,6 +500,7 @@ export const inzetbaar = (k: Korps): Wagen[] => {
 };
 
 /* ---------- Prijzen ---------- */
+const UUR = 3600;
 /** De prijzen zoals ze zijn als de beheerder niets heeft aangepast. */
 export const GEWOON: Gewoon = {
   wagen: Object.fromEntries(Object.entries(WAGEN).map(([k, x]) => [k, x.prijs])) as Gewoon['wagen'],
@@ -641,18 +548,21 @@ export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now(), type?: Uitvoerin
     k.gratis.w > 0 ? 0 : kost(wagenEis(rol, type).prijs, nu),
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
     k?.gratis.p && s !== 'he' ? 0 : kost(postMetGroei(regels().post[s] ?? POSTSOORT[s].prijs, k), nu),
-  lesPrijs = (s: Spec, nu = Date.now()): number => (les_(s) === 0 ? 0 : Math.max(1, kost(les_(s), nu)));
+  /** `extern` is op een landelijke school: duurder en langer. */
+  lesPrijs = (s: Spec, nu = Date.now(), extern = false): number =>
+    les_(s) === 0 ? 0 : Math.max(1, Math.round((kost(les_(s), nu) * (extern ? plus().externPrijs : 100)) / 100));
 /** Een eigen drone vliegt als er iemand is met de opleiding dronepiloot, die niet op school zit. */
 export const dronePrijs = (nu = Date.now()): number => kost(droneRegels().prijs, nu),
   dronePiloot = (k: Korps): Mens | undefined => k.mensen.find((m) => m.spec.includes('drone') && !m.les),
   droneKlaar = (k: Korps): boolean => !!k.drone && !!dronePiloot(k);
-export const lesDuur = (s: Spec, nu = Date.now()): number =>
+export const lesDuur = (s: Spec, nu = Date.now(), extern = false): number =>
   Math.max(
     60,
     Math.round(
       ((regels().lesMinuten?.[s] ? regels().lesMinuten![s]! * 60 : OPLEIDING[s].duur) *
         regels().lestijd *
-        Math.min(100, ...actief('opleiding', nu).map((a) => a.x))) /
+        Math.min(100, ...actief('opleiding', nu).map((a) => a.x)) *
+        (extern ? plus().externTijd / 100 : 1)) /
         10_000,
     ),
   );
@@ -718,7 +628,52 @@ export const schoolLokalen = (k: Korps, d: Dienst): number => Number(k.scholen?.
 export const lokaalPrijs = (): number => regels().lokaalPrijs ?? LOKAALPRIJS;
 export const lokaalCapaciteit = (): number => regels().lokaalCapaciteit ?? 5;
 export const schoolMaximum = (): number => regels().schoolMaximum ?? 5;
-export const schoolBezet = (k: Korps, d: Dienst): number => k.mensen.filter((m) => m.d === d && m.les).length;
+/** Hoeveel mensen er nu leren: in het eigen centrum, of op een landelijke school. */
+export const schoolBezet = (k: Korps, d: Dienst, extern = false): number =>
+  k.mensen.filter((m) => m.d === d && m.les && !!m.les.extern === extern).length;
+export interface Lesplek {
+  /** op een landelijke school, want er is geen eigen centrum */ extern: boolean;
+  plekken: number;
+  vrij: number;
+}
+/** Waar deze dienst nu kan leren, of niets als dat nergens kan. */
+export function lesplek(k: Korps, d: Dienst): Lesplek | null {
+  const n = schoolLokalen(k, d),
+    extern = !n;
+  if (extern && !plus().externAan) return null;
+  const plekken = extern ? plus().externPlek : n * lokaalCapaciteit();
+  return { extern, plekken, vrij: Math.max(0, plekken - schoolBezet(k, d, extern)) };
+}
+/** Waarom iemand deze opleiding nog niet kan volgen, of leeg als het mag. */
+export function lesMist(m: Pick<Mens, 'd' | 'spec' | 'xp'>, s: Spec): string {
+  const l = lesEis(s),
+    mist = [
+      l.les && !m.spec.includes(l.les) ? `de opleiding ${OPLEIDING[l.les].naam.toLowerCase()}` : '',
+      rang(m) < l.rang ? `de rang ${RANG[m.d][l.rang].toLowerCase()}` : '',
+    ].filter(Boolean);
+  return mist.length ? `Eerst ${mist.join(' en ')}` : '';
+}
+/** Wat deze opleiding vraagt. Staan leerlijnen uit, dan niets. */
+export function lesEis(s: Spec): { les?: Spec; rang: number } {
+  const p = plus();
+  if (!p.leerAan) return { rang: 0 };
+  const les = LESNUMMER[p[`eisLes${s}`] - 1];
+  return { ...(les ? { les } : {}), rang: p[`eisRang${s}`] };
+}
+/** Waar iemand nu op rijdt, en welke voertuigen niet meer kunnen rijden als die persoon gaat leren. */
+export function zonder(k: Korps, m: Mens, voor = bemanning(k)): { op?: Wagen; mist: Wagen[] } {
+  const na = bemanning({ ...k, mensen: k.mensen.filter((x) => x !== m) }),
+    op = k.wagens.find((w) => voor.get(w.id)?.mensen.includes(m));
+  return {
+    ...(op ? { op } : {}),
+    mist: op ? k.wagens.filter((w) => voor.get(w.id)?.mist === '' && na.get(w.id)?.mist !== '') : [],
+  };
+}
+/** De opleiding die dit voertuig nog mist, of niets als het aan iets anders ligt. */
+export function mistLes(w: Wagen, b: Bezet | undefined): Spec | undefined {
+  const x = wagenEis(w.rol, w.type, w.hang);
+  return !w.uit && b?.mist.includes('opleiding') ? x.spec : undefined;
+}
 export const schoolPrijs = (d: Dienst): number => regels().schoolPrijs?.[d] ?? SCHOOLPRIJS;
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
   nl.school
@@ -768,12 +723,6 @@ export const afTeveel = (bruto: number, over?: readonly number[]): number =>
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
 /* ---------- Ervaring en onderhoud ---------- */
-/** Vijf rangen per dienst. Hoe hoger, hoe sneller de ploeg in de wagen zit. */
-export const RANG: Record<Dienst, string[]> = {
-  po: ['Aspirant', 'Agent', 'Hoofdagent', 'Brigadier', 'Inspecteur'],
-  br: ['Aspirant', 'Brandwacht', 'Hoofdbrandwacht', 'Onderbrandmeester', 'Brandmeester'],
-  am: ['Starter', 'Medewerker', 'Ervaren medewerker', 'Senior', 'Praktijkbegeleider'],
-};
 /** Punten waarmee iemand een rang krijgt, van laag naar hoog. In te stellen bij Extra. */
 export const rangXp = (): number[] => {
   const p = plus();
@@ -1282,17 +1231,29 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.');
       if (l.some((m) => !m || m.d !== o.d || m.les || m.spec.includes(a.spec)))
         return f('Niet iedereen kan deze opleiding nu volgen.');
-      if (!schoolLokalen(k, o.d)) return f('Koop eerst een eigen opleidingscentrum voor deze dienst.');
-      if (schoolBezet(k, o.d) + l.length > schoolLokalen(k, o.d) * lokaalCapaciteit())
-        return f('Niet genoeg vrije opleidingsplaatsen.');
-      const b = lesPrijs(a.spec, nu) * l.length;
+      const nog = l.find((m) => lesMist(m!, a.spec));
+      if (nog) return f(`${nog.naam} kan dit nog niet volgen. ${lesMist(nog, a.spec)}.`);
+      const waar = lesplek(k, o.d);
+      if (!waar) return f('Koop eerst een eigen opleidingscentrum voor deze dienst.');
+      if (l.length > waar.vrij)
+        return f(
+          waar.extern
+            ? `Extern ${waar.plekken === 1 ? 'kan 1 persoon' : `kunnen ${waar.plekken} mensen`} tegelijk leren. Er ${waar.vrij > 1 ? `zijn nog ${waar.vrij} plekken` : `is ${waar.vrij ? 'nog 1' : 'nu geen'} plek`} vrij.`
+            : 'Niet genoeg vrije opleidingsplaatsen.',
+        );
+      const w = a.wagen === undefined ? undefined : k.wagens.find((x) => x.id === a.wagen);
+      if (a.wagen !== undefined && (!w || ROLDIENST[w.rol] !== o.d)) return f('Dit voertuig is niet van jou.');
+      const b = lesPrijs(a.spec, nu, waar.extern) * l.length;
       if (k.geld < b) return arm(b);
-      for (const m of l)
+      for (const m of l) {
         m!.les = {
           spec: a.spec,
-          klaar: nu + lesDuur(a.spec, nu) * 1000,
-          school: 'Eigen opleidingscentrum ' + DIENST[o.d],
+          klaar: nu + lesDuur(a.spec, nu, waar.extern) * 1000,
+          school: waar.extern ? schoolVoor(k, nl, o.d).naam : 'Eigen opleidingscentrum ' + DIENST[o.d],
+          ...(waar.extern ? { extern: true } : {}),
         };
+        if (w) Object.assign(m!, { post: w.post, wagen: w.id });
+      }
       boekt(
         k,
         nu,

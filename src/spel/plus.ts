@@ -1,5 +1,6 @@
 import { HANG, HANGERS, type Hang } from './aanhanger';
 import { ROL, type Rol } from './eenheden';
+import { LEERLIJN, LESNUMMER, OPLEIDING, RANG, type Spec } from './opleiding';
 import {
   UITVOERING,
   UITVOERINGEN,
@@ -15,7 +16,7 @@ import {
 } from './uitvoering';
 
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
-export type Eenheidsoort = 'liter' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
+export type Eenheidsoort = 'liter' | 'keus' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
 export interface Plusveld {
   naam: string;
   uitleg: string;
@@ -23,13 +24,15 @@ export interface Plusveld {
   gewoon: number;
   min: number;
   max: number;
+  /** bij `keus`: de waarden waaruit je kiest, met hun naam */ kies?: [number, string][];
 }
 /** Elk blad van het tabblad Extra, zodat niet alles onder elkaar staat. */
-export type Plusblad = 'delen' | 'voertuigen' | 'eenheden' | 'meldingen' | 'verdienen';
+export type Plusblad = 'delen' | 'voertuigen' | 'eenheden' | 'opleiding' | 'meldingen' | 'verdienen';
 export const PLUSBLAD: Record<Plusblad, string> = {
   delen: 'Onderdelen',
   voertuigen: 'Voertuigen',
   eenheden: 'Eenheden',
+  opleiding: 'Opleiding',
   meldingen: 'Meldingen',
   verdienen: 'Verdienen',
 };
@@ -53,12 +56,25 @@ export type Plusgroep =
   | 'zorg'
   | 'voortgang'
   | 'loon'
-  | 'niveau';
+  | 'niveau'
+  | 'extern'
+  | 'leerlijn';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   voortgang: {
     naam: 'Voortgang van een melding',
     uitleg: 'Een balk bij elk incident laat zien hoever de eenheden zijn.',
     blad: 'meldingen',
+  },
+  extern: {
+    naam: 'Extern opleiden',
+    uitleg: 'Wie geen eigen opleidingscentrum heeft, stuurt mensen naar een landelijke school.',
+    blad: 'opleiding',
+  },
+  leerlijn: {
+    naam: 'Leerlijnen',
+    uitleg:
+      'Voor sommige opleidingen moet iemand eerst iets anders kunnen. Wie een opleiding al heeft of volgt, houdt die.',
+    blad: 'opleiding',
   },
   plan: {
     naam: 'Geplande inzetten',
@@ -239,8 +255,54 @@ const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid
     max: number,
   ): Plusveld => ({ naam, uitleg, eenheid, gewoon, min, max });
 /** Twee meer dan gewoon is genoeg speling. Zo wordt een typefout nooit een bus met negen verdachten extra. */
+const LESEISEN = Object.fromEntries(
+  (['po', 'br', 'am'] as const)
+    .flatMap((d) => LESNUMMER.filter((s) => OPLEIDING[s].d === d))
+    .flatMap((s): [string, Plusveld][] => {
+      const { naam, d } = OPLEIDING[s],
+        eis = LEERLIJN[s],
+        keus = (wat: string, gewoon: number, l: [number, string][]): Plusveld => ({
+          naam: `${naam}: eerst ${wat}`,
+          uitleg: '',
+          eenheid: 'keus',
+          gewoon,
+          min: 0,
+          max: l[l.length - 1][0],
+          kies: l,
+        });
+      return [
+        [
+          `eisLes${s}`,
+          keus('een opleiding', eis?.les ? LESNUMMER.indexOf(eis.les) + 1 : 0, [
+            [0, 'Geen'],
+            ...LESNUMMER.flatMap((x, i): [number, string][] =>
+              x !== s && OPLEIDING[x].d === d ? [[i + 1, OPLEIDING[x].naam]] : [],
+            ),
+          ]),
+        ],
+        [
+          `eisRang${s}`,
+          keus(
+            'een rang',
+            eis?.rang ?? 0,
+            RANG[d].map((x, i) => [i, i ? x : 'Geen']),
+          ),
+        ],
+      ];
+    }),
+) as Record<`eis${'Les' | 'Rang'}${Spec}`, Plusveld>;
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
+  extern: {
+    externAan: aan('Extern opleiden', 'Uit: eerst een eigen centrum kopen.'),
+    externPrijs: getal('Extern: prijs per persoon', 'Vergeleken met een eigen centrum.', '%', 200, 10, 1000),
+    externTijd: getal('Extern: duur', 'Vergeleken met een eigen centrum.', '%', 150, 10, 1000),
+    externPlek: getal('Extern: mensen tegelijk', 'Per dienst.', 'stuks', 2, 1, 100),
+  },
+  leerlijn: {
+    leerAan: aan('Leerlijnen gebruiken', 'Uit: iedereen kan meteen elke opleiding volgen.'),
+    ...LESEISEN,
+  },
   voortgang: {
     voortgangAan: aan('Balk met de voortgang', 'Staat dit uit, dan zien spelers alleen de tekst.'),
     voortgangTijd: aan('Toon hoelang het nog duurt', 'Ongeveer, in minuten.'),
@@ -562,6 +624,7 @@ export const STANDAARDPLUS = Object.fromEntries(PLUSKEYS.map((k) => [k, PLUSVELD
 export const PLUSEENHEID: Record<Eenheidsoort, string> = {
   liter: ' liter',
   aan: '',
+  keus: '',
   stuks: '',
   sec: ' seconden',
   min: ' minuten',
@@ -574,6 +637,7 @@ export const PLUSEENHEID: Record<Eenheidsoort, string> = {
 const rond = (q: Plusveld, n: number): number => (q.eenheid === 'cijfer' ? Math.round(n * 10) / 10 : Math.round(n));
 export const plusTekst = (k: Pluskey, n: number): string => {
   const q = PLUSVELDEN[k];
+  if (q.kies) return q.kies.find(([x]) => x === n)?.[1].toLowerCase() ?? 'geen';
   return q.eenheid === 'aan' ? (n ? 'aan' : 'uit') : `${n.toLocaleString('nl-NL')}${PLUSEENHEID[q.eenheid]}`;
 };
 /** Wat steeds hoger moet zijn dan het vorige. */
@@ -596,6 +660,15 @@ export function plusFout(p: Partial<PlusRegels>): string {
     for (let i = 1; i < l.length; i++)
       if (w[l[i]] <= w[l[i - 1]])
         return `${PLUSVELDEN[l[i]].naam} moet meer zijn dan ${w[l[i - 1]].toLocaleString('nl-NL')}.`;
+  // Een kring van opleidingen kan niemand ooit beginnen.
+  for (const s of LESNUMMER) {
+    const langs: Spec[] = [s];
+    for (let x = LESNUMMER[w[`eisLes${s}`] - 1]; x; x = LESNUMMER[w[`eisLes${x}`] - 1]) {
+      if (x === s) return `${OPLEIDING[s].naam}: deze opleidingen wachten op elkaar. Kies een andere eis.`;
+      if (langs.includes(x)) break;
+      langs.push(x);
+    }
+  }
   return '';
 }
 
@@ -607,6 +680,7 @@ export function keurPlus(ruw: unknown): Partial<PlusRegels> | { fout: string } {
     if (!Object.hasOwn(PLUSVELDEN, k)) continue;
     const q = PLUSVELDEN[k as Pluskey],
       n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+    if (q.kies && !q.kies.some(([x]) => x === n)) return { fout: `${q.naam}: kies iets uit de lijst.` };
     if (!Number.isFinite(n) || n < q.min || n > q.max) return { fout: `${q.naam}: kies ${q.min} tot ${q.max}.` };
     if (rond(q, n) !== q.gewoon) uit[k as Pluskey] = rond(q, n);
   }

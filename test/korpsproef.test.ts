@@ -79,6 +79,7 @@ describe(
               { d: 'school', dienst: d },
               { d: 'schooluitbreid', dienst: d },
               { d: 'les', ids: [mens, een(k.mensen)?.id ?? ''], spec: een(Object.keys(OPLEIDING) as Spec[])! },
+              { d: 'les', ids: [mens], spec: een(Object.keys(OPLEIDING) as Spec[])!, wagen },
               { d: 'post', id: een(NL.post)!.id },
               { d: 'sluit', id: post },
               { d: 'vak', id: post, vak: een([null, 'water', 'natuur', 'snelweg'] as const)! },

@@ -172,13 +172,25 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29';
+export const NIEUWS = '2026-12-29b';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Opleiden zonder eigen centrum',
+    'Stuur je mensen naar een landelijke school. Dat kost meer en duurt langer dan in je eigen centrum. Mist een voertuig iemand met de juiste opleiding, tik dan op Leid iemand op.',
+  ],
+  [
+    'Eerst dit, dan dat',
+    'Voor sommige opleidingen heb je eerst een rang of een andere opleiding nodig. Bij Opleiding staat wat iemand nog mist. Wat je mensen al kunnen, blijft.',
+  ],
+  [
+    'Opleidingscentra op de kaart',
+    'Ze zijn nu vierkant: blauw voor politie, rood voor brandweer en geel voor ambulance. De grote kun je kopen.',
+  ],
   [
     'Zie waar je geld blijft',
     'Bij Overzicht staat nu Geld: wat je verdient en uitgeeft, per week. Een opleidingscentrum kost nog € 75.000. Kocht je er al een? Dan krijg je het verschil terug.',

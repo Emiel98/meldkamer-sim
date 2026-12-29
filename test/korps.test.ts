@@ -224,7 +224,9 @@ describe('korps', () => {
       hv = k.wagens.find((w) => w.rol === 'HV')!;
     expect(bemanning(k).get(hv.id)!.mist).toContain('technische hulpverlening');
     const m = k.mensen.find((x) => x.d === 'br')!;
+    zetRegels({ ...STANDAARDREGELS, plus: { externAan: 0 } });
     expect(fout(k, { d: 'les', ids: [m.id], spec: 'hv' })).toContain('opleidingscentrum');
+    zetRegels(null);
     k.scholen = { br: true };
     k = goed(k, { d: 'les', ids: [m.id], spec: 'hv' });
     expect(k.geld).toBe(STARTGELD - OPLEIDING.hv.prijs);
