@@ -1,3 +1,4 @@
+import { VAK, VAKKEN } from '../spel/vak';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { afstandM, type LL } from '../spel/gebied';
@@ -22,6 +23,8 @@ import {
   gebiedenVan,
   meldkamersVan,
   mkPrijs,
+  vakPrijs,
+  waaromGeenVak,
   waaromNiet,
   bemanning,
   euro,
@@ -828,7 +831,7 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
             return html`<button class="doerij" @click=${klik(() => {
               st.kies = { w: 'post', id };
               kaart.naar(p.ll, 13);
-            })}><span>${p.naam}<small>${adres(p)}</small></span>${ic.verder}</button>`;
+            })}><span>${p.naam}<small>${k.vak?.[id] ? `${VAK[k.vak[id]].naam}, ` : ''}${adres(p)}</small></span>${ic.verder}</button>`;
           })}${teOpenen(k, n)}`
     }</aside></main>`;
 }
@@ -940,7 +943,36 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
           st.zeker = 'sluit';
         })}>Sluit post</button>`
       : nothing
-  }</div>${terug}`;
+  }</div>${vakkeuze(k, p)}${terug}`;
+}
+/** Waar deze post zich op toelegt. */
+function vakkeuze(k: Korps, p: Post): TemplateResult | typeof nothing {
+  const nu = k.vak?.[p.id],
+    b = vakPrijs(),
+    nee = waaromGeenVak(k, p);
+  if (p.soort === 'he' || (!plus().vakAan && !nu)) return nothing;
+  return html`<h3>Specialisatie</h3><p>${
+    !plus().vakAan
+      ? 'Specialisaties staan nu uit. Je keuze blijft bewaard.'
+      : `Voertuigen van deze post zijn ${nu ? '' : 'dan '}${plus().vakSnel}% sneller weg naar zulke plekken, en je verdient er ${plus().vakLoon}% meer.`
+  }</p><div class="vakkeuze">${VAKKEN.map((v) => {
+    const aan = nu === v;
+    return html`<button class="knop ${aan ? 'aan' : ''}" aria-pressed=${aan} ?disabled=${st.bezig || (!aan && (!!nee || k.geld < b))} @click=${() =>
+      aan
+        ? undefined
+        : stuur(
+            { d: 'vak', id: p.id, vak: v },
+            `Dit is nu een ${VAK[v].naam.toLowerCase()}. Het telt vanaf je volgende dienst.`,
+          )}><span>${VAK[v].naam}<small>${VAK[v].waar.replace(/^./, (c) => c.toUpperCase())}</small></span><b>${aan ? 'Gekozen' : b ? euro(b) : 'Gratis'}</b></button>`;
+  })}</div>${
+    nu
+      ? html`<button class="knop kaal links" ?disabled=${st.bezig} @click=${() => stuur({ d: 'vak', id: p.id, vak: null }, 'Dit is weer een gewone post.')}>Maak er weer een gewone post van</button>`
+      : nee
+        ? html`<p class="klein">${nee}</p>`
+        : k.geld < b
+          ? html`<p class="klein">Je hebt nog ${euro(b - k.geld)} te weinig.</p>`
+          : nothing
+  }`;
 }
 
 const dienstkeuze = (extra: (d: Dienst) => number): TemplateResult =>

@@ -3578,6 +3578,26 @@ small.klaar {
 .kaartpaneel p {
   color: #d5e2eb;
 }
+.vakkeuze {
+  display: grid;
+  gap: 6px;
+}
+.vakkeuze .knop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  text-align: left;
+}
+.vakkeuze small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.vakkeuze b {
+  white-space: nowrap;
+}
 .kaartpaneel .doerij {
   padding: 7px 0;
 }
@@ -6441,6 +6461,9 @@ textarea {
   grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
   gap: 6px;
   padding: 8px 12px 12px;
+}
+.kvakken:has(.kvak svg):has(.kvak .knop) {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 }
 .kvak {
   display: flex;

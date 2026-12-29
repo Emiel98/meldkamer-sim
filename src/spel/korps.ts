@@ -1,4 +1,5 @@
 import { UITRUK } from './plus';
+import { isVak, VAK, vakLoont, type Vak } from './vak';
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, heeftDienst, keurUren, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
@@ -241,6 +242,7 @@ export interface Korps {
   /** eigen drone, werkt zodra er een piloot is */ drone?: true;
   /** eigen snelkiesnummers */ nummers?: Snel[];
   /** eigen inzetvoorstel per soort melding */ inzet?: Inzet;
+  /** waar een post zich op toelegt, per post */ vak?: Record<string, Vak>;
   /** eigen surveillanceroutes */ rondes?: Ronde[];
   /** hoe vaak iets gelukt is, voor de eretekens */ tel?: Tellen;
   /** behaalde eretekens, met wanneer */ ere?: Record<string, number>;
@@ -257,11 +259,28 @@ export interface Gebied {
   /** zoveel posten kreeg het korps erbij; die maken de volgende niet duurder */ p: number;
   /** gekregen; telt niet mee voor de prijs van de volgende */ gratis?: true;
 }
+export const vakPrijs = (nu = Date.now()): number => kost(plus().vakPrijs, nu);
+/** Waarom deze post nu geen specialisatie kan krijgen, of leeg als het kan. */
+export const waaromGeenVak = (k: Korps, p: { id: string; soort: Postsoort }): string =>
+  !plus().vakAan
+    ? 'Specialisaties staan nu uit.'
+    : p.soort === 'he'
+      ? 'De helikopter vliegt overal heen. Deze post heeft geen specialisatie nodig.'
+      : !k.vak?.[p.id] && Object.keys(k.vak ?? {}).length >= plus().vakMax
+        ? `Je hebt al ${plus().vakMax} gespecialiseerde posten. Meer kan niet.`
+        : '';
+function zetVak(k: Korps, id: string, v: Vak | null): void {
+  const { [id]: _, ...rest } = k.vak ?? {},
+    l = v ? { ...rest, [id]: v } : rest;
+  if (Object.keys(l).length) k.vak = l;
+  else delete k.vak;
+}
 export type KorpsActie =
   | { d: 'begin'; mk: number; plaats: number; posten: string[] }
   | { d: 'snel' }
   | { d: 'post'; id: string }
   | { d: 'sluit'; id: string }
+  | /** waar een post zich op toelegt; `null` is weer een gewone post */ { d: 'vak'; id: string; vak: Vak | null }
   | { d: 'wagen'; rol: Rol; post: string }
   | { d: 'verkoop'; id: string }
   | { d: 'uit'; id: string; uit: boolean }
@@ -894,6 +913,24 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Verplaats eerst de voertuigen en mensen van deze post.');
       if (k.posten.length <= 1) return f('Je hebt minstens één post nodig.');
       k.posten = k.posten.filter((x) => x !== p.id);
+      zetVak(k, p.id, null);
+      return { k };
+    }
+    case 'vak': {
+      const p = post(a.id);
+      if (!p) return f('Deze post is niet van jou.');
+      if (a.vak === null) {
+        zetVak(k, p.id, null);
+        return { k };
+      }
+      if (!isVak(a.vak)) return f('Kies een specialisatie.');
+      const nee = waaromGeenVak(k, p);
+      if (nee) return f(nee);
+      if (k.vak?.[p.id] === a.vak) return f('Deze post heeft die specialisatie al.');
+      const b = vakPrijs(nu);
+      if (k.geld < b) return arm(b);
+      if (b) boekt(k, nu, `${VAK[a.vak].naam}, ${p.naam}`, -b);
+      zetVak(k, p.id, a.vak);
       return { k };
     }
     case 'wagen': {
@@ -1123,6 +1160,14 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
 
 /** Betaalt cijfers uit. Elke melding telt één keer, ook als hetzelfde bericht vaker komt. `vanzelf` is of het onderhoud vanzelf mag gaan.
  * `grens` komt uit de controle van de server: tot welke melding van deze dienst hij betaalt, en hoeveel in een uur. */
+/** Wat een gespecialiseerde post extra oplevert aan deze melding. */
+export function vakBij(k: Korps, m: string, e: string[] | undefined, vol: number): number {
+  if (!k.vak || !e?.length) return 0;
+  const x = vindMelding(m);
+  return e.some((id) => vakLoont(k.vak![k.wagens.find((w) => w.id === id)?.post ?? ''], x))
+    ? Math.round((vol * plus().vakLoon) / 100)
+    : 0;
+}
 export function betaal(
   oud: Korps,
   dienst: string,
@@ -1160,7 +1205,7 @@ export function betaal(
     b.n++;
     k.uur.n++;
     const vol = salaris(x.m, x.c, nu, x.p),
-      s = vol - afTeveel(vol, x.o);
+      s = vol && vol - afTeveel(vol, x.o) + vakBij(k, x.m, x.e, vol);
     per[i] = s;
     if (s) {
       erbij += s;
@@ -1359,6 +1404,15 @@ export function doeBeheer(
       } else delete k.samen;
       return { k, wat: `Alle meldkamers samen in één dienst: ${a.aan ? 'mag' : 'mag niet meer'}` };
     }
+    case 'vak': {
+      const p = nl.opPost.get(a.id);
+      if (!p || !k.posten.includes(p.id) || p.soort === 'he') return f('Kies een post van deze speler.');
+      if (a.vak !== null && !isVak(a.vak)) return f('Kies een specialisatie.');
+      zetVak(k, p.id, a.vak);
+      const wat = a.vak ? VAK[a.vak].naam.toLowerCase() : 'gewone post';
+      nieuws(`De beheerder maakte van ${p.naam} een ${wat}.`);
+      return { k, wat: `${p.naam} is nu een ${wat}` };
+    }
     case 'postweg': {
       const p = mijn(a.id);
       if (!p) return f('Deze speler heeft die post niet.');
@@ -1366,6 +1420,7 @@ export function doeBeheer(
       if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id))
         return f('Haal eerst de voertuigen en mensen van deze post weg.');
       k.posten = k.posten.filter((x) => x !== p.id);
+      zetVak(k, p.id, null);
       nieuws(`De beheerder sloot ${p.naam}.`);
       return { k, wat: `Post weggehaald: ${p.naam}` };
     }
@@ -1586,7 +1641,7 @@ const postPlek = (p: Post): Plek => ({
     soort: 'gevangenis',
     naam: c.naam,
   }),
-  vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[]): Vast => ({
+  vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[], vak?: Vak): Vast => ({
     id: w.id,
     rol: w.rol,
     dienst: ROLDIENST[w.rol],
@@ -1595,6 +1650,7 @@ const postPlek = (p: Post): Plek => ({
     uitruk: uitrukVan(w, ploeg),
     ...(pechKans(w) ? { pech: pechKans(w) } : {}),
     ...(w.uren ? { uren: w.uren } : {}),
+    ...(vak ? { vak } : {}),
   });
 /** De gevangenissen waar dit korps verdachten heen brengt: de twee dichtst bij de basis, en één bij elke extra basis. */
 export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => [
@@ -1619,7 +1675,7 @@ export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] {
 }
 export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => {
   const b = bemanning(k);
-  return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? []));
+  return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? [], k.vak?.[w.post]));
 };
 /** `mk` is de meldkamer van deze dienst, als het korps er meer heeft. `k` is dan al het deel dat daar werkt, zie `korpsIn()`. */
 export function kamerVan(

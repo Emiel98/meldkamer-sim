@@ -1,4 +1,5 @@
 /** Geplande inzetten: een wedstrijd, markt of optocht waar je vooraf eenheden voor klaarzet. */
+import { uitrukNaar } from '../vak';
 import { type Dienst, type Eenheid, type Rol, ROLDIENST, vast } from '../eenheden';
 import { adressen, plek, plekNaam } from '../gebied';
 import { perUur } from '../kamer';
@@ -248,7 +249,8 @@ export function stapAgenda(s: Spel, dt: number, r: Routes): void {
       const e = eenheid(s, x);
       if (!e || !vrij(e) || e.incident || e.voorpost === g.plek) continue;
       const reis =
-        schatRit(e.ll, plek(g.plek).ll, { prio: 3, soort: wagensoort(vast(x).rol) }) * rijMaal(s) + vast(x).uitruk;
+        schatRit(e.ll, plek(g.plek).ll, { prio: 3, soort: wagensoort(vast(x).rol) }) * rijMaal(s) +
+        uitrukNaar(vast(x), g.plek);
       if (s.tijd < g.van - reis - EERDER) continue;
       e.voorpost = g.plek;
       naarHuis(s, r, e);

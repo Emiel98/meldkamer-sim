@@ -1,3 +1,4 @@
+import type { Vak } from './vak';
 import { ROL, type Dienst, type Rol } from './eenheden';
 import { afstandM } from './gebied';
 import type { Spec } from './korps';
@@ -745,6 +746,7 @@ export type BeheerActie =
   | { d: 'mensweg'; id: string }
   | { d: 'post'; id: string }
   | { d: 'postweg'; id: string }
+  | /** waar een post zich op toelegt, zonder dat de speler betaalt */ { d: 'vak'; id: string; vak: Vak | null }
   | /** geeft een meldkamer erbij, zonder dat de speler betaalt */ { d: 'gebied'; mk: number }
   | /** de speler kiest er zelf een, gratis */ { d: 'mkgratis'; aan: boolean }
   | /** deze speler mag alles samen in één dienst doen */ { d: 'mksamen'; aan: boolean }

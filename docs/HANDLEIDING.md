@@ -17,6 +17,14 @@
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
+## Gespecialiseerde posten
+Tik bij Kaart op een eigen post en kies een specialisatie:
+- **Waterpost:** op of bij het water.
+- **Natuurpost:** in de natuur en op campings.
+- **Snelwegpost:** op snelwegen en grote wegen.
+
+Voertuigen van die post zijn eerder weg naar zulke plekken. Doet er een mee aan zo'n melding, dan verdien je meer. Het telt vanaf je volgende dienst. Weer een gewone post maken is gratis. De getallen staan in het beheer bij Acties, Extra. Het beheer kan een specialisatie ook geven, bij Spelers, Korps.
+
 ## Teams
 Bij Overzicht, Samen maak je een team of ga je erbij met een teamcode. Een team heeft:
 - Een **weekdoel**: het aantal meldingen dat jullie samen afronden. Alleen wat je doet sinds je erbij bent, telt mee.

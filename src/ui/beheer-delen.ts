@@ -1,3 +1,4 @@
+import { VAK, VAKKEN, type Vak } from '../spel/vak';
 import { teambeheer } from './beheer-team';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -490,7 +491,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
       .map(({ id, p, d, w, m }) => {
         const open = kan && v.wijzig === id,
           mis = w.filter((x) => bez.get(x.id)?.mist).length;
-        return html`<section class="vak postvak"><h2 class="d ${d}">${p.naam}<span>${w.length} ${w.length === 1 ? 'voertuig' : 'voertuigen'}${mis ? `, ${mis} niet klaar` : ''}, ${mensen(m.length)}</span>${
+        return html`<section class="vak postvak"><h2 class="d ${d}">${p.naam}<span>${k.vak?.[id] ? `${VAK[k.vak[id]].naam}, ` : ''}${w.length} ${w.length === 1 ? 'voertuig' : 'voertuigen'}${mis ? `, ${mis} niet klaar` : ''}, ${mensen(m.length)}</span>${
           kan
             ? html`<button class="knop klein2 ${open ? 'aan' : ''}" aria-expanded=${open} @click=${klik(() => {
                 v.wijzig = open ? '' : id;
@@ -506,7 +507,18 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
                 `w${id}`,
                 (Object.keys(WAGEN) as Rol[]).filter((r) => magOp(r, p.soort)).map((r) => [r, ROL[r]]),
                 'Kies een voertuig',
-              )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => pas({ d: 'wagen', rol: v.geef[`w${id}`] as Rol, post: id })}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}`
+              )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => pas({ d: 'wagen', rol: v.geef[`w${id}`] as Rol, post: id })}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
+                p.soort === 'he'
+                  ? nothing
+                  : html`<div class="blok">${segment<Vak | ''>(
+                      'Specialisatie',
+                      [['', 'Gewoon'], ...VAKKEN.map((x) => [x, VAK[x].naam] as [Vak, string])],
+                      k.vak?.[id] ?? '',
+                      (x) => {
+                        if (x !== (k.vak?.[id] ?? '')) void pas({ d: 'vak', id, vak: x || null });
+                      },
+                    )}</div>`
+              }`
             : nothing
         }</section>`;
       })}

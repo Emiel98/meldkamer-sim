@@ -1,3 +1,4 @@
+import type { Vak } from './vak';
 import type { LL } from './gebied';
 export type Dienst = 'po' | 'br' | 'am';
 export const DIENSTEN: Dienst[] = ['po', 'br', 'am'];
@@ -116,6 +117,7 @@ export interface Vast {
   thuis: string;
   /** seconden tussen alarm en wegrijden */ uitruk: number;
   /** diensttijd in uren, bijvoorbeeld [7, 23] */ uren?: [number, number];
+  /** waar zijn post zich op toelegt */ vak?: Vak;
   /** geleend van dit korps; komt alleen nog voor in een oude dienst */ leen?: string;
   /** voor welke melding je hem leende */ voor?: string;
   /** weer terug bij zijn eigen korps */ weg?: boolean;

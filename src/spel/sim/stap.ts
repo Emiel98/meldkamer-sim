@@ -1,4 +1,5 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
+import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { droneMaal, stapDrone } from '../drone';
 import { stapWater, waterMaal, waterStraks } from '../water';
@@ -215,7 +216,10 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     if (q && !q.uit && s.tijd >= q.op) {
       q.uit = q.goed ? 'ok' : 'mis';
       e.mislukt = !q.goed;
-      if (q.goed) e.tot = s.tijd + (e.rit || e.plek !== v.thuis ? 6 : v.uitruk) * vertrekMaal(i.prio ?? 2);
+      if (q.goed)
+        e.tot =
+          s.tijd +
+          (e.rit || e.plek !== v.thuis ? 6 : i.plek ? uitrukNaar(v, i.plek) : v.uitruk) * vertrekMaal(i.prio ?? 2);
       else noteer(s, i, 'SYS', `Alarmering van ${e.id} is mislukt`);
     }
     if (i.plek && e.tot !== undefined && s.tijd >= e.tot) {

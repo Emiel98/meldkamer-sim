@@ -21,6 +21,7 @@ export const PLUSBLAD: Record<Plusblad, string> = {
 export type Plusgroep =
   | 'plan'
   | 'team'
+  | 'vak'
   | 'cellen'
   | 'water'
   | 'rijden'
@@ -40,6 +41,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   team: {
     naam: 'Teams',
     uitleg: 'Een vaste groep spelers met een eigen chat, een doel per week en elke dag een grote inzet.',
+    blad: 'delen',
+  },
+  vak: {
+    naam: 'Gespecialiseerde posten',
+    uitleg: 'Een speler maakt van een post een waterpost, natuurpost of snelwegpost.',
     blad: 'delen',
   },
   cellen: {
@@ -167,6 +173,23 @@ export const PLUSVELD = {
     ),
     inzetDeel: getal('Hooguit van één speler', 'Deel van alle voertuigen die nodig zijn.', '%', 60, 10, 95),
     inzetGeld: getal('Beloning voor de grote inzet', 'Voor elke speler die iets stuurde.', 'euro', 1500, 0, 1000000),
+  },
+  vak: {
+    vakAan: aan(
+      'Gespecialiseerde posten',
+      'Staat dit uit, dan werken ze als een gewone post. De keuze blijft bewaard.',
+    ),
+    vakPrijs: getal(
+      'Prijs van een specialisatie',
+      'Voor elke post, en ook voor een ander vak.',
+      'euro',
+      8000,
+      0,
+      10000000,
+    ),
+    vakSnel: getal('Sneller weg', 'Alleen naar plekken die bij de post horen.', '%', 30, 0, 80),
+    vakLoon: getal('Meer salaris', 'Als er een voertuig van zo\u2019n post bij was.', '%', 10, 0, 200),
+    vakMax: getal('Gespecialiseerde posten per speler', 'Wat iemand al heeft, blijft.', 'stuks', 5, 1, 60),
   },
   water: {
     waterAan: aan('Water telt mee', 'Staat dit uit, dan is er altijd genoeg.'),

@@ -1,4 +1,5 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
+import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { type Eenheid, eigenVloot, type Rol, ROLVRAAG, vast, type Vast, vliegt } from '../eenheden';
 import { afstandM, plek } from '../gebied';
@@ -19,7 +20,7 @@ export const mag = (s: Spel, e: Eenheid): boolean =>
 /** Geschatte tijd tot aankomst, inclusief uitrukken. Met een echte route als die er is, en bij de gekozen prioriteit. */
 export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, rijtijd = 100): number {
   const v = vast(e.id),
-    op = (e.status === 'OP' || e.status === 'BD' ? v.uitruk : 10) * vertrekMaal(prio),
+    op = (e.status === 'OP' || e.status === 'BD' ? uitrukNaar(v, naar) : 10) * vertrekMaal(prio),
     ll = plek(naar).ll;
   if (vliegt(v.rol)) return op + afstandM(e.ll, ll) / 61;
   const rt = r && !e.rit && e.plek !== naar ? r(e.plek, naar) : null;
@@ -63,7 +64,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
           id: x.id,
           tijd: schatting(x, waar, r, pr, rijMaal(s) * 100),
           echt: !!r && !x.rit && !!r(x.plek, waar),
-          uitruk: (x.status === 'OP' || x.status === 'BD' ? vast(x.id).uitruk : 10) * vertrekMaal(pr),
+          uitruk: (x.status === 'OP' || x.status === 'BD' ? uitrukNaar(vast(x.id), waar) : 10) * vertrekMaal(pr),
         }))
         .sort((a, b) => a.tijd - b.tijd);
     for (let k = 0; k < over; k++) {

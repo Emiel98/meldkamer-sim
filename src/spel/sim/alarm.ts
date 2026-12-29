@@ -1,4 +1,5 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
+import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { EXTERN, externBij } from '../zorg';
 import { droneSchat } from '../drone';
@@ -103,7 +104,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
     prio = i.prio ?? 2,
     heen =
       e.status === 'AL'
-        ? (tot ?? v.uitruk * vertrekMaal(prio) + 5) + rijSec(s, e.plek, i.plek, prio, v.rol, bekend)
+        ? (tot ?? uitrukNaar(v, i.plek) * vertrekMaal(prio) + 5) + rijSec(s, e.plek, i.plek, prio, v.rol, bekend)
         : rest;
   if (e.status === 'TP' && tot !== undefined) return { sec: tot, plek: i.plek }; // Onderweg weet nog niemand dat het adres niet klopt of dat er niets aan de hand is, dus dat verklapt de schatting niet.
   if (!goedePlek(i, w)) return e.status === 'TP' ? null : { sec: heen + hooguit(m.duur), plek: i.plek };
@@ -141,7 +142,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       x.status === 'AR' && x.rit
         ? Math.max(0, x.rit.begon + x.rit.duur - s.tijd)
         : x.status === 'AL'
-          ? vast(x.id).uitruk * vertrekMaal(prio) + rijSec(s, x.plek, i.plek!, prio, vast(x.id).rol)
+          ? uitrukNaar(vast(x.id), i.plek!) * vertrekMaal(prio) + rijSec(s, x.plek, i.plek!, prio, vast(x.id).rol)
           : 0,
     mee = i.eenheden.map((x) => eenheid(s, x)).sort((x, y) => komt(x) - komt(y)),
     er = z.geweest.map((x) => vast(x).rol);
