@@ -4080,6 +4080,19 @@ h3.in2 {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.prijsveld.ploegveld {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+}
+.ploegveld label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ploegveld input {
+  width: 52px;
+  text-align: center;
+}
 .prijsveld.anders {
   background: #22405a;
 }
@@ -4384,6 +4397,9 @@ h3.in2 {
 .plek.leeg {
   border-style: dashed;
   background: none;
+}
+.plek.leeg.extra {
+  opacity: 0.75;
 }
 .plek.leeg .hoofd {
   background: #34566f;

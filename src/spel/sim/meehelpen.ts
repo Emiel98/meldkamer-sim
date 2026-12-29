@@ -1,7 +1,7 @@
 /** Extra voertuigen van de juiste soort: samen zijn ze ter plaatse eerder klaar. */
-import { LEIDING, type Rol } from '../eenheden';
+import { LEIDING, type Rol, type Vast } from '../eenheden';
 import type { Nodig } from '../meldingen';
-import { realismeRegels } from '../regels';
+import { plus, realismeRegels } from '../regels';
 import { tekort } from './kiezen';
 
 /** Hoeveel keer de winst van één extra voertuig je krijgt met nul tot vijf extra. Elk volgend voertuig scheelt minder. */
@@ -14,6 +14,14 @@ export const hulpMaal = (n: number, winst = realismeRegels().hulp ?? 30): number
 
 /** Zij helpen een patiënt of geven leiding. Het werk zelf gaat daar niet sneller van; een extra ambulance helpt wel bij de patiënt (`verzorg()`). */
 const ZORG: Rol[] = ['AMB', 'ZA', 'RR', 'MMT'];
+/** Meer mensen dan het minimum op de voertuigen: het werk gaat iets sneller, voor hooguit vijf van hen. */
+export const handenMaal = (l: Pick<Vast, 'rol' | 'extra'>[]): number =>
+  1 -
+  (plus().ploegSnel / 100) *
+    Math.min(
+      5,
+      l.reduce((n, v) => n + (ZORG.includes(v.rol) || LEIDING.includes(v.rol) ? 0 : (v.extra ?? 0)), 0),
+    );
 const aantal = (l: Nodig[]): number => l.reduce((a, x) => a + x.n, 0);
 /** Kan dit voertuig helpen bij het werk dat hier nodig is? */
 export const kanHelpen = (nodig: Nodig[], rol: Rol): boolean =>

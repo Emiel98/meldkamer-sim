@@ -1,9 +1,21 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Rol, Vast } from '../src/spel/eenheden';
-import { bemanning, doeBeheer, doeKorps, inDienst, inruil, wagenEis, wagenPrijs, type Korps } from '../src/spel/korps';
+import { keurPlus, plusFout } from '../src/spel/plus';
+import { handenMaal } from '../src/spel/sim/meehelpen';
+import {
+  BASIS_AANNAME,
+  bemanning,
+  doeBeheer,
+  doeKorps,
+  inDienst,
+  inruil,
+  wagenEis,
+  wagenPrijs,
+  type Korps,
+} from '../src/spel/korps';
 import { melding } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
-import { regels, zetRegels } from '../src/spel/regels';
+import { doeRegels, regels, zetRegels } from '../src/spel/regels';
 import { liters, literSom, waterTekst } from '../src/spel/tank';
 import { UITVOERING, UITVOERINGEN, uitvoeringenVan } from '../src/spel/uitvoering';
 import { waterMaal } from '../src/spel/water';
@@ -77,6 +89,46 @@ describe('uitvoeringen van voertuigen', () => {
     expect(bemanning(k).get(w.id)!.mist).toBe('');
     zet({ ploegTS: 9 });
     expect(bemanning(k).get(w.id)!.mist).toMatch(/Nog/);
+  });
+  it('vult pas boven het minimum als elk voertuig kan rijden, en stopt bij het maximum', () => {
+    let k = korps();
+    const br = k.posten[1],
+      w = k.wagens.find((x) => x.rol === 'TS')!,
+      n = (q: Korps): number => bemanning(q).get(w.id)!.mensen.length;
+    for (let i = 0; i < 12; i++) k = goed(k, { d: 'aanname', dienst: 'br', id: BASIS_AANNAME, post: br });
+    expect(n(k)).toBe(6);
+    expect(inDienst([w], NL, k)[0].extra).toBe(2);
+    zet({ plekTS: 4 });
+    expect(n(k)).toBe(4);
+    expect(inDienst([w], NL, k)[0].extra).toBeUndefined();
+    zet({ ploegTS: 8, plekTS: 8 });
+    expect(n(k)).toBe(8);
+    // Een tweede wagen krijgt eerst zijn minimum, daarna pas de extra plekken.
+    zetRegels(structuredClone(begin));
+    let m = korps();
+    while (m.mensen.filter((x) => x.post === br && !x.spec.length).length < 9)
+      m = goed(m, { d: 'aanname', dienst: 'br', id: BASIS_AANNAME, post: br });
+    m = goed(m, { d: 'wagen', rol: 'TS', post: br });
+    const b = bemanning(m);
+    for (const x of m.wagens.filter((q) => q.rol === 'TS'))
+      expect(b.get(x.id)!.mensen.length).toBeGreaterThanOrEqual(4);
+    expect(new Set([...b.values()].flatMap((q) => q.mensen.map((y) => y.id))).size).toBe(
+      [...b.values()].reduce((a, q) => a + q.mensen.length, 0),
+    );
+  });
+  it('het maximum mag niet onder het minimum, en extra handen maken het werk korter', () => {
+    expect(plusFout({ ploegTS: 5, plekTS: 4 })).toMatch(/minimum van 5/);
+    expect(keurPlus({ ploegTS: 5, plekTS: 5 })).toEqual({ ploegTS: 5, plekTS: 5 });
+    expect(plusFout({ NBPloeg: 7 })).toMatch(/Natuurbrandwagen/);
+    const u = doeRegels(regels(), { d: 'plus', plus: { ploegTS: 5, plekTS: 4 } }, NL, {} as never, NU, 'n');
+    expect(u).toHaveProperty('fout');
+    expect(handenMaal([{ rol: 'TS' }])).toBe(1);
+    expect(handenMaal([{ rol: 'TS', extra: 2 }])).toBeCloseTo(0.94);
+    expect(handenMaal([{ rol: 'TS', extra: 9 }])).toBeCloseTo(0.85);
+    // Zorg en leiding doen het werk zelf niet.
+    expect(handenMaal([{ rol: 'AMB', extra: 2 }])).toBe(1);
+    zet({ ploegSnel: 0 });
+    expect(handenMaal([{ rol: 'TS', extra: 5 }])).toBe(1);
   });
   it('gaat mee de dienst in, met naam en tank', () => {
     const k = korps(),

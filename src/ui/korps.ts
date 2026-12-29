@@ -1139,7 +1139,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
             prijs = wagenPrijs(k, r, Date.now(), type),
             al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
             wacht = nogTot(k, r);
-          return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${x.bemand === 1 ? 'Eén persoon' : `${x.bemand} mensen`}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}</p>${
+          return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}</p>${
             wacht
               ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
               : p
@@ -1234,6 +1234,9 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
     })}`
   }`;
 }
+/** `4 tot 6 mensen`, `2 mensen` of `Eén persoon`. */
+const ploegTekst = (x: { bemand: number; plek: number }): string =>
+  x.plek > x.bemand ? `${x.bemand} tot ${x.plek} mensen` : x.bemand === 1 ? 'Eén persoon' : `${x.bemand} mensen`;
 /** De plekken op een voertuig. Tik op een plek om te kiezen wie er rijdt. */
 function plekken(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult {
   const x = wagenEis(w.rol, w.type),
@@ -1244,7 +1247,7 @@ function plekken(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult {
         st.zitNu = nu;
         st.wagen = st.mens = st.fout = st.goed = '';
       });
-  return html`<div class="plekken">${zit.map((m) => html`<button class="plek" aria-label="${m.naam} rijdt op ${w.id}, tik om te wijzigen" @click=${kies(m.id)}><i class="hoofd ${m.d}">${m.naam[0]}</i><span>${m.naam}<small>${m.wagen === w.id ? 'Vaste plek' : 'Vanzelf'}${m.spec.length ? `, ${m.spec.map((s) => OPLEIDING[s].titel.toLowerCase()).join(', ')}` : ''}</small></span></button>`)}${Array.from({ length: Math.max(0, x.bemand - zit.length) }, () => html`<button class="plek leeg" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Vrije plek<small>Kies iemand</small></span></button>`)}</div>`;
+  return html`<div class="plekken">${zit.map((m) => html`<button class="plek" aria-label="${m.naam} rijdt op ${w.id}, tik om te wijzigen" @click=${kies(m.id)}><i class="hoofd ${m.d}">${m.naam[0]}</i><span>${m.naam}<small>${m.wagen === w.id ? 'Vaste plek' : 'Vanzelf'}${m.spec.length ? `, ${m.spec.map((s) => OPLEIDING[s].titel.toLowerCase()).join(', ')}` : ''}</small></span></button>`)}${Array.from({ length: Math.max(0, x.bemand - zit.length) }, () => html`<button class="plek leeg" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Vrije plek<small>Kies iemand</small></span></button>`)}${Array.from({ length: Math.max(0, x.plek - Math.max(x.bemand, zit.length)) }, () => html`<button class="plek leeg extra" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Extra plek<small>Hoeft niet</small></span></button>`)}</div>`;
 }
 function indeeltab(k: Korps, n: Nederland): TemplateResult {
   const l = postenVoor(k, n, st.d),
@@ -1472,7 +1475,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
     b = bez.get(w.id)!,
     l = postenVoor(k, n, ROLDIENST[w.rol]).filter((p) => magOp(w.rol, p.soort)),
     x = wagenEis(w.rol, w.type);
-  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.bemand === 1 ? 'rijdt één persoon' : `rijden ${x.bemand} mensen`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${waterTekst(w) ? html`<p>Water: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
+  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${waterTekst(w) ? html`<p>Water: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}
     ${l.length > 1 ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }), 'Staat op') : html`<p>Staat op ${postNaam(w.post)}.</p>`}
     ${diensttijd(w)}
@@ -1504,7 +1507,7 @@ function rijdtOp(k: Korps, m: Mens): TemplateResult {
     void stuur({ d: 'plaats', id: m.id, wagen: v });
   }}><option value="" ?selected=${!keus}>${nu && !keus ? `Het spel kiest, nu ${nu.id}` : 'Het spel kiest'}</option><option value="-" ?selected=${keus === '-'}>Reserve, niet op een voertuig</option>${l.map(
     (w) => {
-      const vol = zitOp(k, w, bez).filter((q) => q !== m).length >= wagenEis(w.rol, w.type).bemand;
+      const vol = zitOp(k, w, bez).filter((q) => q !== m).length >= wagenEis(w.rol, w.type).plek;
       return html`<option value=${w.id} ?selected=${keus === w.id} ?disabled=${vol}>${w.id}, ${wagenNaam(w).toLowerCase()}${vol ? ', vol' : ''}</option>`;
     },
   )}</select></label>${l.length ? html`<p class="klein">Is een voertuig vol? Wissel dan bij Indeling.</p>` : nothing}`;

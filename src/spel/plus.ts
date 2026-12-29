@@ -86,7 +86,8 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   ) as Record<`soort${Uitvoering}`, { naam: string; uitleg: string; blad: Plusblad }>),
   ploeg: {
     naam: 'Mensen op een voertuig',
-    uitleg: 'Zoveel mensen moeten erop zitten. Zijn het er te weinig, dan rijdt het voertuig niet.',
+    uitleg:
+      'Met minder dan het minimum rijdt een voertuig niet. Is er op de post nog iemand over, dan rijdt die mee tot het maximum.',
     blad: 'voertuigen',
   },
   rijden: {
@@ -170,6 +171,28 @@ export const BEMAND: Record<Rol, number> = {
   HEP: 3,
   WT: 2,
   RB: 3,
+};
+/** Zoveel mensen kunnen er hooguit op. */
+export const PLEK: Record<Rol, number> = {
+  NH: 3,
+  VK: 3,
+  HG: 2,
+  OVDP: 2,
+  TS: 6,
+  HW: 3,
+  HV: 4,
+  WO: 6,
+  OVD: 2,
+  AMB: 3,
+  RR: 2,
+  ZA: 3,
+  OVDG: 2,
+  MMT: 4,
+  ME: 8,
+  AT: 6,
+  HEP: 4,
+  WT: 3,
+  RB: 5,
 };
 const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid: 'aan', gewoon: 1, min: 0, max: 1 }),
   getal = (
@@ -270,12 +293,22 @@ export const PLUSVELD = {
     ),
     waterOVD: getal('In de auto van de officier', 'Bij 0 heeft hij geen water bij zich.', 'liter', 0, 0, 20000),
   },
-  ploeg: Object.fromEntries(
-    (Object.keys(BEMAND) as Rol[]).map((r) => [
-      `ploeg${r}`,
-      getal(`${ROL[r]}: mensen`, 'Zoveel zitten erop.', 'stuks', BEMAND[r], 1, 9),
-    ]),
-  ) as Record<`ploeg${Rol}`, Plusveld>,
+  ploeg: {
+    ploegSnel: getal(
+      'Sneller klaar per extra persoon',
+      'Voor iedereen boven het minimum, op de voertuigen die er staan. Samen telt het voor hooguit vijf mensen.',
+      '%',
+      3,
+      0,
+      10,
+    ),
+    ...(Object.fromEntries(
+      (Object.keys(BEMAND) as Rol[]).flatMap((r) => [
+        [`ploeg${r}`, getal(`${ROL[r]}: minimaal`, 'Zoveel moeten erop.', 'stuks', BEMAND[r], 1, 9)],
+        [`plek${r}`, getal(`${ROL[r]}: maximaal`, 'Zoveel kunnen erop.', 'stuks', PLEK[r], 1, 9)],
+      ]),
+    ) as Record<`${'ploeg' | 'plek'}${Rol}`, Plusveld>),
+  },
   ...(Object.fromEntries(
     UITVOERINGEN.map((u) => {
       const x = UITVOERING[u];
@@ -293,14 +326,15 @@ export const PLUSVELD = {
             0,
             100,
           ),
-          [`${u}Ploeg`]: getal(`${x.naam}: mensen`, 'Zoveel zitten erop.', 'stuks', x.bemand, 1, 9),
+          [`${u}Ploeg`]: getal(`${x.naam}: minimaal`, 'Zoveel mensen moeten erop.', 'stuks', x.bemand, 1, 9),
+          [`${u}Plek`]: getal(`${x.naam}: maximaal`, 'Zoveel mensen kunnen erop.', 'stuks', x.plek, 1, 9),
           [`${u}Uitruk`]: getal(`${x.naam}: uitrukken`, 'Bij prioriteit 1.', 'sec', x.uitruk, 5, 600),
         },
       ];
     }),
   ) as Record<
     `soort${Uitvoering}`,
-    Record<`${Uitvoering}${'Aan' | 'Prijs' | 'Water' | 'Meer' | 'Ploeg' | 'Uitruk'}`, Plusveld>
+    Record<`${Uitvoering}${'Aan' | 'Prijs' | 'Water' | 'Meer' | 'Ploeg' | 'Plek' | 'Uitruk'}`, Plusveld>
   >),
   rijden: {
     rijTijd: getal('Tijd van elke rit', 'Geldt voor alle voertuigen.', '%', 100, 25, 300),
@@ -415,9 +449,16 @@ const OPLOPEND: Pluskey[][] = [
   ['niv2Na', 'niv3Na'],
   ['naVan', 'naTot'],
 ];
+/** Het minimum en het maximum aan mensen, per voertuig. */
+export const PLOEGPAREN: [Pluskey, Pluskey][] = [
+  ...(Object.keys(BEMAND) as Rol[]).map((r): [Pluskey, Pluskey] => [`ploeg${r}`, `plek${r}`]),
+  ...UITVOERINGEN.map((u): [Pluskey, Pluskey] => [`${u}Ploeg`, `${u}Plek`]),
+];
 /** Klopt alles samen? Geeft anders een uitleg. */
 export function plusFout(p: Partial<PlusRegels>): string {
   const w = { ...STANDAARDPLUS, ...p };
+  for (const [min, max] of PLOEGPAREN)
+    if (w[max] < w[min]) return `${PLUSVELDEN[max].naam} mag niet minder zijn dan het minimum van ${w[min]}.`;
   for (const l of OPLOPEND)
     for (let i = 1; i < l.length; i++)
       if (w[l[i]] <= w[l[i - 1]])

@@ -7,7 +7,7 @@ import { hooguit } from '../regels';
 import { EXTERN, externBij } from '../zorg';
 import { eenheid, zaakVan } from './basis';
 import { aanwezig, nodigNu, opsomming, tekort } from './kiezen';
-import { helpers, hulpMaal } from './meehelpen';
+import { handenMaal, helpers, hulpMaal } from './meehelpen';
 import { patRest } from './patient';
 import type { Incident, Spel } from './types';
 
@@ -47,19 +47,13 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
   }
   if ((m.later && z.laterGemeld === undefined) || (m.erger && !z.erger?.uit)) bij.push('Er kan nog iets bij komen');
   const er = hier.filter((e) => e.status === 'TP').map((e) => vast(e.id).rol),
+    ploeg = [...hier.filter((e) => e.status === 'TP'), ...komen].map((e) => vast(e.id)),
     werk =
       i.klaarOp !== undefined
         ? i.klaarOp - s.tijd
         : alleenZorg || z.alvast !== undefined
           ? 0
-          : hooguit(
-              m.duur *
-                droneMaal(z) *
-                waterMaal(z, m, [
-                  ...hier.filter((e) => e.status === 'TP').map((e) => vast(e.id)),
-                  ...komen.map((e) => vast(e.id)),
-                ]),
-            ) *
+          : hooguit(m.duur * droneMaal(z) * handenMaal(ploeg) * waterMaal(z, m, ploeg)) *
             korter(s) *
             hulpMaal(helpers(nodig, [...er, ...komen.map((e) => vast(e.id).rol)]));
   const rest = Math.max(0, werk, patRest(s, z));

@@ -164,7 +164,7 @@ export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; me
 export function wagenEis(
   rol: Rol,
   type?: Uitvoering,
-): { naam: string; prijs: number; bemand: number; met: number; spec?: Spec; uitruk: number } {
+): { naam: string; prijs: number; bemand: number; plek: number; met: number; spec?: Spec; uitruk: number } {
   const x = WAGEN[rol],
     p = plus(),
     bemand = type ? p[`${type}Ploeg`] : p[`ploeg${rol}`];
@@ -172,6 +172,7 @@ export function wagenEis(
     naam: type ? UITVOERING[type].naam : ROL[rol],
     prijs: type ? p[`${type}Prijs`] : (regels().wagen[rol] ?? x.prijs),
     bemand,
+    plek: Math.max(bemand, type ? p[`${type}Plek`] : p[`plek${rol}`]),
     // Wie alleen met opgeleide mensen rijdt, doet dat ook met een andere ploeg.
     met: x.met === x.bemand ? bemand : Math.min(x.met, bemand),
     ...(x.spec ? { spec: x.spec } : {}),
@@ -476,7 +477,8 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
         [...vrij]
           .filter(mag)
           .sort((a, b) => a.spec.length - b.spec.length)
-          .slice(0, n);
+          .slice(0, n),
+      klaar: Wagen[] = [];
     for (const w of k.wagens
       .filter((x) => x.post === post)
       .sort(
@@ -494,7 +496,7 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
         sp = [...sv, ...(x.spec ? pak(x.met - sv.length, (m) => m.d === ROLDIENST[w.rol] && kan(m)) : [])],
         rv = vast.filter((m) => !sp.includes(m)).slice(0, x.bemand - x.met),
         rest = [...rv, ...pak(x.bemand - x.met - rv.length, (m) => m.d === ROLDIENST[w.rol] && !sp.includes(m))],
-        deel = [...sv, ...vast.filter((m) => !sv.includes(m))].slice(0, x.bemand);
+        deel = [...sv, ...vast.filter((m) => !sv.includes(m))].slice(0, x.plek);
       if (sp.length < x.met) {
         const n = x.met - sp.length;
         uit.set(w.id, {
@@ -512,7 +514,20 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
       const l = [...sp, ...rest];
       for (const m of l) vrij.delete(m);
       uit.set(w.id, { mensen: l, mist: '' });
+      klaar.push(w);
     }
+    // Pas als elk voertuig zijn minimum heeft, vult wie over is de lege plekken. Een vaste plek gaat voor.
+    for (const eigen of [true, false])
+      for (const w of klaar) {
+        const l = uit.get(w.id)!.mensen,
+          d = ROLDIENST[w.rol];
+        for (const m of eigen ? hier.filter((x) => x.wagen === w.id && !l.includes(x)) : [...vrij]) {
+          if (l.length >= wagenEis(w.rol, w.type).plek) break;
+          if (m.d !== d) continue;
+          l.push(m);
+          vrij.delete(m);
+        }
+      }
   }
   return uit;
 }
@@ -1090,7 +1105,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         weg = a.voor ? ander.find((x) => x.id === a.voor) : undefined,
         was = k.wagens.find((x) => x !== w && zitOp(k, x, b).includes(m));
       if (a.voor && !weg) return f('De gekozen medewerker zit niet meer op dit voertuig.');
-      if (ander.length - (weg ? 1 : 0) >= wagenEis(w.rol, w.type).bemand)
+      if (ander.length - (weg ? 1 : 0) >= wagenEis(w.rol, w.type).plek)
         return f('Dit voertuig zit vol. Kies met wie je wisselt.');
       for (const x of ander) if (x !== weg) x.wagen = w.id;
       if (weg) {
@@ -1703,6 +1718,7 @@ const postPlek = (p: Post): Plek => ({
     naam: `${wagenNaam(w)} ${nl.opPost.get(w.post)!.plaats}`,
     thuis: w.post,
     uitruk: uitrukVan(w, ploeg),
+    ...(ploeg.length > wagenEis(w.rol, w.type).bemand ? { extra: ploeg.length - wagenEis(w.rol, w.type).bemand } : {}),
     ...(pechKans(w) ? { pech: pechKans(w) } : {}),
     ...(w.uren ? { uren: w.uren } : {}),
     ...(vak ? { vak } : {}),

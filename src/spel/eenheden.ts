@@ -123,6 +123,7 @@ export interface Vast {
   /** geleend van dit korps; komt alleen nog voor in een oude dienst */ leen?: string;
   /** voor welke melding je hem leende */ voor?: string;
   /** weer terug bij zijn eigen korps */ weg?: boolean;
+  /** zoveel mensen meer dan het minimum */ extra?: number;
   /** kans dat hij onderweg stilvalt, als het onderhoud blijft liggen */ pech?: number;
 }
 

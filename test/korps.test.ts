@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { afstandM } from '../src/spel/gebied';
 import { gebruik, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
@@ -69,6 +70,7 @@ const straten = (k: Korps, n = 30): Straat[] =>
     ll: [k.basis.ll[0] + (i % 6) * 0.006 - 0.015, k.basis.ll[1] + Math.floor(i / 6) * 0.004 - 0.01],
   }));
 
+afterEach(() => zetRegels(null));
 describe('Basispersoneel aannemen', () => {
   it('blijft beschikbaar zonder sollicitanten voor alle drie de diensten, met vaste prijzen', () => {
     let k = begin('Apeldoorn');
@@ -236,6 +238,8 @@ describe('korps', () => {
     expect(br).toBeTruthy();
   });
   it('je kiest zelf wie waar rijdt: vaste plek, wisselen, reserve en weer vanzelf', () => {
+    // Met precies twee plekken is een noodhulpwagen vol. Hoeveel er kunnen, stelt het beheer in.
+    zetRegels({ ...STANDAARDREGELS, plus: { plekNH: 2 } });
     let k = goed(begin('Elst', 7), { d: 'snel' });
     const nh = k.wagens.filter((w) => w.rol === 'NH'),
       op = (id: string) =>

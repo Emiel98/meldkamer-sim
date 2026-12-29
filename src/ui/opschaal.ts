@@ -172,6 +172,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Meer mensen op een voertuig',
+    'Op de meeste voertuigen is nu plek voor extra mensen, zoals zes op een tankautospuit. Vier is genoeg om te rijden. Met meer mensen is het werk iets eerder klaar.',
+  ],
+  [
     'Nieuwe brandweerwagens',
     'Je kunt nu ook een snelle blusauto, terreinspuit, natuurbrandwagen, crashtender, autoladder, waterbak, slangenwagen en dompelpomp kopen. Bij elk voertuig staat hoeveel water het bij zich heeft.',
   ],

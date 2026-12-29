@@ -75,7 +75,7 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
   - Telt als tankautospuit: snelle blusauto (500 liter, twee mensen), terreinspuit (3.000), natuurbrandwagen (4.000) en crashtender (10.000).
   - Telt als hoogwerker: autoladder.
   - Telt als watertankwagen: waterbak (10.000 liter), slangenwagen (15% meer water) en dompelpomp (25% meer water). De laatste twee hebben zelf geen water; ze halen meer uit wat er al is.
-- **Voertuigen instellen:** bij **Acties, Extra, Voertuigen** staat van elk brandweervoertuig hoeveel liter erin zit, en van alle voertuigen hoeveel mensen erop zitten. Van elke uitvoering stel je ook de prijs en de uitruktijd in, en of hij te koop is. De prijs van de gewone voertuigen staat bij **Geld en groei, Prijzen**.
+- **Voertuigen instellen:** bij **Acties, Extra, Voertuigen** staat van elk brandweervoertuig hoeveel liter erin zit, en van alle voertuigen hoeveel mensen er minimaal en maximaal op zitten. Met minder dan het minimum rijdt een voertuig niet. Wie over is op de post, rijdt mee tot het maximum; het werk is dan iets eerder klaar. Van elke uitvoering stel je ook de prijs en de uitruktijd in, en of hij te koop is. De prijs van de gewone voertuigen staat bij **Geld en groei, Prijzen**.
 - **Diensttijden:** open een voertuig en kies van hoe laat tot hoe laat het rijdt. Er moet altijd één voertuig de hele dag rijden.
 - **Te veel eenheden:** extra voertuigen van de juiste soort maken het werk eerder klaar, maar per eenheid te veel gaat er iets van je salaris af. Het beheer stelt het bedrag per dienst in bij **Prijzen**.
 - **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.

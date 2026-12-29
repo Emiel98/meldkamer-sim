@@ -24,7 +24,7 @@ import { hooguit, plus, realismeRegels } from '../regels';
 import { opRit, type Routes, schatRit, vertrekMaal } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
 import { hierna, rijDoor, wachtOp } from './alarm';
-import { helpers, hulpMaal, kanHelpen } from './meehelpen';
+import { handenMaal, helpers, hulpMaal, kanHelpen } from './meehelpen';
 import { eenheid, groet, id, kans, logt, noteer, opKlok, twee, uurNu, zaakVan } from './basis';
 import { zegt } from './bellers';
 import { noteert } from './buiten';
@@ -367,7 +367,9 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
       s.tijd +
       (alleenZorg || z.alvast !== undefined
         ? 0
-        : hooguit(m.duur * droneMaal(z) * waterMaal(z, m, aanwezigen(s, z))) * korter(s) * hulpMaal(hulp));
+        : hooguit(m.duur * droneMaal(z) * handenMaal(ter.map((id) => vast(id))) * waterMaal(z, m, aanwezigen(s, z))) *
+          korter(s) *
+          hulpMaal(hulp));
     if (eerste && i.klaarOp - s.tijd >= 120) {
       const diensten = new Set(ter.map((id) => vast(id).dienst));
       praat(

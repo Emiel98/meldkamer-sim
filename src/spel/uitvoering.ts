@@ -10,7 +10,8 @@ export interface Uitvoerdata {
   prijs: number;
   /** liters in de tank */ water: number;
   /** zoveel procent meer water op de plek */ meer: number;
-  bemand: number;
+  /** zoveel mensen moeten erop */ bemand: number;
+  /** zoveel mensen kunnen erop */ plek: number;
   /** seconden bij prioriteit 1 */ uitruk: number;
 }
 export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
@@ -23,6 +24,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 500,
     meer: 0,
     bemand: 2,
+    plek: 3,
     uitruk: 60,
   },
   TT: {
@@ -34,6 +36,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 3000,
     meer: 0,
     bemand: 4,
+    plek: 6,
     uitruk: 90,
   },
   NB: {
@@ -45,6 +48,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 4000,
     meer: 0,
     bemand: 4,
+    plek: 6,
     uitruk: 90,
   },
   CT: {
@@ -56,6 +60,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 10000,
     meer: 0,
     bemand: 3,
+    plek: 4,
     uitruk: 75,
   },
   AL: {
@@ -67,6 +72,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 0,
     meer: 0,
     bemand: 2,
+    plek: 3,
     uitruk: 90,
   },
   WB: {
@@ -78,6 +84,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 10000,
     meer: 0,
     bemand: 2,
+    plek: 3,
     uitruk: 130,
   },
   SL: {
@@ -89,6 +96,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 0,
     meer: 15,
     bemand: 2,
+    plek: 4,
     uitruk: 110,
   },
   DP: {
@@ -100,6 +108,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     water: 0,
     meer: 25,
     bemand: 2,
+    plek: 4,
     uitruk: 130,
   },
 };
