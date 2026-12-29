@@ -51,6 +51,7 @@ import {
   type Muntgroep,
   type Muntveld,
 } from './munten';
+import { keurNamen, klein, naamVan, NAAMSLEUTELS, VASTENAAM } from './namen';
 import type { Postsoort } from './nederland';
 import type { Spec } from './korps';
 
@@ -80,6 +81,7 @@ const tel = (x: unknown): string => Number(x).toLocaleString('nl-NL'),
   janee: Toon = (x) => (x ? 'ja' : 'nee'),
   prijs: Toon = (x) => (x === undefined ? 'volgt vanzelf' : euro(x));
 
+const plaatje: Toon = (x) => (x ? 'eigen foto' : 'tekening');
 const soortnaam = (w: Wagensoortnaam): string => (isUitvoering(w) ? UITVOERING[w].naam : ROL[w]);
 /** De regels met overal een waarde, ook waar het beheer nog nooit iets instelde. */
 const vol = (r: Regels, g: Gewoon): Boom => ({
@@ -111,6 +113,8 @@ const vol = (r: Regels, g: Gewoon): Boom => ({
   week: r.week ?? STANDAARDWEEK,
   seizoen: { ...STANDAARDSEIZOEN, ...r.seizoen },
   plus: { ...STANDAARDPLUS, ...r.plus },
+  namen: { ...VASTENAAM, ...r.namen },
+  fotos: { ...Object.fromEntries(NAAMSLEUTELS.map((k) => [k, ''])), ...r.fotos },
   premium: volledig(r.premium),
   munten: heleMunten(r.munten),
 });
@@ -185,7 +189,7 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     groep: 'Welke voertuigen gratis mogen',
     rijen: WAGENSOORTEN.map((w) => [
       `begin.gratis.${w}`,
-      `Gratis te kiezen: ${soortnaam(w).toLowerCase()}`,
+      `Gratis te kiezen: ${klein(soortnaam(w))}`,
       janee,
       soortnaam(w),
     ]),
@@ -335,6 +339,16 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     ),
   })),
   {
+    t: 'extra',
+    groep: 'Namen van voertuigen',
+    rijen: NAAMSLEUTELS.map((k): Rij => [`namen.${k}`, `Naam: ${VASTENAAM[k]}`, String, naamVan(k)]),
+  },
+  {
+    t: 'extra',
+    groep: 'Plaatjes van voertuigen',
+    rijen: NAAMSLEUTELS.map((k): Rij => [`fotos.${k}`, `Plaatje: ${VASTENAAM[k]}`, plaatje, naamVan(k)]),
+  },
+  {
     t: 'premium',
     groep: 'Premium',
     rijen: [
@@ -433,7 +447,12 @@ export function wijzigingen(oud: Regels, nu: Regels, g: Gewoon): Wijziging[] {
         toon === janee ||
         (id.startsWith('plus.') && ['aan', 'keus'].includes(PLUSVELDEN[id.slice(5) as Pluskey].eenheid));
       return [
-        { naam, oud: toon(x), nu: toon(y), ...(!schakelt && valtOp(x, y, haal(std, id)) ? { opvallend: true } : {}) },
+        {
+          naam,
+          oud: toon(x),
+          nu: toon === plaatje && x && y ? 'andere foto' : toon(y),
+          ...(!schakelt && valtOp(x, y, haal(std, id)) ? { opvallend: true } : {}),
+        },
       ];
     }),
   );
@@ -454,9 +473,15 @@ export function zetGewoon(oud: Regels, id: string, g: Gewoon): { r: Regels; wat:
     let b: Boom = r;
     for (const s of k) b = (b[s] ??= {}) as Boom;
     const w = haal(std, x.id);
-    if (w === undefined || ['wagen', 'post', 'les', 'plus'].includes(k[0])) delete b[laatste];
+    if (w === undefined || ['wagen', 'post', 'les', 'plus', 'namen', 'fotos'].includes(k[0])) delete b[laatste];
     else b[laatste] = structuredClone(w);
   }
+  if (r.namen) {
+    const n = keurNamen(r.namen, {});
+    if ('fout' in n) return n;
+    if (!Object.keys(r.namen).length) delete r.namen;
+  }
+  if (r.fotos && !Object.keys(r.fotos).length) delete r.fotos;
   if (r.plus) {
     const mis = plusFout(r.plus);
     if (mis) return { fout: mis };
@@ -473,7 +498,7 @@ export function zetGewoon(oud: Regels, id: string, g: Gewoon): { r: Regels; wat:
     r,
     wat:
       l.length === 1
-        ? `Terug naar standaard: ${l[0].naam.toLowerCase()}, ${l[0].gewoon}`
+        ? `Terug naar standaard: ${klein(l[0].naam)}, ${l[0].gewoon}`
         : `Terug naar standaard: ${l.length} instellingen`,
   };
 }

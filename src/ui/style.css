@@ -3459,7 +3459,7 @@ h2.d.am {
 h2.d.km {
   border-color: #b3aaff;
 }
-svg.wagen {
+:is(svg, img).wagen {
   overflow: visible;
   width: 84px;
   height: 42px;
@@ -3544,7 +3544,7 @@ small.klaar {
   grid-template-rows: auto auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
 }
-.winkel svg.wagen {
+.winkel :is(svg, img).wagen {
   width: 148px;
   height: 74px;
   /* ruimte voor het label dat je er al een hebt */
@@ -3595,7 +3595,7 @@ b.water svg {
   gap: 16px;
   align-items: center;
 }
-.grootwagen svg.wagen {
+.grootwagen :is(svg, img).wagen {
   width: 148px;
   height: 74px;
 }
@@ -4000,7 +4000,7 @@ h3.in2 {
   .winkel article {
     padding: 11px;
   }
-  .winkel svg.wagen {
+  .winkel :is(svg, img).wagen {
     width: 124px;
     height: 62px;
   }
@@ -4395,6 +4395,57 @@ h3.in2 {
 .ploegveld input {
   width: 52px;
   text-align: center;
+}
+.prijsveld.naamveld {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+}
+.naamveld input {
+  text-align: left;
+}
+.prijsveld.fotoveld {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.fotoknoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fotoveld .fout {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.fotobeeld {
+  background: #0b1620;
+  border: 1px solid var(--lijn);
+  margin-bottom: 12px;
+}
+.fotobeeld img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+}
+.fotoschuif {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.fotoschuif input {
+  width: 100%;
+}
+img.wagen {
+  object-fit: contain;
+}
+@media (max-width: 560px) {
+  .prijsveld.naamveld {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .prijsveld.fotoveld {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .fotoknoppen {
+    grid-column: 1 / -1;
+  }
 }
 .prijsveld.anders {
   background: #22405a;
@@ -8977,12 +9028,12 @@ button.geld:hover {
   white-space: nowrap;
 }
 @media (max-width: 560px) {
-  svg.wagen {
+  :is(svg, img).wagen {
     width: 72px;
     height: 36px;
   }
-  .wagenrij:has(svg.wagen),
-  .lesrij:has(svg.wagen) {
+  .wagenrij:has(:is(svg, img).wagen),
+  .lesrij:has(:is(svg, img).wagen) {
     grid-template-columns: 72px minmax(0, 1fr) auto;
   }
 }

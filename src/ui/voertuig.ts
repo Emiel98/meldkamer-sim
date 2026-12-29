@@ -1,7 +1,10 @@
-import { svg, type TemplateResult } from 'lit-html';
+import { html, svg, type TemplateResult } from 'lit-html';
 import type { Rol } from '../spel/eenheden';
 import type { Hang } from '../spel/aanhanger';
 import type { Uitvoering } from '../spel/uitvoering';
+import type { Naamsleutel } from '../spel/namen';
+import { regels } from '../spel/regels';
+import { ververs } from './staat';
 
 /** Tekeningen van opzij, 200 bij 100, met de voorkant rechts en de wielen op 88. Vormen en strepen zijn van onszelf: geen merk en geen logo. */
 type S = TemplateResult;
@@ -405,5 +408,17 @@ const AANHANGER: Record<Hang, S> = {
 };
 const beeld = (t: S): S =>
   svg`<svg class="wagen" viewBox="0 0 200 100" width="64" height="32" aria-hidden="true">${t}</svg>`;
-export const tekenHang = (h: Hang): S => beeld(AANHANGER[h]);
-export const tekening = (r: Rol, type?: Uitvoering): S => beeld(type ? SOORT[type] : TEKENING[r]);
+/** Foto's die niet laden. Daarvoor komt de tekening terug. */
+const kapot = new Set<string>();
+/** Koos het beheer een eigen foto, dan die, en anders de tekening. */
+const plaatje = (k: Naamsleutel, t: S): S => {
+  const id = regels().fotos?.[k];
+  return id && !kapot.has(id)
+    ? html`<img class="wagen" src=${`/api/wagenfoto/${id}`} alt="" width="64" height="32" @error=${() => {
+        kapot.add(id);
+        ververs();
+      }} />`
+    : beeld(t);
+};
+export const tekenHang = (h: Hang): S => plaatje(`hang${h}`, AANHANGER[h]);
+export const tekening = (r: Rol, type?: Uitvoering): S => plaatje(type ?? r, type ? SOORT[type] : TEKENING[r]);

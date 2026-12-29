@@ -1,3 +1,4 @@
+import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
 import { VAK, VAKKEN, type Vak } from '../spel/vak';
@@ -66,6 +67,7 @@ import {
   zetBeheerregels,
   type Tab,
 } from './beheer';
+import { fotovenster } from './beheer-foto';
 import { kijkkeuze, pinvenster, haalBeheerders, toegang, toegangscherm } from './beheer-toegang';
 import { cijfers, evenementen, reservekopieen, toezicht, haalCijfers, haalStatus, inbox, status } from './beheer-meer';
 import { bewerk, bewerkt, meldingvorm, merk, nieuweMelding } from './beheer-melding';
@@ -282,7 +284,7 @@ export function naarTab(t: Tab): void {
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu',
     wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined;
-  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'extra' ? extrabeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${navenster()}
+  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'extra' ? extrabeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${fotovenster()}${navenster()}
     ${
       beheer.open
         ? venster(
@@ -585,7 +587,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               })}>${open ? 'Klaar' : 'Aanpassen'}</button>`
             : nothing
         }</h2>
-        ${w.length ? html`<h3>Voertuigen</h3><div class="kvakken">${w.map((x) => html`<div class="kvak">${tekening(x.rol, x.type)}<span><b>${x.id}</b><small>${wagenNaam(x)}${x.hang ? ` met ${HANG[x.hang].naam.toLowerCase()}` : ''}${waterTekst(x) ? `, ${waterTekst(x)}` : ''}</small>${bez.get(x.id)?.mist ? html`<small class="mist">${bez.get(x.id)!.mist}</small>` : nothing}</span>${open ? weg(`w${x.id}`, { d: 'wagenweg', id: x.id }, x.id) : nothing}</div>`)}</div>` : nothing}
+        ${w.length ? html`<h3>Voertuigen</h3><div class="kvakken">${w.map((x) => html`<div class="kvak">${tekening(x.rol, x.type)}<span><b>${x.id}</b><small>${wagenNaam(x)}${x.hang ? ` met ${klein(HANG[x.hang].naam)}` : ''}${waterTekst(x) ? `, ${waterTekst(x)}` : ''}</small>${bez.get(x.id)?.mist ? html`<small class="mist">${bez.get(x.id)!.mist}</small>` : nothing}</span>${open ? weg(`w${x.id}`, { d: 'wagenweg', id: x.id }, x.id) : nothing}</div>`)}</div>` : nothing}
         ${m.length ? html`<h3>Mensen</h3><div class="kvakken">${m.map((x) => html`<div class="kvak"><span><b>${x.naam}</b><small>${x.les ? `Op opleiding: ${OPLEIDING[x.les.spec].naam.toLowerCase()}` : x.spec.length ? x.spec.map((s) => OPLEIDING[s].titel).join(', ') : 'Basisopleiding'}</small></span>${open ? weg(`m${x.id}`, { d: 'mensweg', id: x.id }, x.naam) : nothing}</div>`)}</div>` : nothing}${!w.length && !m.length ? leeg('Deze post is leeg.') : nothing}
         ${
           open

@@ -1,3 +1,4 @@
+import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
@@ -279,7 +280,7 @@ function voorstelMist(f: Vorm): string {
   const heeft = new Map(SOORTEN[f.soort].inzet as unknown as Regel[]),
     mist = f.nodig.filter(([r, n]) => (heeft.get(r) ?? 0) < n);
   return mist.length
-    ? `De knop Voorstel stuurt bij deze soort niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${ROL[r].toLowerCase()}`).join(' en ')}. De speler moet daar zelf aan denken.`
+    ? `De knop Voorstel stuurt bij deze soort niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${klein(ROL[r])}`).join(' en ')}. De speler moet daar zelf aan denken.`
     : '';
 }
 /** Hoe de melding erger wordt: per stap wat er gebeurt en welke eenheden erbij komen. */

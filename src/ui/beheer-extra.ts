@@ -1,3 +1,4 @@
+import { keurNamen, klein, NAAMMAX, NAAMMIN, naamVan, VASTENAAM, type Naamsleutel } from '../spel/namen';
 import { HANG, HANGERS, type Hang } from '../spel/aanhanger';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -19,20 +20,23 @@ import {
   type Plusgroep,
   type Pluskey,
 } from '../spel/plus';
-import { plus } from '../spel/regels';
+import { plus, regels } from '../spel/regels';
 import { beheer, LATENLOS } from './beheer';
 import { ic } from './icons';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
 import { tekening, tekenHang } from './voertuig';
+import { fotoveld } from './beheer-foto';
 
 /** De extra onderdelen van het spel in het beheer. Elk veld in `PLUSVELD` komt hier vanzelf bij te staan. */
 type Vorm = Record<Pluskey, string>;
 let f: Vorm | null = null,
+  /** namen zoals ze nu in de velden staan */ fn: Partial<Record<Naamsleutel, string>> = {},
   blad: Plusblad = 'delen',
   vloot: Vloot = 'po';
 LATENLOS.push(() => {
   f = null;
+  fn = {};
 });
 /** De voertuigen staan per dienst bij elkaar. De marechaussee heeft een eigen tabblad, al telt die mee als politie. */
 type Vloot = 'po' | 'br' | 'am' | 'km';
@@ -43,7 +47,7 @@ interface Wagensoort {
 }
 const vlootVan = (x: Wagensoort): Vloot => (x.type && UITVOERING[x.type].kmar ? 'km' : ROLDIENST[x.rol]);
 const WAGENS: Wagensoort[] = ROLLEN.flatMap((rol) => [{ rol }, ...uitvoeringenVan(rol).map((type) => ({ rol, type }))]);
-const sleutel = (x: Wagensoort): string => x.type ?? x.rol;
+const sleutel = (x: Wagensoort): Naamsleutel => x.type ?? x.rol;
 /** Alles wat er over één voertuig in te stellen is. */
 export const wagenVelden = ({ rol, type }: Wagensoort): Pluskey[] =>
   type
@@ -107,6 +111,9 @@ export function extrabeheer(): TemplateResult {
     gewoon = alsTekst(STANDAARDPLUS),
     w = (f ??= { ...nu }),
     anders = PLUSKEYS.filter((k) => w[k] !== nu[k]),
+    namen = (Object.keys(fn) as Naamsleutel[]).filter((k) => fn[k]!.trim() !== naamVan(k)),
+    naamfout = keurNamen(regels().namen ?? {}, fn),
+    aantal = anders.length + namen.length,
     hier = PLUSKEYS.filter((k) => {
       if (blad === 'voertuigen')
         return (
@@ -116,11 +123,19 @@ export function extrabeheer(): TemplateResult {
         );
       return (Object.keys(PLUSGROEP) as Plusgroep[]).some((g) => PLUSGROEP[g].blad === blad && k in PLUSVELD[g]);
     }),
+    hierNamen: Naamsleutel[] =
+      blad === 'voertuigen'
+        ? [
+            ...WAGENS.filter((x) => vlootVan(x) === vloot).map(sleutel),
+            ...HANGERS.filter((h) => hangVloot(h) === vloot).map((h): Naamsleutel => `hang${h}`),
+          ]
+        : [],
     getallen = anders.every((k) => klopt(k, w[k])),
     // Een maximum onder het minimum en andere combinaties die niet kunnen.
-    samen = getallen
-      ? plusFout(Object.fromEntries(PLUSKEYS.map((k) => [k, waarde(w[k])])) as Record<Pluskey, number>)
-      : '',
+    mis = 'fout' in naamfout ? naamfout.fout : '',
+    samen =
+      mis ||
+      (getallen ? plusFout(Object.fromEntries(PLUSKEYS.map((k) => [k, waarde(w[k])])) as Record<Pluskey, number>) : ''),
     goed = getallen && !samen;
   const veld = (k: Pluskey, kort = ''): TemplateResult => {
     const q = PLUSVELDEN[k],
@@ -176,12 +191,20 @@ export function extrabeheer(): TemplateResult {
       ververs();
     }} />${{ liter: 'liter', stuks: '', keus: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
   };
+  /** De naam en het plaatje, bovenaan het blok van een voertuig of aanhanger. */
+  const eigen = (k: Naamsleutel, plaatje: TemplateResult): TemplateResult =>
+    html`<label class="prijsveld naamveld ${namen.includes(k) ? 'anders' : ''}"><span>Naam<small>${naamVan(k) === VASTENAAM[k] ? `${NAAMMIN} tot ${NAAMMAX} tekens.` : `Standaard ${VASTENAAM[k]}.`}</small></span><input maxlength=${NAAMMAX} autocomplete="off" placeholder=${VASTENAAM[k]} aria-label="Naam van ${VASTENAAM[k]}" .value=${live(fn[k] ?? naamVan(k))} @input=${(
+      e: Event,
+    ) => {
+      fn[k] = (e.target as HTMLInputElement).value;
+      ververs();
+    }} /></label>${fotoveld(k, plaatje)}`;
   /** Eén voertuig met alles wat erover in te stellen is. Dicht zie je het belangrijkste. */
   const blok = (x: Wagensoort): TemplateResult => {
     const id = sleutel(x),
       velden = wagenVelden(x),
       eis = wagenEis(x.rol, x.type),
-      nieuw = velden.some((k) => w[k] !== nu[k]),
+      nieuw = namen.includes(id) || velden.some((k) => w[k] !== nu[k]),
       mis = velden.some((k) => !klopt(k, w[k])) || (nieuw && !!samen && samen.startsWith(wagenNaam(x))),
       [min, max] = PLOEGPAREN.find(([k]) => velden.includes(k))!,
       mee = velden.find((k) => /^(pat|cel)|(Pat|Cel)$/.test(k)),
@@ -208,23 +231,23 @@ export function extrabeheer(): TemplateResult {
       open.has(id)
         ? html`<div class="wagenvelden"><p class="in2">${
             x.type
-              ? `${UITVOERING[x.type].uitleg} Telt bij een melding als ${[x.rol, ...(UITVOERING[x.type].ook ?? [])].map((q) => ROL[q].toLowerCase()).join(' en ')}.`
+              ? `${UITVOERING[x.type].uitleg} Telt bij een melding als ${[x.rol, ...(UITVOERING[x.type].ook ?? [])].map((q) => klein(ROL[q])).join(' en ')}.`
               : 'De prijs van dit voertuig stel je in bij Geld en groei, Prijzen.'
-          }</p>${velden.map((k) => veld(k, veldnaam(k, x)))}</div>`
+          }</p>${eigen(id, tekening(x.rol, x.type))}${velden.map((k) => veld(k, veldnaam(k, x)))}</div>`
         : nothing
     }</section>`;
   };
   const hangblok = (h: Hang): TemplateResult => {
-    const id = `hang${h}`,
+    const id = `hang${h}` as const,
       velden = HANGVELD(h),
-      nieuw = velden.some((k) => w[k] !== nu[k]);
+      nieuw = namen.includes(id) || velden.some((k) => w[k] !== nu[k]);
     return html`<section class="vak wagenblok ${open.has(id) ? 'open' : ''}"><button class="wagenkop" aria-expanded=${open.has(id)} @click=${klik(
       () => {
         if (!open.delete(id)) open.add(id);
       },
     )}>${tekenHang(h)}<span><b>${HANG[h].naam}</b><small>${w[`${h}Koop`] === '0' ? 'Niet te koop' : euro(waarde(w[`${h}Kost`]) || 0)}${w[`${h}Extra`] === '0' ? '' : `, ${w[`${h}Extra`]}% meer water`}</small></span>${velden.some((k) => !klopt(k, w[k])) ? html`<em class="mist">Klopt niet</em>` : nieuw ? html`<em>Gewijzigd</em>` : nothing}${ic.verder}</button>${
       open.has(id)
-        ? html`<div class="wagenvelden"><p class="in2">${HANG[h].uitleg} Past achter: ${HANG[h].voor.map((q) => ROL[q].toLowerCase()).join(', ')}.</p>${velden.map((k) => veld(k, veldkort(k, HANG[h].naam)))}</div>`
+        ? html`<div class="wagenvelden"><p class="in2">${HANG[h].uitleg} Past achter: ${HANG[h].voor.map((q) => klein(ROL[q])).join(', ')}.</p>${eigen(id, tekenHang(h))}${velden.map((k) => veld(k, veldkort(k, HANG[h].naam)))}</div>`
         : nothing
     }</section>`;
   };
@@ -257,18 +280,29 @@ export function extrabeheer(): TemplateResult {
         })}>${PLUSBLAD[b]}</button>`,
     )}</nav>
     ${blad === 'voertuigen' ? wagens() : (Object.keys(PLUSGROEP) as Plusgroep[]).filter((g) => PLUSGROEP[g].blad === blad).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${(Object.keys(PLUSVELD[g]) as Pluskey[]).map((k) => veld(k))}</section>`)}
-    <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders.length || !goed || beheer.bezig} @click=${() =>
-      void regel({ d: 'plus', plus: Object.fromEntries(anders.map((k) => [k, waarde(w[k])])) }).then((ok) => {
-        if (ok) f = null;
+    <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!aantal || !goed || beheer.bezig} @click=${() =>
+      void regel({
+        d: 'plus',
+        plus: Object.fromEntries(anders.map((k) => [k, waarde(w[k])])),
+        ...(namen.length ? { namen: Object.fromEntries(namen.map((k) => [k, fn[k]])) } : {}),
+      }).then((ok) => {
+        if (ok) {
+          f = null;
+          fn = {};
+        }
         if (ok || beheer.fout) scrollTo({ top: 0 });
         ververs();
-      })}>${anders.length ? `Bewaar ${anders.length} ${anders.length === 1 ? 'wijziging' : 'wijzigingen'}` : 'Niets gewijzigd'}</button>${
-      anders.length
+      })}>${aantal ? `Bewaar ${aantal} ${aantal === 1 ? 'wijziging' : 'wijzigingen'}` : 'Niets gewijzigd'}</button>${
+      aantal
         ? html`<button class="knop" @click=${klik(() => {
             f = null;
+            fn = {};
           })}>Maak ongedaan</button>`
-        : html`<button class="knop" ?disabled=${hier.every((k) => w[k] === gewoon[k])} @click=${klik(() => {
-            for (const k of hier) w[k] = gewoon[k];
-          })}>Zet dit blad op standaard</button>`
+        : html`<button class="knop" ?disabled=${hier.every((k) => w[k] === gewoon[k]) && hierNamen.every((k) => naamVan(k) === VASTENAAM[k])} @click=${klik(
+            () => {
+              for (const k of hier) w[k] = gewoon[k];
+              for (const k of hierNamen) if (naamVan(k) !== VASTENAAM[k]) fn[k] = VASTENAAM[k];
+            },
+          )}>Zet dit blad op standaard</button>`
     }${goed ? '' : html`<p class="fout" role="alert">${samen || 'Een van de getallen valt buiten de grens die erbij staat.'}</p>`}</div>`;
 }

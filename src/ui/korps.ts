@@ -1,3 +1,4 @@
+import { klein } from '../spel/namen';
 import { meeTekst } from '../spel/meenemen';
 import { HANG, HANGERS } from '../spel/aanhanger';
 import { VAK, VAKKEN } from '../spel/vak';
@@ -1406,7 +1407,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                           st.wagen = x.id;
                           st.roep = '';
                           st.fout = '';
-                        })}>${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${HANG[x.hang].naam.toLowerCase()}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${
+                        })}>${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${klein(HANG[x.hang].naam)}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${
                           (x.oefen ? `Oefent, ${klaarOm(x.oefen.klaar)}` : x.reis ? reisTekst(x.reis.klaar) : b.mist) ||
                           `Klaar, met ${b.mensen
                             .map((m) => m.naam.split(' ')[0])
@@ -1535,7 +1536,7 @@ function indeeltab(k: Korps, n: Nederland): TemplateResult {
           mag = k.posten
             .map((q) => n.opPost.get(q)!)
             .filter((q) => q.id === x.post || (magOp(x, q.soort) && kanLanden(k, x.rol, q.id)));
-        return html`<div class="indeel"><div class="wagenkop">${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${HANG[x.hang].naam.toLowerCase()}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(x)}</small></span>${
+        return html`<div class="indeel"><div class="wagenkop">${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${klein(HANG[x.hang].naam)}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(x)}</small></span>${
           mag.length > 1
             ? html`<label>Staat op<select .value=${live(x.post)} ?disabled=${st.bezig} @change=${(e: Event) => {
                 const q = (e.target as HTMLSelectElement).value;
@@ -1633,7 +1634,7 @@ const lesTekst = (s: Spec): string => {
   if (s === 'rij') return `Je voertuig is ${p.rijSnel}% sneller ter plaatse.`;
   if (s === 'praat') return `${p.praatMin}% minder kans dat een melding uit de hand loopt.`;
   if (s === 'rea') return `Een patiënt is ${p.reaSnel}% sneller stabiel.`;
-  return `Nodig voor: ${s === 'drone' ? 'je eigen drone' : wagenNaam({ rol: voorWat(s, 'am')[0], type: voorWat(s, 'am')[1] }).toLowerCase()}.`;
+  return `Nodig voor: ${s === 'drone' ? 'je eigen drone' : klein(wagenNaam({ rol: voorWat(s, 'am')[0], type: voorWat(s, 'am')[1] }))}.`;
 };
 /** Wat een opleiding eerst vraagt, in één regel. */
 const eisTekst = (s: Spec, km: boolean): string => {
@@ -1783,7 +1784,7 @@ function leidvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
         !op
           ? 'Rijdt nu nergens op.'
           : mist.length
-            ? `${mist.map((x) => `${x.id}, ${wagenNaam(x).toLowerCase()},`).join(' en ')} staat dan stil.`
+            ? `${mist.map((x) => `${x.id}, ${klein(wagenNaam(x))},`).join(' en ')} staat dan stil.`
             : `Rijdt op ${op.id}. Dat blijft rijden.`
       }${plek}`;
     };
@@ -1865,7 +1866,7 @@ function dialoog(k: Korps, n: Nederland): TemplateResult | typeof nothing {
     );
   }
   const z = st.zit ? k.wagens.find((x) => x.id === st.zit) : undefined;
-  if (z) return venster(`${z.id}, ${wagenNaam(z).toLowerCase()}`, dicht, zitvenster(k, z));
+  if (z) return venster(`${z.id}, ${klein(wagenNaam(z))}`, dicht, zitvenster(k, z));
   const w = st.wagen ? k.wagens.find((x) => x.id === st.wagen) : undefined,
     m = st.mens ? k.mensen.find((x) => x.id === st.mens) : undefined;
   const leid = st.leid ? k.wagens.find((x) => x.id === st.leid) : undefined;
@@ -1962,7 +1963,7 @@ function hangblok(k: Korps, w: Wagen): TemplateResult | typeof nothing {
           ) => {
             const naar = (e.target as HTMLSelectElement).value;
             if (naar) void stuur({ d: 'hangnaar', id: w.id, naar }, `${HANG[h].naam} hangt nu achter ${naar}.`);
-          }}><option value="">Blijft achter ${w.id}</option>${l.map((q) => html`<option value=${q.id}>${q.id}, ${wagenNaam(q).toLowerCase()}</option>`)}</select></label>`
+          }}><option value="">Blijft achter ${w.id}</option>${l.map((q) => html`<option value=${q.id}>${q.id}, ${klein(wagenNaam(q))}</option>`)}</select></label>`
         : nothing
     }</section>`;
   }
@@ -2044,7 +2045,7 @@ function rijdtOp(k: Korps, m: Mens): TemplateResult {
   }}><option value="" ?selected=${!keus}>${nu && !keus ? `Het spel kiest, nu ${nu.id}` : 'Het spel kiest'}</option><option value="-" ?selected=${keus === '-'}>Reserve, niet op een voertuig</option>${l.map(
     (w) => {
       const vol = zitOp(k, w, bez).filter((q) => q !== m).length >= eisVan(w).plek;
-      return html`<option value=${w.id} ?selected=${keus === w.id} ?disabled=${vol}>${w.id}, ${wagenNaam(w).toLowerCase()}${vol ? ', vol' : ''}</option>`;
+      return html`<option value=${w.id} ?selected=${keus === w.id} ?disabled=${vol}>${w.id}, ${klein(wagenNaam(w))}${vol ? ', vol' : ''}</option>`;
     },
   )}</select></label>${l.length ? html`<p class="klein">Is een voertuig vol? Wissel dan bij Indeling.</p>` : nothing}`;
 }

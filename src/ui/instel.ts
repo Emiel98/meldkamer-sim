@@ -1,3 +1,4 @@
+import { klein } from '../spel/namen';
 import { opGsm } from './basis';
 import { herstelTabbladen } from './raster';
 import { html, nothing, svg, type TemplateResult } from 'lit-html';
@@ -264,7 +265,7 @@ const wagenkleuren = (): TemplateResult => {
         (r) => ROLDIENST[r] === d,
       ).map((r) => {
         const k = keur.wagenkleur[r];
-        return html`<div><label class=${k ? '' : 'geen'}><input type="color" .value=${k ?? '#808080'} @change=${(e: Event) => zet(r, (e.target as HTMLInputElement).value)} /><span>${ROL[r]}</span></label>${k ? html`<button class="knop" aria-label="Geen kleur voor ${ROL[r].toLowerCase()}" title="Geen kleur" @click=${() => zet(r)}>${ic.sluit}</button>` : nothing}</div>`;
+        return html`<div><label class=${k ? '' : 'geen'}><input type="color" .value=${k ?? '#808080'} @change=${(e: Event) => zet(r, (e.target as HTMLInputElement).value)} /><span>${ROL[r]}</span></label>${k ? html`<button class="knop" aria-label="Geen kleur voor ${klein(ROL[r])}" title="Geen kleur" @click=${() => zet(r)}>${ic.sluit}</button>` : nothing}</div>`;
       })}</div>`,
   )}`;
 };

@@ -1,3 +1,4 @@
+import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
@@ -36,7 +37,7 @@ const SOORT: ['' | Verloop, string][] = [
   ['geen', 'Geen voertuig nodig'],
 ];
 const rolNaam = (x: Nodig): string => {
-  const n = x.rol.map((r) => ROL[r].toLowerCase()).join(' of ');
+  const n = x.rol.map((r) => klein(ROL[r])).join(' of ');
   return n[0].toUpperCase() + n.slice(1);
 };
 /** Voertuigen met hun aantal. De kleur is die van de dienst. */

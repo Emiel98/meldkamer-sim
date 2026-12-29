@@ -34,6 +34,16 @@ import {
   type Bewaardemunten,
 } from './munten';
 import { zetGewoon } from './instellingen';
+import {
+  isFotoId,
+  isNaamsleutel,
+  keurNamen,
+  naamVan,
+  pasNamen,
+  VASTENAAM,
+  type Naamsleutel,
+  type Namen,
+} from './namen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
 import { keurPlus, plusFout, plusVerschil, STANDAARDPLUS, type PlusRegels } from './plus';
 import { PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type Premiumdeel, type PremiumRegels } from './premium';
@@ -154,6 +164,10 @@ export interface Regels {
   /** seizoensacties die het beheer maakte */ seizoeneigen?: EigenSeizoen[];
   /** hoe snel een korps groeit; ontbreekt het, dan geldt de standaard */ groei?: GroeiRegels;
   /** wat afwijkt bij de extra onderdelen; ontbreekt iets, dan geldt de gewone waarde */ plus?: Partial<PlusRegels>;
+  /** hoe voertuigen en aanhangers heten, alleen wat afwijkt */ namen?: Namen;
+  /** eigen plaatjes van voertuigen, elk met het nummer waaronder de server het bewaart */ fotos?: Partial<
+    Record<Naamsleutel, string>
+  >;
   /** een meldkamer erbij kopen; ontbreekt het, dan geldt de standaard */ gebied?: GebiedRegels;
 }
 export const STANDAARDMIS: [number, number] = [25, 50];
@@ -197,6 +211,7 @@ let nu_ = STANDAARDREGELS;
 /** De regels gelden voor de aanroepen die hierna meteen volgen. Zet er op de server nooit een `await` tussen. */
 export const zetRegels = (r: Regels | null | undefined): void => {
     nu_ = r ?? STANDAARDREGELS;
+    pasNamen(nu_.namen);
   },
   regels = (): Regels => nu_,
   droneRegels = (): DroneRegels => nu_.drone ?? STANDAARDDRONE,
@@ -308,7 +323,9 @@ export type RegelActie =
       prijs?: unknown;
     }
   | { d: 'realisme'; realisme: unknown }
-  | { d: 'plus'; plus: unknown }
+  | { d: 'plus'; plus: unknown; namen?: unknown }
+  /** een eigen plaatje bij een voertuig; leeg is terug naar de tekening */
+  | { d: 'foto'; w: unknown; foto: unknown }
   /** één instelling terug naar gewoon, of `alles` */
   | { d: 'gewoon'; id: string }
   | { d: 'erger'; aan?: unknown; kans?: unknown; laat?: unknown }
@@ -377,6 +394,7 @@ export function doeRegels(
   const r: Regels = { ...structuredClone(oud), v: oud.v + 1 };
   r.acties = r.acties.filter((x) => x.tot > nu - 90 * 86400_000);
   gebruikEigen(oud.eigen);
+  pasNamen(oud.namen);
   switch (a?.d) {
     case 'prijzen': {
       const w = lijst(a.wagen, ROLLEN, gewoon.wagen),
@@ -581,11 +599,31 @@ export function doeRegels(
       for (const k of Object.keys((a.plus ?? {}) as object)) if (!(k in n)) delete nieuw[k as keyof PlusRegels];
       const mis = plusFout(nieuw);
       if (mis) return { fout: mis };
-      const wat = plusVerschil(oud.plus ?? {}, nieuw);
+      const namen = keurNamen(oud.namen ?? {}, a.namen ?? {});
+      if ('fout' in namen) return namen;
+      const wat = [
+        ...(Object.keys(VASTENAAM) as Naamsleutel[]).flatMap((k) => {
+          const t = namen.namen[k] ?? VASTENAAM[k];
+          return t === naamVan(k) ? [] : [`${naamVan(k)} heet nu ${t}`];
+        }),
+        ...plusVerschil(oud.plus ?? {}, nieuw),
+      ];
+      if (Object.keys(namen.namen).length) r.namen = namen.namen;
+      else delete r.namen;
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       if (Object.keys(nieuw).length) r.plus = nieuw;
       else delete r.plus;
       return { r, wat: `Extra: ${wat.join(', ')}` };
+    }
+    case 'foto': {
+      if (!isNaamsleutel(a.w) || (a.foto !== '' && !isFotoId(a.foto))) return { fout: 'Dit plaatje klopt niet.' };
+      if ((oud.fotos?.[a.w] ?? '') === a.foto) return { fout: 'Er is niets veranderd.' };
+      const fotos = { ...oud.fotos };
+      if (a.foto) fotos[a.w] = a.foto;
+      else delete fotos[a.w];
+      if (Object.keys(fotos).length) r.fotos = fotos;
+      else delete r.fotos;
+      return { r, wat: `${naamVan(a.w)}: ${a.foto ? 'eigen foto' : 'terug naar de tekening'}` };
     }
     case 'gewoon':
       return zetGewoon(r, String(a.id ?? ''), gewoon);

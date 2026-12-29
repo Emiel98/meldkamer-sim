@@ -1,3 +1,4 @@
+import { klein, namenStand } from '../spel/namen';
 import type { Recht } from '../spel/beheerders';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
 import { OPLEIDING, POSTSOORT, SPECS, WAGEN } from '../spel/korps';
@@ -241,15 +242,20 @@ const VAST: Wijzer[] = [
     'Alle instellingen',
     'terugzetten gewoon standaard herstellen reset overzicht wijzigingen',
   ),
+  { ...w('extra', 'Namen van voertuigen', 'Politie', 'naam wijzigen hernoemen heten'), blad: 'voertuigen' },
+  {
+    ...w('extra', 'Eigen foto van een voertuig', 'Politie', 'foto afbeelding plaatje tekening uploaden'),
+    blad: 'voertuigen',
+  },
   w('toegang', 'Beheerder uitnodigen', '', 'rechten toegang nieuw'),
   w('toegang', 'Mijn wachtwoord en inloggen in twee stappen', 'Jouw account', 'account code uitloggen beveiliging'),
   w('test', 'Testcentrum', 'Meldingen naspelen', 'testen proef controleren controle nakijken alle meldingen'),
   w('log', 'Wat er in het beheer is gedaan', '', 'geschiedenis logboek wie wijziging'),
 ];
 /** Elke prijs is ook op naam te vinden. */
-const PRIJS: Wijzer[] = [
+const prijs = (): Wijzer[] => [
   ...(Object.keys(WAGEN) as Rol[]).map((r) =>
-    w('prijzen', `Prijs van ${ROL[r].toLowerCase()}`, ROL[r], `voertuig kopen kost ${DIENST[ROLDIENST[r]]}`),
+    w('prijzen', `Prijs van ${klein(ROL[r])}`, ROL[r], `voertuig kopen kost ${DIENST[ROLDIENST[r]]}`),
   ),
   ...(Object.keys(POSTSOORT) as Postsoort[]).map((s) =>
     w('prijzen', `Prijs van ${POSTSOORT[s].naam.toLowerCase()}`, POSTSOORT[s].naam, 'post kopen kost'),
@@ -265,18 +271,20 @@ const PRIJS: Wijzer[] = [
   ...DIENSTEN.map((d) => w('prijzen', `Prijzen van ${DIENST[d].toLowerCase()}`, DIENST[d], 'kosten kopen')),
 ];
 /** Elk getal van een extra onderdeel is op naam te vinden. */
-const EXTRA: Wijzer[] = (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) =>
-  [
-    w('extra', PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
-    ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) =>
-      w('extra', q.naam, q.kies ? q.naam.split(':')[0] : q.naam, PLUSGROEP[g].naam),
-    ),
-  ].map((x) => ({ ...x, blad: PLUSGROEP[g].blad })),
-);
-export const WIJZERS: Wijzer[] = [...VAST, ...PRIJS, ...EXTRA];
+const extra = (): Wijzer[] =>
+  (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) =>
+    [
+      w('extra', PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
+      ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) =>
+        w('extra', q.naam, q.kies ? q.naam.split(':')[0] : q.naam, PLUSGROEP[g].naam),
+      ),
+    ].map((x) => ({ ...x, blad: PLUSGROEP[g].blad })),
+  );
+const maak = (): Wijzer[] => [...VAST, ...prijs(), ...extra()];
+export const WIJZERS: Wijzer[] = maak();
 
 const woorden = (t: string): string[] => vlak(t).split(' ').filter(Boolean);
-const LIJST = [
+const lijst = (l: Wijzer[]) => [
   ...DELEN.flatMap((d) =>
     d.tabs.map((x) => ({
       x: w(x.t, x.vol ?? x.naam),
@@ -284,8 +292,10 @@ const LIJST = [
       ook: woorden(d.naam),
     })),
   ),
-  ...WIJZERS.map((x) => ({ x, naam: woorden(x.naam), ook: woorden(x.ook ?? '') })),
+  ...l.map((x) => ({ x, naam: woorden(x.naam), ook: woorden(x.ook ?? '') })),
 ];
+let LIJST = lijst(WIJZERS),
+  stand = namenStand();
 /** Elk getypt woord moet ergens passen. Een woord in de naam telt zwaarder dan een ander woord ervoor. */
 const score = (q: string[], naam: string[], ook: string[]): number =>
   q.reduce(
@@ -296,6 +306,11 @@ const score = (q: string[], naam: string[], ook: string[]): number =>
 export function zoekWijzer(tekst: string, zichtbaar: (t: Tab) => boolean, hoogst = 6): Wijzer[] {
   const q = woorden(tekst);
   if (!q.length) return [];
+  // Kreeg een voertuig een andere naam, dan moet het daarop te vinden zijn.
+  if (stand !== namenStand()) {
+    stand = namenStand();
+    LIJST = lijst(maak());
+  }
   return LIJST.filter((r) => zichtbaar(r.x.t))
     .map((r, i) => ({ x: r.x, i, s: score(q, r.naam, r.ook) }))
     .filter((r) => r.s < Infinity)

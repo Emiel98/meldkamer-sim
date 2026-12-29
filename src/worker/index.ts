@@ -22,6 +22,7 @@ import { bezoeker, metKoppen } from './veilig';
 import { naamSleutel } from '../spel/account';
 import { keurWeer, leesMet, type Weer } from '../spel/bijzonder';
 import { haalFoto, haalPlek, plekSleutel } from './drone';
+import { isFotoId } from '../spel/namen';
 import { keurProbleem } from '../spel/probleem';
 import { openbaar, type Regels } from '../spel/regels';
 
@@ -399,6 +400,19 @@ async function route(
   return bewaar(d);
 }
 
+type Wagenfoto = { b: Uint8Array; soort: string };
+const fotos = new Map<string, Wagenfoto>();
+async function wagenfoto(env: Env, id: string): Promise<Wagenfoto | null> {
+  const al = fotos.get(id);
+  if (al) return al;
+  const f = (await env.ZAAL.get(env.ZAAL.idFromName('zaal')).wagenfoto(id)) as Wagenfoto | null;
+  if (f) {
+    if (fotos.size > 80) fotos.clear();
+    fotos.set(id, f);
+  }
+  return f;
+}
+
 /** Dit mag een beheerder ook, zonder zelf speler te zijn: wie meekijkt, tekent routes en meldt fouten. */
 const OOKBEHEER = /^\/api\/(route|fout)$/;
 const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
@@ -446,6 +460,16 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
             ? ((await env.TELLER.get(env.TELLER.idFromName('buiten')).buiten(l, zaad)) as unknown as Straat[])
             : [],
       });
+    if (pad.startsWith('/api/wagenfoto/') && req.method === 'GET') {
+      const id = pad.slice(15),
+        f = isFotoId(id) ? await wagenfoto(env, id) : null;
+      // Een nummer hoort bij precies één foto, dus een browser hoeft hem maar één keer te halen.
+      return f
+        ? new Response(f.b as BufferSource, {
+            headers: { 'content-type': f.soort, 'cache-control': 'public, max-age=31536000, immutable' },
+          })
+        : json({ fout: 'Niet gevonden' }, 404);
+    }
     if (url.pathname === '/api/regels' && req.method === 'GET')
       return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
     if (pad === '/api/straten') {

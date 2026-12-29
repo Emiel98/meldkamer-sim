@@ -74,6 +74,7 @@ import {
   ververs,
   waarTekst,
 } from './staat';
+import { eigenNaam, klein } from '../spel/namen';
 import { kanGroot, KORT, opschalen, vraagtGroot } from './opschaal';
 import { ritVelden } from './telefoon';
 import { jaagt } from '../spel/bijzonder';
@@ -328,7 +329,7 @@ export function mistNu(x: Spel, i: Incident): Rol[] {
   for (const r of komt) if (l.includes(r)) l.splice(l.indexOf(r), 1);
   return l.filter((r) => mijn.includes(ROLDIENST[r]));
 }
-const kort = (r: Rol): string => (KORT[r] ?? ROL[r]).toLowerCase();
+const kort = (r: Rol): string => klein(eigenNaam(r) ? ROL[r] : (KORT[r] ?? ROL[r]));
 /** Voor de balk bij een nieuw incident: welke dienst van jou nu niemand vrij heeft. */
 export function tekortTekst(x: Spel, id: string): string {
   const i = x.incidenten.find((q) => q.id === id),

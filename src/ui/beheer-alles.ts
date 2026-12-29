@@ -17,6 +17,7 @@ const v = { zoek: '', wat: 'anders' as 'anders' | 'alles', t: '' as Tab | '' };
 const bladVan = (x: Instelling): Wijzer['blad'] => {
   if (x.t === 'groei') return x.id.startsWith('gebied') ? 'gebied' : 'treden';
   if (x.t !== 'extra') return undefined;
+  if (/^(namen|fotos)\./.test(x.id)) return 'voertuigen';
   const k = x.id.slice('plus.'.length),
     g = (Object.keys(PLUSVELD) as Plusgroep[]).find((q) => k in PLUSVELD[q])!;
   return PLUSGROEP[g].blad satisfies Plusblad;

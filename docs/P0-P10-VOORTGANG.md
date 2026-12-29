@@ -72,6 +72,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `2c9959f` | Helikopterplatform, opleidingscentrum kiezen, echt verhuizen, posten op de kaart | Geslaagd | Geslaagd |
 | `a7a1fae` | Marechausseekazernes met eigen mensen en voertuigen | Geslaagd | Geslaagd |
 | `95f28c4` | Alle voertuigen opnieuw getekend | Geslaagd | Geslaagd |
+| `9dd2cb8` | Eigen rangen voor de marechaussee, ruiters op het bureau | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

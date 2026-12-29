@@ -1,3 +1,4 @@
+import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { ROL, ROLDIENST, DIENST, DIENSTEN, vast, type Rol } from '../spel/eenheden';
@@ -91,7 +92,7 @@ async function bewaarAlles(lijst: Inzet): Promise<boolean> {
   ververs();
   return ok;
 }
-const aantal = (n: number, r: Rol): string => `${n} keer ${ROL[r].toLowerCase()}`;
+const aantal = (n: number, r: Rol): string => `${n} keer ${klein(ROL[r])}`;
 /** Wat je nu hebt gekozen, als regels voor een voorstel. */
 export const uitKeuze = (i: Incident): Regel[] => {
   const m = new Map<Rol, number>();

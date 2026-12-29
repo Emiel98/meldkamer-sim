@@ -1,3 +1,4 @@
+import { klein } from './namen';
 import {
   isVakles,
   isVoor,
@@ -1836,7 +1837,7 @@ export function doeBeheer(
         return f('Deze uitvoering bestaat niet.');
       if (k.wagens.length >= 120) return f('Deze speler heeft al 120 voertuigen.');
       const w = nieuweWagen(k, a.rol, p, true, a.type);
-      nieuws(`Je kreeg een voertuig van de beheerder: ${w.id}, ${wagenNaam(w).toLowerCase()}.`);
+      nieuws(`Je kreeg een voertuig van de beheerder: ${w.id}, ${klein(wagenNaam(w))}.`);
       return { k, wat: `Voertuig gegeven: ${w.id}` };
     }
     case 'wagenweg': {

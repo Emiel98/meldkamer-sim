@@ -7,6 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { stuurbaar, WAREN } from '../spel/meldingen';
 
 import { kamerVanDienst, REDEN, samenVerdacht, type Verdenking } from '../spel/controle';
+import { fotoSoort, MAXFOTO } from '../spel/namen';
 import { isDicht, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from '../spel/account';
 import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
@@ -93,6 +94,12 @@ const naamVan = (v: unknown): string =>
     : '') || 'Centralist';
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
 
+/** Een eigen foto van een voertuig. */
+interface Foto {
+  b: Uint8Array;
+  soort: string;
+  t: number;
+}
 /** De regels van voor de laatste wijziging, zolang er daarna niets anders veranderde. */
 interface Terugweg {
   r: Regels;
@@ -233,6 +240,37 @@ export class Zaal extends DurableObject<ZaalEnv> {
     await this.seintje();
     return json({ regels: r, wat, terug: await this.kanTerug() });
   }
+  /** Een plaatje van een voertuig, voor iedereen. */
+  async wagenfoto(id: string): Promise<{ b: Uint8Array; soort: string } | null> {
+    const f = await this.ctx.storage.get<Foto>(`foto:${id}`);
+    return f ? { b: f.b, soort: f.soort } : null;
+  }
+  /** Bewaart een foto onder het nummer van zijn inhoud, en ruimt op wat nergens meer staat. Leeg als het geen foto is. */
+  private async bergFoto(tekst: string): Promise<string> {
+    let b: Uint8Array;
+    try {
+      b = Uint8Array.from(atob(String((JSON.parse(tekst) as { data?: unknown }).data)), (c) => c.charCodeAt(0));
+    } catch {
+      return '';
+    }
+    const soort = fotoSoort(b);
+    if (!soort || b.length > MAXFOTO) return '';
+    const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b as BufferSource))]
+        .slice(0, 12)
+        .map((x) => x.toString(16).padStart(2, '0'))
+        .join(''),
+      nu = Date.now(),
+      // Ook wat nog terug te draaien is, blijft staan.
+      nodig = new Set([
+        id,
+        ...Object.values((await this.regels()).fotos ?? {}),
+        ...Object.values((await this.ctx.storage.get<Terugweg>('regels-terug'))?.r.fotos ?? {}),
+      ]);
+    for (const [k, f] of await this.ctx.storage.list<Foto>({ prefix: 'foto:' }))
+      if (!nodig.has(k.slice(5)) && nu - f.t > 86400_000) await this.ctx.storage.delete(k);
+    await this.ctx.storage.put(`foto:${id}`, { b, soort, t: nu } satisfies Foto);
+    return id;
+  }
   async regelTekst(): Promise<string> {
     return JSON.stringify(await this.regels());
   }
@@ -287,6 +325,13 @@ export class Zaal extends DurableObject<ZaalEnv> {
         : json({
             log: [...(await this.ctx.storage.list<Logregel>({ prefix: 'log:', reverse: true, limit: 200 })).values()],
           });
+    if (pad === '/api/beheer/wagenfoto' && req.method === 'POST') {
+      if (!mag('regels')) return MAGNIET;
+      const t = await req.text();
+      if (t.length > MAXFOTO * 1.4) return json({ fout: 'Deze foto is te groot.' }, 413);
+      const id = await this.bergFoto(t);
+      return id ? json({ id }) : json({ fout: 'Dit is geen foto die het spel kan tonen.' }, 400);
+    }
     if (pad === '/api/beheer/regels' && req.method === 'GET')
       return json({ regels: await this.regels(), terug: await this.kanTerug() });
     if (pad === '/api/beheer/regels' && req.method === 'POST') {
@@ -308,6 +353,8 @@ export class Zaal extends DurableObject<ZaalEnv> {
       if (!mag(recht)) return MAGNIET;
       const u = doeRegels(oud, a, NL, GEWOON, Date.now(), b64(crypto.getRandomValues(new Uint8Array(6))));
       if ('fout' in u) return json(u, 400);
+      if (a.d === 'foto' && a.foto && !(await this.ctx.storage.get(`foto:${String(a.foto)}`)))
+        return json({ fout: 'Deze foto is niet bewaard. Kies hem opnieuw.' }, 400);
       const anders = wijzigingen(oud, u.r, GEWOON);
       // Eerst laten zien wat er verandert. Zonder dat bewaart de server geen getal dat op een typefout lijkt.
       if (a.proef) return json({ wijzigingen: anders });
