@@ -18,9 +18,10 @@ import {
   beurtPrijs,
   moetNaGarage,
   naarRang,
-  RANG,
+  rangHeet,
   rang,
   rangNaam,
+  volgendeRang,
   uitrukVan,
   celVoor,
   gebiedenVan,
@@ -1295,9 +1296,8 @@ const slijtbalk = (w: Wagen): TemplateResult => {
 };
 /** Rang van iemand, met hoe ver hij is naar de volgende. */
 const rangregel = (m: Mens): TemplateResult => {
-  const v = naarRang(m),
-    r = rang(m);
-  return html`<div class="slijt"><span>${rangNaam(m)}</span><i><b class="xp" style="width:${Math.round(v * 100)}%"></b></i><strong>${r < 4 ? RANG[m.d][r + 1] : 'Hoogste rang'}</strong></div>`;
+  const v = naarRang(m);
+  return html`<div class="slijt rangrij"><span>${rangNaam(m)}</span><i><b class="xp" style="width:${Math.round(v * 100)}%"></b></i><strong>${volgendeRang(m) || 'Hoogste rang'}</strong></div>`;
 };
 /** De eigen drone: kopen, en wat er nog mist voordat hij vliegt. */
 function dronevak(k: Korps): TemplateResult | typeof nothing {
@@ -1636,11 +1636,14 @@ const lesTekst = (s: Spec): string => {
   return `Nodig voor: ${s === 'drone' ? 'je eigen drone' : wagenNaam({ rol: voorWat(s, 'am')[0], type: voorWat(s, 'am')[1] }).toLowerCase()}.`;
 };
 /** Wat een opleiding eerst vraagt, in één regel. */
-const eisTekst = (s: Spec): string => {
+const eisTekst = (s: Spec, km: boolean): string => {
   const e = lesEis(s),
+    d = isVoor(s, st.d) ? st.d : OPLEIDING[s].d,
     l = [
       e.les ? OPLEIDING[e.les].naam.toLowerCase() : '',
-      e.rang ? `de rang ${RANG[isVoor(s, st.d) ? st.d : OPLEIDING[s].d][e.rang].toLowerCase()}` : '',
+      e.rang
+        ? `de rang ${rangHeet({ d }, e.rang).toLowerCase()}${km && d === 'po' && pastBij(s, true) ? ` of ${rangHeet({ d, km }, e.rang).toLowerCase()}` : ''}`
+        : '',
     ].filter(Boolean);
   return l.length ? ` Eerst ${l.join(' en ')}.` : '';
 };
@@ -1692,7 +1695,10 @@ function lestab(k: Korps, n: Nederland): TemplateResult {
           per = lesPrijs(x, undefined, extern),
           prijs = per * gek.length,
           vol = lesVol(waar, gek.length || 1);
-        return html`<section class="vak les ${aan ? 'open' : ''}"><div class="lesrij">${tekening(...voorWat(x, st.d))}<span><b>${o.naam}</b><small>${lesTekst(x)} Duurt ${duur(lesDuur(x, undefined, extern))}.${eisTekst(x)}${al ? ` ${mensen(al)} ${al === 1 ? 'kan' : 'kunnen'} dit al.` : ''}</small></span>${
+        return html`<section class="vak les ${aan ? 'open' : ''}"><div class="lesrij">${tekening(...voorWat(x, st.d))}<span><b>${o.naam}</b><small>${lesTekst(x)} Duurt ${duur(lesDuur(x, undefined, extern))}.${eisTekst(
+          x,
+          eigen.some((m) => m.km),
+        )}${al ? ` ${mensen(al)} ${al === 1 ? 'kan' : 'kunnen'} dit al.` : ''}</small></span>${
           waar
             ? html`<button class="knop ${aan ? '' : 'groen'}" ?disabled=${!zonderles.length} aria-expanded=${aan} aria-label="${o.naam}, ${per ? `${euro(per)} per persoon` : 'gratis'}" @click=${klik(
                 () => {

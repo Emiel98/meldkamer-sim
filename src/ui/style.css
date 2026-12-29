@@ -5201,6 +5201,16 @@ b.pin {
   font-weight: 500;
   color: var(--s);
 }
+@media (max-width: 600px) {
+  .slijt.rangrij {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  .slijt.rangrij i {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
 /* ---------- Groei van een korps ---------- */
 .plekrij {
   display: grid;

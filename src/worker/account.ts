@@ -28,6 +28,7 @@ import {
   klaarTijden,
   OPLEIDING,
   werkBij,
+  ruitersTerug,
   werkgebied,
   werktIn,
   type Korps,
@@ -707,10 +708,11 @@ export class Speler extends DurableObject<AccountEnv> {
   private async korpsTekst(regels: string): Promise<string | null> {
     const k = await this.ctx.storage.get<Korps>('korps');
     if (!k) return null;
-    metRegels(regels);
-    const c = cadeaus(k, Date.now());
-    if (c) await this.ctx.storage.put('korps', c);
-    return JSON.stringify(werkBij(c ?? k, Date.now()));
+    const nl = metRegels(regels),
+      c = cadeaus(k, Date.now()),
+      r = ruitersTerug(c ?? k, nl) ?? c;
+    if (r) await this.ctx.storage.put('korps', r);
+    return JSON.stringify(werkBij(r ?? k, Date.now()));
   }
   /** Voert één keuze uit. De server rekent zelf, dus geld en opleidingen kloppen op elk toestel. */
   async doe(token: string, a: string, regels: string): Promise<{ korps: string } | Nee> {

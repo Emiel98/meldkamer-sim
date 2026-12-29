@@ -646,7 +646,14 @@ export const PLUSVELD = {
     vertrek3: getal('Uitrukken bij prioriteit 3', 'Vergeleken met prioriteit 1.', '%', 200, 50, 500),
   },
   ervaring: {
-    rang1: getal('Punten voor de tweede rang', 'Agent, brandwacht of medewerker.', 'stuks', 40, 1, 9999),
+    rang1: getal(
+      'Punten voor de tweede rang',
+      'Agent, brandwacht, medewerker of 2e klasse. De marechaussee heeft ook tussenrangen, halverwege.',
+      'stuks',
+      40,
+      1,
+      9999,
+    ),
     rang2: getal('Punten voor de derde rang', 'Meer dan voor de tweede.', 'stuks', 160, 2, 9999),
     rang3: getal('Punten voor de vierde rang', 'Meer dan voor de derde.', 'stuks', 420, 3, 9999),
     rang4: getal('Punten voor de hoogste rang', 'Meer dan voor de vierde.', 'stuks', 900, 4, 9999),

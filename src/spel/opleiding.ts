@@ -172,6 +172,17 @@ export const LESNUMMER: Spec[] = [
   'rij',
   'rea',
 ];
+/** De marechaussee heeft meer rangen. Om en om een rang van hierboven en een tussenstap; de hoogste twee volgen elkaar op. */
+export const KMARRANG = [
+  '4e klasse',
+  '3e klasse',
+  '2e klasse',
+  '1e klasse',
+  'Wachtmeester',
+  'Wachtmeester 1e klasse',
+  'Opperwachtmeester',
+  'Adjudant',
+];
 /** Gewone leerlijn: eerst deze opleiding, of eerst deze rang (0 is de laagste). In te stellen bij Extra, blad Opleiding. */
 export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
   at: { les: 'me' },

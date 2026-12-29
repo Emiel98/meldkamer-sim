@@ -1,6 +1,21 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { bemanning, doeBeheer, doeKorps, magOp, postPrijs, type Korps, type KorpsActie } from '../src/spel/korps';
+import {
+  bemanning,
+  doeBeheer,
+  doeKorps,
+  lesMist,
+  magOp,
+  naarRang,
+  postPrijs,
+  rangNaam,
+  ruitersTerug,
+  volgendeRang,
+  type Korps,
+  type KorpsActie,
+  type Mens,
+} from '../src/spel/korps';
 import { KAZERNES, KMARPLEKKEN } from '../src/spel/kmar';
+import { KMARRANG } from '../src/spel/opleiding';
 import { NL } from '../src/spel/nederland';
 import type { PlusRegels } from '../src/spel/plus';
 import { premiumMag, STANDAARDPREMIUM } from '../src/spel/premium';
@@ -77,6 +92,7 @@ describe('marechausseekazernes', () => {
   it('laat oude voertuigen op het bureau rijden, en haalt ze op met hun ploeg', () => {
     zet({ kmAan: 0 });
     let k = doe(doe(doe(korps(), neem(bureau)), neem(bureau)), { ...bus, post: bureau });
+    k = doe(doe(k, neem(bureau)), neem(bureau));
     const w = k.wagens.at(-1)!;
     zetRegels(null);
     expect(bemanning(k).get(w.id)!.mist).toBe('');
@@ -87,7 +103,14 @@ describe('marechausseekazernes', () => {
     const nu = k.wagens.find((x) => x.id === w.id)!;
     expect(nu.post).toBe(een);
     expect(nu.reis?.van).toBe(bureau);
-    for (const id of ploeg) expect(k.mensen.find((m) => m.id === id)).toMatchObject({ post: een, km: true });
+    // Een vlieger blijft op het bureau, de rest gaat mee. Een vrije collega vult de lege plek.
+    for (const id of ploeg) {
+      const m = k.mensen.find((x) => x.id === id)!;
+      if (m.spec.includes('heli')) expect(m).toMatchObject({ post: bureau });
+      else expect(m).toMatchObject({ post: een, km: true });
+    }
+    expect(bemanning(k).get(w.id)!.mist).toBe('Rijdt naar de nieuwe post');
+    expect(k.mensen.filter((m) => m.km)).toHaveLength(ploeg.length);
     expect(k.wagens.filter((x) => x.post === bureau && !x.type).length).toBeGreaterThan(0);
   });
   it('het beheer geeft ook alleen wat past', () => {
@@ -117,5 +140,50 @@ describe('marechausseekazernes', () => {
     expect(fout(k, { d: 'aanname', dienst: 'po', id: 'r', post: bureau })).toBe('');
     for (const spec of ['paard', 'heli'] as const)
       expect(fout(k, { d: 'les', ids: [m.id], spec }), spec).toContain('Niet iedereen');
+  });
+  it('gebruikt alle acht eigen rangen, in de goede volgorde', () => {
+    const m = (xp: number, km = true): Mens => ({
+        id: 'm',
+        naam: 'A',
+        d: 'po',
+        spec: [],
+        post: een,
+        xp,
+        ...(km ? { km: true as const } : {}),
+      }),
+      gezien = Array.from({ length: 1000 }, (_, xp) => rangNaam(m(xp)));
+    expect([...new Set(gezien)]).toEqual(KMARRANG);
+    expect(rangNaam(m(0, false))).toBe('Aspirant');
+    expect(volgendeRang(m(0))).toBe('3e klasse');
+    expect(volgendeRang(m(900))).toBe('');
+    for (let xp = 0; xp < 1000; xp++) {
+      const v = naarRang(m(xp));
+      expect(v >= 0 && v <= 1, String(xp)).toBe(true);
+    }
+    // Ook als de punten in het beheer vlak na elkaar liggen.
+    zet({ rang1: 1, rang2: 2, rang3: 3, rang4: 4 });
+    for (let xp = 0; xp < 6; xp++) expect(naarRang(m(xp))).toBeGreaterThanOrEqual(0);
+    zetRegels(null);
+    expect(lesMist(m(0), 'ovdp')).toBe('Eerst de rang opperwachtmeester');
+  });
+  it('laat ruiters op het bureau, en haalt ze terug als ze al mee waren', () => {
+    zet({ kmAan: 0 });
+    let k = doe(doe(doe(korps(), neem(bureau)), neem(bureau)), { ...bus, post: bureau });
+    zetRegels(null);
+    const w = k.wagens.at(-1)!,
+      ruiter = bemanning(k).get(w.id)!.mensen[0];
+    ruiter.spec = ['paard'];
+    ruiter.wagen = w.id;
+    k = doe(k, { d: 'post', id: een });
+    const na = k.mensen.find((m) => m.id === ruiter.id)!;
+    expect(na.post).toBe(bureau);
+    expect(na.km).toBeUndefined();
+    expect(na.wagen).toBeUndefined();
+    expect(ruitersTerug(k, NL)).toBeNull();
+    // Zoals het even op de testsite stond.
+    Object.assign(na, { post: een, km: true, wagen: w.id });
+    const terug = ruitersTerug(k, NL)!.mensen.find((m) => m.id === ruiter.id)!;
+    expect(terug).toMatchObject({ post: bureau, spec: ['paard'] });
+    expect(terug.km ?? terug.wagen).toBeUndefined();
   });
 });

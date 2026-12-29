@@ -1,4 +1,15 @@
-import { isVakles, isVoor, LESNUMMER, OPLEIDING, RANG, SPECS, VAKLES, type Spec, type Vakles } from './opleiding';
+import {
+  isVakles,
+  isVoor,
+  KMARRANG,
+  LESNUMMER,
+  OPLEIDING,
+  RANG,
+  SPECS,
+  VAKLES,
+  type Spec,
+  type Vakles,
+} from './opleiding';
 import { HANG, isHang, type Hang } from './aanhanger';
 import { BEMAND, UITRUK } from './plus';
 import { telSeizoen, type Periode, type Seizoenstand } from './seizoen';
@@ -783,11 +794,11 @@ export const pastBij = (s: Spec, km = false): boolean => !km || (s !== 'paard' &
 export const lessenVoor = (d: Dienst, km = false): Spec[] =>
   SPECS.filter((s) => isVoor(s, d) && lesOpen(s) && pastBij(s, km));
 /** Waarom iemand deze opleiding nog niet kan volgen, of leeg als het mag. */
-export function lesMist(m: Pick<Mens, 'd' | 'spec' | 'xp'>, s: Spec): string {
+export function lesMist(m: Pick<Mens, 'd' | 'spec' | 'xp' | 'km'>, s: Spec): string {
   const l = lesEis(s),
     mist = [
       l.les && !m.spec.includes(l.les) ? `de opleiding ${OPLEIDING[l.les].naam.toLowerCase()}` : '',
-      rang(m) < l.rang ? `de rang ${RANG[m.d][l.rang].toLowerCase()}` : '',
+      rang(m) < l.rang ? `de rang ${rangHeet(m, l.rang).toLowerCase()}` : '',
     ].filter(Boolean);
   return mist.length ? `Eerst ${mist.join(' en ')}` : '';
 }
@@ -869,13 +880,27 @@ export const rangXp = (): number[] => {
 };
 const veiligeXp = (m: Pick<Mens, 'xp'>): number => (Number.isFinite(m.xp) ? Math.max(0, Math.min(9999, m.xp!)) : 0);
 export const rang = (m: Pick<Mens, 'xp'>): number => rangXp().findLastIndex((x) => veiligeXp(m) >= x);
-export const rangNaam = (m: Mens): string => RANG[m.d][rang(m)];
+/** Alle rangen van iemand, met de punten vanaf waar hij die heeft. De marechaussee heeft tussenstappen. */
+const rangen = (m: Pick<Mens, 'd' | 'km'>): [naam: string, vanaf: number][] => {
+  const xp = rangXp();
+  if (!m.km) return RANG[m.d].map((n, i) => [n, xp[i]]);
+  const half = (i: number): number => Math.ceil((xp[i] + xp[i + 1]) / 2),
+    vanaf = [xp[0], half(0), xp[1], half(1), xp[2], half(2), xp[3], xp[4]];
+  return KMARRANG.map((n, i) => [n, vanaf[i]]);
+};
+/** Hoe rang 0 tot en met 4 heet bij deze persoon. */
+export const rangHeet = (m: Pick<Mens, 'd' | 'km'>, r: number): string =>
+  m.km ? KMARRANG[[0, 2, 4, 6, 7][r]] : RANG[m.d][r];
+export const rangNaam = (m: Mens): string => rangen(m).findLast(([, v]) => veiligeXp(m) >= v)![0];
+/** De eerstvolgende rang, of leeg als iemand de hoogste heeft. */
+export const volgendeRang = (m: Mens): string => rangen(m).find(([, v]) => v > veiligeXp(m))?.[0] ?? '';
 /** Ervaring tot de volgende rang, van 0 tot 1. Bij de hoogste rang altijd 1. */
 export const naarRang = (m: Mens): number => {
-  const r = rang(m),
-    xp = rangXp(),
-    v = xp[r + 1];
-  return v === undefined ? 1 : (veiligeXp(m) - xp[r]) / (v - xp[r]);
+  const xp = veiligeXp(m),
+    l = rangen(m).map(([, v]) => v),
+    van = l.findLast((v) => xp >= v)!,
+    tot = l.find((v) => v > xp);
+  return tot === undefined ? 1 : (xp - van) / (tot - van);
 };
 /** Zo snel vertrekt dit voertuig: per rang iets sneller, en trager als het onderhoud nodig heeft. */
 export const uitrukVan = (w: Wagen, ploeg: Mens[]): number =>
@@ -1055,12 +1080,48 @@ function verhuis(nl: Nederland, w: Wagen, p: Post, mee: Mens[], nu: number): voi
 function naarKazerne(k: Korps, nl: Nederland, p: Post, nu: number): void {
   if (p.soort !== 'km') return;
   const regios = nl.mk.find((m) => m.regios.includes(p.regio))?.regios ?? [],
-    bez = bemanning(k);
+    bez = bemanning(k),
+    bezet = new Set([...bez.values()].flatMap((b) => [...b.mensen, ...(b.deel ?? [])]).map((m) => m.id));
   for (const w of k.wagens) {
     const oud = nl.opPost.get(w.post);
     if (!isKmar(w) || oud?.soort !== 'po' || !regios.includes(oud.regio) || w.oefen || w.reis) continue;
-    verhuis(nl, w, p, zitOp(k, w, bez), nu);
+    const ploeg = zitOp(k, w, bez),
+      mee = ploeg.filter(kanBijKmar);
+    // Ruiters en vliegers blijven op het bureau. Een vrije collega gaat in hun plaats mee.
+    for (const m of ploeg.filter((x) => !mee.includes(x))) {
+      delete m.wagen;
+      const v = k.mensen.find(
+        (x) =>
+          x.post === w.post &&
+          x.d === m.d &&
+          !x.les &&
+          !x.wagen &&
+          !bezet.has(x.id) &&
+          !mee.includes(x) &&
+          kanBijKmar(x),
+      );
+      if (v) mee.push(v);
+    }
+    verhuis(nl, w, p, mee, nu);
   }
+}
+const kanBijKmar = (m: Mens): boolean => m.spec.every((s) => pastBij(s, true));
+/** Kwam er toch een ruiter of vlieger mee naar een kazerne, dan gaat die terug naar een politiebureau. Leeg als alles klopt. */
+export function ruitersTerug(oud: Korps, nl: Nederland): Korps | null {
+  const mis = (k: Korps): Mens[] => k.mensen.filter((m) => m.km && !kanBijKmar(m));
+  if (!mis(oud).length) return null;
+  const k = structuredClone(oud),
+    oefent = oefenaars(k),
+    bureaus = k.posten.map((id) => nl.opPost.get(id)).filter((p) => p?.soort === 'po'),
+    weg = mis(k).filter((m) => !oefent.has(m.id));
+  if (!bureaus.length || !weg.length) return null;
+  for (const m of weg) {
+    const hier = nl.opPost.get(m.post)?.regio;
+    m.post = (bureaus.find((p) => p!.regio === hier) ?? bureaus[0])!.id;
+    delete m.km;
+    delete m.wagen;
+  }
+  return k;
 }
 
 /** `ruim`: de grens van de trede telt niet, want er is met credits betaald. De vaste grens telt altijd. */
@@ -1788,7 +1849,7 @@ export function doeBeheer(
     case 'mens': {
       const p = mijn(a.post),
         s = a.spec && Object.hasOwn(OPLEIDING, a.spec) ? a.spec : undefined;
-      if (!p || POSTSOORT[p.soort].d !== a.dienst || (s && !isVoor(s, a.dienst)))
+      if (!p || POSTSOORT[p.soort].d !== a.dienst || (s && (!isVoor(s, a.dienst) || !pastBij(s, p.soort === 'km'))))
         return f('Deze persoon past niet bij die post.');
       if (k.mensen.length >= 300) return f('Deze speler heeft al 300 mensen.');
       const n = ++k.teller,
