@@ -17,7 +17,7 @@ import {
 import { MELDINGEN } from '../spel/meldingen';
 import { hulpMaal } from '../spel/sim/meehelpen';
 import { behandel } from '../spel/sim/patient';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
 
@@ -25,6 +25,9 @@ import { segment, ververs } from './staat';
 type Getal = (typeof REALISMEGETAL)[number];
 type Vorm = Record<string, string>;
 let f: Vorm | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 const uit = (r: RealismeRegels): Vorm => ({
   ...Object.fromEntries(REALISMEGETAL.map((k) => [k, String(r[k])])),
   sitrep: r.sitrep ? '1' : '',

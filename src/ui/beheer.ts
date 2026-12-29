@@ -63,6 +63,7 @@ export const beheer = {
   teams: [] as Teaminfo[],
   accounts: [] as SpelerInfo[],
   regels: STANDAARDREGELS as Regels,
+  /** de laatste wijziging, zolang die nog terug te draaien is */ terug: '',
   log: [] as Logregel[],
   problemen: [] as Probleem[],
   /** problemen die nog niemand bekeek */ nieuw: 0,
@@ -153,6 +154,8 @@ export async function haalLog(): Promise<void> {
   beheer.log = (await vraagServer<{ log: Logregel[] }>('/api/beheer/log').catch(() => ({ log: beheer.log }))).log;
   ververs();
 }
+/** Elk blad dat getallen vasthoudt terwijl je typt, laat die hier los als de regels ergens anders veranderden. */
+export const LATENLOS: (() => void)[] = [];
 export const zetBeheerregels = (r: Regels): void => {
   beheer.regels = r;
   zetRegels(r);
@@ -160,7 +163,9 @@ export const zetBeheerregels = (r: Regels): void => {
 };
 async function haalBeheerregels(): Promise<void> {
   try {
-    zetBeheerregels((await vraagServer<{ regels: Regels }>('/api/beheer/regels')).regels);
+    const x = await vraagServer<{ regels: Regels; terug: string }>('/api/beheer/regels');
+    zetBeheerregels(x.regels);
+    beheer.terug = x.terug;
   } catch {
     /* bij de volgende keer openen */
   }

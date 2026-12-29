@@ -5,7 +5,7 @@ import { GEWOON } from '../spel/korps';
 import { PLUSVELD, PLUSGROEP, type Plusblad, type Plusgroep } from '../spel/plus';
 import { vlak } from '../spel/zoek';
 import { beheer, mag, type Tab } from './beheer';
-import { eerst, melding, regel, zeker } from './beheer-delen';
+import { eerst, melding, regel, zeker, terugblok } from './beheer-delen';
 import { gaNaar, zichtbaar } from './beheer-menu';
 import { plekVan, type Wijzer } from './beheer-wijzer';
 import { ic } from './icons';
@@ -44,7 +44,7 @@ export function allesbeheer(): TemplateResult {
     ),
     groepen = [...new Set(l.map((x) => x.groep))],
     terug = anders.filter((x) => x.t !== 'premium').length;
-  return html`<h2>Alle instellingen</h2>${melding()}<p class="in0">Alles wat je in het spel kunt instellen. Tik op een naam om hem te veranderen.</p>
+  return html`<h2>Alle instellingen</h2>${melding()}<p class="in0">Alles wat je in het spel kunt instellen. Tik op een naam om hem te veranderen.</p>${beheer.goed ? nothing : terugblok()}
     <label class="zoekveld">${ic.zoek}<span class="wis">Zoek een instelling</span><input type="search" autocomplete="off" placeholder="Zoek een instelling" .value=${live(v.zoek)} @input=${(
       e: Event,
     ) => {

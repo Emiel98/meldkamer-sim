@@ -4362,7 +4362,7 @@ h3.in2 {
     padding-bottom: 0;
   }
   .prijsveld {
-    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-columns: minmax(0, 1fr) 134px;
   }
   .beheerin .spelerrij {
     gap: 9px;

@@ -12,7 +12,7 @@ import {
   type Seizoen,
   type SeizoenId,
 } from '../spel/seizoen';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { eerst, klik, regel, zeker } from './beheer-delen';
 import { seizoenpenning } from './eretekens';
 import { ic } from './icons';
@@ -30,6 +30,9 @@ interface Vorm {
   geld: string;
 }
 let f: Vorm | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 const MAAND = Array.from({ length: 12 }, (_, i) =>
     new Date(Date.UTC(2026, i, 1)).toLocaleDateString('nl-NL', { month: 'long', timeZone: 'UTC' }),
   ),

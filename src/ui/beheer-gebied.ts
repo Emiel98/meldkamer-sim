@@ -11,7 +11,7 @@ import {
 } from '../spel/gebieden';
 import { duurder } from '../spel/groei';
 import { euro } from '../spel/korps';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
 
@@ -21,6 +21,9 @@ const GETALLEN = ['prijs', 'stijgt', 'na', 'max', 'wagens', 'plekposten', 'plekw
 /** Er zijn tien meldkamers, dus je kunt er negen bij kopen. */
 const STAPPEN = Array.from({ length: AANTALMK - 1 }, (_, i) => i);
 let f: Vorm | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 const uit = (g: GebiedRegels): Vorm => ({
   aan: g.aan ? '1' : '',
   samen: g.samen ? '1' : '',

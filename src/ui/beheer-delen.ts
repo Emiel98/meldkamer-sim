@@ -1,3 +1,4 @@
+import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
 import { VAK, VAKKEN, type Vak } from '../spel/vak';
 import { teambeheer } from './beheer-team';
@@ -55,6 +56,7 @@ import {
   mag,
   stuurBericht,
   uitgelogd,
+  LATENLOS,
   zetBeheerregels,
   type Tab,
 } from './beheer';
@@ -165,14 +167,88 @@ export async function doe(f: () => Promise<string>): Promise<boolean> {
   return ok;
 }
 const punt = (t: string): string => (/[.!?]$/.test(t) ? t : `${t}.`);
-export const regel = (a: RegelActie): Promise<boolean> =>
-  doe(async () => {
-    const r = await vraagServer<{ regels: Regels; wat: string }>('/api/beheer/regels', a);
-    zetBeheerregels(r.regels);
-    return punt(r.wat);
+/** Wat er op het punt staat te veranderen. Het beheer kijkt het na voordat het voor iedereen geldt. */
+let na: { l: Wijziging[]; ja: boolean; klaar: (goed: boolean) => void } | null = null;
+const kijkNa = (l: Wijziging[]): Promise<boolean> =>
+  new Promise((klaar) => {
+    na = {
+      // Wat op een typefout lijkt, staat bovenaan.
+      l: [...l].sort((a, b) => Number(!!b.opvallend) - Number(!!a.opvallend)),
+      ja: false,
+      klaar: (goed) => {
+        na = null;
+        ververs();
+        klaar(goed);
+      },
+    };
+    ververs();
+  });
+function navenster(): TemplateResult | typeof nothing {
+  if (!na) return nothing;
+  const x = na,
+    vreemd = x.l.filter((q) => q.opvallend).length;
+  return venster(
+    'Klopt dit?',
+    () => x.klaar(false),
+    html`<p>Dit geldt straks voor alle spelers, ook in een dienst die al loopt.</p>
+      <ul class="nakijken">${x.l.map((q) => html`<li class=${q.opvallend ? 'vreemd' : ''}><span>${q.naam}${q.opvallend ? html`<em>Groot verschil</em>` : nothing}</span><span><s>${q.oud}</s><b><span class="wis">wordt </span>${q.nu}</b></span></li>`)}</ul>
+      ${
+        vreemd
+          ? html`<label class="vink"><input type="checkbox" .checked=${live(x.ja)} @change=${(e: Event) => {
+              x.ja = (e.target as HTMLInputElement).checked;
+              ververs();
+            }} /><span>Dit is geen typefout<small>${vreemd === 1 ? 'Eén getal wijkt' : `${vreemd} getallen wijken`} veel af van eerst en van gewoon</small></span></label>`
+          : nothing
+      }
+      <div class="actierij los"><button class="knop" @click=${() => x.klaar(false)}>Terug</button><button class="knop groen" ?disabled=${!!vreemd && !x.ja} @click=${() => x.klaar(true)}>Bewaar</button></div>`,
+  );
+}
+interface Bewaard {
+  regels: Regels;
+  wat: string;
+  terug: string;
+}
+const neemOver = (r: Bewaard): string => {
+  zetBeheerregels(r.regels);
+  beheer.terug = r.terug;
+  return punt(r.wat);
+};
+/** Bewaart een regel. Verandert er een instelling, dan komt eerst het overzicht van wat er verandert. */
+export async function regel(a: RegelActie): Promise<boolean> {
+  let l: Wijziging[] = [];
+  const kan = await doe(async () => {
+    l = (await vraagServer<{ wijzigingen: Wijziging[] }>('/api/beheer/regels', { ...a, proef: true })).wijzigingen;
+    return '';
+  });
+  if (!kan || (l.length && !(await kijkNa(l)))) return false;
+  return doe(async () => {
+    const wat = neemOver(await vraagServer<Bewaard>('/api/beheer/regels', { ...a, gezien: true }));
+    if (a.d === 'gewoon') vulOpnieuw();
+    return wat;
+  });
+}
+/** De bladen vullen zich opnieuw met wat er nu geldt. */
+const vulOpnieuw = (): void => {
+  v.prijs = v.begin = v.drone = null;
+  for (const los of LATENLOS) los();
+};
+const draaiTerug = (): void =>
+  void doe(async () => {
+    const wat = neemOver(await vraagServer<Bewaard>('/api/beheer/regelsterug', {}));
+    vulOpnieuw();
+    return wat;
   });
 export const melding = (): TemplateResult =>
-  html`${beheer.fout ? html`<p class="fout" role="alert">${beheer.fout}</p>` : nothing}${beheer.goed ? html`<p class="goed" role="status">${beheer.goed}</p>` : nothing}`;
+  html`${beheer.fout ? html`<p class="fout" role="alert">${beheer.fout}</p>` : nothing}${beheer.goed ? html`<p class="goed" role="status">${beheer.goed}</p>` : nothing}${
+    beheer.goed && beheer.terug
+      ? html`<p class="in0"><button class="knop" ?disabled=${beheer.bezig} @click=${draaiTerug}>Draai deze wijziging terug</button></p>`
+      : nothing
+  }`;
+/** Op het blad met alle instellingen kan het later ook nog. */
+export const terugblok = (): TemplateResult | typeof nothing =>
+  beheer.terug
+    ? html`<section class="vak"><h2>Laatste wijziging</h2><div class="blok"><p>${punt(beheer.terug)}</p><button class="knop" ?disabled=${beheer.bezig} @click=${draaiTerug}>Draai terug</button></div></section>`
+    : nothing;
 const cijfer = (c: number): TemplateResult =>
     c ? html`<span class="cijfer ${cijferKlas(c)}">${getal(c)}</span>` : html`<span></span>`,
   leeg = (t: string): TemplateResult => html`<p class="leeg">${t}</p>`;
@@ -200,7 +276,7 @@ export function naarTab(t: Tab): void {
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu',
     wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined;
-  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'extra' ? extrabeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}
+  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'extra' ? extrabeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${navenster()}
     ${
       beheer.open
         ? venster(

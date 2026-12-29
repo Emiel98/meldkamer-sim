@@ -2,13 +2,16 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { MELDINGEN } from '../spel/meldingen';
 import { STANDAARDERGER, type ErgerRegels } from '../spel/regels';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
 
 /** Meldingen die uit de hand kunnen lopen: hoe vaak dat gebeurt, en vanaf wanneer hulp te laat is. */
 type Vorm = { aan: string; kans: string; /** procenten boven de streeftijd */ extra: string };
 let f: Vorm | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 const uit = (r: ErgerRegels): Vorm => ({
   aan: r.aan ? '1' : '',
   kans: String(r.kans),

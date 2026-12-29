@@ -492,6 +492,48 @@
   gap: 6px;
   align-items: center;
 }
+.prijsveld .procent input {
+  min-width: 0;
+  padding-inline: 10px;
+}
+/* Nakijken voordat een instelling voor iedereen geldt */
+.nakijken {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow: auto;
+  border: 1px solid var(--lijn);
+}
+.nakijken li {
+  border-left: 5px solid transparent;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.nakijken li + li {
+  border-top: 1px solid var(--lijn);
+}
+.nakijken li > span:last-child {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+.nakijken s {
+  color: var(--s);
+  font-size: 14px;
+}
+.nakijken .vreemd {
+  border-left-color: #ffa63d;
+}
+.nakijken em {
+  display: block;
+  color: #ffa63d;
+  font-size: 14px;
+  font-style: normal;
+}
 .prijsveld .uitkomst {
   text-align: right;
   padding-right: 20px;

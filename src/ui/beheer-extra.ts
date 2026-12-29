@@ -20,7 +20,7 @@ import {
   type Pluskey,
 } from '../spel/plus';
 import { plus } from '../spel/regels';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { ic } from './icons';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
@@ -31,6 +31,9 @@ type Vorm = Record<Pluskey, string>;
 let f: Vorm | null = null,
   blad: Plusblad = 'delen',
   vloot: Vloot = 'po';
+LATENLOS.push(() => {
+  f = null;
+});
 /** De voertuigen staan per dienst bij elkaar. De marechaussee heeft een eigen tabblad, al telt die mee als politie. */
 type Vloot = 'po' | 'br' | 'am' | 'km';
 const VLOOTNAAM: Record<Vloot, string> = { po: 'Politie', br: 'Brandweer', am: 'Ambulance', km: 'Marechaussee' };
@@ -238,7 +241,7 @@ export function extrabeheer(): TemplateResult {
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders.length || !goed || beheer.bezig} @click=${() =>
       void regel({ d: 'plus', plus: Object.fromEntries(anders.map((k) => [k, waarde(w[k])])) }).then((ok) => {
         if (ok) f = null;
-        scrollTo({ top: 0 });
+        if (ok || beheer.fout) scrollTo({ top: 0 });
         ververs();
       })}>${anders.length ? `Bewaar ${anders.length} ${anders.length === 1 ? 'wijziging' : 'wijzigingen'}` : 'Niets gewijzigd'}</button>${
       anders.length

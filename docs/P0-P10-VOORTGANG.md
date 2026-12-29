@@ -57,6 +57,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `e949341` | Meer brandweerwagens met eigen tank | Geslaagd | Geslaagd |
 | `f4d833a` | Minimaal en maximaal aantal mensen per voertuig | Geslaagd | Geslaagd |
 | `743448b` | Dubbele taak, nieuwe voertuigen bij politie, ambulance en marechaussee | Geslaagd | Geslaagd |
+| `87778ee` | Aanhangers, schuim, gevaarlijke stoffen, patiënten en verdachten meenemen | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

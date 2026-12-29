@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { SpelerInfo } from '../spel/account';
 import { ARTIKEL, ARTIKELEN, BETAALDIENST, heleMunten, munten, type Beurs, type Muntregels } from '../spel/munten';
-import { beheer, mag } from './beheer';
+import { beheer, mag, LATENLOS } from './beheer';
 import { doe, klik, regel } from './beheer-delen';
 import { vraagServer } from './net';
 import { segment, ververs } from './staat';
@@ -15,6 +15,9 @@ let f: {
   artikel: Record<string, Tekst>;
   pakket: { munten: string; euro: string }[];
 } | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 const uitRegels = (r: Muntregels) => ({
   aan: r.aan,
   kopen: r.kopen,

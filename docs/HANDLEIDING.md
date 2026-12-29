@@ -103,6 +103,7 @@ Ga naar `/beheer`.
 - **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon, cijfers en hoe lang een melding duurt: de werktijd, hoeveel extra voertuigen schelen, hoeveel er meehelpen en een maximum. Kijk je mee met een speler, dan staat bij een open incident hoe lang het ongeveer nog duurt. De speler ziet dat niet.
 - **Acties, Extra:** onderdelen van het spel aan of uit zetten en instellen, zoals de cellen. Hier staan ook rijtijden, uitruktijden, ervaring, onderhoud, kansen, patiënten, salaris per prioriteit en niveaus.
 - **Systeem, Instellingen:** alle instellingen op een rij. Je ziet wat er nu geldt en wat gewoon is. Met **Zet terug** krijgt een instelling zijn gewone waarde, en onderaan zet je alles in één keer terug.
+- **Nakijken:** bewaar je een instelling, dan zie je eerst wat er verandert, met de oude en de nieuwe waarde. Een getal dat veel afwijkt, valt op en moet je apart bevestigen. Daarna kun je de laatste wijziging terugdraaien, zolang er niets anders is veranderd.
 - **Geld en groei:** prijzen, begin, groei en premium.
 - **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

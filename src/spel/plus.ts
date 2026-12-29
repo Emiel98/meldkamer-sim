@@ -232,6 +232,8 @@ const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid
     min: number,
     max: number,
   ): Plusveld => ({ naam, uitleg, eenheid, gewoon, min, max });
+/** Twee meer dan gewoon is genoeg speling. Zo wordt een typefout nooit een bus met negen verdachten extra. */
+const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
   plan: {
     planAan: aan('Geplande inzetten', 'Staat dit uit, dan komen er geen nieuwe bij.'),
@@ -336,9 +338,9 @@ export const PLUSVELD = {
     waterOVD: getal('In de auto van de officier', 'Bij 0 heeft hij geen water bij zich.', 'liter', 0, 0, 20000),
   },
   ploeg: {
-    patAMB: getal('Ambulance: patiënten', 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 1, 9),
-    celNH: getal(`${ROL.NH}: verdachten`, 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 0, 9),
-    celVK: getal(`${ROL.VK}: verdachten`, 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 0, 9),
+    patAMB: getal('Ambulance: patiënten', 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 1, hooguit(1)),
+    celNH: getal(`${ROL.NH}: verdachten`, 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 0, hooguit(1)),
+    celVK: getal(`${ROL.VK}: verdachten`, 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 0, hooguit(1)),
     ploegSnel: getal(
       'Sneller klaar per extra persoon',
       'Voor iedereen boven het minimum, op de voertuigen die er staan. Samen telt het voor hooguit vijf mensen.',
@@ -349,8 +351,14 @@ export const PLUSVELD = {
     ),
     ...(Object.fromEntries(
       (Object.keys(BEMAND) as Rol[]).flatMap((r) => [
-        [`ploeg${r}`, getal(`${ROL[r]}: minimaal`, 'Zoveel moeten erop.', 'stuks', BEMAND[r], 1, 9)],
-        [`plek${r}`, getal(`${ROL[r]}: maximaal`, 'Zoveel kunnen erop.', 'stuks', PLEK[r], 1, 9)],
+        [
+          `ploeg${r}`,
+          getal(`${ROL[r]}: minimaal aantal mensen`, 'Zoveel moeten erop.', 'stuks', BEMAND[r], 1, hooguit(PLEK[r])),
+        ],
+        [
+          `plek${r}`,
+          getal(`${ROL[r]}: maximaal aantal mensen`, 'Zoveel kunnen erop.', 'stuks', PLEK[r], 1, hooguit(PLEK[r])),
+        ],
       ]),
     ) as Record<`${'ploeg' | 'plek'}${Rol}`, Plusveld>),
   },
@@ -383,7 +391,7 @@ export const PLUSVELD = {
                   'stuks',
                   gewoonCel({ rol: x.rol, type: u }),
                   0,
-                  9,
+                  hooguit(gewoonCel({ rol: x.rol, type: u })),
                 ),
               }
             : {}),
@@ -395,12 +403,26 @@ export const PLUSVELD = {
                   'stuks',
                   WAT[u].pat ?? 1,
                   1,
-                  9,
+                  hooguit(WAT[u].pat ?? 1),
                 ),
               }
             : {}),
-          [`${u}Ploeg`]: getal(`${x.naam}: minimaal`, 'Zoveel mensen moeten erop.', 'stuks', x.bemand, 1, 9),
-          [`${u}Plek`]: getal(`${x.naam}: maximaal`, 'Zoveel mensen kunnen erop.', 'stuks', x.plek, 1, 9),
+          [`${u}Ploeg`]: getal(
+            `${x.naam}: minimaal aantal mensen`,
+            'Zoveel mensen moeten erop.',
+            'stuks',
+            x.bemand,
+            1,
+            hooguit(x.plek),
+          ),
+          [`${u}Plek`]: getal(
+            `${x.naam}: maximaal aantal mensen`,
+            'Zoveel mensen kunnen erop.',
+            'stuks',
+            x.plek,
+            1,
+            hooguit(x.plek),
+          ),
           [`${u}Uitruk`]: getal(`${x.naam}: uitrukken`, 'Bij prioriteit 1.', 'sec', x.uitruk, 5, 600),
         },
       ];

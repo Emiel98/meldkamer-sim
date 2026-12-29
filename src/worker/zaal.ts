@@ -1,3 +1,4 @@
+import { wijzigingen } from '../spel/instellingen';
 import { MEERSTRATEN } from '../spel/straatzoek';
 import type { Plek } from '../spel/gebied';
 import { type Fout, keurVersie, telFout, verseFouten } from '../spel/fouten';
@@ -90,6 +91,14 @@ const naamVan = (v: unknown): string =>
         .slice(0, 24)
     : '') || 'Centralist';
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
+
+/** De regels van voor de laatste wijziging, zolang er daarna niets anders veranderde. */
+interface Terugweg {
+  r: Regels;
+  v: number;
+  wat: string;
+  recht: Recht;
+}
 
 interface ZaalEnv extends StatusEnv {
   /** staat alleen aan bij de testomgeving */ OMGEVING?: string;
@@ -211,6 +220,18 @@ export class Zaal extends DurableObject<ZaalEnv> {
   private async regels(): Promise<Regels> {
     return { ...STANDAARDREGELS, ...(await this.ctx.storage.get<Regels>('regels')) };
   }
+  /** Is de laatste wijziging van de regels nog terug te draaien? Dan staat hier wat dat was. */
+  private async kanTerug(): Promise<string> {
+    const x = await this.ctx.storage.get<Terugweg>('regels-terug');
+    return x && x.v === (await this.regels()).v ? x.wat : '';
+  }
+  private async bewaarRegels(r: Regels, wat: string, log: (wat: string) => Promise<void>): Promise<Response> {
+    await this.ctx.storage.put('regels', r);
+    await this.zetWekker(r);
+    await log(wat);
+    await this.seintje();
+    return json({ regels: r, wat, terug: await this.kanTerug() });
+  }
   async regelTekst(): Promise<string> {
     return JSON.stringify(await this.regels());
   }
@@ -265,40 +286,44 @@ export class Zaal extends DurableObject<ZaalEnv> {
         : json({
             log: [...(await this.ctx.storage.list<Logregel>({ prefix: 'log:', reverse: true, limit: 200 })).values()],
           });
-    if (pad === '/api/beheer/regels' && req.method === 'GET') return json({ regels: await this.regels() });
+    if (pad === '/api/beheer/regels' && req.method === 'GET')
+      return json({ regels: await this.regels(), terug: await this.kanTerug() });
     if (pad === '/api/beheer/regels' && req.method === 'POST') {
       const t = await req.text();
       if (t.length > 40_000) return json({ fout: 'Dit is te veel.' }, 413);
-      let a: RegelActie;
+      let a: RegelActie & { proef?: unknown; gezien?: unknown };
       try {
-        a = JSON.parse(t) as RegelActie;
+        a = JSON.parse(t) as typeof a;
       } catch {
         return json({ fout: 'Onleesbaar' }, 400);
       }
-      if (
-        !mag(
+      const recht: Recht =
           a?.d === 'bericht'
             ? 'berichten'
             : a?.d === 'premium' || a?.d === 'munten' || (a?.d === 'gewoon' && /^(premium|munten)/.test(String(a.id)))
               ? 'premium'
               : 'regels',
-        )
-      )
-        return MAGNIET;
-      const u = doeRegels(
-        await this.regels(),
-        a,
-        NL,
-        GEWOON,
-        Date.now(),
-        b64(crypto.getRandomValues(new Uint8Array(6))),
-      );
+        oud = await this.regels();
+      if (!mag(recht)) return MAGNIET;
+      const u = doeRegels(oud, a, NL, GEWOON, Date.now(), b64(crypto.getRandomValues(new Uint8Array(6))));
       if ('fout' in u) return json(u, 400);
-      await this.ctx.storage.put('regels', u.r);
-      await this.zetWekker(u.r);
-      await log(u.wat);
-      await this.seintje();
-      return json({ regels: u.r, wat: u.wat });
+      const anders = wijzigingen(oud, u.r, GEWOON);
+      // Eerst laten zien wat er verandert. Zonder dat bewaart de server geen getal dat op een typefout lijkt.
+      if (a.proef) return json({ wijzigingen: anders });
+      if (!a.gezien && anders.some((x) => x.opvallend))
+        return json({ fout: 'Kijk deze wijziging eerst na.', wijzigingen: anders }, 409);
+      if (anders.length)
+        await this.ctx.storage.put('regels-terug', { r: oud, v: u.r.v, wat: u.wat, recht } satisfies Terugweg);
+      else await this.ctx.storage.delete('regels-terug');
+      return this.bewaarRegels(u.r, u.wat, log);
+    }
+    if (pad === '/api/beheer/regelsterug' && req.method === 'POST') {
+      const x = await this.ctx.storage.get<Terugweg>('regels-terug'),
+        nu = await this.regels();
+      if (!x || x.v !== nu.v) return json({ fout: 'Er is intussen iets anders veranderd. Zet het zelf terug.' }, 409);
+      if (!mag(x.recht)) return MAGNIET;
+      await this.ctx.storage.delete('regels-terug');
+      return this.bewaarRegels({ ...x.r, v: nu.v + 1 }, `Teruggedraaid: ${x.wat}`, log);
     }
     if (pad === '/api/beheer/korps' && req.method === 'POST') {
       const d = (await req.json().catch(() => null)) as { sleutel?: string; actie?: BeheerActie } | null,

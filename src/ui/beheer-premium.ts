@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { SpelerInfo } from '../spel/account';
 import { heeftPremium, PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type PremiumRegels } from '../spel/premium';
-import { beheer, haalAccounts, mag } from './beheer';
+import { beheer, haalAccounts, mag, LATENLOS } from './beheer';
 import { doe, eerst, klik, melding, openSpeler, regel, zeker } from './beheer-delen';
 import { muntbeheer, muntengeven } from './beheer-munten';
 import { ic } from './icons';
@@ -15,6 +15,9 @@ const dag = (t: number): string =>
   einde = (tot: number): string => (tot ? `Tot en met ${dag(tot)}` : 'Zonder einddatum'),
   twee = (n: number): string => String(n).padStart(2, '0');
 let f: PremiumRegels | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 export function premium(): TemplateResult {
   const nu = volledig(beheer.regels.premium),
     w = (f ??= structuredClone(nu)),

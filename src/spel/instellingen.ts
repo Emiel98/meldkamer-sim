@@ -2,7 +2,17 @@
 import { DIENST, DIENSTEN, ROL, type Rol } from './eenheden';
 import { AANTALMK, keurGebied, MKNAAM, STANDAARDGEBIED } from './gebieden';
 import { keurGroei, STANDAARDGROEI, TREDENAAM } from './groei';
-import { PLUSGROEP, PLUSKEYS, plusFout, plusTekst, PLUSVELD, PLUSVELDEN, STANDAARDPLUS, type Plusgroep } from './plus';
+import {
+  PLUSGROEP,
+  PLUSKEYS,
+  plusFout,
+  plusTekst,
+  PLUSVELD,
+  PLUSVELDEN,
+  STANDAARDPLUS,
+  type Plusgroep,
+  type Pluskey,
+} from './plus';
 import { PREMIUMDEEL, PREMIUMDELEN, volledig } from './premium';
 import { DEEL, DELEN, EENHEID, REALISMEGETAL, REALISMEVELD, STANDAARDREALISME } from './realisme';
 import {
@@ -337,6 +347,43 @@ export function instellingen(r: Regels, g: Gewoon): Instelling[] {
       const a = haal(nu, id),
         b = haal(std, id);
       return { id, t, groep, naam, ...(bij ? { bij } : {}), nu: toon(a), gewoon: toon(b), anders: !zelfde(a, b) };
+    }),
+  );
+}
+
+/** Eén instelling die verandert, zoals het beheer hem ziet voordat hij wordt bewaard. */
+export interface Wijziging {
+  naam: string;
+  oud: string;
+  nu: string;
+  /** een sprong die op een typefout lijkt */ opvallend?: true;
+}
+/** Zoveel keer meer of minder dan eerst valt op. */
+const SPRONG = 2.5;
+function valtOp(oud: unknown, nu: unknown, gewoon: unknown): boolean {
+  if (typeof oud !== 'number' || typeof nu !== 'number' || nu === gewoon) return false;
+  const ver = (van: number): boolean => (van === 0 || nu === 0 ? van !== nu : Math.max(nu / van, van / nu) >= SPRONG);
+  // Dicht bij de gewone waarde is nooit vreemd, ook niet als er eerst iets heel anders stond.
+  return ver(oud) && (typeof gewoon !== 'number' || ver(gewoon));
+}
+/** Alles wat er tussen deze twee verandert. */
+export function wijzigingen(oud: Regels, nu: Regels, g: Gewoon): Wijziging[] {
+  const a = vol(oud, g),
+    b = vol(nu, g),
+    std = vol(STANDAARDREGELS, g);
+  return alle(g).flatMap(({ rijen }) =>
+    rijen.flatMap(([id, naam, toon]): Wijziging[] => {
+      const x = haal(a, id),
+        y = haal(b, id);
+      if (zelfde(x, y)) return [];
+      // Aan of uit is geen getal waar je je in vertypt.
+      const schakelt =
+        toon === aan ||
+        toon === janee ||
+        (id.startsWith('plus.') && PLUSVELDEN[id.slice(5) as Pluskey].eenheid === 'aan');
+      return [
+        { naam, oud: toon(x), nu: toon(y), ...(!schakelt && valtOp(x, y, haal(std, id)) ? { opvallend: true } : {}) },
+      ];
     }),
   );
 }

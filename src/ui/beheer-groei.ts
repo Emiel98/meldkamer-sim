@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { duurder, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from '../spel/groei';
 import { euro, POSTSOORT } from '../spel/korps';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
 import { gebiedbeheer } from './beheer-gebied';
 import { segment, ververs } from './staat';
@@ -13,6 +13,9 @@ type Getal = 'post' | 'wagen' | 'mens' | 'cadeau' | 'week';
 const GETALLEN: Getal[] = ['post', 'wagen', 'mens', 'cadeau', 'week'],
   KOLOM = ['na', 'posten', 'wagens'] as const;
 let f: Vorm | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 const uit = (g: GroeiRegels): Vorm => ({
   aan: g.aan ? '1' : '',
   ...Object.fromEntries(GETALLEN.map((k) => [k, String(g[k])])),

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { rijMaal } from '../src/spel/bijzonder';
-import { instellingen } from '../src/spel/instellingen';
+import { instellingen, wijzigingen } from '../src/spel/instellingen';
 import { GEWOON, pechKans, rang, salaris, uitrukVan, WAGEN } from '../src/spel/korps';
 import { beginNiveau, telNiveau, trede } from '../src/spel/niveau';
 import { keurPlus, plusFout, PLUSKEYS, PLUSVELDEN, UITRUK, type PlusRegels } from '../src/spel/plus';
@@ -153,5 +153,34 @@ describe('wat eerst vast in het spel zat', () => {
       expect(i.status, m).toBe('gesloten');
       expect(betrouwbaar(s), m).toBe(true);
     }
+  });
+});
+
+describe('nakijken voordat het bewaard wordt', () => {
+  const zet = (plus: Record<string, number>, oud: Regels = STANDAARDREGELS) =>
+    wijzigingen(oud, { ...oud, plus: { ...oud.plus, ...plus } }, GEWOON);
+  it('laat zien wat er verandert, met de oude en de nieuwe waarde', () => {
+    expect(zet({})).toEqual([]);
+    expect(zet({ plekTS: 7 })).toEqual([{ naam: 'Tankautospuit: maximaal aantal mensen', oud: '6', nu: '7' }]);
+  });
+  it('waarschuwt bij een sprong die op een typefout lijkt', () => {
+    const vreemd = (plus: Record<string, number>, oud?: Regels): boolean => zet(plus, oud).some((x) => x.opvallend);
+    // Een nul te veel, een nul te weinig, of helemaal gratis.
+    expect([vreemd({ PBPrijs: 100000 }), vreemd({ PBPrijs: 1000 }), vreemd({ PBPrijs: 0 })]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([vreemd({ PBPrijs: 12000 }), vreemd({ plekTS: 8 }), vreemd({ PBAan: 0 })]).toEqual([false, false, false]);
+    // Terug naar gewoon is nooit vreemd.
+    expect(vreemd({ PBPrijs: PLUSVELDEN.PBPrijs.gewoon }, { ...STANDAARDREGELS, plus: { PBPrijs: 500000 } })).toBe(
+      false,
+    );
+  });
+  it('laat per voertuig hooguit twee mensen meer toe dan gewoon', () => {
+    expect([PLUSVELDEN.plekTS.max, PLUSVELDEN.PBPlek.max, PLUSVELDEN.PBCel.max, PLUSVELDEN.patAMB.max]).toEqual([
+      8, 8, 4, 3,
+    ]);
+    expect(keurPlus({ PBCel: 9 })).toMatchObject({ fout: expect.stringMatching(/kies 0 tot 4/) });
   });
 });
