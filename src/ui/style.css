@@ -3302,7 +3302,7 @@ button.mensrij:hover {
   border-bottom-color: var(--am);
 }
 .dienstrij .km {
-  border-bottom-color: #2456a8;
+  border-bottom-color: #a9b8ff;
 }
 @media (max-width: 560px) {
   .dienstrij.vier {
@@ -4018,7 +4018,7 @@ h3.in2 {
   border-bottom-color: var(--am);
 }
 .vlootkeuze .vloot.km {
-  border-bottom-color: #2456a8;
+  border-bottom-color: #a9b8ff;
 }
 .vlootkeuze .vloot[aria-pressed='true'] {
   background: #2a68ad;
@@ -4117,6 +4117,19 @@ h3.in2 {
 .hangrij small {
   display: block;
   font-size: 14px;
+}
+@media (max-width: 560px) {
+  .hangrij {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .hangrij .wagen {
+    width: 44px;
+    height: 22px;
+  }
+  .hangrij b {
+    overflow-wrap: anywhere;
+  }
 }
 .winkelkop {
   margin: 18px 0 8px;

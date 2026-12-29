@@ -8,7 +8,7 @@ import { isOudNieuw } from '../spel/bijzonder';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
 import { droneRegels, gebiedRegels, plus } from '../spel/regels';
-import { waterTekst } from '../spel/tank';
+import { schuim, waterTekst } from '../spel/tank';
 import { UITVOERING, UITVOERINGEN, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
 import { heeft, premiumeinde, topTempo } from './premium';
 import {
@@ -1528,7 +1528,7 @@ function hangblok(k: Korps, w: Wagen): TemplateResult | typeof nothing {
     const b = hangPrijs(h, nu),
       x = HANG[h],
       m = plus()[`${h}Extra`];
-    return html`<div class="hangrij">${tekenHang(h)}<span><b>${x.naam}</b><small>${x.uitleg}${m ? ` ${m}% meer water.` : ''}${x.spec ? ` Vraagt ${x.met === 1 ? 'één persoon' : `${x.met} mensen`} met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}.` : ''}</small></span><button class="knop ${b <= k.geld ? 'groen' : ''}" ?disabled=${st.bezig || b > k.geld} aria-label="${x.naam} voor ${euro(b)}" @click=${() => stuur({ d: 'hang', id: w.id, hang: h }, `${x.naam} hangt achter ${w.id}. In een dienst die al loopt rijdt hij nog niet mee.`)}>${euro(b)}</button></div>`;
+    return html`<div class="hangrij">${tekenHang(h)}<span><b>${x.naam}</b><small>${x.uitleg}${m ? ` ${m}% meer water.` : ''}${h === 'SA' ? ` ${plus().SASchuim.toLocaleString('nl-NL')} liter.` : ''}${x.spec ? ` Vraagt ${x.met === 1 ? 'één persoon' : `${x.met} mensen`} met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}.` : ''}</small></span><button class="knop ${b <= k.geld ? 'groen' : ''}" ?disabled=${st.bezig || b > k.geld} aria-label="${x.naam} voor ${euro(b)}" @click=${() => stuur({ d: 'hang', id: w.id, hang: h }, `${x.naam} hangt achter ${w.id}. In een dienst die al loopt rijdt hij nog niet mee.`)}>${euro(b)}</button></div>`;
   })}</section>`;
 }
 function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
@@ -1536,7 +1536,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
     b = bez.get(w.id)!,
     l = postenVoor(k, n, ROLDIENST[w.rol]).filter((p) => magOp(w.rol, p.soort)),
     x = wagenEis(w.rol, w.type, w.hang);
-  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${waterTekst(w) ? html`<p>Water: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
+  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}
     ${l.length > 1 ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }), 'Staat op') : html`<p>Staat op ${postNaam(w.post)}.</p>`}
     ${diensttijd(w)}
