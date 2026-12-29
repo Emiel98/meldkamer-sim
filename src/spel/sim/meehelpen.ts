@@ -1,4 +1,5 @@
 /** Extra voertuigen van de juiste soort: samen zijn ze ter plaatse eerder klaar. */
+import { rollenVan, type Soortig } from '../uitvoering';
 import { LEIDING, type Rol, type Vast } from '../eenheden';
 import type { Nodig } from '../meldingen';
 import { plus, realismeRegels } from '../regels';
@@ -27,12 +28,13 @@ const aantal = (l: Nodig[]): number => l.reduce((a, x) => a + x.n, 0);
 export const kanHelpen = (nodig: Nodig[], rol: Rol): boolean =>
   !ZORG.includes(rol) && !LEIDING.includes(rol) && nodig.some((x) => x.rol.includes(rol));
 /** Hoeveel voertuigen er meehelpen boven wat er nodig is. */
-export function helpers(nodig: Nodig[], rollen: Rol[]): number {
+export function helpers(nodig: Nodig[], l: Soortig[]): number {
   const nu: Rol[] = [];
   let over = 0;
-  for (const rol of rollen) {
-    if (aantal(tekort(nodig, [...nu, rol])) < aantal(tekort(nodig, nu))) nu.push(rol);
-    else if (kanHelpen(nodig, rol)) over++;
+  for (const v of l) {
+    const erbij = rollenVan(v);
+    if (aantal(tekort(nodig, [...nu, ...erbij])) < aantal(tekort(nodig, nu))) nu.push(...erbij);
+    else if (erbij.some((rol) => kanHelpen(nodig, rol))) over++;
   }
   return Math.min(meehelpers(), over);
 }

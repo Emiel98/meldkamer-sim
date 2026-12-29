@@ -59,7 +59,8 @@ export type Spec =
   | 'at'
   | 'heli'
   | 'pomp'
-  | 'boot';
+  | 'boot'
+  | 'paard';
 export interface Opleiding {
   naam: string;
   /** zo heet iemand die het kan */ titel: string;
@@ -134,6 +135,7 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     duur: 3 * UUR,
     voor: 'HEP',
   },
+  paard: { naam: 'Politie te paard', titel: 'Ruiter', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'ME' },
   pomp: { naam: 'Water over grote afstand', titel: 'Pompbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'WT' },
   boot: { naam: 'Varen met een reddingsboot', titel: 'Schipper', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'RB' },
 };
@@ -165,7 +167,9 @@ export function wagenEis(
   rol: Rol,
   type?: Uitvoering,
 ): { naam: string; prijs: number; bemand: number; plek: number; met: number; spec?: Spec; uitruk: number } {
-  const x = WAGEN[rol],
+  const g = WAGEN[rol],
+    u = type && UITVOERING[type],
+    x = u?.spec ? { ...g, spec: u.spec, met: u.met ?? 1, bemand: u.bemand } : g,
     p = plus(),
     bemand = type ? p[`${type}Ploeg`] : p[`ploeg${rol}`];
   return {
@@ -464,8 +468,11 @@ export const zitOp = (k: Korps, w: Wagen, b = bemanning(k)): Mens[] => {
   const q = b.get(w.id);
   return w.uit ? k.mensen.filter((m) => m.wagen === w.id) : q?.mensen.length ? q.mensen : (q?.deel ?? []);
 };
-const volgorde = (r: Rol): number =>
-  WAGEN[r].bemand === WAGEN[r].met ? 0 : !WAGEN[r].spec && r !== 'ZA' ? 1 : r === 'ZA' ? 3 : 2;
+const volgorde = ({ rol, type }: Wagen): number => {
+  const eigen = type && UITVOERING[type].spec;
+  if (eigen) return UITVOERING[type].met === UITVOERING[type].bemand ? 0 : 2;
+  return WAGEN[rol].bemand === WAGEN[rol].met ? 0 : !WAGEN[rol].spec && rol !== 'ZA' ? 1 : rol === 'ZA' ? 3 : 2;
+};
 /** Verdeelt de mensen per post over de voertuigen. Wie een vaste plek heeft, houdt die. Wie iets bijzonders kan, gaat eerst op zijn eigen voertuig. Wat in `eerst` staat, rijdt al en houdt zijn mensen. */
 export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
   const uit = new Map<string, Bezet>();
@@ -482,8 +489,7 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
     for (const w of k.wagens
       .filter((x) => x.post === post)
       .sort(
-        (a, b) =>
-          Number(eerst?.has(b.id) ?? false) - Number(eerst?.has(a.id) ?? false) || volgorde(a.rol) - volgorde(b.rol),
+        (a, b) => Number(eerst?.has(b.id) ?? false) - Number(eerst?.has(a.id) ?? false) || volgorde(a) - volgorde(b),
       )) {
       if (w.uit) {
         uit.set(w.id, { mensen: [], mist: 'Uit dienst' });

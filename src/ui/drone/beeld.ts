@@ -1,3 +1,4 @@
+import { type Uitvoering } from '../../spel/uitvoering';
 import { html, render, svg } from 'lit-html';
 import * as T from 'three';
 import { VONDST, type Drone } from '../../spel/drone';
@@ -23,7 +24,7 @@ export interface Bron {
   /** seconden tot de eenheden het zelf doen */ rest: () => number;
   tijd: () => number;
   eenheid: () => string;
-  wagens: () => { id: string; rol: Rol }[];
+  wagens: () => { id: string; rol: Rol; type?: Uitvoering }[];
   porto: () => { wie: string; jij: boolean; tekst: string }[];
   stuur: (wat: 'kijk' | 'vlieg' | 'meld' | 'stuk', x?: string) => void;
   dicht: () => void;
@@ -477,7 +478,7 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
           teken_();
         }),
         laadMensen(),
-        laadDienst(o.wagens().map((q) => q.rol)),
+        laadDienst(o.wagens()),
         ...(['kantelwagen'].includes(o.m) ? [laadAutos(['vracht'])] : []),
       ]);
       if (weg) return;

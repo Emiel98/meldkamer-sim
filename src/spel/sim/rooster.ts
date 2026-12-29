@@ -1,4 +1,5 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
+import { heeftRol, rollenVan } from '../uitvoering';
 import { extraDruk, kanNu } from '../bijzonder';
 import { type Eenheid, eigenVloot, heeftDienst, type Rol, type Vast, vloot } from '../eenheden';
 import { gebruikEigen } from '../eigen';
@@ -128,7 +129,7 @@ export function voertuigenErbij(s: Spel): void {
 export const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
 
 /** Alleen wat deze meldkamer kan sturen, telt als nodig. */
-export const kanRol = (l: Rol[]): boolean => vloot().some((v) => l.includes(v.rol));
+export const kanRol = (l: Rol[]): boolean => vloot().some((v) => heeftRol(v, l));
 
 /** Is er in dit gebied een plek voor deze melding? */
 export const heeftPlek = (m: Melding): boolean =>
@@ -138,13 +139,13 @@ export const heeftPlek = (m: Melding): boolean =>
   (!m.jacht || kanRol(JAAGT));
 
 /** Een melding komt vanzelf alleen als je de eerste inzet helemaal zelf kunt sturen. Het beheer mag hem ook geven als dat niet kan. */
-export const past = (m: Melding, heb = eigenVloot().map((v) => v.rol)): boolean =>
+export const past = (m: Melding, heb = eigenVloot().flatMap(rollenVan)): boolean =>
   !tekort(m.nodig, heb).length && heeftPlek(m);
 
 /** Wat er op dat moment in dienst is. Een voertuig met diensttijden telt buiten die tijd niet mee. */
 export const heeftDan = (s: Spel, t = s.tijd): Rol[] => {
   const uur = uurNu(s, t);
-  return eigenVloot().flatMap((v) => (heeftDienst(v, uur) ? [v.rol] : []));
+  return eigenVloot().flatMap((v) => (heeftDienst(v, uur) ? rollenVan(v) : []));
 };
 /** Hoort deze melding bij het uur en de maand waarin hij komt? */
 export const opTijd = (s: Spel, m: Melding, t = s.tijd): boolean =>

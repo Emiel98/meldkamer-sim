@@ -1,3 +1,4 @@
+import { type Uitvoering } from './uitvoering';
 import { vast, type Dienst, type Rol, type Status } from './eenheden';
 import { adressen, afstandM, plek, type LL } from './gebied';
 import { rijMaal } from './bijzonder';
@@ -15,6 +16,7 @@ export interface Dekbron {
   ll: LL;
   uitruk: number;
   rol: Rol;
+  type?: Uitvoering;
 }
 const VRIJ: Status[] = ['VR', 'OP', 'SB', 'TR'];
 /** Waar hulp vandaan komt: van de posten als alles binnen staat, of van waar je vrije eenheden nu zijn. */
@@ -24,9 +26,9 @@ export function bronnen(s: Spel, d: Dienst, nu: boolean): Dekbron[] {
     if (v.weg || !DEKROL[d].includes(v.rol)) return [];
     if (nu)
       return VRIJ.includes(e.status) && !e.incident
-        ? [{ ll: e.ll, uitruk: (e.status === 'OP' ? v.uitruk : 10) * vertrekMaal(1), rol: v.rol }]
+        ? [{ ll: e.ll, uitruk: (e.status === 'OP' ? v.uitruk : 10) * vertrekMaal(1), rol: v.rol, type: v.type }]
         : [];
-    return [{ ll: plek(v.thuis).ll, uitruk: v.uitruk * vertrekMaal(1), rol: v.rol }];
+    return [{ ll: plek(v.thuis).ll, uitruk: v.uitruk * vertrekMaal(1), rol: v.rol, type: v.type }];
   });
 }
 /** Tijd in seconden tot de eerste er is, of oneindig zonder voertuig. */
@@ -34,7 +36,7 @@ export function eersteBij(b: Dekbron[], ll: LL, maal = 1): number {
   let t = Infinity;
   for (const x of b) {
     if (x.uitruk >= t) continue;
-    const q = x.uitruk + schatRit(x.ll, ll, { prio: 1, soort: wagensoort(x.rol) }) * maal;
+    const q = x.uitruk + schatRit(x.ll, ll, { prio: 1, soort: wagensoort(x) }) * maal;
     if (q < t) t = q;
   }
   return t;

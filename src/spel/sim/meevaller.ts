@@ -1,4 +1,5 @@
 /** Het valt mee: wie ter plaatse is, ziet dat niet iedereen nodig is, en de rest kan terug. */
+import { rollenVan } from '../uitvoering';
 import { type Eenheid, LEIDING, type Rol, ROLDIENST, vast } from '../eenheden';
 import { type Melding, melding, soort, type Waar } from '../meldingen';
 import { plus, realismeRegels } from '../regels';
@@ -27,7 +28,7 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
       ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],
-    nu = [...er, ...z.geweest].map(rolVan);
+    nu = [...er, ...z.geweest].flatMap((x) => rollenVan(vast(x)));
   const weg: string[] = [];
   // Wie al rijdt, gaat voor op wie nog moet vertrekken.
   for (const x of komt.sort((a, b) => Number(rijdt(s, b)) - Number(rijdt(s, a)))) {
@@ -35,7 +36,8 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
     if (LEIDING.includes(rol) || rol === 'RR') continue;
     // Elke patiënt heeft een eigen ambulance nodig, ook de tweede.
     if (pat.length && ['AMB', 'ZA'].includes(rol)) continue;
-    if (aantal(tekort(nodig, [...nu, rol])) < aantal(tekort(nodig, nu))) nu.push(rol);
+    const erbij = rollenVan(vast(x));
+    if (aantal(tekort(nodig, [...nu, ...erbij])) < aantal(tekort(nodig, nu))) nu.push(...erbij);
     else weg.push(x);
   }
   return weg;

@@ -1,6 +1,7 @@
+import { rijdtAls, type Soortig } from './uitvoering';
 import { afstandM, plek, type LL } from './gebied';
 import { plus } from './regels';
-import type { Deel, Rit, Rol } from './eenheden';
+import type { Deel, Rit } from './eenheden';
 /** `s`: per stuk weg het laatste punt en de seconden bij gewoon rijden. Ontbreekt bij routes van voor de echte snelheden. */
 export interface RouteData {
   lijn: string;
@@ -135,8 +136,12 @@ const pak = (r: Routes, d: Deel): Route =>
 export type Prio = 1 | 2 | 3;
 /** Een zware brandweerwagen rijdt langzamer dan een auto, een motor juist sneller. */
 export type Wagensoort = 'licht' | 'zwaar' | 'motor';
-export const wagensoort = (rol: Rol): Wagensoort =>
-  ['TS', 'HW', 'HV', 'WO', 'WT', 'RB'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
+export const wagensoort = (v: Soortig): Wagensoort => {
+  const eigen = rijdtAls(v),
+    rol = typeof v === 'string' ? v : v.rol;
+  if (eigen) return eigen;
+  return ['TS', 'HW', 'HV', 'WO', 'WT', 'RB'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
+};
 export interface Wijze {
   prio?: Prio;
   soort?: Wagensoort;

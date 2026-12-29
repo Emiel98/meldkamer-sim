@@ -1,5 +1,5 @@
 /** Verdachten naar het bureau of de gevangenis brengen. */
-import { type Eenheid, type Rol, vast } from '../eenheden';
+import { type Eenheid, eigenVloot, type Rol, vast, type Vast } from '../eenheden';
 import { plekNaam } from '../gebied';
 import { melding, type Melding, soort, type Waar } from '../meldingen';
 import type { Prio, Routes } from '../route';
@@ -9,9 +9,49 @@ import { nieuwIncident } from './gesprek';
 import { praat, zend } from './porto';
 import { los, naarHuis, vertrek } from './rijden';
 import { klaar } from './stap';
+import { nodigNu } from './kiezen';
+import { plus } from '../regels';
+import { gewoonCel, isBlauw } from '../uitvoering';
 import type { Afloop, Incident, Spel, Zaak } from './types';
 
 export const CELROL: Rol[] = ['NH', 'VK'];
+/** Hoeveel verdachten er in dit voertuig mee kunnen, zoals het beheer het heeft ingesteld. */
+export const celPlek = (v: Vast): number => (v.type && isBlauw(v.type) ? plus()[`${v.type}Cel`] : gewoonCel(v));
+/** Kan er een verdachte mee? Heeft een korps alleen motoren, dan regelen die het vervoer zelf. */
+export const neemtMee = (v: Vast): boolean =>
+  celPlek(v) > 0 || (CELROL.includes(v.rol) && !eigenVloot().some((x) => celPlek(x) > 0));
+/** Verdeelt de verdachten over wie er is. Een bus neemt er meer tegelijk mee. */
+export function verdeel(l: Eenheid[], n: number): { e: Eenheid; n: number }[] {
+  const uit: { e: Eenheid; n: number }[] = [];
+  let over = n;
+  for (const e of [...l].sort((a, b) => celPlek(vast(b.id)) - celPlek(vast(a.id)))) {
+    if (over < 1) break;
+    const k = Math.min(over, Math.max(1, celPlek(vast(e.id))));
+    uit.push({ e, n: k });
+    over -= k;
+  }
+  return uit;
+}
+/** Zijn er alleen agenten die niemand mee kunnen nemen, dan vraagt de eerste om een auto. */
+export function vraagAuto(s: Spel, i: Incident, z: Zaak, m: Melding, er: Eenheid[]): void {
+  if (z.celauto || !er.length || (!m.cel && !pakAantal(m, z.hoe))) return;
+  const po = er.filter((e) => CELROL.includes(vast(e.id).rol));
+  if (!po.length || er.some((e) => neemtMee(vast(e.id)))) return;
+  if (i.eenheden.some((x) => neemtMee(vast(x)))) return;
+  z.celauto = true;
+  const n = Math.max(
+    0,
+    ...nodigNu(z)
+      .filter((x) => x.rol.includes('NH'))
+      .map((x) => x.n),
+  );
+  z.extra.push({ rol: ['NH'], n: n + 1 });
+  praat(s, po[0], 'Een verdachte kan bij ons niet mee. Graag een politieauto.', {
+    vraag: true,
+    incident: i.id,
+    rol: ['NH'],
+  });
+}
 /** Hoeveel verdachten er mee moeten. Kwam de politie te laat, dan kan hij al weg zijn. */
 export const pakAantal = (m: Melding, hoe: Afloop = 'goed'): number =>
   !m.verdacht ? 0 : hoe === 'goed' ? m.verdacht.n : (m.verdacht.pak?.[hoe] ?? m.verdacht.n);
@@ -36,7 +76,7 @@ function metVerdachte(s: Spel, r: Routes, i: Incident, e: Eenheid, naar: string,
 }
 
 /** Na een aanhouding maakt de eenheid zelf een vervolgmelding. Geeft het bureau, of niets als er geen bureau is. */
-export function maakVervolg(s: Spel, r: Routes, i: Incident, e: Eenheid, m: Melding): string | undefined {
+export function maakVervolg(s: Spel, r: Routes, i: Incident, e: Eenheid, m: Melding, n = 1): string | undefined {
   const { kies: naar, dichtst, vol } = bureauVoor(s, e.ll);
   if (!naar) return undefined;
   const zid = id(s, 'z'),
@@ -52,24 +92,24 @@ export function maakVervolg(s: Spel, r: Routes, i: Incident, e: Eenheid, m: Meld
     geweest: [],
     vervolg: i.id,
     waar: { ...oud, naar: naar.id },
-    boef: { wie: m.verdacht!.wie },
+    boef: { wie: m.verdacht!.wie, ...(n > 1 ? { n } : {}) },
   };
-  const n = nieuwIncident(s, zid, e.id, e.id, { plek: i.plek, nr: i.nr, soort: 'arrestant', prio: 2 }, false);
-  n.ingezet.push(e.id);
-  n.eenheden.push(e.id);
-  n.gevaren = i.gevaren.filter((x) => x === 'wapens' || x === 'agressie');
+  const v = nieuwIncident(s, zid, e.id, e.id, { plek: i.plek, nr: i.nr, soort: 'arrestant', prio: 2 }, false);
+  v.ingezet.push(e.id);
+  v.eenheden.push(e.id);
+  v.gevaren = i.gevaren.filter((x) => x === 'wapens' || x === 'agressie');
   i.eenheden = i.eenheden.filter((x) => x !== e.id);
   for (const t of i.taken) if (t.eenheid === e.id) t.weg = true;
-  noteer(s, i, 'SYS', `${e.id} maakte vervolgmelding ${n.id}`);
-  noteer(s, n, e.id, `Vervolg op ${i.id}, ${i.soort ? soort(i.soort).naam.toLowerCase() : 'incident'}`);
-  noteer(s, n, e.id, `Verdachte: ${m.verdacht!.wie}`);
-  metVerdachte(s, r, n, e, naar.id, 2);
+  noteer(s, i, 'SYS', `${e.id} maakte vervolgmelding ${v.id}`);
+  noteer(s, v, e.id, `Vervolg op ${i.id}, ${i.soort ? soort(i.soort).naam.toLowerCase() : 'incident'}`);
+  noteer(s, v, e.id, `${n > 1 ? `${n} verdachten` : 'Verdachte'}: ${m.verdacht!.wie}`);
+  metVerdachte(s, r, v, e, naar.id, 2);
   if (vol)
     praat(s, e, `Alle bureaus zitten vol. Wij wachten bij ${plekNaam(naar.id)} tot er een cel vrij is.`, {
-      incident: n.id,
+      incident: v.id,
     });
   else if (naar.id !== dichtst!.id)
-    praat(s, e, `${plekNaam(dichtst!.id)} zit vol. Wij rijden door naar ${plekNaam(naar.id)}.`, { incident: n.id });
+    praat(s, e, `${plekNaam(dichtst!.id)} zit vol. Wij rijden door naar ${plekNaam(naar.id)}.`, { incident: v.id });
   return naar.id;
 }
 
@@ -77,14 +117,23 @@ export function maakVervolg(s: Spel, r: Routes, i: Incident, e: Eenheid, m: Meld
 export function haalOp(s: Spel, r: Routes, z: Zaak, w: Waar, incs: Incident[]): void {
   const b = (z.boef ??= { wie: '' });
   if (b.weg !== undefined) return;
-  const i = incs.find((x) => x.eenheden.some((q) => eenheid(s, q).status === 'TP' && CELROL.includes(vast(q).rol)));
+  const i = incs.find((x) => x.eenheden.some((q) => eenheid(s, q).status === 'TP' && neemtMee(vast(q))));
   if (!i) {
+    const j = incs.find((x) => x.eenheden.length);
+    if (j)
+      vraagAuto(
+        s,
+        j,
+        z,
+        melding(z.m),
+        incs.flatMap((x) => x.eenheden.map((q) => eenheid(s, q))).filter((e) => e.status === 'TP'),
+      );
     b.sinds = undefined;
     return;
   }
   const e = eenheid(
     s,
-    i.eenheden.find((q) => eenheid(s, q).status === 'TP' && CELROL.includes(vast(q).rol))!,
+    i.eenheden.find((q) => eenheid(s, q).status === 'TP' && neemtMee(vast(q)))!,
   );
   if (b.sinds === undefined) {
     b.sinds = s.tijd;

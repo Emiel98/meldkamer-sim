@@ -1,4 +1,5 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
+import { rollenVan } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { droneMaal, stapDrone } from '../drone';
@@ -56,7 +57,17 @@ import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
 import { kanRol, opnieuwPlannen, opTijd, past, plan, rust, verseWaar, voertuigenErbij } from './rooster';
 import { ruimte, volgende } from './ruimte';
 import type { Incident, Spel, Zaak } from './types';
-import { afgeleverd, CELROL, eersteVan, haalOp, maakVervolg, pakAantal } from './verdachte';
+import {
+  afgeleverd,
+  CELROL,
+  eersteVan,
+  haalOp,
+  maakVervolg,
+  pakAantal,
+  neemtMee,
+  verdeel,
+  vraagAuto,
+} from './verdachte';
 
 /** Een verdachte staat soms ver weg klaar. De afgesproken tijd laat genoeg ruimte om te rijden, plus tien minuten. */
 function aanrijtijd(s: Spel, m: Melding, w: number): number {
@@ -112,7 +123,7 @@ export function komtBinnen(s: Spel, r: Routes, mid: string, w: number, waar?: Wa
 
 /** Bij twee tegelijk komt er meteen een tweede spoedmelding, als er genoeg eenheden voor allebei zijn. */
 function tweedeErbij(s: Spel, m: Melding): void {
-  const rollen = vloot().map((v) => v.rol);
+  const rollen = vloot().flatMap(rollenVan);
   const kan = (m.lastig?.tegelijk ?? [])
     .flatMap((x) => vindMelding(x) ?? [])
     .filter(
@@ -284,7 +295,7 @@ const komers = (s: Spel, i: Incident, z: Zaak): Vast[] =>
       ...s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => wachtOp(s, x).map((e) => e.id)),
     ]),
   ].map(vast);
-const komenEr = (s: Spel, i: Incident, z: Zaak): Rol[] => komers(s, i, z).map((x) => x.rol);
+const komenEr = (s: Spel, i: Incident, z: Zaak): Rol[] => komers(s, i, z).flatMap(rollenVan);
 /** Eén incident: patiënten, extra hulp die nodig blijkt, en wanneer het klaar is. `gezien` onthoudt welke meldingen deze tel al aan de beurt waren. */
 function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<string>): void {
   if (i.status !== 'open') return;
@@ -350,6 +361,14 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
         praat(s, eerste, EXTERN[x].vraag, { vraag: true, incident: i.id, extern: x });
       }
     }
+  if (m.verdacht)
+    vraagAuto(
+      s,
+      i,
+      z,
+      m,
+      ter.map((id) => eenheid(s, id)),
+    );
   const mist = tekort(nodigNu(z), aanwezig(s, z)),
     alleenZorg = m.nodig.every((x) => ['AMB', 'ZA'].includes(x.rol[0]));
   const hulp =
@@ -357,7 +376,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
       ? 0
       : helpers(
           nodigNu(z),
-          ter.map((id) => vast(id).rol),
+          ter.map((id) => vast(id)),
         );
   if (mist.length && !groeit) stapAlvast(s, r, i, z, m);
   if (!mist.length && i.compleet === undefined && !groeit) {
@@ -382,7 +401,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
       );
     }
   } else if (mist.length && eerste && !i.zonder && s.tijd - (i.laatsteVraag ?? sinds ?? s.tijd) > 200) {
-    const komt = tekort(nodigNu(z), [...komenEr(s, i, z), ...z.geweest.map((x) => vast(x).rol)]);
+    const komt = tekort(nodigNu(z), [...komenEr(s, i, z), ...z.geweest.flatMap((x) => rollenVan(vast(x)))]);
     i.laatsteVraag = s.tijd;
     if (komt.length && (i.keer = (i.keer ?? 0) + 1) > 6) {
       i.zonder = true;
@@ -583,21 +602,30 @@ export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
   const mee = s.incidenten.filter((x) => x.zaak === i.zaak && x.status === 'open'),
     wie = mee.flatMap((x) => x.eenheden).find((x) => eenheid(s, x).status === 'TP');
   const brengt = m.verdacht
-    ? mee
-        .flatMap((x) => x.eenheden.map((q) => ({ x, e: eenheid(s, q) })))
-        .filter(({ e }) => e.status === 'TP' && CELROL.includes(vast(e.id).rol))
-        .slice(0, Math.max(0, pakAantal(m, s.zaken[i.zaak].hoe) - (s.zaken[i.zaak].alvast ?? 0)))
+    ? verdeel(
+        mee
+          .flatMap((x) => x.eenheden.map((q) => eenheid(s, q)))
+          .filter((e) => e.status === 'TP' && neemtMee(vast(e.id))),
+        pakAantal(m, s.zaken[i.zaak].hoe) - (s.zaken[i.zaak].alvast ?? 0),
+      )
     : [];
   let gebracht = false;
-  for (const { x, e } of brengt) {
+  for (const { e, n } of brengt) {
     e.sa = undefined;
-    const naar = maakVervolg(s, r, x, e, m);
+    const naar = maakVervolg(
+      s,
+      r,
+      mee.find((x) => x.eenheden.includes(e.id))!,
+      e,
+      m,
+      n,
+    );
     if (naar) {
       zend(
         s,
         e,
         {
-          tekst: `${gebracht ? 'Wij nemen de tweede verdachte mee' : 'Wij zijn hier klaar en nemen de verdachte mee'} naar ${plekNaam(naar)}. De vervolgmelding hebben wij zelf gemaakt.`,
+          tekst: `${gebracht ? 'Wij nemen ook een verdachte mee' : `Wij zijn hier klaar en nemen ${n > 1 ? `${n} verdachten` : 'de verdachte'} mee`} naar ${plekNaam(naar)}. De vervolgmelding hebben wij zelf gemaakt.`,
           incident: e.incident,
         },
         1,

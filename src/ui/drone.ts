@@ -69,7 +69,7 @@ export function openDrone(i: Incident): void {
         },
         tijd: () => nu().tijd,
         eenheid: () => (laatst = er()[0] ?? laatst) || 'je eenheden',
-        wagens: () => er().map((e) => ({ id: e, rol: vast(e).rol })),
+        wagens: () => er().map((e) => ({ id: e, rol: vast(e).rol, type: vast(e).type })),
         porto: () =>
           nu()
             .porto.filter((q) => q.incident === id)

@@ -55,6 +55,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `c428cde` | Seizoensacties | Geslaagd | Geslaagd |
 | `706bdc6` | Munten, zonder echte betaling | Geslaagd | Geslaagd |
 | `e949341` | Meer brandweerwagens met eigen tank | Geslaagd | Geslaagd |
+| `f4d833a` | Minimaal en maximaal aantal mensen per voertuig | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

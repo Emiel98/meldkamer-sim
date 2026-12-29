@@ -9,11 +9,11 @@ import { aanwezig, nodigNu, tekort } from './kiezen';
 import { praat } from './porto';
 import { los } from './rijden';
 import type { Incident, Spel, Zaak } from './types';
-import { CELROL, maakVervolg, pakAantal } from './verdachte';
+import { CELROL, maakVervolg, neemtMee, pakAantal, verdeel } from './verdachte';
 
 export interface Alvast {
   blijft: Eenheid;
-  /** nemen een verdachte mee */ brengt: Eenheid[];
+  /** nemen een verdachte mee */ brengt: { e: Eenheid; n: number }[];
   /** komen meteen vrij */ vrij: Eenheid[];
   /** vanaf dan mag het */ op: number;
 }
@@ -34,12 +34,15 @@ export function alvast(s: Spel, i: Incident, z: Zaak, m: Melding): Alvast | null
     ),
     blijft = l.pop()!,
     weg = l.filter((e) => !e.sa?.length),
-    n = pakAantal(m, z.hoe);
+    brengt = verdeel(
+      weg.filter((e) => neemtMee(vast(e.id))),
+      pakAantal(m, z.hoe),
+    );
   if (!weg.length) return null;
   return {
     blijft,
-    brengt: weg.slice(0, n),
-    vrij: weg.slice(n),
+    brengt,
+    vrij: weg.filter((e) => !brengt.some((x) => x.e === e)),
     op: Math.max(...er.map((e) => i.terplaatse[e.id] ?? s.tijd)) + hooguit(m.duur) * korter(s),
   };
 }
@@ -52,9 +55,9 @@ export function stapAlvast(s: Spel, r: Routes, i: Incident, z: Zaak, m: Melding)
   const zin: string[] = [],
     vrij = a.vrij.map((e) => e.id),
     mee: string[] = [];
-  for (const e of a.brengt)
-    if (maakVervolg(s, r, i, e, m)) {
-      z.alvast++;
+  for (const { e, n } of a.brengt)
+    if (maakVervolg(s, r, i, e, m, n)) {
+      z.alvast += n;
       mee.push(e.id);
     } else a.vrij.push(e);
   for (const e of a.vrij) los(s, r, i, e);

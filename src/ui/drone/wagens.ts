@@ -1,3 +1,4 @@
+import { type Soortig, type Uitvoering } from '../../spel/uitvoering';
 import * as T from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rol } from '../../spel/eenheden';
@@ -1705,9 +1706,26 @@ function achterkant(kl: string): T.CanvasTexture {
   return x;
 }
 
-export const modelVan = (rol: Rol): [Model, string?] =>
+/** Een uitvoering die er anders uitziet dan zijn soort. */
+const EIGENMODEL: Partial<Record<Uitvoering, [Model, string?]>> = {
+  HT: ['kraan'],
+  AL: ['ladder'],
+  MO: ['motor', TINT.wit],
+  WA: ['auto', TINT.wit],
+  PB: ['bus'],
+  OA: ['auto', '#3d4650'],
+  SV: ['suv', TINT.wit],
+  AB: ['bus'],
+  AE: ['bus'],
+  BB: ['bus'],
+  MA: ['suv', TINT.geel],
+  RA: ['suv', TINT.geel],
+  KS: ['auto', TINT.blauw],
+};
+export const modelVan = (v: Soortig): [Model, string?] =>
+  (typeof v !== 'string' && v.type && EIGENMODEL[v.type]) ||
   (
-    ({
+    {
       NH: ['politie'],
       VK: ['politie'],
       HG: ['bus'],
@@ -1727,10 +1745,10 @@ export const modelVan = (rol: Rol): [Model, string?] =>
       HEP: ['heli', TINT.wit],
       WT: ['spuit'],
       RB: ['kraan'],
-    }) as Record<Rol, [Model, string?]>
-  )[rol] ?? ['politie'];
-export const dienstwagen = (rol: Rol, nr: string): Wagen => {
-  const [m, kleur] = modelVan(rol);
+    } as Record<Rol, [Model, string?]>
+  )[typeof v === 'string' ? v : v.rol] || ['politie'];
+export const dienstwagen = (v: Soortig, nr: string): Wagen => {
+  const [m, kleur] = modelVan(v);
   return maakWagen(m, { nr: nr.replace(/^[A-Z]+\s*/, ''), kleur });
 };
 export const gewoneKleur = (n: number): string => KLEUREN[Math.abs(n) % KLEUREN.length];
@@ -1846,6 +1864,6 @@ export function spiegeling(gl: T.WebGLRenderer, nacht: boolean): T.Texture {
   return r;
 }
 /** Mag dit voertuig nu in beeld, of wordt het nog opgehaald? */
-export const dienstMag = (rol: Rol): boolean => mag(modelVan(rol)[0]);
-export const laadDienst = (rollen: Rol[]): Promise<void> =>
+export const dienstMag = (v: Soortig): boolean => mag(modelVan(v)[0]);
+export const laadDienst = (rollen: Soortig[]): Promise<void> =>
   laadAutos([...rollen.map((r) => modelVan(r)[0]), 'auto', 'bestel']);

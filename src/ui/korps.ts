@@ -1125,32 +1125,38 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                   )
                 : nothing
             }<p class="in2">${k.gratis.w ? `De volgende ${k.gratis.w === 1 ? 'is' : `${k.gratis.w} zijn`} gratis. Een gratis voertuig levert bij verkoop niets op.` : 'Elk voertuig van hetzelfde type heeft dezelfde prijs. Verkoop je er later een, dan krijg je de helft van de gewone prijs terug.'}</p>${volregel(k, 'wagen')}
-      <div class="winkel">${rollen
-        .flatMap((r): [Rol, Uitvoering | undefined][] => [
-          [r, undefined],
-          ...uitvoeringenVan(r)
-            .filter((u) => plus()[`${u}Aan`])
-            .map((u): [Rol, Uitvoering] => [r, u]),
-        ])
-        .map(([r, type]) => {
-          const x = wagenEis(r, type),
-            water = waterTekst({ rol: r, ...(type ? { type } : {}) }),
-            p = doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
-            prijs = wagenPrijs(k, r, Date.now(), type),
-            al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
-            wacht = nogTot(k, r);
-          return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}</p>${
-            wacht
-              ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
-              : p
-                ? html`<button class="knop ${prijs <= k.geld && !vol(k, 'wagen') ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || !!vol(k, 'wagen')} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>`
-                : html`<button class="knop" @click=${() => {
-                    st.lagen.add('he');
-                    naarTab('kaart');
-                    kaart.heelNederland();
-                  }}>Open eerst een basis</button>`
-          }</article>`;
-        })}</div>`
+      ${[false, true].map((kmar) => {
+        const soorten = rollen
+          .flatMap((r): [Rol, Uitvoering | undefined][] => [
+            [r, undefined],
+            ...uitvoeringenVan(r)
+              .filter((u) => plus()[`${u}Aan`])
+              .map((u): [Rol, Uitvoering] => [r, u]),
+          ])
+          .filter(([, u]) => !!(u && UITVOERING[u].kmar) === kmar);
+        if (!soorten.length) return nothing;
+        return html`${st.d === 'po' ? html`<h3 class="winkelkop">${kmar ? 'Koninklijke Marechaussee' : 'Politie'}</h3>` : nothing}<div class="winkel">${soorten.map(
+          ([r, type]) => {
+            const x = wagenEis(r, type),
+              water = waterTekst({ rol: r, ...(type ? { type } : {}) }),
+              p = doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
+              prijs = wagenPrijs(k, r, Date.now(), type),
+              al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
+              wacht = nogTot(k, r);
+            return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}</p>${
+              wacht
+                ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
+                : p
+                  ? html`<button class="knop ${prijs <= k.geld && !vol(k, 'wagen') ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || !!vol(k, 'wagen')} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>`
+                  : html`<button class="knop" @click=${() => {
+                      st.lagen.add('he');
+                      naarTab('kaart');
+                      kaart.heelNederland();
+                    }}>Open eerst een basis</button>`
+            }</article>`;
+          },
+        )}</div>`;
+      })}`
           : html`${garage(k)}${st.d === 'po' ? dronevak(k) : nothing}${l.map((p) => {
               const w = k.wagens.filter((x) => x.post === p.id);
               return html`<section class="vak los2"><h2 class="d ${st.d}">${p.naam}<span>${p.plaats}</span></h2>${

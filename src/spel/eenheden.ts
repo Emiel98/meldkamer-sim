@@ -1,4 +1,4 @@
-import type { Uitvoering } from './uitvoering';
+import { rijdtAls, type Soortig, type Uitvoering } from './uitvoering';
 import type { Vak } from './vak';
 import type { LL } from './gebied';
 export type Dienst = 'po' | 'br' | 'am';
@@ -69,7 +69,8 @@ export const ROLDIENST: Record<Rol, Dienst> = {
 export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
 /** Vliegt in een rechte lijn en staat nooit in het verkeer. */
-export const vliegt = (r: Rol): boolean => r === 'MMT' || r === 'HEP';
+export const vliegt = (v: Soortig): boolean =>
+  !rijdtAls(v) && ['MMT', 'HEP'].includes(typeof v === 'string' ? v : v.rol);
 export const LEIDING: Rol[] = ['OVD', 'OVDP', 'OVDG'];
 export const ROLVRAAG: Record<Rol, string> = {
   NH: 'politie',

@@ -1,3 +1,4 @@
+import { rollenVan } from './uitvoering';
 import { schaalInzet } from './bijzonder';
 import { vast, type Vast } from './eenheden';
 import type { Melding, Nodig, SoortId } from './meldingen';
@@ -87,7 +88,7 @@ export function stapWater(
   i.compleet = i.klaarOp = undefined;
   const mist = tekort(
     nodigNu(z).filter((x) => x.rol.includes('WT')),
-    komt.map((x) => x.rol),
+    komt.flatMap(rollenVan),
   );
   if (!mist.length) {
     // Er komt wel watertransport, maar met deze uitvoering is het nog te weinig.

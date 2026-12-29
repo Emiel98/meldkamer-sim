@@ -1,3 +1,4 @@
+import { isMotor, rollenVan, type Soortig, type Uitvoering } from '../../spel/uitvoering';
 import { html, render, svg } from 'lit-html';
 import * as T from 'three';
 import type { Rit, Rol } from '../../spel/eenheden';
@@ -36,6 +37,7 @@ import { dobbel, doek, STIL } from './wereld';
 export interface RitBron {
   id: string;
   rol: Rol;
+  type?: Uitvoering;
   routes: Routes;
   nacht: boolean;
   /** 0 is droog, 1 regen, 2 sneeuw */ nat: 0 | 1 | 2;
@@ -49,7 +51,7 @@ export interface RitBron {
     waar: string;
     over: string;
   } | null;
-  anderen: () => { id: string; rol: Rol; ll: LL; hoek: number; spoed: boolean; rijdt: boolean }[];
+  anderen: () => { id: string; rol: Rol; type?: Uitvoering; ll: LL; hoek: number; spoed: boolean; rijdt: boolean }[];
   /** andere voertuigen die nu rijden */ keuze: () => { id: string; tekst: string }[];
   wissel: (id: string) => void;
   dicht: () => void;
@@ -118,7 +120,7 @@ const luchtdoek = (nacht: boolean, nat: boolean, onder: string): T.CanvasTexture
     }
   });
 /** Wat de bestuurder om zich heen ziet: dashboard, stuur, stijlen en spiegel. */
-function maakCabine(rol: Rol, oog: T.Vector3): T.Group {
+function maakCabine(wagen: Soortig, oog: T.Vector3): T.Group {
   const c = new T.Group(),
     zwart = new T.MeshStandardMaterial({ color: '#1b1e21', roughness: 0.85 }),
     doos = (b: number, h: number, l: number, x: number, y: number, z: number, m: T.Material = zwart): T.Mesh => {
@@ -141,12 +143,13 @@ function maakCabine(rol: Rol, oog: T.Vector3): T.Group {
       q.rotation.set(0, Math.PI, 0);
       c.add(q);
     };
-  if (rol === 'RR') {
+  const rol = rollenVan(wagen)[0];
+  if (isMotor(wagen)) {
     doos(0.8, 0.05, 0.05, 0, -0.5, 0.55);
     doos(0.3, 0.12, 0.1, 0, -0.46, 0.66);
     return c;
   }
-  const br = wagensoort(rol) === 'zwaar' ? 2.3 : ['AMB', 'ZA', 'HG', 'ME', 'AT'].includes(rol) ? 1.9 : 1.64,
+  const br = wagensoort(wagen) === 'zwaar' ? 2.3 : ['AMB', 'ZA', 'HG', 'ME', 'AT'].includes(rol) ? 1.9 : 1.64,
     mid = -oog.x,
     kap = br > 1.7 ? null : rol === 'OVD' ? '#b5121b' : rol === 'OVDG' ? '#f0c010' : '#eef0f1';
   const d = doos(br, 0.2, 0.62, mid, -0.55, 0.98);
@@ -233,7 +236,7 @@ function maakCabine(rol: Rol, oog: T.Vector3): T.Group {
 }
 
 /** Haalt de voertuigen op voordat het beeld opengaat. */
-export const klaarzetten = (rollen: Rol[]): Promise<void> => laadDienst(rollen);
+export const klaarzetten = (rollen: Soortig[]): Promise<void> => laadDienst(rollen);
 export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
   let weg = false,
     gl: T.WebGLRenderer | null = null,
@@ -247,8 +250,8 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
     waarNu: LL | null = null;
   const d0 = o.nu(),
     nul: Nul = d0 ? naarRD(d0.ll) : [155000, 463000],
-    zwaar = wagensoort(o.rol) === 'zwaar',
-    heli = vliegt(o.rol);
+    zwaar = wagensoort(o) === 'zwaar',
+    heli = vliegt(o);
   const vind = <E extends Element>(q: string): E => el.querySelector<E>(q)!;
   function teken(): void {
     if (weg) return;
@@ -312,7 +315,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
   vloer.rotation.x = -Math.PI / 2;
   vloer.position.y = -0.25;
   scene.add(vloer);
-  const w: Wagen = dienstwagen(o.rol, o.id);
+  const w: Wagen = dienstwagen(o, o.id);
   w.g.rotation.order = 'YXZ';
   scene.add(w.g);
   const blauw = new T.PointLight('#3f78ff', 0, 60, 1.6),
@@ -364,7 +367,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       );
 
   const delen = w.g.children.filter((q) => !(q as T.Light).isLight),
-    cabine = maakCabine(o.rol, w.oog);
+    cabine = maakCabine(o, w.oog);
   cabine.visible = false;
   w.g.add(cabine);
   const inHuis = (px: number, pz: number): boolean =>
@@ -600,8 +603,8 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
     for (const e of l) {
       let [x, z] = lokaal(e.ll, nul),
         h = Math.PI - (e.hoek * Math.PI) / 180;
-      if (Math.hypot(x - p.x, z - p.z) > 320 || vliegt(e.rol)) continue;
-      if (!buren.has(e.id) && !dienstMag(e.rol)) continue;
+      if (Math.hypot(x - p.x, z - p.z) > 320 || vliegt(e)) continue;
+      if (!buren.has(e.id) && !dienstMag(e)) continue;
       if (!e.rijdt && baan) {
         const q = bijBaan(baan, baan.lang);
         if (Math.hypot(q.x - x, q.z - z) < 60) {
@@ -623,7 +626,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
         b.h = h;
         b.spoed = e.spoed;
       } else if (buren.size < 8) {
-        const q = dienstwagen(e.rol, e.id);
+        const q = dienstwagen(e, e.id);
         q.g.position.set(x, 0.04, z);
         q.g.rotation.y = h;
         scene.add(q.g);
@@ -849,7 +852,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
       draai *= 1 - Math.min(1, dt * 1.5);
       kantel *= 1 - Math.min(1, dt * 1.5);
     }
-    const ver = (zwaar ? 13.5 : heli ? 19 : o.rol === 'RR' ? 7 : 9.5) + kmu * 0.018,
+    const ver = (zwaar ? 13.5 : heli ? 19 : isMotor(o) ? 7 : 9.5) + kmu * 0.018,
       hg = (zwaar ? 5.2 : heli ? 6 : 3.5) + kmu * 0.006;
     const binnen = zicht === 'cabine' && !heli;
     w.g.visible = true;

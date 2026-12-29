@@ -1,4 +1,5 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
+import { heeftRol, rollenVan } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { liters } from '../tank';
@@ -23,9 +24,9 @@ export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, 
   const v = vast(e.id),
     op = (e.status === 'OP' || e.status === 'BD' ? uitrukNaar(v, naar) : 10) * vertrekMaal(prio),
     ll = plek(naar).ll;
-  if (vliegt(v.rol)) return op + afstandM(e.ll, ll) / 61;
+  if (vliegt(v)) return op + afstandM(e.ll, ll) / 61;
   const rt = r && !e.rit && e.plek !== naar ? r(e.plek, naar) : null;
-  const w = { prio, soort: wagensoort(v.rol) };
+  const w = { prio, soort: wagensoort(v) };
   return op + (rt ? ritSec(rt, w) : schatRit(e.ll, ll, w)) * (rijtijd / 100);
 }
 
@@ -46,25 +47,30 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
   if ((!i.soort && !rollen) || !i.plek) return [];
   const uit: Keus[] = [],
     waar = i.plek,
-    op = new Set<string>(),
+    op = new Map<string, Rol>(),
     pr = i.prio ?? 2;
   const lijst: [Rol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
   for (const [eigen, n] of lijst) {
-    const kan = (x: Rol): boolean => s.eenheden.some((e) => vast(e.id).rol === x && mag(s, e) && !op.has(e.id)),
+    const kan = (x: Rol): boolean => s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && mag(s, e) && !op.has(e.id)),
       ander = VERVANGT[eigen],
       rol = !rollen && ander && !kan(eigen) && kan(ander) ? ander : eigen;
     if (!rollen && !kanRol([rol])) continue;
-    const over = rollen ? 1 : n - i.eenheden.filter((x) => vast(x).rol === rol).length;
+    const over = rollen
+      ? 1
+      : n -
+        i.eenheden.filter((x) => heeftRol(vast(x), [rol])).length -
+        [...op].filter(([x, voor]) => voor !== rol && rollenVan(vast(x)).includes(voor) && heeftRol(vast(x), [rol]))
+          .length;
     const tank = (id: string): number => Number(liters(vast(id)) > 0),
-      goed = (x: Vast) => (rollen ? rollen.includes(x.rol) : x.rol === rol),
+      goed = (x: Vast) => (rollen ? heeftRol(x, rollen) : heeftRol(x, [rol])),
       kand = s.eenheden
         .filter((x) => mag(s, x) && goed(vast(x.id)) && !op.has(x.id))
-        .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s) * 100) }))
+        .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s, vast(x.id)) * 100) }))
         .sort((a, b) => a.grof - b.grof)
         .slice(0, 6)
         .map(({ x }) => ({
           id: x.id,
-          tijd: schatting(x, waar, r, pr, rijMaal(s) * 100),
+          tijd: schatting(x, waar, r, pr, rijMaal(s, vast(x.id)) * 100),
           echt: !!r && !x.rit && !!r(x.plek, waar),
           uitruk: (x.status === 'OP' || x.status === 'BD' ? uitrukNaar(vast(x.id), waar) : 10) * vertrekMaal(pr),
         }))
@@ -72,7 +78,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
         .sort((a, b) => (rol === 'WT' ? tank(b.id) - tank(a.id) : 0) || a.tijd - b.tijd);
     for (let k = 0; k < over; k++) {
       const c = kand[k];
-      if (c) op.add(c.id);
+      if (c) op.set(c.id, rol);
       uit.push({
         rol,
         eenheid: c?.id,
@@ -111,7 +117,7 @@ export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
 export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
   const heb = eigenVloot(zaak);
   return bijElkaar(l).flatMap((x) => {
-    const n = Math.min(x.n, heb.filter((v) => x.rol.includes(v.rol)).length);
+    const n = Math.min(x.n, heb.filter((v) => heeftRol(v, x.rol)).length);
     return n ? [n === x.n ? x : { ...x, n }] : [];
   });
 };
@@ -161,4 +167,4 @@ export const aanwezigen = (s: Spel, z: Zaak): Vast[] =>
       ...z.geweest,
     ]),
   ].map(vast);
-export const aanwezig = (s: Spel, z: Zaak): Rol[] => aanwezigen(s, z).map((x) => x.rol);
+export const aanwezig = (s: Spel, z: Zaak): Rol[] => aanwezigen(s, z).flatMap(rollenVan);

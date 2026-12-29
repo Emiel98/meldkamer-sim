@@ -1,4 +1,5 @@
 /** Geplande inzetten: een wedstrijd, markt of optocht waar je vooraf eenheden voor klaarzet. */
+import { heeftRol, rollenVan } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { type Dienst, type Eenheid, type Rol, ROLDIENST, vast } from '../eenheden';
 import { adressen, plek, plekNaam } from '../gebied';
@@ -125,14 +126,14 @@ export const planDienst = (g: Gepland): Dienst[] => [...new Set(planVraagt(g).ma
 export const planMist = (g: Gepland): Nodig[] =>
   tekort(
     planVraagt(g),
-    g.wie.map((e) => vast(e).rol),
+    g.wie.flatMap((e) => rollenVan(vast(e))),
   );
 /** Kan deze eenheid hierbij? Een eenheid staat bij hooguit één geplande inzet tegelijk. */
 export const kanBij = (s: Spel, g: Gepland, e: Eenheid): boolean =>
   !e.stuk &&
   e.status !== 'BD' &&
   !vast(e.id).weg &&
-  planVraagt(g).some((x) => x.rol.includes(vast(e.id).rol)) &&
+  planVraagt(g).some((x) => heeftRol(vast(e.id), x.rol)) &&
   !agendaOpen(s).some((q) => q !== g && q.wie.includes(e.id) && q.van < g.tot + 900 && g.van < q.tot + 900);
 const isEr = (e: Eenheid, g: Gepland): boolean =>
   !e.rit && e.plek === g.plek && (e.status === 'SB' || e.status === 'TP');
@@ -141,10 +142,10 @@ export function planEr(s: Spel, g: Gepland): number {
   const wil = planVraagt(g),
     totaal = wil.reduce((a, x) => a + x.n, 0),
     l = g.wie.flatMap((x) => eenheid(s, x) ?? []),
-    er = l.filter((e) => isEr(e, g)).map((e) => vast(e.id).rol),
+    er = l.filter((e) => isEr(e, g)).flatMap((e) => rollenVan(vast(e.id))),
     spoed = l
       .filter((e) => !isEr(e, g) && s.incidenten.some((i) => i.id === e.incident && i.prio === 1))
-      .map((e) => vast(e.id).rol),
+      .flatMap((e) => rollenVan(vast(e.id))),
     mist = tekort(wil, er).reduce((a, x) => a + x.n, 0),
     metSpoed = tekort(wil, [...er, ...spoed]).reduce((a, x) => a + x.n, 0);
   return 1 - (mist + metSpoed) / 2 / totaal;
@@ -249,7 +250,7 @@ export function stapAgenda(s: Spel, dt: number, r: Routes): void {
       const e = eenheid(s, x);
       if (!e || !vrij(e) || e.incident || e.voorpost === g.plek) continue;
       const reis =
-        schatRit(e.ll, plek(g.plek).ll, { prio: 3, soort: wagensoort(vast(x).rol) }) * rijMaal(s) +
+        schatRit(e.ll, plek(g.plek).ll, { prio: 3, soort: wagensoort(vast(x)) }) * rijMaal(s, vast(x)) +
         uitrukNaar(vast(x), g.plek);
       if (s.tijd < g.van - reis - EERDER) continue;
       e.voorpost = g.plek;
@@ -294,7 +295,7 @@ export function planVoorstel(s: Spel, g: Gepland): string[] {
   const uit: string[] = [];
   for (const n of planMist(g)) {
     const l = s.eenheden
-      .filter((e) => !g.wie.includes(e.id) && !uit.includes(e.id) && kanBij(s, g, e) && n.rol.includes(vast(e.id).rol))
+      .filter((e) => !g.wie.includes(e.id) && !uit.includes(e.id) && kanBij(s, g, e) && heeftRol(vast(e.id), n.rol))
       .map((e) => ({
         e,
         // De gewone wagen eerst, daarna wie het dichtst bij staat.

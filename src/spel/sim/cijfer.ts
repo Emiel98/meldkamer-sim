@@ -1,7 +1,8 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
+import { rollenVan } from '../uitvoering';
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
-import { vliegt, DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';
+import { DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
 import { adresTekst, type Melding, sleutelVan, soort, type Waar, wortel } from '../meldingen';
@@ -332,7 +333,7 @@ function waaromNiet(f: Feiten, alarm: number | undefined): [Deel, string] {
   ]);
   const ontbreekt = tekort(
     nodigNu(z),
-    [...ids].map((x) => vast(x).rol),
+    [...ids].flatMap((x) => rollenVan(vast(x))),
   );
   return [
     'inzet',
@@ -466,7 +467,7 @@ export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
   const uit = [0, 0, 0];
   if (m.geen || m.buiten || m.cel || m.jacht) return uit;
   const er = [...new Set(s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => Object.keys(x.terplaatse)))].map(
-      (x) => vast(x).rol,
+      (x) => vast(x),
     ),
     // Elke patiënt mag een eigen ambulance hebben, en een arts of tilhulp als dat nodig was.
     altijd = [...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra],
@@ -482,11 +483,13 @@ export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
     ];
   let mist = tekort(nodig, []).reduce((n, x) => n + x.n, 0);
   const nu: Rol[] = [];
-  for (const rol of er) {
-    const na = tekort(nodig, [...nu, rol]).reduce((n, x) => n + x.n, 0);
-    nu.push(rol);
+  for (const v of er) {
+    const { rol } = v,
+      na = tekort(nodig, [...nu, ...rollenVan(v)]).reduce((n, x) => n + x.n, 0);
+    nu.push(...rollenVan(v));
     if (na < mist) mist = na;
-    else if (!LEIDING.includes(rol) && rol !== 'RR' && !vliegt(rol)) uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
+    else if (!LEIDING.includes(rol) && rol !== 'RR' && rol !== 'MMT' && rol !== 'HEP')
+      uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
   }
   return uit;
 }

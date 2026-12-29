@@ -1,4 +1,5 @@
 /** Patiënten, ziekenhuizen en bedden. */
+import { heeftRol } from '../uitvoering';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
 import { STANDAARD } from '../kamer';
@@ -155,7 +156,7 @@ const overAmb = (s: Spel, z: Zaak, daar: Eenheid[]): number =>
     : Math.min(meehelpers(), daar.filter((e) => vast(e.id).rol === 'AMB' && !e.pat).length);
 /** Komt er al zo iemand zodra hij vrij is? Dan vraagt een eenheid er niet nog een keer om. */
 const straks = (s: Spel, incs: Incident[], rol: Rol[]): boolean =>
-  incs.some((x) => wachtOp(s, x).some((e) => rol.includes(vast(e.id).rol)));
+  incs.some((x) => wachtOp(s, x).some((e) => heeftRol(vast(e.id), rol)));
 export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
   const daar = incs.flatMap((i) => i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP')),
     rit = !!m.rit;
@@ -163,7 +164,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     .filter((x) => x.status === 'plaats')
     .sort((a, b) => a.kleur - b.kleur)) {
     const i = incs.find((x) => x.eenheden.length) ?? incs[0],
-      zorg = daar.some((e) => ['AMB', 'RR', 'MMT', 'ZA'].includes(vast(e.id).rol));
+      zorg = daar.some((e) => heeftRol(vast(e.id), ['AMB', 'RR', 'MMT', 'ZA']));
     if (!rit && !zorg && !(z.aed?.er && wortel(melding(z.m)) === 'reanimatie'))
       p.toestand = Math.max(0, p.toestand - dt * (p.kleur === 1 ? 0.028 : p.kleur === 2 ? 0.01 : 0.003));
     if (!i) continue;
@@ -212,7 +213,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     }
     const e = eenheid(s, p.eenheid),
       sinds = s.tijd - p.sinds!,
-      snel = daar.some((x) => vast(x.id).rol === 'RR') ? 0.75 : 1;
+      snel = daar.some((x) => heeftRol(vast(x.id), ['RR'])) ? 0.75 : 1;
     if (e.status !== 'TP') continue;
     if (rit) {
       const op = Math.max(p.sinds! + 180, (i.rit?.op ?? z.op ?? 0) - 60, (z.op ?? 0) - 60);

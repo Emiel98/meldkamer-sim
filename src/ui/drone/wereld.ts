@@ -1,6 +1,6 @@
 // Voertuigen, mensen, rook, vuur en het warmtebeeld onder de drone. De echte plek zelf staat in plek.ts.
+import { type Soortig } from '../../spel/uitvoering';
 import * as T from 'three';
-import type { Rol } from '../../spel/eenheden';
 import { maakFiguur, type Houding, type Pak } from './mens';
 import { dienstwagen, flits, maakWagen, type Wagen } from './wagens';
 
@@ -332,7 +332,7 @@ export class Wereld {
     });
   }
   /** Een voertuig van een dienst, met zwaailicht. */
-  dienst(rol: Rol, id: string, x: number, z: number, hoek: number): T.Group {
+  dienst(rol: Soortig, id: string, x: number, z: number, hoek: number): T.Group {
     const w = dienstwagen(rol, id),
       g = this.wagen(w, x, z, hoek, 0.5);
     this.zwaai(

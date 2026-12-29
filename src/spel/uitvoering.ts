@@ -1,7 +1,12 @@
 import type { Rol } from './eenheden';
+import type { Spec } from './korps';
+import type { Wagensoort } from './route';
 
 /** Een andere uitvoering van een voertuig. Hij telt bij een melding als zijn gewone soort (`rol`), maar heeft een eigen tank, ploeg, prijs en tijd. De sleutels staan in opgeslagen korpsen en diensten; nooit wijzigen. */
-export type Uitvoering = 'SI' | 'TT' | 'NB' | 'CT' | 'AL' | 'WB' | 'SL' | 'DP';
+export type Natte = 'SI' | 'TT' | 'NB' | 'CT' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT' | 'OR';
+/** Voertuigen van de politie en de marechaussee. */
+export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BB' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
+export type Uitvoering = Natte | Blauw | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS';
 export interface Uitvoerdata {
   rol: Rol;
   naam: string;
@@ -13,6 +18,13 @@ export interface Uitvoerdata {
   /** zoveel mensen moeten erop */ bemand: number;
   /** zoveel mensen kunnen erop */ plek: number;
   /** seconden bij prioriteit 1 */ uitruk: number;
+  /** doet er deze taken ook nog bij, tegelijk */ ook?: Rol[];
+  /** eigen opleiding, met hoeveel mensen; anders die van de gewone soort */ spec?: Spec;
+  met?: number;
+  /** zoveel verdachten kunnen er mee; anders die van de gewone soort */ cel?: number;
+  /** van de Koninklijke Marechaussee; staat op een politiebureau en telt daar als politie */ kmar?: true;
+  /** heeft op een gladde of natte weg de helft minder last van het weer */ terrein?: true;
+  /** rijdt anders dan de gewone soort */ rijdt?: Wagensoort;
 }
 export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
   SI: {
@@ -31,13 +43,14 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     rol: 'TS',
     naam: 'Terreinspuit',
     kort: 'TST',
-    uitleg: 'Een tankautospuit met een grotere tank.',
+    uitleg: 'Een grotere tank, en minder last van gladheid en regen.',
     prijs: 26000,
     water: 3000,
     meer: 0,
     bemand: 4,
     plek: 6,
     uitruk: 90,
+    terrein: true,
   },
   NB: {
     rol: 'TS',
@@ -111,8 +124,308 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     plek: 4,
     uitruk: 130,
   },
+  HT: {
+    rol: 'TS',
+    naam: 'Tankautospuit hulpverlening',
+    kort: 'TS-HV',
+    uitleg: 'Blust en bevrijdt mensen, met één wagen.',
+    prijs: 38000,
+    water: 2000,
+    meer: 0,
+    bemand: 4,
+    plek: 6,
+    uitruk: 90,
+    ook: ['HV'],
+    spec: 'hv',
+    met: 1,
+  },
+  OR: {
+    rol: 'TS',
+    naam: 'Tankautospuit waterredding',
+    kort: 'TS-WR',
+    uitleg: 'Blust en redt mensen uit het water, met één wagen.',
+    prijs: 36000,
+    water: 2000,
+    meer: 0,
+    bemand: 4,
+    plek: 6,
+    uitruk: 90,
+    ook: ['WO'],
+    spec: 'duik',
+    met: 2,
+  },
+  MO: {
+    rol: 'VK',
+    naam: 'Motoragent',
+    kort: 'MOT',
+    uitleg: 'Snel door druk verkeer. Een verdachte kan niet mee.',
+    prijs: 7000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 1,
+    uitruk: 10,
+    cel: 0,
+    rijdt: 'motor',
+  },
+  WA: {
+    rol: 'NH',
+    naam: 'Wijkagent',
+    kort: 'WA',
+    uitleg: 'Eén agent met een kleine auto. Goedkoop.',
+    prijs: 4000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 20,
+  },
+  PB: {
+    rol: 'NH',
+    naam: 'Politiebus',
+    kort: 'BUS',
+    uitleg: 'Plek voor meer agenten en twee verdachten.',
+    prijs: 10000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 6,
+    uitruk: 15,
+    cel: 2,
+  },
+  OA: {
+    rol: 'NH',
+    naam: 'Auto zonder strepen',
+    kort: 'ON',
+    uitleg: 'Gaat sneller weg dan de gewone noodhulp.',
+    prijs: 8000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 6,
+  },
+  SV: {
+    rol: 'VK',
+    naam: 'Snelle verkeersauto',
+    kort: 'SV',
+    uitleg: 'Trekt snel op, handig bij een achtervolging.',
+    prijs: 14000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 2,
+    uitruk: 10,
+    rijdt: 'motor',
+  },
+  AB: {
+    rol: 'NH',
+    naam: 'Arrestantenbus',
+    kort: 'AB',
+    uitleg: 'Neemt vijf verdachten tegelijk mee.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 30,
+    cel: 5,
+  },
+  AE: {
+    rol: 'ME',
+    naam: 'Aanhoudingsteam',
+    kort: 'AE',
+    uitleg: 'Haalt mensen uit een groep en neemt er twee mee.',
+    prijs: 18000,
+    water: 0,
+    meer: 0,
+    bemand: 6,
+    plek: 8,
+    uitruk: 90,
+    cel: 2,
+  },
+  BB: {
+    rol: 'ME',
+    naam: 'Politie te paard',
+    kort: 'BP',
+    uitleg: 'Vier paarden in een vrachtwagen. Maakt indruk op een grote groep.',
+    prijs: 22000,
+    water: 0,
+    meer: 0,
+    bemand: 4,
+    plek: 4,
+    uitruk: 150,
+    spec: 'paard',
+    met: 4,
+    rijdt: 'zwaar',
+  },
+  MA: {
+    rol: 'MMT',
+    naam: 'Auto van het traumateam',
+    kort: 'MMT-A',
+    uitleg: 'De arts komt over de weg in plaats van door de lucht.',
+    prijs: 20000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 60,
+    rijdt: 'licht',
+  },
+  RA: {
+    rol: 'RR',
+    naam: 'Auto snelle hulpverlener',
+    kort: 'RRA',
+    uitleg: 'In een auto in plaats van op een motor.',
+    prijs: 8000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 20,
+    rijdt: 'licht',
+  },
+  OG: {
+    rol: 'OVDG',
+    naam: 'Officier en snelle hulpverlener',
+    kort: 'OVD-RR',
+    uitleg: 'Geeft leiding en begint ook met de zorg.',
+    prijs: 13000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 30,
+    ook: ['RR'],
+  },
+  IC: {
+    rol: 'AMB',
+    naam: 'Intensivecare-ambulance',
+    kort: 'MICU',
+    uitleg: 'Voor spoed en voor ziek vervoer dat gepland is.',
+    prijs: 24000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 4,
+    uitruk: 45,
+    ook: ['ZA'],
+  },
+  TA: {
+    rol: 'AMB',
+    naam: 'Terreinambulance',
+    kort: 'TA',
+    uitleg: 'Heeft minder last van gladheid, regen en storm.',
+    prijs: 17000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 35,
+    terrein: true,
+  },
+  PS: {
+    rol: 'ZA',
+    naam: 'Psycholance',
+    kort: 'PSY',
+    uitleg: 'Rustig vervoer voor mensen die in de war zijn.',
+    prijs: 10000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 40,
+  },
+  KS: {
+    rol: 'NH',
+    naam: 'Marechaussee surveillance',
+    kort: 'KM',
+    uitleg: 'Rijdt mee als noodhulp en neemt een verdachte mee.',
+    prijs: 7000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 12,
+    kmar: true,
+  },
+  KG: {
+    rol: 'VK',
+    naam: 'Marechaussee grensbus',
+    kort: 'KMG',
+    uitleg: 'Controleert langs de weg en neemt twee verdachten mee.',
+    prijs: 11000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 20,
+    cel: 2,
+    kmar: true,
+  },
+  KH: {
+    rol: 'HG',
+    naam: 'Marechaussee speurhond',
+    kort: 'KMH',
+    uitleg: 'Zoekt mensen en spullen, net als de hondengeleider.',
+    prijs: 8000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 20,
+    kmar: true,
+  },
+  KB: {
+    rol: 'ME',
+    naam: 'Marechaussee bijstand',
+    kort: 'KMB',
+    uitleg: 'Een groep in een bus voor grote onrust.',
+    prijs: 16000,
+    water: 0,
+    meer: 0,
+    bemand: 6,
+    plek: 8,
+    uitruk: 100,
+    kmar: true,
+  },
+  KA: {
+    rol: 'AT',
+    naam: 'Marechaussee beveiliging',
+    kort: 'KMA',
+    uitleg: 'Een zwaar getraind team voor gewapende verdachten.',
+    prijs: 27000,
+    water: 0,
+    meer: 0,
+    bemand: 4,
+    plek: 6,
+    uitruk: 90,
+    kmar: true,
+  },
 };
 export const UITVOERINGEN = Object.keys(UITVOERING) as Uitvoering[];
 export const isUitvoering = (v: unknown): v is Uitvoering => typeof v === 'string' && Object.hasOwn(UITVOERING, v);
 /** De uitvoeringen die bij deze soort horen. */
 export const uitvoeringenVan = (r: Rol): Uitvoering[] => UITVOERINGEN.filter((u) => UITVOERING[u].rol === r);
+
+/** Alles met een rol en misschien een uitvoering: een voertuig, een eenheid of alleen de soort. */
+export type Soortig = Rol | { rol: Rol; type?: Uitvoering };
+const data = (v: Soortig): Uitvoerdata | undefined =>
+  typeof v === 'string' || !v.type ? undefined : UITVOERING[v.type];
+/** Alle taken die dit voertuig tegelijk doet. De eerste is zijn eigen soort. */
+export const rollenVan = (v: Soortig): Rol[] => [typeof v === 'string' ? v : v.rol, ...(data(v)?.ook ?? [])];
+/** Doet dit voertuig een van deze taken? */
+export const heeftRol = (v: Soortig, l: Rol[]): boolean => rollenVan(v).some((x) => l.includes(x));
+/** Hoe dit voertuig rijdt, als dat anders is dan zijn soort. */
+export const rijdtAls = (v: Soortig): Wagensoort | undefined => data(v)?.rijdt;
+export const isNat = (u: Uitvoering): u is Natte =>
+  UITVOERING[u].rol === 'TS' || UITVOERING[u].rol === 'HW' || UITVOERING[u].rol === 'WT';
+/** Kan dit voertuig goed tegen slecht weer? */
+export const opTerrein = (v: Soortig): boolean => !!data(v)?.terrein;
+/** Rijdt er iemand op een motor? */
+export const isMotor = (v: Soortig): boolean =>
+  typeof v === 'string' ? v === 'RR' : v.type ? v.type === 'MO' : v.rol === 'RR';
+/** Zoveel verdachten passen er gewoon in. Alleen politie neemt ze mee. */
+export const gewoonCel = (v: Soortig): number =>
+  data(v)?.cel ?? (['NH', 'VK'].includes(typeof v === 'string' ? v : v.rol) ? 1 : 0);
+export const isBlauw = (u: Uitvoering): u is Blauw => ['NH', 'VK', 'HG', 'ME', 'AT'].includes(UITVOERING[u].rol);

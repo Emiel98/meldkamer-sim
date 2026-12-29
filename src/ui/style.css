@@ -3380,16 +3380,18 @@ small.klaar {
 }
 .winkel {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
 }
 .winkel article {
+  min-width: 0;
   background: var(--vak);
   border: 1px solid #35546c;
-  padding: 14px;
+  padding: 16px;
   display: grid;
   gap: 8px;
   grid-template-rows: auto auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 .winkel svg.wagen {
   width: 112px;
@@ -3979,6 +3981,115 @@ h3.in2 {
 }
 .beheerin .vak {
   overflow: visible;
+}
+/* Voertuigen in het beheer: per dienst een tabblad, per voertuig een blok dat open kan. */
+.vlootkeuze {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+.vlootkeuze .vloot {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-height: 60px;
+  padding: 8px 6px;
+  font-weight: 600;
+  border-bottom: 5px solid var(--po);
+}
+.vlootkeuze .vloot small {
+  font-weight: 400;
+  color: var(--s);
+}
+.vlootkeuze .vloot.br {
+  border-bottom-color: var(--br);
+}
+.vlootkeuze .vloot.am {
+  border-bottom-color: var(--am);
+}
+.vlootkeuze .vloot.km {
+  border-bottom-color: #2456a8;
+}
+.vlootkeuze .vloot[aria-pressed='true'] {
+  background: #2a68ad;
+}
+.vlootkeuze .vloot[aria-pressed='true'] small {
+  color: #fff;
+}
+.vlootkop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vlootkop .knop {
+  flex: none;
+}
+.wagenlijst {
+  display: grid;
+  gap: 10px;
+}
+.wagenblok .wagenkop {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 16px;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+.wagenblok .wagenkop:hover {
+  background: #21394d;
+}
+.wagenblok .wagenkop b {
+  font-size: 17px;
+}
+.wagenblok .wagenkop small {
+  display: block;
+  margin-top: 2px;
+  color: var(--s);
+  font-size: 14px;
+}
+.wagenblok .wagenkop em {
+  grid-column: 3;
+  font-style: normal;
+  font-size: 14px;
+  color: #a9d2ff;
+}
+.wagenblok .wagenkop em.mist {
+  color: var(--or);
+}
+.wagenblok .wagenkop > svg:last-child {
+  grid-column: 4;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.15s;
+}
+.wagenblok.open .wagenkop {
+  background: var(--kop);
+}
+.wagenblok.open .wagenkop > svg:last-child {
+  transform: rotate(90deg);
+}
+.wagenvelden > * {
+  padding: 14px 16px;
+}
+.wagenvelden > .prijsveld,
+.wagenvelden > .blok {
+  margin: 0;
+  border-top: 1px solid var(--lijn);
+}
+.wagenvelden > .in2 {
+  margin: 0;
+}
+.winkelkop {
+  margin: 18px 0 8px;
+  font-size: 17px;
 }
 .beheerin .vak > h2 span {
   text-align: right;
@@ -7964,5 +8075,33 @@ select.koppel {
   .lijstknoppen .logknop {
     min-height: 40px;
     padding: 4px 12px;
+  }
+}
+@media (max-width: 700px) {
+  .vlootkeuze {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .winkel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .winkel article {
+    padding: 12px;
+  }
+  .vlootkop {
+    align-items: flex-start;
+  }
+  .wagenblok .wagenkop {
+    grid-template-columns: 60px minmax(0, 1fr) 18px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .wagenblok .wagenkop em {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .wagenblok .wagenkop > svg:last-child {
+    grid-column: 3;
+    grid-row: 1;
   }
 }

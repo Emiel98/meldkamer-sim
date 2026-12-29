@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Rol, Vast } from '../src/spel/eenheden';
+import { ROL, ROLDIENST, type Rol, type Vast } from '../src/spel/eenheden';
 import { keurPlus, plusFout } from '../src/spel/plus';
 import { handenMaal } from '../src/spel/sim/meehelpen';
 import {
@@ -45,9 +45,10 @@ function korps(): Korps {
 describe('uitvoeringen van voertuigen', () => {
   it('kopen: eigen prijs, roepnummer en tank, en ze tellen als hun gewone soort', () => {
     let k = korps();
-    const br = k.posten[1];
+    k.posten = [...k.posten, NL.post.find((p) => p.soort === 'he')!.id];
     for (const type of UITVOERINGEN) {
       const x = UITVOERING[type],
+        br = x.rol === 'MMT' ? k.posten[3] : k.posten[['po', 'br', 'am'].indexOf(ROLDIENST[x.rol])],
         n = goed({ ...k, missies: 9999, geld: 500_000 }, { d: 'wagen', rol: x.rol, type, post: br }),
         w = n.wagens.at(-1)!;
       expect(w, type).toMatchObject({ rol: x.rol, type, aankoop: x.prijs });
@@ -149,8 +150,16 @@ describe('uitvoeringen van voertuigen', () => {
     expect(waterMaal({} as never, m, ['TS'])).toBeGreaterThan(1);
     expect(waterMaal({} as never, m, ['TS', { rol: 'TS', type: 'NB' }])).toBe(1);
   });
-  it('elke uitvoering hoort bij een brandweervoertuig dat er al is', () => {
-    expect(uitvoeringenVan('TS')).toEqual(['SI', 'TT', 'NB', 'CT']);
-    expect(uitvoeringenVan('NH')).toEqual([]);
+  it('elke uitvoering hoort bij een voertuig dat er al is, en heeft een eigen naam en roepnummer', () => {
+    expect(uitvoeringenVan('TS')).toEqual(['SI', 'TT', 'NB', 'CT', 'HT', 'OR']);
+    expect(uitvoeringenVan('HEP')).toEqual([]);
+    const l = Object.values(UITVOERING);
+    expect(new Set([...l.map((x) => x.naam), ...Object.values(ROL)]).size).toBe(l.length + Object.keys(ROL).length);
+    expect(new Set(l.map((x) => x.kort)).size).toBe(l.length);
+    for (const x of l) {
+      expect(x.plek, x.naam).toBeGreaterThanOrEqual(x.bemand);
+      expect(x.met ?? 0, x.naam).toBeLessThanOrEqual(x.bemand);
+      if (x.kmar) expect(ROLDIENST[x.rol], x.naam).toBe('po');
+    }
   });
 });

@@ -1,4 +1,5 @@
 /** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. */
+import { rollenVan } from '../uitvoering';
 import { type Dienst, DIENSTEN, eigenVloot, type Rol, ROLDIENST, vast } from '../eenheden';
 import { melding, type Melding } from '../meldingen';
 import type { Prio } from '../route';
@@ -20,7 +21,7 @@ const GEDULD = 600;
 /** Zover vooruit mag een melding die wel kan, eerder komen in plaats van een die moet wachten. */
 const VOORUIT = 900;
 
-const rollen = (): Set<Rol> => new Set(eigenVloot().map((v) => v.rol));
+const rollen = (): Set<Rol> => new Set(eigenVloot().flatMap(rollenVan));
 /** Welke diensten bij deze melding moeten zijn, ook wat later pas nodig blijkt. Wat je niet hebt, telt niet. */
 export function dienstenVan(m: Melding, heb = rollen()): Dienst[] {
   const uit = new Set<Dienst>(m.jacht ? ['po'] : []);
@@ -90,7 +91,7 @@ const standNu = (s: Spel): Stand => ({ w: werk(s), heb: rollen(), vrij: new Map(
 function vrijVoor(s: Spel, prio: Prio): Rol[] {
   const over = s.eenheden.flatMap((e) => {
     const t = vrijOver(s, e);
-    return t !== null && t <= VRIJBINNEN[prio] ? [vast(e.id).rol] : [];
+    return t !== null && t <= VRIJBINNEN[prio] ? rollenVan(vast(e.id)) : [];
   });
   for (const i of s.incidenten) {
     if (i.status !== 'open' || i.ingezet.length || s.eenheden.some((e) => e.hierna?.some((q) => q.i === i.id)))

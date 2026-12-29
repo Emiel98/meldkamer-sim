@@ -1,5 +1,14 @@
 import { ROL, type Rol } from './eenheden';
-import { UITVOERING, UITVOERINGEN, type Uitvoering } from './uitvoering';
+import {
+  UITVOERING,
+  UITVOERINGEN,
+  type Uitvoering,
+  gewoonCel,
+  isNat,
+  isBlauw,
+  type Blauw,
+  type Natte,
+} from './uitvoering';
 
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
 export type Eenheidsoort = 'liter' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
@@ -317,15 +326,31 @@ export const PLUSVELD = {
         {
           [`${u}Aan`]: aan(`${x.naam} te koop`, 'Wie er al een heeft, houdt hem.'),
           [`${u}Prijs`]: getal(`${x.naam}: prijs`, 'Een nieuwe kost dit.', 'euro', x.prijs, 0, 1000000),
-          [`${u}Water`]: getal(`${x.naam}: water`, 'Zoveel zit er in de tank.', 'liter', x.water, 0, 50000),
-          [`${u}Meer`]: getal(
-            `${x.naam}: meer water`,
-            'Zoveel komt er bij het water van de anderen.',
-            '%',
-            x.meer,
-            0,
-            100,
-          ),
+          ...(isNat(u)
+            ? {
+                [`${u}Water`]: getal(`${x.naam}: water`, 'Zoveel zit er in de tank.', 'liter', x.water, 0, 50000),
+                [`${u}Meer`]: getal(
+                  `${x.naam}: meer water`,
+                  'Zoveel komt er bij het water van de anderen.',
+                  '%',
+                  x.meer,
+                  0,
+                  100,
+                ),
+              }
+            : {}),
+          ...(isBlauw(u)
+            ? {
+                [`${u}Cel`]: getal(
+                  `${x.naam}: verdachten`,
+                  'Zoveel kunnen er tegelijk mee.',
+                  'stuks',
+                  gewoonCel({ rol: x.rol, type: u }),
+                  0,
+                  9,
+                ),
+              }
+            : {}),
           [`${u}Ploeg`]: getal(`${x.naam}: minimaal`, 'Zoveel mensen moeten erop.', 'stuks', x.bemand, 1, 9),
           [`${u}Plek`]: getal(`${x.naam}: maximaal`, 'Zoveel mensen kunnen erop.', 'stuks', x.plek, 1, 9),
           [`${u}Uitruk`]: getal(`${x.naam}: uitrukken`, 'Bij prioriteit 1.', 'sec', x.uitruk, 5, 600),
@@ -334,7 +359,10 @@ export const PLUSVELD = {
     }),
   ) as Record<
     `soort${Uitvoering}`,
-    Record<`${Uitvoering}${'Aan' | 'Prijs' | 'Water' | 'Meer' | 'Ploeg' | 'Plek' | 'Uitruk'}`, Plusveld>
+    Record<
+      `${Uitvoering}${'Aan' | 'Prijs' | 'Ploeg' | 'Plek' | 'Uitruk'}` | `${Natte}${'Water' | 'Meer'}` | `${Blauw}Cel`,
+      Plusveld
+    >
   >),
   rijden: {
     rijTijd: getal('Tijd van elke rit', 'Geldt voor alle voertuigen.', '%', 100, 25, 300),

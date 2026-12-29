@@ -108,7 +108,7 @@ function wijsAan(tekst: string, keer = 0): void {
 export const gaNaar = (x: Wijzer) =>
   klaar(() => {
     if (x.blad === 'treden' || x.blad === 'gebied') zetGroeiblad(x.blad);
-    else if (x.blad && x.blad in PLUSBLAD) zetExtrablad(x.blad satisfies Plusblad);
+    else if (x.blad && x.blad in PLUSBLAD) zetExtrablad(x.blad satisfies Plusblad, x.bij);
     naarTab(x.t);
     if (x.bij) setTimeout(() => wijsAan(x.bij!), 60);
   });

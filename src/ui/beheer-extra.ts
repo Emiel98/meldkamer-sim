@@ -1,5 +1,9 @@
-import { html, type TemplateResult } from 'lit-html';
+import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
+import { repeat } from 'lit-html/directives/repeat.js';
+import { ROL, ROLDIENST, ROLLEN, type Rol } from '../spel/eenheden';
+import { euro, wagenEis, wagenNaam } from '../spel/korps';
+import { UITVOERING, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
 import {
   PLOEGPAREN,
   PLUSBLAD,
@@ -16,15 +20,41 @@ import {
 } from '../spel/plus';
 import { plus } from '../spel/regels';
 import { beheer } from './beheer';
+import { ic } from './icons';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
+import { tekening } from './voertuig';
 
 /** De extra onderdelen van het spel in het beheer. Elk veld in `PLUSVELD` komt hier vanzelf bij te staan. */
 type Vorm = Record<Pluskey, string>;
 let f: Vorm | null = null,
-  blad: Plusblad = 'delen';
-export const zetExtrablad = (b: Plusblad): void => {
+  blad: Plusblad = 'delen',
+  vloot: Vloot = 'po';
+/** De voertuigen staan per dienst bij elkaar. De marechaussee heeft een eigen tabblad, al telt die mee als politie. */
+type Vloot = 'po' | 'br' | 'am' | 'km';
+const VLOOTNAAM: Record<Vloot, string> = { po: 'Politie', br: 'Brandweer', am: 'Ambulance', km: 'Marechaussee' };
+interface Wagensoort {
+  rol: Rol;
+  type?: Uitvoering;
+}
+const vlootVan = (x: Wagensoort): Vloot => (x.type && UITVOERING[x.type].kmar ? 'km' : ROLDIENST[x.rol]);
+const WAGENS: Wagensoort[] = ROLLEN.flatMap((rol) => [{ rol }, ...uitvoeringenVan(rol).map((type) => ({ rol, type }))]);
+const sleutel = (x: Wagensoort): string => x.type ?? x.rol;
+/** Alles wat er over één voertuig in te stellen is. */
+export const wagenVelden = ({ rol, type }: Wagensoort): Pluskey[] =>
+  type
+    ? (Object.keys(PLUSVELD[`soort${type}`]) as Pluskey[])
+    : ([`ploeg${rol}`, `plek${rol}`, `water${rol}`, `uitruk${rol}`] as Pluskey[]).filter((k) => k in PLUSVELDEN);
+/** Welke voertuigen er open staan. */
+const open = new Set<string>();
+/** Opent het blad, en bij een voertuig ook het tabblad en het blok waar dit onder staat. */
+export const zetExtrablad = (b: Plusblad, naam = ''): void => {
   blad = b;
+  if (b !== 'voertuigen' || !naam) return;
+  const w = WAGENS.find((x) => wagenNaam(x) === naam || wagenVelden(x).some((k) => PLUSVELDEN[k].naam === naam));
+  if (!w) return;
+  vloot = vlootVan(w);
+  open.add(sleutel(w));
 };
 /** Een cijfer staat met een komma op het scherm. */
 const waarde = (t: string): number => Number(t.replace(',', '.')),
@@ -34,25 +64,37 @@ const alsTekst = (r: Record<Pluskey, number>): Vorm =>
   klopt = (k: Pluskey, t: string): boolean =>
     /^\d+(,\d)?$/.test(t) && waarde(t) >= PLUSVELDEN[k].min && waarde(t) <= PLUSVELDEN[k].max;
 
+/** Binnen het blok van een voertuig hoeft zijn naam er niet meer voor te staan. */
+function veldnaam(k: Pluskey, x: Wagensoort): string {
+  if (PLOEGPAREN.some(([min]) => min === k)) return 'Mensen op het voertuig';
+  if (k.startsWith('water')) return 'Water in de tank';
+  const kort = PLUSVELDEN[k].naam.replace(`${wagenNaam(x)}: `, '');
+  if (k.endsWith('Aan')) return 'Te koop';
+  return kort[0].toUpperCase() + kort.slice(1);
+}
+
 export function extrabeheer(): TemplateResult {
   const nu = alsTekst(plus()),
     gewoon = alsTekst(STANDAARDPLUS),
     w = (f ??= { ...nu }),
     anders = PLUSKEYS.filter((k) => w[k] !== nu[k]),
-    hier = PLUSKEYS.filter((k) =>
-      (Object.keys(PLUSGROEP) as Plusgroep[]).some((g) => PLUSGROEP[g].blad === blad && k in PLUSVELD[g]),
-    ),
+    hier = PLUSKEYS.filter((k) => {
+      if (blad === 'voertuigen')
+        return k === 'ploegSnel' || WAGENS.some((x) => vlootVan(x) === vloot && wagenVelden(x).includes(k));
+      return (Object.keys(PLUSGROEP) as Plusgroep[]).some((g) => PLUSGROEP[g].blad === blad && k in PLUSVELD[g]);
+    }),
     getallen = anders.every((k) => klopt(k, w[k])),
     // Een maximum onder het minimum en andere combinaties die niet kunnen.
     samen = getallen
       ? plusFout(Object.fromEntries(PLUSKEYS.map((k) => [k, waarde(w[k])])) as Record<Pluskey, number>)
       : '',
     goed = getallen && !samen;
-  const veld = (k: Pluskey): TemplateResult => {
-    const q = PLUSVELDEN[k];
+  const veld = (k: Pluskey, kort = ''): TemplateResult => {
+    const q = PLUSVELDEN[k],
+      naam = kort || q.naam;
     if (q.eenheid === 'aan')
       return html`<div class="blok">${segment<string>(
-        q.naam,
+        naam,
         [
           ['1', 'Aan'],
           ['0', 'Uit'],
@@ -65,7 +107,7 @@ export function extrabeheer(): TemplateResult {
     const paar = PLOEGPAREN.find((x) => x[0] === k);
     if (paar) {
       const max = PLUSVELDEN[paar[1]];
-      return html`<div class="prijsveld ploegveld ${paar.some((x) => w[x] !== nu[x]) ? 'anders' : ''}"><span>${q.naam.replace(': minimaal', k.startsWith('ploeg') ? '' : ': mensen')}<small>Gewoon ${q.gewoon === max.gewoon ? q.gewoon : `${q.gewoon} tot ${max.gewoon}`}. Het mag 1 tot ${q.max} zijn.</small></span>${paar.map(
+      return html`<div class="prijsveld ploegveld ${paar.some((x) => w[x] !== nu[x]) ? 'anders' : ''}"><span>${kort || q.naam}<small>Gewoon ${q.gewoon === max.gewoon ? q.gewoon : `${q.gewoon} tot ${max.gewoon}`}. Het mag 1 tot ${q.max} zijn.</small></span>${paar.map(
         (x, i) =>
           html`<label>${i ? 'Max' : 'Min'}<input inputmode="numeric" maxlength="1" autocomplete="off" aria-label=${PLUSVELDEN[x].naam} .value=${live(w[x])} @input=${(
             e: Event,
@@ -76,7 +118,7 @@ export function extrabeheer(): TemplateResult {
       )}</div>`;
     }
     if (PLOEGPAREN.some((x) => x[1] === k)) return html``;
-    return html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${q.naam}<small>${q.uitleg} ${q.min.toLocaleString('nl-NL')} tot ${q.max.toLocaleString('nl-NL')}${PLUSEENHEID[q.eenheid]}.${w[k] !== gewoon[k] ? ` Gewoon ${q.gewoon.toLocaleString('nl-NL')}.` : ''}</small></span><span class="procent"><input inputmode=${q.eenheid === 'cijfer' ? 'decimal' : 'numeric'} maxlength=${q.eenheid === 'cijfer' ? 3 : String(q.max).length} autocomplete="off" aria-label=${q.naam} .value=${live(w[k])} @input=${(
+    return html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${q.uitleg} ${q.min.toLocaleString('nl-NL')} tot ${q.max.toLocaleString('nl-NL')}${PLUSEENHEID[q.eenheid]}.${w[k] !== gewoon[k] ? ` Gewoon ${q.gewoon.toLocaleString('nl-NL')}.` : ''}</small></span><span class="procent"><input inputmode=${q.eenheid === 'cijfer' ? 'decimal' : 'numeric'} maxlength=${q.eenheid === 'cijfer' ? 3 : String(q.max).length} autocomplete="off" aria-label=${q.naam} .value=${live(w[k])} @input=${(
       e: Event,
     ) => {
       w[k] = (e.target as HTMLInputElement).value
@@ -85,6 +127,55 @@ export function extrabeheer(): TemplateResult {
       ververs();
     }} />${{ liter: 'liter', stuks: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
   };
+  /** Eén voertuig met alles wat erover in te stellen is. Dicht zie je het belangrijkste. */
+  const blok = (x: Wagensoort): TemplateResult => {
+    const id = sleutel(x),
+      velden = wagenVelden(x),
+      eis = wagenEis(x.rol, x.type),
+      nieuw = velden.some((k) => w[k] !== nu[k]),
+      mis = velden.some((k) => !klopt(k, w[k])) || (nieuw && !!samen && samen.startsWith(wagenNaam(x))),
+      [min, max] = PLOEGPAREN.find(([k]) => velden.includes(k))!,
+      liter = velden.find((k) => /Water$|^water/.test(k)),
+      uit = x.type && w[`${x.type}Aan`] === '0';
+    return html`<section class="vak wagenblok ${open.has(id) ? 'open' : ''} ${nieuw ? 'nieuw' : ''}"><button class="wagenkop" aria-expanded=${open.has(id)} @click=${klik(
+      () => {
+        if (!open.delete(id)) open.add(id);
+      },
+    )}>${tekening(x.rol, x.type)}<span><b>${wagenNaam(x)}</b><small>${[
+      uit ? 'Niet te koop' : euro(eis.prijs),
+      w[min] === w[max] ? `${w[min]} ${w[min] === '1' ? 'persoon' : 'mensen'}` : `${w[min]} tot ${w[max]} mensen`,
+      ...(liter && w[liter] !== '0' ? [`${Number(w[liter]).toLocaleString('nl-NL')} liter`] : []),
+    ].join(
+      ', ',
+    )}</small></span>${mis ? html`<em class="mist">Klopt niet</em>` : nieuw ? html`<em>Gewijzigd</em>` : nothing}${ic.verder}</button>${
+      open.has(id)
+        ? html`<div class="wagenvelden"><p class="in2">${
+            x.type
+              ? `${UITVOERING[x.type].uitleg} Telt bij een melding als ${[x.rol, ...(UITVOERING[x.type].ook ?? [])].map((q) => ROL[q].toLowerCase()).join(' en ')}.`
+              : 'De prijs van dit voertuig stel je in bij Geld en groei, Prijzen.'
+          }</p>${velden.map((k) => veld(k, veldnaam(k, x)))}</div>`
+        : nothing
+    }</section>`;
+  };
+  const wagens = (): TemplateResult => {
+    const l = WAGENS.filter((x) => vlootVan(x) === vloot),
+      alle = l.every((x) => open.has(sleutel(x)));
+    return html`<nav class="opdrachten vlootkeuze" aria-label="Dienst">${(Object.keys(VLOOTNAAM) as Vloot[]).map(
+      (v) =>
+        html`<button class="knop vloot ${v}" aria-pressed=${v === vloot} @click=${klik(() => {
+          vloot = v;
+        })}>${VLOOTNAAM[v]}<small>${WAGENS.filter((x) => vlootVan(x) === v).length} soorten</small></button>`,
+    )}</nav>
+    <div class="vlootkop"><p class="in0">${vloot === 'km' ? 'De marechaussee staat op een politiebureau en telt bij een melding mee als politie. ' : ''}Tik op een voertuig om het aan te passen.</p><button class="knop" @click=${klik(
+      () => {
+        for (const x of l)
+          if (alle) open.delete(sleutel(x));
+          else open.add(sleutel(x));
+      },
+    )}>${alle ? 'Alles dicht' : 'Alles open'}</button></div>
+    <div class="wagenlijst">${repeat(l, sleutel, blok)}</div>
+    <section class="vak"><h2>Voor alle diensten</h2><p class="in2">${PLUSGROEP.ploeg.uitleg}</p>${veld('ploegSnel')}</section>`;
+  };
   return html`<h2>Extra onderdelen</h2>${melding()}<p class="in0">Hier zet je onderdelen van het spel aan of uit, en stel je ze in. Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>
     <nav class="bladen" aria-label="Onderdelen van Extra">${(Object.keys(PLUSBLAD) as Plusblad[]).map(
       (b) =>
@@ -92,7 +183,7 @@ export function extrabeheer(): TemplateResult {
           blad = b;
         })}>${PLUSBLAD[b]}</button>`,
     )}</nav>
-    ${(Object.keys(PLUSGROEP) as Plusgroep[]).filter((g) => PLUSGROEP[g].blad === blad).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${(Object.keys(PLUSVELD[g]) as Pluskey[]).map(veld)}</section>`)}
+    ${blad === 'voertuigen' ? wagens() : (Object.keys(PLUSGROEP) as Plusgroep[]).filter((g) => PLUSGROEP[g].blad === blad).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${(Object.keys(PLUSVELD[g]) as Pluskey[]).map((k) => veld(k))}</section>`)}
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders.length || !goed || beheer.bezig} @click=${() =>
       void regel({ d: 'plus', plus: Object.fromEntries(anders.map((k) => [k, waarde(w[k])])) }).then((ok) => {
         if (ok) f = null;

@@ -1,4 +1,5 @@
 /** Een melding die uit de hand kan lopen. Is er op tijd genoeg hulp, dan blijft hij klein; anders wordt hij erger. */
+import { rollenVan } from '../uitvoering';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import type { Erger, Melding } from '../meldingen';
 import { ergerRegels } from '../regels';
@@ -57,7 +58,7 @@ function meld(s: Spel, i: Incident, z: Zaak, e: Erger, wie: Eenheid): void {
 /** Wie nog onderweg is, hoeft niemand opnieuw te vragen. */
 const opRol = (s: Spel, z: Zaak): Rol[] => {
   const er = new Set(opLoop(s, z));
-  return s.eenheden.filter((x) => er.has(x.id) && x.status !== 'TP').map((x) => vast(x.id).rol);
+  return s.eenheden.filter((x) => er.has(x.id) && x.status !== 'TP').flatMap((x) => rollenVan(vast(x.id)));
 };
 
 /** Er is nog niemand terwijl de streeftijd ruim voorbij is: de beller belt terug, want het wordt erger. */

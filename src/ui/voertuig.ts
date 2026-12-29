@@ -7,6 +7,7 @@ const W = '#eef3f6',
   R = '#d8362a',
   G = '#ffd43b',
   B = '#2f73d8',
+  /** het blauw van de marechaussee */ BL = '#2456a8',
   RUIT = '#1c2c3a',
   D = '#14202b';
 const wiel = (x: number, r = 4): TemplateResult =>
@@ -19,6 +20,11 @@ const bus = (k: string, s: string, extra: TemplateResult = svg``): TemplateResul
   svg`<path d="M3 26V8q0-2 2-2h34q2 0 3 1.500l5.500 8 8 1.500q3.500 1 3.500 4V26z" fill=${k}/><path d="M37 9h3l4.500 7H37z" fill=${RUIT}/><path d="M3 20h56" stroke=${s} stroke-width="2.500"/>${zwaai(33, 3.5)}${zwaai(6, 3.5)}${extra}${wiel(15)}${wiel(47)}`;
 const vracht = (k: string, extra: TemplateResult): TemplateResult =>
   svg`<path d="M3 26V9h40V6h12q2 0 2.500 2L60 17v9z" fill=${k}/><path d="M47 9h7l2 7h-9z" fill=${RUIT}/><path d="M3 21.500h57" stroke=${W} stroke-width="2"/>${zwaai(47, 3.5)}${extra}${wiel(13, 4.5)}${wiel(24, 4.5)}${wiel(50, 4.5)}`;
+/** Een motor met rijder. */
+const motor = (k: string, s: string): TemplateResult =>
+    svg`<path d="M14 26l9-9h12l5-4 6 13" stroke="#8fa6b6" stroke-width="2.500" fill="none"/><path d="M20 16.500h13l5-4h5l2 5-8 6H25z" fill=${k}/><path d="M22 19.500h18" stroke=${s} stroke-width="2.200"/><path d="M42 12l-4-5" stroke="#8fa6b6" stroke-width="2"/><path d="M23 15.500l3-8h5l1 4 6 1" stroke="#7f97a8"  stroke-width="4" fill="none" stroke-linejoin="round"/><circle cx="30" cy="4.500" r="3" fill=${k} stroke=${RUIT}/>${zwaai(15, 11)}${wiel(14, 5)}${wiel(46, 5)}`,
+  suv = (k: string, s: string, extra: TemplateResult = svg``): TemplateResult =>
+    svg`<path d="M4 26V13l4-5q1-1.500 3-1.500h25q2 0 3 1.500l5 7 11 1.500q4 .5 4 4V26z" fill=${k}/><path d="M11 9h10v6H8.500zM23.500 9H35l4.500 6h-16z" fill=${RUIT}/><path d="M4 20h55" stroke=${s} stroke-width="2.500"/>${zwaai(24, 4)}${extra}${wiel(15, 4.5)}${wiel(47, 4.5)}`;
 const luik = svg`<path d="M6 11.500h9v7.500H6zM17.500 11.500h9v7.500h-9zM29 11.500h11v7.500H29z" fill="none" stroke="#ffb3aa" stroke-width="1.200"/>`,
   kruis = (x: number): TemplateResult =>
     svg`<path d="M${x} 9.500h3v2.500h2.500v3H${x + 3}v2.500h-3v-2.500h-2.500v-3H${x}z" fill=${B}/>`;
@@ -44,7 +50,7 @@ const TEKENING: Record<Rol, TemplateResult> = {
   WO: bus(R, W, svg`<path d="M7 14q3-3 6 0t6 0 6 0 6 0" stroke=${W} stroke-width="1.800" fill="none"/>`),
   OVD: auto(R, W),
   AMB: bus(G, B, kruis(17)),
-  RR: auto(G, B),
+  RR: motor(G, B),
   ZA: bus(W, '#e0a800', kruis(17)),
   OVDG: auto(G, R),
   ME: bus(
@@ -96,6 +102,57 @@ const SOORT: Record<Uitvoering, TemplateResult> = {
     R,
     svg`<path d="M5 11h15v8H5z" fill="#cfdbe4"/><path d="M20 15h7q4 0 4-4t5-3" stroke="#ffe3a8" stroke-width="2.200" fill="none"/><circle cx="12.500" cy="15" r="2.500" fill=${B}/>`,
   ),
+  HT: vracht(
+    R,
+    svg`<path d="M6 12h10v7H6zM19 12h10v7H19z" fill="none" stroke="#ffb3aa" stroke-width="1.200"/><path d="M34 18V5.500h-14" stroke="#cfdbe4" stroke-width="2.200" fill="none"/><path d="M20 5.500v3" stroke="#cfdbe4" stroke-width="1.500"/>`,
+  ),
+  OR: vracht(
+    R,
+    svg`<path d="M6 11.500h9v7.500H6zM17.500 11.500h9v7.500h-9z" fill="none" stroke="#ffb3aa" stroke-width="1.200"/><circle cx="35" cy="14.500" r="3.800" fill="none" stroke=${W} stroke-width="2.200"/>`,
+  ),
+  MO: motor(W, B),
+  WA: svg`<path d="M10 26v-9q0-2 2-3l5-6q1-1.500 3-1.500h14q2 0 3 1.500l5 6.500 9 1.500q3 .5 3 3.500V26z" fill=${W}/><path d="M16.500 14l4-4.500h6V14zM29 9.500h5l3.500 4.500H29z" fill=${RUIT}/><path d="M10 19.500h44" stroke=${B} stroke-width="2.500"/>${zwaai(25, 4)}${wiel(20)}${wiel(44)}`,
+  PB: bus(W, B, svg`<path d="M8 10h7v5.500H8zM17 10h7v5.500h-7zM26 10h7v5.500h-7z" fill=${RUIT}/>`),
+  OA: auto('#7c8d9b', '#7c8d9b'),
+  SV: auto(W, '#ffa63d', svg`<path d="M5 17.500h4M9 23.500h12M28 23.500h12" stroke=${B} stroke-width="2"/>`),
+  AB: bus(
+    W,
+    B,
+    svg`<path d="M8 10h24v5.500H8z" fill=${RUIT}/><path d="M11 10v5.500M14 10v5.500M17 10v5.500M20 10v5.500M23 10v5.500M26 10v5.500M29 10v5.500" stroke="#cfdbe4" stroke-width="1"/>`,
+  ),
+  AE: bus(
+    '#56718a',
+    '#d5dee5',
+    svg`<path d="M8 9.500h22v7H8zM13.500 9.500v7M19 9.500v7M24.500 9.500v7" fill=${RUIT} stroke="#8fa3b2" stroke-width="1.200"/>`,
+  ),
+  BB: svg`<path d="M12 27l3-9q-6 0-8 5l-1-1q1-8 9-8h17l6-8 2-3 1.500 2.500 4.500 4-1.500 2.500-4.500-1-3 8 1 8h-3l-2-7H21l-5 7z" fill="#8a5a35"/><path d="M26 14l1-8h4l1 4 4 1" stroke=${B} stroke-width="3.500" fill="none" stroke-linejoin="round"/><path d="M27 14l2 7" stroke=${RUIT} stroke-width="2.500"/><circle cx="29" cy="3.500" r="2.700" fill=${W}/><path d="M20 14.500h13v2.500H20z" fill=${W}/>`,
+  MA: suv(G, B, svg`<path d="M48 17h2.500v-2h2v2H55v2h-2.500v2h-2v-2H48z" fill=${R}/>`),
+  RA: suv(G, B),
+  OG: suv(G, R, svg`<path d="M9 23.500h12M27 23.500h12" stroke=${B} stroke-width="2"/>`),
+  IC: bus(
+    G,
+    R,
+    svg`${kruis(12)}<path d="M20 13h4l1.500-3 2.500 6 1.500-3h3.500" stroke=${B} stroke-width="1.600" fill="none"/>`,
+  ),
+  TA: bus(G, B, svg`${kruis(17)}<path d="M57 25h5M57 22h5" stroke="#cfdbe4" stroke-width="1.800"/>`),
+  PS: bus(W, '#3a9d8f', svg`<path d="M8 10h20v5.500H8z" fill=${RUIT}/>`),
+  KS: auto(BL, W, svg`<path d="M9 23.500h12M28 23.500h12" stroke="#ffa63d" stroke-width="1.800"/>`),
+  KG: bus(
+    BL,
+    W,
+    svg`<path d="M8 10h7v5.500H8zM17 10h7v5.500h-7zM26 10h7v5.500h-7z" fill=${RUIT} stroke="#8fa3b2" stroke-width=".800"/>`,
+  ),
+  KH: bus(
+    BL,
+    W,
+    svg`<path d="M8 10h14v6H8zM11.500 10v6M15 10v6M18.500 10v6" fill="none" stroke="#cfdbe4" stroke-width="1.300"/>`,
+  ),
+  KB: bus(
+    BL,
+    W,
+    svg`<path d="M8 9.500h22v7H8zM13.500 9.500v7M19 9.500v7M24.500 9.500v7" fill=${RUIT} stroke="#8fa3b2" stroke-width="1.200"/>`,
+  ),
+  KA: suv('#5a72a0', '#d5dee5'),
 };
 export const tekening = (r: Rol, type?: Uitvoering): TemplateResult =>
   svg`<svg class="wagen" viewBox="0 0 64 32" width="64" height="32" aria-hidden="true">${type ? SOORT[type] : TEKENING[r]}</svg>`;

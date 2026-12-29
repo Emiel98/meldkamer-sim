@@ -1,3 +1,4 @@
+import { heeftRol, rollenVan, opTerrein, type Soortig } from './uitvoering';
 import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
@@ -46,10 +47,11 @@ const WEERRIT: Record<Weertype | '', 'rijRegen' | 'rijStorm' | 'rijMist' | 'rijG
   glad: 'rijGlad',
 };
 /** Hoeveel langer een rit duurt: de instelling van de speler, en gladheid, mist, regen of storm. */
-export const rijMaal = (s: Spel): number => {
+export const rijMaal = (s: Spel, v?: Soortig): number => {
   const p = plus(),
-    w = WEERRIT[s.weer?.soort ?? ''];
-  return (s.opties.rijtijd / 100) * (p.rijTijd / 100) * (w ? p[w] / 100 : 1);
+    w = WEERRIT[s.weer?.soort ?? ''],
+    weer = w ? p[w] / 100 : 1;
+  return (s.opties.rijtijd / 100) * (p.rijTijd / 100) * (v && opTerrein(v) ? 1 + (weer - 1) / 2 : weer);
 };
 export const WEERTEKST: Record<Weertype | '', string> = {
   '': '',
@@ -320,7 +322,7 @@ export function schaalOp(s: Spel, r: Routes, i: Incident, x: number, wie: string
     i.compleet = i.klaarOp = undefined;
     i.laatsteVraag = s.tijd;
   }
-  const komt = [...i.eenheden, ...i.keuze].map((q) => vast(q).rol);
+  const komt = [...i.eenheden, ...i.keuze].flatMap((q) => rollenVan(vast(q)));
   for (const q of tekort(l, komt))
     for (let k = 0; k < q.n; k++) {
       const v = voorstel({ ...s, eenheden: s.eenheden.filter((e) => !i.keuze.includes(e.id)) }, i, r, q.rol)[0];
@@ -343,9 +345,9 @@ export function gripOp(s: Spel, i: Incident, x: number, wie: string): void {
     z.extra.push(...l);
     for (const q of tekort(
       l,
-      [...i.eenheden, ...i.keuze].map((y) => vast(y).rol),
+      [...i.eenheden, ...i.keuze].flatMap((y) => rollenVan(vast(y))),
     )) {
-      const v = s.eenheden.find((e) => vast(e.id).rol === q.rol[0] && vrij(e));
+      const v = s.eenheden.find((e) => heeftRol(vast(e.id), q.rol) && vrij(e));
       if (v) i.keuze.push(v.id);
     }
     i.compleet = i.klaarOp = undefined;

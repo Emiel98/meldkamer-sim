@@ -1,4 +1,5 @@
 /** Is er niemand vrij voor spoed, dan kan een eenheid die naar iets minder dringends rijdt daarheen. */
+import { heeftRol, rollenVan } from '../uitvoering';
 import { rijMaal } from '../bijzonder';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import { soort } from '../meldingen';
@@ -15,8 +16,8 @@ const BIJNA = 90;
 /** Wat er volgens de gekozen soort heen moet terwijl er niemand vrij is en ook niemand klaarstaat. */
 export function nietVrijVoor(s: Spel, i: Incident): Rol[] {
   if (i.status !== 'open' || !i.plek || !i.soort) return [];
-  const al = [...i.eenheden, ...wachtOp(s, i).map((e) => e.id), ...s.eenheden.filter(vrij).map((e) => e.id)].map(
-    (x) => vast(x).rol,
+  const al = [...i.eenheden, ...wachtOp(s, i).map((e) => e.id), ...s.eenheden.filter(vrij).map((e) => e.id)].flatMap(
+    (x) => rollenVan(vast(x)),
   );
   return [
     ...new Set(
@@ -36,15 +37,15 @@ export function omleiding(s: Spel, i: Incident, rollen: Rol[]): { e: Eenheid; va
   const l = s.eenheden.flatMap((e) => {
     const van = s.incidenten.find((x) => x.id === e.incident);
     if (!van || van === i || van.status !== 'open' || !van.prio || van.prio <= prio) return [];
-    if (!['AL', 'AR'].includes(e.status) || !rollen.includes(vast(e.id).rol) || hierna(s, e).length) return [];
+    if (!['AL', 'AR'].includes(e.status) || !heeftRol(vast(e.id), rollen) || hierna(s, e).length) return [];
     if (e.rit && e.rit.begon + e.rit.duur - s.tijd < BIJNA) return [];
-    return [{ e, van, aan: schatting(e, plek, undefined, prio, rijMaal(s) * 100) }];
+    return [{ e, van, aan: schatting(e, plek, undefined, prio, rijMaal(s, vast(e.id)) * 100) }];
   });
   return l.sort((a, b) => b.van.prio! - a.van.prio! || a.aan - b.aan)[0] ?? null;
 }
 export function leidOm(s: Spel, r: Routes, i: Incident | undefined, id: string, wie: string): void {
   const e = s.eenheden.find((x) => x.id === id),
-    o = i && e ? omleiding(s, i, [vast(e.id).rol]) : null,
+    o = i && e ? omleiding(s, i, rollenVan(vast(e.id))) : null,
     van = s.incidenten.find((x) => x.id === e?.incident);
   if (!i || !e || !o || !van || !van.prio || van.prio <= i.prio! || !['AL', 'AR'].includes(e.status)) return;
   noteer(s, van, wieNr(wie), `${e.id} omgeleid naar ${i.id}`);

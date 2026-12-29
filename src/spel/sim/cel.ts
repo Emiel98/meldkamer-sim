@@ -27,11 +27,13 @@ export const heeftCellen = (id: string): boolean => bureaus().some((b) => b.id =
 export function vrijeCellen(s: Spel, bureau: string, zonder?: string): number {
   if (!plus().celAan || !heeftCellen(bureau)) return Infinity;
   const eigen = (s.cellen ?? []).filter((c) => c.plek === bureau && c.tot > s.tijd).length,
-    komt = s.eenheden.filter(
-      (e) =>
-        e.id !== zonder &&
-        ((e.status === 'VV' && e.rit?.naar === bureau) || (e.status === 'OV' && e.plek === bureau && !e.wachtCel)),
-    ).length;
+    komt = s.eenheden
+      .filter(
+        (e) =>
+          e.id !== zonder &&
+          ((e.status === 'VV' && e.rit?.naar === bureau) || (e.status === 'OV' && e.plek === bureau && !e.wachtCel)),
+      )
+      .reduce((a, e) => a + (s.zaken[s.incidenten.find((i) => i.id === e.incident)?.zaak ?? '']?.boef?.n ?? 1), 0);
   return Math.max(0, plus().celAantal - Math.min(plus().celAantal, vanAnderen(s, bureau, s.tijd)) - eigen - komt);
 }
 /** Het dichtstbijzijnde bureau, en het dichtstbijzijnde met een vrije cel. Is alles vol, dan zijn ze gelijk. */
@@ -45,6 +47,11 @@ export function inCel(s: Spel, bureau: string, i: Incident): void {
   if (!plus().celAan || !heeftCellen(bureau)) return;
   s.cellen = [
     ...(s.cellen ?? []).filter((c) => c.tot > s.tijd),
-    { plek: bureau, incident: i.id, van: s.tijd, tot: s.tijd + plus().celDuur * 60 },
+    ...Array.from({ length: s.zaken[i.zaak]?.boef?.n ?? 1 }, () => ({
+      plek: bureau,
+      incident: i.id,
+      van: s.tijd,
+      tot: s.tijd + plus().celDuur * 60,
+    })),
   ];
 }

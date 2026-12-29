@@ -56,8 +56,10 @@ export interface Zaak {
   /** gemaakt door een eenheid, als vervolg op dit incident */ vervolg?: string;
   /** door de speler zelf gemaakt, zonder beller */ zelf?: true;
   /** eigen plek van een vervolg */ waar?: Waar;
+  /** agenten zonder plek voor een verdachte vroegen al om een auto */ celauto?: true;
   /** de verdachte die mee moet */ boef?: {
     wie: string;
+    /** zoveel tegelijk in één voertuig; ontbreekt het, dan één */ n?: number;
     eenheid?: string;
     sinds?: number;
     weg?: number;

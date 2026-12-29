@@ -1,10 +1,11 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
+import { heeftRol, rollenVan, type Soortig } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { EXTERN, externBij } from '../zorg';
 import { droneSchat } from '../drone';
 import { waterMaal } from '../water';
-import { DIENST, DIENSTEN, type Eenheid, type Rol, type Spraak, vast, vliegt } from '../eenheden';
+import { DIENST, DIENSTEN, type Eenheid, type Spraak, vast, vliegt } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
 import { type Melding, soort } from '../meldingen';
@@ -18,7 +19,7 @@ import { behandel, helpRest, isRit, patienten, ziekenhuisKeuzes } from './patien
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
 import { alvast } from './alvast';
-import { CELROL, pakAantal } from './verdachte';
+import { CELROL, pakAantal, neemtMee } from './verdachte';
 
 export function run(s: Spel, t: Taak, wie: string, hoe: Run['hoe'], goed: boolean): void {
   t.runs.push({ t: s.tijd, op: s.tijd + tussen(s, 2, 7), wie: wieNr(wie), hoe, goed });
@@ -40,11 +41,11 @@ export const kanHierna = (i: Incident, e: Eenheid): boolean =>
 const HIERNA = 3;
 
 /** Rijtijd tussen twee plaatsen, over de weg als die route bekend is en anders geschat. */
-const rijSec = (s: Spel, van: string, naar: string, prio: Prio, rol: Rol, r?: Routes): number => {
+const rijSec = (s: Spel, van: string, naar: string, prio: Prio, v: Soortig, r?: Routes): number => {
   if (van === naar) return 0;
-  const w = { prio, soort: wagensoort(rol) },
+  const w = { prio, soort: wagensoort(v) },
     rt = r?.(van, naar);
-  return (rt ? ritSec(rt, w) : schatRit(plek(van).ll, plek(naar).ll, w)) * rijMaal(s);
+  return (rt ? ritSec(rt, w) : schatRit(plek(van).ll, plek(naar).ll, w)) * rijMaal(s, v);
 };
 
 /** Hoe lang het nog duurt tot de instantie er is waar de eenheden op wachten. Vroegen ze er nog niet om, dan telt het niet mee: dat zou het verklappen. */
@@ -67,7 +68,7 @@ function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; p
     prio = i.prio ?? 2,
     hier = i.plek!,
     weg = (tot: number, naar: string, daar: number) => ({
-      sec: tot + rijSec(s, hier, naar, prio, rol) + daar,
+      sec: tot + rijSec(s, hier, naar, prio, vast(e.id)) + daar,
       plek: naar,
     });
   if (!goedePlek(i, w) || m.geen || m.buiten) return { sec: hooguit(m.duur), plek: hier };
@@ -104,14 +105,14 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
     prio = i.prio ?? 2,
     heen =
       e.status === 'AL'
-        ? (tot ?? uitrukNaar(v, i.plek) * vertrekMaal(prio) + 5) + rijSec(s, e.plek, i.plek, prio, v.rol, bekend)
+        ? (tot ?? uitrukNaar(v, i.plek) * vertrekMaal(prio) + 5) + rijSec(s, e.plek, i.plek, prio, v, bekend)
         : rest;
   if (e.status === 'TP' && tot !== undefined) return { sec: tot, plek: i.plek }; // Onderweg weet nog niemand dat het adres niet klopt of dat er niets aan de hand is, dus dat verklapt de schatting niet.
   if (!goedePlek(i, w)) return e.status === 'TP' ? null : { sec: heen + hooguit(m.duur), plek: i.plek };
   if (m.geen || m.buiten)
     return { sec: heen + (e.status === 'TP' ? 300 : Math.max(300, hooguit(m.duur))), plek: i.plek };
   const weg = (na: number, naar: string, daar: number) => ({
-      sec: heen + na + rijSec(s, i.plek!, naar, prio, v.rol) + daar,
+      sec: heen + na + rijSec(s, i.plek!, naar, prio, v) + daar,
       plek: naar,
     }),
     op = Math.max(0, Math.max(i.rit?.op ?? 0, z.op ?? 0) - 60 - s.tijd - heen);
@@ -142,14 +143,14 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       x.status === 'AR' && x.rit
         ? Math.max(0, x.rit.begon + x.rit.duur - s.tijd)
         : x.status === 'AL'
-          ? uitrukNaar(vast(x.id), i.plek!) * vertrekMaal(prio) + rijSec(s, x.plek, i.plek!, prio, vast(x.id).rol)
+          ? uitrukNaar(vast(x.id), i.plek!) * vertrekMaal(prio) + rijSec(s, x.plek, i.plek!, prio, vast(x.id))
           : 0,
     mee = i.eenheden.map((x) => eenheid(s, x)).sort((x, y) => komt(x) - komt(y)),
-    er = z.geweest.map((x) => vast(x).rol);
+    er = z.geweest.flatMap((x) => rollenVan(vast(x)));
   let laatste = heen;
   for (const x of mee) {
     if (!tekort(nodigNu(z), er).length) break;
-    er.push(vast(x.id).rol);
+    er.push(...rollenVan(vast(x.id)));
     laatste = Math.max(heen, komt(x));
   }
   const pat = patienten(s, z.id)
@@ -177,7 +178,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
             hulpMaal(
               helpers(
                 nodigNu(z),
-                mee.map((x) => vast(x.id).rol),
+                mee.map((x) => vast(x.id)),
               ),
             ) +
           (m.later && z.laterGemeld === undefined ? 300 : 0) +
@@ -185,8 +186,8 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
     // Wie niet mee hoeft, wordt ter plaatse geholpen. Dat begint zodra de eerste er is.
     help = helpRest(s, z, true) - (mee.some((x) => x.status === 'TP') ? heen : 0),
     ter = Math.max(0, eind0 - heen, i.zonder ? 0 : wachtBuiten(s, z, m) - heen, help, ...pat.map((x) => x - heen));
-  if (m.verdacht && CELROL.includes(v.rol)) {
-    const eerst = i.eenheden.filter((x) => CELROL.includes(vast(x).rol)).indexOf(e.id),
+  if (m.verdacht && neemtMee(v)) {
+    const eerst = i.eenheden.filter((x) => neemtMee(vast(x))).indexOf(e.id),
       b = bureauVoor(s, plek(i.plek!).ll).kies;
     if (b && eerst >= 0 && eerst < pakAantal(m, z.hoe) - (z.alvast ?? 0)) return weg(ter, b.id, 120);
   }
@@ -210,12 +211,12 @@ export function verwacht(
   for (const q of hierna(s, e)) {
     if (q === i) break;
     if (!q.plek) continue;
-    sec += 12 + rijSec(s, waar, q.plek, q.prio ?? 2, vast(e.id).rol);
+    sec += 12 + rijSec(s, waar, q.plek, q.prio ?? 2, vast(e.id));
     const d = duurVan(s, e, q, sec);
     sec += d.sec;
     waar = d.plek;
   }
-  return { vrij: sec, aan: sec + 12 + rijSec(s, waar, i.plek!, i.prio ?? 2, vast(e.id).rol, r) };
+  return { vrij: sec, aan: sec + 12 + rijSec(s, waar, i.plek!, i.prio ?? 2, vast(e.id), r) };
 }
 
 /** Over hoeveel seconden een eenheid een nieuwe melding aankan. Niets als hij al een volgende heeft of als het nog niet te zeggen is. */
@@ -244,7 +245,7 @@ export function eerder(s: Spel, i: Incident): Eerder | null {
       if (e === w || vast(e.id).rol !== vast(w.id).rol || e.incident === i.id || hierna(s, e).length) continue;
       const v = vrij(e),
         aan = v
-          ? schatting(e, i.plek, undefined, i.prio, rijMaal(s) * 100)
+          ? schatting(e, i.plek, undefined, i.prio, rijMaal(s, vast(e.id)) * 100)
           : kanHierna(i, e)
             ? verwacht(s, e, i)?.aan
             : undefined;
@@ -275,13 +276,13 @@ export function wissel(s: Spel, r: Routes, i: Incident | undefined, wie: string)
 /** Een vraag om dit soort eenheid is beantwoord zodra je er een stuurt of alvast klaarzet. */
 function beantwoord(s: Spel, i: Incident, mee: Eenheid[]): void {
   for (const p of s.porto)
-    if (p.incident === i.id && p.rol && p.antwoord === undefined && mee.some((e) => p.rol!.includes(vast(e.id).rol)))
+    if (p.incident === i.id && p.rol && p.antwoord === undefined && mee.some((e) => heeftRol(vast(e.id), p.rol!)))
       p.antwoord = s.tijd;
   // Wie er nog om wilde vragen, hoeft dat niet meer. Had hij ook iets te vertellen, dan doet hij dat nog wel.
   for (const e of s.eenheden) {
     if (!e.sa) continue;
     const klopt = (q: Spraak): boolean =>
-      q.incident === i.id && !!q.rol && mee.some((x) => q.rol!.includes(vast(x.id).rol));
+      q.incident === i.id && !!q.rol && mee.some((x) => heeftRol(vast(x.id), q.rol!));
     e.sa = e.sa
       .filter((q) => !(klopt(q) && q.tekst.startsWith(NOGNODIG)))
       .map((q) => (klopt(q) ? { ...q, vraag: false, urgent: false, rol: undefined } : q));
@@ -367,7 +368,7 @@ export function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: strin
     e.volgrit = undefined;
     i.eenheden.push(e.id);
     if (!i.ingezet.includes(e.id)) i.ingezet.push(e.id);
-    if (!vliegt(vast(e.id).rol) && (e.plek !== i.plek || e.rit))
+    if (!vliegt(vast(e.id)) && (e.plek !== i.plek || e.rit))
       r(e.rit ? e.rit.delen[e.rit.delen.length - 1].van : e.plek, i.plek);
     const t: Taak = { id: id(s, 't'), alarm: nr, eenheid: e.id, runs: [] };
     i.taken.push(t);

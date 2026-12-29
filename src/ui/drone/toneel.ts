@@ -1,3 +1,4 @@
+import { type Uitvoering } from '../../spel/uitvoering';
 import * as T from 'three';
 import { dienstMag } from './wagens';
 import { BLUST, type Drone, type VondstId } from '../../spel/drone';
@@ -26,7 +27,7 @@ export interface Toneel {
   lamp: T.SpotLight;
   namen: { p: T.Vector3; tekst: string }[];
   begin: { x: number; z: number; h: number; hoek: number; kantel: number };
-  /** nieuwe voertuigen die ter plaatse komen */ wagens: (l: { id: string; rol: Rol }[]) => void;
+  /** nieuwe voertuigen die ter plaatse komen */ wagens: (l: { id: string; rol: Rol; type?: Uitvoering }[]) => void;
 }
 type Weg = DronePlek['wegen'][number];
 interface OpWeg {
@@ -322,18 +323,19 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
   const staan = new Map<string, T.Group>(),
     wegpunt: OpWeg = d.soort === 'weg' ? langs(straat, 16) : straat;
   let beurt = 0;
-  const wagens = (l: { id: string; rol: Rol }[]): void => {
+  const wagens = (l: { id: string; rol: Rol; type?: Uitvoering }[]): void => {
     if (!er.ploeg && l.some((q) => past(q.rol))) {
       er.ploeg = true;
       for (const f of straks.splice(0)) f();
     }
-    for (const { id, rol } of l) {
-      if (staan.has(id) || staan.size > 11 || vliegt(rol) || !dienstMag(rol)) continue;
+    for (const auto of l) {
+      const { id, rol } = auto;
+      if (staan.has(id) || staan.size > 11 || vliegt(auto) || !dienstMag(auto)) continue;
       const n = beurt++,
         q = langs(wegpunt, d.soort === 'weg' ? n * 9.5 : (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 10.5),
         [x, z] = naastWeg(q, n % 2 ? 1.1 : -1.1),
         h = q.hoek + (n % 3 === 1 ? 0.12 : 0),
-        g = w.dienst(rol, id, x, z, h + (n % 2 ? Math.PI : 0));
+        g = w.dienst(auto, id, x, z, h + (n % 2 ? Math.PI : 0));
       staan.set(id, g);
       if (['AMB', 'ZA', 'RR', 'OVDG'].includes(rol))
         for (let i = 0; i < (rol === 'AMB' || rol === 'ZA' ? 2 : 1); i++) {

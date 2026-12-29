@@ -85,13 +85,14 @@ export function openRit(id: string): void {
   el.innerHTML = '<div class="dwacht"><strong>Het voertuig komt eraan</strong></div>';
   void import('./drone/rit')
     .then(async ({ openRit: maak, klaarzetten }) => {
-      await klaarzetten([v.rol]);
+      await klaarzetten([v]);
       if (open?.el !== el) return;
       el.textContent = '';
       const w = s.weer;
       open.beeld = maak(el, {
         id,
         rol: v.rol,
+        type: v.type,
         routes,
         nacht: donker(s),
         nat: !w || w.regen <= 0.1 ? 0 : w.temp <= 1 ? 2 : 1,
@@ -118,6 +119,7 @@ export function openRit(id: string): void {
             .map((e) => ({
               id: e.id,
               rol: vast(e.id).rol,
+              type: vast(e.id).type,
               ll: e.ll,
               hoek: e.hoek,
               spoed: spoed(x, e),
@@ -159,8 +161,7 @@ export function openRit(id: string): void {
               }
             : null;
         },
-        geluid: (g) =>
-          geluid.rit(g && { ...g, soort: v.dienst, zwaar: wagensoort(v.rol) === 'zwaar', heli: vliegt(v.rol) }),
+        geluid: (g) => geluid.rit(g && { ...g, soort: v.dienst, zwaar: wagensoort(v) === 'zwaar', heli: vliegt(v) }),
         stem: () => keur.ritgeluid && keur.geluid,
         zetGeluid: (aan) => {
           keur.ritgeluid = aan;

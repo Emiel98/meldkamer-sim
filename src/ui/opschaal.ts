@@ -172,6 +172,14 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Nieuwe voertuigen bij politie en ambulance',
+    'Koop een motoragent, arrestantenbus, politie te paard, terreinambulance, een auto voor het traumateam en meer. De Koninklijke Marechaussee is er ook bij.',
+  ],
+  [
+    'Wagens met een dubbele taak',
+    'Een tankautospuit die ook hulp verleent of mensen uit het water redt, doet beide taken tegelijk. Je hoeft dan maar één wagen te sturen.',
+  ],
+  [
     'Meer mensen op een voertuig',
     'Op de meeste voertuigen is nu plek voor extra mensen, zoals zes op een tankautospuit. Vier is genoeg om te rijden. Met meer mensen is het werk iets eerder klaar.',
   ],
