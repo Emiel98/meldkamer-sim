@@ -944,6 +944,9 @@ button.een:hover:not(:disabled) {
   padding: 0 5px;
   font-weight: 700;
 }
+.k-een em.streep {
+  padding-left: 12px;
+}
 .k-een.post span {
   opacity: 0.82;
 }
@@ -2413,6 +2416,35 @@ input[type='range'] {
   min-height: 34px;
   padding: 2px;
   flex: none;
+}
+.kleurkop {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+.kleuren.wagens {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.kleuren.wagens > div {
+  display: grid;
+  grid-template-columns: 1fr 34px;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+}
+.kleuren.wagens label {
+  min-width: 0;
+}
+.kleuren.wagens .knop {
+  min-height: 34px;
+  padding: 0;
+}
+.kleuren .geen input::-webkit-color-swatch {
+  background: transparent !important;
+  border-style: dashed;
+}
+.kleuren .geen input::-moz-color-swatch {
+  background: transparent !important;
+  border-style: dashed;
 }
 dialog .tabrij {
   margin: -14px -14px 0;

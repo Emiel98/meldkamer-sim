@@ -39,7 +39,7 @@ import {
   venster,
   ververs,
 } from './staat';
-import { jouwVinken, layoutkeuze, layoutvraag, stemkeuze } from './instel';
+import { jouwKleuren, jouwVinken, layoutkeuze, layoutvraag, stemkeuze } from './instel';
 import { stemmen } from './spraak';
 import { oordeel } from './oordeel';
 import { kijkPush, pushkeuze, pushTekst } from './push';
@@ -272,7 +272,7 @@ export function beginscherm(): TemplateResult {
     oefen: html`<div class="vouwen">${vouw('oefen', 'Oefenen', 'Zonder salaris, los van je korps', oefenen)}</div>`,
     mee: samenmet(),
     wacht: wachtend(),
-    instel: html`<div class="vouwen">${vouw('layout', 'Layout', keur.layout === 'werkplek' ? 'Werkplek' : 'Klassiek', layoutkeuze)}${vouw('stem', 'Stemmen van bellers en eenheden', !keur.voorlezen ? 'Uit' : stemmen.stand === 'klaar' ? 'Natuurlijk' : stemmen.stand === 'laadt' ? `Ophalen, ${Math.round(stemmen.deel * 100)}%` : 'Van dit toestel', stemkeuze)}${metToetsen() ? vouw('toetsen', 'Sneltoetsen', toetsTekst(), toetskeuze) : nothing}${vouw('paneel', 'Telefoon als bedieningspaneel', paneelTekst(), koppelvak)}${vouw('push', 'Berichten op je telefoon', pushTekst(), pushkeuze)}${vouw(
+    instel: html`<div class="vouwen">${vouw('layout', 'Layout', keur.layout === 'werkplek' ? 'Werkplek' : 'Klassiek', layoutkeuze)}${vouw('stem', 'Stemmen van bellers en eenheden', !keur.voorlezen ? 'Uit' : stemmen.stand === 'klaar' ? 'Natuurlijk' : stemmen.stand === 'laadt' ? `Ophalen, ${Math.round(stemmen.deel * 100)}%` : 'Van dit toestel', stemkeuze)}${metToetsen() ? vouw('toetsen', 'Sneltoetsen', toetsTekst(), toetskeuze) : nothing}${vouw('kleur', 'Kleuren', Object.keys(keur.kleuren).length + Object.keys(keur.wagenkleur).length ? 'Eigen kleuren' : 'Standaard', jouwKleuren)}${vouw('paneel', 'Telefoon als bedieningspaneel', paneelTekst(), koppelvak)}${vouw('push', 'Berichten op je telefoon', pushTekst(), pushkeuze)}${vouw(
       'tijd',
       'Ziekenhuizen en geluid',
       '',

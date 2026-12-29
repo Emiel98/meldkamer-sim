@@ -157,6 +157,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Eigen kleur per voertuigsoort',
+    'Geef bijvoorbeeld alle hoogwerkers een eigen kleur. Je ziet hem in de lijst en op de kaart. Kies ze bij Instellingen.',
+  ],
+  [
     'Vervolg op dezelfde plek',
     'Na een brand, inbraak of ongeluk kan er later weer iemand bellen over hetzelfde adres. Bijvoorbeeld omdat het dak opnieuw rookt.',
   ],

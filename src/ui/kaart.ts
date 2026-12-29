@@ -11,7 +11,7 @@ import { jaagt } from '../spel/bijzonder';
 import { routes } from './net';
 import { nogTeRijden } from '../spel/route';
 import type { Dekking, Tijdklas } from '../spel/dekking';
-import { openEenheid, st, statusKleur } from './staat';
+import { openEenheid, st, statusKleur, wagenStreep } from './staat';
 
 /** Tekst van spelers komt nooit als opmaak op de kaart. */
 const esc = (t: string): string => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -240,7 +240,7 @@ export class Kaart {
       const gekozen = nu?.keuze.includes(e.id) ?? false,
         html = this.klein
           ? `<i class="${dienst}"></i>`
-          : `${e.status === 'OP' ? `<i class="${dienst} ${vliegt(v.rol) ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<small class="k-status ${gekozen ? 'gekozen' : ''} ${e.sa ? 'spraak' : ''}" style="--k:${esc(statusKleur(e.status))}"></small><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
+          : `${e.status === 'OP' ? `<i class="${dienst} ${vliegt(v.rol) ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<small class="k-status ${gekozen ? 'gekozen' : ''} ${e.sa ? 'spraak' : ''}" style="--k:${esc(statusKleur(e.status))}"></small><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}${esc(wagenStreep(e.id))}" class="${wagenStreep(e.id) ? 'streep' : ''}">${esc(e.status)}</em></span>`;
       if (!k) {
         k = L.marker([e.ll[1], e.ll[0]], {
           icon: L.divIcon({ className: 'k-een', html, iconSize: [0, 0] }),

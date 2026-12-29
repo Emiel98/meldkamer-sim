@@ -184,7 +184,7 @@ export function kaart(x: Spel): TemplateResult {
       'Eenheden',
       html`<div class="rol">${lijst.map((e) => {
         const q = x.incidenten.find((z) => z.id === e.incident);
-        return html`<div class="een ${e.sa ? 'wil' : ''}">${statusVlak(e.status)}<button class="naam" @click=${() => openEenheid(e.id)}>${e.id}</button><small>${e.sa ? 'Spraakaanvraag' : q ? waarTekst(q) : vast(e.id).naam}</small><span>${over(x, e.id)}${kiest && vrij(e) ? html`<button class="knop ${i.keuze.includes(e.id) ? 'aan' : ''}" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${i.keuze.includes(e.id) ? 'Gekozen' : 'Kies'}</button>` : nothing}</span></div>`;
+        return html`<div class="een ${e.sa ? 'wil' : ''}">${statusVlak(e.status, e.id)}<button class="naam" @click=${() => openEenheid(e.id)}>${e.id}</button><small>${e.sa ? 'Spraakaanvraag' : q ? waarTekst(q) : vast(e.id).naam}</small><span>${over(x, e.id)}${kiest && vrij(e) ? html`<button class="knop ${i.keuze.includes(e.id) ? 'aan' : ''}" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${i.keuze.includes(e.id) ? 'Gekozen' : 'Kies'}</button>` : nothing}</span></div>`;
       })}</div>${kiest && i.keuze.length ? html`<div class="actierij"><button class="knop groen" ?disabled=${!i.plek || !i.prio} @click=${() => stuur({ d: 'alarmeer', incident: i.id })}>${i.prio ? `Alarmeer (${i.keuze.length}) voor ${i.id}` : `Kies eerst een prioriteit bij ${i.id}`}</button></div>` : nothing}`,
       `${x.eenheden.filter(vrij).length} vrij`,
     )}

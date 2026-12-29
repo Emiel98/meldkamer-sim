@@ -17,6 +17,9 @@
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
+## Eigen kleur per voertuigsoort
+Bij Instellingen, Voor jou kies je een kleur per soort voertuig. Die staat als streep voor het voertuig, in de lijst en op de kaart. Met een account geldt hij op elk toestel.
+
 ## Vervolg op dezelfde plek
 Na een brand, inbraak, vechtpartij of ongeluk kan er later weer iemand bellen over hetzelfde adres. Dat is een nieuwe melding: maak er een nieuw incident voor.
 

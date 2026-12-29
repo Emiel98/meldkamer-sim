@@ -61,7 +61,19 @@ export interface Bewaarde extends Spel {
 }
 
 /* ---------- Gegevens gelijk houden ---------- */
-const DEEL = ['layout', 'hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'kleuren', 'toetsen', 'gehaald'] as const;
+const DEEL = [
+  'layout',
+  'hulp',
+  'lengte',
+  'vaart',
+  'zorg',
+  'kamer',
+  'donker',
+  'kleuren',
+  'wagenkleur',
+  'toetsen',
+  'gehaald',
+] as const;
 const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]]));
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;

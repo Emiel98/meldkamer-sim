@@ -97,7 +97,7 @@ export function tegel(x: Spel, e: Eenheid): TemplateResult {
                   : e.stuk
                     ? 'In de garage'
                     : STATUS[e.status].naam;
-  return html`<button class="tegel ${e.sa ? 'wil' : ''} ${e.mislukt ? 'mis' : ''} ${e.status === 'BD' ? 'uit' : ''}" style="--k:${statusKleur(e.status)}" @click=${() => openEenheid(e.id)}>${statusVlak(e.status)}<b>${e.id}</b><span>${over(x, e.id)}</span><small>${sub}</small></button>`;
+  return html`<button class="tegel ${e.sa ? 'wil' : ''} ${e.mislukt ? 'mis' : ''} ${e.status === 'BD' ? 'uit' : ''}" style="--k:${statusKleur(e.status)}" @click=${() => openEenheid(e.id)}>${statusVlak(e.status, e.id)}<b>${e.id}</b><span>${over(x, e.id)}</span><small>${sub}</small></button>`;
 }
 
 /** Alles wat je met één eenheid kunt doen, vooral over de porto. */
@@ -112,7 +112,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
     berichten = x.porto.filter((q) => q.eenheid === id).slice(-6),
     antw = berichten.findLast((q) => magAntwoord(x, q));
   const doe = (wat: Opdracht) => () => stuur({ d: 'opdracht', eenheid: id, wat });
-  return html`<div class="eenkop">${statusVlak(e.status)}<div><b>${v.naam}</b><small>${ROL[v.rol]}, standplaats ${plekNaam(v.thuis)}${v.uren ? `. Dienst van ${v.uren[0]}:00 tot ${v.uren[1] % 24}:00` : ''}</small></div></div>
+  return html`<div class="eenkop">${statusVlak(e.status, e.id)}<div><b>${v.naam}</b><small>${ROL[v.rol]}, standplaats ${plekNaam(v.thuis)}${v.uren ? `. Dienst van ${v.uren[0]}:00 tot ${v.uren[1] % 24}:00` : ''}</small></div></div>
     <p>${e.stuk ? `Staat in de garage, nog ${Math.max(1, Math.round((e.stuk - x.tijd) / 60))} min` : STATUS[e.status].naam}${e.rit ? `, over ${over(x, id) || `${Math.max(1, Math.round((e.rit.begon + e.rit.duur - x.tijd) / 60))} min`} bij ${plekNaam(e.rit.naar)}${e.kmu ? `. Rijdt nu ${e.kmu} km/u${e.rit.prio && !vliegt(v.rol) ? `, ${RIJWIJZE[e.rit.prio].toLowerCase()}` : ''}` : ''}` : `, ${plekNaam(e.plek)}`}${
       i
         ? html`. Incident <button class="koppeling" @click=${() => {

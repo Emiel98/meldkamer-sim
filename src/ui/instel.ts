@@ -3,7 +3,7 @@ import { herstelTabbladen } from './raster';
 import { html, nothing, svg, type TemplateResult } from 'lit-html';
 import { CAT, CATS } from '../spel/meldingen';
 import type { Opties } from '../spel/kamer';
-import { STATUS, type Status } from '../spel/eenheden';
+import { DIENST, DIENSTEN, ROL, ROLDIENST, ROLLEN, STATUS, type Rol, type Status } from '../spel/eenheden';
 import { EINDELOOS, klok, looptAf, perUurNu, VAART, type Spel } from '../spel/sim';
 import { eersteDienstKlaar } from '../spel/account';
 import { accountregel, mijnBoek, pinblok } from './account';
@@ -250,6 +250,27 @@ const kleuren = (): TemplateResult =>
       : nothing
   }`;
 
+/** Eén groep per dienst. Zonder eigen kleur staat er een leeg vakje. */
+const wagenkleuren = (): TemplateResult => {
+  const zet = (r: Rol, k?: string): void => {
+    const { [r]: _, ...rest } = keur.wagenkleur;
+    keur.wagenkleur = k ? { ...rest, [r]: k } : rest;
+    bewaarKeur();
+    ververs();
+  };
+  return html`<h3>Eigen kleur per voertuigsoort</h3><p class="klein">De kleur staat als streep voor het voertuig, in de lijst en op de kaart.</p>${DIENSTEN.map(
+    (d) =>
+      html`<h4 class="kleurkop">${DIENST[d]}</h4><div class="kleuren wagens">${ROLLEN.filter(
+        (r) => ROLDIENST[r] === d,
+      ).map((r) => {
+        const k = keur.wagenkleur[r];
+        return html`<div><label class=${k ? '' : 'geen'}><input type="color" .value=${k ?? '#808080'} @change=${(e: Event) => zet(r, (e.target as HTMLInputElement).value)} /><span>${ROL[r]}</span></label>${k ? html`<button class="knop" aria-label="Geen kleur voor ${ROL[r].toLowerCase()}" title="Geen kleur" @click=${() => zet(r)}>${ic.sluit}</button>` : nothing}</div>`;
+      })}</div>`,
+  )}`;
+};
+
+export const jouwKleuren = (): TemplateResult => html`${kleuren()}${wagenkleuren()}`;
+
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(),
     tabs: [typeof ui.instelTab, string][] = [
@@ -272,7 +293,7 @@ export function instellingen(x: Spel): TemplateResult {
   )}</div>
     ${
       tab === 'jij'
-        ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}${(keur.layout || 'klassiek') === 'klassiek' && !opGsm() ? html`<div class="actierij los"><button class="knop" @click=${herstelTabbladen}>Zet de vakken terug op de standaardmaat</button></div>` : nothing}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}`
+        ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}${(keur.layout || 'klassiek') === 'klassiek' && !opGsm() ? html`<div class="actierij los"><button class="knop" @click=${herstelTabbladen}>Zet de vakken terug op de standaardmaat</button></div>` : nothing}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${jouwKleuren()}`
         : tab === 'toetsen'
           ? toetskeuze()
           : tab === 'spel'

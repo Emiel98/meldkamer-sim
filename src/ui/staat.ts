@@ -120,8 +120,14 @@ export const PRIOHULP: Record<Prio, string> = {
   2: 'Snel nodig, geen direct gevaar',
   3: 'Kan even wachten',
 };
-export const statusVlak = (s: Status): TemplateResult =>
-  html`<span class="st" style="background:${statusKleur(s)}" title=${STATUS[s].naam}>${s}</span>`;
+/** De streep in de kleur die de speler voor deze voertuigsoort koos, of niets. Van een ander toestel komt alleen een echte kleur door. */
+export const wagenStreep = (id: string): string => {
+  const k = keur.wagenkleur[vast(id).rol];
+  return k && /^#[0-9a-f]{6}$/i.test(k) ? `;box-shadow:inset 6px 0 0 ${k},inset 7px 0 0 #0d1a14` : '';
+};
+/** Met een eenheid erbij krijgt het vlak ook de kleur van zijn voertuigsoort. */
+export const statusVlak = (s: Status, id = ''): TemplateResult =>
+  html`<span class="st" style="background:${statusKleur(s)}${id && wagenStreep(id) ? `${wagenStreep(id)};padding-left:7px` : ''}" title=${STATUS[s].naam}>${s}</span>`;
 /** Hoeveel cellen er vrij zijn, of niets als dat hier niet telt. */
 export const celTekst = (x: Spel, id: string): string => {
   const n = heeftCellen(id) ? vrijeCellen(x, id) : Infinity;

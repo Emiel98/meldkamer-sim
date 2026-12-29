@@ -115,7 +115,7 @@ function lijst(x: Spel): TemplateResult {
             : bij?.soort
               ? soort(bij.soort).naam
               : vast(e.id).naam;
-      return html`<button class="chatwie ${r < 2 ? 'wacht' : ''}" @click=${() => openChat(e.id)}>${statusVlak(e.status)}<b>${e.id}</b><small>${e.sa ? 'Wil iets zeggen' : tekst}</small><span>${over(x, e.id)}</span></button>`;
+      return html`<button class="chatwie ${r < 2 ? 'wacht' : ''}" @click=${() => openChat(e.id)}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${e.sa ? 'Wil iets zeggen' : tekst}</small><span>${over(x, e.id)}</span></button>`;
     })}</div>`;
 }
 function eenheid(x: Spel, e: Eenheid): TemplateResult {
@@ -123,7 +123,7 @@ function eenheid(x: Spel, e: Eenheid): TemplateResult {
     l = x.porto.filter((p) => p.eenheid === e.id).slice(-40),
     laatst = l.at(-1),
     vraagt = l.find((p) => p.vraag && p.antwoord === undefined);
-  return html`${kop(e.id, i ? `${i.soort ? soort(i.soort).naam : 'Incident'}, ${waarTekst(i)}` : `${DIENST[vast(e.id).dienst]}, ${vast(e.id).naam}`, statusVlak(e.status))}
+  return html`${kop(e.id, i ? `${i.soort ? soort(i.soort).naam : 'Incident'}, ${waarTekst(i)}` : `${DIENST[vast(e.id).dienst]}, ${vast(e.id).naam}`, statusVlak(e.status, e.id))}
     <div class="rol chat" id="chatregels">${l.map((p) => html`<p class="regel ${p.van === 'm' ? 'j' : 'b'}"><small>${klok(x, p.t, false)}</small>${p.tekst}</p>`)}${laatst?.open ? html`<p class="regel b typt">…</p>` : nothing}${l.length ? nothing : html`<p class="leeg">Nog niets gezegd. Stel een vraag of typ zelf iets.</p>`}</div>
     <div class="chatknoppen">${e.sa ? html`<div class="opdrachten"><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: e.id })}>Kom maar</button></div>` : vraagt && vraagt.soort !== 'bestemming' ? html`<div class="opdrachten">${ergerknop(vraagt, i)}${grootknop(vraagt, i)}<button class="knop ${grootknop(vraagt, i) === nothing ? 'groen' : ''}" @click=${() => stuur({ d: 'porto', id: vraagt.id })}>${jaTekst(vraagt)}</button></div>` : laatst && magAntwoord(x, laatst) ? html`<div class="opdrachten">${antwoorden(laatst)}</div>` : nothing}${vragenknoppen(e)}</div>
     ${veld((t) => stuur({ d: 'vrijuit', eenheid: e.id, tekst: t }), `Typ iets aan ${e.id}`, !!laatst?.open)}`;

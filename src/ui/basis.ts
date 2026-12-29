@@ -4,7 +4,7 @@ import type { Opties } from '../spel/kamer';
 import type { Toetsen } from '../spel/sneltoets';
 import type { Niveau } from '../spel/niveau';
 import type { Groep } from '../spel/vragen';
-import type { Dienst, Status } from '../spel/eenheden';
+import type { Dienst, Rol, Status } from '../spel/eenheden';
 import type { Lid, Praatje } from '../spel/live';
 
 /** Het begin van elke pagina: waar je bent, wat dit toestel onthoudt en hoe het scherm ververst. Laadt niets van het spel zelf, zodat het inlogscherm meteen opent. Haal hier dus alleen types uit `src/spel`. */
@@ -97,6 +97,7 @@ export const keur = lees(KEUR, {
   /** de leerdienst is een keer afgemaakt, of overgeslagen */ les: false,
   /** hoe het spel eruitziet; leeg is nog niet gekozen, en dat is klassiek */ layout: '' as '' | Layout,
   kleuren: {} as Partial<Record<Status, string>>,
+  /** eigen kleur per voertuigsoort, alleen wat de speler koos */ wagenkleur: {} as Partial<Record<Rol, string>>,
   /** eigen sneltoetsen, alleen wat anders is dan de standaard */ toetsen: {} as Partial<Toetsen>,
   /** het niveau dat de server het laatst noemde */ niveau: 1 as Niveau,
   /** het laatste niveau waarvan je het bericht hebt gezien */ gehaald: 1,

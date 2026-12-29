@@ -368,7 +368,7 @@ function bezet(x: Spel, i: Incident, d: Dienst): TemplateResult[] {
           al = hierna(x, e).filter((q) => q !== i).length,
           rol = vast(e.id).rol,
           wat = `${GEWOON.includes(rol) ? '' : `${ROL[rol]}. `}${nu?.soort ? soort(nu.soort).naam : STATUS[e.status].naam}`;
-        return html`<button class="een bezet" aria-pressed=${aan} title=${aan ? 'Tik om dit weer weg te halen' : 'Laat deze eenheid hierna naar dit incident gaan'} @click=${() => stuur({ d: 'hierna', incident: i.id, eenheid: e.id })}>${statusVlak(e.status)}<b>${e.id}</b><small>${wat}${al ? `, daarna nog ${al}` : ''}<br />${v ? `Aankomst ${klok(x, x.tijd + v.aan, false)}, vrij over ${minuten(v.vrij)}` : 'Tijd nog niet bekend'}</small><span>${v ? html`<b class="aankomst">± ${minuten(v.aan)}</b>` : nothing}${aan ? 'Komt hierna' : 'Hierna'}</span></button>`;
+        return html`<button class="een bezet" aria-pressed=${aan} title=${aan ? 'Tik om dit weer weg te halen' : 'Laat deze eenheid hierna naar dit incident gaan'} @click=${() => stuur({ d: 'hierna', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${wat}${al ? `, daarna nog ${al}` : ''}<br />${v ? `Aankomst ${klok(x, x.tijd + v.aan, false)}, vrij over ${minuten(v.vrij)}` : 'Tijd nog niet bekend'}</small><span>${v ? html`<b class="aankomst">± ${minuten(v.aan)}</b>` : nothing}${aan ? 'Komt hierna' : 'Hierna'}</span></button>`;
       })
   );
 }
@@ -409,7 +409,7 @@ export function inzetDelen(
       bezig
         ? html`<div class="diensttitel">Ingezet</div>${i.eenheden.map((id) => {
             const e = eenheid(x, id);
-            return html`<div class="een ingezet ${e.sa ? 'wil' : ''}">${statusVlak(e.status)}<button class="naam" @click=${() => openEenheid(id)}>${id}</button><small>${e.sa ? 'Spraakaanvraag' : vast(id).naam}</small><span>${over(x, id)} ${e.sa ? html`<button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button>` : e.mislukt ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Opnieuw</button>` : e.status === 'VV' || e.status === 'OV' ? html`<button class="knop" @click=${() => openChat(id)}>Chat</button>` : html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Terug</button>`}</span></div>`;
+            return html`<div class="een ingezet ${e.sa ? 'wil' : ''}">${statusVlak(e.status, e.id)}<button class="naam" @click=${() => openEenheid(id)}>${id}</button><small>${e.sa ? 'Spraakaanvraag' : vast(id).naam}</small><span>${over(x, id)} ${e.sa ? html`<button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button>` : e.mislukt ? html`<button class="knop groen" @click=${() => stuur({ d: 'opnieuw', incident: i.id, eenheid: id })}>Opnieuw</button>` : e.status === 'VV' || e.status === 'OV' ? html`<button class="knop" @click=${() => openChat(id)}>Chat</button>` : html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Terug</button>`}</span></div>`;
           })}`
         : nothing
     }
@@ -435,7 +435,7 @@ export function inzetDelen(
                 Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) ||
                 (i.plek ? tijdNaar(x, a, i) - tijdNaar(x, b, i) : 0),
             );
-          return html`<div class="diensttitel ${d}">${DIENST[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status)}<b>${e.id}</b><small>${vast(e.id).naam}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || routes(e.plek, i.plek)) ? '' : '± '}${minuten(tijdNaar(x, e, i))}` : ''}</span></button>`)}${bezet(x, i, d)}`;
+          return html`<div class="diensttitel ${d}">${DIENST[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || routes(e.plek, i.plek)) ? '' : '± '}${minuten(tijdNaar(x, e, i))}` : ''}</span></button>`)}${bezet(x, i, d)}`;
         })}`,
   };
 }
