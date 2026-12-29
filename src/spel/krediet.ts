@@ -2,9 +2,12 @@ import type { Dienst, Rol } from './eenheden';
 import {
   boekt,
   doeKorps,
+  isVoor,
   lesMinuten,
+  lesOpen,
   neemAan,
   nieuweNaam,
+  oefenKlaar,
   OPLEIDING,
   POSTSOORT,
   postPrijs,
@@ -26,7 +29,8 @@ export type Uitgave =
   | { d: 'wagen'; rol: Rol; type?: Uitvoering; post: string }
   | { d: 'post'; id: string }
   | /** iemand die de opleiding al heeft */ { d: 'mens'; spec: Spec; post: string }
-  | /** een lopende opleiding is meteen klaar */ { d: 'les'; id: string };
+  | /** een lopende opleiding is meteen klaar */ { d: 'les'; id: string }
+  | /** een lopende oefening is meteen klaar */ { d: 'oefen'; id: string };
 
 const naarCredits = (r: Muntregels, euro: number): number => Math.max(1, Math.ceil(euro / r.veld.koers));
 const isSpec = (v: unknown): v is Spec => typeof v === 'string' && Object.hasOwn(OPLEIDING, v);
@@ -62,7 +66,7 @@ export function creditprijs(
         : { fout: 'Deze post is nu gratis. Daar heb je geen credits voor nodig.' };
     }
     case 'mens': {
-      if (!r.veld.mensAan || !isSpec(u.spec)) return uit;
+      if (!r.veld.mensAan || !isSpec(u.spec) || !lesOpen(u.spec)) return uit;
       const m = lesMinuten(u.spec),
         v = r.veld;
       return {
@@ -77,6 +81,15 @@ export function creditprijs(
       return {
         prijs: Math.ceil((m.les.klaar - nu) / (r.veld.lesPer * 60_000)) * r.veld.lesPrijs,
         wat: `Opleiding ${m.naam} afgemaakt`.slice(0, 60),
+      };
+    }
+    case 'oefen': {
+      const w = k.wagens.find((x) => x.id === u.id);
+      if (!r.veld.lesAan || !w) return uit;
+      if (!w.oefen || w.oefen.klaar <= nu) return { fout: 'Deze oefening is al klaar. Je hebt niets betaald.' };
+      return {
+        prijs: Math.ceil((w.oefen.klaar - nu) / (r.veld.lesPer * 60_000)) * r.veld.lesPrijs,
+        wat: `Oefening ${w.id} afgemaakt`,
       };
     }
     default:
@@ -111,12 +124,17 @@ export function besteed(
     if ('fout' in n) return n;
     korps = n.k!;
   } else if (u.d === 'mens') {
-    const d: Dienst = OPLEIDING[u.spec].d,
-      post = korps.posten.includes(u.post) ? nl.opPost.get(u.post) : undefined;
-    if (!post || POSTSOORT[post.soort].d !== d) return { fout: 'Kies een eigen post van deze dienst.' };
+    const post = korps.posten.includes(u.post) ? nl.opPost.get(u.post) : undefined,
+      d: Dienst = post ? POSTSOORT[post.soort].d : OPLEIDING[u.spec].d;
+    if (!post || !isVoor(u.spec, d)) return { fout: 'Kies een eigen post van deze dienst.' };
     if (korps.mensen.length >= 300) return { fout: 'Meer dan 300 mensen kan niet.' };
     neemAan(korps, d, { id: `c${ref}`, naam: nieuweNaam(korps, d), spec: u.spec }, post.id);
-  } else {
+  } else if (u.d === 'oefen')
+    oefenKlaar(
+      korps,
+      korps.wagens.find((q) => q.id === u.id)!,
+    );
+  else {
     const m = korps.mensen.find((q) => q.id === u.id)!;
     if (!m.spec.includes(m.les!.spec)) m.spec.push(m.les!.spec);
     delete m.les;

@@ -124,7 +124,10 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
     return;
   }
   if (e.status === 'BD') {
-    if (wat === 'in' && e.stuk) {
+    if (wat === 'in' && e.oefent) {
+      roep(s, e, wie, 'Zijn jullie weer inzetbaar?');
+      zeg('Nee, wij zijn nog aan het oefenen.');
+    } else if (wat === 'in' && e.stuk) {
       roep(s, e, wie, 'Zijn jullie weer inzetbaar?');
       zeg(`Nee, onze wagen staat nog in de garage. Nog ${minuten(Math.max(1, Math.round((e.stuk - s.tijd) / 60)))}.`);
     } else if (wat === 'in') {

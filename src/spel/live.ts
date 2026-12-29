@@ -154,6 +154,7 @@ export const MAXLEDEN = 6;
 /** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
 export const LEIDERACTIES: Actie['d'][] = [
   'heel',
+  'oefen',
   'stal',
   'uren',
   'vaart',

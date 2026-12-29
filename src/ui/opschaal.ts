@@ -172,13 +172,25 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29c';
+export const NIEUWS = '2026-12-29d';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Oefen met je ploeg',
+    'Open een voertuig en tik op Ga oefenen. Het is een uur niet inzetbaar, en iedereen aan boord krijgt ervaring. Het kan één keer per dag per voertuig.',
+  ],
+  [
+    'Word beter in je vak',
+    'Drie nieuwe opleidingen: met rijvaardigheid ben je sneller ter plaatse, met onderhandelen loopt het minder vaak uit de hand en met reanimatie is een patiënt eerder stabiel.',
+  ],
+  [
+    'Nieuwe opleidingen voor de ambulance',
+    'Een nieuwe intensivecare-ambulance vraagt iemand met intensive care, en een nieuwe ambulancebus iemand met grote ongevallen. Had je er al een? Die blijft rijden.',
+  ],
   [
     'Geef je voertuigen een eigen nummer',
     'Open een voertuig en verander zijn roepnummer. Zo rijdt jouw noodhulp rond met het nummer dat jij kiest.',

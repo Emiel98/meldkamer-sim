@@ -3,10 +3,11 @@ import { rollenVan } from '../meenemen';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import type { Erger, Melding, Nodig } from '../meldingen';
 import { ergerRegels } from '../regels';
+import { praatMaal } from '../vakles';
 import { kans, noteer } from './basis';
 import { bel } from './gesprek';
 import { aanwezig, nodigNu, opsomming, samen, tekort } from './kiezen';
-import { patienten } from './patient';
+import { patienten, terPlaatse } from './patient';
 import { praat } from './porto';
 import { wachtTot } from './cijfer';
 import type { Incident, Spel, Zaak } from './types';
@@ -113,7 +114,7 @@ export function stapErger(
     z.erger = { ...(z.erger ?? { n: 0, op: s.tijd }), uit: true, voor: true };
     return false;
   }
-  if (!laat && kans(s) * 100 >= ergerRegels().kans) {
+  if (!laat && kans(s) * 100 >= ergerRegels().kans * praatMaal(terPlaatse(s, z.id))) {
     if (mist) {
       // Er is nog niet genoeg hulp, dus het gevaar is nog niet voorbij.
       z.erger = { ...(z.erger ?? { n: 0 }), op: s.tijd };

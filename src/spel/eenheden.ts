@@ -1,3 +1,4 @@
+import type { Vakles } from './opleiding';
 import { rijdtAls, type Soortig, type Uitvoering } from './uitvoering';
 import type { Hang } from './aanhanger';
 import type { Vak } from './vak';
@@ -135,6 +136,7 @@ export interface Vast {
   /** voor welke melding je hem leende */ voor?: string;
   /** weer terug bij zijn eigen korps */ weg?: boolean;
   /** zoveel mensen meer dan het minimum */ extra?: number;
+  /** vakopleidingen aan boord, zie `vakles.ts` */ kan?: Vakles[];
   /** kans dat hij onderweg stilvalt, als het onderhoud blijft liggen */ pech?: number;
 }
 
@@ -283,4 +285,5 @@ export interface Eenheid {
   /** is al eens op pad geweest */ geweest?: boolean;
   /** valt op dit moment stil, als hij dan nog rijdt */ pech?: number;
   /** staat in de garage tot dan */ stuk?: number;
+  /** oefent, of gaat oefenen zodra hij vrij is */ oefent?: true;
 }

@@ -1,3 +1,4 @@
+import { vrij } from './kiezen';
 /** Vertrekken, omkeren en weer naar huis. */
 import { rijMaal } from '../bijzonder';
 import { vliegt, type Eenheid, vast } from '../eenheden';
@@ -113,6 +114,14 @@ export const buiten = (s: Spel, e: Eenheid): void => {
   e.ll = plek(e.plek).ll;
   logt(s, e.id, 'Buiten dienst', { eenheid: e.id });
 };
+
+/** Een voertuig dat gaat oefenen, gaat buiten dienst zodra het vrij is. */
+export function gaOefenen(s: Spel, e: Eenheid): void {
+  if (!e.oefent || !vrij(e) || e.incident || e.hierna?.length) return;
+  e.surv = e.ronde = undefined;
+  buiten(s, e);
+  for (const i of s.incidenten) i.keuze = i.keuze.filter((x) => x !== e.id);
+}
 
 export const over = (s: Spel, e: Eenheid): number =>
   e.rit ? Math.max(0, Math.ceil((e.rit.begon + e.rit.duur - s.tijd) / 60)) : 0;

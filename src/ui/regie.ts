@@ -48,6 +48,7 @@ import {
   type Porto,
   type Spel,
   voertuigenErbij,
+  vrij,
 } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
 import { TAKEN, type Taak } from '../spel/taken';
@@ -73,7 +74,7 @@ import {
 } from './account';
 import * as geluid from './geluid';
 import * as spraak from './spraak';
-import { korpsNu, laadNL, meldKorps, opKorps, zetKorps } from './korps';
+import { korpsNu, laadNL, meldKorps, opBezig, opKorps, zetKorps } from './korps';
 import { Lijn } from './live';
 import { mijnGrens, topTempo } from './premium';
 import { routes, routesVoor, vraagServer } from './net';
@@ -936,6 +937,11 @@ function bijwerken(): void {
     voerUit({ d: 'erbij', eenheden: [], plekken: [], drone: true }, st.ik);
     gebruikt = s.kamer;
   }
+  const oefent = k.wagens
+    .filter((w) => w.oefen)
+    .map((w) => rijdtAls(k, w))
+    .filter((id) => s.eenheden.some((e) => e.id === id));
+  if (s.eenheden.some((e) => !!e.oefent !== oefent.includes(e.id))) voerUit({ d: 'oefen', ids: oefent }, st.ik);
   for (const v of s.kamer.eenheden) {
     const w = hier.wagens.find((x) => rijdtAls(k, x) === v.id);
     if (w && JSON.stringify(w.uren) !== JSON.stringify(v.uren)) {
@@ -987,6 +993,13 @@ function bijwerken(): void {
     });
 }
 opKorps(bijwerken);
+// Een voertuig dat op een melding rijdt, kan niet gaan oefenen.
+opBezig((k, w) => {
+  const s = st.s;
+  if (!s?.loon || s.afgelopen || k.kamer !== s.kamer?.id) return false;
+  const e = s.eenheden.find((x) => x.id === rijdtAls(k, w));
+  return !!e && e.status !== 'BD' && (!vrij(e) || !!e.incident || !!e.hierna?.length);
+});
 
 /* ---------- Acties van de beheerder ---------- */
 let regelsOp = 0;

@@ -1,7 +1,7 @@
 /** Teams: een vaste groep met een eigen chat, een weekdoel en elke dag een grote inzet. De server bewaart en rekent; hier staat alleen hoe. */
 import type { SpelerInfo } from './account';
 import { DIENSTEN, type Dienst } from './eenheden';
-import { dezeWeek, hash, weekVan } from './korps';
+import { dagVan, dezeWeek, hash, weekVan } from './korps';
 import type { PlusRegels as Plus } from './plus';
 import { netjes } from './probleem';
 import type { Waar } from './vrienden';
@@ -101,8 +101,7 @@ export const GROOT: { naam: string; tekst: string; w: Aantal }[] = [
 ];
 const LEEG = (): Aantal => ({ po: 0, br: 0, am: 0 });
 export const som = (a: Aantal): number => DIENSTEN.reduce((n, d) => n + a[d], 0);
-export const dagVan = (nu: number): string =>
-  new Date(nu).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+export { dagVan };
 
 /* ---------- Het weekdoel ---------- */
 type Kent = (s: string) => SpelerInfo | undefined;

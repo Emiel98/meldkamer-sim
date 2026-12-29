@@ -25,6 +25,7 @@ import {
   krijgt,
   kortKorps,
   nieuwePosten,
+  klaarTijden,
   OPLEIDING,
   werkBij,
   werkgebied,
@@ -234,13 +235,10 @@ export class Speler extends DurableObject<AccountEnv> {
   });
   private sleutel = async (): Promise<Vapid> =>
     (this.vapid ??= JSON.parse(await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).vapid()) as Vapid);
-  /** Zet de wekker op de eerste opleiding die klaar is. */
+  /** Zet de wekker op de eerste opleiding of oefening die klaar is. */
   private async wek(): Promise<void> {
     const p = await this.push(),
-      t =
-        p.l.length && p.wil.les
-          ? ((await this.ctx.storage.get<Korps>('korps'))?.mensen.flatMap((m) => (m.les ? [m.les.klaar] : [])) ?? [])
-          : [];
+      t = p.l.length && p.wil.les ? klaarTijden(await this.ctx.storage.get<Korps>('korps')) : [];
     if (t.length) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, Math.min(...t)));
     else await this.ctx.storage.deleteAlarm();
   }
@@ -263,9 +261,20 @@ export class Speler extends DurableObject<AccountEnv> {
     const k = await this.ctx.storage.get<Korps>('korps'),
       nu = Date.now() + 500;
     if (!k) return;
-    const l = k.mensen.filter((m) => m.les && m.les.klaar <= nu);
+    const l = k.mensen.filter((m) => m.les && m.les.klaar <= nu),
+      q = k.wagens.filter((w) => w.oefen && w.oefen.klaar <= nu);
+    if (l.length || q.length) await this.ctx.storage.put('korps', werkBij(k, nu));
+    if (q.length)
+      await this.stuurBericht({
+        titel: 'Klaar met oefenen',
+        tekst: `${q
+          .slice(0, 4)
+          .map((w) => w.id)
+          .join(', ')} ${q.length === 1 ? 'is' : 'zijn'} weer inzetbaar.`,
+        naar: '/',
+        tag: 'oefen',
+      });
     if (l.length) {
-      await this.ctx.storage.put('korps', werkBij(k, nu));
       await this.stuurBericht({
         titel: l.length === 1 ? 'Opleiding klaar' : `${l.length} opleidingen klaar`,
         tekst:
@@ -1571,7 +1580,9 @@ export async function accountApi(
                 ? { d: 'mens', spec: t(a.spec) as Spec, post: t(a.post) }
                 : a.d === 'les'
                   ? { d: 'les', id: t(a.id) }
-                  : null;
+                  : a.d === 'oefen'
+                    ? { d: 'oefen', id: t(a.id) }
+                    : null;
       if (!u || !Number.isInteger(hoogst) || hoogst < 1) return json({ fout: VREEMD }, 400);
       const r = await speler(k.naam).besteed(k.token, u, hoogst, d.ref, await haalRegels(env));
       if ('fout' in r) return uit(r);

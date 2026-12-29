@@ -16,9 +16,9 @@ import type { Incident, Spel, Zaak } from './types';
 export const vrij = (e: Eenheid): boolean => ['VR', 'OP', 'TR', 'SB'].includes(e.status);
 
 export const mag = (s: Spel, e: Eenheid): boolean =>
-  vrij(e) ||
+  (vrij(e) && !e.oefent) ||
   (s.opties.azMee && e.status === 'AZ') ||
-  (s.opties.buitenMee && e.status === 'BD' && !vast(e.id).weg && !e.stuk);
+  (s.opties.buitenMee && e.status === 'BD' && !vast(e.id).weg && !e.stuk && !e.oefent);
 
 /** Geschatte tijd tot aankomst, inclusief uitrukken. Met een echte route als die er is, en bij de gekozen prioriteit. */
 export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, rijtijd = 100): number {

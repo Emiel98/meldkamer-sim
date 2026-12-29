@@ -8822,3 +8822,16 @@ button.geld:hover {
     overflow-y: auto;
   }
 }
+/* Oefenen met de ploeg */
+.oefenblok {
+  border-top: 1px solid var(--lijn);
+  margin-top: 6px;
+  padding-top: 12px;
+}
+.oefenblok .doerij {
+  padding-inline: 0;
+  border: 0;
+}
+.oefenblok .knop {
+  white-space: nowrap;
+}

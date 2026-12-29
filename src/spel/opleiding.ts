@@ -20,11 +20,17 @@ export type Spec =
   | 'boot'
   | 'paard'
   | 'schuim'
-  | 'stof';
+  | 'stof'
+  | 'ic'
+  | 'groot'
+  | Vakles;
+/** Een vakopleiding is voor geen voertuig nodig. Hij maakt je mensen beter in hun werk, zie `vakles.ts`. */
+export type Vakles = 'rij' | 'praat' | 'rea';
 export interface Opleiding {
   naam: string;
   /** zo heet iemand die het kan */ titel: string;
   d: Dienst;
+  /** elke dienst kan hem volgen */ alle?: true;
   prijs: number;
   /** seconden echte tijd */ duur: number;
   voor: Rol;
@@ -100,8 +106,39 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
   schuim: { naam: 'Blussen met schuim', titel: 'Schuimbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'SB' },
   stof: { naam: 'Gevaarlijke stoffen', titel: 'Verkenner', d: 'br', prijs: 3000, duur: 90 * MIN, voor: 'GS' },
   boot: { naam: 'Varen met een reddingsboot', titel: 'Schipper', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'RB' },
+  ic: {
+    naam: 'Intensive care',
+    titel: 'Verpleegkundige intensive care',
+    d: 'am',
+    prijs: 3500,
+    duur: 90 * MIN,
+    voor: 'AMB',
+  },
+  groot: {
+    naam: 'Grote ongevallen',
+    titel: 'Hulpverlener grote ongevallen',
+    d: 'am',
+    prijs: 2500,
+    duur: 1 * UUR,
+    voor: 'AMB',
+  },
+  praat: { naam: 'Onderhandelen', titel: 'Onderhandelaar', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'NH' },
+  rij: {
+    naam: 'Rijvaardigheid',
+    titel: 'Geoefend chauffeur',
+    d: 'po',
+    alle: true,
+    prijs: 1500,
+    duur: 30 * MIN,
+    voor: 'NH',
+  },
+  rea: { naam: 'Reanimatie', titel: 'Reanimatiehulp', d: 'po', alle: true, prijs: 1500, duur: 30 * MIN, voor: 'NH' },
 };
 export const SPECS = Object.keys(OPLEIDING) as Spec[];
+export const VAKLES: Vakles[] = ['rij', 'praat', 'rea'];
+export const isVakles = (s: Spec): s is Vakles => (VAKLES as Spec[]).includes(s);
+/** Kan iemand van deze dienst deze opleiding volgen? */
+export const isVoor = (s: Spec, d: Dienst): boolean => !!OPLEIDING[s].alle || OPLEIDING[s].d === d;
 /** Vijf rangen per dienst. Hoe hoger, hoe sneller de ploeg in de wagen zit. */
 export const RANG: Record<Dienst, string[]> = {
   po: ['Aspirant', 'Agent', 'Hoofdagent', 'Brigadier', 'Inspecteur'],
@@ -129,6 +166,11 @@ export const LESNUMMER: Spec[] = [
   'schuim',
   'stof',
   'boot',
+  'ic',
+  'groot',
+  'praat',
+  'rij',
+  'rea',
 ];
 /** Gewone leerlijn: eerst deze opleiding, of eerst deze rang (0 is de laagste). In te stellen bij Extra, blad Opleiding. */
 export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
@@ -140,4 +182,6 @@ export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
   duik: { les: 'boot' },
   stof: { rang: 1 },
   mmt: { les: 'solo' },
+  ic: { rang: 1 },
+  praat: { rang: 1 },
 };

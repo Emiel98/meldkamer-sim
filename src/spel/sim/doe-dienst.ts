@@ -1,7 +1,7 @@
 /** Wat de speler doet. De dienst zelf: tempo, voertuigen, instellingen, avonden en stoppen. */
 import { keurExtra, MEERSTRATEN } from '../straatzoek';
 import { keurWeer } from '../bijzonder';
-import { keurUren, vast } from '../eenheden';
+import { heeftDienst, keurUren, vast } from '../eenheden';
 import { gebruikEigen, keurLijst, metLopend } from '../eigen';
 import { keurEventNu } from '../event';
 import { plek, plekNaam } from '../gebied';
@@ -12,12 +12,12 @@ import { keurSnel } from '../nummers';
 import { keurGrens } from '../premium';
 import { type Routes } from '../route';
 import { keurTaken } from '../taken';
-import { eenheid, EERST, EINDELOOS, logt, looptAf, VAART } from './basis';
+import { eenheid, EERST, EINDELOOS, logt, looptAf, uurNu, VAART } from './basis';
 import { beoordeel } from './cijfer';
 import { doe } from './doen';
 import { vrij } from './kiezen';
 import { zend } from './porto';
-import { naarHuis } from './rijden';
+import { gaOefenen, naarHuis } from './rijden';
 import { heeftPlek, opnieuwPlannen, rust, verseWaar } from './rooster';
 import { komtBinnen } from './stap';
 import type { Actie, Spel } from './types';
@@ -71,6 +71,23 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       gebruik(s.kamer);
       break;
     }
+    case 'oefen': {
+      const ids = new Set(a.ids);
+      for (const e of s.eenheden) {
+        if (ids.has(e.id) === !!e.oefent) continue;
+        if (ids.has(e.id)) {
+          e.oefent = true;
+          gaOefenen(s, e);
+          continue;
+        }
+        delete e.oefent;
+        const v = vast(e.id);
+        if (e.status !== 'BD' || e.stuk !== undefined || v.weg || !heeftDienst(v, uurNu(s))) continue;
+        e.status = rust(v);
+        logt(s, e.id, 'Klaar met oefenen', { eenheid: e.id });
+      }
+      break;
+    }
     case 'stal': {
       const k = s.kamer,
         v = k?.eenheden.find((x) => x.id === a.id),
@@ -104,7 +121,7 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       gebruik(s.kamer);
       const v = vast(a.id);
       // Wie de hele dag rijdt, hoort nu in dienst te zijn. De rest regelt het rooster zelf.
-      if (!u && e.status === 'BD' && e.stuk === undefined) {
+      if (!u && e.status === 'BD' && e.stuk === undefined && !e.oefent) {
         e.status = rust(v);
         logt(s, v.id, 'Komt in dienst', { eenheid: v.id });
       }

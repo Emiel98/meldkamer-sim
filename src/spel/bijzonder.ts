@@ -1,3 +1,5 @@
+import type { Vakles } from './opleiding';
+import { chauffeurMaal } from './vakles';
 import { heeftRol, opTerrein, type Soortig } from './uitvoering';
 import { rollenVan } from './meenemen';
 import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
@@ -47,12 +49,17 @@ const WEERRIT: Record<Weertype | '', 'rijRegen' | 'rijStorm' | 'rijMist' | 'rijG
   mist: 'rijMist',
   glad: 'rijGlad',
 };
-/** Hoeveel langer een rit duurt: de instelling van de speler, en gladheid, mist, regen of storm. */
-export const rijMaal = (s: Spel, v?: Soortig): number => {
+/** Hoeveel langer een rit duurt: de instelling van de speler, het weer, en korter met een geoefend chauffeur. */
+export const rijMaal = (s: Spel, v?: Soortig & { kan?: Vakles[] }): number => {
   const p = plus(),
     w = WEERRIT[s.weer?.soort ?? ''],
     weer = w ? p[w] / 100 : 1;
-  return (s.opties.rijtijd / 100) * (p.rijTijd / 100) * (v && opTerrein(v) ? 1 + (weer - 1) / 2 : weer);
+  return (
+    (s.opties.rijtijd / 100) *
+    (p.rijTijd / 100) *
+    (v && opTerrein(v) ? 1 + (weer - 1) / 2 : weer) *
+    (v ? chauffeurMaal(v) : 1)
+  );
 };
 export const WEERTEKST: Record<Weertype | '', string> = {
   '': '',

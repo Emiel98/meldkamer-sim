@@ -14,6 +14,7 @@ import {
   meldkamersVan,
   GEWOON,
   magOp,
+  isVoor,
   OPLEIDING,
   POSTSOORT,
   SPECS,
@@ -600,7 +601,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => {
                 const [rol, type] = v.geef[`w${id}`].split(':') as [Rol, Uitvoering?];
                 pas({ d: 'wagen', rol, ...(type ? { type } : {}), post: id });
-              }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
+              }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => isVoor(s, d)).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
                 p.soort === 'he'
                   ? nothing
                   : html`<div class="blok">${segment<Vak | ''>(
@@ -888,9 +889,12 @@ function prijzen(): TemplateResult {
       p[k] = (e.target as HTMLInputElement).value.replace(/[^\d]/g, '');
       ververs();
     }} /></label>`;
+  const lesveld = (s: Spec): TemplateResult =>
+    html`${veld(`l.${s}`, `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`)}${veld(`t.${s}`, 'Duur in minuten', `0 = standaard (${OPLEIDING[s].duur / 60} minuten). De algemene duurfactor blijft gelden.`)}`;
   return html`<h2>Prijzen en salaris</h2>${melding()}<p class="in0">Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, verandert niet.</p><section class="vak"><h2>Salaris en personeel</h2>${PCT.map(([k, naam, u]) => veld(k, `${naam}, in %`, u))}${veld('lokaalPrijs', 'Prijs extra leslokaal')}${veld('lokaalCapaciteit', 'Leerlingen per leslokaal')}${veld('schoolMaximum', 'Maximum leslokalen per centrum')}${veld('sollicitatieMinuten', 'Verversing specialistisch personeel, in minuten', 'Standaard 180 minuten. Basis blijft altijd beschikbaar.')}${veld('mens', 'Iemand aannemen', 'Met een specialisatie komt daar de prijs van de opleiding bij, keer 1,3.')}</section>
     <section class="vak"><h2>Te veel eenheden</h2><p class="in2">Komt er meer ter plaatse dan nodig is, dan gaat dit bedrag per extra eenheid van het salaris voor die melding af. Bij 0 kost het niets.</p>${DIENSTEN.map((d) => veld(`e.${d}`, `${DIENST[d]} te veel, per eenheid`))}${veld('blijft', 'Salaris dat minstens overblijft, in %', BLIJFT)}</section>
-    ${DIENSTEN.map((d) => html`<section class="vak"><h2 class="d ${d}">${DIENST[d]}</h2>${veld(`s.${d}`, 'Aankoopprijs opleidingscentrum')}${(Object.keys(POSTSOORT) as Postsoort[]).filter((s) => POSTSOORT[s].d === d).map((s) => veld(`p.${s}`, POSTSOORT[s].naam))}${(Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === d).map((r) => veld(`w.${r}`, ROL[r]))}${SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => html`${veld(`l.${s}`, `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`)}${veld(`t.${s}`, 'Duur in minuten', `0 = standaard (${OPLEIDING[s].duur / 60} minuten). De algemene duurfactor blijft gelden.`)}`)}</section>`)}
+    ${DIENSTEN.map((d) => html`<section class="vak"><h2 class="d ${d}">${DIENST[d]}</h2>${veld(`s.${d}`, 'Aankoopprijs opleidingscentrum')}${(Object.keys(POSTSOORT) as Postsoort[]).filter((s) => POSTSOORT[s].d === d).map((s) => veld(`p.${s}`, POSTSOORT[s].naam))}${(Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === d).map((r) => veld(`w.${r}`, ROL[r]))}${SPECS.filter((s) => OPLEIDING[s].d === d && !OPLEIDING[s].alle).map(lesveld)}</section>`)}
+    <section class="vak"><h2>Voor alle diensten</h2>${SPECS.filter((s) => OPLEIDING[s].alle).map(lesveld)}</section>
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || beheer.bezig} @click=${() =>
       regel({
         d: 'prijzen',

@@ -394,6 +394,7 @@ export type Actie =
       eenheid: string;
     }
   | /** deze voertuigen zijn nagekeken en vallen niet meer stil */ { d: 'heel'; ids: string[] }
+  | /** deze voertuigen oefenen nu, en alle andere niet */ { d: 'oefen'; ids: string[] }
   | /** een voertuig krijgt een andere post; staat het stil, dan rijdt het er meteen heen */ {
       d: 'stal';
       id: string;

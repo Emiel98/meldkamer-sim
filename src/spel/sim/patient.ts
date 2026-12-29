@@ -1,7 +1,8 @@
 /** Patiënten, ziekenhuizen en bedden. */
 import { patPlek, rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
-import { type Eenheid, type Rol, vast } from '../eenheden';
+import { type Eenheid, type Rol, vast, type Vast } from '../eenheden';
+import { reaMaal } from '../vakles';
 import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
 import { STANDAARD } from '../kamer';
 import { korter } from '../les';
@@ -119,6 +120,15 @@ const helpen = (kleur: 1 | 2 | 3): number => {
   const p = plus();
   return 60 * (kleur === 1 ? p.zorgRood : kleur === 2 ? p.zorgGeel : p.zorgGroen);
 };
+/** De voertuigen die nu bij deze zaak ter plaatse zijn. */
+export const terPlaatse = (s: Spel, zid: string): Vast[] =>
+  s.incidenten
+    .filter((x) => x.zaak === zid && x.status === 'open')
+    .flatMap((x) => x.eenheden)
+    .filter((x) => eenheid(s, x).status === 'TP')
+    .map(vast);
+/** Met een ploeg die leerde reanimeren, is een patiënt eerder stabiel. */
+export const stabielMaal = (s: Spel, zid: string): number => reaMaal(terPlaatse(s, zid));
 /** Eerst kijken wat er is, dan pas helpen. */
 const kijkt = (): number => plus().zorgKijk;
 /** Hoe lang het helpen van een patiënt duurt, binnen wat het beheer toestaat. */
@@ -134,7 +144,10 @@ export function helpRest(s: Spel, z: Zaak, kort: boolean): number {
     ...patienten(s, z.id)
       .filter((p) => p.status === 'plaats' && !p.mee && !isRit(s, p))
       .map(
-        (p) => kijkt() + behandel(p.kleur) * (kort ? korterDeel() : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
+        (p) =>
+          kijkt() +
+          behandel(p.kleur) * stabielMaal(s, z.id) * (kort ? korterDeel() : 1) -
+          (p.sinds === undefined ? 0 : s.tijd - p.sinds),
       ),
   );
 }
@@ -147,7 +160,7 @@ export const patRest = (s: Spel, z: Zaak): number =>
       .map((p) =>
         p.klaar !== undefined
           ? p.klaar - s.tijd
-          : kijkt() + behandel(p.kleur) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
+          : kijkt() + behandel(p.kleur) * stabielMaal(s, z.id) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
       ),
   );
 /** Zoveel ambulances staan er zonder eigen patiënt, terwijl iedereen al wordt geholpen. */
@@ -163,7 +176,8 @@ const straks = (s: Spel, incs: Incident[], rol: Rol[]): boolean =>
   incs.some((x) => wachtOp(s, x).some((e) => heeftRol(vast(e.id), rol)));
 export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
   const daar = incs.flatMap((i) => i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP')),
-    rit = !!m.rit;
+    rit = !!m.rit,
+    rea = reaMaal(daar.map((e) => vast(e.id)));
   for (const p of patienten(s, z.id)
     .filter((x) => x.status === 'plaats')
     .sort((a, b) => a.kleur - b.kleur)) {
@@ -186,7 +200,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         );
       }
       const kort = daar.every((e) => e.hierna?.length);
-      if (s.tijd - p.sinds > kijkt() + behandel(p.kleur) * (kort ? korterDeel() : 1)) p.status = 'behandeld';
+      if (s.tijd - p.sinds > kijkt() + behandel(p.kleur) * rea * (kort ? korterDeel() : 1)) p.status = 'behandeld';
       continue;
     }
     if (!p.eenheid) {
@@ -248,7 +262,8 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     if (p.bekend === undefined) {
       if (sinds < 50 * snel) continue;
       p.bekend = s.tijd;
-      p.klaar = s.tijd + behandel(p.kleur) * snel * korter(s);
+      p.klaar = s.tijd + behandel(p.kleur) * snel * korter(s) * rea;
+      if (rea !== 1) p.rea = rea;
       noteer(s, i, e.id, `Patiënt: ${p.sekse === 'm' ? 'man' : 'vrouw'}, ${p.oud} jaar. ${p.wat}. Urgentie ${p.kleur}`);
     }
     if (p.gemeld === undefined && s.tijd - p.bekend > 14) {
@@ -306,11 +321,13 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         pat: p.id,
       });
     }
-    // Een ambulance die over is, helpt mee. Gaat die weer weg, dan duurt de rest weer langer.
+    // Een ambulance die over is, helpt mee, en een ploeg die kan reanimeren ook. Gaan die weer weg, dan duurt de rest weer langer.
     const mee = overAmb(s, z, daar);
-    if (mee !== (p.hulp ?? 0)) {
-      if (p.klaar! > s.tijd) p.klaar = s.tijd + ((p.klaar! - s.tijd) * hulpMaal(mee)) / hulpMaal(p.hulp ?? 0);
+    if (mee !== (p.hulp ?? 0) || rea !== (p.rea ?? 1)) {
+      if (p.klaar! > s.tijd)
+        p.klaar = s.tijd + ((p.klaar! - s.tijd) * hulpMaal(mee) * rea) / (hulpMaal(p.hulp ?? 0) * (p.rea ?? 1));
       p.hulp = mee;
+      p.rea = rea;
     }
     p.gereed = !(s.tijd < p.klaar! || wachtArts || wachtTil);
     // Samen in één ambulance: iedereen moet klaar zijn, en de eerste patiënt bepaalt waarheen.

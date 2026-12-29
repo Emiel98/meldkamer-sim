@@ -67,6 +67,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `2a9f3ec` | Proefbetalen op de testsite, premium ook voor geld | Geslaagd | Geslaagd |
 | `7d0b65a` | Proefbetaling in stappen, nieuws alleen voor spelers | Geslaagd | Geslaagd |
 | `066e4d7` | Opleidingen deel 1 tot en met 4 | Geslaagd | Geslaagd |
+| `ea4fa7d` | Gratis voertuigen kiezen, eigen roepnummers en posten op de kaart | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

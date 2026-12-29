@@ -431,7 +431,7 @@ export function inzetDelen(
                 (vrij(e) ||
                   i.keuze.includes(e.id) ||
                   (x.opties.azMee && e.status === 'AZ') ||
-                  (x.opties.buitenMee && e.status === 'BD' && !e.stuk && !vast(e.id).weg)),
+                  (x.opties.buitenMee && e.status === 'BD' && !e.stuk && !e.oefent && !vast(e.id).weg)),
             )
             .sort(
               (a, b) =>

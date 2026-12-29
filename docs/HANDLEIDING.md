@@ -29,7 +29,7 @@ Een speler krijgt gewoon 10 credits bij de start, 2 voor een weekopdracht en 10 
 | € 10.000 of € 55.000 voor het korps | 10 of 50 credits |
 | Voertuig of post | 1 credit per € 1.000, naar boven afgerond |
 | Meteen iemand met opleiding | 4, 8 of 12 credits, naar de duur van de opleiding |
-| Lopende opleiding meteen klaar | 1 credit per kwartier dat nog over is |
+| Lopende opleiding of oefening meteen klaar | 1 credit per kwartier dat nog over is |
 | Melding eerder afronden | 2, 3 of 5 credits, naar de tijd die nog over is |
 
 Een melding eerder afronden kan pas als alle nodige eenheden er zijn. Hij telt dan als goed afgehandeld. Met premium is het gratis. Staat het verschil met premium uit, dan is het voor iedereen gratis, tenzij je dat uitzet. Speel je samen, dan betaalt alleen wie op de knop drukt.
@@ -87,6 +87,9 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Opleiding:** zonder eigen centrum leren je mensen op een landelijke school. Dat kost 2 keer zoveel, duurt 1,5 keer zo lang en kan met 2 mensen per dienst tegelijk. Een eigen centrum kost € 75.000 per dienst en heeft 5 plaatsen. Een extra leslokaal kost € 25.000. De tijd loopt door als je het spel sluit.
 - **Leerlijnen:** voor sommige opleidingen heeft iemand eerst een andere opleiding of een rang nodig. Voor het arrestatieteam is dat de Mobiele Eenheid. Bij **Opleiding** staat wie nog niet kan, en waarom.
 - **Iemand opleiden voor een voertuig:** tik op een voertuig dat iemand met een opleiding mist, en dan op **Leid iemand op**. Je ziet wat het kost, hoelang het duurt en welk voertuig dan stil komt te staan.
+- **Intensive care en grote ongevallen:** een nieuwe intensivecare-ambulance of ambulancebus vraagt één persoon met die opleiding. Voertuigen die je al had, rijden zonder.
+- **Vakopleidingen:** rijvaardigheid (alle diensten) brengt dat voertuig 5% sneller ter plaatse. Onderhandelen (politie) maakt de kans 20% kleiner dat een melding uit de hand loopt. Reanimatie (alle diensten) maakt een patiënt 15% sneller stabiel. Het telt één keer per voertuig, en bij een melding tellen er hoogstens twee voertuigen mee. Een opleiding telt vanaf je volgende dienst.
+- **Oefenen:** tik op een voertuig en dan op **Ga oefenen**. Het is een uur niet inzetbaar, de hele ploeg krijgt 10 ervaring. Het kan één keer per dag per voertuig, en niet als het op een melding rijdt. Met credits is een oefening meteen klaar.
 - **Opleidingscentra op de kaart:** ze zijn vierkant, in de kleur van de dienst. De drie die je kunt kopen zijn groot. Een groene rand met vinkje betekent dat hij van jou is.
 - **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
 - **Bijzondere voertuigen:** de Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot hebben eigen meldingen. Die komen pas als je het voertuig hebt en er opgeleide mensen op zitten. De politiehelikopter raakt een vluchtende auto niet kwijt.

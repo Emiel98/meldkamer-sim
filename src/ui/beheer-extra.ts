@@ -159,7 +159,7 @@ export function extrabeheer(): TemplateResult {
           [`eisRang${s}`, 'Rang'],
         ];
       if (w.leerAan !== '1') return html``;
-      return html`<div class="prijsveld eisveld ${l.some(([x]) => w[x] !== nu[x]) ? 'anders' : ''}"><span>${OPLEIDING[s].naam}<small>${DIENST[OPLEIDING[s].d]}${l.some(([x]) => w[x] !== gewoon[x]) ? '. Aangepast' : ''}</small></span>${l.map(
+      return html`<div class="prijsveld eisveld ${l.some(([x]) => w[x] !== nu[x]) ? 'anders' : ''}"><span>${OPLEIDING[s].naam}<small>${OPLEIDING[s].alle ? 'Alle diensten' : DIENST[OPLEIDING[s].d]}${l.some(([x]) => w[x] !== gewoon[x]) ? '. Aangepast' : ''}</small></span>${l.map(
         ([x, kop]) =>
           html`<label>${kop}<select aria-label=${PLUSVELDEN[x].naam} .value=${live(w[x])} @change=${(e: Event) => {
             w[x] = (e.target as HTMLSelectElement).value;

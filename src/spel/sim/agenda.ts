@@ -132,6 +132,7 @@ export const planMist = (g: Gepland): Nodig[] =>
 /** Kan deze eenheid hierbij? Een eenheid staat bij hooguit één geplande inzet tegelijk. */
 export const kanBij = (s: Spel, g: Gepland, e: Eenheid): boolean =>
   !e.stuk &&
+  !e.oefent &&
   e.status !== 'BD' &&
   !vast(e.id).weg &&
   planVraagt(g).some((x) => heeftRol(vast(e.id), x.rol)) &&

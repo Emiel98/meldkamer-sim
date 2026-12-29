@@ -54,7 +54,7 @@ import { weet } from './opdracht';
 import { maakPatienten, overdracht, patienten, verzorg } from './patient';
 import { stapAgenda } from './agenda';
 import { bezorg, praat, zend } from './porto';
-import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
+import { buiten, gaOefenen, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
 import { kanRol, opnieuwPlannen, opTijd, past, plan, rust, verseWaar, voertuigenErbij } from './rooster';
 import { ruimte, volgende } from './ruimte';
 import type { Incident, Spel, Zaak } from './types';
@@ -270,9 +270,10 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
   }
   for (const q of e.sa ?? [])
     if (q.vraag && !q.urgent && q.soort !== 'uitmelden' && s.tijd - q.t > realismeRegels().dringend) q.urgent = true;
+  if (e.oefent) gaOefenen(s, e);
   if (v.uren) {
     const dienst = heeftDienst(v, uur);
-    if (dienst && e.status === 'BD' && e.stuk === undefined && s.tijd % 60 < dt) {
+    if (dienst && e.status === 'BD' && e.stuk === undefined && !e.oefent && s.tijd % 60 < dt) {
       e.status = rust(v);
       e.ll = plek(v.thuis).ll;
       e.plek = v.thuis;

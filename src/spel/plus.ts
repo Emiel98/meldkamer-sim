@@ -1,6 +1,6 @@
 import { HANG, HANGERS, type Hang } from './aanhanger';
 import { ROL, type Rol } from './eenheden';
-import { LEERLIJN, LESNUMMER, OPLEIDING, RANG, type Spec } from './opleiding';
+import { isVoor, LEERLIJN, LESNUMMER, OPLEIDING, RANG, type Spec } from './opleiding';
 import {
   UITVOERING,
   UITVOERINGEN,
@@ -59,7 +59,11 @@ export type Plusgroep =
   | 'niveau'
   | 'naam'
   | 'extern'
-  | 'leerlijn';
+  | 'leerlijn'
+  | 'leskaart'
+  | 'zorgles'
+  | 'vakles'
+  | 'oefen';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   voortgang: {
     naam: 'Voortgang van een melding',
@@ -69,6 +73,27 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   extern: {
     naam: 'Extern opleiden',
     uitleg: 'Wie geen eigen opleidingscentrum heeft, stuurt mensen naar een landelijke school.',
+    blad: 'opleiding',
+  },
+  leskaart: {
+    naam: 'Kaart en voertuig',
+    uitleg: 'Waar een speler zijn opleidingen vindt, naast het tabblad Opleiding.',
+    blad: 'opleiding',
+  },
+  zorgles: {
+    naam: 'Opleidingen voor de ambulance',
+    uitleg:
+      'Een intensivecare-ambulance en een ambulancebus vragen een opleiding. Wat een speler al had, blijft zonder rijden.',
+    blad: 'opleiding',
+  },
+  vakles: {
+    naam: 'Vakopleidingen',
+    uitleg: 'Ze maken een ploeg beter in het werk. Het effect telt één keer per voertuig.',
+    blad: 'opleiding',
+  },
+  oefen: {
+    naam: 'Oefenen met de ploeg',
+    uitleg: 'Een voertuig oefent en is zo lang niet inzetbaar. Iedereen aan boord krijgt ervaring.',
     blad: 'opleiding',
   },
   leerlijn: {
@@ -263,9 +288,10 @@ const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid
 /** Twee meer dan gewoon is genoeg speling. Zo wordt een typefout nooit een bus met negen verdachten extra. */
 const LESEISEN = Object.fromEntries(
   (['po', 'br', 'am'] as const)
-    .flatMap((d) => LESNUMMER.filter((s) => OPLEIDING[s].d === d))
+    .flatMap((d) => LESNUMMER.filter((s) => OPLEIDING[s].d === d && !OPLEIDING[s].alle))
+    .concat(LESNUMMER.filter((s) => OPLEIDING[s].alle))
     .flatMap((s): [string, Plusveld][] => {
-      const { naam, d } = OPLEIDING[s],
+      const { naam, d, alle } = OPLEIDING[s],
         eis = LEERLIJN[s],
         keus = (wat: string, gewoon: number, l: [number, string][]): Plusveld => ({
           naam: `${naam}: eerst ${wat}`,
@@ -282,7 +308,8 @@ const LESEISEN = Object.fromEntries(
           keus('een opleiding', eis?.les ? LESNUMMER.indexOf(eis.les) + 1 : 0, [
             [0, 'Geen'],
             ...LESNUMMER.flatMap((x, i): [number, string][] =>
-              x !== s && OPLEIDING[x].d === d ? [[i + 1, OPLEIDING[x].naam]] : [],
+              // Wat elke dienst kan volgen, mag alleen iets vragen dat ook elke dienst kan volgen.
+              x !== s && (alle ? OPLEIDING[x].alle : isVoor(x, d)) ? [[i + 1, OPLEIDING[x].naam]] : [],
             ),
           ]),
         ],
@@ -291,7 +318,7 @@ const LESEISEN = Object.fromEntries(
           keus(
             'een rang',
             eis?.rang ?? 0,
-            RANG[d].map((x, i) => [i, i ? x : 'Geen']),
+            RANG[d].map((x, i) => [i, !i ? 'Geen' : alle ? `Rang ${i + 1}` : x]),
           ),
         ],
       ];
@@ -305,6 +332,29 @@ export const PLUSVELD = {
     externPrijs: getal('Extern: prijs per persoon', 'Vergeleken met een eigen centrum.', '%', 200, 10, 1000),
     externTijd: getal('Extern: duur', 'Vergeleken met een eigen centrum.', '%', 150, 10, 1000),
     externPlek: getal('Extern: mensen tegelijk', 'Per dienst.', 'stuks', 2, 1, 100),
+  },
+  leskaart: {
+    kaartAan: aan('Opleidingscentra op de kaart', 'Uit: kopen en opleiden kan nog wel, bij Opleiding.'),
+    leidAan: aan('Knop Leid iemand op', 'Bij een voertuig dat iemand met een opleiding mist.'),
+  },
+  zorgles: {
+    zorgLesAan: aan('Opleiding nodig', 'Uit: deze voertuigen rijden zonder opleiding.'),
+    icMet: getal('Intensive care: mensen', 'Zoveel moeten de opleiding hebben.', 'stuks', 1, 1, 4),
+    grootMet: getal('Grote ongevallen: mensen', 'Zoveel moeten de opleiding hebben.', 'stuks', 1, 1, 4),
+  },
+  vakles: {
+    vaklesAan: aan('Vakopleidingen', 'Uit: ze zijn niet te volgen en doen niets. Wie er een heeft, houdt die.'),
+    rijSnel: getal('Rijvaardigheid: korter onderweg', 'Alleen dit voertuig. Niet voor helikopters.', '%', 5, 0, 50),
+    praatMin: getal('Onderhandelen: minder kans', 'Dat een melding uit de hand loopt.', '%', 20, 0, 100),
+    reaSnel: getal('Reanimatie: eerder stabiel', 'Elke patiënt bij deze melding.', '%', 15, 0, 75),
+    vaklesMax: getal('Voertuigen die meetellen', 'Per melding, voor onderhandelen en reanimatie.', 'stuks', 2, 1, 10),
+  },
+  oefen: {
+    oefenAan: aan('Oefenen', 'Uit: een oefening die al loopt, gaat door.'),
+    oefenMin: getal('Hoe lang het duurt', 'In echte tijd.', 'min', 60, 1, 1440),
+    oefenXp: getal('Ervaring per persoon', 'Een melding geeft ongeveer 7 punten.', 'stuks', 10, 0, 500),
+    oefenDag: getal('Keer per dag', 'Voor elk voertuig.', 'stuks', 1, 1, 24),
+    oefenPrijs: getal('Prijs', 'Per keer.', 'euro', 0, 0, 100000),
   },
   leerlijn: {
     leerAan: aan('Leerlijnen gebruiken', 'Uit: iedereen kan meteen elke opleiding volgen.'),
