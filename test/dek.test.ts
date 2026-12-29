@@ -90,7 +90,11 @@ describe('soort kiezen op het paneel', () => {
     expect([...l].sort()).toEqual(Object.keys(SOORTEN).sort());
     for (const g of SOORTGROEPEN) expect(g.l.length, g.naam).toBeLessThanOrEqual(10);
     const { p, bij } = inGesprek();
-    for (const g of SOORTGROEPEN) {
+    // Zonder kazerne staan de soorten van de marechaussee niet op het paneel.
+    p.druk(`srt:${bij}`);
+    expect(p.dek().b.vraag.l.some((k) => k.id === `srt:${bij}:kmar`)).toBe(false);
+    p.druk(`srt:${bij}:weg`);
+    for (const g of SOORTGROEPEN.filter((x) => x.id !== 'kmar')) {
       p.druk(`srt:${bij}`);
       p.druk(`srt:${bij}:${g.id}`);
       const d = p.dek();

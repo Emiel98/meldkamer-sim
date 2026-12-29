@@ -1,7 +1,7 @@
 /** Patiënten, ziekenhuizen en bedden. */
 import { patPlek, rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
-import { type Eenheid, type Rol, vast, type Vast } from '../eenheden';
+import { type Eenheid, type Nodigrol, vast, type Vast } from '../eenheden';
 import { reaMaal } from '../vakles';
 import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
 import { STANDAARD } from '../kamer';
@@ -172,7 +172,7 @@ const overAmb = (s: Spel, z: Zaak, daar: Eenheid[]): number =>
 const aanBoord = (s: Spel, e: Eenheid): Patient[] =>
   s.patienten.filter((x) => x.eenheid === e.id && x.status === 'plaats');
 /** Komt er al zo iemand zodra hij vrij is? Dan vraagt een eenheid er niet nog een keer om. */
-const straks = (s: Spel, incs: Incident[], rol: Rol[]): boolean =>
+const straks = (s: Spel, incs: Incident[], rol: Nodigrol[]): boolean =>
   incs.some((x) => wachtOp(s, x).some((e) => heeftRol(vast(e.id), rol)));
 export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
   const daar = incs.flatMap((i) => i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP')),
@@ -384,7 +384,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
 
 function laatAmbulancesGaan(s: Spel, i: Incident): void {
   const z = s.zaken[i.zaak],
-    mist = (l: Rol[]): number => tekort(nodigNu(z), l).reduce((a, x) => a + x.n, 0);
+    mist = (l: Nodigrol[]): number => tekort(nodigNu(z), l).reduce((a, x) => a + x.n, 0);
   let rollen = aanwezig(s, z);
   for (const e of i.eenheden.map((q) => eenheid(s, q))) {
     if (e.status !== 'TP' || vast(e.id).rol !== 'AMB' || e.pat) continue;

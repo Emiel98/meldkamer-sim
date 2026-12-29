@@ -5,12 +5,13 @@ import {
   bureaus,
   gevangenissen,
   plek,
+  plekken,
   plekNaam,
   ziekenhuizen,
   type Aard,
   type Plek,
 } from './gebied';
-import type { Dienst, Rol } from './eenheden';
+import type { Dienst, Nodigrol } from './eenheden';
 import { ERGERBIJ } from './erger-lijst';
 import { GEPLAND, MEER, VERVOLG, ZELF } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
@@ -27,7 +28,7 @@ export interface Soort {
   naam: string;
   dienst: Dienst;
   prio: 1 | 2 | 3;
-  /** standaard inzetvoorstel */ inzet: [Rol, number][];
+  /** standaard inzetvoorstel */ inzet: [Nodigrol, number][];
   /** hier hoeft geen eenheid heen, je belt een instantie */ bel?: boolean;
 }
 export const SOORTEN = {
@@ -354,10 +355,26 @@ export const SOORTEN = {
     ],
   },
   groep: { naam: 'Groep keert zich tegen hulpdiensten', dienst: 'po', prio: 1, inzet: [['NH', 3]] },
+  // Voor de marechaussee, zie `kmarHier`.
+  kmgrens: { naam: 'Grenscontrole', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmpapier: { naam: 'Valse of gestolen papieren', dienst: 'po', prio: 3, inzet: [['KM', 1]] },
+  kmsmokkel: { naam: 'Smokkel', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmmensen: { naam: 'Mensensmokkel', dienst: 'po', prio: 1, inzet: [['KM', 2]] },
+  kmlucht: { naam: 'Incident op een luchthaven', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmbagage: { naam: 'Onbeheerde bagage', dienst: 'po', prio: 1, inzet: [['KM', 1]] },
+  kmdefensie: { naam: 'Incident bij defensie', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmbewaking: { naam: 'Incident bij een bewaakt gebouw', dienst: 'po', prio: 1, inzet: [['KM', 1]] },
+  kmreis: { naam: 'Incident in een station of haven', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmbijstand: { naam: 'Bijstand aan de politie', dienst: 'po', prio: 2, inzet: [['KM', 2]] },
 } satisfies Record<string, Soort>;
 export type SoortId = keyof typeof SOORTEN;
 export const SOORTLIJST = Object.keys(SOORTEN) as SoortId[];
-export type Inzet = Partial<Record<SoortId, [Rol, number][]>>;
+/** Is er in dit gebied een kazerne van de marechaussee? */
+export const kmarHier = (): boolean => plekken().some((p) => p.kmar);
+export const isKmsoort = (k: SoortId): boolean => k.startsWith('km');
+/** Soorten voor de marechaussee staan alleen op het scherm bij wie een kazerne heeft. */
+export const soortHier = (k: SoortId): boolean => !isKmsoort(k) || kmarHier();
+export type Inzet = Partial<Record<SoortId, [Nodigrol, number][]>>;
 /** Een eigen meldkamer kan het inzetvoorstel per soort aanpassen. */
 let eigen: Inzet = {};
 export const zetInzet = (x: Inzet | undefined): void => {
@@ -379,7 +396,7 @@ export interface Erger {
 /** Omstandigheden waarin een melding vaker voorkomt. Zonder dat weer komt hij niet. */
 export type Weertype = 'storm' | 'regen' | 'glad' | 'mist' | 'droog';
 export interface Nodig {
-  rol: Rol[];
+  rol: Nodigrol[];
   n: number;
 }
 export interface Waar {
@@ -453,7 +470,9 @@ export interface Melding {
   /** op dit soort plekken gebeurt het; is die er niet, dan op een gewone straat */ terrein?: 'snelweg' | Aard;
   /** maakt het de speler moeilijk; komt alleen bij het hoogste niveau */ lastig?: Lastig;
 }
-const n = (rol: Rol | Rol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
+/** Is deze melding voor de marechaussee? */
+export const isKm = (m: Melding): boolean => m.nodig.some((x) => x.rol.includes('KM'));
+const n = (rol: Nodigrol | Nodigrol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
 
 export const MELDINGEN: Melding[] = [
   {

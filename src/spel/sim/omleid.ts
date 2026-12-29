@@ -2,7 +2,7 @@
 import { heeftRol } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { rijMaal } from '../bijzonder';
-import { type Eenheid, type Rol, vast } from '../eenheden';
+import { type Eenheid, type Nodigrol, vast } from '../eenheden';
 import { soort } from '../meldingen';
 import type { Routes } from '../route';
 import { alarmeer, hierna, wachtOp } from './alarm';
@@ -15,7 +15,7 @@ import type { Incident, Spel } from './types';
 /** Wie er bijna is, laat je doorrijden. */
 const BIJNA = 90;
 /** Wat er volgens de gekozen soort heen moet terwijl er niemand vrij is en ook niemand klaarstaat. */
-export function nietVrijVoor(s: Spel, i: Incident): Rol[] {
+export function nietVrijVoor(s: Spel, i: Incident): Nodigrol[] {
   if (i.status !== 'open' || !i.plek || !i.soort) return [];
   const al = [
     ...new Set([...i.eenheden, ...klaarEnWeg(s, i)]),
@@ -34,7 +34,7 @@ export function nietVrijVoor(s: Spel, i: Incident): Rol[] {
   ];
 }
 /** De eenheid die je het best kunt omleiden, met het incident waar hij nu heen rijdt. */
-export function omleiding(s: Spel, i: Incident, rollen: Rol[]): { e: Eenheid; van: Incident } | null {
+export function omleiding(s: Spel, i: Incident, rollen: Nodigrol[]): { e: Eenheid; van: Incident } | null {
   if (!i.plek || !i.prio || i.prio > 2) return null;
   const { plek, prio } = i;
   const l = s.eenheden.flatMap((e) => {

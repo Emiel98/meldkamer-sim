@@ -1,4 +1,4 @@
-import type { Rol } from './eenheden';
+import type { Nodigrol, Rol } from './eenheden';
 import { drukteVoor } from './korps';
 import { vindMelding } from './meldingen';
 
@@ -13,7 +13,7 @@ export interface Bewijs {
   /** zoveel meldingen per uur kunnen er hooguit zijn */ per: number;
   /** alles hiervoor telt niet mee, zoals bij wie later instapt */ vanaf: number;
   /** door de server gemaakt voor deze speler zelf */ eigen: boolean;
-  /** voertuigen aan het begin, om te zien of een melding hier kan */ rollen: Rol[];
+  /** voertuigen aan het begin, om te zien of een melding hier kan */ rollen: Nodigrol[];
   /** meldingen die dit korps niet kon krijgen */ vreemd: number;
 }
 export type Reden = 'tempo' | 'vreemd' | 'tien' | 'lang' | 'nummer';
@@ -73,7 +73,7 @@ export const metBewijs = (c: Controle, b: Bewijs): Controle => ({
 });
 
 /** Kan een korps met deze voertuigen deze melding krijgen? Aantallen tellen niet mee, want die veranderen tijdens een dienst. */
-export function kanKrijgen(melding: string, rollen: Rol[]): boolean {
+export function kanKrijgen(melding: string, rollen: Nodigrol[]): boolean {
   const m = vindMelding(melding);
   if (!m || !m.nodig.length) return true;
   return m.nodig.every((x) => x.rol.some((r) => rollen.includes(r)));
@@ -83,7 +83,7 @@ export interface Gemeld {
   /** wat de browser zegt dat er in totaal klaar is */ totaal: number;
   /** wat de server nu betaalde */ betaald: { m: string; c: number }[];
   /** de laatste cijfers in tienden */ laatste: number[];
-  /** voertuigen die het korps nu heeft */ rollen: Rol[];
+  /** voertuigen die het korps nu heeft */ rollen: Nodigrol[];
   /** meldingen die het beheer iedereen stuurt */ altijd: string[];
 }
 const dagVan = (nu: number): number => Math.floor(nu / (24 * UUR));

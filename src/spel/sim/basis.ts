@@ -1,5 +1,5 @@
 /** De klok, het toeval en het opzoeken van wat er in een dienst staat. */
-import { type Eenheid, ROLDIENST } from '../eenheden';
+import { type Eenheid, nodigDienst } from '../eenheden';
 import { melding, type Melding, type Waar, waarVan } from '../meldingen';
 import { TAKEN, type Taak as Werk } from '../taken';
 import type { Gesprek, Incident, Porto, Spel, Zaak } from './types';
@@ -92,7 +92,7 @@ export const wieDoet = (s: Spel, t: Werk): string[] =>
 
 /** Een vraag om een ander voertuig is ook voor wie dat voertuig stuurt. */
 export const portoVoor = (p: Pick<Porto, 'dienst' | 'rol' | 'soort'>, t: Werk[]): boolean =>
-  t.includes(p.dienst) || (!!p.rol && t.includes(ROLDIENST[p.rol[0]]));
+  t.includes(p.dienst) || (!!p.rol && t.includes(nodigDienst(p.rol[0])));
 
 export const eenheid = (s: Spel, eid: string): Eenheid => s.eenheden.find((e) => e.id === eid)!;
 

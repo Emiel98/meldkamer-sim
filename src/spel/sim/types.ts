@@ -1,7 +1,7 @@
 /** Alles wat er in een dienst bestaat: de vorm van een spel, een gesprek, een incident en elke actie. */
 import type { Jacht, Weer } from '../bijzonder';
 import type { Drone } from '../drone';
-import type { Dienst, Eenheid, Rol, Spraak, Vast } from '../eenheden';
+import type { Dienst, Eenheid, Nodigrol, Spraak, Vast } from '../eenheden';
 import type { EigenMelding } from '../eigen';
 import type { EventNu } from '../event';
 import type { Plek } from '../gebied';
@@ -224,7 +224,7 @@ export interface Porto {
   pat?: string;
   soort?: Spraak['soort'];
   x?: number;
-  rol?: Rol[];
+  rol?: Nodigrol[];
   extern?: string;
   /** eigen vraag die nog op antwoord wacht */ open?: boolean;
 }
@@ -436,7 +436,7 @@ export type Actie =
   | { d: 'gevaar'; incident: string; wat: string }
   | { d: 'notitie'; incident: string; tekst: string }
   | { d: 'keuze'; incident: string; eenheid: string }
-  | { d: 'voorstel'; incident: string; rol?: Rol[] }
+  | { d: 'voorstel'; incident: string; rol?: Nodigrol[] }
   | { d: 'leeg'; incident: string }
   | { d: 'alarmeer'; incident: string }
   | { d: 'opnieuw'; incident: string; eenheid: string }

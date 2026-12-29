@@ -172,13 +172,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29h';
+export const NIEUWS = '2026-12-29i';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Meldingen voor de marechaussee',
+    'Tweehonderd nieuwe meldingen, onder meer op de luchthaven, aan de grens, in havens en in de trein. Je krijgt ze als je een marechausseekazerne hebt met een eigen voertuig.',
+  ],
   [
     'De marechaussee heeft eigen rangen',
     'Van 4e klasse tot en met adjudant, acht rangen in totaal. Ruiters en vliegers werken weer op het politiebureau.',

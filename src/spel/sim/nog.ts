@@ -3,6 +3,8 @@ import { stofMaal } from '../stof';
 import { droneMaal } from '../drone';
 import { waterMaal } from '../water';
 import { vast } from '../eenheden';
+import { rollenVan } from '../meenemen';
+import { heeftRol } from '../uitvoering';
 import { korter } from '../les';
 import { hooguit, plus } from '../regels';
 import { EXTERN, externBij } from '../zorg';
@@ -26,10 +28,10 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
     mist = i.zonder ? [] : tekort(nodig, aanwezig(s, z)),
     hier = i.eenheden.map((x) => eenheid(s, x)),
     komen = hier.filter((e) => e.status === 'AL' || e.status === 'AR'),
-    straks = tekort(nodig, [...aanwezig(s, z), ...komen.map((e) => vast(e.id).rol)]),
+    straks = tekort(nodig, [...aanwezig(s, z), ...komen.flatMap((e) => rollenVan(vast(e.id)))]),
     alleenZorg = m.nodig.every((x) => ['AMB', 'ZA'].includes(x.rol[0]));
   // Wie nog moet uitrukken, heeft nog geen rit. Dan is de aankomst niet te zeggen.
-  const rijdt = mist.length ? komen.filter((e) => mist.some((x) => x.rol.includes(vast(e.id).rol))) : [],
+  const rijdt = mist.length ? komen.filter((e) => mist.some((x) => heeftRol(vast(e.id), x.rol))) : [],
     aan = Math.max(0, ...rijdt.map((e) => (e.rit ? e.rit.begon + e.rit.duur - s.tijd : 0)));
   if (straks.length) bij.push(`Nog niet gestuurd: ${opsomming(straks)}`);
   else if (rijdt.length) bij.push(`Wacht op ${rijdt.map((e) => e.id).join(', ')}`);
@@ -47,7 +49,7 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
     }
   }
   if ((m.later && z.laterGemeld === undefined) || (m.erger && !z.erger?.uit)) bij.push('Er kan nog iets bij komen');
-  const er = hier.filter((e) => e.status === 'TP').map((e) => vast(e.id).rol),
+  const er = hier.filter((e) => e.status === 'TP').map((e) => vast(e.id)),
     ploeg = [...hier.filter((e) => e.status === 'TP'), ...komen].map((e) => vast(e.id)),
     werk =
       i.klaarOp !== undefined
@@ -56,7 +58,7 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
           ? 0
           : hooguit(m.duur * droneMaal(z) * handenMaal(ploeg) * waterMaal(z, m, ploeg) * stofMaal(m, ploeg)) *
             korter(s) *
-            hulpMaal(helpers(nodig, [...er, ...komen.map((e) => vast(e.id).rol)]));
+            hulpMaal(helpers(nodig, [...er, ...komen.map((e) => vast(e.id))]));
   const rest = Math.max(0, werk, patRest(s, z));
   return {
     ...(onbekend ? {} : { sec: Math.max(0, Math.round(Math.max(buiten, aan + rest))) }),

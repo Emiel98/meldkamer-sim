@@ -16,7 +16,8 @@ import {
 } from './uitvoering';
 
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
-export type Eenheidsoort = 'liter' | 'keus' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
+export type Eenheidsoort =
+  'liter' | 'keus' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | 'km' | '%' | 'euro' | 'cijfer';
 export interface Plusveld {
   naam: string;
   uitleg: string;
@@ -380,6 +381,31 @@ export const PLUSVELD = {
       'Kazernes te openen',
       'Uit: voertuigen van de marechaussee kunnen op een politiebureau staan. Wie een kazerne heeft, houdt die.',
     ),
+    kmMeld: aan('Eigen meldingen', 'Ze komen alleen bij wie een kazerne heeft en een voertuig dat erbij past.'),
+    kmKans: getal(
+      'Aandeel van de politiemeldingen',
+      'Zo vaak is een melding voor de politie er een voor de marechaussee.',
+      '%',
+      25,
+      0,
+      100,
+    ),
+    kmVer: getal(
+      'Afstand',
+      'Zo ver van een kazerne liggen de luchthavens, grenzen en havens waar iets gebeurt.',
+      'km',
+      30,
+      5,
+      100,
+    ),
+    kmPlekken: getal(
+      'Plekken per soort',
+      'Hoeveel luchthavens, stations of grenzen er hooguit in een dienst zitten.',
+      'stuks',
+      4,
+      1,
+      10,
+    ),
   },
   platform: {
     platformAan: aan('Platform nodig', 'Uit: een politiehelikopter kan op elk politiebureau staan.'),
@@ -734,6 +760,7 @@ export const PLUSEENHEID: Record<Eenheidsoort, string> = {
   sec: ' seconden',
   min: ' minuten',
   meter: ' meter',
+  km: ' kilometer',
   '%': '%',
   euro: ' euro',
   cijfer: '',

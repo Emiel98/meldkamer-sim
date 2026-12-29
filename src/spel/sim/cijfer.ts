@@ -1,8 +1,9 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
 import { rollenVan } from '../meenemen';
+import { heeftRol } from '../uitvoering';
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
-import { DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';
+import { DIENSTEN, LEIDING, type Nodigrol, ROLDIENST, vast, nodigNaam } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
 import { adresTekst, type Melding, sleutelVan, soort, soortGoed, type Waar, wortel } from '../meldingen';
@@ -338,7 +339,7 @@ function waaromNiet(f: Feiten, alarm: number | undefined): [Deel, string] {
   return [
     'inzet',
     ontbreekt.length
-      ? `Ontbrekende inzet: ${ontbreekt.map((x) => `${x.n} × ${x.rol.map((rol) => ROL[rol]).join(' of ')}`).join(', ')}`
+      ? `Ontbrekende inzet: ${ontbreekt.map((x) => `${x.n} × ${x.rol.map((rol) => nodigNaam(rol)).join(' of ')}`).join(', ')}`
       : 'Volledige inzet is niet tijdig geregistreerd',
   ];
 }
@@ -472,17 +473,17 @@ export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
     // Elke patiënt mag een eigen ambulance hebben, en een arts of tilhulp als dat nodig was.
     altijd = [...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra],
     mee = pat.filter((p) => p.mee).length,
-    agent = altijd.filter((x) => x.rol.some((q) => CELROL.includes(q))).reduce((n, x) => n + x.n, 0),
+    agent = altijd.filter((x) => x.rol.some((q) => (CELROL as Nodigrol[]).includes(q))).reduce((n, x) => n + x.n, 0),
     pak = pakAantal(m, z.hoe),
     amb = altijd.filter((x) => x.rol.includes('AMB')).reduce((n, x) => n + x.n, 0),
     nodig = [
       ...altijd,
-      ...(mee > amb ? [{ rol: ['AMB'] as Rol[], n: mee - amb }] : []),
+      ...(mee > amb ? [{ rol: ['AMB'] as Nodigrol[], n: mee - amb }] : []),
       ...(pak > agent ? [{ rol: CELROL, n: pak - agent }] : []),
-      ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
+      ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Nodigrol[], n: 1 }] : []),
     ];
   let mist = tekort(nodig, []).reduce((n, x) => n + x.n, 0);
-  const nu: Rol[] = [];
+  const nu: Nodigrol[] = [];
   for (const v of er) {
     const { rol } = v,
       na = tekort(nodig, [...nu, ...rollenVan(v)]).reduce((n, x) => n + x.n, 0);
@@ -560,7 +561,7 @@ export function beoordeel(s: Spel, zid: string): void {
   }
   const eerste = i
     ? Object.entries(i.terplaatse)
-        .filter(([e]) => m.nodig.some((x) => x.rol.includes(vast(e).rol)))
+        .filter(([e]) => m.nodig.some((x) => heeftRol(vast(e), x.rol)))
         .map(([, t]) => t)
         .sort((a, b) => a - b)[0]
     : undefined;

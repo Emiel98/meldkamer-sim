@@ -6,6 +6,9 @@ import { DIEVENREEKS } from './dieven';
 import { GEWONDREEKS } from './gewond';
 import { GROOTREEKS } from './groot';
 import { GROOTREEKS2 } from './groot2';
+import { KMBEWAKINGREEKS } from './kmar-bewaking';
+import { KMGRENSREEKS } from './kmar-grens';
+import { KMLUCHTREEKS } from './kmar-lucht';
 import { KLEINREEKS } from './klein';
 import { ONRUSTREEKS } from './onrust';
 import { PLEKKENREEKS } from './plekken';
@@ -40,4 +43,7 @@ export const VERHALEN: Melding[] = [
   ...BUITENREEKS,
   ...SPECIAALREEKS,
   ...DAARNAREEKS,
+  ...KMLUCHTREEKS,
+  ...KMGRENSREEKS,
+  ...KMBEWAKINGREEKS,
 ];

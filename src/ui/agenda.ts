@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { ROLVRAAG, STATUS, vast } from '../spel/eenheden';
+import { STATUS, vast, nodigVraag } from '../spel/eenheden';
 import { plekNaam } from '../spel/gebied';
 import {
   agendaOpen,
@@ -28,7 +28,7 @@ export function agendaknop(x: Spel): TemplateResult | typeof nothing {
   }}>${ic.agenda}<b class=${mist ? 'let' : ''}>${l.length}</b></button>`;
 }
 const vraagt = (l: ReturnType<typeof planVraagt>): string =>
-  l.map((n) => `${n.n > 1 ? `${n.n} keer ` : ''}${ROLVRAAG[n.rol[0]]}`).join(' en ');
+  l.map((n) => `${n.n > 1 ? `${n.n} keer ` : ''}${nodigVraag(n.rol[0])}`).join(' en ');
 function plan(x: Spel, g: Gepland): TemplateResult {
   const q = PLANSOORT[g.soort],
     mist = planMist(g),

@@ -15,6 +15,8 @@ export const AARD = {
   bewaking: 'Bewaakt gebouw',
 } as const;
 export type Aard = keyof typeof AARD;
+/** Hier werkt de marechaussee. Is zo'n plek er niet, dan komt de melding ook niet: op een straat klopt hij niet. */
+export const KMAARD: readonly Aard[] = ['luchthaven', 'grens', 'defensie', 'haven', 'trein', 'bewaking'];
 export const isAard = (v: unknown): v is Aard => typeof v === 'string' && Object.hasOwn(AARD, v);
 export interface Plek {
   id: string;

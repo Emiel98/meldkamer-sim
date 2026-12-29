@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Rol } from '../src/spel/eenheden';
+import type { Nodigrol } from '../src/spel/eenheden';
 import { inzetlijst, inzetregel } from '../src/spel/inzetlijst';
 import { melding, MELDINGEN, type Nodig } from '../src/spel/meldingen';
 import { STANDAARDBEGIN, STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
@@ -10,7 +10,7 @@ import { past } from '../src/spel/sim/rooster';
 import { goedeSpeler } from './hulp-spel';
 
 const R: Routes = (a, b) => schat(a, b);
-const vloot = (l: Nodig[]): Rol[] => l.flatMap((x) => Array<Rol>(x.n).fill(x.rol[0]));
+const vloot = (l: Nodig[]): Nodigrol[] => l.flatMap((x) => Array<Nodigrol>(x.n).fill(x.rol[0]));
 const kort = (l: Nodig[]): string[] => l.map((x) => `${x.n} ${x.rol.join('/')}`).sort();
 const alles = inzetlijst();
 const pak = (id: string) => alles.find((x) => x.id === id)!;

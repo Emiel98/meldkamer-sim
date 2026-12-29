@@ -3,8 +3,18 @@ import { live } from 'lit-html/directives/live.js';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { type Plek } from '../spel/gebied';
-import { DIENST, DIENSTEN, ROL, ROLDIENST, ROLLEN, type Rol, type Vast } from '../spel/eenheden';
-import { CAT, CATS, SOORTEN, SOORTLIJST, type Cat, type SoortId } from '../spel/meldingen';
+import {
+  DIENST,
+  DIENSTEN,
+  ROL,
+  ROLDIENST,
+  ROLLEN,
+  type Rol,
+  type Nodigrol,
+  type Vast,
+  nodigNaam,
+} from '../spel/eenheden';
+import { CAT, CATS, isKmsoort, SOORTEN, SOORTLIJST, type Cat, type SoortId } from '../spel/meldingen';
 import { AFD, AFDELINGEN } from '../spel/zorg';
 import { drukteNaar, keurKamer, OPTIES, STANDAARD, type Kamer } from '../spel/kamer';
 import { acc, haalAccount } from './account';
@@ -463,24 +473,24 @@ function eenheden(k: Kamer): TemplateResult {
     )}</tbody></table></div><p class="klein">Laat de diensttijd leeg voor een eenheid die altijd dienst heeft.</p>`;
 }
 function inzet(k: Kamer): TemplateResult {
-  const rij = k.inzet[ed.soortId] ?? (SOORTEN[ed.soortId].inzet as [Rol, number][]),
-    pas = (f: (l: [Rol, number][]) => [Rol, number][]) =>
+  const rij = k.inzet[ed.soortId] ?? (SOORTEN[ed.soortId].inzet as [Nodigrol, number][]),
+    pas = (f: (l: [Nodigrol, number][]) => [Nodigrol, number][]) =>
       zet((q) => {
-        q.inzet[ed.soortId] = f(rij.map((x) => [...x] as [Rol, number]));
+        q.inzet[ed.soortId] = f(rij.map((x) => [...x] as [Nodigrol, number]));
       });
   return html`<p>Dit stelt het spel voor als je op Voorstel drukt. Wat er echt nodig is, hangt af van de melding.</p><label class="los">Soort melding<select @change=${(
     e: Event,
   ) => {
     ed.soortId = (e.target as HTMLSelectElement).value as SoortId;
     ververs();
-  }}>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${SOORTLIJST.filter((x) => SOORTEN[x].dienst === d).map((x) => html`<option value=${x} ?selected=${x === ed.soortId}>${SOORTEN[x].naam}${k.inzet[x] ? ' (aangepast)' : ''}</option>`)}</optgroup>`)}</select></label>
-    <div>${rij.map(([r, n], i) => html`<div class="rolrij"><span>${ROL[r]}${k.eenheden.some((e) => e.rol === r) ? '' : html`<small class="klein">, heb je nog niet</small>`}</span><button class="knop" aria-label="Eén minder" @click=${() => pas((l) => (n > 1 ? l.map((x, j) => (j === i ? [r, n - 1] : x)) : l.filter((_, j) => j !== i)))}>−</button><b>${n}</b><button class="knop" aria-label="Eén meer" @click=${() => pas((l) => l.map((x, j) => (j === i ? [r, Math.min(9, n + 1)] : x)))}>+</button></div>`)}</div>
+  }}>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${SOORTLIJST.filter((x) => SOORTEN[x].dienst === d && !isKmsoort(x)).map((x) => html`<option value=${x} ?selected=${x === ed.soortId}>${SOORTEN[x].naam}${k.inzet[x] ? ' (aangepast)' : ''}</option>`)}</optgroup>`)}</select></label>
+    <div>${rij.map(([r, n], i) => html`<div class="rolrij"><span>${nodigNaam(r)}${k.eenheden.some((e) => e.rol === r) ? '' : html`<small class="klein">, heb je nog niet</small>`}</span><button class="knop" aria-label="Eén minder" @click=${() => pas((l) => (n > 1 ? l.map((x, j) => (j === i ? [r, n - 1] : x)) : l.filter((_, j) => j !== i)))}>−</button><b>${n}</b><button class="knop" aria-label="Eén meer" @click=${() => pas((l) => l.map((x, j) => (j === i ? [r, Math.min(9, n + 1)] : x)))}>+</button></div>`)}</div>
     <div class="opdrachten"><select aria-label="Voeg toe" style="width:auto;flex:1 1 220px" @change=${(e: Event) => {
       const s = e.target as HTMLSelectElement,
-        r = s.value as Rol;
+        r = s.value as Nodigrol;
       s.value = '';
       if (r) pas((l) => [...l, [r, 1]]);
-    }}><option value="">Voeg een soort eenheid toe</option>${ROLLEN.filter((r) => !rij.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${ROL[r]}</option>`)}</select><button class="knop" ?disabled=${!k.inzet[ed.soortId]} @click=${() =>
+    }}><option value="">Voeg een soort eenheid toe</option>${ROLLEN.filter((r) => !rij.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${nodigNaam(r)}</option>`)}</select><button class="knop" ?disabled=${!k.inzet[ed.soortId]} @click=${() =>
       zet((q) => {
         delete q.inzet[ed.soortId];
       })}>Zet terug naar standaard</button></div>`;

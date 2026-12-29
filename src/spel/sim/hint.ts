@@ -1,5 +1,5 @@
 /** Aanwijzingen voor de leerdienst, en alles wat nog aandacht vraagt. */
-import { type Dienst, DIENST, ROLDIENST, vast } from '../eenheden';
+import { type Dienst, DIENST, vast, nodigDienst } from '../eenheden';
 import { INFO } from '../instantie';
 import { soort } from '../meldingen';
 import { EXTERN, type ExternId } from '../zorg';
@@ -59,7 +59,7 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
     i.soort &&
     i.prio &&
     !soort(i.soort).bel &&
-    !soort(i.soort).inzet.some(([q]) => t.includes(ROLDIENST[q]))
+    !soort(i.soort).inzet.some(([q]) => t.includes(nodigDienst(q)))
   ) {
     if (!stuurt) return { scherm: g ? 1 : 2, tekst: "Het incident staat klaar. Je collega's sturen de eenheden." };
   } else if (i && i.status === 'open' && !i.ingezet.length)
@@ -274,7 +274,7 @@ export function punten(s: Spel, wie?: string): Punt[] {
   if (wie === undefined) return uit.sort((a, b) => a.ernst - b.ernst || a.t - b.t);
   const t = takenVan(s, wie),
     inc = (x?: string): Incident | undefined => s.incidenten.find((i) => i.id === x),
-    nodig = (i: Incident): Dienst[] => (i.soort ? [...new Set(soort(i.soort).inzet.map(([q]) => ROLDIENST[q]))] : []);
+    nodig = (i: Incident): Dienst[] => (i.soort ? [...new Set(soort(i.soort).inzet.map(([q]) => nodigDienst(q)))] : []);
   // Verdeel je het werk, dan ziet iedereen wat zijn eigen dienst nog moet sturen.
   if (Object.keys(s.plekken).length > 1)
     for (const i of s.incidenten)
@@ -283,7 +283,7 @@ export function punten(s: Spel, wie?: string): Punt[] {
           if (
             t.includes(d) &&
             !i.ingezet.some((x) => vast(x).dienst === d) &&
-            soort(i.soort!).inzet.some(([q]) => ROLDIENST[q] === d && kanRol([q]))
+            soort(i.soort!).inzet.some(([q]) => nodigDienst(q) === d && kanRol([q]))
           )
             uit.push({
               id: `nd${d}${i.id}`,

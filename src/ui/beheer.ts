@@ -4,7 +4,9 @@ import { live } from 'lit-html/directives/live.js';
 import { plek } from '../spel/gebied';
 import { type Melding, melding, soort, stuurbaar, VERS, waarVan } from '../spel/meldingen';
 import { heeftPlek, past, tekort, vrij } from '../spel/sim';
-import { DIENST, ROLDIENST, vast } from '../spel/eenheden';
+import { DIENST, vast, nodigDienst } from '../spel/eenheden';
+import { rollenVan } from '../spel/meenemen';
+import { heeftRol } from '../spel/uitvoering';
 import type { Aanwezig, Dienst as Klus, NaarBeheer, VanBeheer } from '../spel/live';
 import { Ontvanger } from '../spel/sync';
 import { ic } from './icons';
@@ -281,12 +283,12 @@ function bezetTekst(id: string): TemplateResult | typeof nothing {
   const m = stuurbaar().find((x) => x.id === id),
     s = st.s;
   if (!m || !s) return nothing;
-  const vrije = s.eenheden.filter(vrij).map((e) => vast(e.id).rol),
+  const vrije = s.eenheden.filter(vrij).flatMap((e) => rollenVan(vast(e.id))),
     d = [
       ...new Set(
         tekort(m.jacht ? [{ rol: ['NH', 'VK'], n: 1 }] : m.nodig, vrije)
-          .filter((x) => x.rol.some((q) => s.eenheden.some((e) => vast(e.id).rol === q)))
-          .map((x) => DIENST[ROLDIENST[x.rol[0]]].toLowerCase()),
+          .filter((x) => s.eenheden.some((e) => heeftRol(vast(e.id), x.rol)))
+          .map((x) => DIENST[nodigDienst(x.rol[0])].toLowerCase()),
       ),
     ];
   return d.length

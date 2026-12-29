@@ -19,7 +19,7 @@
  * ! vergist                per ongeluk gebeld; navragen is genoeg
  * 1 goed  2 matig  3 slecht
  */
-import type { Rol } from '../eenheden';
+import type { Nodigrol } from '../eenheden';
 import type { Erger, Gemoed, Geluid, Melding, Nodig, SoortId } from '../meldingen';
 import { M } from '../nog';
 import { leeftijdVan, sekseVan, wieIs } from '../persoon';
@@ -65,7 +65,7 @@ const rollen = (id: string, t: string): Nodig[] =>
     .map((x) => {
       const r = /^([A-Z]+?)(\d)?$/.exec(x) ?? fout(id, `eenheid ${x}`),
         n = Number(r[2] ?? 1);
-      return { rol: r[1] === 'PO' ? ['NH', 'VK'] : [r[1] as Rol], n };
+      return { rol: r[1] === 'PO' ? ['NH', 'VK'] : [r[1] as Nodigrol], n };
     });
 function erger(id: string, t: string): Erger {
   const [tekst, rest = ''] = t.split(' => '),

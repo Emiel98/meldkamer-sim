@@ -189,7 +189,7 @@ export function extrabeheer(): TemplateResult {
         .replace('.', ',')
         .replace(q.eenheid === 'cijfer' ? /[^\d,]/g : /[^\d]/g, '');
       ververs();
-    }} />${{ liter: 'liter', stuks: '', keus: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
+    }} />${{ liter: 'liter', stuks: '', keus: '', cijfer: '', sec: 'sec', min: 'min', meter: 'm', km: 'km', '%': '%', euro: 'euro' }[q.eenheid]}</span></label>`;
   };
   /** De naam en het plaatje, bovenaan het blok van een voertuig of aanhanger. */
   const eigen = (k: Naamsleutel, plaatje: TemplateResult): TemplateResult =>

@@ -2,7 +2,7 @@ import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
-import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst } from '../spel/eenheden';
+import { DIENST, DIENSTEN, type Dienst, nodigNaam, nodigDienst } from '../spel/eenheden';
 import { inzetlijst, type Inzetregel, type Stap, type Verloop } from '../spel/inzetlijst';
 import { euro } from '../spel/korps';
 import type { Nodig } from '../spel/meldingen';
@@ -37,12 +37,12 @@ const SOORT: ['' | Verloop, string][] = [
   ['geen', 'Geen voertuig nodig'],
 ];
 const rolNaam = (x: Nodig): string => {
-  const n = x.rol.map((r) => klein(ROL[r])).join(' of ');
+  const n = x.rol.map((r) => klein(nodigNaam(r))).join(' of ');
   return n[0].toUpperCase() + n.slice(1);
 };
 /** Voertuigen met hun aantal. De kleur is die van de dienst. */
 export const wagens = (l: Nodig[], plus = false): TemplateResult =>
-  html`<span class="wagens">${l.map((x) => html`<span class="wg ${ROLDIENST[x.rol[0]]}"><b>${plus ? '+' : ''}${x.n}</b>${rolNaam(x)}</span>`)}</span>`;
+  html`<span class="wagens">${l.map((x) => html`<span class="wg ${nodigDienst(x.rol[0])}"><b>${plus ? '+' : ''}${x.n}</b>${rolNaam(x)}</span>`)}</span>`;
 const aantal = (n: number): string => (n ? `${n} ${n === 1 ? 'voertuig' : 'voertuigen'}` : 'het begin');
 /** Alles wat er na het begin nog bij kan komen. */
 const later = (m: Inzetregel): Nodig[] => {

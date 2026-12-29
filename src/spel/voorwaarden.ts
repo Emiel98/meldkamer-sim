@@ -1,7 +1,7 @@
 import { klein } from './namen';
 import { schaalNaam } from './bijzonder';
 import { droneSoort } from './drone';
-import { ROL, type Dienst } from './eenheden';
+import { type Dienst, nodigNaam } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import type { Lastigsoort } from './lastig';
@@ -40,7 +40,7 @@ const wie = (l: Nodig[]): string =>
         (x) =>
           `${x.n > 1 ? `${x.n} keer ` : ''}${x.rol
             .slice(0, 2)
-            .map((r) => klein(ROL[r]))
+            .map((r) => klein(nodigNaam(r)))
             .join(' of ')}`,
       ),
     ),

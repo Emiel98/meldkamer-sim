@@ -1,6 +1,7 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
 import { stapStof, stofMaal, stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
+import { basisRollen, heeftRol } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { droneMaal, stapDrone } from '../drone';
@@ -10,12 +11,13 @@ import {
   type Eenheid,
   heeftDienst,
   LEIDING,
-  type Rol,
+  type Nodigrol,
   ROLDIENST,
   STATUS,
   vast,
   type Vast,
   vloot,
+  nodigDienst,
 } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { TWEEDE } from '../lastig';
@@ -298,7 +300,7 @@ const komers = (s: Spel, i: Incident, z: Zaak): Vast[] =>
       ...s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => wachtOp(s, x).map((e) => e.id)),
     ]),
   ].map(vast);
-const komenEr = (s: Spel, i: Incident, z: Zaak): Rol[] => komers(s, i, z).flatMap(rollenVan);
+const komenEr = (s: Spel, i: Incident, z: Zaak): Nodigrol[] => komers(s, i, z).flatMap(rollenVan);
 /** Eén incident: patiënten, extra hulp die nodig blijkt, en wanneer het klaar is. `gezien` onthoudt welke meldingen deze tel al aan de beurt waren. */
 function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<string>): void {
   if (i.status !== 'open') return;
@@ -556,23 +558,24 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   }
   const al = i.eenheden
       .filter((id) => id !== e.id && i.terplaatse[id] !== undefined && eenheid(s, id).status === 'TP')
-      .map((id) => vast(id).rol),
+      .map((id) => vast(id)),
     pat = patienten(s, z.id),
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
       ...waterStraks(m),
       ...stofStraks(m),
-      ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Rol[], n: 1 }] : []),
-      ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
+      ...(pat.some((p) => p.arts) ? [{ rol: ['MMT'] as Nodigrol[], n: 1 }] : []),
+      ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Nodigrol[], n: 1 }] : []),
     ],
-    open = tekort(nodig, al),
-    rol = vast(e.id).rol;
+    open = tekort(nodig, al.flatMap(rollenVan)),
+    ik = vast(e.id),
+    rol = ik.rol;
   i.terplaatse[e.id] ??= s.tijd;
   i.aankomstPrio ??= i.prio;
   if (m.verdacht && CELROL.includes(vast(e.id).rol)) z.hoe ??= hoeOpTijd(m, wachtTot(s, z, i, s.tijd));
-  if (!open.some((x) => x.rol.includes(rol))) {
+  if (!open.some((x) => heeftRol(ik, x.rol))) {
     const nu = nodigNu(z);
-    if (kanHelpen(nu, rol) && helpers(nu, [...al, rol]) > helpers(nu, al))
+    if (basisRollen(ik).some((x) => kanHelpen(nu, x)) && helpers(nu, [...al, ik]) > helpers(nu, al))
       praat(s, e, 'Wij helpen hier mee, dan is het werk eerder klaar.', { incident: i.id });
     else if (rol === 'AMB' && !m.rit && pat.some((p) => p.mee && p.status === 'plaats'))
       praat(s, e, 'Wij helpen hier mee met de patiënt, dan kan de ambulance eerder weg.', { incident: i.id });
@@ -584,9 +587,9 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   } else {
     // Wie de leiding heeft, vertelt wat er aan de hand is. Is een ander er eerder, dan houdt die het bij wat hij kan doen.
     const hoofd = soort(m.soort[0]).dienst,
-      er = al.some((x) => ROLDIENST[x] === hoofd),
+      er = al.some((x) => x.dienst === hoofd),
       eigen =
-        ROLDIENST[rol] === hoofd || !m.nodig.some((x) => x.rol.some((q) => ROLDIENST[q] === hoofd && kanRol([q])));
+        nodigDienst(rol) === hoofd || !m.nodig.some((x) => x.rol.some((q) => nodigDienst(q) === hoofd && kanRol([q])));
     const eerst = eersteVan(m, z.hoe),
       // Is iedereen al geholpen of weg, dan ligt er niemand meer over wie deze eenheid iets kan zeggen.
       geholpen = pat.length > 0 && pat.every((p) => p.status !== 'plaats') && OVERPATIENT.test(eerst);
@@ -610,7 +613,7 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
             : `Wij zijn er als eersten en vangen de ${DIENST[hoofd].toLowerCase()} op.`,
         { incident: i.id },
       );
-    else if (!al.some((x) => ROLDIENST[x] === ROLDIENST[rol]))
+    else if (!al.some((x) => x.dienst === ROLDIENST[rol]))
       praat(
         s,
         e,

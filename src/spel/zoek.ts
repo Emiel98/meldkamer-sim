@@ -1,8 +1,18 @@
 import { AARD, bureaus, plekken, type Plek } from './gebied';
-import { MELDINGEN, SOORTEN, type SoortId } from './meldingen';
+import { isKm, MELDINGEN, SOORTEN, soortHier, type SoortId } from './meldingen';
 
 /** Andere woorden waarmee iemand een soort zoekt. De naam zelf staat er niet bij, die telt altijd mee. */
 const OOK: Partial<Record<SoortId, string>> = {
+  kmgrens: 'grens grenscontrole douane illegaal uitzetting',
+  kmpapier: 'paspoort identiteitskaart rijbewijs visum documentfraude vals',
+  kmsmokkel: 'drugs cocaine contant sigaretten smokkelwaar',
+  kmmensen: 'verstekeling verstekelingen mensenhandel laadruimte',
+  kmlucht: 'vliegveld vliegtuig passagier terminal gate',
+  kmbagage: 'koffer tas rugzak pakket',
+  kmdefensie: 'militair kazerne vliegbasis hek marine',
+  kmbewaking: 'paleis ambassade ministerie bewaking beveiliging',
+  kmreis: 'trein station perron veerboot ferry terminal',
+  kmbijstand: 'ondersteuning versterking politie',
   brandwoning: 'huis huisbrand woningbrand flat appartement caravan zonnepanelen',
   brandauto: 'auto autobrand vrachtwagen bus scooter vuilniswagen',
   brandbuiten: 'container afval prullenbak buitenbrand',
@@ -160,7 +170,7 @@ function woordenVan(): Map<string, Map<SoortId, number>> {
   if (verhalen?.n === MELDINGEN.length) return verhalen.bij;
   const bij = new Map<string, Map<SoortId, number>>();
   for (const m of MELDINGEN) {
-    if (m.geen || m.rit) continue;
+    if (m.geen || m.rit || isKm(m)) continue;
     const s = m.soort[0];
     for (const w of new Set(vlak(`${m.feit.gebeurd ?? ''} ${m.opening}`).split(' '))) {
       if (w.length < 5) continue;
@@ -194,22 +204,24 @@ function zoek(tekst: string, hoogst: number, extra: number): { l: SoortId[]; zek
     t = alle.filter((w) => !LEEG.has(w)),
     woorden = t.length ? t : alle;
   if (!woorden.length) return { l: [], zeker: false };
-  const l = LIJST.map((x, i) => {
-    const p = woorden.map((w) =>
-        Math.min(
-          ...x.naam.map((n, k) => past(w, n, extra) + Math.min(k, 3) * 0.1),
-          ...x.ook.map((o, k) => past(w, o, extra) + 1.5 + Math.min(k, 9) * 0.02),
+  const l = LIJST.filter((x) => soortHier(x.id))
+    .map((x, i) => {
+      const p = woorden.map((w) =>
+          Math.min(
+            ...x.naam.map((n, k) => past(w, n, extra) + Math.min(k, 3) * 0.1),
+            ...x.ook.map((o, k) => past(w, o, extra) + 1.5 + Math.min(k, 9) * 0.02),
+          ),
         ),
-      ),
-      raak = p.filter(Number.isFinite);
-    return {
-      id: x.id,
-      i,
-      gok: raak.some((q) => q >= 4),
-      mis: p.length - raak.length,
-      score: raak.reduce((a, b) => a + b, 0),
-    };
-  }).filter((x) => x.mis < woorden.length);
+        raak = p.filter(Number.isFinite);
+      return {
+        id: x.id,
+        i,
+        gok: raak.some((q) => q >= 4),
+        mis: p.length - raak.length,
+        score: raak.reduce((a, b) => a + b, 0),
+      };
+    })
+    .filter((x) => x.mis < woorden.length);
   const minst = Math.min(...l.map((x) => x.mis)),
     goed = l.filter((x) => x.mis === minst).sort((a, b) => a.score - b.score || a.i - b.i),
     best = goed[0]?.score ?? 0;

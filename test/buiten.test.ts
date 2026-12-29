@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AARD, adressen, afstandM, buiten, plek, type Aard, type LL, type Plek } from '../src/spel/gebied';
 import { gebruik, keurKamer, STANDAARD, type Kamer } from '../src/spel/kamer';
-import { melding, MELDINGEN, VERS, WAREN, waarVan } from '../src/spel/meldingen';
+import { isKm, melding, MELDINGEN, VERS, WAREN, waarVan } from '../src/spel/meldingen';
 import type { Plaats } from '../src/spel/nederland';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, heeftPlek, nieuwSpel, past, stap, zaakVan } from '../src/spel/sim';
@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe('meldingen op het water, in het bos en op sportterreinen', () => {
-  const l = MELDINGEN.filter((m) => m.terrein && m.terrein !== 'snelweg');
+  const l = MELDINGEN.filter((m) => m.terrein && m.terrein !== 'snelweg' && !isKm(m));
   it('elke soort plek heeft eigen meldingen, en geen id komt twee keer voor', () => {
     for (const a of SOORT) expect(l.filter((m) => m.terrein === a).length, a).toBeGreaterThanOrEqual(3);
     expect(new Set(MELDINGEN.map((m) => m.id)).size).toBe(MELDINGEN.length);

@@ -2,7 +2,7 @@
 import { heeftRol } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
-import { type Dienst, type Eenheid, type Rol, ROLDIENST, vast } from '../eenheden';
+import { type Dienst, type Eenheid, type Rol, vast, nodigDienst } from '../eenheden';
 import { adressen, plek, plekNaam } from '../gebied';
 import { perUur } from '../kamer';
 import { CATS, vindMelding, type Nodig, waarVan } from '../meldingen';
@@ -122,7 +122,7 @@ const EERDER = 180;
 export const agendaOpen = (s: Spel): Gepland[] => (s.agenda ?? []).filter((g) => !g.klaar);
 const pastUur = ([a, b]: [number, number], u: number): boolean => (a < b ? u >= a && u < b : u >= a || u < b);
 export const planVraagt = (g: Gepland): Nodig[] => PLANSOORT[g.soort].wil;
-export const planDienst = (g: Gepland): Dienst[] => [...new Set(planVraagt(g).map((x) => ROLDIENST[x.rol[0]]))];
+export const planDienst = (g: Gepland): Dienst[] => [...new Set(planVraagt(g).map((x) => nodigDienst(x.rol[0])))];
 /** Wie er nog bij moet. */
 export const planMist = (g: Gepland): Nodig[] =>
   tekort(

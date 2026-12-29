@@ -1,7 +1,7 @@
 /** Extra voertuigen van de juiste soort: samen zijn ze ter plaatse eerder klaar. */
 import { type Soortig } from '../uitvoering';
 import { rollenVan } from '../meenemen';
-import { LEIDING, type Rol, type Vast } from '../eenheden';
+import { LEIDING, type Nodigrol, type Vast } from '../eenheden';
 import type { Nodig } from '../meldingen';
 import { plus, realismeRegels } from '../regels';
 import { tekort } from './kiezen';
@@ -15,7 +15,7 @@ export const hulpMaal = (n: number, winst = realismeRegels().hulp ?? 30): number
   Math.max(0.25, 1 - (winst / 100) * WINST[Math.min(WINST.length - 1, Math.max(0, n))]);
 
 /** Zij helpen een patiënt of geven leiding. Het werk zelf gaat daar niet sneller van; een extra ambulance helpt wel bij de patiënt (`verzorg()`). */
-const ZORG: Rol[] = ['AMB', 'ZA', 'RR', 'MMT'];
+const ZORG: Nodigrol[] = ['AMB', 'ZA', 'RR', 'MMT'];
 /** Meer mensen dan het minimum op de voertuigen: het werk gaat iets sneller, voor hooguit vijf van hen. */
 export const handenMaal = (l: Pick<Vast, 'rol' | 'extra'>[]): number =>
   1 -
@@ -26,11 +26,11 @@ export const handenMaal = (l: Pick<Vast, 'rol' | 'extra'>[]): number =>
     );
 const aantal = (l: Nodig[]): number => l.reduce((a, x) => a + x.n, 0);
 /** Kan dit voertuig helpen bij het werk dat hier nodig is? */
-export const kanHelpen = (nodig: Nodig[], rol: Rol): boolean =>
+export const kanHelpen = (nodig: Nodig[], rol: Nodigrol): boolean =>
   !ZORG.includes(rol) && !LEIDING.includes(rol) && nodig.some((x) => x.rol.includes(rol));
 /** Hoeveel voertuigen er meehelpen boven wat er nodig is. */
 export function helpers(nodig: Nodig[], l: Soortig[]): number {
-  const nu: Rol[] = [];
+  const nu: Nodigrol[] = [];
   let over = 0;
   for (const v of l) {
     const erbij = rollenVan(v);

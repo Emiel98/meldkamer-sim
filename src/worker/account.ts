@@ -86,7 +86,7 @@ import {
   type Vriendenlijst,
 } from '../spel/vrienden';
 import type { Rol } from '../spel/eenheden';
-import type { Uitvoering } from '../spel/uitvoering';
+import { basisRollen, type Uitvoering } from '../spel/uitvoering';
 import { metPosten, openbaar, regels as regelsNu, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
 import { stratenVoor, type StratenEnv } from './straten';
 import { keurWil, MAXMATEN, MAXTOESTEL, WIL, type PushStand, type Wil } from '../spel/bericht';
@@ -786,7 +786,7 @@ export class Speler extends DurableObject<AccountEnv> {
         totaal: van + items.length,
         betaald,
         laatste: stand.l,
-        rollen: oud.wagens.map((w) => w.rol),
+        rollen: oud.wagens.flatMap(basisRollen),
         altijd: regelsNu().acties.flatMap((a) => (a.m ? [a.m] : [])),
       },
       nu,
@@ -829,7 +829,7 @@ export class Speler extends DurableObject<AccountEnv> {
         op,
         per,
         eigen: true,
-        rollen: [...new Set(k.wagens.map((w) => w.rol))],
+        rollen: [...new Set(k.wagens.flatMap(basisRollen))],
       }),
       controle = (await this.ctx.storage.get<Controle>('controle')) ?? LEGECONTROLE;
     await this.ctx.storage.put<unknown>({ korps: k, controle: metBewijs(controle, bewijs) });

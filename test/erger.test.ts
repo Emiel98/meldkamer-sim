@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { type Rol, vast } from '../src/spel/eenheden';
+import { type Nodigrol, vast } from '../src/spel/eenheden';
 import { ERGERBIJ } from '../src/spel/erger-lijst';
 import { melding, MELDINGEN, SOORTEN } from '../src/spel/meldingen';
 import { doeRegels, STANDAARDERGER, STANDAARDREGELS, zetRegels, type ErgerRegels } from '../src/spel/regels';
@@ -32,7 +32,7 @@ describe('een melding die erger wordt', { timeout: 120_000 }, () => {
         expect(e.tekst, m.id).toMatch(/[.!]$/);
         expect(e.nodig.length || e.slechter, m.id).toBeTruthy();
         // Het gewone voorstel is niet genoeg, anders merkt een speler er niets van.
-        const inzet = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Rol>(n).fill(r));
+        const inzet = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Nodigrol>(n).fill(r));
         if (e.nodig.length) expect(tekort(e.nodig, inzet), `${m.id} voorstel`).not.toEqual([]);
         for (const x of e.nodig) for (const r of x.rol) expect(rollen.has(r), `${m.id} ${r}`).toBe(true);
         if (e.prio) expect(e.prio, m.id).toBeLessThan(m.prio);

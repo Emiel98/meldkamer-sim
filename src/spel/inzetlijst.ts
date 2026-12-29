@@ -1,10 +1,11 @@
 import { stofStraks } from './stof';
 import { GRIPROL, schaalInzet, schaalNaam } from './bijzonder';
-import type { Dienst, Rol } from './eenheden';
+import type { Dienst, Nodigrol } from './eenheden';
 import { kanKopie } from './eigen';
 import { salaris } from './korps';
 import { JACHT } from './nog';
-import { MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
+import { AARD, KMAARD, type Aard } from './gebied';
+import { isKm, MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
 import { TREDEN } from './niveau';
 import { bijElkaar, verschil } from './nodig';
 import { beginRegels, ergerRegels } from './regels';
@@ -64,7 +65,7 @@ const MAAND = [
     mist: 'Bij mist',
     droog: 'Bij droogte',
   };
-const los = (rol: Rol): Nodig => ({ rol: [rol], n: 1 });
+const los = (rol: Nodigrol): Nodig => ({ rol: [rol], n: 1 });
 function stappenVan(m: Melding): Stap[] {
   const uit: Stap[] = [];
   let nu = bijElkaar(m.nodig);
@@ -137,6 +138,10 @@ function alleenVan(m: Melding): string[] {
     ...(maand ? [maandTekst(maand)] : []),
     ...(m.weer ? [WEER[m.weer]] : []),
     ...(m.na ? [`Op dezelfde plek, na ${m.na.map((x) => soort(x).naam.toLowerCase()).join(' of ')}`] : []),
+    ...(isKm(m) ? ['Als er een kazerne van de marechaussee is'] : []),
+    ...(KMAARD.some((a) => a === m.terrein)
+      ? [`Als er een ${AARD[m.terrein as Aard].toLowerCase()} in het gebied is`]
+      : []),
     ...(m.terrein === 'snelweg' ? ['Als er een snelweg in het gebied is'] : []),
     ...(m.rit && !m.cel ? ['Als er twee ziekenhuizen in het gebied zijn'] : []),
     ...(m.cel ? ['Als er een plek met cellen in het gebied is'] : []),
@@ -146,7 +151,7 @@ function alleenVan(m: Melding): string[] {
 /** Na hoeveel betaalde meldingen een speler al deze voertuigen mag kopen. */
 export const vrijNa = (l: Nodig[]): number => {
   const { vanaf } = beginRegels();
-  return Math.max(0, ...l.map((x) => Math.min(...x.rol.map((r) => vanaf[r] ?? 0))));
+  return Math.max(0, ...l.map((x) => Math.min(...x.rol.map((r) => (r === 'KM' ? 0 : vanaf[r]) ?? 0))));
 };
 const verloopVan = (m: Melding): Verloop =>
   m.groot ? 'groot' : m.erger && ergerRegels().aan ? 'erger' : m.nodig.length ? 'gewoon' : 'geen';

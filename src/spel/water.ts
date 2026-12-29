@@ -39,7 +39,10 @@ export function waterWagens(m: Melding, fase: number): number {
   if (!wil) return 0;
   const l: Nodig[] = [...m.nodig, ...(m.later?.nodig ?? [])];
   for (let x = 1; x <= fase; x++) l.push(...schaalInzet(x, m.soort[0]));
-  const er = bijElkaar(l).reduce((n, x) => n + (x.rol[0] === 'WT' ? 0 : x.n * liters(x.rol[0])), 0);
+  const er = bijElkaar(l).reduce(
+    (n, x) => n + (x.rol[0] === 'WT' || x.rol[0] === 'KM' ? 0 : x.n * liters(x.rol[0])),
+    0,
+  );
   return Math.max(0, Math.ceil((wil - er) / plus().waterWT));
 }
 /** De watertankwagens die hier nu of straks nodig zijn. Zo stuurt niemand ze te vroeg terug. */

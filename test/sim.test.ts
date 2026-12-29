@@ -23,8 +23,20 @@ import {
 } from '../src/spel/sim';
 import { drukteNaar, gebruik, keurKamer, perUur, STANDAARD, type Kamer, type Opties } from '../src/spel/kamer';
 import { EXTERNBIJ, PATIENTEN, type ExternId } from '../src/spel/zorg';
-import { CATS, MELDINGEN, SOORTEN, stuurbaar, vul, WAREN, waarVan, type Melding } from '../src/spel/meldingen';
-import { VLOOT, type Rol } from '../src/spel/eenheden';
+import { KMKAMER } from '../src/spel/kmproef';
+import {
+  CATS,
+  isKm,
+  melding,
+  MELDINGEN,
+  SOORTEN,
+  stuurbaar,
+  vul,
+  WAREN,
+  waarVan,
+  type Melding,
+} from '../src/spel/meldingen';
+import { type Nodigrol, VLOOT } from '../src/spel/eenheden';
 import { afstandM, plek, PLEKKEN } from '../src/spel/gebied';
 import { INFOS } from '../src/spel/instantie';
 import { decodeer, duur, omleiden, opRit, schat, type Routes } from '../src/spel/route';
@@ -40,7 +52,8 @@ const loop = (s: Spel, sec: number, klaar?: () => boolean) => {
 };
 /** Een dienst met precies één melding. */
 const alleen = (m: string, w = 0, opties: Partial<Opties> = {}): Spel => {
-  const s = nieuwSpel({ duur: 600, drukte: 'rustig', opties }, 5);
+  // Een melding voor de marechaussee komt alleen bij wie een kazerne heeft.
+  const s = nieuwSpel({ duur: 600, drukte: 'rustig', opties, ...(isKm(melding(m)) ? { kamer: KMKAMER } : {}) }, 5);
   s.rooster = [{ t: 1, m, w }];
   s.gepland = 1e9;
   return s;
@@ -167,7 +180,7 @@ describe('inhoud', () => {
   it('het standaardvoorstel dekt wat een melding direct nodig heeft', () => {
     for (const m of MELDINGEN) {
       if (m.geen) continue;
-      const rollen = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Rol>(n).fill(r));
+      const rollen = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Nodigrol>(n).fill(r));
       expect(tekort(m.nodig, rollen), m.id).toEqual([]);
     }
   });
@@ -360,7 +373,7 @@ describe('naam en extra melding', () => {
   it('een melding van het beheer gaat meteen over, ook als nieuwe meldingen op pauze staan', () => {
     for (const m of MELDINGEN) {
       if (m.jacht || m.lastig?.tegelijk) continue;
-      const s = nieuwSpel({ duur: 1e9, drukte: 'rustig' }, 5);
+      const s = nieuwSpel({ duur: 1e9, drukte: 'rustig', ...(isKm(m) ? { kamer: KMKAMER } : {}) }, 5);
       s.rooster = [];
       s.gepland = 1e9;
       doe(s, { d: 'stil', aan: true }, R);

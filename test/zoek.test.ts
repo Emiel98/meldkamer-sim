@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest';
-import { SOORTEN, type SoortId } from '../src/spel/meldingen';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { gebruik, STANDAARD } from '../src/spel/kamer';
+import { KMKAMER } from '../src/spel/kmproef';
+import { soortHier, SOORTEN, type SoortId } from '../src/spel/meldingen';
 import { bureaus, PLEKKEN, plekNaam, zetPlekken, type Plek } from '../src/spel/gebied';
 import { fouten, zoekPlek, zoekSoort } from '../src/spel/zoek';
-describe('een soort zoeken door te typen', () => {
+// Met een kazerne van de marechaussee staan er tien soorten meer in de lijst.
+describe.each([STANDAARD, KMKAMER])('een soort zoeken door te typen in $id', (kamer) => {
+  beforeEach(() => gebruik(kamer));
+  afterEach(() => gebruik());
+  const hier = (): [string, (typeof SOORTEN)[SoortId]][] =>
+    Object.entries(SOORTEN).filter(([k]) => soortHier(k as SoortId));
   it('zonder tekst of met onzin komt er niets, en nooit de hele lijst', () => {
     expect(zoekSoort('')).toEqual([]);
     expect(zoekSoort('  ')).toEqual([]);
@@ -10,10 +17,10 @@ describe('een soort zoeken door te typen', () => {
     for (const l of 'abcdefghijklmnopqrstuvwxyz') expect(zoekSoort(l).length).toBeLessThanOrEqual(6);
   });
   it('elke soort vind je met zijn eigen naam, bovenaan', () => {
-    for (const [k, x] of Object.entries(SOORTEN)) expect(zoekSoort(x.naam)[0], x.naam).toBe(k as SoortId);
+    for (const [k, x] of hier()) expect(zoekSoort(x.naam)[0], x.naam).toBe(k as SoortId);
   });
   it('elke soort vind je ook met een tikfout in het langste woord', () => {
-    for (const [k, x] of Object.entries(SOORTEN)) {
+    for (const [k, x] of hier()) {
       const w = x.naam.split(/[ ,]+/).sort((a, b) => b.length - a.length)[0];
       if (w.length < 6) continue;
       const m = Math.floor(w.length / 2);

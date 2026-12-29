@@ -1,6 +1,6 @@
 /** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. */
 import { rollenVan } from '../meenemen';
-import { type Dienst, DIENSTEN, eigenVloot, type Rol, ROLDIENST, vast } from '../eenheden';
+import { type Dienst, DIENSTEN, eigenVloot, type Nodigrol, vast, nodigDienst } from '../eenheden';
 import { melding, type Melding } from '../meldingen';
 import type { Prio } from '../route';
 import { vrijOver } from './alarm';
@@ -15,19 +15,19 @@ const EXTRA = 1;
 const LOS = 2,
   LOSDEEL = 4;
 /** Deze gaan mee, maar kunnen een melding niet alleen aan. */
-const TELTNIET: Rol[] = ['OVDP', 'OVD', 'OVDG', 'MMT', 'ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
+const TELTNIET: Nodigrol[] = ['OVDP', 'OVD', 'OVDG', 'MMT', 'ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
 /** Zoveel seconden wacht een melding op ruimte. Daarna vervalt hij, zodat er niet ineens een hele rij komt. */
 const GEDULD = 600;
 /** Zover vooruit mag een melding die wel kan, eerder komen in plaats van een die moet wachten. */
 const VOORUIT = 900;
 
-const rollen = (): Set<Rol> => new Set(eigenVloot().flatMap(rollenVan));
+const rollen = (): Set<Nodigrol> => new Set(eigenVloot().flatMap(rollenVan));
 /** Welke diensten bij deze melding moeten zijn, ook wat later pas nodig blijkt. Wat je niet hebt, telt niet. */
 export function dienstenVan(m: Melding, heb = rollen()): Dienst[] {
   const uit = new Set<Dienst>(m.jacht ? ['po'] : []);
   for (const x of [...m.nodig, ...(m.later?.nodig ?? [])]) {
     const rol = x.rol.find((r) => heb.has(r));
-    if (rol) uit.add(ROLDIENST[rol]);
+    if (rol) uit.add(nodigDienst(rol));
   }
   return DIENSTEN.filter((d) => uit.has(d));
 }
@@ -83,12 +83,12 @@ const VRIJBINNEN: Record<Prio, number> = { 1: 480, 2: 1500, 3: Infinity };
 /** Wat voor elke melding van dit moment gelijk is. Zo hoeft een keuze uit honderden meldingen het maar één keer uit te rekenen. */
 interface Stand {
   w: ReturnType<typeof werk>;
-  heb: Set<Rol>;
-  /** wie er op tijd vrij is, per prioriteit */ vrij: Map<Prio, Rol[]>;
+  heb: Set<Nodigrol>;
+  /** wie er op tijd vrij is, per prioriteit */ vrij: Map<Prio, Nodigrol[]>;
 }
 const standNu = (s: Spel): Stand => ({ w: werk(s), heb: rollen(), vrij: new Map() });
 /** Wie er op tijd vrij is. Meldingen waar nog niemand heen is, gaan voor: die eenheden zijn al nodig. */
-function vrijVoor(s: Spel, prio: Prio): Rol[] {
+function vrijVoor(s: Spel, prio: Prio): Nodigrol[] {
   const over = s.eenheden.flatMap((e) => {
     const t = vrijOver(s, e);
     return t !== null && t <= VRIJBINNEN[prio] ? rollenVan(vast(e.id)) : [];

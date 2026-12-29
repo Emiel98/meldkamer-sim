@@ -1,4 +1,4 @@
-import { ROLDIENST, vast } from './eenheden';
+import { vast, nodigDienst } from './eenheden';
 import { soort } from './meldingen';
 import {
   EERST,
@@ -43,7 +43,7 @@ const GENOEG = 2;
 function moetNogHulp(s: Spel, i: Incident | undefined, taken: Taak[]): i is Incident {
   if (i?.status !== 'open' || i.ingezet.length || wachtOp(s, i).length) return false;
   if (Object.keys(s.zaken[i.zaak]?.extern ?? {}).length) return false;
-  const nodig = i.soort ? soort(i.soort).inzet.map(([rol]) => ROLDIENST[rol]) : [];
+  const nodig = i.soort ? soort(i.soort).inzet.map(([rol]) => nodigDienst(rol)) : [];
   return !nodig.length || nodig.some((d) => taken.includes(d));
 }
 /** Bij welke stap ben je? Volgt uit wat je zelf deed, niet uit wat er echt aan de hand is. */

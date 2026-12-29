@@ -1,7 +1,7 @@
 import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
+import { DIENST, DIENSTEN, NODIGROLLEN, nodigNaam, nodigDienst, type Nodigrol } from '../spel/eenheden';
 import {
   gebruikEigen,
   INVUL,
@@ -29,7 +29,7 @@ import { getal, segment, ververs } from './staat';
 import { soortKeuze } from './zoekveld';
 
 /** Zelf een melding maken of aanpassen. Voor het bewaren speelt het beheer hem één keer na, zodat hij altijd goed kan aflopen. */
-type Regel = [Rol, number];
+type Regel = [Nodigrol, number];
 interface Ergervorm {
   tekst: string;
   erbij: Regel[];
@@ -69,9 +69,9 @@ let v: Vorm | null = null,
   proef: Proef | { fout: string } | null = null,
   bezig = false;
 const uitNodig = (l: Nodig[]): Regel[] => {
-  const m = new Map<Rol, number>();
+  const m = new Map<Nodigrol, number>();
   for (const x of l) {
-    const r: Rol = x.rol.includes('NH') ? 'NH' : x.rol[0];
+    const r: Nodigrol = x.rol.includes('NH') ? 'NH' : x.rol[0];
     m.set(r, (m.get(r) ?? 0) + x.n);
   }
   return [...m];
@@ -261,14 +261,14 @@ const invoer = (
         }} />`
   }${o.uitleg ? html`<small>${o.uitleg}</small>` : nothing}</label>`;
 function voertuigen(l: Regel[], zet: (l: Regel[]) => void): TemplateResult {
-  return html`${l.map(([r, n], i) => html`<div class="rolrij"><span>${ROL[r]}</span><button class="knop" aria-label="Eén ${ROL[r]} minder" @click=${() => zet(n > 1 ? l.map((x, j) => (j === i ? [r, n - 1] : x)) : l.filter((_, j) => j !== i))}>−</button><b>${n}</b><button class="knop" aria-label="Eén ${ROL[r]} meer" ?disabled=${n >= 4} @click=${() => zet(l.map((x, j) => (j === i ? [r, n + 1] : x)))}>+</button></div>`)}<select aria-label="Voeg een voertuig toe" @change=${(
+  return html`${l.map(([r, n], i) => html`<div class="rolrij"><span>${nodigNaam(r)}</span><button class="knop" aria-label="Eén ${nodigNaam(r)} minder" @click=${() => zet(n > 1 ? l.map((x, j) => (j === i ? [r, n - 1] : x)) : l.filter((_, j) => j !== i))}>−</button><b>${n}</b><button class="knop" aria-label="Eén ${nodigNaam(r)} meer" ?disabled=${n >= 4} @click=${() => zet(l.map((x, j) => (j === i ? [r, n + 1] : x)))}>+</button></div>`)}<select aria-label="Voeg een voertuig toe" @change=${(
     e: Event,
   ) => {
     const s = e.target as HTMLSelectElement,
-      r = s.value as Rol;
+      r = s.value as Nodigrol;
     s.value = '';
     if (r) zet([...l, [r, 1]]);
-  }}><option value="">Voeg een voertuig toe</option>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${(Object.keys(ROL) as Rol[]).filter((r) => ROLDIENST[r] === d && !l.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${ROL[r]}</option>`)}</optgroup>`)}</select>`;
+  }}><option value="">Voeg een voertuig toe</option>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${NODIGROLLEN.filter((r) => nodigDienst(r) === d && !l.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${nodigNaam(r)}</option>`)}</optgroup>`)}</select>`;
 }
 const TERREIN: [string, string][] = [
   ['', 'Een gewone straat'],
@@ -280,7 +280,7 @@ function voorstelMist(f: Vorm): string {
   const heeft = new Map(SOORTEN[f.soort].inzet as unknown as Regel[]),
     mist = f.nodig.filter(([r, n]) => (heeft.get(r) ?? 0) < n);
   return mist.length
-    ? `De knop Voorstel stuurt bij deze soort niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${klein(ROL[r])}`).join(' en ')}. De speler moet daar zelf aan denken.`
+    ? `De knop Voorstel stuurt bij deze soort niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${klein(nodigNaam(r))}`).join(' en ')}. De speler moet daar zelf aan denken.`
     : '';
 }
 /** Hoe de melding erger wordt: per stap wat er gebeurt en welke eenheden erbij komen. */

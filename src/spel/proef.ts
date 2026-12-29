@@ -1,5 +1,7 @@
 import { gebruikEigen, type EigenMelding } from './eigen';
-import type { Melding } from './meldingen';
+import { gebruik, kamerNu } from './kamer';
+import { KMKAMER } from './kmproef';
+import { isKm, melding, type Melding } from './meldingen';
 import {
   kanRol,
   adresKeuzes,
@@ -74,9 +76,19 @@ export const proefbaar = (m: Melding): boolean =>
   m.nodig.length > 0 && !m.rit && !m.lastig && !m.geen && !m.vergist && m.lijn !== 'oms';
 function speelNa(mid: string, eigen: EigenMelding[]): Proef | { fout: string } {
   // Kan hij erger worden, dan gebeurt dat hier altijd. Ook dan moet hij goed kunnen aflopen.
-  const was = regels();
+  const was = regels(),
+    kamer = kamerNu();
+  gebruikEigen(eigen);
+  // Wat voor de marechaussee is, kan alleen in een meldkamer met een kazerne.
+  const km = isKm(melding(mid));
   const s = nieuwSpel(
-    { duur: 1e8, drukte: 'rustig', eigen, opties: { pager: false, uitmelden: false, meldt: 0, weer: false } },
+    {
+      ...(km ? { kamer: KMKAMER } : {}),
+      duur: 1e8,
+      drukte: 'rustig',
+      eigen,
+      opties: { pager: false, uitmelden: false, meldt: 0, weer: false },
+    },
     5,
   );
   try {
@@ -133,5 +145,6 @@ function speelNa(mid: string, eigen: EigenMelding[]): Proef | { fout: string } {
   } finally {
     zetRegels(was);
     gebruikEigen(undefined);
+    gebruik(kamer);
   }
 }

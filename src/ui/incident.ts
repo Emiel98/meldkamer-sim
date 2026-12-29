@@ -7,14 +7,16 @@ import {
   DIENST,
   DIENSTEN,
   ROL,
-  ROLDIENST,
   STATUS,
   vast,
   vloot,
   type Dienst,
   type Eenheid,
-  type Rol,
+  type Nodigrol,
+  nodigNaam,
+  nodigDienst,
 } from '../spel/eenheden';
+import { basisRollen, heeftRol } from '../spel/uitvoering';
 import { soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
 import { wieIs } from '../spel/persoon';
@@ -312,29 +314,29 @@ const belhulp = (x: Spel, i: Incident): TemplateResult => {
   }</div>`;
 };
 /** Van deze voertuigen zie je aan de roepnaam al wat het zijn. */
-const GEWOON: Rol[] = ['NH', 'AMB', 'TS'];
+const GEWOON: Nodigrol[] = ['NH', 'AMB', 'TS'];
 /** Na een voorstel hoort de lijst weer bovenaan te staan, want daar staat wie is gekozen. */
 export const inzetlijst = { omhoog: false };
 /** Wat er nog heen moet terwijl daar niemand voor vrij is, en ook niemand voor klaarstaat. */
-export function mistNu(x: Spel, i: Incident): Rol[] {
+export function mistNu(x: Spel, i: Incident): Nodigrol[] {
   if (i.status !== 'open' || !i.plek) return [];
   const mijn = mijnTaken(x),
-    komt = wachtOp(x, i).map((e) => vast(e.id).rol),
-    vrijeRol = (r: Rol): boolean => x.eenheden.some((e) => vast(e.id).rol === r && vrij(e)),
+    komt = wachtOp(x, i).flatMap((e) => basisRollen(vast(e.id))),
+    vrijeRol = (r: Nodigrol): boolean => x.eenheden.some((e) => heeftRol(vast(e.id), [r]) && vrij(e)),
     gevraagd = x.porto
       .filter((p) => p.incident === i.id && p.rol && p.vraag && p.antwoord === undefined)
-      .flatMap((p) => (p.rol!.some((r) => vrijeRol(r as Rol)) ? [] : [p.rol![0] as Rol])),
+      .flatMap((p) => (p.rol!.some((r) => vrijeRol(r)) ? [] : [p.rol![0]])),
     l = i.soort ? uitleg(x, i).flatMap((r) => (r.eenheid ? [] : [r.rol])) : [];
   for (const r of gevraagd) if (!l.includes(r)) l.push(r);
   for (const r of komt) if (l.includes(r)) l.splice(l.indexOf(r), 1);
-  return l.filter((r) => mijn.includes(ROLDIENST[r]));
+  return l.filter((r) => mijn.includes(nodigDienst(r)));
 }
-const kort = (r: Rol): string => klein(eigenNaam(r) ? ROL[r] : (KORT[r] ?? ROL[r]));
+const kort = (r: Nodigrol): string => klein(r === 'KM' || eigenNaam(r) ? nodigNaam(r) : (KORT[r] ?? ROL[r]));
 /** Voor de balk bij een nieuw incident: welke dienst van jou nu niemand vrij heeft. */
 export function tekortTekst(x: Spel, id: string): string {
   const i = x.incidenten.find((q) => q.id === id),
     mijn = mijnTaken(x),
-    d = i ? [...new Set(nietVrijVoor(x, i).map((r) => ROLDIENST[r]))].filter((q) => mijn.includes(q)) : [];
+    d = i ? [...new Set(nietVrijVoor(x, i).map((r) => nodigDienst(r)))].filter((q) => mijn.includes(q)) : [];
   return d.length ? `, geen ${d.map((q) => DIENST[q].toLowerCase()).join(' en ')} vrij` : '';
 }
 /** Zegt wie er nu niet vrij is, en dat je alvast iemand kunt klaarzetten. */
@@ -344,7 +346,7 @@ function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
     return html`<p class="hint wissel"><span><b>${b.nu.id} kan er eerder zijn:</b> over ${minuten(b.aan)}, in plaats van ${b.wacht.id} over ${minuten(b.was)}.</span><button class="knop groen" @click=${() => stuur({ d: 'wissel', incident: i.id })}>Wissel</button></p>`;
   const mist = [...new Set(mistNu(x, i))],
     om = mist.length ? omleiding(x, i, mist) : null,
-    kanLater = x.eenheden.some((e) => mist.includes(vast(e.id).rol) && kanHierna(i, e));
+    kanLater = x.eenheden.some((e) => heeftRol(vast(e.id), mist) && kanHierna(i, e));
   return mist.length
     ? html`<p class="hint"><b>Nu niet vrij: ${mist.map(kort).join(', ')}.</b>${kanLater ? ' Kies hieronder wie er na zijn melding heen gaat.' : ''}</p>${
         om
@@ -390,7 +392,7 @@ export function inzetDelen(
     bezig = i.eenheden.length > 0,
     mijn = mijnTaken(x),
     n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length,
-    mist = mistNu(x, i).map((r) => ROLDIENST[r]),
+    mist = mistNu(x, i).map(nodigDienst),
     stuurt = mijn.some((t) => t !== 'bel');
   return {
     knoppen: html`<button data-les="voorstel" class="knop" ?disabled=${!i.soort || !i.plek || i.status !== 'open' || !stuurt} @click=${() => {
@@ -471,7 +473,7 @@ const klad = (x: Spel, i: Incident): TemplateResult =>
 /** Waarom het voorstel deze eenheden kiest. Is ook te printen of als pdf te bewaren. */
 export function uitlegvenster(x: Spel, i: Incident): TemplateResult {
   const u = uitleg(x, i, routes);
-  return html`<div class="uitleg"><p>${i.soort ? soort(i.soort).naam : ''}, ${waarTekst(i)}. Berekend om ${klok(x)}.</p><table><thead><tr><th>Nodig</th><th>Voorstel</th><th>Uitrukken</th><th>Rijden</th><th>Samen</th><th>Daarna</th></tr></thead><tbody>${u.map((r) => html`<tr><td>${ROL[r.rol]}</td><td>${r.eenheid ? html`<b>${r.eenheid}</b><br /><small>${vast(r.eenheid).naam}, ${plek(eenheid(x, r.eenheid).plek).plaats}</small>` : vloot().some((v) => v.rol === r.rol) ? 'Niemand vrij' : 'Niet in deze meldkamer'}</td><td>${r.uitruk !== undefined ? duurTekst(r.uitruk) : ''}</td><td>${r.tijd !== undefined ? `${duurTekst(r.tijd - r.uitruk!)}${r.echt ? '' : ' geschat'}` : ''}</td><td>${r.tijd !== undefined ? duurTekst(r.tijd) : ''}</td><td>${r.anders.map((a) => html`<div>${a.id}, ${duurTekst(a.tijd)}</div>`)}</td></tr>`)}</tbody></table>${u.length ? nothing : html`<p>Alles wat bij deze soort hoort, is al ingezet.</p>`}
+  return html`<div class="uitleg"><p>${i.soort ? soort(i.soort).naam : ''}, ${waarTekst(i)}. Berekend om ${klok(x)}.</p><table><thead><tr><th>Nodig</th><th>Voorstel</th><th>Uitrukken</th><th>Rijden</th><th>Samen</th><th>Daarna</th></tr></thead><tbody>${u.map((r) => html`<tr><td>${nodigNaam(r.rol)}</td><td>${r.eenheid ? html`<b>${r.eenheid}</b><br /><small>${vast(r.eenheid).naam}, ${plek(eenheid(x, r.eenheid).plek).plaats}</small>` : vloot().some((v) => v.rol === r.rol) ? 'Niemand vrij' : 'Niet in deze meldkamer'}</td><td>${r.uitruk !== undefined ? duurTekst(r.uitruk) : ''}</td><td>${r.tijd !== undefined ? `${duurTekst(r.tijd - r.uitruk!)}${r.echt ? '' : ' geschat'}` : ''}</td><td>${r.tijd !== undefined ? duurTekst(r.tijd) : ''}</td><td>${r.anders.map((a) => html`<div>${a.id}, ${duurTekst(a.tijd)}</div>`)}</td></tr>`)}</tbody></table>${u.length ? nothing : html`<p>Alles wat bij deze soort hoort, is al ingezet.</p>`}
     <div class="actierij"><button class="knop" @click=${() => window.print()}>${ic.druk} Print of bewaar als pdf</button><button class="knop groen" ?disabled=${i.status !== 'open'} @click=${() => {
       stuur({ d: 'voorstel', incident: i.id });
       ui.venster = '';

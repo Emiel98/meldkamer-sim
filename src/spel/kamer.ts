@@ -1,7 +1,7 @@
 import type { Ronde } from './ronde';
 import type { Snel } from './nummers';
 import { isAard, isNr, plekken as nuPlekken, PLEKKEN, zetPlekken, type LL, type Plek } from './gebied';
-import { ROL, ROLDIENST, VLOOT, zetVloot, type Rol, type Vast } from './eenheden';
+import { isNodigrol, ROL, ROLDIENST, VLOOT, zetVloot, type Rol, type Nodigrol, type Vast } from './eenheden';
 import { CATS, SOORTEN, zetInzet, type Cat, type Inzet, type SoortId } from './meldingen';
 import { AFD, BEDDEN, type Afd, type Bedden } from './zorg';
 
@@ -130,15 +130,15 @@ const metNrs = (v: unknown): { nrs?: string[] } => {
 /** Controleert een eigen inzetvoorstel per soort melding. Een lege regel valt weg, dan geldt het gewone voorstel. */
 export function keurInzet(ruw: unknown): Inzet {
   const inzet: Inzet = {};
-  for (const [k, l] of Object.entries(ruw && typeof ruw === 'object' ? ruw : {}) as [SoortId, [Rol, number][]][])
+  for (const [k, l] of Object.entries(ruw && typeof ruw === 'object' ? ruw : {}) as [SoortId, [Nodigrol, number][]][])
     if (Object.hasOwn(SOORTEN, k) && Array.isArray(l)) {
       const rij = l
         .slice(0, 10)
         .filter(
           (x, i, a) =>
-            Array.isArray(x) && Object.hasOwn(ROL, x[0]) && a.findIndex((y) => Array.isArray(y) && y[0] === x[0]) === i,
+            Array.isArray(x) && isNodigrol(x[0]) && a.findIndex((y) => Array.isArray(y) && y[0] === x[0]) === i,
         )
-        .map((x) => [x[0], Math.round(getal(x[1], 1, 9) ?? 1)] as [Rol, number]);
+        .map((x) => [x[0], Math.round(getal(x[1], 1, 9) ?? 1)] as [Nodigrol, number]);
       if (rij.length) inzet[k] = rij;
     }
   return inzet;

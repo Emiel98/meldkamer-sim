@@ -1,4 +1,4 @@
-import type { Rol } from './eenheden';
+import type { Nodigrol } from './eenheden';
 import { keurInzet } from './kamer';
 import type { Inzet, SoortId } from './meldingen';
 
@@ -6,7 +6,7 @@ import type { Inzet, SoortId } from './meldingen';
 export const INZETLINK = '#inzet=';
 const LANG = 6000;
 export const inzetNaarTekst = (l: Inzet): string =>
-  (Object.entries(l) as [SoortId, [Rol, number][]][])
+  (Object.entries(l) as [SoortId, [Nodigrol, number][]][])
     .map(([k, rij]) => `${k}:${rij.map(([r, n]) => `${r}${n}`).join('.')}`)
     .join(';');
 /** Leest een link. Wat niet klopt of niet bestaat, valt weg. `null` als er niets overblijft. */
@@ -41,7 +41,7 @@ export function inzetUitTekst(ruw: string): Inzet | null {
   return Object.keys(l).length ? l : null;
 }
 /** Zijn deze twee voorstellen hetzelfde, ook als de volgorde verschilt? */
-export const zelfdeVoorstel = (a: [Rol, number][] | undefined, b: [Rol, number][] | undefined): boolean => {
-  const s = (x: [Rol, number][] | undefined) => (x ?? []).map(String).sort().join();
+export const zelfdeVoorstel = (a: [Nodigrol, number][] | undefined, b: [Nodigrol, number][] | undefined): boolean => {
+  const s = (x: [Nodigrol, number][] | undefined) => (x ?? []).map(String).sort().join();
   return s(a) === s(b);
 };

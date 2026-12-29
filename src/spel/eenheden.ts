@@ -28,6 +28,8 @@ export type Rol =
   | 'RB'
   | 'SB'
   | 'GS';
+/** Wat er bij een melding nodig kan zijn: een soort voertuig, of een voertuig van de marechaussee, welk dan ook. */
+export type Nodigrol = Rol | 'KM';
 export const ROL: Record<Rol, string> = {
   NH: 'Noodhulp',
   VK: 'Verkeer',
@@ -79,7 +81,7 @@ export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Vliegt in een rechte lijn en staat nooit in het verkeer. */
 export const vliegt = (v: Soortig): boolean =>
   !rijdtAls(v) && ['MMT', 'HEP'].includes(typeof v === 'string' ? v : v.rol);
-export const LEIDING: Rol[] = ['OVD', 'OVDP', 'OVDG'];
+export const LEIDING: Nodigrol[] = ['OVD', 'OVDP', 'OVDG'];
 export const ROLVRAAG: Record<Rol, string> = {
   NH: 'politie',
   VK: 'een verkeerseenheid',
@@ -103,6 +105,15 @@ export const ROLVRAAG: Record<Rol, string> = {
   SB: 'een schuimblusvoertuig',
   GS: 'een verkenner gevaarlijke stoffen',
 };
+const KMNAAM = 'Marechaussee',
+  KMVRAAG = 'een eenheid van de marechaussee';
+/** `ROL` en zijn broertjes gaan alleen over voertuigen. Deze drie kennen ook de marechaussee. */
+export const nodigNaam = (t: Nodigrol): string => (t === 'KM' ? KMNAAM : ROL[t]);
+export const nodigVraag = (t: Nodigrol): string => (t === 'KM' ? KMVRAAG : ROLVRAAG[t]);
+export const nodigDienst = (t: Nodigrol): Dienst => (t === 'KM' ? 'po' : ROLDIENST[t]);
+/** Elke taak, in de volgorde van het scherm. */
+export const NODIGROLLEN: Nodigrol[] = [...ROLLEN, 'KM'];
+export const isNodigrol = (v: unknown): v is Nodigrol => NODIGROLLEN.includes(v as Nodigrol);
 /** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, UG op de verzamelplek, AV achtervolgt, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, VV rijdt met verdachte, OV draagt de verdachte over, TR terug naar post, BD buiten dienst */
 export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'UG' | 'AV' | 'TP' | 'NZ' | 'AZ' | 'VV' | 'OV' | 'TR' | 'BD';
 export const STATUS: Record<Status, { naam: string; kleur: string }> = {
@@ -255,7 +266,7 @@ export interface Spraak {
   pat?: string;
   soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger' | 'mee' | 'jacht';
   /** gevraagde maat, GRIP of prioriteit */ x?: number;
-  /** gevraagde eenheden */ rol?: Rol[];
+  /** gevraagde eenheden */ rol?: Nodigrol[];
   /** gevraagde instantie */ extern?: string;
 }
 /** Wat er op de knop staat om een vraag te beantwoorden. */

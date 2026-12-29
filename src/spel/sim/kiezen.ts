@@ -4,7 +4,7 @@ import { rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { liters } from '../tank';
-import { type Eenheid, eigenVloot, type Rol, ROLVRAAG, vast, type Vast, vliegt } from '../eenheden';
+import { type Eenheid, eigenVloot, type Nodigrol, vast, type Vast, vliegt, nodigVraag } from '../eenheden';
 import { afstandM, plek } from '../gebied';
 import { melding, type Nodig, soort, type Waar } from '../meldingen';
 import { bijElkaar } from '../nodig';
@@ -32,7 +32,7 @@ export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, 
 }
 
 export interface Keus {
-  rol: Rol;
+  rol: Nodigrol;
   eenheid?: string;
   tijd?: number;
   uitruk?: number;
@@ -41,26 +41,27 @@ export interface Keus {
 }
 
 /** Heb je een soort voertuig niet, of is er geen vrij, dan doet een ander het ook. */
-export const VERVANGT: Partial<Record<Rol, Rol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
+export const VERVANGT: Partial<Record<Nodigrol, Nodigrol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
 
 /** Voor hoeveel voertuigen van deze soort dit voertuig telt. */
-const telt = (id: string, rol: Rol): number => rollenVan(vast(id)).filter((x) => x === rol).length;
+const telt = (id: string, rol: Nodigrol): number => rollenVan(vast(id)).filter((x) => x === rol).length;
 /** Wie zijn werk hier al deed en weer weg is, hoeft niet nog een keer. Ligt er nog een patiënt die mee moet, dan is er wel weer een ambulance nodig. */
 export function klaarEnWeg(s: Spel, i: Incident): string[] {
   const wacht = s.patienten.some((p) => p.zaak === i.zaak && p.status === 'plaats' && p.mee && !p.eenheid);
   return (s.zaken[i.zaak]?.geweest ?? []).filter((x) => !wacht || !['AMB', 'ZA'].includes(vast(x).rol));
 }
 /** Het voorstel, met uitleg per regel: wie, hoe snel, en wie de volgende keuze was. */
-export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[] {
+export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): Keus[] {
   if ((!i.soort && !rollen) || !i.plek) return [];
   const uit: Keus[] = [],
     waar = i.plek,
-    op = new Map<string, Rol>(),
+    op = new Map<string, Nodigrol>(),
     pr = i.prio ?? 2,
     weg = klaarEnWeg(s, i);
-  const lijst: [Rol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
+  const lijst: [Nodigrol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
   for (const [eigen, n] of lijst) {
-    const kan = (x: Rol): boolean => s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && mag(s, e) && !op.has(e.id)),
+    const kan = (x: Nodigrol): boolean =>
+        s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && mag(s, e) && !op.has(e.id)),
       ander = VERVANGT[eigen],
       rol = !rollen && ander && !kan(eigen) && kan(ander) ? ander : eigen;
     if (!rollen && !kanRol([rol])) continue;
@@ -105,11 +106,11 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
   return uit;
 }
 
-export const voorstel = (s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): string[] =>
+export const voorstel = (s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): string[] =>
   uitleg(s, i, r, rollen).flatMap((x) => (x.eenheid ? [x.eenheid] : []));
 
 /** Hoeveel van wat nodig is, er nog niet is. */
-export function tekort(nodig: Nodig[], rollen: Rol[]): Nodig[] {
+export function tekort(nodig: Nodig[], rollen: Nodigrol[]): Nodig[] {
   const over = [...rollen],
     uit: Nodig[] = [];
   for (const x of [...nodig].sort((a, b) => a.rol.length - b.rol.length)) {
@@ -145,7 +146,7 @@ export const NOGNODIG = 'Wij hebben hier nog';
 /** Een zin waarin een eenheid om hulp vraagt. */
 const VRAAGT = /\bgraag\b|\bnodig\b|\bkan\b/i;
 export const opsomming = (l: Nodig[]): string =>
-  l.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + ROLVRAAG[x.rol[0]]).join(' en ');
+  l.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + nodigVraag(x.rol[0])).join(' en ');
 /** Wat een eenheid later nog meldt. Hij vraagt alleen om wat jij zelf hebt of voor deze melding leende. */
 export function laterTekst(z: Zaak): string {
   const { tekst: gewoon, weg, nodig } = melding(z.m).later!,
@@ -154,7 +155,7 @@ export function laterTekst(z: Zaak): string {
   if (
     tekort(
       nodig,
-      heb.flatMap((x) => Array<Rol>(x.n).fill(x.rol[0])),
+      heb.flatMap((x) => Array<Nodigrol>(x.n).fill(x.rol[0])),
     ).length === 0
   )
     return tekst;
@@ -180,4 +181,4 @@ export const aanwezigen = (s: Spel, z: Zaak): Vast[] =>
       ...z.geweest,
     ]),
   ].map(vast);
-export const aanwezig = (s: Spel, z: Zaak): Rol[] => aanwezigen(s, z).flatMap(rollenVan);
+export const aanwezig = (s: Spel, z: Zaak): Nodigrol[] => aanwezigen(s, z).flatMap(rollenVan);

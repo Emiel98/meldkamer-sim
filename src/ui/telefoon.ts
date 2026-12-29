@@ -1,4 +1,4 @@
-import { jaTekst } from '../spel/eenheden';
+import { jaTekst, nodigDienst, nodigVraag } from '../spel/eenheden';
 import { zaakVan } from '../spel/sim/basis';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -6,7 +6,7 @@ import { plek } from '../spel/gebied';
 import { GLOBAAL, globaleplek, nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, type Rol, type Spraak } from '../spel/eenheden';
+import { DIENST, DIENSTEN, vast, type Spraak } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
 import { bekendeInfo } from '../spel/sim/gehoord';
 import { gevraagdIn, GROEPEN, vragenIn, type Groep, type Vraag } from '../spel/vragen';
@@ -339,11 +339,11 @@ function bericht(x: Spel, p: Porto): TemplateResult {
             naarScherm(5);
             ververs();
           }}>Kies ziekenhuis</button>`
-        : p.rol && i && mijnTaken(x).includes(ROLDIENST[p.rol[0]])
+        : p.rol && i && mijnTaken(x).includes(nodigDienst(p.rol[0]))
           ? html`<button class="knop groen" @click=${() => {
               stuur({ d: 'voorstel', incident: i.id, rol: p.rol });
               naar();
-            }}>Kies ${ROLVRAAG[p.rol[0] as Rol]}</button>`
+            }}>Kies ${nodigVraag(p.rol[0])}</button>`
           : p.extern && i
             ? html`<button class="knop groen" ?disabled=${!kanBellen(x, st.ik)} @click=${() => {
                 stuur({ d: 'porto', id: p.id });

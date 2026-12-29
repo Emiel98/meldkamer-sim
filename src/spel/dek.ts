@@ -1,10 +1,10 @@
-import { jaTekst } from './eenheden';
+import { jaTekst, nodigVraag, nodigDienst } from './eenheden';
 import { jaagt, schaalNaam } from './bijzonder';
-import { DIENST, DIENSTEN, ROLDIENST, ROLVRAAG, vast, vloot, type Dienst, type Eenheid } from './eenheden';
+import { DIENST, DIENSTEN, vast, vloot, type Dienst, type Eenheid } from './eenheden';
 import { plekNaam } from './gebied';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from './instantie';
 import { snelVan } from './nummers';
-import { soort, type SoortId } from './meldingen';
+import { soort, soortHier, type SoortId } from './meldingen';
 import {
   adresKeuzes,
   beller,
@@ -324,6 +324,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         l: [...l.map(keus), terug('Terug naar de groepen', 'kies', 4)],
       };
     }
+    const groepen = SOORTGROEPEN.filter((q) => q.l.some(soortHier));
     if (groep)
       return {
         ...basis,
@@ -336,8 +337,9 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
       groot: 'Wat voor melding is het?',
       klein: nu ? `Nu: ${soort(nu).naam}` : 'Kies een groep, of typ een woord',
       l: [
-        typ(4),
-        ...SOORTGROEPEN.map((q) => k(`srt:${bij}:${q.id}`, q.naam, { i: q.i, b: 2, lamp: q.lamp }, naar(q.id))),
+        // Met de groep van de marechaussee erbij moet alles nog steeds op één scherm passen.
+        typ(groepen.length > 9 ? 2 : 4),
+        ...groepen.map((q) => k(`srt:${bij}:${q.id}`, q.naam, { i: q.i, b: 2, lamp: q.lamp }, naar(q.id))),
         terug('Terug', ''),
       ],
     };
@@ -781,12 +783,12 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         ),
         klaar(jaTekst(p), { b: 4, h: undefined }),
       ];
-    if (p.rol && q && mijn.includes(ROLDIENST[p.rol[0]]))
+    if (p.rol && q && mijn.includes(nodigDienst(p.rol[0])))
       return [
         ...(haast ? [haast] : []),
         k(
           `rol:${p.id}`,
-          `Kies ${ROLVRAAG[p.rol[0]]}`,
+          `Kies ${nodigVraag(p.rol[0])}`,
           { i: 'wagen', k: 'groen', b: 4, h: 2, ga: 'inzet' },
           {
             a: [{ d: 'voorstel', incident: q.id, rol: p.rol }],

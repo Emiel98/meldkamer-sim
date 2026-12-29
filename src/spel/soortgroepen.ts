@@ -92,5 +92,23 @@ export const SOORTGROEPEN: Soortgroep[] = [
     lamp: 'po',
     l: ['vermist', 'kindkwijt', 'zoekbos', 'vervoer', 'arrestant'],
   },
+  {
+    id: 'kmar',
+    naam: 'Marechaussee',
+    i: 'schild',
+    lamp: 'po',
+    l: [
+      'kmgrens',
+      'kmpapier',
+      'kmsmokkel',
+      'kmmensen',
+      'kmlucht',
+      'kmbagage',
+      'kmdefensie',
+      'kmbewaking',
+      'kmreis',
+      'kmbijstand',
+    ],
+  },
   { id: 'dieren', naam: 'Dieren', i: 'oog', lamp: 'po', l: ['dier', 'gewonddier', 'dierlos'] },
 ];

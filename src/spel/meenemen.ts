@@ -1,4 +1,4 @@
-import type { Rol } from './eenheden';
+import type { Rol, Nodigrol } from './eenheden';
 import { plus } from './regels';
 import { basisRollen, gewoonCel, isBlauw, isZiek, type Soortig, type Uitvoering } from './uitvoering';
 
@@ -19,7 +19,7 @@ export function celPlek(v: Soortig): number {
   return rol === 'NH' ? plus().celNH : rol === 'VK' ? plus().celVK : gewoonCel(v);
 }
 /** Alle taken van een voertuig. Een ambulance met plek voor vier telt voor vier ambulances. */
-export const rollenVan = (v: Soortig): Rol[] => [
+export const rollenVan = (v: Soortig): Nodigrol[] => [
   ...basisRollen(v),
   ...Array<Rol>(deel(v).rol === 'AMB' ? Math.max(0, patPlek(v) - 1) : 0).fill('AMB'),
 ];

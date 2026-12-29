@@ -1,6 +1,6 @@
 /** Een melding die uit de hand kan lopen. Is er op tijd genoeg hulp, dan blijft hij klein; anders wordt hij erger. */
 import { rollenVan } from '../meenemen';
-import { type Eenheid, type Rol, vast } from '../eenheden';
+import { type Eenheid, type Nodigrol, vast } from '../eenheden';
 import type { Erger, Melding, Nodig } from '../meldingen';
 import { ergerRegels } from '../regels';
 import { praatMaal } from '../vakles';
@@ -57,7 +57,7 @@ function meld(s: Spel, i: Incident, z: Zaak, e: Erger, wie: Eenheid): void {
   i.laatsteVraag = s.tijd;
 }
 /** Wie nog onderweg is, hoeft niemand opnieuw te vragen. */
-const opRol = (s: Spel, z: Zaak): Rol[] => {
+const opRol = (s: Spel, z: Zaak): Nodigrol[] => {
   const er = new Set(opLoop(s, z));
   return s.eenheden.filter((x) => er.has(x.id) && x.status !== 'TP').flatMap((x) => rollenVan(vast(x.id)));
 };

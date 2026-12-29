@@ -1,6 +1,7 @@
 /** Vragen en opdrachten aan een eenheid, en wat die dan kan weten. */
+import { rollenVan } from '../meenemen';
 import { vanAgenda } from './agenda';
-import { type Eenheid, ROLVRAAG, STATUS, vast } from '../eenheden';
+import { type Eenheid, STATUS, vast, nodigVraag } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { isAf } from '../instantie';
 import { feitVan } from '../lastig';
@@ -89,7 +90,9 @@ export function weet(s: Spel, e: Eenheid): string[] {
     ...Object.values(m.feit)
       .slice(0, 8)
       .map((t) => `${vul(t, w)}.`),
-    mist.length ? `Jullie missen nog ${mist.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.` : 'Er zijn genoeg eenheden.',
+    mist.length
+      ? `Jullie missen nog ${mist.map((x) => nodigVraag(x.rol[0])).join(' en ')}.`
+      : 'Er zijn genoeg eenheden.',
     ...patienten(s, z.id)
       .filter((p) => p.bekend !== undefined)
       .map((p) => `Patiënt: ${p.wat.toLowerCase()}, ${p.oud} jaar.`),
@@ -176,12 +179,12 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
         break;
       }
       const mist = tekort(nodigNu(echt.z), aanwezig(s, echt.z)),
-        komt = i!.eenheden.filter((x) => eenheid(s, x).status !== 'TP').map((x) => vast(x).rol),
+        komt = i!.eenheden.filter((x) => eenheid(s, x).status !== 'TP').flatMap((x) => rollenVan(vast(x))),
         nog = tekort(mist, komt),
         ext = externBij(echt.m).filter((x) => echt.z.extern[x]?.gebeld === undefined && !echt.z.extern[x]?.op);
       zeg(
         nog.length
-          ? `Ja, graag nog ${nog.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.`
+          ? `Ja, graag nog ${nog.map((x) => nodigVraag(x.rol[0])).join(' en ')}.`
           : ext.length
             ? `Ja, kun je ${EXTERN[ext[0]].bel} bellen?`
             : mist.length
@@ -296,7 +299,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
               ? 'Wij onderzoeken de patiënt nog.'
               : `Patiënt is ${p.kleur === 1 ? 'zwaargewond of ernstig ziek' : 'stabiel'}. Nog ${minuten(Math.max(1, Math.round(((p.klaar ?? s.tijd) - s.tijd) / 60)))}, dan kunnen wij rijden.`
             : mist.length
-              ? `Wij wachten nog op ${mist.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.`
+              ? `Wij wachten nog op ${mist.map((x) => nodigVraag(x.rol[0])).join(' en ')}.`
               : i.klaarOp
                 ? `Alles onder controle. Nog ongeveer ${nogTijd(s, e, i)}.`
                 : 'Wij zijn nog bezig.',

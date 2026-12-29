@@ -2,9 +2,9 @@
 import { heeftRol } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { extraDruk, kanNu } from '../bijzonder';
-import { type Eenheid, eigenVloot, heeftDienst, type Rol, type Vast, vloot } from '../eenheden';
+import { type Eenheid, eigenVloot, heeftDienst, type Nodigrol, type Vast, vloot } from '../eenheden';
 import { gebruikEigen } from '../eigen';
-import { plek, plekken, ziekenhuizen } from '../gebied';
+import { KMAARD, plek, plekken, ziekenhuizen } from '../gebied';
 import { type Belasting, drukteNaar, gebruik, OPTIES, perUur, STANDAARD } from '../kamer';
 import { hash } from '../korps';
 import { nieuweLes } from '../les';
@@ -13,6 +13,8 @@ import {
   CATS,
   catVan,
   celKan,
+  isKm,
+  kmarHier,
   melding,
   type Melding,
   MELDINGEN,
@@ -119,7 +121,7 @@ const thuis = (s: Spel, v: Vast): Eenheid => ({
   hoek: 0,
   plek: v.thuis,
 });
-const LATER: Rol[] = ['ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
+const LATER: Nodigrol[] = ['ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
 /** De vaste meldkamer kreeg er later voertuigen bij. Een dienst die toen al liep, krijgt ze ook. */
 export function voertuigenErbij(s: Spel): void {
   if (s.kamer) return;
@@ -130,10 +132,12 @@ export function voertuigenErbij(s: Spel): void {
 export const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
 
 /** Alleen wat deze meldkamer kan sturen, telt als nodig. */
-export const kanRol = (l: Rol[]): boolean => vloot().some((v) => heeftRol(v, l));
+export const kanRol = (l: Nodigrol[]): boolean => vloot().some((v) => heeftRol(v, l));
 
 /** Is er in dit gebied een plek voor deze melding? */
 export const heeftPlek = (m: Melding): boolean =>
+  (!isKm(m) || (!!plus().kmMeld && kmarHier())) &&
+  (!KMAARD.some((a) => a === m.terrein) || plekken().some((p) => p.aard === m.terrein)) &&
   (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) &&
   (!m.rit || !!m.cel || ziekenhuizen().length > 1) &&
   celKan(m) &&
@@ -144,7 +148,7 @@ export const past = (m: Melding, heb = eigenVloot().flatMap(rollenVan)): boolean
   !tekort(m.nodig, heb).length && heeftPlek(m);
 
 /** Wat er op dat moment in dienst is. Een voertuig met diensttijden telt buiten die tijd niet mee. */
-export const heeftDan = (s: Spel, t = s.tijd): Rol[] => {
+export const heeftDan = (s: Spel, t = s.tijd): Nodigrol[] => {
   const uur = uurNu(s, t);
   return eigenVloot().flatMap((v) => (heeftDienst(v, uur) ? rollenVan(v) : []));
 };
@@ -155,9 +159,16 @@ export const opTijd = (s: Spel, m: Melding, t = s.tijd): boolean =>
 function keuzeOp(s: Spel, t: number, ook: (m: Melding) => boolean): Melding[] {
   const uur = uurNu(s, t),
     maand = dagNu(s, t).getUTCMonth() + 1,
-    heb = heeftDan(s, t);
+    heb = heeftDan(s, t),
+    wilKm = plus().kmKans > 0;
   return MELDINGEN.filter(
-    (m) => ook(m) && pastNu(m, uur, maand) && kanNu(s, m) && (!m.rit || t < s.inst.duur - RITTIJD) && past(m, heb),
+    (m) =>
+      (wilKm || !isKm(m)) &&
+      ook(m) &&
+      pastNu(m, uur, maand) &&
+      kanNu(s, m) &&
+      (!m.rit || t < s.inst.duur - RITTIJD) &&
+      past(m, heb),
   );
 }
 
@@ -244,6 +255,12 @@ function kies(s: Spel, cat: Cat, t: number): void {
   }
   // Op een bijzondere avond of bij slecht weer komen de meldingen die daarbij horen het vaakst.
   let pot = keuzeOp(s, t, (m) => catVan(m) === cat);
+  const km = pot.filter(isKm);
+  if (km.length) {
+    // Zo vaak als het beheer wil is het er een voor de marechaussee. Wie geen kazerne heeft, merkt hier niets van.
+    const gewoon = pot.filter((m) => !isKm(m));
+    pot = !gewoon.length || kans(s) < plus().kmKans / 100 ? km : gewoon;
+  }
   const nu = pot.filter((m) => m.feest),
     weer = pot.filter((m) => m.weer);
   // Uitgaansleven komt alleen vaker zolang er nieuwe zijn, zodat dezelfde niet terugkomt.
@@ -311,7 +328,7 @@ export function planVervolg(s: Spel, zid: string): void {
   s.recent.push(x.id);
 }
 
-const JAAGT: Rol[] = ['NH', 'VK'];
+const JAAGT: Nodigrol[] = ['NH', 'VK'];
 
 /** Kiest een nummer waarvan het adres deze dienst nog niet is geweest. Is alles geweest, dan het adres dat het langst geleden is. `plaats` houdt hem in dezelfde stad of hetzelfde dorp. */
 export function verseWaar(s: Spel, m: Melding, plaats?: string): number {

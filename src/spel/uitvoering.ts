@@ -1,5 +1,5 @@
 import { HANG, type Hang, type Hangdata } from './aanhanger';
-import type { Rol } from './eenheden';
+import type { Nodigrol, Rol } from './eenheden';
 import type { Spec } from './korps';
 import type { Wagensoort } from './route';
 
@@ -468,12 +468,17 @@ const hangVan = (v: Soortig): Hangdata | undefined => (typeof v === 'string' || 
 const data = (v: Soortig): Uitvoerdata | undefined =>
   typeof v === 'string' || !v.type ? undefined : UITVOERING[v.type];
 /** Alle taken die dit voertuig tegelijk doet. De eerste is zijn eigen soort. */
-export const basisRollen = (v: Soortig): Rol[] => {
+export const basisRollen = (v: Soortig): Nodigrol[] => {
   const h = hangVan(v)?.ook;
-  return [typeof v === 'string' ? v : v.rol, ...(data(v)?.ook ?? []), ...(h ? [h] : [])];
+  return [
+    typeof v === 'string' ? v : v.rol,
+    ...(data(v)?.ook ?? []),
+    ...(h ? [h] : []),
+    ...(isKmar(v) ? (['KM'] as const) : []),
+  ];
 };
 /** Doet dit voertuig een van deze taken? */
-export const heeftRol = (v: Soortig, l: Rol[]): boolean => basisRollen(v).some((x) => l.includes(x));
+export const heeftRol = (v: Soortig, l: Nodigrol[]): boolean => basisRollen(v).some((x) => l.includes(x));
 /** Hoe dit voertuig rijdt, als dat anders is dan zijn soort. */
 export const rijdtAls = (v: Soortig): Wagensoort | undefined => (hangVan(v) ? 'zwaar' : data(v)?.rijdt);
 /** Is dit een voertuig van de marechaussee? */

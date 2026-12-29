@@ -17,7 +17,7 @@ import { telSeizoen, type Periode, type Seizoenstand } from './seizoen';
 import { isKmar, isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
 import { rollenVan } from './meenemen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
-import { afstandM, type Aard, type LL, type Plek } from './gebied';
+import { afstandM, KMAARD, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, heeftDienst, keurUren, ROL, ROLDIENST, vliegt, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
 import { gebiedPrijs, MKNAAM, SAMEN } from './gebieden';
@@ -34,6 +34,7 @@ import {
 } from './groei';
 import { telWeek, type Opdracht, type Weekstand } from './opdrachten';
 import { keurInzet, type Belasting, type Kamer } from './kamer';
+import { KMARPLEKKEN } from './kmar';
 import { vindMelding, type Inzet } from './meldingen';
 import type { Bedden } from './zorg';
 import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
@@ -2171,6 +2172,39 @@ const postPlek = (p: Post): Plek => ({
 export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => [
   ...new Set([...dichtst(nl.cel, k.basis.ll, 2), ...(k.extra ?? []).flatMap((x) => dichtst(nl.cel, x.basis.ll, 1))]),
 ];
+/** Dicht bij een kazerne telt ook een plek in de regio ernaast mee, in kilometers. */
+const KMBIJ = 12;
+/** Luchthavens, grenzen, havens en andere plekken waar de marechaussee van dit korps werkt. Zonder kazerne zijn er geen. */
+export function kmPlekken(k: Korps, nl: Nederland): Plek[] {
+  const kaz = k.posten.map((id) => nl.opPost.get(id)!).filter((p) => p.soort === 'km');
+  if (!kaz.length) return [];
+  const { kmVer, kmPlekken: hooguit } = plus(),
+    ver = (p: { ll: LL; regio: number }): number =>
+      Math.min(
+        ...kaz.map((x) => {
+          const d = afstandM(x.ll, p.ll) / 1000;
+          return d <= KMBIJ || nl.mk.some((m) => m.regios.includes(x.regio) && m.regios.includes(p.regio))
+            ? d
+            : Infinity;
+        }),
+      ),
+    alle = KMARPLEKKEN.map((p, i) => ({ p, i, d: ver(p) }))
+      .filter((x) => x.d <= kmVer)
+      .sort((a, b) => a.d - b.d);
+  return KMAARD.flatMap((a) =>
+    alle
+      .filter((x) => x.p.aard === a)
+      .slice(0, hooguit)
+      .map(({ p, i }): Plek => ({
+        id: `kmp-${i}`,
+        straat: p.naam,
+        plaats: p.plaats,
+        ll: p.ll,
+        soort: 'adres',
+        aard: p.aard,
+      })),
+  );
+}
 /** Eigen posten en gevangenissen die nog niet in de lopende meldkamer staan. */
 export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
   const mist = (id: string) => !kamer.plekken.some((p) => p.id === id);
@@ -2179,6 +2213,7 @@ export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
     ...celVoor(k, nl)
       .filter((c) => mist(c.id))
       .map(celPlek),
+    ...kmPlekken(k, nl).filter((p) => mist(p.id)),
   ];
 };
 /** Voertuigen die er tijdens de dienst bij kwamen en genoeg mensen hebben. Wat al rijdt, houdt zijn bemanning. */
@@ -2267,6 +2302,7 @@ export function kamerVan(
         soort: 'adres',
         ...(s.aard ? { aard: s.aard } : s.nr ? { nrs: [s.nr] } : {}),
       })),
+      ...kmPlekken(k, nl),
     ];
   const eenheden = inDienst(rijdt, nl, k),
     bedden: Bedden = {};
