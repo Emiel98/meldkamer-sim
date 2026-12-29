@@ -183,6 +183,9 @@ export const PLUSVELD = {
     feestKans: getal('Meldingen die bij een feestdag horen', 'Als er zo een past bij die dag.', '%', 60, 0, 100),
     weerKans: getal('Meldingen die bij het weer horen', 'Als er zo een past bij het weer.', '%', 40, 0, 100),
     meeKans: getal('Melden dat het meevalt', 'Als er te veel eenheden onderweg zijn.', '%', 80, 0, 100),
+    naKans: getal('Vervolg op dezelfde plek', 'Bijvoorbeeld opnieuw rook na een brand.', '%', 25, 0, 100),
+    naVan: getal('Vervolg komt op zijn vroegst na', 'Gerekend vanaf het sluiten.', 'min', 10, 1, 240),
+    naTot: getal('Vervolg komt uiterlijk na', 'Later dan op zijn vroegst.', 'min', 60, 2, 480),
     samenMeter: getal(
       'Meldingen samenvoegen',
       'Zover mogen de adressen hooguit uit elkaar liggen.',
@@ -252,6 +255,7 @@ export const plusTekst = (k: Pluskey, n: number): string => {
 const OPLOPEND: Pluskey[][] = [
   ['rang1', 'rang2', 'rang3', 'rang4'],
   ['niv2Na', 'niv3Na'],
+  ['naVan', 'naTot'],
 ];
 /** Klopt alles samen? Geeft anders een uitleg. */
 export function plusFout(p: Partial<PlusRegels>): string {

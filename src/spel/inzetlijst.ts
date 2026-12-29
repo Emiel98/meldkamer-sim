@@ -125,6 +125,7 @@ function alleenVan(m: Melding): string[] {
     ...(uur ? [uurTekst(uur)] : []),
     ...(maand ? [maandTekst(maand)] : []),
     ...(m.weer ? [WEER[m.weer]] : []),
+    ...(m.na ? [`Op dezelfde plek, na ${m.na.map((x) => soort(x).naam.toLowerCase()).join(' of ')}`] : []),
     ...(m.terrein === 'snelweg' ? ['Als er een snelweg in het gebied is'] : []),
     ...(m.rit && !m.cel ? ['Als er twee ziekenhuizen in het gebied zijn'] : []),
     ...(m.cel ? ['Als er een plek met cellen in het gebied is'] : []),

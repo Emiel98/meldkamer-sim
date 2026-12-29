@@ -4,6 +4,7 @@ import { type Eenheid, eigenVloot, heeftDienst, type Rol, type Vast, vloot } fro
 import { gebruikEigen } from '../eigen';
 import { plek, plekken, ziekenhuizen } from '../gebied';
 import { type Belasting, drukteNaar, gebruik, OPTIES, perUur, STANDAARD } from '../kamer';
+import { hash } from '../korps';
 import { nieuweLes } from '../les';
 import {
   type Cat,
@@ -206,8 +207,10 @@ export function plan(s: Spel, vanaf = s.gepland): void {
 
 /** Na een andere drukte of snelheid: wat nog niet belde vervalt, en er komt een nieuw rooster. */
 export function opnieuwPlannen(s: Spel): void {
-  const weg = s.rooster.filter((x) => x.t > s.tijd + 1);
-  s.rooster = s.rooster.filter((x) => x.t <= s.tijd + 1);
+  // Een vervolg op een incident dat al was, blijft staan.
+  const blijft = (x: Spel['rooster'][number]): boolean => x.t <= s.tijd + 1 || !!vindMelding(x.m)?.na;
+  const weg = s.rooster.filter((x) => !blijft(x));
+  s.rooster = s.rooster.filter(blijft);
   // Wat nooit belde, mag gewoon nog komen.
   for (const x of weg) {
     const j = s.recent.lastIndexOf(x.m);
@@ -281,6 +284,29 @@ export function anderNu(s: Spel, kan: (m: Melding) => boolean): Spel['rooster'][
   const l = langstGeleden(s, pot);
   zetKlaar(s, l[Math.floor(kans(s) * l.length)], s.tijd);
   return s.rooster.pop();
+}
+
+/** Na sommige incidenten belt er later iemand over dezelfde plek. Rekent met een eigen toeval, zodat de rest van de dienst gelijk blijft. */
+export function planVervolg(s: Spel, zid: string): void {
+  const z = s.zaken[zid],
+    m = z && melding(z.m),
+    { naKans, naVan, naTot } = plus();
+  if (!m || m.na || z.zelf || z.vervolg || z.fout || s.les) return;
+  const r = hash(z.w, Math.round(z.begon * 10), Number(zid.slice(1)) || 0);
+  if (r() * 100 >= naKans) return;
+  const t = s.tijd + (naVan + r() * (naTot - naVan)) * 60;
+  if (t > s.inst.duur - 900) return;
+  const heb = heeftDan(s, t),
+    pot = MELDINGEN.filter(
+      (x) => x.na?.includes(m.soort[0]) && !x.uit && !s.recent.includes(x.id) && past(x, heb) && opTijd(s, x, t),
+    );
+  if (!pot.length) return;
+  const x = pot[Math.floor(r() * pot.length)],
+    w = VERS + Math.floor(r() * (WAREN - VERS)),
+    hier = z.waar ?? waarVan(m, z.w);
+  s.rooster.push({ t, m: x.id, w, waar: { ...waarVan(x, w), plek: hier.plek, nr: hier.nr } });
+  s.rooster.sort((a, b) => a.t - b.t);
+  s.recent.push(x.id);
 }
 
 const JAAGT: Rol[] = ['NH', 'VK'];

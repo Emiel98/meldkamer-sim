@@ -46,6 +46,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `50b3773` | Geplande inzetten met een eigen agenda | Geslaagd | Geslaagd |
 | `446adf4` | Alle instellingen in het beheer bekijken, wijzigen en terugzetten | Geslaagd | Geslaagd |
 | `4e18a2d` | Vijf nieuwe voertuigen met opleiding en meldingen | Geslaagd | Geslaagd |
+| `8ff7cba` | Water bij grote branden | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

@@ -14,6 +14,7 @@ import { maakZelf } from './gesprek';
 import { kanTerug, noteerTerug } from './meevaller';
 import { roep, zend } from './porto';
 import { anderePrio, los, vertrek } from './rijden';
+import { planVervolg } from './rooster';
 import { voegSamen } from './samenvoegen';
 import type { Actie, Spel } from './types';
 
@@ -159,7 +160,10 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
         i.keuze = [];
         noteer(s, i, 'SYS', 'Incident gesloten');
         for (const p of s.porto) if (p.incident === i.id && p.vraag && p.antwoord === undefined) p.antwoord = s.tijd;
-        if (!s.incidenten.some((x) => x.zaak === i.zaak && x.status !== 'gesloten')) beoordeel(s, i.zaak);
+        if (!s.incidenten.some((x) => x.zaak === i.zaak && x.status !== 'gesloten')) {
+          beoordeel(s, i.zaak);
+          planVervolg(s, i.zaak);
+        }
         for (const k of Object.keys(s.actief))
           if (s.actief[k] === i.id) s.actief[k] = s.incidenten.find((x) => x.status !== 'gesloten')?.id;
       }

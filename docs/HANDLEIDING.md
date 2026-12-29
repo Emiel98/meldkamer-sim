@@ -17,6 +17,9 @@
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
+## Vervolg op dezelfde plek
+Na een brand, inbraak, vechtpartij of ongeluk kan er later weer iemand bellen over hetzelfde adres. Dat is een nieuwe melding: maak er een nieuw incident voor.
+
 ## Achtervolging
 De auto staat op de kaart met kenteken, snelheid en richting. Stuur extra eenheden om hem klem te rijden. Wordt het te gevaarlijk, bijvoorbeeld door gladheid, dan is stoppen een goede keuze.
 

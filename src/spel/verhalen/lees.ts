@@ -200,6 +200,7 @@ function eenMelding(blok: string): Melding {
       ...(o.binnen ? { binnen: Number(o.binnen) } : {}),
       ...(o.weer ? { weer: (o.weer === '1' ? 'regen' : o.weer) as Melding['weer'] } : {}),
       ...(o.lijn ? { lijn: o.lijn as Melding['lijn'] } : {}),
+      ...(o.na ? { na: o.na.split(',') as SoortId[] } : {}),
       ...(o.tip ? { tip: true } : {}),
       ...(o.aed ? { aed: true } : {}),
       ...(schaal

@@ -9,8 +9,8 @@ import type { Lap } from './sync';
 export type Geheim = [string, unknown][];
 type Los = Record<string, unknown>;
 const los = (v: unknown): v is Los => !!v && typeof v === 'object' && !Array.isArray(v);
-/** Hele lijsten die alleen over straks gaan. De ander krijgt een lege lijst. */
-const LIJSTEN = ['rooster', 'straks'];
+/** Hele lijsten die alleen over straks gaan. De ander krijgt een lege lijst. In `recent` staat ook wat nog moet komen. */
+const LIJSTEN = ['rooster', 'straks', 'recent'];
 /** Losse velden van een zaak die verklappen wie er nog gaat bellen. */
 const VELDEN = ['dubbelOp', 'terugOp'];
 
@@ -65,6 +65,7 @@ export function vulAan(s: Spel, geheim: unknown): void {
     const [k, v] = x as [string, unknown];
     if (k === 'rooster' && Array.isArray(v))
       s.rooster = v.filter((r) => los(r) && getal(r.t) && getal(r.w) && typeof r.m === 'string' && vindMelding(r.m));
+    else if (k === 'recent' && Array.isArray(v)) s.recent = v.filter((r) => typeof r === 'string' && !!vindMelding(r));
     else if (k === 'straks' && Array.isArray(v))
       s.straks = v.filter((r) => los(r) && getal(r.t) && typeof r.tekst === 'string');
     else if (k.startsWith('zaken/') && los(v)) {

@@ -446,6 +446,7 @@ export interface Melding {
   };
   /** van dit uur tot dat uur, en van deze maand tot en met die; zie ook `wanneer.ts` */ uur?: [number, number];
   maand?: [number, number];
+  /** komt alleen een tijd na een incident van deze soort, op dezelfde plek */ na?: SoortId[];
   /** kan erger worden, in een of meer stappen */ erger?: Erger[];
   /** hier kunnen buurtbewoners helpen met een AED */ aed?: boolean;
   /** Burgernet kan hier een tip opleveren */ tip?: boolean;

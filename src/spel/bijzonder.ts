@@ -172,7 +172,7 @@ export function extraDruk(s: Spel, cat: string, t?: number): number {
 }
 /** Past deze melding bij de avond en het weer van nu? */
 export const kanNu = (s: Spel, m: Melding): boolean =>
-  !m.uit && !m.lastig && (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
+  !m.uit && !m.lastig && !m.na && (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
 /** Oud en nieuw loopt vanzelf van 31 december, zes uur 's avonds, tot nieuwjaarsochtend zes uur. */
 export const isOudNieuw = (d: Date): boolean =>
   (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) ||
