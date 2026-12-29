@@ -74,7 +74,8 @@ export const MUNTGROEP = {
   },
   bestel: {
     naam: 'Credits bestellen',
-    uitleg: 'De plek bij Geld waar een speler een pakket kiest. Afrekenen kan pas met een betaaldienst.',
+    uitleg:
+      'De plek bij Geld waar een speler een pakket of premium kiest. Echt afrekenen kan pas met een betaaldienst.',
   },
 } as const;
 export type Muntgroep = keyof typeof MUNTGROEP;
@@ -116,7 +117,13 @@ export const MUNTVELD = {
     afrondPrijs2: veld('Prijs daartussenin', '', 'credits', 3, 1, 100_000),
     afrondPrijs3: veld('Prijs als het nog lang duurt', '', 'credits', 5, 1, 100_000),
   },
-  bestel: { bestelAan: schakel('Pakketten en prijzen tonen', '') },
+  bestel: {
+    bestelAan: schakel('Pakketten en prijzen tonen', ''),
+    proefAan: schakel('Proefbetalen', 'Doet alsof er wordt betaald, zonder echt geld. Werkt alleen op de testsite.'),
+    premAan: schakel('Premium ook voor geld', 'Ligt er pas als het verschil met premium aan staat.'),
+    premDagen: veld('Premium voor geld, hoelang', '', 'dagen', 30, 1, 3650),
+    premCent: veld('Premium voor geld, prijs', '', 'cent', 199, 50, 50_000),
+  },
 } as const satisfies Record<Muntgroep, Record<string, Veld>>;
 type Sleutel<T> = T extends unknown ? keyof T : never;
 export type Muntveld = Sleutel<(typeof MUNTVELD)[Muntgroep]>;
@@ -132,9 +139,11 @@ export const muntTekst = (k: Muntveld, x: number): string => {
       : 'uit'
     : e === 'euro'
       ? `€ ${x.toLocaleString('nl-NL')}`
-      : e === 'credits'
-        ? munten(x)
-        : `${x.toLocaleString('nl-NL')} ${x === 1 ? 'minuut' : e}`;
+      : e === 'cent'
+        ? prijsTekst(x)
+        : e === 'credits'
+          ? munten(x)
+          : `${x.toLocaleString('nl-NL')} ${x === 1 ? (e === 'dagen' ? 'dag' : 'minuut') : e}`;
 };
 /** Hoeveel procent meer credits je per euro krijgt dan bij het eerste pakket. */
 export const voordeel = (l: readonly Pakket[], i: number): number =>
@@ -204,6 +213,8 @@ export function keurMunten(ruw: unknown): Muntregels | { fout: string } {
   for (const k of MUNTSLEUTELS) {
     const { naam, min, max, gewoon } = MUNTVELDEN[k],
       x = heel(m.veld?.[k] ?? gewoon, min, max);
+    if (x === null && MUNTVELDEN[k].eenheid === 'cent')
+      return { fout: `${naam}: kies ${prijsTekst(min)} tot ${prijsTekst(max)}.` };
     if (x === null) return { fout: `${naam}: kies ${min.toLocaleString('nl-NL')} tot ${max.toLocaleString('nl-NL')}.` };
     w[k] = x;
   }
@@ -248,6 +259,69 @@ export function schrijf(b: Beurs, n: number, wat: string, nu: number, ref?: stri
 /** Ligt dit nu in de winkel? Premium alleen zolang het verschil aan staat: anders heeft iedereen het al. */
 export const teKoop = (r: Muntregels, k: ArtikelId, premiumAan: boolean): boolean =>
   r.aan && r.artikel[k].aan && (k !== 'premium' || premiumAan);
+const metPremium = (p: Premium | undefined, dagen: number, nu: number): Premium | null => {
+  const had = heeftPremium(p, nu) ? p : null;
+  return had && !had.tot ? null : { sinds: had?.sinds ?? nu, tot: (had?.tot ?? nu) + dagen * 86400_000 };
+};
+
+/* ---------- Voor geld ---------- */
+/** Iets met een prijs in echt geld: een pakket credits of premium. */
+export interface Bestelling {
+  /** nooit wijzigen: de server krijgt deze */ id: string;
+  naam: string;
+  cent: number;
+  munten?: number;
+  dagen?: number;
+}
+export const bestellijst = (r: Muntregels, premiumAan: boolean): Bestelling[] =>
+  !r.aan || !r.veld.bestelAan
+    ? []
+    : [
+        ...r.pakket.map((p, i) => ({ id: `pakket${i}`, naam: munten(p.munten), cent: p.cent, munten: p.munten })),
+        ...(r.veld.premAan && premiumAan
+          ? [
+              {
+                id: 'premium',
+                naam: artikelTekst('premium', r.veld.premDagen),
+                cent: r.veld.premCent,
+                dagen: r.veld.premDagen,
+              },
+            ]
+          : []),
+      ];
+/**
+ * Doet alsof er is betaald, om het bestellen te kunnen proberen. `test` komt van de server en is alleen op de testsite waar.
+ * Dit is geen betaaldienst: er gaat geen geld om, en met `BETAALDIENST` heeft het niets te maken.
+ */
+export function proefKoop(
+  r: Muntregels,
+  id: string,
+  cent: number,
+  x: { beurs: Beurs; premium?: Premium },
+  premiumAan: boolean,
+  test: boolean,
+  nu: number,
+  ref: string,
+): { beurs: Beurs; premium?: Premium; wat: string } | { fout: string } {
+  if (!test || !r.veld.proefAan) return { fout: 'Proefbetalen kan hier niet.' };
+  const b = bestellijst(r, premiumAan).find((q) => q.id === id);
+  if (!b) return { fout: 'Dit is nu niet te koop.' };
+  if (x.beurs.log.some((q) => q.ref === ref)) return { ...x, wat: b.naam };
+  if (b.cent !== cent) return { fout: `De prijs is veranderd. Het kost nu ${prijsTekst(b.cent)}.` };
+  const wat = `Proefbetaling van ${prijsTekst(cent)}: ${b.dagen ? b.naam : 'pakket credits'}`;
+  if (b.munten) {
+    const beurs = schrijf(x.beurs, b.munten, wat, nu, ref);
+    return 'fout' in beurs ? beurs : { ...x, beurs, wat: b.naam };
+  }
+  const premium = metPremium(x.premium, b.dagen!, nu);
+  if (!premium) return { fout: 'Je hebt al premium zonder einddatum.' };
+  // Er gaan geen credits om, maar het staat wel in het overzicht. Zo telt dezelfde betaling ook nooit twee keer.
+  return {
+    beurs: { ...x.beurs, log: [{ t: nu, b: 0, wat, ref }, ...x.beurs.log].slice(0, MAXLOG) },
+    premium,
+    wat: b.naam,
+  };
+}
 export interface Koop {
   beurs: Beurs;
   korps: Korps;
@@ -274,9 +348,8 @@ export function koop(
   if ('fout' in beurs) return beurs;
   const korps = structuredClone(x.korps);
   if (k === 'premium') {
-    const had = heeftPremium(x.premium, nu) ? x.premium : null;
-    if (had && !had.tot) return { fout: 'Je hebt al premium zonder einddatum.' };
-    return { beurs, korps, wat, premium: { sinds: had?.sinds ?? nu, tot: (had?.tot ?? nu) + n * 86400_000 } };
+    const premium = metPremium(x.premium, n, nu);
+    return premium ? { beurs, korps, wat, premium } : { fout: 'Je hebt al premium zonder einddatum.' };
   }
   boek(korps, nu, 'Gekocht met credits', n);
   return { beurs, korps, wat, ...(x.premium ? { premium: x.premium } : {}) };

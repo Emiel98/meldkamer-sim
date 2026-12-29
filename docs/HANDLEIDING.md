@@ -36,7 +36,9 @@ Een melding eerder afronden kan pas als alle nodige eenheden er zijn. Hij telt d
 
 De speler ziet zijn credits bovenin en bij Overzicht, Geld. Elke uitgave vraagt eerst om een bevestiging, met de prijs en het saldo.
 
-Bij Geld staat ook Credits bestellen: de pakketten met hun prijs. **Kopen voor echt geld kan nog niet.** Daarvoor moet eerst een betaaldienst worden gekozen en aangesloten. Tot die tijd kan een speler alleen kijken en kiezen. De pakketten en prijzen pas je zelf aan, en je kunt ze ook verbergen.
+Bij Geld staat ook een plek om te bestellen: de pakketten met credits en premium, met hun prijs. Premium is dus te koop met credits en voor geld. Het ligt er pas als het verschil met premium aan staat. **Kopen voor echt geld kan nog niet.** Daarvoor moet eerst een betaaldienst worden gekozen en aangesloten. Tot die tijd kan een speler alleen kijken en kiezen. De pakketten en prijzen pas je zelf aan, en je kunt ze ook verbergen.
+
+**Proefbetalen.** Op de testsite speel je een betaling na. Kies een pakket, tik op Bestel en kies of de betaling lukt of mislukt. Er gaat geen echt geld af, maar je krijgt de credits of premium wel echt op je proefaccount. Op het echte spel werkt dit nooit, ook niet als de schakelaar aan staat. Uitzetten kan bij Premium en credits, Credits bestellen.
 
 ## Seizoensacties
 Acht keer per jaar verzamelen spelers iets met hun meldingen: oliebollen, serpentines, paaseieren, oranje vlaggen, ijsjes, pompoenen, pepernoten en kerstballen. Een voldoende levert er een op, een 8 of hoger twee. Wie ze allemaal heeft, krijgt een ereteken van dat jaar en geld. Carnaval en Pasen schuiven vanzelf mee.

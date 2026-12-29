@@ -214,7 +214,12 @@ const VAST: Wijzer[] = [
   w('posten', 'Post toevoegen of verbergen', '', 'bureau kazerne ambulancepost nieuw locatie'),
   w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone paneel aan uit'),
   w('premium', 'Credits en winkel', 'Credits in het spel', 'munten coins betalen echt geld pakket prijs kopen'),
-  w('premium', 'Credits bestellen', 'Credits bestellen', 'munten pakket echt geld prijs tonen'),
+  w(
+    'premium',
+    'Credits bestellen',
+    'Credits bestellen',
+    'munten pakket echt geld prijs tonen proefbetaling proefbetalen premium betalen test',
+  ),
   w('premium', 'Credits verdienen', 'Credits verdienen', 'munten start weekopdracht trede beloning'),
   w(
     'premium',

@@ -1,3 +1,4 @@
+import type { Premium } from '../src/spel/premium';
 import { afterEach, describe, expect, it } from 'vitest';
 import { boekt, doeKorps, GEWOON, type Korps } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
@@ -13,11 +14,13 @@ import {
   MUNTSLEUTELS,
   MUNTVELDEN,
   naarWaarde,
+  proefKoop,
   voordeel,
   schrijf,
   STANDAARDMUNTEN,
   type ArtikelId,
   type Beurs,
+  type Muntregels,
 } from '../src/spel/munten';
 
 const T = Date.UTC(2027, 0, 10),
@@ -110,6 +113,47 @@ describe('munten', () => {
     const n = goed(doe(STANDAARDREGELS, { ...AAN, veld: { ...AAN.veld, bijTrede: '25' } }));
     expect(n.r.munten!.veld!.bijTrede).toBe(25);
     expect(n.wat).toContain('25 credits');
+  });
+  it('zijn na te spelen met een proefbetaling, maar alleen op de testsite', () => {
+    const koopt = (
+        id: string,
+        cent: number,
+        o: { test?: boolean; r?: Muntregels; prem?: boolean; premium?: Premium } = {},
+        beurs = vol(5),
+      ) =>
+        proefKoop(
+          o.r ?? AAN,
+          id,
+          cent,
+          { beurs, ...(o.premium ? { premium: o.premium } : {}) },
+          o.prem ?? true,
+          o.test ?? true,
+          T,
+          'proef-1',
+        ),
+      zonder = (k: 'proefAan' | 'premAan' | 'bestelAan') => ({ ...AAN, veld: { ...AAN.veld, [k]: 0 } });
+    const a = goed(koopt('pakket1', 999));
+    expect(a.beurs.saldo).toBe(555);
+    expect(a.beurs.log[0].wat).toContain('Proefbetaling');
+    // Twee keer tikken telt één keer.
+    expect(goed(koopt('pakket1', 999, {}, a.beurs)).beurs).toEqual(a.beurs);
+    const p = goed(koopt('premium', 199));
+    expect(p.premium).toEqual({ sinds: T, tot: T + 30 * DAG });
+    expect(p.beurs.saldo).toBe(5);
+    expect(p.beurs.log).toHaveLength(1);
+    expect(goed(koopt('premium', 199, { premium: { sinds: 5, tot: T + DAG } })).premium!.tot).toBe(T + 31 * DAG);
+    for (const u of [
+      koopt('pakket1', 999, { test: false }),
+      koopt('pakket1', 998),
+      koopt('pakket9', 999),
+      koopt('pakket1', 999, { r: STANDAARDMUNTEN }),
+      koopt('pakket1', 999, { r: zonder('proefAan') }),
+      koopt('pakket1', 999, { r: zonder('bestelAan') }),
+      koopt('premium', 199, { r: zonder('premAan') }),
+      koopt('premium', 199, { prem: false }),
+      koopt('premium', 199, { premium: { sinds: 5, tot: 0 } }),
+    ])
+      expect(u).toHaveProperty('fout');
   });
   it('zeggen bij een pakket hoeveel extra je krijgt, en niets als het geen voordeel is', () => {
     const l = STANDAARDMUNTEN.pakket;

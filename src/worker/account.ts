@@ -37,7 +37,17 @@ import {
 } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import { NL, type Nederland, type Plaats } from '../spel/nederland';
-import { heleMunten, isRef, koop, LEGEBEURS, munten, schrijf, type ArtikelId, type Beurs } from '../spel/munten';
+import {
+  heleMunten,
+  isRef,
+  koop,
+  LEGEBEURS,
+  munten,
+  proefKoop,
+  schrijf,
+  type ArtikelId,
+  type Beurs,
+} from '../spel/munten';
 import { afrondPrijs, besteed, isAfrondRef, vanIncident, verdien, type Uitgave } from '../spel/krediet';
 import { heeftPremium, hoogsteTempo, premiumMag, type Premium, type Premiumdeel } from '../spel/premium';
 import {
@@ -1020,6 +1030,38 @@ export class Speler extends DurableObject<AccountEnv> {
     });
     return { b: this.toon(r.beurs), wat: r.wat, korps: JSON.stringify(r.korps), premium: r.premium ?? null };
   }
+  /** Bestaat er een proefbetaling? Alleen op de testsite: productie heeft `OMGEVING` niet. */
+  private proefMag(): boolean {
+    return this.env.OMGEVING === 'test';
+  }
+  /** Doet alsof er voor een pakket of premium is betaald. Er gaat geen echt geld om. */
+  async proefbetaling(
+    token: string,
+    id: string,
+    cent: number,
+    ref: string,
+    regels: string,
+  ): Promise<{ b: Beurs; wat: string; premium: Premium | null } | Nee> {
+    if (!this.proefMag()) return nee('Proefbetalen kan hier niet.', 404);
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429);
+    const beurs = await this.beurs();
+    metRegels(regels);
+    const r = proefKoop(
+      heleMunten(regelsNu().munten),
+      id,
+      cent,
+      { beurs, ...(m.premium ? { premium: m.premium } : {}) },
+      !!regelsNu().premium?.aan,
+      this.proefMag(),
+      Date.now(),
+      ref,
+    );
+    if ('fout' in r) return nee(r.fout, 400);
+    await this.ctx.storage.put({ munten: r.beurs, ...(r.premium ? { mens: { ...m, premium: r.premium } } : {}) });
+    return { b: this.toon(r.beurs), wat: r.wat, premium: r.premium ?? null };
+  }
   async beheerBeurs(): Promise<Beurs> {
     return this.toon(await this.beurs());
   }
@@ -1158,6 +1200,7 @@ export class Speler extends DurableObject<AccountEnv> {
 }
 
 export interface AccountEnv extends StratenEnv {
+  /** alleen `test` op de testsite */ OMGEVING?: string;
   SPELER: DurableObjectNamespace<Speler>;
   ZAAL: DurableObjectNamespace<Zaal>;
 }
@@ -1341,7 +1384,7 @@ export async function accountApi(
   if (req.method === 'GET' && pad === '/api/account/munten') {
     if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401);
     const r = await speler(k.naam).munten(k.token, await haalRegels(env));
-    return 'fout' in r ? uit(r) : json(r.b);
+    return 'fout' in r ? uit(r) : json({ ...r.b, ...(env.OMGEVING === 'test' ? { proef: true } : {}) });
   }
   if (req.method === 'GET' && pad === '/api/account/team') {
     if (!k || !(await speler(k.naam).geldig(k.token))) return json({ fout: 'Je bent niet ingelogd.' }, 401);
@@ -1488,6 +1531,14 @@ export async function accountApi(
       const r = await speler(k.naam).koopMunt(k.token, d.id.slice(0, 20), d.ref, await haalRegels(env));
       if ('fout' in r) return uit(r);
       await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps));
+      if (d.id === 'premium' && r.premium) await zaal.premiumGezien(naamSleutel(k.naam), r.premium);
+      return json({ ...r.b, wat: r.wat });
+    }
+    case '/api/account/proefbetaling': {
+      if (env.OMGEVING !== 'test') return json({ fout: 'Proefbetalen kan hier niet.' }, 404);
+      if (typeof d.id !== 'string' || typeof d.cent !== 'number' || !isRef(d.ref)) return json({ fout: VREEMD }, 400);
+      const r = await speler(k.naam).proefbetaling(k.token, d.id.slice(0, 20), d.cent, d.ref, await haalRegels(env));
+      if ('fout' in r) return uit(r);
       if (d.id === 'premium' && r.premium) await zaal.premiumGezien(naamSleutel(k.naam), r.premium);
       return json({ ...r.b, wat: r.wat });
     }

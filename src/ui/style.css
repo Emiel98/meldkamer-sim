@@ -8466,3 +8466,13 @@ button.geld:hover {
     display: grid;
   }
 }
+/* Naast twee bedragen is er op een telefoon geen plek meer voor de naam van het spel. */
+@media (max-width: 480px) {
+  .korps .balk:has(.geld.credit) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import {
   ARTIKELEN,
   artikelTekst,
-  BETAALDIENST,
+  bestellijst,
   heleMunten,
   munten,
   naarWaarde,
@@ -10,6 +10,7 @@ import {
   teKoop,
   voordeel,
   type ArtikelId,
+  type Bestelling,
   type Beurs,
   type Muntregels,
 } from '../spel/munten';
@@ -20,7 +21,7 @@ import { venster, ververs } from './staat';
 
 /** Je credits: hoeveel je hebt, wat je ervoor kunt krijgen en waar ze bleven. In de code heten ze munten. */
 const PAD = '/api/account/munten',
-  f = { b: null as Beurs | null, op: 0, goed: '', log: false, pakket: 1 };
+  f = { b: null as Beurs | null, op: 0, goed: '', log: false, keus: '', proef: false };
 /** De credits, als ze aanstaan. */
 export const credits = (): Muntregels | null => {
   const r = heleMunten(regels().munten);
@@ -30,7 +31,9 @@ async function haal(): Promise<void> {
   if (performance.now() - f.op < 60_000 && f.op) return;
   f.op = performance.now();
   try {
-    f.b = await vraag<Beurs>(PAD);
+    const { proef, ...b } = await vraag<Beurs & { proef?: boolean }>(PAD);
+    f.b = b;
+    f.proef = !!proef;
   } catch (e) {
     uitgezet(e);
   }
@@ -60,7 +63,7 @@ export function vraagCredits(b: Omit<Betaling, 'ref'> & { ref?: string }): void 
   void haal();
   ververs();
 }
-export const creditsOpen = (): boolean => !!vraagt;
+export const creditsOpen = (): boolean => !!vraagt || !!kassa;
 const dicht = (): void => {
   if (!vraagt?.bezig) vraagt = null;
 };
@@ -83,7 +86,7 @@ async function betaal(): Promise<void> {
 }
 export function creditvenster(): TemplateResult | typeof nothing {
   const v = vraagt;
-  if (!v) return nothing;
+  if (!v) return kassa ? kassavenster(kassa) : nothing;
   const s = f.b?.saldo,
     mist = s === undefined ? 0 : v.prijs - s;
   return venster(
@@ -93,6 +96,55 @@ export function creditvenster(): TemplateResult | typeof nothing {
       dicht();
       ververs();
     }}>Toch niet</button><button class="knop groen" ?disabled=${v.bezig || (v.prijs > 0 && (s === undefined || mist > 0))} @click=${() => void betaal()}>${v.knop}</button></div>`,
+  );
+}
+
+/* ---------- Betalen naspelen, alleen op de testsite ---------- */
+let kassa: { b: Bestelling; ref: string; stap: 'kies' | 'bezig' | 'klaar' | 'mis'; fout: string } | null = null;
+/** De speler kiest zelf of de betaling lukt, zodat beide kanten te proberen zijn. */
+async function speelNa(lukt: boolean): Promise<void> {
+  const q = kassa;
+  if (!q || q.stap === 'bezig') return;
+  q.stap = 'bezig';
+  q.fout = '';
+  ververs();
+  try {
+    // Een echte betaling duurt ook even.
+    await new Promise((r) => setTimeout(r, 1200));
+    if (lukt) {
+      f.b = await vraag<Beurs>('/api/account/proefbetaling', { id: q.b.id, cent: q.b.cent, ref: q.ref });
+      await haalAccount();
+    }
+    q.stap = lukt ? 'klaar' : 'mis';
+  } catch (e) {
+    q.stap = 'mis';
+    if (uitgezet(e)) kassa = null;
+    else q.fout = e instanceof Error ? e.message : '';
+  }
+  ververs();
+}
+function kassavenster(q: NonNullable<typeof kassa>): TemplateResult {
+  const sluit = (): void => {
+      if (q.stap !== 'bezig') kassa = null;
+    },
+    knop = (tekst: string, doe: () => void, soort = ''): TemplateResult =>
+      html`<button class="knop ${soort}" @click=${() => {
+        doe();
+        ververs();
+      }}>${tekst}</button>`,
+    tot = acc.info?.premium?.tot;
+  return venster(
+    'Proefbetaling',
+    sluit,
+    html`<dl class="creditsom"><div><dt>Je bestelt</dt><dd>${q.b.naam}</dd></div><div class="over"><dt>Prijs</dt><dd>${prijsTekst(q.b.cent)}</dd></div></dl>${
+      q.stap === 'kies'
+        ? html`<p>Er gaat geen echt geld af. Kies hoe de betaling afloopt.</p><div class="actierij los">${knop('Betaling mislukt', () => void speelNa(false))}${knop('Betaling gelukt', () => void speelNa(true), 'groen')}</div>`
+        : q.stap === 'bezig'
+          ? html`<p role="status">De betaling wordt verwerkt.</p>`
+          : q.stap === 'klaar'
+            ? html`<p class="goed" role="status">Betaald. ${q.b.dagen ? (tot ? `Je hebt premium tot en met ${new Date(tot).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Je hebt nu premium.') : `Je hebt nu ${munten(f.b?.saldo ?? 0)}.`}</p><div class="actierij los">${knop('Klaar', sluit, 'groen')}</div>`
+            : html`<p class="fout" role="alert">${q.fout || 'De betaling is mislukt. Je hebt niets betaald en niets gekregen.'}</p><div class="actierij los">${knop('Sluit', sluit)}${knop('Probeer opnieuw', () => (q.stap = 'kies'), 'groen')}</div>`
+    }`,
   );
 }
 /** Een knop met het bedrag. Hij blijft ook werken als je te weinig hebt: het venster zegt dan hoeveel je mist. */
@@ -140,22 +192,27 @@ function verdienTekst(r: Muntregels): string {
       : [];
   return l.length ? `Je krijgt ${zin(l)}.` : 'Credits krijg je van de beheerder.';
 }
-/** Kies een pakket credits, met de prijs in echt geld. Zonder betaaldienst kun je wel kijken en kiezen, maar niet afrekenen. */
+/** Kies een pakket credits of premium, met de prijs in echt geld. Zonder betaaldienst kun je alleen kijken, of op de testsite een betaling naspelen. */
 export function bestelvak(): TemplateResult | typeof nothing {
   const r = credits();
-  if (!r?.veld.bestelAan || !acc.info?.korps) return nothing;
-  const l = r.pakket,
-    nr = Math.min(f.pakket, l.length - 1),
-    p = l[nr],
-    kan = BETAALDIENST && r.kopen;
-  return html`<section class="vak los2 bestelvak"><h2>Credits bestellen<span>Voor echt geld</span></h2><p class="in2">Kies een pakket.</p><div class="pakketten" role="radiogroup" aria-label="Pakket">${l.map(
+  if (!r || !acc.info?.korps) return nothing;
+  const l = bestellijst(r, !!regels().premium?.aan);
+  if (!l.length) return nothing;
+  const b = l.find((x) => x.id === f.keus) ?? l[Math.min(1, l.length - 1)],
+    proef = f.proef && !!r.veld.proefAan;
+  return html`<section class="vak los2 bestelvak"><h2>${l.some((x) => x.dagen) ? 'Credits en premium' : 'Credits'} bestellen</h2><p class="in2">${proef ? 'Dit is de testsite. Je speelt het betalen na, er gaat geen echt geld af.' : 'Kies wat je wilt bestellen.'}</p><div class="pakketten" role="radiogroup" aria-label="Pakket">${l.map(
     (x, i) =>
-      html`<button role="radio" aria-checked=${i === nr} @click=${() => {
-        f.pakket = i;
+      html`<button role="radio" aria-checked=${x === b} @click=${() => {
+        f.keus = x.id;
         ververs();
-      }}><span class="pakketteken">${ic.credit}</span><span><b>${munten(x.munten)}</b>${voordeel(l, i) ? html`<small>${voordeel(l, i)}% extra</small>` : nothing}</span><em>${prijsTekst(x.cent)}</em></button>`,
-  )}</div><div class="in2 bestel"><button class="knop groen groot" ?disabled=${!kan}>Bestel ${munten(p.munten)} voor ${prijsTekst(p.cent)}</button>${kan ? nothing : html`<p>Bestellen kan nog niet. Je kunt hier vast zien wat het gaat kosten.</p>`}</div></section>`;
+      }}><span class="pakketteken">${x.dagen ? ic.ster : ic.credit}</span><span><b>${x.naam}</b>${x.munten && voordeel(r.pakket, i) ? html`<small>${voordeel(r.pakket, i)}% extra</small>` : nothing}</span><em>${prijsTekst(x.cent)}</em></button>`,
+  )}</div><div class="in2 bestel"><button class="knop groen groot" ?disabled=${!proef} @click=${() => {
+    kassa = { b, ref: crypto.randomUUID(), stap: 'kies', fout: '' };
+    ververs();
+  }}>Bestel ${b.dagen ? 'premium' : b.naam} voor ${prijsTekst(b.cent)}</button>${proef ? nothing : html`<p>Bestellen kan nog niet. Je kunt hier vast zien wat het gaat kosten.</p>`}</div></section>`;
 }
+/** Nul is iets dat geen credits kostte, zoals premium voor geld. */
+export const bijAf = (b: number): string => (b ? `${b > 0 ? '+' : '−'}${Math.abs(b).toLocaleString('nl-NL')}` : '');
 export function muntvak(): TemplateResult | typeof nothing {
   const r = credits();
   if (!r || !acc.info?.korps) return nothing;
@@ -174,7 +231,7 @@ export function muntvak(): TemplateResult | typeof nothing {
       ? html`<button class="doerij" aria-expanded=${f.log} @click=${() => {
           f.log = !f.log;
           ververs();
-        }}><span>Erbij en eraf</span>${ic.verder}</button>${f.log ? f.b.log.slice(0, 20).map((x) => html`<div class="doerij"><span>${x.wat}<small>${dag(x.t)}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${Math.abs(x.b).toLocaleString('nl-NL')}</em></div>`) : nothing}`
+        }}><span>Erbij en eraf</span>${ic.verder}</button>${f.log ? f.b.log.slice(0, 20).map((x) => html`<div class="doerij"><span>${x.wat}<small>${dag(x.t)}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${bijAf(x.b)}</em></div>`) : nothing}`
       : nothing
   }</section>`;
 }

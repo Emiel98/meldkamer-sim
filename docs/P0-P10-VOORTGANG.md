@@ -63,6 +63,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `e29f2c5` | Fouten: stilstaan, hectometerpaal, patiënt, uitnodiging, accountvenster | Geslaagd | Geslaagd |
 | `f339f8a` | Voortgangsbalk, beller in de wacht, posten op de kaart, drone, pech | Geslaagd | Geslaagd |
 | `db27e15` | Overzicht van geld per week en eerlijkere prijzen | Geslaagd | Geslaagd |
+| `42a7580` | Credits verdienen en uitgeven, melding eerder afronden, pakketten | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

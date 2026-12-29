@@ -19,6 +19,7 @@ import {
 } from '../spel/munten';
 import { beheer, mag, LATENLOS } from './beheer';
 import { doe, klik, regel } from './beheer-delen';
+import { bijAf } from './munten';
 import { vraagServer } from './net';
 import { segment, ververs } from './staat';
 
@@ -32,6 +33,16 @@ interface Vorm {
   veld: Record<Muntveld, string>;
 }
 let f: Vorm | null = null;
+/** Een prijs in cent typt het beheer in euro. */
+const inEuro = (k: Muntveld): boolean => MUNTVELDEN[k].eenheid === 'cent',
+  toonVeld = (k: Muntveld, x: number): string => (inEuro(k) ? (x / 100).toFixed(2).replace('.', ',') : String(x)),
+  leesVeld = (k: Muntveld, t: string): number =>
+    !t.trim() ? Number.NaN : inEuro(k) ? Math.round(Number(t.replace(',', '.')) * 100) : Number(t);
+/** Onzin gaat als tekst mee, zodat de server het weigert en niet stil de gewone waarde pakt. */
+const stuurVeld = (k: Muntveld, t: string): number | string => {
+  const x = leesVeld(k, t);
+  return Number.isFinite(x) ? x : 'leeg';
+};
 LATENLOS.push(() => {
   f = null;
 });
@@ -42,7 +53,7 @@ const uitRegels = (r: Muntregels) => ({
     ARTIKELEN.map((k) => [k, { ...r.artikel[k], prijs: String(r.artikel[k].prijs), n: String(r.artikel[k].n) }]),
   ) as Record<string, Tekst>,
   pakket: r.pakket.map((p) => ({ munten: String(p.munten), euro: (p.cent / 100).toFixed(2).replace('.', ',') })),
-  veld: Object.fromEntries(MUNTSLEUTELS.map((k) => [k, String(r.veld[k])])) as Record<Muntveld, string>,
+  veld: Object.fromEntries(MUNTSLEUTELS.map((k) => [k, toonVeld(k, r.veld[k])])) as Record<Muntveld, string>,
 });
 const veld = (naam: string, w: string, zet: (t: string) => void, geld = false): TemplateResult =>
   html`<label class="naamveld">${naam}<input inputmode=${geld ? 'decimal' : 'numeric'} maxlength="10" autocomplete="off" .value=${live(w)} @input=${(
@@ -66,14 +77,14 @@ function groep(g: Muntgroep, w: Vorm): TemplateResult {
           .filter((k) => MUNTVELDEN[k].max > 1)
           .map((k) => {
             const { naam, eenheid, min, max, gewoon } = MUNTVELDEN[k],
-              x = Number(w.veld[k]),
-              fout = !w.veld[k].trim() || !Number.isInteger(x) || x < min || x > max;
-            return html`<label class="naamveld">${naam}, in ${eenheid}<input class=${fout ? 'mis' : ''} inputmode="numeric" maxlength="8" autocomplete="off" aria-invalid=${fout} .value=${live(w.veld[k])} @input=${(
+              x = leesVeld(k, w.veld[k]),
+              fout = !Number.isInteger(x) || x < min || x > max;
+            return html`<label class="naamveld">${naam}, in ${inEuro(k) ? 'euro' : eenheid}<input class=${fout ? 'mis' : ''} inputmode=${inEuro(k) ? 'decimal' : 'numeric'} maxlength="8" autocomplete="off" aria-invalid=${fout} .value=${live(w.veld[k])} @input=${(
               e: Event,
             ) => {
               w.veld[k] = (e.target as HTMLInputElement).value;
               ververs();
-            }} />${fout ? html`<small>Kies ${min} tot ${max.toLocaleString('nl-NL')}</small>` : x !== gewoon ? html`<small>Gewoon ${gewoon.toLocaleString('nl-NL')}</small>` : nothing}</label>`;
+            }} />${fout ? html`<small>Kies ${toonVeld(k, min)} tot ${inEuro(k) ? toonVeld(k, max) : max.toLocaleString('nl-NL')}</small>` : x !== gewoon ? html`<small>Gewoon ${inEuro(k) ? toonVeld(k, gewoon) : gewoon.toLocaleString('nl-NL')}</small>` : nothing}</label>`;
           })}</div>`
       : nothing
   }</div>`;
@@ -123,6 +134,7 @@ export function muntbeheer(): TemplateResult {
         d: 'munten',
         munten: {
           ...w,
+          veld: Object.fromEntries(MUNTSLEUTELS.map((k) => [k, stuurVeld(k, w.veld[k])])),
           pakket: w.pakket.map((p) => ({ munten: p.munten, cent: Math.round(Number(p.euro.replace(',', '.')) * 100) })),
         },
       }).then((ok) => {
@@ -166,5 +178,5 @@ export function muntengeven(a: SpelerInfo): TemplateResult | typeof nothing {
   ) => {
     g.reden = (e.target as HTMLInputElement).value;
     ververs();
-  }} /></label></div><div class="opdrachten"><button class="knop groen" ?disabled=${beheer.bezig || !goed} @click=${() => stuur(n)}>Geef credits</button><button class="knop" ?disabled=${beheer.bezig || !goed || (g.b?.saldo ?? 0) < n} @click=${() => stuur(-n)}>Haal credits weg</button></div></div>${(g.b?.log ?? []).slice(0, 20).map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${x.b > 0 ? '+' : '−'}${Math.abs(x.b).toLocaleString('nl-NL')}</em></div>`)}</section>`;
+  }} /></label></div><div class="opdrachten"><button class="knop groen" ?disabled=${beheer.bezig || !goed} @click=${() => stuur(n)}>Geef credits</button><button class="knop" ?disabled=${beheer.bezig || !goed || (g.b?.saldo ?? 0) < n} @click=${() => stuur(-n)}>Haal credits weg</button></div></div>${(g.b?.log ?? []).slice(0, 20).map((x) => html`<div class="doerij"><span>${x.wat}<small>${new Date(x.t).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><em class=${x.b > 0 ? 'plus' : ''}>${bijAf(x.b)}</em></div>`)}</section>`;
 }
