@@ -27,6 +27,8 @@ import {
   STANDAARDTEVEEL,
   type Gewoon,
   type Regels,
+  LOKAALPRIJS,
+  SCHOOLPRIJS,
 } from './regels';
 import { STANDAARDWEEK } from './opdrachten';
 import { dagTekst, SEIZOEN, SEIZOENEN, STANDAARDSEIZOEN } from './seizoen';
@@ -66,8 +68,8 @@ const vol = (r: Regels, g: Gewoon): Boom => ({
   post: { ...g.post, ...r.post },
   les: { ...g.les, ...r.les },
   lesMinuten: r.lesMinuten ?? {},
-  schoolPrijs: { po: 500_000, br: 500_000, am: 500_000, ...r.schoolPrijs },
-  lokaalPrijs: r.lokaalPrijs ?? 100_000,
+  schoolPrijs: { po: SCHOOLPRIJS, br: SCHOOLPRIJS, am: SCHOOLPRIJS, ...r.schoolPrijs },
+  lokaalPrijs: r.lokaalPrijs ?? LOKAALPRIJS,
   lokaalCapaciteit: r.lokaalCapaciteit ?? 5,
   schoolMaximum: r.schoolMaximum ?? 5,
   sollicitatieMinuten: r.sollicitatieMinuten ?? 180,

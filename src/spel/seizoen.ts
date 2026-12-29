@@ -23,7 +23,7 @@ const NAPASEN: Partial<Record<string, [number, number]>> = { carnaval: [-51, -47
 const V = (naam: string, ding: string, van: string, tot: string): { naam: string; ding: string; zet: Seizoenzet } => ({
   naam,
   ding,
-  zet: { aan: true, van, tot, doel: 40, geld: 5000 },
+  zet: { aan: true, van, tot, doel: 40, geld: 10000 },
 });
 /** De sleutels staan in opgeslagen korpsen; nooit wijzigen. */
 export const SEIZOEN: Record<SeizoenId, ReturnType<typeof V>> = {

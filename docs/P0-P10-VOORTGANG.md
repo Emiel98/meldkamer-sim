@@ -61,6 +61,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `cc026fb` | Instellingen nakijken voor het bewaren, en terugdraaien | Geslaagd | Geslaagd |
 | `29f1c99` | Politie te paard met vier ruiters | Geslaagd | Geslaagd |
 | `e29f2c5` | Fouten: stilstaan, hectometerpaal, patiënt, uitnodiging, accountvenster | Geslaagd | Geslaagd |
+| `f339f8a` | Voortgangsbalk, beller in de wacht, posten op de kaart, drone, pech | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

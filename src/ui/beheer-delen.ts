@@ -41,6 +41,8 @@ import {
   type BeheerActie,
   type RegelActie,
   type Regels,
+  LOKAALPRIJS,
+  SCHOOLPRIJS,
 } from '../spel/regels';
 import { REDEN } from '../spel/controle';
 import {
@@ -826,11 +828,11 @@ const uitRegels = (r: Regels): Record<string, string> =>
       ...Object.entries(GEWOON.post).map(([k, b]) => [`p.${k}`, r.post[k as Postsoort] ?? b]),
       ...Object.entries(GEWOON.les).map(([k, b]) => [`l.${k}`, r.les[k as Spec] ?? b]),
       ...SPECS.map((s) => [`t.${s}`, r.lesMinuten?.[s] ?? 0]),
-      ['lokaalPrijs', r.lokaalPrijs ?? 100000],
+      ['lokaalPrijs', r.lokaalPrijs ?? LOKAALPRIJS],
       ['lokaalCapaciteit', r.lokaalCapaciteit ?? 5],
       ['schoolMaximum', r.schoolMaximum ?? 5],
       ['sollicitatieMinuten', r.sollicitatieMinuten ?? 180],
-      ...DIENSTEN.map((d) => [`s.${d}`, r.schoolPrijs?.[d] ?? 500000]),
+      ...DIENSTEN.map((d) => [`s.${d}`, r.schoolPrijs?.[d] ?? SCHOOLPRIJS]),
       ['mens', r.mens],
       ['loon', r.loon],
       ['lestijd', r.lestijd],
@@ -841,7 +843,7 @@ const uitRegels = (r: Regels): Record<string, string> =>
     ].map(([k, b]) => [k, String(b)]),
   );
 const GEWONE = {
-    lokaalPrijs: 100000,
+    lokaalPrijs: LOKAALPRIJS,
     lokaalCapaciteit: 5,
     schoolMaximum: 5,
     sollicitatieMinuten: 180,
@@ -864,7 +866,7 @@ const GEWONE = {
             : k.startsWith('e.')
               ? STANDAARDTEVEEL[k.slice(2) as Dienst]
               : k.startsWith('s.')
-                ? 500000
+                ? SCHOOLPRIJS
                 : GEWONE[k];
 function prijzen(): TemplateResult {
   const p = (v.prijs ??= uitRegels(beheer.regels)),

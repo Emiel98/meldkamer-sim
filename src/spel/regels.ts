@@ -28,6 +28,9 @@ import { PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type Premiumdeel, type Prem
 import type { Nederland, Post, Postsoort } from './nederland';
 import { keurRealisme, realismeVerschil, STANDAARDREALISME, type RealismeRegels } from './realisme';
 
+/** Gewone prijs van een eigen opleidingscentrum, en van elk leslokaal erbij. */
+export const SCHOOLPRIJS = 75_000,
+  LOKAALPRIJS = 25_000;
 /** Alles wat de beheerder zelf kan instellen: prijzen, salaris, acties, posten en een mededeling. */
 export type Actiesoort = 'salaris' | 'opleiding' | 'korting' | 'ramp' | 'cadeau';
 /** `x` hangt van de soort af: procenten salaris, procenten van de lestijd, procenten korting, procenten salaris voor de ramp, of euro's. */
@@ -93,6 +96,7 @@ export interface Regels {
   wagen: Partial<Record<Rol, number>>;
   post: Partial<Record<Postsoort, number>>;
   les: Partial<Record<Spec, number>>;
+  /** de prijzen van opleidingscentrum en leslokaal zijn nagelopen, zie `nieuwePrijzen()` */ prijzen?: 1;
   lokaalPrijs?: number;
   lokaalCapaciteit?: number;
   schoolMaximum?: number;
@@ -200,6 +204,19 @@ export const loopt = (a: Actie, nu: number): boolean => a.van <= nu && a.tot > n
 export const actief = (soort: Actiesoort, nu: number): Actie[] =>
   nu_.acties.filter((a) => a.soort === soort && loopt(a, nu));
 /** Wat spelers mogen weten: geen acties die pas later beginnen. */
+/** Vroeger bewaarde het beheer bij elke prijs ook de prijs van opleidingscentrum en leslokaal, ook als niemand die had veranderd. Staat daar nog precies de oude gewone prijs, dan geldt de nieuwe. Een andere prijs blijft staan. */
+export function nieuwePrijzen(r: Regels): Regels {
+  if (r.prijzen) return r;
+  const { lokaalPrijs, schoolPrijs, ...rest } = r;
+  return {
+    ...rest,
+    prijzen: 1,
+    ...(lokaalPrijs === undefined || lokaalPrijs === 100_000 ? {} : { lokaalPrijs }),
+    ...(schoolPrijs
+      ? { schoolPrijs: Object.fromEntries(Object.entries(schoolPrijs).filter(([, b]) => b !== 500_000)) }
+      : {}),
+  };
+}
 export const openbaar = (r: Regels, nu: number): Regels => ({
   ...r,
   acties: r.acties.filter((a) => a.van < nu + 10 * 60_000 && a.tot > nu - 3 * 3600_000),
@@ -362,7 +379,7 @@ export function doeRegels(
       if (blijft === null) return { fout: 'Wat overblijft van het salaris mag 0 tot 100 procent zijn.' };
       const sollicitatieMinuten = heel(a.sollicitatieMinuten ?? oud.sollicitatieMinuten ?? 180, 1, 1440);
       if (sollicitatieMinuten === null) return { fout: 'Verversing personeel: 1 tot 1440 minuten.' };
-      const lokaalPrijs = heel(a.lokaalPrijs ?? oud.lokaalPrijs ?? 100000, 0, 10000000);
+      const lokaalPrijs = heel(a.lokaalPrijs ?? oud.lokaalPrijs ?? LOKAALPRIJS, 0, 10000000);
       const lokaalCapaciteit = heel(a.lokaalCapaciteit ?? oud.lokaalCapaciteit ?? 5, 1, 100);
       const schoolMaximum = heel(a.schoolMaximum ?? oud.schoolMaximum ?? 5, 1, 100);
       if (lokaalPrijs === null || lokaalCapaciteit === null || schoolMaximum === null)
@@ -373,10 +390,12 @@ export function doeRegels(
         if (v === undefined) continue;
         const prijs = heel(v, 0, 10000000);
         if (prijs === null) return { fout: 'Schoolprijs: 0 tot 10000000 euro.' };
-        schoolPrijs[d] = prijs;
+        // Alleen wat afwijkt wordt bewaard, zodat een nieuwe gewone prijs ook hier gaat gelden.
+        if (prijs === SCHOOLPRIJS) delete schoolPrijs[d];
+        else schoolPrijs[d] = prijs;
       }
       const schoolGewijzigd = (['po', 'br', 'am'] as Dienst[]).some(
-        (d) => (schoolPrijs[d] ?? 500000) !== (oud.schoolPrijs?.[d] ?? 500000),
+        (d) => (schoolPrijs[d] ?? SCHOOLPRIJS) !== (oud.schoolPrijs?.[d] ?? SCHOOLPRIJS),
       );
       const lesMinuten = { ...oud.lesMinuten };
       if (a.lesMinuten !== undefined) {
@@ -401,7 +420,7 @@ export function doeRegels(
           sollicitatieMinuten !== (oud.sollicitatieMinuten ?? 180)
             ? `Personeelsaanbod elke ${sollicitatieMinuten} minuten`
             : '',
-          lokaalPrijs !== (oud.lokaalPrijs ?? 100000) ||
+          lokaalPrijs !== (oud.lokaalPrijs ?? LOKAALPRIJS) ||
           lokaalCapaciteit !== (oud.lokaalCapaciteit ?? 5) ||
           schoolMaximum !== (oud.schoolMaximum ?? 5)
             ? 'Leslokalen gewijzigd'
@@ -429,7 +448,7 @@ export function doeRegels(
         lesMinuten,
         sollicitatieMinuten,
         schoolPrijs,
-        lokaalPrijs,
+        lokaalPrijs: lokaalPrijs === LOKAALPRIJS ? undefined : lokaalPrijs,
         lokaalCapaciteit,
         schoolMaximum,
         mis,

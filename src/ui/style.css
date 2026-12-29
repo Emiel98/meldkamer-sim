@@ -8171,3 +8171,163 @@ select.koppel {
     transform: translateX(186%);
   }
 }
+
+/* Geld: twee vaste kleuren, blauw is verdiend en oranje is uitgegeven. */
+.geldvak {
+  --bij: #3987e5;
+  --af: #d95926;
+}
+.geldkop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: flex-end;
+  padding: 12px 14px;
+}
+.geldkop small {
+  display: block;
+  color: var(--s);
+  font-size: 14px;
+}
+.geldkop strong {
+  font-size: 30px;
+  line-height: 1.15;
+}
+.geldkop b {
+  font-size: 19px;
+}
+.geldkanten {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px 24px;
+  padding: 4px 14px 14px;
+}
+.geldvak h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  font-size: 16px;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.geldkant p {
+  color: var(--s);
+}
+.geldrij {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  padding: 5px 0;
+  font-size: 15px;
+}
+.geldrij em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.geldrij i {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 0 3px 3px 0;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.geldrij u {
+  display: block;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: var(--bij);
+}
+.geldkant.af u {
+  background: var(--af);
+}
+.geldweken {
+  border-top: 1px solid var(--lijn);
+  padding: 12px 14px 14px;
+}
+.legenda {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--s);
+  margin: 10px 0 0;
+}
+.legenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.legenda i + i,
+.legenda .af {
+  margin-left: 8px;
+}
+.geldweken i.bij {
+  background: var(--bij);
+}
+.geldweken i.af {
+  background: var(--af);
+}
+.geldstaven {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.geldstaven .geldweek {
+  position: relative;
+  text-align: center;
+}
+.geldstaven .geldweek > div {
+  height: 110px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--lijn);
+}
+.geldstaven .geldweek i {
+  width: min(18px, 40%);
+  border-radius: 4px 4px 0 0;
+}
+.geldstaven small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--s);
+  white-space: nowrap;
+}
+.geldstaven .tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: #0b1620;
+  color: #fff;
+  border: 1px solid var(--lijn);
+  border-radius: 4px;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.geldstaven .tip b {
+  display: block;
+}
+.geldstaven .geldweek:first-child .tip {
+  left: 0;
+  transform: none;
+}
+.geldstaven .geldweek:last-child:not(:first-child) .tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.geldstaven .geldweek:hover .tip,
+.geldstaven .geldweek:focus-visible .tip {
+  display: block;
+}

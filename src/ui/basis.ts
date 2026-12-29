@@ -136,7 +136,7 @@ export const wisGast = (houdDienst: boolean): void => {
 };
 
 /** De vier delen van het overzicht van je korps. */
-export type Deel = 'dienst' | 'samen' | 'voortgang' | 'instel';
+export type Deel = 'dienst' | 'samen' | 'voortgang' | 'geld' | 'instel';
 export const ui = {
   deel: 'dienst' as Deel,
   /** telefoon: wat er onder het gesprek staat */ beltab: 'vraag' as 'vraag' | 'vul' | 'porto',

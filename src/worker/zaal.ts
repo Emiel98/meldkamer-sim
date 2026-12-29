@@ -12,6 +12,7 @@ import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
 import {
   doeRegels,
+  nieuwePrijzen,
   STANDAARDREGELS,
   type BeheerActie,
   type Logregel,
@@ -218,7 +219,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
 
   /* Regels die de beheerder instelt, en het logboek van wat hij deed. */
   private async regels(): Promise<Regels> {
-    return { ...STANDAARDREGELS, ...(await this.ctx.storage.get<Regels>('regels')) };
+    return nieuwePrijzen({ ...STANDAARDREGELS, ...(await this.ctx.storage.get<Regels>('regels')) });
   }
   /** Is de laatste wijziging van de regels nog terug te draaien? Dan staat hier wat dat was. */
   private async kanTerug(): Promise<string> {

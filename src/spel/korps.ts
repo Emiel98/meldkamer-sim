@@ -42,6 +42,8 @@ import {
   weekRegels,
   type BeheerActie,
   type Gewoon,
+  LOKAALPRIJS,
+  SCHOOLPRIJS,
 } from './regels';
 
 /** Je eigen korps: posten, voertuigen, mensen, opleidingen en geld. Alles hier is zuiver rekenwerk; de server voert het uit en bewaart het. */
@@ -161,10 +163,10 @@ export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; me
   RR: { prijs: 6000, bemand: BEMAND.RR, spec: 'solo', met: 1, uitruk: UITRUK.RR },
   ZA: { prijs: 8000, bemand: BEMAND.ZA, met: 0, uitruk: UITRUK.ZA },
   OVDG: { prijs: 7000, bemand: BEMAND.OVDG, spec: 'ovdg', met: 1, uitruk: UITRUK.OVDG },
-  MMT: { prijs: 60000, bemand: BEMAND.MMT, spec: 'mmt', met: 1, uitruk: UITRUK.MMT },
+  MMT: { prijs: 120000, bemand: BEMAND.MMT, spec: 'mmt', met: 1, uitruk: UITRUK.MMT },
   ME: { prijs: 15000, bemand: BEMAND.ME, spec: 'me', met: 3, uitruk: UITRUK.ME },
   AT: { prijs: 25000, bemand: BEMAND.AT, spec: 'at', met: 3, uitruk: UITRUK.AT },
-  HEP: { prijs: 60000, bemand: BEMAND.HEP, spec: 'heli', met: 1, uitruk: UITRUK.HEP },
+  HEP: { prijs: 150000, bemand: BEMAND.HEP, spec: 'heli', met: 1, uitruk: UITRUK.HEP },
   WT: { prijs: 20000, bemand: BEMAND.WT, spec: 'pomp', met: 1, uitruk: UITRUK.WT },
   RB: { prijs: 15000, bemand: BEMAND.RB, spec: 'boot', met: 1, uitruk: UITRUK.RB },
   SB: { prijs: 24000, bemand: BEMAND.SB, spec: 'schuim', met: 1, uitruk: UITRUK.SB },
@@ -276,6 +278,8 @@ export interface Korps {
   boek: Boeking[];
   /** Cumulatieve geldstromen sinds invoering; oudere historie kan onvolledig zijn. */
   geldstromen?: { inkomsten: number; uitgaven: number; vanaf: number; volledig: boolean };
+  /** inkomsten en uitgaven per week, ontbreekt tot de eerste boeking */ weken?: Geldweek[];
+  /** de prijzen waar dit korps mee is afgerekend, zie `rekenAf()` */ prijzen?: number;
   missies: number;
   verdiend: number;
   betaald: { id: string; n: number }[];
@@ -466,6 +470,26 @@ function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollici
 }
 const BLOK = () => (regels().sollicitatieMinuten ?? 180) * 60_000,
   DIENSTEN: Dienst[] = ['po', 'br', 'am'];
+/** Gaat omhoog als iets dat een korps al kocht goedkoper wordt. */
+const PRIJZEN = 1;
+/** Wie een opleidingscentrum of leslokaal voor de oude prijs kocht, krijgt één keer het verschil terug. Een prijs die het beheer zelf koos, is niet veranderd. */
+function rekenAf(k: Korps, nu: number): void {
+  if (k.prijzen === PRIJZEN) return;
+  k.prijzen = PRIJZEN;
+  let terug = 0;
+  for (const d of DIENSTEN) {
+    const n = schoolLokalen(k, d);
+    if (!n) continue;
+    if (regels().schoolPrijs?.[d] === undefined) terug += 500_000 - SCHOOLPRIJS;
+    if (regels().lokaalPrijs === undefined) terug += (n - 1) * (100_000 - LOKAALPRIJS);
+  }
+  if (!terug) return;
+  boekt(k, nu, 'Opleidingscentrum goedkoper, verschil terug', terug);
+  k.nieuws = [
+    { t: nu, tekst: `Opleidingscentra zijn goedkoper geworden. Je krijgt ${euro(terug)} terug.`, spel: true as const },
+    ...(k.nieuws ?? []),
+  ].slice(0, 5);
+}
 /** Werkt bij wat vanzelf gaat: opleidingen die klaar zijn, en elke drie uur nieuwe sollicitanten. Geeft een kopie. */
 export function werkBij(k: Korps, nu: number): Korps {
   const u = structuredClone(k);
@@ -479,6 +503,7 @@ export function werkBij(k: Korps, nu: number): Korps {
     u.blok = blok;
     for (const d of DIENSTEN) u.soll[d] = Array.from({ length: 6 }, (_, i) => sollicitant(d, u.zaad, blok, i));
   }
+  rekenAf(u, nu);
   return u;
 }
 
@@ -676,21 +701,23 @@ export const hangPrijs = (h: Hang, nu: number): number => kost(plus()[`${h}Kost`
 /** Wat een aanhanger bij verkoop oplevert: nooit meer dan je ervoor gaf. */
 export const hangInruil = (w: Wagen): number =>
   w.hang ? Math.round((Math.min(w.hangPrijs ?? 0, plus()[`${w.hang}Kost`]) * plus().inruil) / 100) : 0;
+/** Wat deze voertuigen kostten voor ze duurder werden. Zonder bekende aankoopprijs telt dit bij verkoop. */
+const VROEGER: Partial<Record<Rol | Uitvoering, number>> = { HEP: 60000, MMT: 60000, CT: 60000 };
 export const inruil = (w: Wagen): number =>
   w.gratis
     ? 0
     : Math.round(
-        (Math.min(w.aankoop ?? wagenEis(w.rol, w.type, w.hang).prijs, wagenEis(w.rol, w.type, w.hang).prijs) *
+        (Math.min(w.aankoop ?? VROEGER[w.type ?? w.rol] ?? Infinity, wagenEis(w.rol, w.type, w.hang).prijs) *
           plus().inruil) /
           100,
       );
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolLokalen = (k: Korps, d: Dienst): number => Number(k.scholen?.[d] ?? 0);
-export const lokaalPrijs = (): number => regels().lokaalPrijs ?? 100000;
+export const lokaalPrijs = (): number => regels().lokaalPrijs ?? LOKAALPRIJS;
 export const lokaalCapaciteit = (): number => regels().lokaalCapaciteit ?? 5;
 export const schoolMaximum = (): number => regels().schoolMaximum ?? 5;
 export const schoolBezet = (k: Korps, d: Dienst): number => k.mensen.filter((m) => m.d === d && m.les).length;
-export const schoolPrijs = (d: Dienst): number => regels().schoolPrijs?.[d] ?? 500000;
+export const schoolPrijs = (d: Dienst): number => regels().schoolPrijs?.[d] ?? SCHOOLPRIJS;
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
   nl.school
     .filter((s) => s.d === d)
@@ -824,11 +851,42 @@ function naarGarage(k: Korps, l: Wagen[], nu: number): number {
     n++;
     delete w.slijt;
   }
-  if (som) boekt(k, nu, `Onderhoud, ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}`, -som);
+  if (som) boekt(k, nu, `Onderhoud, ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}`, -som, 'onderhoud');
   return n;
 }
 
 /* ---------- Kiezen en kopen ---------- */
+/** Waar geld vandaan komt en waar het heen gaat, voor het overzicht. */
+export const GELDSOORT = {
+  salaris: 'Salaris',
+  beloning: 'Beloningen',
+  verkoop: 'Verkocht',
+  wagens: 'Voertuigen',
+  posten: 'Posten en meldkamers',
+  mensen: 'Mensen aannemen',
+  opleiding: 'Opleiding',
+  onderhoud: 'Onderhoud',
+  overig: 'Overig',
+} as const;
+export type Geldsoort = keyof typeof GELDSOORT;
+/** Inkomsten en uitgaven van één week, per soort. */
+export interface Geldweek {
+  w: number;
+  in: Partial<Record<Geldsoort, number>>;
+  uit: Partial<Record<Geldsoort, number>>;
+}
+/** Zoveel weken staan er in het overzicht. */
+export const GELDWEKEN = 8;
+function telSoort(k: Korps, nu: number, b: number, soort: Geldsoort): void {
+  const w = weekVan(nu);
+  let q = k.weken?.find((x) => x.w === w);
+  if (!q) {
+    q = { w, in: {}, uit: {} };
+    k.weken = [...(k.weken ?? []), q].slice(-GELDWEKEN);
+  }
+  const kant = b > 0 ? q.in : q.uit;
+  kant[soort] = (kant[soort] ?? 0) + Math.abs(b);
+}
 export function geldstromen(k: Korps, nu: number): NonNullable<Korps['geldstromen']> {
   return (
     k.geldstromen ?? {
@@ -839,14 +897,15 @@ export function geldstromen(k: Korps, nu: number): NonNullable<Korps['geldstrome
     }
   );
 }
-function telGeldstroom(k: Korps, nu: number, b: number): void {
+function telGeldstroom(k: Korps, nu: number, b: number, soort: Geldsoort): void {
+  telSoort(k, nu, b, soort);
   const g = (k.geldstromen ??= geldstromen(k, nu));
   g.inkomsten += Math.max(0, b);
   g.uitgaven += Math.max(0, -b);
 }
-export const boekt = (k: Korps, nu: number, wat: string, b: number): void => {
+export const boekt = (k: Korps, nu: number, wat: string, b: number, soort: Geldsoort = 'overig'): void => {
   if (!b) return;
-  telGeldstroom(k, nu, b);
+  telGeldstroom(k, nu, b, soort);
   k.geld += b;
   k.boek = [{ t: nu, wat, b }, ...k.boek].slice(0, 60);
 };
@@ -908,6 +967,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         teller: 0,
         boek: [],
         geldstromen: { inkomsten: 0, uitgaven: 0, vanaf: nu, volledig: true },
+        prijzen: PRIJZEN,
         missies: 0,
         verdiend: 0,
         betaald: [],
@@ -975,7 +1035,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.geld < b) return arm(b);
       if (!b && k.gratis.p && p.soort !== 'he') {
         if (!--k.gratis.p) delete k.gratis.p;
-      } else boekt(k, nu, p.naam, -b);
+      } else boekt(k, nu, p.naam, -b, 'posten');
       k.posten.push(p.id);
       return { k };
     }
@@ -990,7 +1050,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.geld < b) return arm(b);
       if (gratis) {
         if (!--k.gratis.mk!) delete k.gratis.mk;
-      } else boekt(k, nu, `Meldkamer ${nl.mk[a.mk].naam}`, -b);
+      } else boekt(k, nu, `Meldkamer ${nl.mk[a.mk].naam}`, -b, 'posten');
       voegMkToe(k, nl, a.mk, pl, gratis);
       if (g.wagens) k.gratis.w += g.wagens;
       for (const d of DIENSTEN) k.gratis[d] += g.mensen[d];
@@ -1025,7 +1085,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.vak?.[p.id] === a.vak) return f('Deze post heeft die specialisatie al.');
       const b = vakPrijs(nu);
       if (k.geld < b) return arm(b);
-      if (b) boekt(k, nu, `${VAK[a.vak].naam}, ${p.naam}`, -b);
+      if (b) boekt(k, nu, `${VAK[a.vak].naam}, ${p.naam}`, -b, 'posten');
       zetVak(k, p.id, a.vak);
       return { k };
     }
@@ -1042,7 +1102,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.geld < b) return arm(b);
       const w = nieuweWagen(k, a.rol, p, !b, a.type);
       w.aankoop = b;
-      if (b) boekt(k, nu, `${wagenNaam(w)} ${w.id}`, -b);
+      if (b) boekt(k, nu, `${wagenNaam(w)} ${w.id}`, -b, 'wagens');
       else if (k.gratis.w > 0) k.gratis.w--;
       return { k };
     }
@@ -1051,7 +1111,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!w) return f('Dit voertuig is niet van jou.');
       k.wagens = k.wagens.filter((x) => x !== w);
       for (const m of k.mensen) if (m.wagen === w.id) delete m.wagen;
-      boekt(k, nu, `Verkocht: ${w.id}`, inruil(w) + hangInruil(w));
+      boekt(k, nu, `Verkocht: ${w.id}`, inruil(w) + hangInruil(w), 'verkoop');
       return { k };
     }
     case 'hang': {
@@ -1059,7 +1119,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!w) return f('Dit voertuig is niet van jou.');
       if (a.hang === null) {
         if (!w.hang) return f('Achter dit voertuig hangt niets.');
-        boekt(k, nu, `Verkocht: ${HANG[w.hang].naam}`, hangInruil(w));
+        boekt(k, nu, `Verkocht: ${HANG[w.hang].naam}`, hangInruil(w), 'verkoop');
         delete w.hang;
         delete w.hangPrijs;
         return { k };
@@ -1072,7 +1132,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.geld < b) return arm(b);
       w.hang = a.hang;
       w.hangPrijs = b;
-      boekt(k, nu, `${HANG[a.hang].naam} voor ${w.id}`, -b);
+      boekt(k, nu, `${HANG[a.hang].naam} voor ${w.id}`, -b, 'wagens');
       return { k };
     }
     case 'hangnaar': {
@@ -1126,7 +1186,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const b = mensPrijs(k, a.dienst, s, nu);
       if (k.geld < b) return arm(b);
       neemAan(k, a.dienst, s, p.id);
-      if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b);
+      if (b) boekt(k, nu, `Aangenomen: ${s.naam}`, -b, 'mensen');
       else if (k.gratis[a.dienst] > 0) k.gratis[a.dienst]--;
       return { k };
     }
@@ -1199,7 +1259,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const b = schoolPrijs(a.dienst);
       if (k.geld < b) return arm(b);
       k.scholen = { ...k.scholen, [a.dienst]: true };
-      boekt(k, nu, 'Opleidingscentrum ' + DIENST[a.dienst], -b);
+      boekt(k, nu, 'Opleidingscentrum ' + DIENST[a.dienst], -b, 'opleiding');
       return { k };
     }
     case 'schooluitbreid': {
@@ -1209,7 +1269,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const b = lokaalPrijs();
       if (k.geld < b) return arm(b);
       k.scholen = { ...k.scholen, [a.dienst]: n + 1 };
-      boekt(k, nu, 'Extra leslokaal ' + DIENST[a.dienst], -b);
+      boekt(k, nu, 'Extra leslokaal ' + DIENST[a.dienst], -b, 'opleiding');
       return { k };
     }
     case 'les': {
@@ -1229,7 +1289,13 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
           klaar: nu + lesDuur(a.spec, nu) * 1000,
           school: 'Eigen opleidingscentrum ' + DIENST[o.d],
         };
-      boekt(k, nu, `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b);
+      boekt(
+        k,
+        nu,
+        `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`,
+        -b,
+        'opleiding',
+      );
       return { k };
     }
     case 'beurt': {
@@ -1280,7 +1346,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const b = dronePrijs(nu);
       if (k.geld < b) return arm(b);
       k.drone = true;
-      if (b) boekt(k, nu, 'Eigen drone', -b);
+      if (b) boekt(k, nu, 'Eigen drone', -b, 'wagens');
       return { k };
     }
     case 'drukte':
@@ -1353,12 +1419,12 @@ export function betaal(
   }
   if (aantal) groeit(k, voor, nu);
   for (const o of gehaald) {
-    boekt(k, nu, 'Weekopdracht gehaald', o.geld);
+    boekt(k, nu, 'Weekopdracht gehaald', o.geld, 'beloning');
     k.verdiend += o.geld;
   }
   for (const p of seizoen)
     if (p.s.geld) {
-      boekt(k, nu, `${p.s.naam}: alle ${p.s.ding} gevonden`, p.s.geld);
+      boekt(k, nu, `${p.s.naam}: alle ${p.s.ding} gevonden`, p.s.geld, 'beloning');
       k.verdiend += p.s.geld;
     }
   if (erbij) {
@@ -1367,13 +1433,13 @@ export function betaal(
     k.verdiend += erbij;
     const top = k.boek[0];
     if (top?.wat.startsWith('Salaris') && nu - top.t < 20 * 60_000) {
-      telGeldstroom(k, nu, erbij);
+      telGeldstroom(k, nu, erbij, 'salaris');
       k.geld += erbij;
       k.boek = [
         { t: nu, wat: `Salaris, ${Number(top.wat.match(/\d+/)?.[0] ?? 0) + aantal} meldingen`, b: top.b + erbij },
         ...k.boek.slice(1),
       ];
-    } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij);
+    } else boekt(k, nu, `Salaris, ${aantal} ${aantal === 1 ? 'melding' : 'meldingen'}`, erbij, 'salaris');
     if (k.auto && vanzelf) naarGarage(k, moetNaGarage(k), nu);
   }
   return { k, erbij, n: b.n, per: Array.from(per, (x) => x ?? -1) };
@@ -1385,7 +1451,7 @@ export function cadeaus(oud: Korps, nu: number): Korps | null {
   if (!l.length) return null;
   const k = structuredClone(oud);
   for (const a of l) {
-    boekt(k, nu, a.naam, a.x);
+    boekt(k, nu, a.naam, a.x, 'beloning');
     k.gehad = [...(k.gehad ?? []), a.id].slice(-40);
     k.nieuws = [{ t: nu, tekst: `${a.naam}: je kreeg ${euro(a.x)}.` }, ...(k.nieuws ?? [])].slice(0, 5);
   }
@@ -1440,7 +1506,7 @@ export const kortKorps = (k: Korps): Korpskort => ({
 export function krijgt(k: Korps, nu: number, wat: string, b: number, tekst: string): Korps {
   const n = structuredClone(k);
   n.nieuws = [{ t: nu, tekst, spel: true as const }, ...(n.nieuws ?? [])].slice(0, 5);
-  boekt(n, nu, wat, b);
+  boekt(n, nu, wat, b, 'beloning');
   return n;
 }
 /** Wat de beheerder aan een korps verandert. De speler krijgt er bericht van. */

@@ -53,7 +53,7 @@ export const HANG: Record<Hang, Hangdata> = {
   PA: {
     naam: 'Paardentrailer',
     uitleg: 'Twee paarden. Dan doet dit voertuig ook het werk van de Mobiele Eenheid.',
-    prijs: 12000,
+    prijs: 9000,
     meer: 0,
     traag: 60,
     voor: ['NH'],

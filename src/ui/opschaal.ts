@@ -174,6 +174,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Zie waar je geld blijft',
+    'Bij Overzicht staat nu Geld: wat je verdient en uitgeeft, per week. Een opleidingscentrum kost nog € 75.000. Kocht je er al een? Dan krijg je het verschil terug.',
+  ],
+  [
     'Zie hoever een melding is',
     'Bij elk incident loopt een balk mee: alarm, onderweg, bezig en klaar. Daar staat ook hoelang het ongeveer nog duurt.',
   ],

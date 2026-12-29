@@ -69,7 +69,8 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 
 ## Je korps
 - **Personeel:** basispersoneel kun je altijd aannemen. Specialisten wisselen elke drie uur.
-- **Opleiding:** koop eerst een opleidingscentrum van € 500.000 per dienst. Daarna betaal je per persoon. De tijd loopt door als je het spel sluit.
+- **Geld:** bij Overzicht, onder Geld, zie je wat je deze week verdiende en uitgaf, en waaraan. Daaronder staan de weken ervoor. Dezelfde plek heeft de prijzen van nu en je laatste boekingen.
+- **Opleiding:** koop eerst een opleidingscentrum van € 75.000 per dienst. Een extra leslokaal kost € 25.000. Daarna betaal je per persoon. De tijd loopt door als je het spel sluit.
 - **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
 - **Bijzondere voertuigen:** de Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot hebben eigen meldingen. Die komen pas als je het voertuig hebt en er opgeleide mensen op zitten. De politiehelikopter raakt een vluchtende auto niet kwijt.
 - **Water:** een tankautospuit heeft 2.000 liter bij zich, een watertankwagen 12.000. Een grote brand vraagt meer dan de eerste wagens hebben. Bij **Opschalen** zie je hoeveel er is en hoeveel er onderweg is. Is het te weinig, dan duurt het blussen langer.
