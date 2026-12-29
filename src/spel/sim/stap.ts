@@ -474,7 +474,9 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
           ) *
           korter(s) *
           hulpMaal(hulp));
-    if (eerste && i.klaarOp - s.tijd >= 120) {
+    // Wie er alleen is of zich net meldde, heeft al verteld wat er aan de hand is.
+    const alGezegd = eerste && (ter.length < 2 || s.tijd - (i.terplaatse[eerste.id] ?? 0) < 90);
+    if (eerste && !alGezegd && i.klaarOp - s.tijd >= 120) {
       const diensten = new Set(ter.map((id) => vast(id).dienst));
       praat(
         s,
