@@ -1,3 +1,4 @@
+import type { Teaminfo } from '../spel/team';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { plek } from '../spel/gebied';
@@ -44,6 +45,7 @@ export type Tab =
   | 'acties'
   | 'berichten'
   | 'kamers'
+  | 'teams'
   | 'log'
   | 'toegang';
 export const beheer = {
@@ -58,6 +60,7 @@ export const beheer = {
   kijkt: null as string | null,
   open: null as Klus | null,
   kamers: [] as KamerInfo[],
+  teams: [] as Teaminfo[],
   accounts: [] as SpelerInfo[],
   regels: STANDAARDREGELS as Regels,
   log: [] as Logregel[],
@@ -126,6 +129,12 @@ export async function haalKamers(): Promise<void> {
   beheer.kamers = (
     await vraagServer<{ kamers: KamerInfo[] }>('/api/beheer/kamers').catch(() => ({ kamers: beheer.kamers }))
   ).kamers;
+  ververs();
+}
+export async function haalTeams(): Promise<void> {
+  beheer.teams = (
+    await vraagServer<{ teams: Teaminfo[] }>('/api/beheer/teams').catch(() => ({ teams: beheer.teams }))
+  ).teams;
   ververs();
 }
 export async function haalAccounts(): Promise<void> {

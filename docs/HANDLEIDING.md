@@ -17,6 +17,14 @@
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
+## Teams
+Bij Overzicht, Samen maak je een team of ga je erbij met een teamcode. Een team heeft:
+- Een **weekdoel**: het aantal meldingen dat jullie samen afronden. Alleen wat je doet sinds je erbij bent, telt mee.
+- Een **grote inzet**, elke dag een andere. Kies hoeveel voertuigen je stuurt. Niemand kan het alleen. Je voertuigen blijven gewoon in dienst.
+- Een **chat** en een **ranglijst** van alle teams.
+
+De leider kan iemand uit het team halen, de code vernieuwen en het team openzetten voor iedereen. In het beheer staan de teams bij Acties, Teams. De getallen staan bij Extra.
+
 ## Eigen kleur per voertuigsoort
 Bij Instellingen, Voor jou kies je een kleur per soort voertuig. Die staat als streep voor het voertuig, in de lijst en op de kaart. Met een account geldt hij op elk toestel.
 

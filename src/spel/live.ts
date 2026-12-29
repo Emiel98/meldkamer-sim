@@ -49,6 +49,7 @@ export type NaarSpeler =
       /** zoveel kijken er ongezien; de speler krijgt dat niet in beeld, maar stuurt wel zijn stand */ stil?: number;
       /** kijken mee bij een ander in dezelfde dienst, en zien jouw gesprekken dus ook */ mee?: number;
     }
+  | /** er is iets nieuws in je team */ { t: 'team' }
   | { t: 'bericht'; tekst: string }
   | { t: 'melding'; m: string; w: number }
   | /** een beheerder wil meekijken: laat de speler zijn service-pin zien; een lege pin haalt dat weer weg */ {

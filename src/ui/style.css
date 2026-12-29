@@ -6565,6 +6565,166 @@ textarea {
   font-weight: 400;
   color: var(--s);
 }
+/* Teams */
+.team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.team .actierij,
+.teamin .actierij,
+.teamin form.zeg {
+  padding: 0;
+  border: 0;
+}
+.team > *,
+.teamdag > * {
+  margin: 0;
+}
+.team h2 {
+  overflow-wrap: anywhere;
+}
+.team h3,
+.teamin h3 {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.team .leider {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--s);
+}
+.slijt.tbalk {
+  grid-template-columns: minmax(0, 1fr) 84px;
+}
+.slijt.tbalk strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.teamdag {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.teamrij {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.teamrij.keus {
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+}
+.teamrij .stap {
+  display: grid;
+  grid-template-columns: 40px 26px 40px;
+  align-items: center;
+  text-align: center;
+}
+.teamrij .stap .knop {
+  min-height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+.teamchat {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-height: 340px;
+  min-height: 120px;
+  overflow-y: auto;
+}
+.teamchat > div {
+  position: relative;
+  justify-self: start;
+  max-width: 88%;
+  padding: 7px 38px 8px 10px;
+  background: var(--vak2);
+}
+.teamchat > div.j {
+  justify-self: end;
+  background: #1f4f3a;
+}
+.teamchat small {
+  color: var(--s);
+}
+.teamchat p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.teamchat .weg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--s);
+}
+.teamchat .weg svg {
+  width: 16px;
+  height: 16px;
+}
+.team .doerij {
+  gap: 12px;
+  justify-content: flex-start;
+}
+.team .doerij > span {
+  flex: 1;
+}
+.team .doerij.ik {
+  background: #1f4f3a;
+}
+.team .doerij .nr {
+  width: 22px;
+  text-align: right;
+}
+.teamin {
+  display: grid;
+  gap: 8px;
+}
+.teamlid {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--lijn);
+  padding: 7px 0;
+}
+.teamlid span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.teamlid small {
+  display: block;
+  color: var(--s);
+}
+.teamlid .knop {
+  flex: none;
+}
+.nieuwstip {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #5fdc8d;
+}
+.knop:has(> .nieuwstip) {
+  position: relative;
+}
+@media (max-width: 480px) {
+  .teamrij.keus {
+    grid-template-columns: 1fr auto;
+  }
+  .teamrij.keus .tbalk {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 .vrienden form.zeg {
   margin: 10px 0;
 }

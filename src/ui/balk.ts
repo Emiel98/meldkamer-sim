@@ -30,6 +30,7 @@ import { naarIncidenten } from './gsm';
 import { agendaknop } from './agenda';
 import { weerknop } from './opschaal';
 import { paneelknop } from './bord';
+import { teamNieuw } from './team';
 
 const ICOON: Record<Scherm, unknown> = { 1: ic.bel, 2: ic.lijst, 3: ic.kaart, 4: ic.wagen, 5: ic.zorg };
 /** Hoe snel er meldingen komen, en pauze. */
@@ -67,7 +68,7 @@ export function knoppen(x: Spel): TemplateResult {
         ? html`<button class="knop alleenbreed" aria-label="Wissel van layout" title=${opWerkplek() ? 'Speel op één scherm, zoals klassiek' : 'Speel op de werkplek, zoals in een meldkamer'} @click=${() => kiesLayout(opWerkplek() ? 'klassiek' : 'werkplek')}>${ic.layout}</button><button class="knop ${samen.code && samen.verbonden ? 'live' : ''}" aria-label="Samen spelen" title="Samen spelen" @click=${() => {
             ui.venster = 'samen';
             ververs();
-          }}>${ic.mensen}${samen.leden.length > 1 ? html`<span class="tekst">${samen.leden.length}</span>` : nothing}</button><button class="knop alleenbreed" aria-label="Schermen verdelen" title="Schermen verdelen" @click=${() => {
+          }}>${ic.mensen}${samen.leden.length > 1 ? html`<span class="tekst">${samen.leden.length}</span>` : nothing}${teamNieuw() ? html`<i class="nieuwstip" title="Nieuw bericht van je team"></i>` : nothing}</button><button class="knop alleenbreed" aria-label="Schermen verdelen" title="Schermen verdelen" @click=${() => {
             ui.venster = 'schermen';
             ververs();
           }}>${ic.schermen}</button>${paneelknop()}<button class="knop" aria-label="Instellingen" title="Instellingen" @click=${() => {

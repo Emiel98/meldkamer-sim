@@ -52,6 +52,7 @@ describe('indeling van het beheer', () => {
       meldingen: 'regels',
       acties: 'regels',
       berichten: 'berichten',
+      teams: 'spelers',
     });
   });
 });

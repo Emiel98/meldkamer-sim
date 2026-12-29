@@ -35,6 +35,7 @@ const TABICOON: Record<Tab, TemplateResult> = {
   erger: ic.vuur,
   realisme: ic.schuif,
   extra: ic.plus,
+  teams: ic.mensen,
   inzet: ic.lijst,
   kamers: ic.schermen,
   acties: ic.ster,

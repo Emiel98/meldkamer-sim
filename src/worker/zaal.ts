@@ -19,6 +19,8 @@ import {
 } from '../spel/regels';
 import { keurKamer, type Kamer } from '../spel/kamer';
 import { magDit, type Recht } from '../spel/beheerders';
+import type { TeamActie, Teambeeld } from '../spel/team';
+import { Teams } from './teams';
 import type { Speler } from './account';
 import type { Sessie } from './sessie';
 import { nieuweVapid, type Vapid } from './push';
@@ -106,6 +108,27 @@ export class Zaal extends DurableObject<ZaalEnv> {
     },
     (wie, wat) => this.log('', wat, wie),
   );
+  private teams = new Teams(this.ctx.storage, {
+    regels: () => this.regels(),
+    accounts: () => this.accounts(),
+    waar: (ik, l) => this.waar(ik, l),
+    betaal: async (s, b, wat, tekst) => {
+      const r = await this.env.SPELER.get(this.env.SPELER.idFromName(s)).krijgt(b, wat, tekst);
+      if (r) await this.seintje(r);
+    },
+    sein: (l) => {
+      for (const w of this.spelers()) {
+        const x = this.wie(w);
+        if (x?.r === 'speler' && x.id && x.acc && l.includes(naamSleutel(x.acc))) this.stuur(w, { t: 'team' });
+      }
+    },
+  });
+  async team(ik: string): Promise<Teambeeld> {
+    return this.teams.beeld(ik);
+  }
+  async teamDoe(ik: string, a: TeamActie): Promise<Teambeeld | { fout: string }> {
+    return this.teams.doe(ik, a);
+  }
   private rem = new Rem(120);
   private wie = (ws: WebSocket): Bij | null => ws.deserializeAttachment() as Bij | null;
   private spelers = (): WebSocket[] => this.ctx.getWebSockets('speler');
@@ -293,6 +316,16 @@ export class Zaal extends DurableObject<ZaalEnv> {
         await this.seintje(a.naam);
       }
       return json({ korps: k, wat: r.wat });
+    }
+    if (pad === '/api/beheer/teams' && req.method === 'GET')
+      return mag('spelers') ? json({ teams: await this.teams.voorBeheer() }) : MAGNIET;
+    if (pad === '/api/beheer/teams' && req.method === 'POST') {
+      const d = (await req.json().catch(() => null)) as Parameters<Teams['beheer']>[0] | null;
+      if (!mag(d?.doe === 'wis' ? 'wissen' : 'spelers')) return MAGNIET;
+      const r = await this.teams.beheer(d ?? {});
+      if ('fout' in r) return json(r, 400);
+      await log(r.wat);
+      return json({ teams: await this.teams.voorBeheer(), wat: r.wat });
     }
     if (pad === '/api/beheer/kamers' && req.method === 'GET')
       return json({ kamers: (await this.kamers()).map(({ slot: _s, ...k }) => k) });
@@ -806,7 +839,9 @@ export class Zaal extends DurableObject<ZaalEnv> {
   }
   async korpsGezien(sleutel: string, korps: Korpskort | null): Promise<void> {
     const oud = await this.ctx.storage.get<SpelerInfo>(`account:${sleutel}`);
-    if (oud) await this.ctx.storage.put(`account:${sleutel}`, { ...oud, korps } satisfies SpelerInfo);
+    if (!oud) return;
+    await this.ctx.storage.put(`account:${sleutel}`, { ...oud, korps } satisfies SpelerInfo);
+    if (korps) await this.teams.tel(sleutel);
   }
   /** De sleutel waarmee berichten worden ondertekend. Eén keer gemaakt, en hij verlaat de server nooit. */
   private sleutel?: Promise<Vapid>;
@@ -939,6 +974,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
   async wisAccount(sleutel: string, kamersleutel: string, kamer = ''): Promise<void> {
     await this.ctx.storage.delete([`account:${sleutel}`, `hier:${sleutel}`, `onzien:${sleutel}`]);
     await this.vergeet(sleutel);
+    await this.teams.vergeet(sleutel);
     if (kamer)
       for (const k of (await this.ctx.storage.list({ prefix: `kdata:${kamer.replace(/\d+$/, '')}` })).keys())
         await this.ctx.storage.delete(k);

@@ -19,11 +19,27 @@ export const PLUSBLAD: Record<Plusblad, string> = {
   verdienen: 'Verdienen',
 };
 export type Plusgroep =
-  'plan' | 'cellen' | 'water' | 'rijden' | 'uitruk' | 'ervaring' | 'onderhoud' | 'kansen' | 'zorg' | 'loon' | 'niveau';
+  | 'plan'
+  | 'team'
+  | 'cellen'
+  | 'water'
+  | 'rijden'
+  | 'uitruk'
+  | 'ervaring'
+  | 'onderhoud'
+  | 'kansen'
+  | 'zorg'
+  | 'loon'
+  | 'niveau';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   plan: {
     naam: 'Geplande inzetten',
     uitleg: 'Een wedstrijd, markt of concert waar de speler vooraf eenheden voor klaarzet.',
+    blad: 'delen',
+  },
+  team: {
+    naam: 'Teams',
+    uitleg: 'Een vaste groep spelers met een eigen chat, een doel per week en elke dag een grote inzet.',
     blad: 'delen',
   },
   cellen: {
@@ -133,6 +149,24 @@ export const PLUSVELD = {
     ),
     celDuur: getal('Hoe lang iemand blijft', 'Daarna komt de cel weer vrij.', 'min', 90, 10, 720),
     celWacht: getal('Wachten bij een vol bureau', 'Zo lang staat de politie daar extra voor de deur.', 'min', 8, 0, 60),
+  },
+  team: {
+    teamAan: aan('Teams', 'Staat dit uit, dan zijn ze niet te zien. Bestaande teams blijven bewaard.'),
+    teamMax: getal('Spelers in een team', 'Wie er al in zit, blijft.', 'stuks', 10, 2, 30),
+    teamDoel: getal('Weekdoel per speler', 'Zoveel meldingen, keer het aantal spelers.', 'stuks', 10, 1, 200),
+    teamMin: getal('Zelf minstens', 'Zoveel meldingen moet je zelf doen voor de beloning.', 'stuks', 3, 0, 200),
+    teamGeld: getal('Beloning voor het weekdoel', 'Voor elke speler.', 'euro', 2500, 0, 1000000),
+    inzetAan: aan('Grote inzet van vandaag', 'Elke dag een groot incident dat een team alleen samen aankan.'),
+    inzetPer: getal(
+      'Voertuigen per speler',
+      'Zoveel vraagt de grote inzet, keer het aantal spelers.',
+      'stuks',
+      3,
+      1,
+      40,
+    ),
+    inzetDeel: getal('Hooguit van één speler', 'Deel van alle voertuigen die nodig zijn.', '%', 60, 10, 95),
+    inzetGeld: getal('Beloning voor de grote inzet', 'Voor elke speler die iets stuurde.', 'euro', 1500, 0, 1000000),
   },
   water: {
     waterAan: aan('Water telt mee', 'Staat dit uit, dan is er altijd genoeg.'),

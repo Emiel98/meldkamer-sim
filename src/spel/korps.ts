@@ -1227,6 +1227,7 @@ export interface Korpskort {
   mensen: number;
   missies: number;
   week?: Korps['week'];
+  /** voertuigen per dienst */ soort?: Record<Dienst, number>;
 }
 export const kortKorps = (k: Korps): Korpskort => ({
   ...(k.week ? { week: k.week } : {}),
@@ -1239,7 +1240,21 @@ export const kortKorps = (k: Korps): Korpskort => ({
   wagens: k.wagens.length,
   mensen: k.mensen.length,
   missies: k.missies,
+  soort: k.wagens.reduce(
+    (a, w) => {
+      a[ROLDIENST[w.rol]]++;
+      return a;
+    },
+    { po: 0, br: 0, am: 0 },
+  ),
 });
+/** Geld van het spel zelf, met een bericht erbij. */
+export function krijgt(k: Korps, nu: number, wat: string, b: number, tekst: string): Korps {
+  const n = structuredClone(k);
+  n.nieuws = [{ t: nu, tekst }, ...(n.nieuws ?? [])].slice(0, 5);
+  boekt(n, nu, wat, b);
+  return n;
+}
 /** Wat de beheerder aan een korps verandert. De speler krijgt er bericht van. */
 export function doeBeheer(
   oud: Korps,

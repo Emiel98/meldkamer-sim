@@ -24,6 +24,7 @@ export const ic = {
   ),
   sluit: i(svg`<path d="M6 6l12 12M18 6 6 18"/>`),
   plus: i(svg`<path d="M12 5v14M5 12h14"/>`),
+  min: i(svg`<path d="M5 12h14"/>`),
   drone: i(
     svg`<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11 6 8M15 11l3-3M9 13l-3 3M15 13l3 3M3 7h6M15 7h6M3 17h6M15 17h6M11 17h2"/>`,
   ),

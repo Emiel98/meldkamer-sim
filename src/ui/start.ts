@@ -44,6 +44,7 @@ import { stemmen } from './spraak';
 import { oordeel } from './oordeel';
 import { kijkPush, pushkeuze, pushTekst } from './push';
 import { uitnodigingen, vriendenvak, wachtend } from './vrienden';
+import { teamNieuw, teamvak } from './team';
 import { ZORGKEUZE } from './zorg';
 import { koppelvak, paneelTekst } from './bord';
 import { probleemknop, probleemvenster } from './probleem';
@@ -244,7 +245,7 @@ function dienstblok(k: Korps): TemplateResult {
       : nothing
   }${keuze}${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${dicht} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${dicht} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.` : k.extra?.length ? 'In deze meldkamer staat nog geen voertuig klaar. Koop er een, of verplaats er een met zijn bemanning.' : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
-const samenmet = (): TemplateResult => html`${vriendenvak()}${meedoen()}`;
+const samenmet = (): TemplateResult => html`${vriendenvak()}${teamvak()}${meedoen()}`;
 export function beginscherm(): TemplateResult {
   if (!ACCOUNT) return inlogscherm(lijst.code);
   if (Date.now() - lijst.op > 30_000) void haal();
@@ -271,7 +272,7 @@ export function beginscherm(): TemplateResult {
     begin: dienstblok(k),
     oefen: html`<div class="vouwen">${vouw('oefen', 'Oefenen', 'Zonder salaris, los van je korps', oefenen)}</div>`,
     mee: samenmet(),
-    wacht: wachtend(),
+    wacht: wachtend() + teamNieuw(),
     instel: html`<div class="vouwen">${vouw('layout', 'Layout', keur.layout === 'werkplek' ? 'Werkplek' : 'Klassiek', layoutkeuze)}${vouw('stem', 'Stemmen van bellers en eenheden', !keur.voorlezen ? 'Uit' : stemmen.stand === 'klaar' ? 'Natuurlijk' : stemmen.stand === 'laadt' ? `Ophalen, ${Math.round(stemmen.deel * 100)}%` : 'Van dit toestel', stemkeuze)}${metToetsen() ? vouw('toetsen', 'Sneltoetsen', toetsTekst(), toetskeuze) : nothing}${vouw('kleur', 'Kleuren', Object.keys(keur.kleuren).length + Object.keys(keur.wagenkleur).length ? 'Eigen kleuren' : 'Standaard', jouwKleuren)}${vouw('paneel', 'Telefoon als bedieningspaneel', paneelTekst(), koppelvak)}${vouw('push', 'Berichten op je telefoon', pushTekst(), pushkeuze)}${vouw(
       'tijd',
       'Ziekenhuizen en geluid',

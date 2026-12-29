@@ -21,6 +21,7 @@ import {
   doeKorps,
   kamerVan,
   korpsIn,
+  krijgt,
   kortKorps,
   nieuwePosten,
   OPLEIDING,
@@ -75,6 +76,7 @@ import { bezorg, keurAbonnement, type Abonnement, type Bericht, type Vapid } fro
 import { keurKoppelcode } from '../spel/toets';
 import { Koppelingen, weiger } from './paneel';
 import { toestelVan } from './veilig';
+import { keurTeamActie } from '../spel/team';
 import type { Zaal } from './zaal';
 
 /**
@@ -903,6 +905,14 @@ export class Speler extends DurableObject<AccountEnv> {
     return { ok: true };
   }
   /** Nieuws op het beginscherm van deze speler, zoals een antwoord op een gemeld probleem. */
+  /** Een beloning van het spel zelf. Geeft de spelnaam, of niets als er geen korps is. */
+  async krijgt(b: number, wat: string, tekst: string): Promise<string> {
+    const m = await this.mens(),
+      k = await this.ctx.storage.get<Korps>('korps');
+    if (!m || !k) return '';
+    await this.ctx.storage.put('korps', krijgt(k, Date.now(), wat, b, tekst));
+    return m.naam;
+  }
   async nieuws(tekst: string, push = ''): Promise<void> {
     const k = await this.ctx.storage.get<Korps>('korps');
     if (k)
@@ -1002,7 +1012,7 @@ export interface AccountEnv extends StratenEnv {
   SPELER: DurableObjectNamespace<Speler>;
   ZAAL: DurableObjectNamespace<Zaal>;
 }
-type Mag = (soort: 'nieuw' | 'inlog' | 'straten' | 'vriend') => () => Promise<boolean>;
+type Mag = (soort: 'nieuw' | 'inlog' | 'straten' | 'vriend' | 'team') => () => Promise<boolean>;
 const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Response =>
   Response.json(d, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } });
 const koek = (naam: string, token: string, duur = DUUR, soort = KOEK): Record<string, string> => ({
@@ -1179,6 +1189,10 @@ export async function accountApi(
     const r = await speler(k.naam).vrienden(k.token);
     return 'fout' in r ? uit(r) : json(await beeld(r.v));
   }
+  if (req.method === 'GET' && pad === '/api/account/team') {
+    if (!k || !(await speler(k.naam).geldig(k.token))) return json({ fout: 'Je bent niet ingelogd.' }, 401);
+    return json(await zaal.team(naamSleutel(k.naam)));
+  }
   if (req.method !== 'POST') return json({ fout: 'Niet gevonden' }, 404);
   if (req.headers.get('origin') !== url.origin) return json({ fout: 'Niet toegestaan' }, 403);
   if (pad === '/api/account/dienst') {
@@ -1306,6 +1320,14 @@ export async function accountApi(
       if (a.d === 'zet' && a.zien !== undefined) await zaal.zetZien(naamSleutel(k.naam), a.zien);
       if (r.seint) await zaal.seinVriend(a.d === 'vraag' ? naamSleutel(a.naam) : 's' in a ? a.s : '', r.naam, r.seint);
       return json(await beeld(r.v));
+    }
+    case '/api/account/team': {
+      const a = keurTeamActie(d);
+      if (!a || 'fout' in a) return json({ fout: a ? a.fout : VREEMD }, 400);
+      if (!(await speler(k.naam).geldig(k.token))) return json({ fout: 'Je bent niet ingelogd.' }, 401);
+      if (!(await mag('team')())) return json({ fout: 'Dat gaat te snel. Wacht even.' }, 429);
+      const r = await zaal.teamDoe(naamSleutel(k.naam), a);
+      return 'fout' in r ? json(r, 400) : json(r);
     }
     case '/api/account/gelezen': {
       const r = await speler(k.naam).gelezen(k.token, Number(d.t) || 0);

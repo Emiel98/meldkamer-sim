@@ -424,6 +424,7 @@ function gaLive(): void {
         if (keur.geluid) geluid.porto(false);
         bijVriend();
       }
+      if (d.t === 'team') bijTeam();
       if (d.t === 'bericht') {
         ui.leiding = d.tekst;
         if (keur.geluid) geluid.porto(true);
@@ -1221,6 +1222,10 @@ export function stapOver(code: string): void {
   }
   location.href = '/';
 }
+let bijTeam: () => void = () => {};
+export const opTeam = (f: () => void): void => {
+  bijTeam = f;
+};
 let bijVriend: () => void = () => {};
 export const opVriend = (f: () => void): void => {
   bijVriend = f;

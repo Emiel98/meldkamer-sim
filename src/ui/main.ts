@@ -38,7 +38,7 @@ import { paneel, samenvenster } from './paneel';
 import { metStappen, niveaubericht, stappenbalk } from './niveau';
 import { beginToetsen, metToetsen } from './sneltoetsen';
 import { agendavenster } from './agenda';
-import { extraVoor, klaarMelden, loonVoor, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
+import { extraVoor, klaarMelden, loonVoor, naarBegin, neemOp, opTeam, opVriend, start, voerUit } from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
 import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
@@ -87,6 +87,7 @@ import { zorg } from './zorg';
 import { groeitoast } from './groei';
 import { weektoast } from './weekopdrachten';
 import { haalVrienden, vriendbalk } from './vrienden';
+import { haalTeam, teamvak } from './team';
 import { eretoast } from './eretekens';
 import { openProbleem, probleemOpen, probleemvenster } from './probleem';
 import { sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
@@ -260,7 +261,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
     case 'schermen':
       return venster('Schermen verdelen', dicht, schermenvenster());
     case 'samen':
-      return venster('Samen spelen', dicht, samenvenster(x));
+      return venster('Samen spelen', dicht, html`${samenvenster(x)}${teamvak()}`);
     case 'bellen':
       return venster(
         'Telefoon',
@@ -490,6 +491,7 @@ export function open(): void {
   document.addEventListener('visibilitychange', ververs);
   opRoute(ververs);
   opVriend(() => void haalVrienden(true));
+  opTeam(() => void haalTeam(true));
   toon();
   try {
     sessionStorage.removeItem('laadpoging');
