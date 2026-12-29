@@ -6,7 +6,7 @@ import { korter } from '../les';
 import { melding, type Melding, type Waar, wortel } from '../meldingen';
 import { leeftijdVan, sekseVan } from '../persoon';
 import { type Prio, type Routes, schatRit } from '../route';
-import { hooguit } from '../regels';
+import { hooguit, plus } from '../regels';
 import { type Afd, AFD, BEZET, type Patient, patientenBij } from '../zorg';
 import { wachtOp } from './alarm';
 import { eenheid, id, kans, logt, noteer, tussen, wieNr, zaakVan } from './basis';
@@ -112,22 +112,28 @@ export function maakPatienten(s: Spel, z: Zaak): void {
   }
 }
 
-const BEHANDEL: Record<1 | 2 | 3, number> = { 1: 480, 2: 540, 3: 420 };
+/** Zo lang duurt het helpen, in seconden. In te stellen bij Extra. */
+const helpen = (kleur: 1 | 2 | 3): number => {
+  const p = plus();
+  return 60 * (kleur === 1 ? p.zorgRood : kleur === 2 ? p.zorgGeel : p.zorgGroen);
+};
 /** Eerst kijken wat er is, dan pas helpen. */
-const KIJKT = 90;
+const kijkt = (): number => plus().zorgKijk;
 /** Hoe lang het helpen van een patiënt duurt, binnen wat het beheer toestaat. */
-export const behandel = (kleur: 1 | 2 | 3, tijd = hooguit): number => tijd(KIJKT + BEHANDEL[kleur]) - KIJKT;
+export const behandel = (kleur: 1 | 2 | 3, tijd = hooguit): number => tijd(kijkt() + helpen(kleur)) - kijkt();
 
 /** Alles rond de patiënten van één zaak, terwijl de ambulance ter plaatse is. */
 /** Zoveel korter helpen ze iemand die niet mee hoeft als er al een volgende melding op ze wacht. */
-const KORT = 0.5;
+const korterDeel = (): number => plus().zorgKort / 100;
 /** Hoe lang ze ter plaatse nog bezig zijn met wie niet mee hoeft. `kort`: er wacht een volgende melding. */
 export function helpRest(s: Spel, z: Zaak, kort: boolean): number {
   return Math.max(
     0,
     ...patienten(s, z.id)
       .filter((p) => p.status === 'plaats' && !p.mee && !isRit(s, p))
-      .map((p) => KIJKT + behandel(p.kleur) * (kort ? KORT : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds)),
+      .map(
+        (p) => kijkt() + behandel(p.kleur) * (kort ? korterDeel() : 1) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
+      ),
   );
 }
 /** Hoe lang het ongeveer nog duurt tot iedereen is geholpen en wie mee moet, onderweg is. */
@@ -139,7 +145,7 @@ export const patRest = (s: Spel, z: Zaak): number =>
       .map((p) =>
         p.klaar !== undefined
           ? p.klaar - s.tijd
-          : KIJKT + behandel(p.kleur) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
+          : kijkt() + behandel(p.kleur) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
       ),
   );
 /** Zoveel ambulances staan er zonder eigen patiënt, terwijl iedereen al wordt geholpen. */
@@ -175,7 +181,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         );
       }
       const kort = daar.every((e) => e.hierna?.length);
-      if (s.tijd - p.sinds > KIJKT + behandel(p.kleur) * (kort ? KORT : 1)) p.status = 'behandeld';
+      if (s.tijd - p.sinds > kijkt() + behandel(p.kleur) * (kort ? korterDeel() : 1)) p.status = 'behandeld';
       continue;
     }
     if (!p.eenheid) {

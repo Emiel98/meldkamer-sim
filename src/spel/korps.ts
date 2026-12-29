@@ -1,3 +1,4 @@
+import { UITRUK } from './plus';
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, heeftDienst, keurUren, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';
 import { telMee, type Tellen } from './eretekens';
@@ -108,20 +109,20 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
 export const SPECS = Object.keys(OPLEIDING) as Spec[];
 /** Prijs en bemanning. `met` is hoeveel daarvan de opleiding `spec` nodig hebben. */
 export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; met: number; uitruk: number }> = {
-  NH: { prijs: 6000, bemand: 2, met: 0, uitruk: 12 },
-  VK: { prijs: 8000, bemand: 2, spec: 'verkeer', met: 1, uitruk: 12 },
-  HG: { prijs: 7000, bemand: 1, spec: 'hond', met: 1, uitruk: 15 },
-  OVDP: { prijs: 7000, bemand: 1, spec: 'ovdp', met: 1, uitruk: 20 },
-  TS: { prijs: 20000, bemand: 4, met: 0, uitruk: 90 },
-  HW: { prijs: 28000, bemand: 2, spec: 'hoogte', met: 1, uitruk: 90 },
-  HV: { prijs: 22000, bemand: 2, spec: 'hv', met: 1, uitruk: 100 },
-  WO: { prijs: 18000, bemand: 3, spec: 'duik', met: 2, uitruk: 100 },
-  OVD: { prijs: 7000, bemand: 1, spec: 'ovdb', met: 1, uitruk: 60 },
-  AMB: { prijs: 12000, bemand: 2, met: 0, uitruk: 45 },
-  RR: { prijs: 6000, bemand: 1, spec: 'solo', met: 1, uitruk: 30 },
-  ZA: { prijs: 8000, bemand: 2, met: 0, uitruk: 60 },
-  OVDG: { prijs: 7000, bemand: 1, spec: 'ovdg', met: 1, uitruk: 60 },
-  MMT: { prijs: 60000, bemand: 2, spec: 'mmt', met: 1, uitruk: 150 },
+  NH: { prijs: 6000, bemand: 2, met: 0, uitruk: UITRUK.NH },
+  VK: { prijs: 8000, bemand: 2, spec: 'verkeer', met: 1, uitruk: UITRUK.VK },
+  HG: { prijs: 7000, bemand: 1, spec: 'hond', met: 1, uitruk: UITRUK.HG },
+  OVDP: { prijs: 7000, bemand: 1, spec: 'ovdp', met: 1, uitruk: UITRUK.OVDP },
+  TS: { prijs: 20000, bemand: 4, met: 0, uitruk: UITRUK.TS },
+  HW: { prijs: 28000, bemand: 2, spec: 'hoogte', met: 1, uitruk: UITRUK.HW },
+  HV: { prijs: 22000, bemand: 2, spec: 'hv', met: 1, uitruk: UITRUK.HV },
+  WO: { prijs: 18000, bemand: 3, spec: 'duik', met: 2, uitruk: UITRUK.WO },
+  OVD: { prijs: 7000, bemand: 1, spec: 'ovdb', met: 1, uitruk: UITRUK.OVD },
+  AMB: { prijs: 12000, bemand: 2, met: 0, uitruk: UITRUK.AMB },
+  RR: { prijs: 6000, bemand: 1, spec: 'solo', met: 1, uitruk: UITRUK.RR },
+  ZA: { prijs: 8000, bemand: 2, met: 0, uitruk: UITRUK.ZA },
+  OVDG: { prijs: 7000, bemand: 1, spec: 'ovdg', met: 1, uitruk: UITRUK.OVDG },
+  MMT: { prijs: 60000, bemand: 2, spec: 'mmt', met: 1, uitruk: UITRUK.MMT },
 };
 export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: number }> = {
   po: { naam: 'Politiebureau', d: 'po', prijs: 10000 },
@@ -448,6 +449,12 @@ export const GEWOON: Gewoon = {
   wagen: Object.fromEntries(Object.entries(WAGEN).map(([k, x]) => [k, x.prijs])) as Gewoon['wagen'],
   post: Object.fromEntries(Object.entries(POSTSOORT).map(([k, x]) => [k, x.prijs])) as Gewoon['post'],
   les: Object.fromEntries(Object.entries(OPLEIDING).map(([k, x]) => [k, x.prijs])) as Gewoon['les'],
+  naam: {
+    post: Object.fromEntries(Object.entries(POSTSOORT).map(([k, x]) => [k, x.naam])) as Gewoon['naam']['post'],
+    les: Object.fromEntries(
+      Object.entries(OPLEIDING).map(([k, x]) => [k, x.naam.toLowerCase()]),
+    ) as Gewoon['naam']['les'],
+  },
 };
 /** Korting van een lopende actie. De hoogste telt, ze worden niet opgeteld. */
 const kost = (b: number, nu: number): number => {
@@ -540,7 +547,7 @@ function groeit(k: Korps, was: number, nu: number): void {
 /** Hoeveel betaalde meldingen er nog nodig zijn voor dit voertuig. Nul is vrij. */
 export const nogTot = (k: Korps, rol: Rol): number => Math.max(0, (beginRegels().vanaf[rol] ?? 0) - k.missies);
 export const inruil = (w: Wagen): number =>
-  w.gratis ? 0 : Math.round(Math.min(w.aankoop ?? vast_(w.rol), vast_(w.rol)) / 2);
+  w.gratis ? 0 : Math.round((Math.min(w.aankoop ?? vast_(w.rol), vast_(w.rol)) * plus().inruil) / 100);
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolLokalen = (k: Korps, d: Dienst): number => Number(k.scholen?.[d] ?? 0);
 export const lokaalPrijs = (): number => regels().lokaalPrijs ?? 100000;
@@ -552,7 +559,6 @@ export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
   nl.school
     .filter((s) => s.d === d)
     .reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
-const PRIO = { 1: 2000, 2: 1200, 3: 700 };
 /** Bij ritten, andere instanties en meldingen zonder spoed telt je prioriteit niet mee. */
 export const metPrio = (m: { geen?: unknown; buiten?: unknown; rit?: unknown; jacht?: unknown }): boolean =>
   !m.geen && !m.buiten && !m.rit && !m.jacht;
@@ -560,17 +566,18 @@ export const metPrio = (m: { geen?: unknown; buiten?: unknown; rit?: unknown; ja
 export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?: number): number {
   const m = melding === 'vervolg' || melding === 'zelf' ? undefined : vindMelding(melding);
   if (!m || !(cijfer >= 3 && cijfer <= 10)) return 0;
-  const basis =
-    (melding === 'gepland' ? plus().planLoon : m.loon) ??
-    (m.geen
-      ? 300
-      : m.buiten
-        ? 500
-        : m.cel
-          ? 1200
-          : PRIO[m.prio] +
-            400 * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1) +
-            200 * (m.erger?.length ?? 0));
+  const p = plus(),
+    basis =
+      (melding === 'gepland' ? p.planLoon : m.loon) ??
+      (m.geen
+        ? p.loonGeen
+        : m.buiten
+          ? p.loonBuiten
+          : m.cel
+            ? p.loonCel
+            : p[`loon${m.prio}` as const] +
+              p.loonExtra * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1) +
+              p.loonErger * (m.erger?.length ?? 0));
   const extra = Math.max(
     100,
     ...actief('salaris', nu).map((a) => a.x),
@@ -602,34 +609,42 @@ export const RANG: Record<Dienst, string[]> = {
   br: ['Aspirant', 'Brandwacht', 'Hoofdbrandwacht', 'Onderbrandmeester', 'Brandmeester'],
   am: ['Starter', 'Medewerker', 'Ervaren medewerker', 'Senior', 'Praktijkbegeleider'],
 };
-export const RANGXP = [0, 40, 160, 420, 900],
-  SLIJT = 3,
-  BEURT = 70,
-  PECH = 85;
+/** Punten waarmee iemand een rang krijgt, van laag naar hoog. In te stellen bij Extra. */
+export const rangXp = (): number[] => {
+  const p = plus();
+  return [0, p.rang1, p.rang2, p.rang3, p.rang4];
+};
 const veiligeXp = (m: Pick<Mens, 'xp'>): number => (Number.isFinite(m.xp) ? Math.max(0, Math.min(9999, m.xp!)) : 0);
-export const rang = (m: Pick<Mens, 'xp'>): number => RANGXP.findLastIndex((x) => veiligeXp(m) >= x);
+export const rang = (m: Pick<Mens, 'xp'>): number => rangXp().findLastIndex((x) => veiligeXp(m) >= x);
 export const rangNaam = (m: Mens): string => RANG[m.d][rang(m)];
 /** Ervaring tot de volgende rang, van 0 tot 1. Bij de hoogste rang altijd 1. */
 export const naarRang = (m: Mens): number => {
   const r = rang(m),
-    v = RANGXP[r + 1];
-  return v === undefined ? 1 : (veiligeXp(m) - RANGXP[r]) / (v - RANGXP[r]);
+    xp = rangXp(),
+    v = xp[r + 1];
+  return v === undefined ? 1 : (veiligeXp(m) - xp[r]) / (v - xp[r]);
 };
-/** Zo snel vertrekt dit voertuig: per rang vijf procent sneller, en trager als het onderhoud nodig heeft. */
+/** Zo snel vertrekt dit voertuig: per rang iets sneller, en trager als het onderhoud nodig heeft. */
 export const uitrukVan = (w: Wagen, ploeg: Mens[]): number =>
   Math.max(
     5,
     Math.round(
-      WAGEN[w.rol].uitruk *
-        (1 - 0.05 * (ploeg.length ? ploeg.reduce((a, m) => a + rang(m), 0) / ploeg.length : 0)) *
-        ((w.slijt ?? 0) >= BEURT ? 1.2 : 1),
+      plus()[`uitruk${w.rol}`] *
+        (1 - (plus().rangSnel / 100) * (ploeg.length ? ploeg.reduce((a, m) => a + rang(m), 0) / ploeg.length : 0)) *
+        ((w.slijt ?? 0) >= plus().beurtNa ? 1 + plus().beurtTraag / 100 : 1),
     ),
   );
 /** Kans dat het voertuig onderweg stilvalt. Alleen als je het onderhoud lang laat liggen. */
-export const pechKans = (w: Wagen): number => ((w.slijt ?? 0) >= 100 ? 0.14 : (w.slijt ?? 0) >= PECH ? 0.06 : 0);
+export const pechKans = (w: Wagen): number => {
+  const p = plus(),
+    s = w.slijt ?? 0;
+  return (s >= 100 ? p.pechVol : s >= p.pechNa ? p.pechKans : 0) / 100;
+};
 export const beurtPrijs = (w: Wagen, nu = Date.now()): number =>
-  (w.slijt ?? 0) > 0 ? Math.max(50, kost(Math.round((vast_(w.rol) * 0.08 * w.slijt!) / 1000) * 10, nu)) : 0;
-export const moetNaGarage = (k: Korps): Wagen[] => k.wagens.filter((w) => (w.slijt ?? 0) >= BEURT);
+  (w.slijt ?? 0) > 0
+    ? Math.max(50, kost(Math.round((vast_(w.rol) * (plus().beurtPrijs / 100) * w.slijt!) / 1000) * 10, nu))
+    : 0;
+export const moetNaGarage = (k: Korps): Wagen[] => k.wagens.filter((w) => (w.slijt ?? 0) >= plus().beurtNa);
 export const weekVan = (nu: number): number => Math.floor((nu / 86_400_000 + 3) / 7);
 /** Wat er deze week is verdiend. Elke maandag begint de telling opnieuw. */
 export const dezeWeek = (k: Pick<Korps, 'week'>, nu: number): { b: number; n: number } =>
@@ -650,7 +665,7 @@ function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): 
   for (const id of new Set(ids.slice(0, 16))) {
     const w = k.wagens.find((x) => x.id === id);
     if (!w) continue;
-    w.slijt = Math.min(100, (w.slijt ?? 0) + SLIJT);
+    w.slijt = Math.min(100, (w.slijt ?? 0) + plus().slijt);
     for (const m of bez.get(id)?.mensen ?? []) {
       const p = k.mensen.find((x) => x.id === m.id);
       if (p) p.xp = Math.min(9999, veiligeXp(p) + Math.max(1, Math.round(c)));
@@ -1635,7 +1650,13 @@ export function kamerVan(
     ];
   const eenheden = inDienst(rijdt, nl, k),
     bedden: Bedden = {};
-  for (const z of zorg) bedden[z.id] = BED[z.soort] ?? { AFD: 10 };
+  for (const z of zorg)
+    bedden[z.id] = Object.fromEntries(
+      Object.entries(BED[z.soort] ?? { AFD: 10 }).map(([a, n]) => [
+        a,
+        Math.max(1, Math.round((n * plus().bedden) / 100)),
+      ]),
+    );
   return {
     id,
     naam: `Korps ${k.basis.naam}`,

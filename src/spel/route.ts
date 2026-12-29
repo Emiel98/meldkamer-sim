@@ -1,4 +1,5 @@
 import { afstandM, plek, type LL } from './gebied';
+import { plus } from './regels';
 import type { Deel, Rit, Rol } from './eenheden';
 /** `s`: per stuk weg het laatste punt en de seconden bij gewoon rijden. Ontbreekt bij routes van voor de echte snelheden. */
 export interface RouteData {
@@ -188,7 +189,8 @@ export const snel = (v: number, w: Wijze = {}): number => {
   const [maal, erbij, top] = RUW[w.soort ?? 'licht'][w.prio];
   return Math.min(v * maal, v + erbij * KMU, top * KMU);
 };
-export const VERTREKT: Record<Prio, number> = { 1: 1, 2: 1.4, 3: 2 };
+/** Zoveel keer langer duurt uitrukken bij deze prioriteit. */
+export const vertrekMaal = (p: Prio): number => (p === 1 ? 1 : plus()[`vertrek${p}`] / 100);
 export const RIJWIJZE: Record<Prio, string> = {
   1: 'Met zwaailicht en sirene',
   2: 'Vlot, zonder zwaailicht',

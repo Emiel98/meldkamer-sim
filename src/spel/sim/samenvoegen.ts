@@ -1,5 +1,6 @@
 /** Twee incidenten die over hetzelfde gaan, worden er één. */
 import { afstandM, plek } from '../gebied';
+import { plus } from '../regels';
 import type { Routes } from '../route';
 import { EERST, eenheid, noteer, wieNr } from './basis';
 import { wordtEcht } from './gesprek';
@@ -7,8 +8,6 @@ import { vertrek } from './rijden';
 import { aankomst } from './stap';
 import type { Incident, Spel } from './types';
 
-/** Zover mogen de ingevulde adressen hooguit uit elkaar liggen. */
-const DICHTBIJ = 500;
 const gewoon = (s: Spel, i: Incident): boolean =>
   i.status === 'open' &&
   !!i.plek &&
@@ -19,7 +18,9 @@ const gewoon = (s: Spel, i: Incident): boolean =>
 /** Waar je dit incident mee kunt samenvoegen. Kijkt alleen naar wat is ingevuld, dus het verklapt niet of het klopt. */
 export const samenMet = (s: Spel, i: Incident): Incident[] =>
   gewoon(s, i)
-    ? s.incidenten.filter((j) => j !== i && gewoon(s, j) && afstandM(plek(i.plek!).ll, plek(j.plek!).ll) <= DICHTBIJ)
+    ? s.incidenten.filter(
+        (j) => j !== i && gewoon(s, j) && afstandM(plek(i.plek!).ll, plek(j.plek!).ll) <= plus().samenMeter,
+      )
     : [];
 const eerst = (...l: (number | undefined)[]): number | undefined => {
   const g = l.filter((x) => x !== undefined);

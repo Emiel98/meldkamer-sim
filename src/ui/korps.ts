@@ -5,16 +5,14 @@ import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel
 import { isOudNieuw } from '../spel/bijzonder';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
-import { droneRegels, gebiedRegels } from '../spel/regels';
+import { droneRegels, gebiedRegels, plus } from '../spel/regels';
 import { heeft, premiumeinde, topTempo } from './premium';
 import {
   dronePiloot,
   dronePrijs,
-  BEURT,
   beurtPrijs,
   moetNaGarage,
   naarRang,
-  PECH,
   RANG,
   rang,
   rangNaam,
@@ -1035,7 +1033,7 @@ function garage(k: Korps): TemplateResult | typeof nothing {
 }
 const slijtbalk = (w: Wagen): TemplateResult => {
   const s = w.slijt ?? 0;
-  return html`<div class="slijt"><span>Slijtage</span><i><b class=${s >= PECH ? 'rood' : s >= BEURT ? 'oranje' : ''} style="width:${s}%"></b></i><strong>${s}%</strong></div>`;
+  return html`<div class="slijt"><span>Slijtage</span><i><b class=${s >= plus().pechNa ? 'rood' : s >= plus().beurtNa ? 'oranje' : ''} style="width:${s}%"></b></i><strong>${s}%</strong></div>`;
 };
 /** Rang van iemand, met hoe ver hij is naar de volgende. */
 const rangregel = (m: Mens): TemplateResult => {
@@ -1123,7 +1121,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                           .map((m) => m.naam.split(' ')[0])
                           .join(', ')
                           .replace(/, ([^,]*)$/, ' en $1')}`
-                      }</small>${(x.slijt ?? 0) >= BEURT ? html`<small class="mist">Onderhoud nodig, ${x.slijt}% versleten</small>` : nothing}</span>${ic.verder}</button>`;
+                      }</small>${(x.slijt ?? 0) >= plus().beurtNa ? html`<small class="mist">Onderhoud nodig, ${x.slijt}% versleten</small>` : nothing}</span>${ic.verder}</button>`;
                     })
                   : html`<p class="in2">Hier staat nog niets.</p>`
               }</section>`;
@@ -1430,7 +1428,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
     l = postenVoor(k, n, ROLDIENST[w.rol]).filter((p) => magOp(w.rol, p.soort)),
     x = WAGEN[w.rol];
   return html`<div class="grootwagen">${tekening(w.rol)}<div><b>${ROL[w.rol]}</b><small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(w)}</small></div></div>${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.bemand === 1 ? 'rijdt één persoon' : `rijden ${x.bemand} mensen`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. Tik op een plek om te kiezen wie er rijdt.</p>${plekken(k, w, bez)}
-    ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= BEURT ? ', na onderhoud ook' : ''}.</p>`}
+    ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}
     ${l.length > 1 ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }), 'Staat op') : html`<p>Staat op ${postNaam(w.post)}.</p>`}
     ${diensttijd(w)}
     <div class="opdrachten"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'uit', id: w.id, uit: !w.uit })}>${w.uit ? 'Zet weer in dienst' : 'Zet uit dienst'}</button>${
@@ -1443,7 +1441,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
             naarTab(sp && k.mensen.some((q) => q.post === w.post) ? 'les' : 'mensen');
           }}>${x.spec && b.mist.includes('opleiding') && k.mensen.some((q) => q.post === w.post) ? 'Naar opleiding' : 'Neem mensen aan'}</button>`
         : nothing
-    }${w.slijt ? html`<button class="knop ${w.slijt >= BEURT ? 'groen' : ''}" ?disabled=${st.bezig || k.geld < beurtPrijs(w)} @click=${() => stuur({ d: 'beurt', ids: [w.id] }, `${w.id} is nagekeken.`)}>Kijk na voor ${euro(beurtPrijs(w))}</button>` : nothing}<button class="knop" @click=${klik(
+    }${w.slijt ? html`<button class="knop ${w.slijt >= plus().beurtNa ? 'groen' : ''}" ?disabled=${st.bezig || k.geld < beurtPrijs(w)} @click=${() => stuur({ d: 'beurt', ids: [w.id] }, `${w.id} is nagekeken.`)}>Kijk na voor ${euro(beurtPrijs(w))}</button>` : nothing}<button class="knop" @click=${klik(
       () => {
         st.zeker = 'verkoop';
       },

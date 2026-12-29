@@ -1,5 +1,7 @@
+import { ROL, type Rol } from './eenheden';
+
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
-export type Eenheidsoort = 'aan' | 'stuks' | 'min' | '%' | 'euro';
+export type Eenheidsoort = 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
 export interface Plusveld {
   naam: string;
   uitleg: string;
@@ -8,16 +10,81 @@ export interface Plusveld {
   min: number;
   max: number;
 }
-export type Plusgroep = 'plan' | 'cellen';
-export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string }> = {
+/** Elk blad van het tabblad Extra, zodat niet alles onder elkaar staat. */
+export type Plusblad = 'delen' | 'eenheden' | 'meldingen' | 'verdienen';
+export const PLUSBLAD: Record<Plusblad, string> = {
+  delen: 'Onderdelen',
+  eenheden: 'Eenheden',
+  meldingen: 'Meldingen',
+  verdienen: 'Verdienen',
+};
+export type Plusgroep =
+  'plan' | 'cellen' | 'rijden' | 'uitruk' | 'ervaring' | 'onderhoud' | 'kansen' | 'zorg' | 'loon' | 'niveau';
+export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   plan: {
     naam: 'Geplande inzetten',
     uitleg: 'Een wedstrijd, markt of concert waar de speler vooraf eenheden voor klaarzet.',
+    blad: 'delen',
   },
   cellen: {
     naam: 'Cellen op het bureau',
     uitleg: 'Een bureau kan vol zitten. Dan rijdt de politie door naar een bureau waar nog plek is.',
+    blad: 'delen',
   },
+  rijden: {
+    naam: 'Rijden',
+    uitleg: 'Hoe lang een rit duurt. Bij 100% is het gewoon, bij 200% duurt het twee keer zo lang.',
+    blad: 'eenheden',
+  },
+  uitruk: {
+    naam: 'Uitrukken',
+    uitleg:
+      'Zo lang duurt het van het alarm tot het voertuig wegrijdt. Voertuigen in een lopende dienst houden hun tijd.',
+    blad: 'eenheden',
+  },
+  ervaring: {
+    naam: 'Ervaring van je mensen',
+    uitleg: 'Elke melding geeft punten: het cijfer dat de speler ervoor kreeg.',
+    blad: 'eenheden',
+  },
+  onderhoud: {
+    naam: 'Slijtage en pech',
+    uitleg: 'Een voertuig slijt van 0 tot 100% en moet dan naar de garage.',
+    blad: 'eenheden',
+  },
+  kansen: { naam: 'Welke meldingen er komen', uitleg: 'Hoe vaak iets bijzonders voorkomt.', blad: 'meldingen' },
+  zorg: {
+    naam: 'Patiënten',
+    uitleg: 'Hoe lang de ambulance bezig is en hoeveel plek de ziekenhuizen hebben.',
+    blad: 'meldingen',
+  },
+  loon: {
+    naam: 'Salaris per melding',
+    uitleg: 'Het bedrag bij een 7,5. Een melding met een eigen bedrag houdt dat.',
+    blad: 'verdienen',
+  },
+  niveau: {
+    naam: 'Niveaus van spelers',
+    uitleg: 'Wanneer een speler een niveau hoger komt. Wie een niveau heeft, houdt het.',
+    blad: 'verdienen',
+  },
+};
+/** Zoveel seconden na het alarm rijdt een voertuig gewoon weg. */
+export const UITRUK: Record<Rol, number> = {
+  NH: 12,
+  VK: 12,
+  HG: 15,
+  OVDP: 20,
+  TS: 90,
+  HW: 90,
+  HV: 100,
+  WO: 100,
+  OVD: 60,
+  AMB: 45,
+  RR: 30,
+  ZA: 60,
+  OVDG: 60,
+  MMT: 150,
 };
 const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid: 'aan', gewoon: 1, min: 0, max: 1 }),
   getal = (
@@ -57,6 +124,86 @@ export const PLUSVELD = {
     celDuur: getal('Hoe lang iemand blijft', 'Daarna komt de cel weer vrij.', 'min', 90, 10, 720),
     celWacht: getal('Wachten bij een vol bureau', 'Zo lang staat de politie daar extra voor de deur.', 'min', 8, 0, 60),
   },
+  rijden: {
+    rijTijd: getal('Tijd van elke rit', 'Geldt voor alle voertuigen.', '%', 100, 25, 300),
+    rijRegen: getal('Bij veel regen', 'Zo lang duurt een rit dan.', '%', 106, 100, 300),
+    rijStorm: getal('Bij storm', 'Zo lang duurt een rit dan.', '%', 110, 100, 300),
+    rijMist: getal('Bij mist', 'Zo lang duurt een rit dan.', '%', 118, 100, 300),
+    rijGlad: getal('Bij gladheid', 'Zo lang duurt een rit dan.', '%', 135, 100, 300),
+  },
+  uitruk: {
+    ...(Object.fromEntries(
+      (Object.keys(UITRUK) as Rol[]).map((r) => [
+        `uitruk${r}`,
+        getal(`${ROL[r]}: uitrukken`, 'Bij prioriteit 1.', 'sec', UITRUK[r], 5, 600),
+      ]),
+    ) as Record<`uitruk${Rol}`, Plusveld>),
+    vertrek2: getal('Uitrukken bij prioriteit 2', 'Vergeleken met prioriteit 1.', '%', 140, 50, 500),
+    vertrek3: getal('Uitrukken bij prioriteit 3', 'Vergeleken met prioriteit 1.', '%', 200, 50, 500),
+  },
+  ervaring: {
+    rang1: getal('Punten voor de tweede rang', 'Agent, brandwacht of medewerker.', 'stuks', 40, 1, 9999),
+    rang2: getal('Punten voor de derde rang', 'Meer dan voor de tweede.', 'stuks', 160, 2, 9999),
+    rang3: getal('Punten voor de vierde rang', 'Meer dan voor de derde.', 'stuks', 420, 3, 9999),
+    rang4: getal('Punten voor de hoogste rang', 'Meer dan voor de vierde.', 'stuks', 900, 4, 9999),
+    rangSnel: getal('Sneller weg per rang', 'Een ploeg met ervaring rukt eerder uit.', '%', 5, 0, 20),
+  },
+  onderhoud: {
+    slijt: getal('Slijtage per melding', 'Bij 0 slijt een voertuig nooit.', '%', 3, 0, 50),
+    beurtNa: getal('Onderhoud nodig vanaf', 'Zoveel slijtage.', '%', 70, 5, 100),
+    beurtTraag: getal('Trager weg zonder onderhoud', 'Zoveel langer duurt uitrukken dan.', '%', 20, 0, 200),
+    beurtPrijs: getal('Prijs van onderhoud', 'Deel van de nieuwprijs, bij 100% slijtage.', '%', 8, 0, 100),
+    pechNa: getal('Kans op pech vanaf', 'Zoveel slijtage.', '%', 85, 5, 100),
+    pechKans: getal('Kans op pech', 'Per rit, vanaf die grens.', '%', 6, 0, 50),
+    pechVol: getal('Kans op pech bij 100% slijtage', 'Per rit.', '%', 14, 0, 50),
+  },
+  kansen: {
+    jachtKans: getal('Achtervolgingen', 'Deel van de meldingen voor de politie.', '%', 8, 0, 100),
+    lastigKans: getal('Lastige bellers', 'Alleen bij een speler op het hoogste niveau.', '%', 15, 0, 100),
+    feestKans: getal('Meldingen die bij een feestdag horen', 'Als er zo een past bij die dag.', '%', 60, 0, 100),
+    weerKans: getal('Meldingen die bij het weer horen', 'Als er zo een past bij het weer.', '%', 40, 0, 100),
+    meeKans: getal('Melden dat het meevalt', 'Als er te veel eenheden onderweg zijn.', '%', 80, 0, 100),
+    samenMeter: getal(
+      'Meldingen samenvoegen',
+      'Zover mogen de adressen hooguit uit elkaar liggen.',
+      'meter',
+      500,
+      50,
+      5000,
+    ),
+  },
+  zorg: {
+    zorgKijk: getal('Eerst kijken wat er is', 'Voordat het helpen begint.', 'sec', 90, 10, 600),
+    zorgRood: getal('Helpen bij urgentie 1', 'De patiënt is in levensgevaar.', 'min', 8, 1, 60),
+    zorgGeel: getal('Helpen bij urgentie 2', 'De patiënt moet snel mee.', 'min', 9, 1, 60),
+    zorgGroen: getal('Helpen bij urgentie 3', 'De patiënt kan wachten.', 'min', 7, 1, 60),
+    zorgKort: getal(
+      'Korter helpen als er iets wacht',
+      'Alleen bij wie niet mee hoeft naar het ziekenhuis.',
+      '%',
+      50,
+      10,
+      100,
+    ),
+    bedden: getal('Bedden in de ziekenhuizen', 'Geldt vanaf de volgende dienst.', '%', 100, 10, 500),
+  },
+  loon: {
+    loon1: getal('Melding met prioriteit 1', 'Voor een melding die één eenheid vraagt.', 'euro', 2000, 0, 100000),
+    loon2: getal('Melding met prioriteit 2', 'Voor een melding die één eenheid vraagt.', 'euro', 1200, 0, 100000),
+    loon3: getal('Melding met prioriteit 3', 'Voor een melding die één eenheid vraagt.', 'euro', 700, 0, 100000),
+    loonExtra: getal('Erbij voor elke volgende eenheid', 'Die de melding nodig heeft.', 'euro', 400, 0, 100000),
+    loonErger: getal('Erbij als het erger kan worden', 'Voor elke stap.', 'euro', 200, 0, 100000),
+    loonGeen: getal('Melding zonder inzet', 'Bijvoorbeeld een grap of een vraag.', 'euro', 300, 0, 100000),
+    loonBuiten: getal('Melding voor een andere instantie', 'Die je alleen doorverbindt.', 'euro', 500, 0, 100000),
+    loonCel: getal('Vervoer van een arrestant', 'Naar het bureau.', 'euro', 1200, 0, 100000),
+    inruil: getal('Terug bij verkoop', 'Van de prijs van het voertuig.', '%', 50, 0, 100),
+  },
+  niveau: {
+    niv2Na: getal('Meldingen voor niveau 2', 'Zoveel betaalde meldingen.', 'stuks', 15, 1, 500),
+    niv2Gem: getal('Gemiddelde voor niveau 2', 'Over die laatste meldingen.', 'cijfer', 7, 1, 10),
+    niv3Na: getal('Meldingen voor niveau 3', 'Zoveel betaalde meldingen.', 'stuks', 100, 1, 500),
+    niv3Gem: getal('Gemiddelde voor niveau 3', 'Over die laatste meldingen.', 'cijfer', 7.5, 1, 10),
+  },
 } satisfies Record<Plusgroep, Record<string, Plusveld>>;
 type Sleutels<T> = T extends unknown ? keyof T : never;
 export type Pluskey = Sleutels<(typeof PLUSVELD)[Plusgroep]>;
@@ -66,11 +213,34 @@ export const PLUSKEYS = Object.keys(PLUSVELDEN) as Pluskey[];
 export const STANDAARDPLUS = Object.fromEntries(PLUSKEYS.map((k) => [k, PLUSVELDEN[k].gewoon])) as PlusRegels;
 export const PLUSEENHEID: Record<Eenheidsoort, string> = {
   aan: '',
-  stuks: ' stuks',
+  stuks: '',
+  sec: ' seconden',
   min: ' minuten',
+  meter: ' meter',
   '%': '%',
   euro: ' euro',
+  cijfer: '',
 };
+/** Een cijfer mag één plek achter de komma hebben, de rest is heel. */
+const rond = (q: Plusveld, n: number): number => (q.eenheid === 'cijfer' ? Math.round(n * 10) / 10 : Math.round(n));
+export const plusTekst = (k: Pluskey, n: number): string => {
+  const q = PLUSVELDEN[k];
+  return q.eenheid === 'aan' ? (n ? 'aan' : 'uit') : `${n.toLocaleString('nl-NL')}${PLUSEENHEID[q.eenheid]}`;
+};
+/** Wat steeds hoger moet zijn dan het vorige. */
+const OPLOPEND: Pluskey[][] = [
+  ['rang1', 'rang2', 'rang3', 'rang4'],
+  ['niv2Na', 'niv3Na'],
+];
+/** Klopt alles samen? Geeft anders een uitleg. */
+export function plusFout(p: Partial<PlusRegels>): string {
+  const w = { ...STANDAARDPLUS, ...p };
+  for (const l of OPLOPEND)
+    for (let i = 1; i < l.length; i++)
+      if (w[l[i]] <= w[l[i - 1]])
+        return `${PLUSVELDEN[l[i]].naam} moet meer zijn dan ${w[l[i - 1]].toLocaleString('nl-NL')}.`;
+  return '';
+}
 
 /** Keurt wat het beheer instuurt. Bewaart alleen wat afwijkt, zodat iets nieuws later zijn gewone waarde krijgt. */
 export function keurPlus(ruw: unknown): Partial<PlusRegels> | { fout: string } {
@@ -81,7 +251,7 @@ export function keurPlus(ruw: unknown): Partial<PlusRegels> | { fout: string } {
     const q = PLUSVELDEN[k as Pluskey],
       n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
     if (!Number.isFinite(n) || n < q.min || n > q.max) return { fout: `${q.naam}: kies ${q.min} tot ${q.max}.` };
-    if (Math.round(n) !== q.gewoon) uit[k as Pluskey] = Math.round(n);
+    if (rond(q, n) !== q.gewoon) uit[k as Pluskey] = rond(q, n);
   }
   return uit;
 }
@@ -90,7 +260,5 @@ export const plusVerschil = (oud: Partial<PlusRegels>, nu: Partial<PlusRegels>):
   PLUSKEYS.flatMap((k) => {
     const q = PLUSVELDEN[k],
       w = nu[k] ?? q.gewoon;
-    return (oud[k] ?? q.gewoon) === w
-      ? []
-      : [`${q.naam.toLowerCase()} ${q.eenheid === 'aan' ? (w ? 'aan' : 'uit') : `${w}${PLUSEENHEID[q.eenheid]}`}`];
+    return (oud[k] ?? q.gewoon) === w ? [] : [`${q.naam.toLowerCase()} ${plusTekst(k, w)}`];
   });

@@ -1,7 +1,7 @@
 /** Het valt mee: wie ter plaatse is, ziet dat niet iedereen nodig is, en de rest kan terug. */
 import { type Eenheid, LEIDING, type Rol, ROLDIENST, vast } from '../eenheden';
 import { type Melding, soort, type Waar } from '../meldingen';
-import { realismeRegels } from '../regels';
+import { plus, realismeRegels } from '../regels';
 import { eenheid, kans, noteer } from './basis';
 import { goedePlek, nodigNu, tekort } from './kiezen';
 import { patienten } from './patient';
@@ -10,8 +10,6 @@ import type { Incident, Spel, Zaak } from './types';
 
 /** Zo lang kijkt een eenheid eerst rond. */
 const KIJKT = 25;
-/** Kans in procenten dat ze het melden. Het beheer maakt die groter of kleiner met onverwachte gebeurtenissen. */
-const MELDT = 80;
 
 const aantal = (l: { n: number }[]): number => l.reduce((a, x) => a + x.n, 0);
 const rolVan = (id: string): Rol => vast(id).rol;
@@ -65,7 +63,7 @@ export function stapMeevaller(s: Spel, z: Zaak, m: Melding, w: Waar, incs: Incid
   const weg = teveel(s, z, mee).filter((x) => !bijna(s, x));
   if (!weg.length) return;
   z.mee = { op: s.tijd, wie: [] };
-  if (kans(s) * 10000 >= MELDT * realismeRegels().onverwacht) return;
+  if (kans(s) * 10000 >= plus().meeKans * realismeRegels().onverwacht) return;
   z.mee.wie = weg;
   const namen = weg.length > 1 ? `${weg.slice(0, -1).join(', ')} en ${weg.at(-1)} kunnen` : `${weg[0]} kan`;
   praat(s, spreker.e, `Het valt hier mee. ${namen} terug.`, { vraag: true, incident: spreker.i.id, soort: 'mee' });

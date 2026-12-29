@@ -251,7 +251,16 @@ export class Zaal extends DurableObject<ZaalEnv> {
       } catch {
         return json({ fout: 'Onleesbaar' }, 400);
       }
-      if (!mag(a?.d === 'bericht' ? 'berichten' : a?.d === 'premium' ? 'premium' : 'regels')) return MAGNIET;
+      if (
+        !mag(
+          a?.d === 'bericht'
+            ? 'berichten'
+            : a?.d === 'premium' || (a?.d === 'gewoon' && String(a.id).startsWith('premium'))
+              ? 'premium'
+              : 'regels',
+        )
+      )
+        return MAGNIET;
       const u = doeRegels(
         await this.regels(),
         a,

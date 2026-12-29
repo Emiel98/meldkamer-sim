@@ -8,7 +8,7 @@ import { korter, lesTik } from '../les';
 import { melding, type Melding, soort, vindMelding, type Waar, waarVan } from '../meldingen';
 import { zegtEenheid } from '../praat';
 import { hooguit, plus, realismeRegels } from '../regels';
-import { opRit, type Routes, schatRit, VERTREKT } from '../route';
+import { opRit, type Routes, schatRit, vertrekMaal } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
 import { hierna, rijDoor, wachtOp } from './alarm';
 import { helpers, hulpMaal, kanHelpen } from './meehelpen';
@@ -214,7 +214,7 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     if (q && !q.uit && s.tijd >= q.op) {
       q.uit = q.goed ? 'ok' : 'mis';
       e.mislukt = !q.goed;
-      if (q.goed) e.tot = s.tijd + (e.rit || e.plek !== v.thuis ? 6 : v.uitruk) * VERTREKT[i.prio ?? 2];
+      if (q.goed) e.tot = s.tijd + (e.rit || e.plek !== v.thuis ? 6 : v.uitruk) * vertrekMaal(i.prio ?? 2);
       else noteer(s, i, 'SYS', `Alarmering van ${e.id} is mislukt`);
     }
     if (i.plek && e.tot !== undefined && s.tijd >= e.tot) {

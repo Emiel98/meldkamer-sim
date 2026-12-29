@@ -35,8 +35,6 @@ interface Zaakdeel {
   lastig?: Lastigstand;
 }
 
-/** Zo vaak is een nieuwe melding een lastige, als de speler daaraan toe is. */
-export const LASTIGKANS = 0.15;
 /** De tweede beller komt zo snel erachteraan. */
 export const TWEEDE = 3;
 

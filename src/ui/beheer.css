@@ -518,3 +518,77 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Alle instellingen op een rij */
+.instelrij {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 112px;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  border-top: 1px solid var(--lijn);
+}
+.beheerin .instelrij .naar {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  text-align: left;
+}
+.instelrij .naar svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--s);
+}
+.instelrij .naar:hover span {
+  text-decoration: underline;
+}
+.instelrij .instelnu {
+  font-size: 16px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.instelrij .instelnu small {
+  display: block;
+  color: var(--s);
+  font-size: 14px;
+}
+.instelrij > .knop {
+  padding: 0 10px;
+}
+.instelrij.anders {
+  box-shadow: inset 3px 0 0 #f2b134;
+}
+.instelrij:not(.anders) .instelnu {
+  grid-column: 2 / 4;
+}
+@media (max-width: 599px) {
+  .instelrij.anders {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 4px 10px;
+    gap: 2px 12px;
+  }
+  .instelrij.anders .naar {
+    grid-column: 1 / 3;
+  }
+  .instelrij.anders .instelnu {
+    text-align: left;
+  }
+  .instelrij:not(.anders) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .instelrij:not(.anders) .instelnu {
+    grid-column: 2;
+    max-width: 45vw;
+  }
+}
+@media (max-width: 599px) {
+  .alleskies select {
+    flex: 1 1 100%;
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}

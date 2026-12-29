@@ -2,7 +2,7 @@ import { vast, type Dienst, type Rol, type Status } from './eenheden';
 import { adressen, afstandM, plek, type LL } from './gebied';
 import { rijMaal } from './bijzonder';
 import type { Spel } from './sim';
-import { schatRit, VERTREKT, wagensoort } from './route';
+import { schatRit, vertrekMaal, wagensoort } from './route';
 
 /** Dekking: waar komt je eerste voertuig op tijd, en waar niet? Alles is een schatting met prioriteit 1, want routes opvragen voor een heel gebied kan niet. */
 export const DEKROL: Record<Dienst, Rol[]> = { am: ['AMB', 'RR'], br: ['TS'], po: ['NH', 'VK'] };
@@ -24,9 +24,9 @@ export function bronnen(s: Spel, d: Dienst, nu: boolean): Dekbron[] {
     if (v.weg || !DEKROL[d].includes(v.rol)) return [];
     if (nu)
       return VRIJ.includes(e.status) && !e.incident
-        ? [{ ll: e.ll, uitruk: (e.status === 'OP' ? v.uitruk : 10) * VERTREKT[1], rol: v.rol }]
+        ? [{ ll: e.ll, uitruk: (e.status === 'OP' ? v.uitruk : 10) * vertrekMaal(1), rol: v.rol }]
         : [];
-    return [{ ll: plek(v.thuis).ll, uitruk: v.uitruk * VERTREKT[1], rol: v.rol }];
+    return [{ ll: plek(v.thuis).ll, uitruk: v.uitruk * vertrekMaal(1), rol: v.rol }];
   });
 }
 /** Tijd in seconden tot de eerste er is, of oneindig zonder voertuig. */

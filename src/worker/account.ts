@@ -627,7 +627,10 @@ export class Speler extends DurableObject<AccountEnv> {
   > {
     const m = await this.binnen(token);
     if ('fout' in m) return m;
-    const s = (await this.ctx.storage.get<Stand>('stand')) ?? LEEG;
+    const s = (await this.ctx.storage.get<Stand>('stand')) ?? LEEG,
+      stand = await this.niveau(regels);
+    metRegels(regels);
+    const niveau = niveauInfo(stand);
     return {
       naam: m.naam,
       keur: (await this.ctx.storage.get<string>('keur')) ?? null,
@@ -639,7 +642,7 @@ export class Speler extends DurableObject<AccountEnv> {
       korps: await this.korpsTekst(regels),
       waarschuwing: (await this.waarsch()).filter((x) => !x.gelezen).map(({ t, tekst }) => ({ t, tekst }))[0] ?? null,
       premium: m.premium ?? null,
-      niveau: niveauInfo(await this.niveau()),
+      niveau,
     };
   }
   async bewaar(
@@ -663,11 +666,12 @@ export class Speler extends DurableObject<AccountEnv> {
   }
 
   /** Het niveau hoort bij de speler, niet bij het korps. Wie opnieuw begint, houdt het dus. De eerste keer rekent de server het uit met wat er al was. */
-  private async niveau(): Promise<Niveaustand> {
+  private async niveau(regels: string): Promise<Niveaustand> {
     const heeft = await this.ctx.storage.get<Niveaustand>('niveau');
     if (heeft) return heeft;
     const korps = await this.ctx.storage.get<Korps>('korps'),
       boek = (await this.ctx.storage.get<Dienstcijfer[]>('boek')) ?? [];
+    metRegels(regels);
     const nieuw = beginNiveau(korps?.missies ?? 0, boek);
     await this.ctx.storage.put('niveau', nieuw);
     return nieuw;
@@ -741,7 +745,8 @@ export class Speler extends DurableObject<AccountEnv> {
       { tot: magTot(bewijs, nu), uur: Math.round(bewijs.per * 1.25), vanaf: bewijs.vanaf },
     );
     const betaald = items.filter((_, i) => r.per[i] >= 0);
-    const was = await this.niveau();
+    const was = await this.niveau(regels);
+    metRegels(regels);
     const stand = items.reduce((a, x, i) => (r.per[i] > 0 ? telNiveau(a, x.c) : a), was);
     const oordeel = controleer(
       controle,

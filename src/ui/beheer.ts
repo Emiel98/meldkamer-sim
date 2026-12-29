@@ -24,6 +24,7 @@ export type Tab =
   | 'erger'
   | 'realisme'
   | 'extra'
+  | 'alles'
   | 'inzet'
   | 'nu'
   | 'inbox'

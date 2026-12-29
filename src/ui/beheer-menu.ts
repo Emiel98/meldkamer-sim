@@ -4,6 +4,8 @@ import { MELDINGEN, soort } from '../spel/meldingen';
 import { loopt } from '../spel/regels';
 import { vlak } from '../spel/zoek';
 import { beheer, haalAccounts, mag, type Tab } from './beheer';
+import { PLUSBLAD, type Plusblad } from '../spel/plus';
+import { zetExtrablad } from './beheer-extra';
 import { zetGroeiblad } from './beheer-groei';
 import { naarTab, openSpeler, toonMelding } from './beheer-delen';
 import { delenVoor, NODIG, ONDERIN, plekVan, zoekWijzer, type Deel, type Tabblad, type Wijzer } from './beheer-wijzer';
@@ -43,6 +45,7 @@ const TABICOON: Record<Tab, TemplateResult> = {
   groei: ic.groei,
   posten: ic.gebouw,
   premium: ic.kroon,
+  alles: ic.schuif,
   toegang: ic.mens,
   log: ic.lijst,
   test: ic.speel,
@@ -101,9 +104,10 @@ function wijsAan(tekst: string, keer = 0): void {
     easing: 'ease-in',
   });
 }
-const gaNaar = (x: Wijzer) =>
+export const gaNaar = (x: Wijzer) =>
   klaar(() => {
-    if (x.blad) zetGroeiblad(x.blad);
+    if (x.blad === 'treden' || x.blad === 'gebied') zetGroeiblad(x.blad);
+    else if (x.blad && x.blad in PLUSBLAD) zetExtrablad(x.blad satisfies Plusblad);
     naarTab(x.t);
     if (x.bij) setTimeout(() => wijsAan(x.bij!), 60);
   });

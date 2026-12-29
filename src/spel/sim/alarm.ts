@@ -6,7 +6,7 @@ import { DIENST, DIENSTEN, type Eenheid, type Rol, type Spraak, vast } from '../
 import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
 import { type Melding, soort } from '../meldingen';
-import { type Prio, ritSec, type Routes, schatRit, VERTREKT, wagensoort } from '../route';
+import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } from '../route';
 import { hooguit } from '../regels';
 import { helpers, hulpMaal } from './meehelpen';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
@@ -102,7 +102,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
     prio = i.prio ?? 2,
     heen =
       e.status === 'AL'
-        ? (tot ?? v.uitruk * VERTREKT[prio] + 5) + rijSec(s, e.plek, i.plek, prio, v.rol, bekend)
+        ? (tot ?? v.uitruk * vertrekMaal(prio) + 5) + rijSec(s, e.plek, i.plek, prio, v.rol, bekend)
         : rest;
   if (e.status === 'TP' && tot !== undefined) return { sec: tot, plek: i.plek }; // Onderweg weet nog niemand dat het adres niet klopt of dat er niets aan de hand is, dus dat verklapt de schatting niet.
   if (!goedePlek(i, w)) return e.status === 'TP' ? null : { sec: heen + hooguit(m.duur), plek: i.plek };
@@ -140,7 +140,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       x.status === 'AR' && x.rit
         ? Math.max(0, x.rit.begon + x.rit.duur - s.tijd)
         : x.status === 'AL'
-          ? vast(x.id).uitruk * VERTREKT[prio] + rijSec(s, x.plek, i.plek!, prio, vast(x.id).rol)
+          ? vast(x.id).uitruk * vertrekMaal(prio) + rijSec(s, x.plek, i.plek!, prio, vast(x.id).rol)
           : 0,
     mee = i.eenheden.map((x) => eenheid(s, x)).sort((x, y) => komt(x) - komt(y)),
     er = z.geweest.map((x) => vast(x).rol);

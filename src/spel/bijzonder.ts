@@ -2,6 +2,7 @@ import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
 import { wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
+import { plus } from './regels';
 import { haltes } from './ronde';
 import { duur as ritDuur, opRit, type Routes } from './route';
 import {
@@ -35,9 +36,21 @@ export interface Weer {
   regen: number;
   tekst: string;
 }
-const WEERMAAL: Record<Weertype | '', number> = { '': 1, droog: 1, regen: 1.06, storm: 1.1, mist: 1.18, glad: 1.35 };
+/** Welke instelling bij dit weer hoort. Bij droog weer is er geen. */
+const WEERRIT: Record<Weertype | '', 'rijRegen' | 'rijStorm' | 'rijMist' | 'rijGlad' | null> = {
+  '': null,
+  droog: null,
+  regen: 'rijRegen',
+  storm: 'rijStorm',
+  mist: 'rijMist',
+  glad: 'rijGlad',
+};
 /** Hoeveel langer een rit duurt: de instelling van de speler, en gladheid, mist, regen of storm. */
-export const rijMaal = (s: Spel): number => (s.opties.rijtijd / 100) * WEERMAAL[s.weer?.soort ?? ''];
+export const rijMaal = (s: Spel): number => {
+  const p = plus(),
+    w = WEERRIT[s.weer?.soort ?? ''];
+  return (s.opties.rijtijd / 100) * (p.rijTijd / 100) * (w ? p[w] / 100 : 1);
+};
 export const WEERTEKST: Record<Weertype | '', string> = {
   '': '',
   droog: 'Droog en warm: meer kans op natuurbrand',
@@ -125,7 +138,7 @@ export function keurWeer(x: unknown): Weer | null {
   return w &&
     typeof w === 'object' &&
     typeof w.soort === 'string' &&
-    Object.hasOwn(WEERMAAL, w.soort) &&
+    Object.hasOwn(WEERRIT, w.soort) &&
     g(w.temp, -40, 50) &&
     g(w.wind, 0, 250) &&
     g(w.regen, 0, 200) &&

@@ -1,4 +1,5 @@
 import { MELDINGEN } from '../src/spel/meldingen';
+import { PLUSGROEP, PLUSVELDEN } from '../src/spel/plus';
 import { proefbaar, proefId } from '../src/spel/proef';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -45,6 +46,7 @@ describe('indeling van het beheer', () => {
       erger: 'regels',
       realisme: 'regels',
       extra: 'regels',
+      alles: 'regels',
       test: 'regels',
       inzet: 'regels',
       meldingen: 'regels',
@@ -107,10 +109,14 @@ describe('zoeken in het beheer', () => {
       'beheer-toegang',
       'beheer-week',
       'beheer-test',
+      'beheer-alles',
     ]
       .map(lees)
       .join('\n')
-      .concat(readFileSync(new URL('../src/spel/plus.ts', import.meta.url), 'utf8'));
+      .concat(
+        ...Object.values(PLUSVELDEN).map((q) => `\n${q.naam}`),
+        ...Object.values(PLUSGROEP).map((q) => `\n${q.naam}`),
+      );
     // namen van voertuigen, posten en diensten komen uit het spel zelf
     for (const x of WIJZERS.filter(
       (y) => y.bij && !y.naam.startsWith('Prijs van ') && !y.naam.startsWith('Prijzen van '),

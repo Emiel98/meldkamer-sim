@@ -49,7 +49,8 @@ Ga naar `/beheer`.
 - **Vandaag:** wie speelt er, problemen van spelers, en bij **Status** of alles werkt en welke versie er draait.
 - **Spelers:** een korps aanpassen, waarschuwen, blokkeren, overal uitloggen of een reservekopie terugzetten.
 - **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon, cijfers en hoe lang een melding duurt: de werktijd, hoeveel extra voertuigen schelen, hoeveel er meehelpen en een maximum. Kijk je mee met een speler, dan staat bij een open incident hoe lang het ongeveer nog duurt. De speler ziet dat niet.
-- **Acties, Extra:** onderdelen van het spel aan of uit zetten en instellen, zoals de cellen.
+- **Acties, Extra:** onderdelen van het spel aan of uit zetten en instellen, zoals de cellen. Hier staan ook rijtijden, uitruktijden, ervaring, onderhoud, kansen, patiënten, salaris per prioriteit en niveaus.
+- **Systeem, Instellingen:** alle instellingen op een rij. Je ziet wat er nu geldt en wat gewoon is. Met **Zet terug** krijgt een instelling zijn gewone waarde, en onderaan zet je alles in één keer terug.
 - **Geld en groei:** prijzen, begin, groei en premium.
 - **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

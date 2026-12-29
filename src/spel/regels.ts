@@ -6,8 +6,9 @@ import { eventBekend, eventLoopt, keurEvent, type Evenement } from './event';
 import { gebiedVerschil, keurGebied, MKNAAM, STANDAARDGEBIED, type GebiedRegels } from './gebieden';
 import { keurGroei, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from './groei';
 import { MELDINGEN, soort } from './meldingen';
+import { zetGewoon } from './instellingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
-import { keurPlus, plusVerschil, STANDAARDPLUS, type PlusRegels } from './plus';
+import { keurPlus, plusFout, plusVerschil, STANDAARDPLUS, type PlusRegels } from './plus';
 import { PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type Premiumdeel, type PremiumRegels } from './premium';
 import type { Nederland, Post, Postsoort } from './nederland';
 import { keurRealisme, realismeVerschil, STANDAARDREALISME, type RealismeRegels } from './realisme';
@@ -245,6 +246,8 @@ export type RegelActie =
     }
   | { d: 'realisme'; realisme: unknown }
   | { d: 'plus'; plus: unknown }
+  /** één instelling terug naar gewoon, of `alles` */
+  | { d: 'gewoon'; id: string }
   | { d: 'erger'; aan?: unknown; kans?: unknown; laat?: unknown }
   | { d: 'melding'; melding: unknown }
   | { d: 'meldingweg'; id: string }
@@ -295,6 +298,7 @@ export interface Gewoon {
   wagen: Record<Rol, number>;
   post: Record<Postsoort, number>;
   les: Record<Spec, number>;
+  /** hoe posten en opleidingen heten */ naam: { post: Record<Postsoort, string>; les: Record<Spec, string> };
 }
 const euro = (n: number): string => `€ ${n.toLocaleString('nl-NL')}`;
 /** Voert één wijziging van de beheerder uit. `wat` komt in het logboek. */
@@ -509,12 +513,16 @@ export function doeRegels(
       const nieuw = { ...oud.plus, ...n };
       // Wat weer gewoon is, hoeft niet bewaard te blijven.
       for (const k of Object.keys((a.plus ?? {}) as object)) if (!(k in n)) delete nieuw[k as keyof PlusRegels];
+      const mis = plusFout(nieuw);
+      if (mis) return { fout: mis };
       const wat = plusVerschil(oud.plus ?? {}, nieuw);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       if (Object.keys(nieuw).length) r.plus = nieuw;
       else delete r.plus;
       return { r, wat: `Extra: ${wat.join(', ')}` };
     }
+    case 'gewoon':
+      return zetGewoon(r, String(a.id ?? ''), gewoon);
     case 'drone': {
       const o = oud.drone ?? STANDAARDDRONE,
         p = (a.procent ?? {}) as Record<string, unknown>,

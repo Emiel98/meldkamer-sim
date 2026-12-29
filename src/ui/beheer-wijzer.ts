@@ -1,7 +1,7 @@
 import type { Recht } from '../spel/beheerders';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
 import { OPLEIDING, POSTSOORT, SPECS, WAGEN } from '../spel/korps';
-import { PLUSGROEP, PLUSVELD, type Plusgroep, type Plusveld } from '../spel/plus';
+import { PLUSGROEP, PLUSVELD, type Plusblad, type Plusgroep, type Plusveld } from '../spel/plus';
 import type { Postsoort } from '../spel/nederland';
 import { past, vlak } from '../spel/zoek';
 import type { Tab } from './beheer';
@@ -70,6 +70,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     deel: 'systeem',
     naam: 'Systeem',
     tabs: [
+      { t: 'alles', naam: 'Instellingen', vol: 'Alle instellingen' },
       { t: 'toegang', naam: 'Beheerders' },
       { t: 'log', naam: 'Logboek' },
       { t: 'test', naam: 'Testcentrum' },
@@ -94,6 +95,7 @@ export const NODIG: Partial<Record<Tab, Recht>> = {
   erger: 'regels',
   realisme: 'regels',
   extra: 'regels',
+  alles: 'regels',
   inzet: 'regels',
   test: 'regels',
   meldingen: 'regels',
@@ -116,7 +118,7 @@ export interface Wijzer {
   t: Tab;
   naam: string;
   bij?: string;
-  /** blad binnen het tabblad dat eerst open moet */ blad?: 'treden' | 'gebied';
+  /** blad binnen het tabblad dat eerst open moet */ blad?: 'treden' | 'gebied' | Plusblad;
   /** andere woorden waarmee iemand dit zoekt */ ook?: string;
 }
 const w = (t: Tab, naam: string, bij = '', ook = ''): Wijzer => ({ t, naam, ...(bij ? { bij } : {}), ook });
@@ -203,6 +205,12 @@ const VAST: Wijzer[] = [
   w('posten', 'Post toevoegen of verbergen', '', 'bureau kazerne ambulancepost nieuw locatie'),
   w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone paneel aan uit'),
   w('premium', 'Wie premium heeft', 'Wie heeft premium?', 'geven spelers'),
+  w(
+    'alles',
+    'Wat er is aangepast',
+    'Alle instellingen',
+    'terugzetten gewoon standaard herstellen reset overzicht wijzigingen',
+  ),
   w('toegang', 'Beheerder uitnodigen', '', 'rechten toegang nieuw'),
   w('toegang', 'Mijn wachtwoord en inloggen in twee stappen', 'Jouw account', 'account code uitloggen beveiliging'),
   w('test', 'Testcentrum', 'Meldingen naspelen', 'testen proef controleren controle nakijken alle meldingen'),
@@ -227,10 +235,12 @@ const PRIJS: Wijzer[] = [
   ...DIENSTEN.map((d) => w('prijzen', `Prijzen van ${DIENST[d].toLowerCase()}`, DIENST[d], 'kosten kopen')),
 ];
 /** Elk getal van een extra onderdeel is op naam te vinden. */
-const EXTRA: Wijzer[] = (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) => [
-  w('extra', PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
-  ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) => w('extra', q.naam, q.naam, PLUSGROEP[g].naam)),
-]);
+const EXTRA: Wijzer[] = (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) =>
+  [
+    w('extra', PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
+    ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) => w('extra', q.naam, q.naam, PLUSGROEP[g].naam)),
+  ].map((x) => ({ ...x, blad: PLUSGROEP[g].blad })),
+);
 export const WIJZERS: Wijzer[] = [...VAST, ...PRIJS, ...EXTRA];
 
 const woorden = (t: string): string[] => vlak(t).split(' ').filter(Boolean);

@@ -4,7 +4,6 @@ import { type Eenheid, eigenVloot, heeftDienst, type Rol, type Vast, vloot } fro
 import { gebruikEigen } from '../eigen';
 import { plek, plekken, ziekenhuizen } from '../gebied';
 import { type Belasting, drukteNaar, gebruik, OPTIES, perUur, STANDAARD } from '../kamer';
-import { LASTIGKANS } from '../lastig';
 import { nieuweLes } from '../les';
 import {
   type Cat,
@@ -19,6 +18,7 @@ import {
   waarVan,
   WAREN,
 } from '../meldingen';
+import { plus } from '../regels';
 import { keurGrens } from '../premium';
 import { isUitgaan, pastNu, uitgaansKans } from '../wanneer';
 import type { Afd } from '../zorg';
@@ -210,11 +210,11 @@ export function opnieuwPlannen(s: Spel): void {
 }
 
 function kies(s: Spel, cat: Cat, t: number): void {
-  if (cat === 'po' && kans(s) < 0.08 && vloot().filter((v) => JAAGT.includes(v.rol)).length > 2) {
+  if (cat === 'po' && kans(s) < plus().jachtKans / 100 && vloot().filter((v) => JAAGT.includes(v.rol)).length > 2) {
     s.rooster.push({ t, m: 'achtervolging', w: 0 });
     return;
   }
-  if (s.lastig && kans(s) < LASTIGKANS) {
+  if (s.lastig && kans(s) < plus().lastigKans / 100) {
     const l = MELDINGEN.filter(
       (m) =>
         m.lastig &&
@@ -235,8 +235,8 @@ function kies(s: Spel, cat: Cat, t: number): void {
     weer = pot.filter((m) => m.weer);
   // Uitgaansleven komt alleen vaker zolang er nieuwe zijn, zodat dezelfde niet terugkomt.
   const uit = pot.filter((m) => isUitgaan(m) && !s.recent.includes(m.id));
-  if (nu.length && kans(s) < 0.6) pot = nu;
-  else if (weer.length && kans(s) < 0.4) pot = weer;
+  if (nu.length && kans(s) < plus().feestKans / 100) pot = nu;
+  else if (weer.length && kans(s) < plus().weerKans / 100) pot = weer;
   else if (uit.length && kans(s) < uitgaansKans(uurNu(s, t), dagNu(s, t).getUTCDay())) pot = uit;
   if (!pot.length) return;
   const lijst = langstGeleden(s, pot);
