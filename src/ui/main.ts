@@ -52,7 +52,8 @@ import {
 } from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
-import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
+import { rapport } from './rapport';
+import { gaVerder, beginscherm, wachtOpSamen } from './start';
 import { kijkVersie, verversPagina, weerOpen } from './versie';
 import { alsWeg } from './live';
 import {

@@ -13,7 +13,7 @@
 4. **Maak incident.** Belt iemand over iets wat al loopt, kies dan **Koppel aan een incident**. Heb je er al twee gemaakt, dan kun je ze bij **Gegevens** samenvoegen.
 5. **Stuur eenheden.** Neem het voorstel over of kies zelf, en alarmeer. De balk bij het incident laat zien hoever ze zijn.
 6. **Luister naar de portofoon.** Eenheden vragen soms om meer hulp of om informatie. Valt het mee, dan zeggen ze wie er terug kan. Kies dan **Stuur terug**.
-7. **Sluit af** als alles klaar is. Je krijgt een cijfer. Met **Bekijk waarom** zie je wat je kunt verbeteren.
+7. **Sluit af** als alles klaar is. Je krijgt een cijfer. Met **Bekijk waarom** zie je wat je kunt verbeteren. Na je dienst staat bovenaan hoe het ging, met al je meldingen eronder. Tik op een melding voor de uitleg.
 
 Wil je tijdens een gesprek iemand anders bellen, kies dan **In de wacht**. Bel bijvoorbeeld Rijkswaterstaat, haal de beller terug en vertel wie er komt.
 
@@ -147,5 +147,5 @@ Ga naar `/beheer`.
 - **Systeem, Instellingen:** alle instellingen op een rij. Je ziet wat er nu geldt en wat standaard is. Met **Zet terug** krijgt een instelling zijn standaardwaarde, en onderaan zet je alles in één keer terug.
 - **Nakijken:** bewaar je een instelling, dan zie je eerst wat er verandert, met de oude en de nieuwe waarde. Een getal dat veel afwijkt, valt op en moet je apart bevestigen. Daarna kun je de laatste wijziging terugdraaien, zolang er niets anders is veranderd.
 - **Geld en groei:** prijzen, begin, groei en premium. Bij **Begin** kies je per voertuig of een speler het gratis mag kiezen.
-- **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw.
+- **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw. Met **Melding versturen** zoek je een melding, kies je de plaats en, als dat bij die melding kan, of het erger wordt: toeval, nee, een beetje, erger of veel erger. Je ziet meteen wat er dan bij moet.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

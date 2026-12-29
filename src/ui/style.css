@@ -1358,25 +1358,247 @@ legend {
   color: var(--s) !important;
 }
 .rapport {
-  max-width: 860px;
+  max-width: 940px;
   margin: 0 auto;
-  padding: 26px 16px 60px;
-  display: grid;
-  gap: 14px;
-}
-.rapport h1 {
-  font-size: 34px;
-}
-.rapport .som {
+  padding: 0 16px 40px;
   display: flex;
-  gap: 16px;
-  align-items: center;
-  font-size: 18px;
+  flex-direction: column;
+  gap: 18px;
 }
-.rapport .som .cijfer {
-  width: 84px;
-  height: 84px;
-  font-size: 40px;
+/* De knop terug blijft altijd in beeld, hoe lang de lijst ook is. */
+.rapkop {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 -16px;
+  padding: 12px 16px;
+  background: var(--grond);
+  border-bottom: 1px solid var(--lijn);
+}
+.rapkop h1 {
+  font-size: 28px;
+}
+.rapkop .knop {
+  flex: none;
+  min-height: 46px;
+  padding: 0 18px;
+}
+.rapkop .kort {
+  display: none;
+}
+.rapstaat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px 26px;
+  padding: 20px;
+  background: var(--vak);
+}
+.rapcijfer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rapcijfer .cijfer {
+  width: 92px;
+  height: 92px;
+  font-size: 44px;
+}
+.rapcijfer p {
+  display: grid;
+  gap: 3px;
+}
+.rapcijfer p b {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.rapcijfer p span {
+  color: var(--s);
+}
+.raptegels {
+  grid-column: 1;
+  display: grid;
+  align-content: start;
+}
+.raptegels div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--lijn);
+}
+.raptegels small {
+  font-size: 15px;
+  color: var(--s);
+}
+.raptegels b {
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+.raptegels span {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--s);
+}
+.rapdelen {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.rapdelen h2,
+.raplijst h2 {
+  font-size: 19px;
+}
+.rapdelen dl {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 7px;
+}
+.rapdelen dl div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.rapdelen dd {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rapdelen i {
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(to right, var(--k) var(--n), #0e1a25 var(--n));
+}
+.rapport i.g {
+  --k: #5fdc8d;
+}
+.rapport i.m {
+  --k: #ffc35c;
+}
+.rapport i.s {
+  --k: #ff8d7e;
+}
+.raplijst {
+  display: grid;
+  gap: 6px;
+}
+.rapfilter {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+.rapbalk {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+.rapbalk i {
+  background: var(--k);
+}
+.rapknoppen {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.rapknoppen .knop {
+  min-height: 42px;
+  padding: 0 8px;
+  justify-content: center;
+}
+.rapknoppen i {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  background: var(--k);
+}
+.mrij > summary {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 12px 6px 6px;
+  background: var(--vak2);
+  cursor: pointer;
+  list-style: none;
+}
+.mrij > summary::-webkit-details-marker {
+  display: none;
+}
+.mrij > summary:hover {
+  background: #274259;
+}
+.mrij > summary svg {
+  grid-column: 4;
+  width: 18px;
+  height: 18px;
+  color: var(--s);
+}
+.mrij[open] > summary svg {
+  transform: rotate(90deg);
+}
+.mrij > summary .cijfer {
+  min-width: 48px;
+  height: 44px;
+  font-size: 19px;
+}
+.mwat {
+  display: grid;
+}
+.mwat :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mwat small {
+  color: var(--s);
+  font-size: 14px;
+}
+.mrij > .oordeel {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--vak);
+  padding: 12px 14px;
+}
+@media (max-width: 700px) {
+  .rapkop {
+    padding: 8px 16px;
+  }
+  .rapkop h1 {
+    font-size: 21px;
+  }
+  .rapkop .lang {
+    display: none;
+  }
+  .rapkop .kort {
+    display: inline;
+  }
+  .rapstaat {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+  .rapdelen {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .rapdelen dl div {
+    grid-template-columns: 126px minmax(0, 1fr);
+  }
+  .rapcijfer .cijfer {
+    width: 74px;
+    height: 74px;
+    font-size: 34px;
+  }
+  .rapknoppen {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 .instel {
   display: grid;

@@ -6,7 +6,7 @@ import { rijMaal } from '../bijzonder';
 import { liters } from '../tank';
 import { type Eenheid, eigenVloot, type Nodigrol, vast, type Vast, vliegt, nodigVraag } from '../eenheden';
 import { afstandM, plek } from '../gebied';
-import { melding, type Nodig, soort, type Waar } from '../meldingen';
+import { type Melding, melding, type Nodig, soort, type Waar } from '../meldingen';
 import { bijElkaar } from '../nodig';
 import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } from '../route';
 import { eenheid, zaakVan } from './basis';
@@ -136,9 +136,20 @@ export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
   });
 };
 
+/** Hulp om iemand te zoeken: een hond, soms met meer mensen, een boot of een helikopter. */
+const ZOEKT: Nodigrol[] = ['HG', 'NH', 'VK', 'KM', 'WO', 'TS', 'HEP'];
+const isHond = (x: Nodig): boolean => x.rol.every((r) => r === 'HG');
+export const zoekhulp = (l: Nodig[]): boolean =>
+  l.some(isHond) && l.every((x) => x.rol.every((r) => ZOEKT.includes(r)));
+/** Wat een eenheid later nog vraagt. Is de gezochte persoon al van boven gezien, dan hoeft er geen zoekhulp meer bij. */
+export const laterVan = (z: Zaak, m: Melding = melding(z.m)): Melding['later'] =>
+  z.vond && m.later && zoekhulp(m.later.nodig) ? undefined : m.later;
+
 export const nodigNu = (z: Zaak): Nodig[] => {
-  const m = melding(z.m);
-  return samen([...m.nodig, ...(z.laterGemeld !== undefined && m.later ? m.later.nodig : []), ...z.extra], z.id);
+  const m = melding(z.m),
+    later = laterVan(z, m),
+    begin = z.vond && m.nodig.some((x) => !isHond(x)) ? m.nodig.filter((x) => !isHond(x)) : m.nodig;
+  return samen([...begin, ...(z.laterGemeld !== undefined && later ? later.nodig : []), ...z.extra], z.id);
 };
 
 /** Zo begint een eenheid die alleen om een extra voertuig vraagt. */

@@ -5,7 +5,7 @@ import { korter } from '../les';
 import { hooguit } from '../regels';
 import type { Routes } from '../route';
 import { eenheid, noteer } from './basis';
-import { aanwezig, nodigNu, tekort } from './kiezen';
+import { aanwezig, laterVan, nodigNu, tekort } from './kiezen';
 import { praat } from './porto';
 import { los } from './rijden';
 import type { Incident, Spel, Zaak } from './types';
@@ -20,7 +20,14 @@ export interface Alvast {
 /** Wie er weg kan terwijl alleen de ambulance nog moet komen. Niets als het incident nog kan groeien of iedereen nodig is. */
 export function alvast(s: Spel, i: Incident, z: Zaak, m: Melding): Alvast | null {
   if (z.alvast !== undefined || i.zonder || i.compleet !== undefined || s.les) return null;
-  if (m.groot || m.jacht || m.cel || m.rit || (m.erger && !z.erger?.uit) || (m.later && z.laterGemeld === undefined))
+  if (
+    m.groot ||
+    m.jacht ||
+    m.cel ||
+    m.rit ||
+    (m.erger && !z.erger?.uit) ||
+    (laterVan(z, m) && z.laterGemeld === undefined)
+  )
     return null;
   if (s.incidenten.some((x) => x !== i && x.zaak === z.id && x.status === 'open')) return null;
   const mist = tekort(nodigNu(z), aanwezig(s, z));

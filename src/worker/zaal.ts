@@ -1,3 +1,4 @@
+import { isMaat } from '../spel/ergermaat';
 import { wijzigingen } from '../spel/instellingen';
 import { MEERSTRATEN } from '../spel/straatzoek';
 import type { Plek } from '../spel/gebied';
@@ -1259,7 +1260,12 @@ export class Zaal extends DurableObject<ZaalEnv> {
         const s = this.spelers()
           .map(this.wie)
           .find((y) => y?.r === 'speler' && y.id === q.id);
-        naar(s?.r === 'speler' && s.gast ? (this.leidt(s.code)?.id ?? '') : q.id, { t: 'melding', m: m.id, w: q.w });
+        naar(s?.r === 'speler' && s.gast ? (this.leidt(s.code)?.id ?? '') : q.id, {
+          t: 'melding',
+          m: m.id,
+          w: q.w,
+          ...(isMaat(q.e) && m.erger ? { e: q.e } : {}),
+        });
         await this.log(x.toestel, `Melding gestuurd naar ${this.naamBij(q.id)}`, ik.naam);
       }
     }

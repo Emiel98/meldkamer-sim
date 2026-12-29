@@ -6,7 +6,7 @@ import { type Dienst, nodigNaam } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import type { Lastigsoort } from './lastig';
-import { MELDINGEN, sleutelVan, soort, wortel, type Melding, type Nodig } from './meldingen';
+import { burgertip, MELDINGEN, sleutelVan, soort, wortel, type Melding, type Nodig } from './meldingen';
 import { droneRegels, DRONESOORT, ergerRegels, plus, prioKost } from './regels';
 import { vraag } from './vragen';
 import { EXTERN, externBij, patientenBij } from './zorg';
@@ -141,7 +141,7 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     );
   extra.push('Beantwoord vragen over de porto binnen 3 minuten');
   extra.push('Geef over de porto door wat de melder vertelde');
-  if (m.tip) extra.push('Vraag een signalement en start Burgernet');
+  if (burgertip(m)) extra.push('Vraag een signalement en start Burgernet');
   return { eis, extra };
 }
 export const overzicht = (): Overzicht[] =>

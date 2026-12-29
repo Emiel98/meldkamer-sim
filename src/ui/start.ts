@@ -1,8 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { STANDAARD } from '../spel/kamer';
-import { euro, type Korps } from '../spel/korps';
-import { klok, type Spel } from '../spel/sim';
+import { type Korps } from '../spel/korps';
 import type { Openbaar } from '../spel/live';
 import { regellinks } from './inloggen';
 import { acc, accountvenster, haalAccount, hervat, hervatbaar, inlogscherm, waarschuwing } from './account';
@@ -11,7 +10,6 @@ import {
   kamerVoorDienst,
   kiesscherm,
   korpsduur,
-  korpsnaam,
   korpsNu,
   dienstplek,
   korpsscherm,
@@ -19,29 +17,14 @@ import {
   vraagOpnieuw,
 } from './korps';
 import { vraagServer } from './net';
-import { begin, loonVoor, extraVoor, doeMee, naarBegin, wasBezig } from './regie';
+import { begin, doeMee, wasBezig } from './regie';
 import { klein } from '../spel/namen';
 import { avondkeuze, gekozenAvond } from './avond';
 import { topTempo } from './premium';
 import { smal } from './basis';
-import {
-  ACCOUNT,
-  bewaarKeur,
-  cijferKlas,
-  gemiddeld,
-  getal,
-  keur,
-  lees,
-  samen,
-  segment,
-  st,
-  ui,
-  venster,
-  ververs,
-} from './staat';
-import { jouwKleuren, jouwVinken, layoutkeuze, layoutvraag, stemkeuze } from './instel';
+import { ACCOUNT, bewaarKeur, keur, lees, samen, segment, st, ui, venster, ververs } from './staat';
+import { jouwKleuren, jouwVinken, layoutkeuze, stemkeuze } from './instel';
 import { stemmen } from './spraak';
-import { oordeel } from './oordeel';
 import { kijkPush, pushkeuze, pushTekst } from './push';
 import { uitnodigingBijSamen, uitnodigingen, vriendenvak, wachtend } from './vrienden';
 import { teamNieuw, teamvak } from './team';
@@ -293,12 +276,6 @@ export function beginscherm(): TemplateResult {
     )}${vouw('probleem', 'Probleem melden', 'De beheerder leest mee en laat iets weten', () => html`<p>Loopt er iets vast of klopt er iets niet? Schrijf het op, dan kijkt de beheerder ernaar. Hier zie je ook wat er met je eerdere meldingen is gebeurd.</p>${probleemknop('', 'vast', 'Meld een probleem')}`)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>`,
     voet: html`<div class="korpsvoet"><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.${ui.deel === 'instel' ? ' De adressen zijn echt, maar wat er gebeurt, de namen, prijzen en aantallen zijn verzonnen. Een beheerder kan meekijken met je dienst. Geef je hem je service-pin, dan zie je dat hij kijkt. Hij kan ook zonder pin meekijken, en dat zie je niet.' : ''}</p>${regellinks()}</div>`,
   })}${accountvenster()}${probleemvenster()}${waarschuwing()}${wilNieuw()}`;
-}
-export function rapport(x: Spel): TemplateResult {
-  const loon = samen.baas && x.loon && acc.info?.korps ? x.cijfers.map((c) => loonVoor(x, c)) : null,
-    som = loon?.reduce((a, b) => a + b.netto, 0) ?? 0,
-    bij = loon ? x.cijfers.reduce((a, _, i) => a + extraVoor(x, i), 0) : 0;
-  return html`<main class="rapport"><h1>Je dienst zit erop</h1>${x.cijfers.length ? html`<div class="som"><span class="cijfer ${cijferKlas(gemiddeld(x))}">${getal(gemiddeld(x))}</span><p>${samen.leden.length > 1 ? 'Jullie handelden' : 'Je handelde'} ${x.cijfers.length} ${x.cijfers.length === 1 ? 'melding' : 'meldingen'} af tussen ${klok(x, 0, false)} en ${klok(x, x.tijd, false)}.${loon ? html`<br />Je korps verdiende <b>${euro(som)}</b>${bij ? html`, en nog <b>${euro(bij)}</b> voor weekopdrachten` : nothing}.` : nothing}</p></div>${layoutvraag(x)}${x.cijfers.map((c, i) => oordeel(c, loon?.[i]))}` : html`<p>Er zijn geen meldingen afgerond.</p>`}<button class="knop groen" @click=${naarBegin}>${loon ? `Terug naar ${korpsnaam()}` : 'Terug naar het begin'}</button></main>`;
 }
 export const wachtOpSamen = (): TemplateResult =>
   html`<p class="laadt">${st.rol === 'gast' ? 'Je doet zo mee. Even wachten op de stand van de dienst.' : ''}</p>`;

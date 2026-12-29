@@ -5,7 +5,7 @@ import { rollenVan } from './meenemen';
 import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
-import { wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
+import { burgertip, wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
 import { plus } from './regels';
 import { haltes } from './ronde';
 import { duur as ritDuur, opRit, type Routes } from './route';
@@ -400,7 +400,7 @@ export function burgerhulp(s: Spel, i: Incident, wie: string): void {
 export function stapOmgeving(s: Spel, i: Incident, z: Zaak, m: Melding, goed: boolean): void {
   const b = z.burgernet;
   if (b && !b.uit && s.tijd >= b.op) {
-    const raak = goed && !!m.tip && b.weet && kans(s) < 0.75;
+    const raak = goed && burgertip(m) && b.weet && kans(s) < 0.75;
     b.uit = raak ? 'tip' : 'niets';
     const l = adressen().filter((p) => i.plek && p.id !== i.plek && afstandM(p.ll, plek(i.plek).ll) < 3500),
       p = l[Math.floor(kans(s) * l.length)];

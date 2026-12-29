@@ -1,7 +1,8 @@
 /** Vragen en opdrachten aan een eenheid, en wat die dan kan weten. */
+import { watErWas } from '../afloop';
 import { rollenVan } from '../meenemen';
 import { vanAgenda } from './agenda';
-import { type Eenheid, STATUS, vast, nodigVraag } from '../eenheden';
+import { type Eenheid, STATUS, vast, vliegt, nodigVraag } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { isAf } from '../instantie';
 import { feitVan } from '../lastig';
@@ -10,7 +11,7 @@ import { wieIs } from '../persoon';
 import type { Routes } from '../route';
 import { AFD, EXTERN, externBij } from '../zorg';
 import { eenheid, logt, minuten, noteer, wieNr, zaakVan } from './basis';
-import { aanwezig, goedePlek, nodigNu, tekort, vrij } from './kiezen';
+import { aanwezig, aanwezigen, goedePlek, nodigNu, tekort, vrij } from './kiezen';
 import { helpRest, patCode, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import { buiten, los, naarHuis, over } from './rijden';
@@ -86,7 +87,7 @@ export function weet(s: Spel, e: Eenheid): string[] {
   const mist = tekort(nodigNu(z), aanwezig(s, z));
   return [
     ...uit,
-    eersteVan(m, z.hoe),
+    z.vond ? 'De gezochte persoon is van boven gezien.' : watErWas(eersteVan(m, z.hoe), aanwezigen(s, z)),
     ...Object.values(m.feit)
       .slice(0, 8)
       .map((t) => `${vul(t, w)}.`),
@@ -103,6 +104,7 @@ export function weet(s: Spel, e: Eenheid): string[] {
 export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdracht, wie: string, eigen?: string): void {
   if (!e) return;
   const v = vast(e.id),
+    gaat = vliegt(v) ? 'vliegen' : 'rijden',
     i = s.incidenten.find((x) => x.id === e.incident),
     p = s.patienten.find((x) => x.id === e.pat);
   const zeg = (t: string, af = false) => zend(s, e, { tekst: t, af }, 3),
@@ -199,7 +201,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
         e.status === 'OV' || e.status === 'AZ'
           ? `Nog ${minuten(Math.max(1, Math.round(((e.tot ?? s.tijd) - s.tijd) / 60)))}, dan zijn wij vrij.`
           : e.rit && i
-            ? `Wij rijden nog ${minuten(over(s, e))}.`
+            ? `Wij ${gaat} nog ${minuten(over(s, e))}.`
             : echt && i?.klaarOp
               ? `Ongeveer ${nogTijd(s, e, i)}.`
               : echt
@@ -277,7 +279,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
         e.status === 'TP'
           ? `Wij zijn ter plaatse, ${plek(e.plek).straat}.`
           : e.rit
-            ? `Wij rijden nog, over ${minuten(over(s, e))} zijn we bij ${plek(e.rit.naar).straat}.`
+            ? `Wij ${gaat} nog, over ${minuten(over(s, e))} zijn we bij ${plek(e.rit.naar).straat}.`
             : e.status === 'AL'
               ? 'Wij stappen nu in.'
               : `Wij staan bij ${plekNaam(e.plek)}.`,
@@ -323,7 +325,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
                         : e.status === 'AL'
                           ? 'Wij stappen nu in.'
                           : e.rit
-                            ? `Wij rijden naar ${plekNaam(e.rit.naar)}. Nog ongeveer ${minuten(over(s, e))}.`
+                            ? `Wij ${gaat} naar ${plekNaam(e.rit.naar)}. Nog ongeveer ${minuten(over(s, e))}.`
                             : 'Rustig hier, wij zijn vrij.',
         );
       break;
@@ -372,7 +374,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
       vanAgenda(s, e.id);
       e.voorpost = undefined;
       naarHuis(s, r, e);
-      zeg('Begrepen, wij rijden terug.');
+      zeg(`Begrepen, wij ${gaat} terug.`);
       break;
     case 'uit':
       if (!vrij(e) || e.incident || e.rit) break;

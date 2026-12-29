@@ -1,3 +1,4 @@
+import type { Ergermaat } from './ergermaat';
 import type { Geheim } from './geheim';
 import type { Actie, Cijfer } from './sim';
 import type { Lap } from './sync';
@@ -51,7 +52,7 @@ export type NaarSpeler =
     }
   | /** er is iets nieuws in je team */ { t: 'team' }
   | { t: 'bericht'; tekst: string }
-  | { t: 'melding'; m: string; w: number }
+  | { t: 'melding'; m: string; w: number; e?: Ergermaat }
   | /** een beheerder wil meekijken: laat de speler zijn service-pin zien; een lege pin haalt dat weer weg */ {
       t: 'pin';
       pin: string;
@@ -70,7 +71,7 @@ export type VanBeheer =
       /** zonder pin, en zonder dat de speler het ziet */ stil?: boolean;
     }
   | { t: 'bericht'; /** leeg: iedereen die nu speelt */ id: string; tekst: string }
-  | { t: 'melding'; id: string; m: string; w: number };
+  | { t: 'melding'; id: string; m: string; w: number; e?: Ergermaat };
 export type NaarBeheer =
   | { t: 'lijst'; spelers: Aanwezig[] }
   | { t: 'stand'; id: string; p: Lap; ik?: string }

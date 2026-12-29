@@ -64,7 +64,7 @@ export function anderePrio(s: Spel, r: Routes, e: Eenheid, prio: Prio): boolean 
     praat(
       s,
       e,
-      `Wij rijden nu met prioriteit ${prio}${prio === 1 ? ' met zwaailicht en sirene' : ''}. Verwachte aanrijtijd: ongeveer ${over(s, e)} minuten.`,
+      `Wij ${vliegt(vast(e.id)) ? 'vliegen' : 'rijden'} nu met prioriteit ${prio}${prio === 1 && !vliegt(vast(e.id)) ? ' met zwaailicht en sirene' : ''}. Verwachte aanrijtijd: ongeveer ${over(s, e)} minuten.`,
       { incident: e.incident },
     );
   }

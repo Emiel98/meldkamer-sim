@@ -1,4 +1,5 @@
 import { vindMelding } from './meldingen';
+import { isMaat } from './ergermaat';
 import type { Spel } from './sim';
 import type { Lap } from './sync';
 
@@ -11,8 +12,8 @@ type Los = Record<string, unknown>;
 const los = (v: unknown): v is Los => !!v && typeof v === 'object' && !Array.isArray(v);
 /** Hele lijsten die alleen over straks gaan. De ander krijgt een lege lijst. In `recent` staat ook wat nog moet komen. */
 const LIJSTEN = ['rooster', 'straks', 'recent'];
-/** Losse velden van een zaak die verklappen wie er nog gaat bellen. */
-const VELDEN = ['dubbelOp', 'terugOp'];
+/** Losse velden van een zaak die verklappen wie er nog gaat bellen of dat het erger wordt. */
+const VELDEN = ['dubbelOp', 'terugOp', 'maat'];
 
 function zaakUit(z: Los): [Los, Los | null] {
   const open = { ...z },
@@ -73,6 +74,7 @@ export function vulAan(s: Spel, geheim: unknown): void {
       if (!z) continue;
       if (getal(v.dubbelOp)) z.dubbelOp = v.dubbelOp;
       if (getal(v.terugOp)) z.terugOp = v.terugOp;
+      if (isMaat(v.maat)) z.maat = v.maat;
       if (los(v.erger) && getal(v.erger.n) && getal(v.erger.op)) z.erger = v.erger as unknown as typeof z.erger;
     }
   }

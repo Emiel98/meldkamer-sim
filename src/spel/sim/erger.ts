@@ -2,11 +2,12 @@
 import { rollenVan } from '../meenemen';
 import { type Eenheid, type Nodigrol, vast } from '../eenheden';
 import type { Erger, Melding, Nodig } from '../meldingen';
+import { opMaat } from '../ergermaat';
 import { ergerRegels } from '../regels';
 import { praatMaal } from '../vakles';
 import { kans, noteer } from './basis';
 import { bel } from './gesprek';
-import { aanwezig, nodigNu, opsomming, samen, tekort } from './kiezen';
+import { aanwezig, nodigNu, opsomming, samen, tekort, zoekhulp } from './kiezen';
 import { patienten, terPlaatse } from './patient';
 import { praat } from './porto';
 import { wachtTot } from './cijfer';
@@ -19,7 +20,11 @@ const NA = 90;
 const grens = (m: Melding): number => (m.binnen * ergerRegels().laat) / 100;
 /** De volgende keer dat het erger kan worden, of niets. */
 const volgende = (z: Zaak, m: Melding): Erger | undefined =>
-  ergerRegels().aan && !z.erger?.uit ? m.erger?.[z.erger?.n ?? 0] : undefined;
+  z.maat !== 'nee' && (ergerRegels().aan || z.maat) && !z.erger?.uit ? stapVan(z, m, z.erger?.n ?? 0) : undefined;
+const stapVan = (z: Zaak, m: Melding, n: number): Erger | undefined => {
+  const e = m.erger?.[n];
+  return e && opMaat(m, e, z.maat);
+};
 const opLoop = (s: Spel, z: Zaak): string[] =>
   s.incidenten.filter((x) => x.zaak === z.id && x.status === 'open').flatMap((x) => x.eenheden);
 
@@ -88,9 +93,14 @@ export function stapErger(
   sinds: number | undefined,
 ): boolean {
   if (!m.erger) return false;
-  if (z.erger?.n && !z.erger.gemeld && eerste) meld(s, i, z, m.erger[z.erger.n - 1], eerste);
+  if (z.erger?.n && !z.erger.gemeld && eerste) meld(s, i, z, stapVan(z, m, z.erger.n - 1)!, eerste);
   const e = volgende(z, m);
   if (!e || sinds === undefined) return false;
+  // Wie gezocht werd, is al gevonden. Dan komt er geen zoekhulp meer bij.
+  if (z.vond && !z.maat && zoekhulp(e.nodig)) {
+    z.erger = { ...(z.erger ?? { n: 0, op: s.tijd }), uit: true };
+    return false;
+  }
   if (!eerste) {
     // Iedereen is alweer weg, dus dan verandert er niets meer.
     z.erger = { ...(z.erger ?? { n: 0, op: s.tijd }), uit: true };
@@ -108,13 +118,14 @@ export function stapErger(
   // Is alles wat dan nodig zou zijn er al, of rijdt het al, dan blijft het klein.
   if (
     !laat &&
+    !z.maat &&
     e.nodig.length &&
     !tekort(samen(werk([...nodigNu(z), ...e.nodig]), z.id), [...er, ...opRol(s, z)]).length
   ) {
     z.erger = { ...(z.erger ?? { n: 0, op: s.tijd }), uit: true, voor: true };
     return false;
   }
-  if (!laat && kans(s) * 100 >= ergerRegels().kans * praatMaal(terPlaatse(s, z.id))) {
+  if (!laat && !z.maat && kans(s) * 100 >= ergerRegels().kans * praatMaal(terPlaatse(s, z.id))) {
     if (mist) {
       // Er is nog niet genoeg hulp, dus het gevaar is nog niet voorbij.
       z.erger = { ...(z.erger ?? { n: 0 }), op: s.tijd };

@@ -1,9 +1,11 @@
 import { jaagt } from './bijzonder';
 import { hulpMaal } from './sim/meehelpen';
-import { vast, type Eenheid, type Rol } from './eenheden';
+import { rollenVan } from './meenemen';
+import { laterVan, nodigNu, opsomming, tekort } from './sim/kiezen';
+import { vast, type Eenheid, type Nodigrol, type Rol } from './eenheden';
 import { hash } from './korps';
 import { kamerNu } from './kamer';
-import { wortel, wortelSoort, type Melding } from './meldingen';
+import { melding, wortel, wortelSoort, type Melding } from './meldingen';
 import { hooguit, droneRegels, plus, type DroneSoort } from './regels';
 import { eenheid, klok, noteer, roep, uurNu, wieNr, zend, type Incident, type Spel, type Zaak } from './sim';
 
@@ -235,6 +237,45 @@ export function vondsten(soort: DroneSoort, vast_: VondstId[], prio: 1 | 2 | 3, 
 }
 /** Is deze persoon gevonden, dan hoeft niemand nog verder te zoeken. */
 const GEZOCHT: VondstId[] = ['zit', 'kind'];
+/** Wie van boven te zien is, en hoe de helikopter dat zegt. */
+const INBEELD: Partial<Record<VondstId, [wij: string, nog: string]>> = {
+  zit: ['Wij hebben de persoon gevonden.', 'Wij houden de persoon in beeld.'],
+  kind: ['Wij hebben het kind gevonden.', 'Wij houden het kind in beeld.'],
+  verstopt: ['Wij zien de verdachte zitten.', 'Wij houden de verdachte in beeld.'],
+};
+/** Wat de helikopter blijft zeggen zolang er niemand op de grond is. */
+export const inBeeld = (wat: string): string => INBEELD[wat as VondstId]?.[1] ?? 'Wij houden het in beeld.';
+/** Zit er bij deze zoektocht iemand die van boven te vinden is? */
+export const teVinden = (m: Melding, erger = false): VondstId | undefined =>
+  heliVondst(m, erger)?.find((x) => INBEELD[x]);
+/** De helikopter kan niet landen. Hij meldt wie hij vond en wacht op een eenheid op de grond. */
+export function heliVond(s: Spel, i: Incident, z: Zaak, m: Melding, hep: Eenheid, id: VondstId): void {
+  z.vond ??= { op: s.tijd, wat: id, heli: true };
+  // Moet er iemand naar de persoon kijken, dan vraagt hij meteen om een ambulance.
+  const zorg = m.later?.nodig.some((x) => x.rol.includes('AMB')) && laterVan(z, m);
+  if (zorg) z.laterGemeld ??= s.tijd;
+  const komt = komenEr(s, z),
+    mist = tekort(nodigNu(z), komt);
+  i.laatsteVraag = s.tijd;
+  zend(
+    s,
+    hep,
+    {
+      tekst: `${INBEELD[id]![0]} Wij kunnen hier niet landen en wachten op een eenheid op de grond.${mist.length ? ` Graag ${opsomming(mist)}.` : ''}${zorg ? ' Er moet iemand naar de persoon kijken.' : ''}`,
+      incident: i.id,
+      ...(mist.length ? { vraag: true, rol: mist[0].rol } : { af: true }),
+    },
+    2,
+  );
+}
+/** Wie er bij deze melding is of nog komt. */
+const komenEr = (s: Spel, z: Zaak): Nodigrol[] =>
+  [
+    ...new Set([
+      ...z.geweest,
+      ...s.incidenten.filter((x) => x.zaak === z.id && x.status === 'open').flatMap((x) => x.eenheden),
+    ]),
+  ].flatMap((x) => rollenVan(vast(x)));
 /** Een eigen melding krijgt het beeld van waar hij van is gemaakt, zolang hij over hetzelfde gaat. */
 const bijVan = (m: Melding): [DroneSoort, VondstId[]] | undefined =>
   wortelSoort(m) === m.soort[0] ? BIJ[wortel(m)] : undefined;
@@ -296,7 +337,7 @@ export function heliVondst(m: Melding, erger = false): VondstId[] | undefined {
   return HELIBIJ[w] ?? (HELILATER[w] ? (erger ? HELILATER[w] : undefined) : HELISOORT[m.soort[0]]);
 }
 /** Mag er nu iemand meekijken met de politiehelikopter? */
-const kanHeli = (s: Spel): boolean =>
+export const kanHeli = (s: Spel): boolean =>
   !!plus().heliAan &&
   !(plus().heliPremium && s.grens?.geenDrone) &&
   s.weer?.soort !== 'storm' &&
@@ -362,7 +403,7 @@ function stapHeli(s: Spel, i: Incident, z: Zaak, m: Melding): boolean {
     return true;
   }
   if (!hep || (d && d.stand !== 'wacht') || !kanHeli(s) || jaagt(s, i)) return false;
-  const vast_ = heliVondst(m, z.erger?.uit !== undefined);
+  const vast_ = heliVondst(m, !!z.erger?.n);
   // Is het werk al bijna klaar, dan heeft meekijken geen zin meer.
   if (!vast_ || (i.klaarOp !== undefined && i.klaarOp - s.tijd < 30)) return false;
   const zaad = d?.zaad ?? Math.floor(hash(s.begin | 0, Number(z.id.replace(/\D/g, '')) || 1, z.w, m.id.length)() * 1e9);
@@ -482,11 +523,16 @@ export function doeDrone(s: Spel, i: Incident, wat: 'kijk' | 'vlieg' | 'meld' | 
   if (!id || d.gezien.includes(id)) return;
   d.gezien.push(id);
   if (GEZOCHT.includes(id)) d.wat = [...d.gezien];
-  const v = VONDST[id],
+  const z = s.zaken[i.zaak],
+    v = VONDST[id],
     br = aanwezig(s, i).find((q) => BLUST.includes(vast(q.id).rol)),
     e = v.blus ? (br ?? erBij(s, i)) : erBij(s, i);
   noteer(s, i, wieNr(wie), `${d.heli ? 'Helikopter' : 'Drone'}: ${v.naam.toLowerCase()}`);
-  if (e) {
+  if (INBEELD[id]) z.vond ??= { op: s.tijd, wat: id, ...(d.heli ? { heli: true as const } : {}) };
+  if (e && isHeli(e) && INBEELD[id]) {
+    roep(s, e, wie, v.zeg);
+    heliVond(s, i, z, melding(z.m), e, id);
+  } else if (e) {
     roep(s, e, wie, v.zeg);
     zend(
       s,

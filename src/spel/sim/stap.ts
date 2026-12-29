@@ -1,10 +1,12 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
+import type { Ergermaat } from '../ergermaat';
 import { stapStof, stofMaal, stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
 import { basisRollen, heeftRol } from '../uitvoering';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
-import { droneMaal, stapDrone } from '../drone';
+import { watErWas } from '../afloop';
+import { droneMaal, heliVond, heliVondst, inBeeld, kanHeli, stapDrone, teVinden } from '../drone';
 import { stapWater, waterMaal, waterStraks } from '../water';
 import {
   DIENST,
@@ -16,6 +18,7 @@ import {
   STATUS,
   vast,
   type Vast,
+  vliegt,
   vloot,
   nodigDienst,
 } from '../eenheden';
@@ -44,6 +47,7 @@ import {
   aanwezigen,
   goedePlek,
   laterTekst,
+  laterVan,
   NOGNODIG,
   nodigNu,
   opsomming,
@@ -87,7 +91,7 @@ function vaker(s: Spel, p: number): boolean {
   return k > 0 && (k >= 1 || kans(s) < k);
 }
 /** Een nieuwe melding: vanaf nu gaat de telefoon. */
-export function komtBinnen(s: Spel, r: Routes, mid: string, w: number, waar?: Waar): void {
+export function komtBinnen(s: Spel, r: Routes, mid: string, w: number, waar?: Waar, maat?: Ergermaat): void {
   const zid = id(s, 'z'),
     m = melding(mid);
   s.zaken[zid] = {
@@ -100,6 +104,7 @@ export function komtBinnen(s: Spel, r: Routes, mid: string, w: number, waar?: Wa
     extern: {},
     geweest: [],
     ...(waar && !m.rit && !m.cel && !m.jacht ? { waar } : {}),
+    ...(maat && m.erger ? { maat } : {}),
     ...(m.dubbel && vaker(s, 1) ? { dubbelOp: s.tijd + 100 + kans(s) * 120 } : {}),
     ...(m.rit
       ? {
@@ -301,6 +306,45 @@ const komers = (s: Spel, i: Incident, z: Zaak): Vast[] =>
     ]),
   ].map(vast);
 const komenEr = (s: Spel, i: Incident, z: Zaak): Nodigrol[] => komers(s, i, z).flatMap(rollenVan);
+/** Zoveel seconden zoekt de helikopter zelf als niemand met de camera meekijkt. */
+const ZOEKTZELF = 150;
+/** Alleen de helikopter is er. Die kan zoeken en vinden, maar niet landen. Tot er iemand op de grond is, wacht hij en vraagt hij erom. Geeft waar zolang hij wacht. */
+function wachtOpGrond(s: Spel, r: Routes, i: Incident, z: Zaak, m: Melding, hep: Eenheid): boolean {
+  const mist = tekort(nodigNu(z), aanwezig(s, z));
+  if (!mist.length) return false;
+  if (i.zonder) {
+    if (s.tijd >= (i.klaarOp ?? 0) && !patienten(s, z.id).some((p) => p.status === 'plaats')) klaar(s, r, i, m);
+    return true;
+  }
+  const d = z.drone,
+    wat = teVinden(m, !!z.erger?.n);
+  if (
+    !z.vond &&
+    wat &&
+    s.weer?.soort !== 'mist' &&
+    (!d?.heli || d.stand === 'zelf') &&
+    s.tijd - Math.max(i.terplaatse[hep.id] ?? s.tijd, d?.heli ? d.actie : 0) > ZOEKTZELF
+  ) {
+    heliVond(s, i, z, m, hep, wat);
+    return true;
+  }
+  if (s.tijd - (i.laatsteVraag ?? i.terplaatse[hep.id] ?? s.tijd) <= 200) return true;
+  i.laatsteVraag = s.tijd;
+  const komt = tekort(nodigNu(z), komenEr(s, i, z));
+  if (!komt.length) return true;
+  if ((i.keer = (i.keer ?? 0) + 1) > 6) {
+    i.zonder = true;
+    i.klaarOp = s.tijd + 200;
+    praat(s, hep, 'Er komt niemand op de grond bij. Wij moeten zo terug om te tanken.', { incident: i.id });
+  } else
+    praat(
+      s,
+      hep,
+      `${z.vond ? inBeeld(z.vond.wat) : 'Wij zoeken nog.'} Er is ook iemand op de grond nodig. Graag ${opsomming(komt)}.`,
+      { vraag: true, incident: i.id, rol: komt[0].rol },
+    );
+  return true;
+}
 /** Eén incident: patiënten, extra hulp die nodig blijkt, en wanneer het klaar is. `gezien` onthoudt welke meldingen deze tel al aan de beurt waren. */
 function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<string>): void {
   if (i.status !== 'open') return;
@@ -328,11 +372,19 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     else verzorg(s, dt, r, z, m, w, incs);
   }
   if (m.cel) return;
-  const ter = incs.flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'),
-    eerste = ter.length ? eenheid(s, ter[0]) : undefined;
-  const sinds = Object.values(i.terplaatse).sort((a, b) => a - b)[0];
+  const zoekt = !m.jacht && !!heliVondst(m, !!z.erger?.n),
+    // Bij een zoektocht telt de helikopter niet als de eerste op de grond.
+    grond = (x: string): boolean => !zoekt || vast(x).rol !== 'HEP',
+    ter = incs.flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'),
+    wie = ter.find(grond) ?? ter[0],
+    eerste = wie ? eenheid(s, wie) : undefined;
+  const tijden = Object.entries(i.terplaatse),
+    beneden = tijden.filter(([x]) => grond(x)),
+    sinds = (beneden.length ? beneden : tijden).map(([, t]) => t).sort((a, b) => a - b)[0];
   if (incs[0] === i) stapDrone(s, i, z, m, eerste, sinds);
-  if (m.later && z.laterGemeld === undefined && eerste && sinds !== undefined && s.tijd - sinds > 70) {
+  if (zoekt && wie && !grond(wie) && wachtOpGrond(s, r, i, z, m, eenheid(s, wie))) return;
+  const later = laterVan(z, m);
+  if (later && z.laterGemeld === undefined && eerste && sinds !== undefined && s.tijd - sinds > 70) {
     z.laterGemeld = s.tijd;
     const mist = tekort(nodigNu(z), komenEr(s, i, z));
     // Is wat hij vraagt al onderweg, dan vraagt hij het niet nog een keer.
@@ -344,7 +396,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     });
     i.laatsteVraag = s.tijd;
   }
-  if (m.later && z.laterGemeld === undefined) return;
+  if (later && z.laterGemeld === undefined) return;
   const loopt = incs[0] === i && stapErger(s, i, z, m, eerste, sinds),
     dorst = incs[0] === i && stapWater(s, i, z, m, sinds, komers(s, i, z)),
     kijkt = incs[0] === i && stapStof(s, i, z, m, sinds, komers(s, i, z)),
@@ -556,9 +608,18 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     });
     return;
   }
+  const boven = (x: Vast): boolean => x.rol === 'HEP' && !m.jacht && !!heliVondst(m, !!z.erger?.n);
+  if (boven(vast(e.id))) {
+    i.terplaatse[e.id] ??= s.tijd;
+    i.aankomstPrio ??= i.prio;
+    // Met de camera erbij zegt hij dit zelf al.
+    if (!kanHeli(s)) praat(s, e, 'Wij hangen boven het zoekgebied en zoeken mee.', { incident: i.id });
+    return;
+  }
   const al = i.eenheden
       .filter((id) => id !== e.id && i.terplaatse[id] !== undefined && eenheid(s, id).status === 'TP')
-      .map((id) => vast(id)),
+      .map((id) => vast(id))
+      .filter((x) => !boven(x)),
     pat = patienten(s, z.id),
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
@@ -590,7 +651,7 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       er = al.some((x) => x.dienst === hoofd),
       eigen =
         nodigDienst(rol) === hoofd || !m.nodig.some((x) => x.rol.some((q) => nodigDienst(q) === hoofd && kanRol([q])));
-    const eerst = eersteVan(m, z.hoe),
+    const eerst = z.vond?.heli ? 'De helikopter wijst ons de weg.' : watErWas(eersteVan(m, z.hoe), [...al, ik]),
       // Is iedereen al geholpen of weg, dan ligt er niemand meer over wie deze eenheid iets kan zeggen.
       geholpen = pat.length > 0 && pat.every((p) => p.status !== 'plaats') && OVERPATIENT.test(eerst);
     if (eigen && !er)
@@ -628,7 +689,8 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
 
 export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
   const mee = s.incidenten.filter((x) => x.zaak === i.zaak && x.status === 'open'),
-    wie = mee.flatMap((x) => x.eenheden).find((x) => eenheid(s, x).status === 'TP');
+    er = mee.flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'),
+    wie = er.find((x) => vast(x).rol !== 'HEP') ?? er[0];
   const brengt = m.verdacht
     ? verdeel(
         mee
@@ -669,7 +731,7 @@ export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
       s,
       e,
       {
-        tekst: `Meldkamer, ${i.zonder ? 'wij hebben de melding zo goed mogelijk afgehandeld met de beschikbare eenheden' : 'de werkzaamheden ter plaatse zijn afgerond'}. ${door ? 'Wij rijden door naar de volgende melding.' : 'Wij komen weer beschikbaar.'} Het incident kan dicht.`,
+        tekst: `Meldkamer, ${i.zonder ? 'wij hebben de melding zo goed mogelijk afgehandeld met de beschikbare eenheden' : 'de werkzaamheden ter plaatse zijn afgerond'}. ${door ? `Wij ${vliegt(vast(e.id)) ? 'vliegen' : 'rijden'} door naar de volgende melding.` : 'Wij komen weer beschikbaar.'} Het incident kan dicht.`,
         incident: i.id,
       },
       1,

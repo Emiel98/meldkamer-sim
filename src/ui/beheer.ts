@@ -1,12 +1,6 @@
 import type { Teaminfo } from '../spel/team';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { plek } from '../spel/gebied';
-import { type Melding, melding, soort, stuurbaar, VERS, waarVan } from '../spel/meldingen';
-import { heeftPlek, past, tekort, vrij } from '../spel/sim';
-import { DIENST, vast, nodigDienst } from '../spel/eenheden';
-import { rollenVan } from '../spel/meenemen';
-import { heeftRol } from '../spel/uitvoering';
 import type { Aanwezig, Dienst as Klus, NaarBeheer, VanBeheer } from '../spel/live';
 import { Ontvanger } from '../spel/sync';
 import { ic } from './icons';
@@ -71,7 +65,7 @@ export const beheer = {
   /** problemen die nog niemand bekeek */ nieuw: 0,
   tab: 'nu' as Tab,
   bericht: '',
-  meld: '',
+  /** het venster om een melding te sturen staat open */ stuurt: false,
   gestuurd: '',
   /** kijk je ongezien mee? */ stil: false,
   /** speler waarbij je nog kiest hoe je meekijkt */ kiest: null as string | null,
@@ -224,6 +218,7 @@ function verbindBeheer(): void {
     },
   );
 }
+export const stuurRegie = (x: VanBeheer): void => regie?.stuur(x);
 export const isOpen = (): boolean => !!regie?.open;
 export const stuurBericht = (id: string, tekst: string): void => regie?.stuur({ t: 'bericht', id, tekst });
 export const uitgelogd = (): void => {
@@ -243,8 +238,7 @@ export function wilKijken(id: string): void {
 export function kijk(id: string | null, stil = false): void {
   beheer.kiest = null;
   beheer.stil = !!id && stil;
-  meldOpen = false;
-  meldZoek = meldDienst = meldType = beheer.meld = '';
+  beheer.stuurt = false;
   beheer.kijkt = id;
   neemStand(null);
   ontvanger.leeg();
@@ -254,7 +248,7 @@ export function kijk(id: string | null, stil = false): void {
   regie?.stuur(kijkBericht(id));
   ververs();
 }
-const naarPlek = (tekst: string): void => {
+export const naarPlek = (tekst: string): void => {
   beheer.gestuurd = tekst;
   setTimeout(() => {
     if (beheer.gestuurd === tekst) {
@@ -264,41 +258,6 @@ const naarPlek = (tekst: string): void => {
   }, 5000);
   ververs();
 };
-/** Zes nummers, elk in een andere plaats. Het adres zelf kiest het spel pas bij het sturen, zodat het steeds een ander is. */
-const plaatsenVoor = (m: Melding): number[] => {
-  if (m.jacht) return [0];
-  const had = new Set<string>(),
-    uit: number[] = [];
-  for (let w = VERS; w < VERS + 80 && uit.length < 6; w++) {
-    const p = plek(waarVan(m, w).plek).plaats;
-    if (!had.has(p)) {
-      had.add(p);
-      uit.push(w);
-    }
-  }
-  return uit;
-};
-/** Waarschuwt als de speler nu niemand vrij heeft voor deze melding. Sturen mag dan nog steeds. */
-function bezetTekst(id: string): TemplateResult | typeof nothing {
-  const m = stuurbaar().find((x) => x.id === id),
-    s = st.s;
-  if (!m || !s) return nothing;
-  const vrije = s.eenheden.filter(vrij).flatMap((e) => rollenVan(vast(e.id))),
-    d = [
-      ...new Set(
-        tekort(m.jacht ? [{ rol: ['NH', 'VK'], n: 1 }] : m.nodig, vrije)
-          .filter((x) => s.eenheden.some((e) => heeftRol(vast(e.id), x.rol)))
-          .map((x) => DIENST[nodigDienst(x.rol[0])].toLowerCase()),
-      ),
-    ];
-  return d.length
-    ? html`<p role="status">Nu te weinig vrij: ${d.join(' en ')}. De speler moet dan kiezen of wachten.</p>`
-    : nothing;
-}
-let meldOpen = false;
-let meldZoek = '',
-  meldDienst = '',
-  meldType = '';
 export function kijkbalk(): TemplateResult {
   const p = beheer.spelers.find((q) => q.id === beheer.kijkt);
   return html`<div class="kijkbalk"><button class="knop" @click=${() => kijk(null)}>${ic.terug} Alle spelers</button><b>Je kijkt ${beheer.stil ? 'ongezien ' : ''}mee met ${p?.naam ?? 'een speler'}</b>
@@ -315,73 +274,10 @@ export function kijkbalk(): TemplateResult {
           ) => {
             beheer.bericht = (e.target as HTMLInputElement).value;
           }} /><button class="knop" aria-label="Stuur bericht">${ic.stuur}</button></form>
-    <button class="knop" @click=${() => {
-      meldOpen = !meldOpen;
-      ververs();
-    }}>Melding versturen</button>${
-      meldOpen
-        ? html`<section role="dialog" aria-label="Melding versturen" style="position:fixed;top:64px;right:12px;width:min(440px,calc(100vw - 24px));max-height:80vh;overflow:auto;z-index:10000;background:#192f40;color:white;border:1px solid #8060a5;padding:16px;box-sizing:border-box;box-shadow:0 8px 30px #0008;display:grid;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Melding versturen</strong><button class="knop" @click=${() => {
-            meldOpen = false;
-            ververs();
-          }}>Sluiten</button></div>    <form style="display:grid;gap:12px;width:100%;margin:0" @submit=${(e: Event) => {
-            e.preventDefault();
-            if (!beheer.meld || !beheer.kijkt || !regie?.open || !mag('berichten')) return;
-            const [m, w] = beheer.meld.split('.');
-            if (melding(m).jacht && !st.s?.eenheden.some((x) => vrij(x) && ['NH', 'VK'].includes(vast(x.id).rol))) {
-              naarPlek('Er is nu geen politie vrij voor een achtervolging');
-              return;
-            }
-            regie?.stuur({ t: 'melding', id: beheer.kijkt, m, w: Number(w) });
-            beheer.meld = '';
-            meldOpen = false;
-            naarPlek('Melding gestuurd, hij komt nu binnen');
-          }}><div style="display:grid;gap:8px;min-width:0"><input aria-label="Zoek melding" placeholder="Zoek bijvoorbeeld achtervolging" .value=${live(meldZoek)} @input=${(
-            e: Event,
-          ) => {
-            meldZoek = (e.target as HTMLInputElement).value;
-            meldType = '';
-            beheer.meld = '';
-            ververs();
-          }} /><select aria-label="Discipline" .value=${live(meldDienst)} @change=${(e: Event) => {
-            meldDienst = (e.target as HTMLSelectElement).value;
-            meldType = '';
-            beheer.meld = '';
-            ververs();
-          }}><option value="">Alle disciplines</option><option value="po">Politie</option><option value="br">Brandweer</option><option value="am">Ambulance</option></select><select style="width:100%" size="8" aria-label="Meldingstype" .value=${live(meldType)} @change=${(
-            e: Event,
-          ) => {
-            meldType = (e.target as HTMLSelectElement).value;
-            beheer.meld = '';
-            ververs();
-          }}><option value="">Kies meldingstype</option>${stuurbaar()
-            .filter(heeftPlek)
-            .filter(
-              (m) =>
-                (!meldDienst || soort(m.soort[0]).dienst === meldDienst) &&
-                ((m.jacht ? 'Achtervolging ' : '') + (m.titel ?? soort(m.soort[0]).naam) + ' ' + m.id)
-                  .toLowerCase()
-                  .includes(meldZoek.toLowerCase()),
-            )
-            .map(
-              (m) =>
-                html`<option value=${m.id}>${m.jacht ? 'Achtervolging: ' : ''}${m.titel ?? soort(m.soort[0]).naam} · Prio ${m.prio}${past(m) ? '' : ' (mist voertuig)'}</option>`,
-            )}</select><select aria-label="Locatie" .value=${live(beheer.meld)} @change=${(e: Event) => {
-            beheer.meld = (e.target as HTMLSelectElement).value;
-            ververs();
-          }}><option value="">Kies locatie</option>${stuurbaar()
-            .filter(heeftPlek)
-            .filter((m) => m.id === meldType)
-            .flatMap((m) =>
-              plaatsenVoor(m).map(
-                (k) =>
-                  html`<option value="${m.id}.${k}">${m.jacht ? 'Automatisch bij politie-eenheid' : plek(waarVan(m, k).plek).plaats}</option>`,
-              ),
-            )}</select></div>${meldType ? bezetTekst(meldType) : nothing}<button class="knop" ?disabled=${!beheer.meld || !regie?.open}>Stuur melding</button></form><span role="status">${beheer.gestuurd}</span></section>`
-        : nothing
-    }`
+    <button class="knop" ?disabled=${!delen} @click=${() => delen?.openStuur()}>${ic.belbel} Melding versturen</button>`
         : nothing
     }
-    <span role="status">${beheer.gestuurd}</span></div>`;
+    <span role="status">${beheer.gestuurd}</span></div>${beheer.stuurt && delen && mag('berichten') ? delen.stuurvenster() : nothing}`;
 }
 export function beheerscherm(): TemplateResult {
   return delen && beheer.ik !== undefined

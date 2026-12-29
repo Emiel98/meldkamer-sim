@@ -15,7 +15,7 @@ import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } fro
 import { hooguit } from '../regels';
 import { handenMaal, helpers, hulpMaal } from './meehelpen';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
-import { goedePlek, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
+import { goedePlek, laterVan, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
 import { bureauVoor } from './cel';
 import { behandel, helpRest, isRit, patienten, stabielMaal, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
@@ -191,7 +191,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
                 mee.map((x) => vast(x.id)),
               ),
             ) +
-          (m.later && z.laterGemeld === undefined ? 300 : 0) +
+          (laterVan(z, m) && z.laterGemeld === undefined ? 300 : 0) +
           (m.erger && !z.erger?.uit ? 90 : 0),
     // Wie niet mee hoeft, wordt ter plaatse geholpen. Dat begint zodra de eerste er is.
     help = helpRest(s, z, true) - (mee.some((x) => x.status === 'TP') ? heen : 0),

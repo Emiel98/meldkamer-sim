@@ -9,7 +9,7 @@ import { korter } from '../les';
 import { hooguit, plus } from '../regels';
 import { EXTERN, externBij } from '../zorg';
 import { eenheid, zaakVan } from './basis';
-import { aanwezig, nodigNu, opsomming, tekort } from './kiezen';
+import { aanwezig, laterVan, nodigNu, opsomming, tekort } from './kiezen';
 import { handenMaal, helpers, hulpMaal } from './meehelpen';
 import { patRest } from './patient';
 import type { Incident, Spel } from './types';
@@ -48,7 +48,8 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
       bij.push(`Wacht op ${EXTERN[x].naam}`);
     }
   }
-  if ((m.later && z.laterGemeld === undefined) || (m.erger && !z.erger?.uit)) bij.push('Er kan nog iets bij komen');
+  if ((laterVan(z, m) && z.laterGemeld === undefined) || (m.erger && !z.erger?.uit))
+    bij.push('Er kan nog iets bij komen');
   const er = hier.filter((e) => e.status === 'TP').map((e) => vast(e.id)),
     ploeg = [...hier.filter((e) => e.status === 'TP'), ...komen].map((e) => vast(e.id)),
     werk =

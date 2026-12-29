@@ -116,6 +116,7 @@ describe('zoeken in het beheer', () => {
       'beheer-avond',
       'beheer-test',
       'beheer-alles',
+      'beheer-stuur',
     ]
       .map(lees)
       .join('\n')

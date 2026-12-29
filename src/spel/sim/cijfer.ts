@@ -1,12 +1,13 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
 import { rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
+import { watErWas } from '../afloop';
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
-import { DIENSTEN, LEIDING, type Nodigrol, ROLDIENST, vast, nodigNaam } from '../eenheden';
+import { DIENSTEN, LEIDING, type Nodigrol, ROLDIENST, vast, type Vast, nodigNaam } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
-import { adresTekst, type Melding, sleutelVan, soort, soortGoed, type Waar, wortel } from '../meldingen';
+import { adresTekst, burgertip, type Melding, sleutelVan, soort, soortGoed, type Waar, wortel } from '../meldingen';
 import { DEEL, DELEN, type Deel } from '../realisme';
 import { prioKost, realismeRegels } from '../regels';
 import type { Prio } from '../route';
@@ -422,7 +423,7 @@ function cijferVerder(f: Feiten, b: Oordeel): void {
     if (z.burgernet.uit === 'tip') {
       b.punt(10, 1, 'samenwerking');
       b.goed.push('Burgernet gaf een bruikbare tip');
-    } else if (!m.tip) b.punt(6, 1, 'samenwerking', 'Burgernet helpt hier niet');
+    } else if (!burgertip(m)) b.punt(6, 1, 'samenwerking', 'Burgernet helpt hier niet');
     else if (!z.burgernet.weet) b.beter.push('Vraag eerst een signalement voordat je Burgernet start');
   }
   if (z.aed && m.id === 'reanimatie') {
@@ -439,6 +440,14 @@ function cijferVerder(f: Feiten, b: Oordeel): void {
   else if (d.beter) b.beter.push(d.beter);
   if (d.goed) b.goed.push(d.goed);
 }
+/** Iedereen die bij deze melding ter plaatse kwam. */
+const erWaren = (s: Spel, z: Zaak): Vast[] =>
+  [
+    ...new Set([
+      ...z.geweest,
+      ...s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => Object.keys(x.terplaatse)),
+    ]),
+  ].map(vast);
 /** Zo lang mag een vraag over de porto openstaan. */
 const ANTWOORD = 180;
 /** Kregen de eenheden op tijd antwoord op hun vragen? Wie nooit iets vroeg, telt niet mee. */
@@ -591,7 +600,7 @@ export function beoordeel(s: Spel, zid: string): void {
     plaats: `${adresTekst(w.plek, w.nr)}, ${plek(w.plek).plaats}`,
     cijfer,
     verhaal: gedaan
-      ? b.niets || `${loopt ? 'Hoe het later afliep: ' : ''}${m[b.afloop]}`
+      ? b.niets || `${loopt ? 'Hoe het later afliep: ' : ''}${watErWas(m[b.afloop], erWaren(s, z), !!z.vond)}`
       : 'Niemand nam de telefoon op. Een andere meldkamer heeft de beller geholpen.',
     goed,
     beter,

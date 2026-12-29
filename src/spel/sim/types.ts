@@ -1,4 +1,5 @@
 /** Alles wat er in een dienst bestaat: de vorm van een spel, een gesprek, een incident en elke actie. */
+import type { Ergermaat } from '../ergermaat';
 import type { Jacht, Weer } from '../bijzonder';
 import type { Drone } from '../drone';
 import type { Dienst, Eenheid, Nodigrol, Spraak, Vast } from '../eenheden';
@@ -91,6 +92,12 @@ export interface Zaak {
   /** wie er terug kon omdat het meeviel; een lege lijst betekent dat niemand het meldde */ mee?: {
     op: number;
     wie: string[];
+  };
+  /** het beheer koos hoe erg het wordt */ maat?: Ergermaat;
+  /** wie gezocht werd, is van boven gezien: wanneer, wat, en of het de helikopter was */ vond?: {
+    op: number;
+    wat: string;
+    heli?: true;
   };
   burgernet?: { t: number; op: number; /** er was een signalement */ weet: boolean; uit?: 'tip' | 'niets' };
   aed?: { op: number; er?: boolean };
@@ -505,7 +512,7 @@ export type Actie =
   | { d: 'belasting'; b: Belasting; druk?: Instelling['drukte'] }
   | { d: 'optie'; o: Partial<Opties> }
   | { d: 'werkplek'; wie: string; plek?: Werkplek }
-  | { d: 'extra'; m: string; w: number }
+  | { d: 'extra'; m: string; w: number; /** wordt het erger, als het beheer dat koos */ e?: Ergermaat }
   | /** in de leerdienst: deze uitleg is gelezen, of verder zonder uitleg */ { d: 'les'; stap: string }
   | { d: 'lesdoor' }
   | /** nieuwe lijst met meldingen van het beheer */ { d: 'eigen'; l: EigenMelding[] }

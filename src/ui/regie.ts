@@ -435,7 +435,7 @@ function gaLive(): void {
         ui.leiding = d.tekst;
         if (keur.geluid) geluid.porto(true);
       }
-      if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w }, st.ik);
+      if (d.t === 'melding') voerUit({ d: 'extra', m: d.m, w: d.w, ...(d.e ? { e: d.e } : {}) }, st.ik);
       if (d.t === 'regels') {
         const oud = acc.info?.korps?.nieuws?.[0]?.t ?? 0;
         void ververRegels(true, d.v).then(() => {

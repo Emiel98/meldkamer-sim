@@ -2427,6 +2427,9 @@ export const stuurbaar = (): Melding[] => [...MELDINGEN, JACHT];
 export const vindMelding = (id: string): Melding | undefined => OP_ID.get(id);
 /** De vaste melding waar deze op lijkt. */
 export const wortel = (m: Pick<Melding, 'id' | 'van'>): string => m.van ?? m.id;
+/** Helpt Burgernet hier? Bij een vermiste altijd: dan zoekt de hele buurt mee. */
+export const burgertip = (m: Pick<Melding, 'tip' | 'soort'>): boolean =>
+  !!m.tip || ['vermist', 'kindkwijt', 'zoekbos'].includes(m.soort[0]);
 export const wortelSoort = (m: Pick<Melding, 'id' | 'van' | 'soort'>): SoortId =>
   m.van ? (VASTE.find((v) => v.id === m.van)?.soort[0] ?? m.soort[0]) : m.soort[0];
 export const melding = (id: string): Melding => {

@@ -1,4 +1,5 @@
 /** Wat de speler doet. De dienst zelf: tempo, voertuigen, instellingen, avonden en stoppen. */
+import { isMaat } from '../ergermaat';
 import { keurExtra, MEERSTRATEN } from '../straatzoek';
 import { keurWeer } from '../bijzonder';
 import { heeftDienst, keurUren, vast } from '../eenheden';
@@ -298,7 +299,7 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       const x = stuurbaar().find((q) => q.id === a.m);
       if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break;
       const w = x.jacht ? a.w : verseWaar(s, x, plek(waarVan(x, a.w).plek).plaats);
-      komtBinnen(s, r, x.id, w);
+      komtBinnen(s, r, x.id, w, undefined, isMaat(a.e) ? a.e : undefined);
       break;
     }
     case 'stop':

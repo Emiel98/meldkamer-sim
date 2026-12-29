@@ -1,3 +1,4 @@
+export { openStuur, stuurvenster } from './beheer-stuur';
 import { dienstVan, GROEP, GROEPEN, type Groep } from '../spel/groep';
 import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';

@@ -38,6 +38,13 @@ export function afTekst(c: Cijfer, af: number): string {
   const n = (c.over ?? []).reduce((a, b) => a + b, 0);
   return n && af ? `, ${euro(af)} eraf voor ${n} ${n === 1 ? 'eenheid' : 'eenheden'} te veel` : '';
 }
+/** Eén melding in het overzicht na de dienst: één regel, met alles erover als je hem opent. */
+export const oordeelRij = (c: Cijfer, loon?: { netto: number; af: number }, open = false): TemplateResult =>
+  html`<details class="mrij" ?open=${open}><summary><span class="cijfer ${cijferKlas(c.cijfer)}">${getal(c.cijfer)}</span><span class="mwat"><b>${c.titel}</b><small>${c.plaats}</small></span>${loon?.netto ? html`<b class="plus">+${euro(loon.netto)}</b>` : nothing}${ic.verder}</summary><div class="oordeel"><p>${c.verhaal}${loon ? (loon.netto ? afTekst(c, loon.af).replace(/^, /, ' ') : ' Hier krijg je geen salaris voor.') : nothing}</p>${punten(c)}${
+    c.rapport
+      ? html`<details class="opbouw"><summary>Zo is dit cijfer opgebouwd</summary>${delen(c.rapport)}${feiten(c, c.rapport)}</details>`
+      : nothing
+  }</div></details>`;
 export const oordeel = (c: Cijfer, loon?: { netto: number; af: number }, open = false): TemplateResult =>
   html`<div class="oordeel"><span class="cijfer ${cijferKlas(c.cijfer)}">${getal(c.cijfer)}</span><h3>${c.titel}, ${c.plaats}</h3><p>${c.verhaal}${loon === undefined ? nothing : loon.netto ? html` <b class="plus">+${euro(loon.netto)}</b>${afTekst(c, loon.af)}` : ' Hier krijg je geen salaris voor.'}</p>${punten(c)}${
     c.rapport

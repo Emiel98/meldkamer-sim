@@ -181,6 +181,10 @@
 - Het locatiekaartje bij een gesprek (`.plaatsbalk`) blijft laag, zodat de vragen altijd in beeld staan. Controleer een gesprek op de werkplek op 1440 bij 900 en de lijst met oproepen op een telefoon.
 - Een vluchtauto vraagt zijn volgende weg al op terwijl hij nog op de vorige rijdt (`straks` in `Jacht`), zodat hij nooit in een rechte lijn door een weiland gaat. `straks` komt nergens in beeld.
 - `test/duurproef.test.ts` laat een speler uren willekeurig klikken en kijkt of er niemand vast komt te zitten; `test/korpsproef.test.ts` doet dat met kopen en aannemen. Een nieuwe actie komt in die lijsten.
+- Een slottekst noemt nooit een eenheid die er niet was: `watErWas()` (`src/spel/afloop.ts`) kiest een andere tekst. Noemt een nieuwe melding een hond, helikopter of andere eenheid in de afloop, zet hem dan in `ANDERS`.
+- Vindt alleen de politiehelikopter iemand (`Zaak.vond`), dan meldt hij dat en wacht hij op een eenheid op de grond. Een helikopter rondt een zoektocht nooit zelf af.
+- Stuurt het beheer een melding (`src/ui/beheer-stuur.ts`), dan bepaalt `Zaak.maat` (`src/spel/ergermaat.ts`) of die erger wordt. Dat veld is geheim voor medespelers.
+- Het scherm na de dienst staat in `src/ui/rapport.ts`. De knop terug blijft bovenaan staan, hoeveel meldingen er ook zijn.
 - Het testcentrum in het beheer (`src/ui/beheer-test.ts`) speelt meldingen na met `proefId()` en stuurt niets naar spelers. Een melding met een eigen verloop hoort niet bij `proefbaar()`.
 - Een knop moet ook leesbaar zijn met de muis erop, in beide layouts. De werkplek heeft lichte knoppen: zet bij een donkere knop daar ook de kleur voor `:hover`.
 - Losse onderdelen met een eigen schakelaar en getallen staan in `src/spel/plus.ts` (`plus()` uit `regels.ts`). Een groep en velden toevoegen is genoeg: het beheer (tab Extra), zoeken en keuren volgen vanzelf. Een groep hoort op een blad (`PLUSBLAD`).

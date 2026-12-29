@@ -173,7 +173,7 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29l';
+export const NIEUWS = '2026-12-29m';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
@@ -181,8 +181,12 @@ const CREDITNIEUWS: [string, string] = [
 ];
 export const NIEUW: [string, string][] = [
   [
+    'Na je dienst zie je meteen hoe het ging',
+    'Bovenaan staan je cijfer, wat je verdiende en hoe elk onderdeel ging. Je meldingen staan eronder op één regel: tik erop voor alles erover. De knop terug blijft altijd in beeld.',
+  ],
+  [
     'Kijk mee met de politiehelikopter',
-    'Zoek je een vermiste of iemand die ervandoor is? Stuur de politiehelikopter. Zodra die erboven hangt, kijk je mee met de camera, met inzoomen, warmtebeeld en zoeklicht. Geef je alles door wat je ziet, dan zijn je eenheden sneller klaar.',
+    'Zoek je een vermiste of iemand die ervandoor is? Stuur de politiehelikopter. Zodra die erboven hangt, kijk je mee met de camera, met inzoomen, warmtebeeld en zoeklicht. Vindt de helikopter iemand, dan meldt hij dat en wacht hij boven die plek tot er een eenheid op de grond is.',
   ],
   [
     'De marechaussee apart in beeld',

@@ -661,3 +661,291 @@
   min-height: 40px;
   align-items: center;
 }
+
+/* Meekijken: een melding sturen */
+.stuurvak {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  height: min(640px, calc(100dvh - 110px));
+}
+.stlijst {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.stzoek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: #0e1a25;
+  border: 1px solid var(--rand);
+}
+.stzoek svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--s);
+}
+.stzoek input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.stzoek:focus-within {
+  outline: 2px solid var(--po);
+}
+.stgroep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stgroep button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 10px;
+  background: var(--vak2);
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+}
+.stuurvak .d.po {
+  border-color: var(--po);
+}
+.stuurvak .d.km {
+  border-color: #b3aaff;
+}
+.stuurvak .d.br {
+  border-color: var(--br);
+}
+.stuurvak .d.am {
+  border-color: var(--am);
+}
+.stgroep button.aan {
+  background: #eef5fa;
+  color: #10202e;
+}
+.stvink {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+}
+.stvink input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--po);
+}
+.stvink small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--s);
+}
+.strijen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.strijen button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--vak2);
+  border-left: 4px solid;
+}
+.strijen button:hover {
+  background: #274259;
+}
+.strijen button.aan {
+  background: var(--knop);
+}
+.strijen b,
+.strijen small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strijen small {
+  grid-column: 1 / -1;
+  color: var(--s);
+  font-size: 14px;
+}
+.stlabels {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
+  display: flex;
+  gap: 5px;
+}
+.stlabels i {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  padding: 0 7px;
+  background: #0e1a25;
+  color: #d5e2eb;
+}
+.stlabels .prio1 {
+  background: #c0392b;
+  color: #fff;
+}
+.stlabels .mist {
+  background: #ffb547;
+  color: #2b1800;
+}
+.stkeus {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--vak2);
+}
+.stdeel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.stdeel > * {
+  flex: none;
+}
+.stkeus h3 {
+  font-size: 20px;
+  border-left: 5px solid;
+  padding-left: 11px;
+}
+.stkeus h3 small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--s);
+}
+.stkeus fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.stbel {
+  padding: 10px 12px;
+  background: #0e1a25;
+}
+.stfeit {
+  margin: 0;
+}
+.stfeit div,
+.stbij {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+}
+.stfeit dt,
+.stbij span {
+  color: var(--s);
+  flex: none;
+}
+.stfeit dd,
+.stbij b {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.sthint,
+.stkies {
+  color: var(--s);
+}
+.stkies {
+  display: grid;
+  place-items: center;
+  background: var(--vak2);
+}
+.stlet {
+  color: #ffc35c;
+}
+.stplek {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+.stplek .knop {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stmaat {
+  display: grid;
+  gap: 10px;
+}
+.stmaat .segment {
+  display: flex;
+  flex-wrap: wrap;
+}
+.stmaat .segment .knop {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-height: 42px;
+  padding: 0 8px;
+}
+.sterger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.sterger li {
+  padding-left: 11px;
+  border-left: 3px solid var(--or);
+}
+.sterger q {
+  quotes: none;
+}
+.sterger small {
+  display: block;
+  color: var(--s);
+}
+.stgo {
+  flex: none;
+  min-height: 52px;
+  margin: 10px 16px 16px;
+}
+.stterug {
+  display: none;
+}
+@media (max-width: 760px) {
+  .stuurvak {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stuurvak.heeft .stlijst,
+  .stkies {
+    display: none;
+  }
+  .stterug {
+    display: flex;
+    align-self: start;
+  }
+}
+@media (max-width: 480px) {
+  .stdeel {
+    padding: 12px;
+  }
+  .stgo {
+    margin: 8px 12px 12px;
+  }
+}

@@ -4,6 +4,7 @@ import { rollenVan } from '../meenemen';
 import { type Eenheid, LEIDING, type Rol, ROLDIENST, vast } from '../eenheden';
 import { type Melding, melding, soort, type Waar } from '../meldingen';
 import { plus, realismeRegels } from '../regels';
+import { heliVondst } from '../drone';
 import { waterStraks } from '../water';
 import { eenheid, kans, noteer } from './basis';
 import { goedePlek, nodigNu, tekort } from './kiezen';
@@ -36,6 +37,8 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
   for (const x of komt.sort((a, b) => Number(rijdt(s, b)) - Number(rijdt(s, a)))) {
     const rol = rolVan(x);
     if (LEIDING.includes(rol) || rol === 'RR') continue;
+    // De helikopter is bij een zoektocht altijd welkom.
+    if (rol === 'HEP' && heliVondst(melding(z.m), !!z.erger?.n)) continue;
     // Elke patiënt heeft een eigen ambulance nodig, ook de tweede.
     if (pat.length && ['AMB', 'ZA'].includes(rol)) continue;
     const erbij = rollenVan(vast(x));
