@@ -93,7 +93,7 @@ export function realismebeheer(): TemplateResult {
     }} />${teken}</span>`;
   const veld = (k: Getal): TemplateResult => {
     const q = REALISMEVELD[k];
-    return html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${q.naam}<small>${q.uitleg} ${q.min} tot ${q.max}${EENHEID[q.eenheid]}.${w[k] !== gewoon[k] ? ` Gewoon ${gewoon[k]}.` : ''}</small></span>${invoer(k, q.naam, q.eenheid)}</label>`;
+    return html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${q.naam}<small>${q.uitleg} ${q.min} tot ${q.max}${EENHEID[q.eenheid]}.${w[k] !== gewoon[k] ? ` Standaard ${gewoon[k]}.` : ''}</small></span>${invoer(k, q.naam, q.eenheid)}</label>`;
   };
   const weging = (k: Deel): TemplateResult => {
     const id = `w.${k}`;
@@ -127,7 +127,7 @@ export function realismebeheer(): TemplateResult {
     <section class="vak"><h2>Bellers</h2>${(['emotie', 'spontaan', 'wegval', 'ophang', 'wacht', 'terugbel'] as const).map(veld)}</section>
     <section class="vak"><h2>Hoe lang een melding duurt</h2>${(['werk', 'hulp', 'extra', 'duur'] as const).map(veld)}${duurtabel(w)}</section>
     <section class="vak"><h2>Eenheden</h2>${(['porto', 'dringend', 'onverwacht'] as const).map(veld)}${aanUit('sitrep', 'Tussendoor vertellen hoe het gaat')}${aanUit('samen', 'Vertellen dat diensten samen afstemmen')}<p class="in2">Of een melding erger wordt, stel je in bij Erger.</p></section>
-    <section class="vak"><h2>Beoordeling</h2>${veld('tijd')}<p class="in2">Hieronder staat hoe zwaar elk onderdeel telt. Bij 100% telt het gewoon mee, bij 200% dubbel en bij 0% niet. ${som ? '' : 'Laat minstens drie onderdelen meetellen.'}</p>${DELEN.map(weging)}</section>
+    <section class="vak"><h2>Beoordeling</h2>${veld('tijd')}<p class="in2">Hieronder staat hoe zwaar elk onderdeel telt. Bij 100% telt het één keer mee, bij 200% dubbel en bij 0% niet. ${som ? '' : 'Laat minstens drie onderdelen meetellen.'}</p>${DELEN.map(weging)}</section>
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || !goed(w) || beheer.bezig} @click=${() =>
       void regel({ d: 'realisme', realisme: terug(w) }).then((ok) => {
         if (ok) f = null;
@@ -140,6 +140,6 @@ export function realismebeheer(): TemplateResult {
           })}>Maak ongedaan</button>`
         : html`<button class="knop" ?disabled=${Object.keys(w).every((k) => w[k] === gewoon[k])} @click=${klik(() => {
             f = { ...gewoon };
-          })}>Zet alles op gewoon</button>`
+          })}>Zet alles op standaard</button>`
     }${goed(w) ? nothing : html`<p class="fout" role="alert">Een van de getallen valt buiten de grens die erbij staat.</p>`}</div>`;
 }

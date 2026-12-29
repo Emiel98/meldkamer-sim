@@ -636,3 +636,28 @@
     width: 100%;
   }
 }
+/* Welke voertuigen gratis mogen */
+.gratisvak {
+  padding: 12px 14px;
+  border-top: 1px solid var(--lijn);
+}
+.gratiskop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.gratiskop h3 {
+  margin: 0;
+}
+.gratislijst {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 4px 16px;
+}
+.gratislijst .vink {
+  margin: 0;
+  min-height: 40px;
+  align-items: center;
+}

@@ -19,6 +19,9 @@ import {
   DRONESOORT,
   DRONESOORTEN,
   STANDAARDBEGIN,
+  standaardGratis,
+  WAGENSOORTEN,
+  type Wagensoortnaam,
   STANDAARDBLIJFT,
   STANDAARDDRONE,
   STANDAARDERGER,
@@ -30,6 +33,7 @@ import {
   LOKAALPRIJS,
   SCHOOLPRIJS,
 } from './regels';
+import { isUitvoering, UITVOERING } from './uitvoering';
 import { STANDAARDWEEK } from './opdrachten';
 import { dagTekst, SEIZOEN, SEIZOENEN, STANDAARDSEIZOEN } from './seizoen';
 import {
@@ -76,6 +80,7 @@ const tel = (x: unknown): string => Number(x).toLocaleString('nl-NL'),
   janee: Toon = (x) => (x ? 'ja' : 'nee'),
   prijs: Toon = (x) => (x === undefined ? 'volgt vanzelf' : euro(x));
 
+const soortnaam = (w: Wagensoortnaam): string => (isUitvoering(w) ? UITVOERING[w].naam : ROL[w]);
 /** De regels met overal een waarde, ook waar het beheer nog nooit iets instelde. */
 const vol = (r: Regels, g: Gewoon): Boom => ({
   wagen: { ...g.wagen, ...r.wagen },
@@ -97,7 +102,10 @@ const vol = (r: Regels, g: Gewoon): Boom => ({
   drone: r.drone ?? STANDAARDDRONE,
   erger: r.erger ?? STANDAARDERGER,
   realisme: { ...STANDAARDREALISME, ...r.realisme },
-  begin: r.begin ?? STANDAARDBEGIN,
+  begin: {
+    ...(r.begin ?? STANDAARDBEGIN),
+    gratis: { ...Object.fromEntries(WAGENSOORTEN.map((w) => [w, standaardGratis(w)])), ...r.begin?.gratis },
+  },
   groei: r.groei ?? STANDAARDGROEI,
   gebied: r.gebied ?? STANDAARDGEBIED,
   week: r.week ?? STANDAARDWEEK,
@@ -171,6 +179,16 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
       ['begin.drone', 'Eigen drone', janee, 'Wat krijgt een speler?'],
       ['begin.welkom', 'Welkomstbericht', (x) => (x ? `‘${String(x)}’` : 'geen')],
     ],
+  },
+  {
+    t: 'begin',
+    groep: 'Welke voertuigen gratis mogen',
+    rijen: WAGENSOORTEN.map((w) => [
+      `begin.gratis.${w}`,
+      `Gratis te kiezen: ${soortnaam(w).toLowerCase()}`,
+      janee,
+      soortnaam(w),
+    ]),
   },
   {
     t: 'begin',
@@ -424,7 +442,7 @@ export function wijzigingen(oud: Regels, nu: Regels, g: Gewoon): Wijziging[] {
 /** Zet deze instellingen terug op hun gewone waarde. `id` is een pad, of `alles` voor alles behalve premium. */
 export function zetGewoon(oud: Regels, id: string, g: Gewoon): { r: Regels; wat: string } | { fout: string } {
   const l = instellingen(oud, g).filter((x) => x.anders && (id === 'alles' ? x.t !== 'premium' : x.id === id));
-  if (!l.length) return { fout: 'Dit staat al op de gewone waarde.' };
+  if (!l.length) return { fout: 'Dit staat al op de standaardwaarde.' };
   const r = structuredClone(oud) as Regels & Boom,
     std = vol(STANDAARDREGELS, g),
     heel = vol(oud, g);
@@ -455,7 +473,7 @@ export function zetGewoon(oud: Regels, id: string, g: Gewoon): { r: Regels; wat:
     r,
     wat:
       l.length === 1
-        ? `Terug naar gewoon: ${l[0].naam.toLowerCase()}, ${l[0].gewoon}`
-        : `Terug naar gewoon: ${l.length} instellingen`,
+        ? `Terug naar standaard: ${l[0].naam.toLowerCase()}, ${l[0].gewoon}`
+        : `Terug naar standaard: ${l.length} instellingen`,
   };
 }

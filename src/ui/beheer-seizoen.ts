@@ -105,7 +105,7 @@ function vorm(w: Vorm): TemplateResult {
           const s = STANDAARDSEIZOEN[w.id as SeizoenId];
           Object.assign(w, { ...s, doel: String(s.doel), geld: String(s.geld) });
           ververs();
-        }}>Vul gewone waarden in</button>`
+        }}>Vul standaardwaarden in</button>`
       : nothing
   }<button class="knop" @click=${klik(() => {
     f = null;

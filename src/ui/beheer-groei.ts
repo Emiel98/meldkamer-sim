@@ -62,7 +62,7 @@ function tredenbeheer(): TemplateResult {
       ververs();
     }} />`;
   const veld = (k: Getal, naam: string, uitleg: string): TemplateResult =>
-    html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${w[k] !== gewoon[k] ? ` Gewoon ${gewoon[k]}.` : ''}</small></span>${invoer(k, naam)}</label>`;
+    html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${w[k] !== gewoon[k] ? ` Standaard ${gewoon[k]}.` : ''}</small></span>${invoer(k, naam)}</label>`;
   return html`${melding()}<p class="in0">Hier bepaal je hoe lang een korps nodig heeft om groot te worden. Een wijziging geldt meteen voor iedereen. Wat iemand al heeft, houdt hij.</p>
     <section class="vak"><h2>Aan of uit</h2><div class="blok">${segment<number>(
       'Groeien in stappen',
@@ -94,6 +94,6 @@ function tredenbeheer(): TemplateResult {
           })}>Maak ongedaan</button>`
         : html`<button class="knop" ?disabled=${Object.keys(w).every((k) => w[k] === gewoon[k])} @click=${klik(() => {
             f = { ...gewoon };
-          })}>Zet alles op gewoon</button>`
+          })}>Zet alles op standaard</button>`
     }</div>`;
 }

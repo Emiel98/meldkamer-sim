@@ -135,7 +135,7 @@ export const REALISMEVELD: Record<
   },
   onverwacht: {
     naam: 'Onverwachte gebeurtenissen',
-    uitleg: 'Een tweede beller of een melding die meevalt. Bij 0 nooit, bij 100 gewoon. Pech stel je in bij Extra.',
+    uitleg: 'Een tweede beller of een melding die meevalt. Bij 0 nooit, 100 is standaard. Pech stel je in bij Extra.',
     eenheid: '%',
     min: 0,
     max: 300,
@@ -190,7 +190,7 @@ export const REALISMEGETAL = Object.keys(REALISMEVELD) as Getal[];
 type Duur = 'duur' | 'werk' | 'hulp' | 'extra';
 const DUUR: Duur[] = ['duur', 'werk', 'hulp', 'extra'];
 export type Niveau = 'rustig' | 'gewoon' | 'zwaar';
-export const NIVEAUNAAM: Record<Niveau, string> = { rustig: 'Rustig', gewoon: 'Gewoon', zwaar: 'Zwaar' };
+export const NIVEAUNAAM: Record<Niveau, string> = { rustig: 'Rustig', gewoon: 'Standaard', zwaar: 'Zwaar' };
 export const NIVEAU: Record<Niveau, Omit<RealismeRegels, 'weging' | Duur>> = {
   rustig: {
     emotie: 50,

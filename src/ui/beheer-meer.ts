@@ -360,7 +360,7 @@ export function evenementen(): TemplateResult {
       }}>${(Object.entries(EVENTWEER) as [Weertype | '', string][]).map(([k, n]) => html`<option value=${k} ?selected=${k === f.weer}>${n}</option>`)}</select></label>${segment(
         'Hoeveel meldingen?',
         [
-          [100, 'Gewoon'],
+          [100, '100%'],
           [150, '1,5x'],
           [200, '2x'],
           [300, '3x'],
@@ -383,7 +383,7 @@ export function evenementen(): TemplateResult {
       }${segment(
         'Salaris',
         [
-          [100, 'Gewoon'],
+          [100, '100%'],
           [125, '125%'],
           [150, '150%'],
           [200, '200%'],

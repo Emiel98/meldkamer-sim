@@ -210,7 +210,7 @@ export function voorstelbewerken(): TemplateResult {
                   v.goed = 'Het gewone voorstel geldt weer.';
                   ververs();
                 }
-              })}>Zet terug naar gewoon</button>`
+              })}>Zet terug naar standaard</button>`
           : nothing
       }</div>`
           }`

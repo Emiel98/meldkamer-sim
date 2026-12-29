@@ -24,7 +24,7 @@ const bladVan = (x: Instelling): Wijzer['blad'] => {
 const magZetten = (x: Instelling): boolean => mag(x.t === 'premium' ? 'premium' : 'regels');
 const rij = (x: Instelling): TemplateResult => {
   const blad = bladVan(x);
-  return html`<div class="instelrij ${x.anders ? 'anders' : ''}"><button class="naar" @click=${gaNaar({ t: x.t, naam: x.naam, bij: x.bij ?? x.naam, ...(blad ? { blad } : {}) })}><span>${x.naam}</span>${ic.verder}</button><span class="instelnu"><b>${x.nu}</b>${x.anders ? html`<small>Gewoon ${x.gewoon}</small>` : nothing}</span>${
+  return html`<div class="instelrij ${x.anders ? 'anders' : ''}"><button class="naar" @click=${gaNaar({ t: x.t, naam: x.naam, bij: x.bij ?? x.naam, ...(blad ? { blad } : {}) })}><span>${x.naam}</span>${ic.verder}</button><span class="instelnu"><b>${x.nu}</b>${x.anders ? html`<small>Standaard ${x.gewoon}</small>` : nothing}</span>${
     x.anders
       ? html`<button class="knop" aria-label="Zet ${x.naam} terug op ${x.gewoon}" ?disabled=${beheer.bezig || !magZetten(x)} @click=${() => void regel({ d: 'gewoon', id: x.id })}>Zet terug</button>`
       : nothing
@@ -66,10 +66,10 @@ export function allesbeheer(): TemplateResult {
       ververs();
     }}><option value="" ?selected=${!v.t}>Alle onderdelen</option>${tabs.map((t) => html`<option value=${t} ?selected=${t === v.t}>${plekVan(t)}</option>`)}</select></div>
     ${groepen.map((g) => html`<section class="vak"><h2>${g}</h2>${l.filter((x) => x.groep === g).map(rij)}</section>`)}
-    ${l.length ? nothing : html`<section class="vak"><p class="leeg">${q.length ? 'Niets gevonden.' : 'Alles staat op de gewone waarde.'}</p></section>`}
+    ${l.length ? nothing : html`<section class="vak"><p class="leeg">${q.length ? 'Niets gevonden.' : 'Alles staat op de standaardwaarde.'}</p></section>`}
     ${
       terug && mag('regels')
-        ? html`<section class="vak"><h2>Alles terugzetten</h2><div class="blok"><p>Zet ${terug === 1 ? 'de aangepaste instelling' : `alle ${terug} aangepaste instellingen`} terug op de gewone waarde. Je acties, evenementen, posten en eigen meldingen blijven staan.${anders.length > terug ? ' Premium ook.' : ''}</p><button class="knop ${zeker('allesgewoon') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst('allesgewoon', () => void regel({ d: 'gewoon', id: 'alles' }))}>${zeker('allesgewoon') ? 'Zeker? Zet alles terug' : 'Zet alles op gewoon'}</button></div></section>`
+        ? html`<section class="vak"><h2>Alles terugzetten</h2><div class="blok"><p>Zet ${terug === 1 ? 'de aangepaste instelling' : `alle ${terug} aangepaste instellingen`} terug op de standaardwaarde. Je acties, evenementen, posten en eigen meldingen blijven staan.${anders.length > terug ? ' Premium ook.' : ''}</p><button class="knop ${zeker('allesgewoon') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst('allesgewoon', () => void regel({ d: 'gewoon', id: 'alles' }))}>${zeker('allesgewoon') ? 'Zeker? Zet alles terug' : 'Zet alles op standaard'}</button></div></section>`
         : nothing
     }`;
 }

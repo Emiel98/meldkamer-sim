@@ -140,7 +140,7 @@ export function extrabeheer(): TemplateResult {
     const paar = PLOEGPAREN.find((x) => x[0] === k);
     if (paar) {
       const max = PLUSVELDEN[paar[1]];
-      return html`<div class="prijsveld ploegveld ${paar.some((x) => w[x] !== nu[x]) ? 'anders' : ''}"><span>${kort || q.naam}<small>Gewoon ${q.gewoon === max.gewoon ? q.gewoon : `${q.gewoon} tot ${max.gewoon}`}. Het mag 1 tot ${q.max} zijn.</small></span>${paar.map(
+      return html`<div class="prijsveld ploegveld ${paar.some((x) => w[x] !== nu[x]) ? 'anders' : ''}"><span>${kort || q.naam}<small>Standaard ${q.gewoon === max.gewoon ? q.gewoon : `${q.gewoon} tot ${max.gewoon}`}. Het mag 1 tot ${q.max} zijn.</small></span>${paar.map(
         (x, i) =>
           html`<label>${i ? 'Max' : 'Min'}<input inputmode="numeric" maxlength="1" autocomplete="off" aria-label=${PLUSVELDEN[x].naam} .value=${live(w[x])} @input=${(
             e: Event,
@@ -167,7 +167,7 @@ export function extrabeheer(): TemplateResult {
           }}>${PLUSVELDEN[x].kies!.map(([n, t]) => html`<option value=${n} ?selected=${w[x] === String(n)}>${t}</option>`)}</select></label>`,
       )}</div>`;
     }
-    return html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${q.uitleg} ${q.min.toLocaleString('nl-NL')} tot ${q.max.toLocaleString('nl-NL')}${PLUSEENHEID[q.eenheid]}.${w[k] !== gewoon[k] ? ` Gewoon ${q.gewoon.toLocaleString('nl-NL')}.` : ''}</small></span><span class="procent"><input inputmode=${q.eenheid === 'cijfer' ? 'decimal' : 'numeric'} maxlength=${q.eenheid === 'cijfer' ? 3 : String(q.max).length} autocomplete="off" aria-label=${q.naam} .value=${live(w[k])} @input=${(
+    return html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${q.uitleg} ${q.min.toLocaleString('nl-NL')} tot ${q.max.toLocaleString('nl-NL')}${PLUSEENHEID[q.eenheid]}.${w[k] !== gewoon[k] ? ` Standaard ${q.gewoon.toLocaleString('nl-NL')}.` : ''}</small></span><span class="procent"><input inputmode=${q.eenheid === 'cijfer' ? 'decimal' : 'numeric'} maxlength=${q.eenheid === 'cijfer' ? 3 : String(q.max).length} autocomplete="off" aria-label=${q.naam} .value=${live(w[k])} @input=${(
       e: Event,
     ) => {
       w[k] = (e.target as HTMLInputElement).value
@@ -269,6 +269,6 @@ export function extrabeheer(): TemplateResult {
           })}>Maak ongedaan</button>`
         : html`<button class="knop" ?disabled=${hier.every((k) => w[k] === gewoon[k])} @click=${klik(() => {
             for (const k of hier) w[k] = gewoon[k];
-          })}>Zet dit blad op gewoon</button>`
+          })}>Zet dit blad op standaard</button>`
     }${goed ? '' : html`<p class="fout" role="alert">${samen || 'Een van de getallen valt buiten de grens die erbij staat.'}</p>`}</div>`;
 }

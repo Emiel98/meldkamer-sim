@@ -656,7 +656,7 @@ export function meldingvorm(): TemplateResult {
               void regel({ d: 'meldingweg', id: f.id }).then((ok) => {
                 if (ok) stop();
               }),
-          )}>${zeker('mweg') ? 'Zeker?' : nieuw ? 'Verwijder' : 'Zet terug naar gewoon'}</button>`
+          )}>${zeker('mweg') ? 'Zeker?' : nieuw ? 'Verwijder' : 'Zet terug naar standaard'}</button>`
         : nothing
     }</div>`;
 }

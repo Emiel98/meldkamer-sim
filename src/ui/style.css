@@ -3592,10 +3592,10 @@ b.water svg {
   display: block;
   font-size: 15px;
 }
-dialog small.mist {
+[data-layout='werkplek'] dialog small.mist {
   color: #9a4a00 !important;
 }
-dialog small.klaar {
+[data-layout='werkplek'] dialog small.klaar {
   color: #14703a !important;
 }
 .knop.tussen {
@@ -8772,5 +8772,53 @@ button.geld:hover {
   }
   .eisveld > span {
     grid-column: 1 / -1;
+  }
+}
+/* Eigen posten in de lijst en op de kaart, met de marechaussee */
+.stip.eigen {
+  width: 12px;
+  height: 12px;
+  border-width: 3px;
+  box-shadow: 0 0 0 2px #14212b;
+}
+.m-merk.km b {
+  background: #b3aaff;
+}
+.m-merk.metkm b::after {
+  content: '';
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #b3aaff;
+  box-shadow: 0 0 0 1px #14212b;
+}
+/* Eigen roepnummer van een voertuig */
+.roeprij {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.roeprij input {
+  min-width: 0;
+}
+@media (min-width: 921px) {
+  /* De kaart blijft even hoog als het scherm; de kolom ernaast schuift zelf. */
+  .korps:has(> .kaarttab) {
+    height: 100dvh;
+  }
+  .kaarttab {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .kaarttab > .kaartpaneel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .lagen .laaglijst {
+    max-height: calc(100dvh - 190px);
+    overflow-y: auto;
   }
 }

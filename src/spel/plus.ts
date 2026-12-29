@@ -57,6 +57,7 @@ export type Plusgroep =
   | 'voortgang'
   | 'loon'
   | 'niveau'
+  | 'naam'
   | 'extern'
   | 'leerlijn';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
@@ -75,6 +76,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
     uitleg:
       'Voor sommige opleidingen moet iemand eerst iets anders kunnen. Wie een opleiding al heeft of volgt, houdt die.',
     blad: 'opleiding',
+  },
+  naam: {
+    naam: 'Eigen roepnummers',
+    uitleg: 'Een speler geeft een voertuig een eigen nummer, zoals PO 06-01.',
+    blad: 'voertuigen',
   },
   plan: {
     naam: 'Geplande inzetten',
@@ -137,7 +143,7 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   },
   rijden: {
     naam: 'Rijden',
-    uitleg: 'Hoe lang een rit duurt. Bij 100% is het gewoon, bij 200% duurt het twee keer zo lang.',
+    uitleg: 'Hoe lang een rit duurt. 100% is standaard, bij 200% duurt het twee keer zo lang.',
     blad: 'eenheden',
   },
   uitruk: {
@@ -293,6 +299,7 @@ const LESEISEN = Object.fromEntries(
 ) as Record<`eis${'Les' | 'Rang'}${Spec}`, Plusveld>;
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
+  naam: { naamAan: aan('Roepnummer aanpassen', 'Uit: wie al een eigen nummer koos, houdt het.') },
   extern: {
     externAan: aan('Extern opleiden', 'Uit: eerst een eigen centrum kopen.'),
     externPrijs: getal('Extern: prijs per persoon', 'Vergeleken met een eigen centrum.', '%', 200, 10, 1000),

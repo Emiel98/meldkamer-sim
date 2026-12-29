@@ -31,6 +31,9 @@ import {
   DRONESOORTEN,
   loopt,
   STANDAARDBEGIN,
+  standaardGratis,
+  WAGENSOORTEN,
+  type Wagensoortnaam,
   STANDAARDDRONE,
   STANDAARDREGELS,
   STANDAARDMIS,
@@ -82,7 +85,7 @@ import { Landkaart, type Merk } from './landkaart';
 import { vraagServer } from './net';
 import { cijferKlas, getal, segment, venster, ververs } from './staat';
 import { waterTekst } from '../spel/tank';
-import { UITVOERING, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
+import { isUitvoering, UITVOERING, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
 import { tekening } from './voertuig';
 
 export { toegangscherm };
@@ -199,7 +202,7 @@ function navenster(): TemplateResult | typeof nothing {
           ? html`<label class="vink"><input type="checkbox" .checked=${live(x.ja)} @change=${(e: Event) => {
               x.ja = (e.target as HTMLInputElement).checked;
               ververs();
-            }} /><span>Dit is geen typefout<small>${vreemd === 1 ? 'Eén getal wijkt' : `${vreemd} getallen wijken`} veel af van eerst en van gewoon</small></span></label>`
+            }} /><span>Dit is geen typefout<small>${vreemd === 1 ? 'Eén getal wijkt' : `${vreemd} getallen wijken`} veel af van eerst en van de standaard</small></span></label>`
           : nothing
       }
       <div class="actierij los"><button class="knop" @click=${() => x.klaar(false)}>Terug</button><button class="knop groen" ?disabled=${!!vreemd && !x.ja} @click=${() => x.klaar(true)}>Bewaar</button></div>`,
@@ -602,7 +605,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
                   ? nothing
                   : html`<div class="blok">${segment<Vak | ''>(
                       'Specialisatie',
-                      [['', 'Gewoon'], ...VAKKEN.map((x) => [x, VAK[x].naam] as [Vak, string])],
+                      [['', 'Geen specialisatie'], ...VAKKEN.map((x) => [x, VAK[x].naam] as [Vak, string])],
                       k.vak?.[id] ?? '',
                       (x) => {
                         if (x !== (k.vak?.[id] ?? '')) void pas({ d: 'vak', id, vak: x || null });
@@ -813,8 +816,8 @@ const postrij = (p: Post, weg: boolean, bij: boolean): TemplateResult =>
 
 /* ---------- Prijzen ---------- */
 const PCT: [string, string, string][] = [
-    ['loon', 'Salaris per melding', '100% is gewoon. Met 150% verdient iedereen anderhalf keer zoveel.'],
-    ['lestijd', 'Duur van opleidingen', '100% is gewoon. Met 50% is elke opleiding twee keer zo snel klaar.'],
+    ['loon', 'Salaris per melding', '100% is standaard. Met 150% verdient iedereen anderhalf keer zoveel.'],
+    ['lestijd', 'Duur van opleidingen', '100% is standaard. Met 50% is elke opleiding twee keer zo snel klaar.'],
     ['mis1', 'Prioriteit één ernaast', 'Zoveel salaris loopt een speler mis, bijvoorbeeld bij 2 in plaats van 1.'],
     ['mis2', 'Prioriteit twee ernaast', 'Bij 3 in plaats van 1, of andersom.'],
   ],
@@ -879,7 +882,7 @@ function prijzen(): TemplateResult {
           .map(([k, x]) => [k.slice(2), x]),
       );
   const veld = (k: string, naam: string, uitleg = '') =>
-    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${!['sollicitatieMinuten', 'lokaalCapaciteit', 'schoolMaximum'].includes(k) && !k.startsWith('t.') && Number(p[k]) !== gewoonVan(k) ? `${uitleg ? ' ' : ''}Gewoon ${PROCENT.includes(k) ? `${gewoonVan(k)}%` : euro(gewoonVan(k))}` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
+    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${!['sollicitatieMinuten', 'lokaalCapaciteit', 'schoolMaximum'].includes(k) && !k.startsWith('t.') && Number(p[k]) !== gewoonVan(k) ? `${uitleg ? ' ' : ''}Standaard ${PROCENT.includes(k) ? `${gewoonVan(k)}%` : euro(gewoonVan(k))}` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
       e: Event,
     ) => {
       p[k] = (e.target as HTMLInputElement).value.replace(/[^\d]/g, '');
@@ -920,7 +923,7 @@ function prijzen(): TemplateResult {
             () => {
               v.prijs = Object.fromEntries(Object.keys(p).map((k) => [k, String(gewoonVan(k))]));
             },
-          )}>Zet alles op gewoon</button>`
+          )}>Zet alles op standaard</button>`
     }</div>`;
 }
 
@@ -937,26 +940,59 @@ const uitBegin = (r: Regels): Record<string, string> => {
     drone: b.drone ? '1' : '',
     welkom: b.welkom,
     ...Object.fromEntries((Object.keys(WAGEN) as Rol[]).map((k) => [`v.${k}`, String(b.vanaf[k] ?? 0)])),
+    ...Object.fromEntries(WAGENSOORTEN.map((w) => [`g.${w}`, (b.gratis?.[w] ?? standaardGratis(w)) ? '1' : ''])),
   };
 };
+/** Welke voertuigen een speler gratis mag kiezen, per dienst. */
+function gratiskeuze(p: Record<string, string>, nu: Record<string, string>): TemplateResult {
+  const naam = (w: Wagensoortnaam): string => (isUitvoering(w) ? UITVOERING[w].naam : ROL[w]),
+    km = (w: Wagensoortnaam): boolean => isUitvoering(w) && !!UITVOERING[w].kmar,
+    dienst = (w: Wagensoortnaam): Dienst => ROLDIENST[isUitvoering(w) ? UITVOERING[w].rol : w],
+    vakken: [string, string, Wagensoortnaam[]][] = [
+      ...DIENSTEN.map((d): [string, string, Wagensoortnaam[]] => [
+        d,
+        DIENST[d],
+        WAGENSOORTEN.filter((w) => dienst(w) === d && !km(w)),
+      ]),
+      ['km', 'Marechaussee', WAGENSOORTEN.filter(km)],
+    ];
+  return html`<section class="vak"><h2>Welke voertuigen mogen gratis?<span>${WAGENSOORTEN.filter((w) => p[`g.${w}`]).length} van ${WAGENSOORTEN.length}</span></h2><p class="in2">Wat uit staat, moet een speler kopen. Dit geldt ook voor gratis voertuigen die iemand nog te goed heeft.</p>${vakken.map(
+    ([d, titel, l]) => {
+      const alles = l.every((w) => p[`g.${w}`]);
+      return html`<div class="gratisvak"><div class="gratiskop"><h3 class="d ${d}">${titel}</h3><button class="knop" aria-label="${titel}: zet alles ${alles ? 'uit' : 'aan'}" @click=${klik(
+        () => {
+          for (const w of l) p[`g.${w}`] = alles ? '' : '1';
+        },
+      )}>${alles ? 'Alles uit' : 'Alles aan'}</button></div><div class="gratislijst">${l.map(
+        (w) =>
+          html`<label class="vink ${p[`g.${w}`] !== nu[`g.${w}`] ? 'anders' : ''}"><input type="checkbox" .checked=${live(!!p[`g.${w}`])} @change=${klik(
+            () => {
+              p[`g.${w}`] = p[`g.${w}`] ? '' : '1';
+            },
+          )} /><span>${naam(w)}</span></label>`,
+      )}</div></div>`;
+    },
+  )}</section>`;
+}
 function begin(): TemplateResult {
   const nu = uitBegin(beheer.regels),
     gewoon = uitBegin(STANDAARDREGELS),
     p = (v.begin ??= { ...nu }),
     anders = Object.keys(p).filter((k) => p[k] !== nu[k]).length;
   const veld = (k: string, naam: string, uitleg = '') =>
-    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${p[k] !== gewoon[k] ? ` Gewoon ${k === 'start' ? euro(Number(gewoon[k])) : gewoon[k]}.` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
+    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${p[k] !== gewoon[k] ? ` Standaard ${k === 'start' ? euro(Number(gewoon[k])) : gewoon[k]}.` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
       e: Event,
     ) => {
       p[k] = (e.target as HTMLInputElement).value.replace(/[^\d]/g, '');
       ververs();
     }} /></label>`;
   return html`<h2>Begin van een speler</h2>${melding()}<p class="in0">Dit krijgt iedereen die een nieuw korps begint. Wie al een korps heeft, houdt wat hij heeft.</p>
-    <section class="vak"><h2>Wat krijgt een speler?</h2>${veld('start', 'Geld, in euro', 'Om zelf iets van te kopen.')}${veld('wagens', 'Gratis voertuigen', 'De speler kiest zelf welke.')}${veld('posten', 'Gratis extra posten', 'Bovenop het politiebureau, de kazerne en de ambulancepost die iedereen krijgt. Een helikopterbasis telt niet mee.')}<div class="blok"><label class="vink"><input type="checkbox" .checked=${live(!!p.drone)} @change=${klik(
+    <section class="vak"><h2>Wat krijgt een speler?</h2>${veld('start', 'Geld, in euro', 'Om zelf iets van te kopen.')}${veld('wagens', 'Gratis voertuigen', 'De speler kiest ze zelf uit wat hieronder aan staat.')}${veld('posten', 'Gratis extra posten', 'Bovenop het politiebureau, de kazerne en de ambulancepost die iedereen krijgt. Een helikopterbasis telt niet mee.')}<div class="blok"><label class="vink"><input type="checkbox" .checked=${live(!!p.drone)} @change=${klik(
       () => {
         p.drone = p.drone ? '' : '1';
       },
     )} /><span>Eigen drone<small>Hij vliegt pas als iemand de opleiding tot piloot heeft.</small></span></label></div></section>
+    ${gratiskeuze(p, nu)}
     <section class="vak"><h2>Gratis mensen</h2>${DIENSTEN.map((d) => veld(d, DIENST[d], d === 'br' ? 'Een tankautospuit heeft vier mensen nodig.' : d === 'po' ? 'Een noodhulpauto heeft twee mensen nodig.' : 'Een ambulance heeft twee mensen nodig.'))}</section>
     <section class="vak"><h2>Wat mag een speler al?</h2><p class="in2">Vul in na hoeveel betaalde meldingen een voertuig vrijkomt. Bij 0 mag het meteen. Dit geldt voor iedereen, maar wie een voertuig al heeft, houdt het.</p>${(Object.keys(WAGEN) as Rol[]).map((r) => veld(`v.${r}`, ROL[r], DIENST[ROLDIENST[r]] + '.'))}</section>
     <section class="vak"><h2>Welkomstbericht</h2><div class="blok"><label class="naamveld">Dit staat klaar in een nieuw korps<textarea rows="3" maxlength="300" placeholder="Bijvoorbeeld: welkom! Begin rustig en vraag altijd eerst het adres." .value=${live(p.welkom)} @input=${(
@@ -974,6 +1010,7 @@ function begin(): TemplateResult {
         mensen: { po: p.po, br: p.br, am: p.am },
         drone: !!p.drone,
         welkom: p.welkom,
+        gratis: Object.fromEntries(WAGENSOORTEN.map((w) => [w, !!p[`g.${w}`]])),
         vanaf: Object.fromEntries((Object.keys(WAGEN) as Rol[]).map((k) => [k, p[`v.${k}`]])),
       }).then((ok) => {
         if (ok) v.begin = null;
@@ -986,7 +1023,7 @@ function begin(): TemplateResult {
           })}>Maak ongedaan</button>`
         : html`<button class="knop" ?disabled=${Object.keys(p).every((k) => p[k] === gewoon[k])} @click=${klik(() => {
             v.begin = { ...gewoon };
-          })}>Zet alles op gewoon</button>`
+          })}>Zet alles op standaard</button>`
     }</div>`;
 }
 
@@ -1011,7 +1048,7 @@ function drone(): TemplateResult {
     aan = v.droneAan ?? was,
     anders = Object.keys(p).filter((k) => p[k] !== nu[k]).length + Number(aan !== was);
   const veld = (k: string, naam: string, uitleg: string) =>
-    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${p[k] !== gewoon[k] ? ` Gewoon ${gewoon[k]}.` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
+    html`<label class="prijsveld ${p[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${p[k] !== gewoon[k] ? ` Standaard ${gewoon[k]}.` : ''}</small></span><input inputmode="numeric" autocomplete="off" .value=${live(p[k])} @input=${(
       e: Event,
     ) => {
       p[k] = (e.target as HTMLInputElement).value.replace(/[^\d]/g, '');
@@ -1058,7 +1095,7 @@ function drone(): TemplateResult {
               v.drone = { ...gewoon };
               v.droneAan = true;
             },
-          )}>Zet alles op gewoon</button>`
+          )}>Zet alles op standaard</button>`
     }</div>`;
 }
 

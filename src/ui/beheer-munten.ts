@@ -84,7 +84,7 @@ function groep(g: Muntgroep, w: Vorm): TemplateResult {
             ) => {
               w.veld[k] = (e.target as HTMLInputElement).value;
               ververs();
-            }} />${fout ? html`<small>Kies ${toonVeld(k, min)} tot ${inEuro(k) ? toonVeld(k, max) : max.toLocaleString('nl-NL')}</small>` : x !== gewoon ? html`<small>Gewoon ${inEuro(k) ? toonVeld(k, gewoon) : gewoon.toLocaleString('nl-NL')}</small>` : nothing}</label>`;
+            }} />${fout ? html`<small>Kies ${toonVeld(k, min)} tot ${inEuro(k) ? toonVeld(k, max) : max.toLocaleString('nl-NL')}</small>` : x !== gewoon ? html`<small>Standaard ${inEuro(k) ? toonVeld(k, gewoon) : gewoon.toLocaleString('nl-NL')}</small>` : nothing}</label>`;
           })}</div>`
       : nothing
   }</div>`;

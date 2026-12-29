@@ -31,6 +31,7 @@ import {
   plus,
   eventsNu,
   beginRegels,
+  magGratis,
   STANDAARDBEGIN,
   prioKost,
   teveelKost,
@@ -150,6 +151,10 @@ export interface Wagen {
   /** kreeg je bij de start */ gratis?: boolean;
   /** Werkelijk betaalde aankoopprijs; ontbreekt bij voertuigen van voor deze registratie. */ aankoop?: number;
   /** slijtage in procent */ slijt?: number;
+  /** hoe hij heette in de dienst die toen liep, als de speler hem een ander roepnummer gaf */ vorig?: {
+    id: string;
+    kamer: string;
+  };
 }
 /** Basispersoneel kan altijd worden aangenomen, onafhankelijk van de wisselende sollicitanten. */
 export const BASIS_AANNAME = 'basis-aanname';
@@ -249,6 +254,7 @@ export type KorpsActie =
   | { d: 'verkoop'; id: string }
   | /** koopt een aanhanger, of verkoopt hem met `null` */ { d: 'hang'; id: string; hang: Hang | null }
   | /** hangt de aanhanger achter een ander voertuig */ { d: 'hangnaar'; id: string; naar: string }
+  | /** een eigen roepnummer */ { d: 'noem'; id: string; naam: string }
   | { d: 'uit'; id: string; uit: boolean }
   | /** diensttijd van een voertuig; `null` is de hele dag */ { d: 'uren'; id: string; uren: [number, number] | null }
   | { d: 'aanname'; dienst: Dienst; id: string; post: string }
@@ -545,7 +551,7 @@ const postMetGroei = (b: number, k: Korps | undefined): number =>
       )
     : b;
 export const wagenPrijs = (k: Korps, rol: Rol, nu = Date.now(), type?: Uitvoering): number =>
-    k.gratis.w > 0 ? 0 : kost(wagenEis(rol, type).prijs, nu),
+    k.gratis.w > 0 && magGratis(rol, type) ? 0 : kost(wagenEis(rol, type).prijs, nu),
   postPrijs = (s: Postsoort, nu = Date.now(), k?: Korps): number =>
     k?.gratis.p && s !== 'he' ? 0 : kost(postMetGroei(regels().post[s] ?? POSTSOORT[s].prijs, k), nu),
   /** `extern` is op een landelijke school: duurder en langer. */
@@ -570,15 +576,15 @@ export const lesDuur = (s: Spec, nu = Date.now(), extern = false): number =>
 export const lesMinuten = (s: Spec): number => regels().lesMinuten?.[s] || OPLEIDING[s].duur / 60;
 export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number =>
   k.gratis[d] > 0 ? 0 : kost(regels().mens + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu);
-/** Waarom er nu geen post of voertuig bij kan, of leeg als het mag. Wat gratis is, mag altijd. */
-export function vol(k: Korps, wat: 'post' | 'wagen'): string {
+/** Waarom er nu geen post of voertuig bij kan, of leeg als het mag. Wat gratis is, mag altijd; `betaald` is iets waar geen gratis keuze voor geldt. */
+export function vol(k: Korps, wat: 'post' | 'wagen', betaald = false): string {
   const post = wat === 'post',
     n = post ? k.posten.length : k.wagens.length,
     top = post ? MAXPOSTEN : MAXWAGENS,
     naam = post ? 'posten' : 'voertuigen',
     g = groei(k);
   if (n >= top) return `Meer dan ${top} ${naam} kan niet.`;
-  if (!g || (post ? k.gratis.p : k.gratis.w)) return '';
+  if (!g || (!betaald && (post ? k.gratis.p : k.gratis.w))) return '';
   const mag = post ? g.posten : g.wagens;
   if (n < mag) return '';
   const nog = plekNa(groeiRegels(), post ? 'posten' : 'wagens', n + 1 - extraPlek(k, wat)) - k.missies;
@@ -783,10 +789,10 @@ export function vanMij(
 /** De mensen en voertuigen die een melding deden, worden ervaren en slijten. */
 function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): void {
   for (const id of new Set(ids.slice(0, 16))) {
-    const w = k.wagens.find((x) => x.id === id);
+    const w = inRit(k, id);
     if (!w) continue;
     w.slijt = Math.min(100, (w.slijt ?? 0) + plus().slijt);
-    for (const m of bez.get(id)?.mensen ?? []) {
+    for (const m of bez.get(w.id)?.mensen ?? []) {
       const p = k.mensen.find((x) => x.id === m.id);
       if (p) p.xp = Math.min(9999, veiligeXp(p) + Math.max(1, Math.round(c)));
     }
@@ -869,10 +875,18 @@ const VOORVOEGSEL: Partial<Record<Rol, string>> = {
   OVD: 'OVD-B',
   OVDG: 'OVD-G',
 };
+/** Met een cijfer erin, zoals op de porto. */
+const ROEPNUMMER = /^(?=.*\d)[A-Za-z0-9][A-Za-z0-9 -]{0,12}[A-Za-z0-9]$/;
+/** Onder welk nummer dit voertuig rijdt in de dienst die nu loopt. */
+export const rijdtAls = (k: Pick<Korps, 'kamer'>, w: Wagen): string =>
+  w.vorig && w.vorig.kamer === k.kamer ? w.vorig.id : w.id;
+/** Het voertuig met dit nummer in de dienst die nu loopt. */
+const inRit = (k: Korps, id: string): Wagen | undefined => k.wagens.find((w) => rijdtAls(k, w) === id);
 function nieuweWagen(k: Korps, rol: Rol, p: Post, gratis: boolean, type?: Uitvoering): Wagen {
   const v = `${type ? UITVOERING[type].kort : (VOORVOEGSEL[rol] ?? rol)} ${String(p.regio).padStart(2, '0')}-`;
   let n = 1;
-  while (k.wagens.some((w) => w.id === v + String(n).padStart(2, '0'))) n++;
+  const bezet = new Set(k.wagens.flatMap((w) => [w.id.toUpperCase(), rijdtAls(k, w).toUpperCase()]));
+  while (bezet.has(v + String(n).padStart(2, '0'))) n++;
   const w: Wagen = {
     id: v + String(n).padStart(2, '0'),
     rol,
@@ -889,7 +903,8 @@ export function neemAan(k: Korps, d: Dienst, s: Sollicitant, post: string): void
   k.soll[d] = k.soll[d].map((x) => (x.id === s.id ? sollicitant(d, k.zaad, k.blok, 6 + ++k.teller) : x));
 }
 
-export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: number, zaad = 1): Uit {
+/** `ruim`: de grens van de trede telt niet, want er is met credits betaald. De vaste grens telt altijd. */
+export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: number, zaad = 1, ruim = false): Uit {
   const f = (fout: string): Uit => ({ fout });
   if (a.d === 'begin') {
     if (oud) return f('Je hebt al een korps.');
@@ -947,7 +962,13 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const op = (s: Postsoort) => k.posten.map((x) => nl.opPost.get(x)!).find((x) => x.soort === s),
         erbij = (rol: Rol, s: Postsoort, n: number): void => {
           const p = op(s);
-          if (p && !nogTot(k, rol) && k.gratis.w > 0 && k.wagens.filter((w) => w.rol === rol).length < n) {
+          if (
+            p &&
+            !nogTot(k, rol) &&
+            magGratis(rol) &&
+            k.gratis.w > 0 &&
+            k.wagens.filter((w) => w.rol === rol).length < n
+          ) {
             nieuweWagen(k, rol, p, true);
             k.gratis.w--;
           }
@@ -983,7 +1004,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Deze post ligt buiten het gebied van je meldkamer.');
       if (k.posten.includes(a.id)) return f('Deze post is al van jou.');
       if (!nl.post.includes(p)) return f('Deze post is er niet meer.');
-      if (vol(k, 'post')) return f(vol(k, 'post'));
+      if (vol(k, 'post') && !(ruim && k.posten.length < MAXPOSTEN)) return f(vol(k, 'post'));
       const b = postPrijs(p.soort, nu, k);
       if (k.geld < b) return arm(b);
       if (!b && k.gratis.p && p.soort !== 'he') {
@@ -1050,13 +1071,14 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (a.type && !plus()[`${a.type}Aan`]) return f(`${wagenNaam(a)} is nu niet te koop.`);
       if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`);
       if (nogTot(k, a.rol)) return f(`${ROL[a.rol]} komt vrij na nog ${nogTot(k, a.rol)} betaalde meldingen.`);
-      if (vol(k, 'wagen')) return f(vol(k, 'wagen'));
-      const b = wagenPrijs(k, a.rol, nu, a.type);
+      const b = wagenPrijs(k, a.rol, nu, a.type),
+        nee = vol(k, 'wagen', !magGratis(a.rol, a.type));
+      if (nee && !(ruim && k.wagens.length < MAXWAGENS)) return f(nee);
       if (k.geld < b) return arm(b);
       const w = nieuweWagen(k, a.rol, p, !b, a.type);
       w.aankoop = b;
       if (b) boekt(k, nu, `${wagenNaam(w)} ${w.id}`, -b, 'wagens');
-      else if (k.gratis.w > 0) k.gratis.w--;
+      else if (k.gratis.w > 0 && magGratis(a.rol, a.type)) k.gratis.w--;
       return { k };
     }
     case 'verkoop': {
@@ -1065,6 +1087,25 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       k.wagens = k.wagens.filter((x) => x !== w);
       for (const m of k.mensen) if (m.wagen === w.id) delete m.wagen;
       boekt(k, nu, `Verkocht: ${w.id}`, inruil(w) + hangInruil(w), 'verkoop');
+      return { k };
+    }
+    case 'noem': {
+      const w = k.wagens.find((x) => x.id === a.id),
+        naam = typeof a.naam === 'string' ? a.naam.trim().replace(/\s+/g, ' ') : '';
+      if (!w) return f('Dit voertuig is niet van jou.');
+      if (!plus().naamAan) return f('Een eigen roepnummer kiezen kan nu niet.');
+      if (!ROEPNUMMER.test(naam))
+        return f('Kies 2 tot 14 letters, cijfers, spaties of streepjes, met minstens één cijfer.');
+      if (naam === w.id) return f('Zo heet dit voertuig al.');
+      const zelfde = (x: string): boolean => x.toLowerCase() === naam.toLowerCase();
+      if (k.wagens.some((x) => x !== w && (zelfde(x.id) || zelfde(rijdtAls(k, x)))))
+        return f(`${naam} is al van een ander voertuig.`);
+      const was = rijdtAls(k, w);
+      for (const m of k.mensen) if (m.wagen === w.id) m.wagen = naam;
+      w.id = naam;
+      // De dienst die nu loopt, kent hem nog onder zijn oude nummer.
+      if (was === naam || !k.kamer) delete w.vorig;
+      else w.vorig = { id: was, kamer: k.kamer };
       return { k };
     }
     case 'hang': {
@@ -1328,9 +1369,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
 export function vakBij(k: Korps, m: string, e: string[] | undefined, vol: number): number {
   if (!k.vak || !e?.length) return 0;
   const x = vindMelding(m);
-  return e.some((id) => vakLoont(k.vak![k.wagens.find((w) => w.id === id)?.post ?? ''], x))
-    ? Math.round((vol * plus().vakLoon) / 100)
-    : 0;
+  return e.some((id) => vakLoont(k.vak![inRit(k, id)?.post ?? ''], x)) ? Math.round((vol * plus().vakLoon) / 100) : 0;
 }
 export function betaal(
   oud: Korps,
@@ -1850,9 +1889,10 @@ export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
 /** Voertuigen die er tijdens de dienst bij kwamen en genoeg mensen hebben. Wat al rijdt, houdt zijn bemanning. */
 export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] {
   const rijdt = new Set(kamer.eenheden.map((e) => e.id));
-  if (k.wagens.every((w) => rijdt.has(w.id))) return [];
-  const b = bemanning(k, rijdt);
-  return k.wagens.filter((w) => !rijdt.has(w.id) && b.get(w.id)?.mist === '');
+  const nieuw = k.wagens.filter((w) => !rijdt.has(rijdtAls(k, w)));
+  if (!nieuw.length) return [];
+  const b = bemanning(k, new Set(k.wagens.filter((w) => !nieuw.includes(w)).map((w) => w.id)));
+  return nieuw.filter((w) => b.get(w.id)?.mist === '');
 }
 export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => {
   const b = bemanning(k);

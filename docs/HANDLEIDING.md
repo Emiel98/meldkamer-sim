@@ -91,6 +91,9 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
 - **Bijzondere voertuigen:** de Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot hebben eigen meldingen. Die komen pas als je het voertuig hebt en er opgeleide mensen op zitten. De politiehelikopter raakt een vluchtende auto niet kwijt.
 - **Water:** een tankautospuit heeft 2.000 liter bij zich, een watertankwagen 12.000. Een grote brand vraagt meer dan de eerste wagens hebben. Bij **Opschalen** zie je hoeveel er is en hoeveel er onderweg is. Is het te weinig, dan duurt het blussen langer.
+- **Roepnummer:** open een voertuig en geef het bij **Roepnummer** een eigen naam, zoals Rex 7. Er moet minstens één cijfer in. Loopt er een dienst, dan geldt het vanaf de volgende.
+- **Je posten op de kaart:** bij **Wat zie je?** zet je je eigen posten per dienst aan of uit.
+- **Post openen met credits:** is je korps vol voor je trede, dan kun je met credits toch een post openen.
 - **Uitvoeringen:** van de meeste voertuigen zijn er meer soorten te koop, elk met een eigen ploeg, prijs en tijd. Bij een melding telt zo'n voertuig als zijn gewone soort.
 - **Aanhangers:** tik in je korps op een voertuig om er een aanhanger voor te kopen: dompelpomp, motorspuit, schuim, boot of paardentrailer. Hij levert water of schuim, of geeft het voertuig er een taak bij. Aankoppelen kost tijd bij het vertrek. Je hangt hem op dezelfde post ook achter een ander voertuig, en verkoopt hem los.
 - **Schuim:** brandende brandstof blus je met schuim. Het schuimblusvoertuig, de schuimbak, de crashtender en de schuimaanhanger hebben schuim bij zich. Zonder schuim duurt het blussen langer.
@@ -122,8 +125,8 @@ Ga naar `/beheer`.
 - **Spelers:** een korps aanpassen, waarschuwen, blokkeren, overal uitloggen of een reservekopie terugzetten.
 - **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon, cijfers en hoe lang een melding duurt: de werktijd, hoeveel extra voertuigen schelen, hoeveel er meehelpen en een maximum. Kijk je mee met een speler, dan staat bij een open incident hoe lang het ongeveer nog duurt. De speler ziet dat niet.
 - **Acties, Extra:** onderdelen van het spel aan of uit zetten en instellen, zoals de cellen. Hier staan ook rijtijden, uitruktijden, ervaring, onderhoud, kansen, patiënten, salaris per prioriteit en niveaus.
-- **Systeem, Instellingen:** alle instellingen op een rij. Je ziet wat er nu geldt en wat gewoon is. Met **Zet terug** krijgt een instelling zijn gewone waarde, en onderaan zet je alles in één keer terug.
+- **Systeem, Instellingen:** alle instellingen op een rij. Je ziet wat er nu geldt en wat standaard is. Met **Zet terug** krijgt een instelling zijn standaardwaarde, en onderaan zet je alles in één keer terug.
 - **Nakijken:** bewaar je een instelling, dan zie je eerst wat er verandert, met de oude en de nieuwe waarde. Een getal dat veel afwijkt, valt op en moet je apart bevestigen. Daarna kun je de laatste wijziging terugdraaien, zolang er niets anders is veranderd.
-- **Geld en groei:** prijzen, begin, groei en premium.
+- **Geld en groei:** prijzen, begin, groei en premium. Bij **Begin** kies je per voertuig of een speler het gratis mag kiezen.
 - **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

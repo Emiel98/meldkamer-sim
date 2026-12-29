@@ -17,6 +17,7 @@ import {
   nieuweTrede,
   nieuweWagens,
   pechKans,
+  rijdtAls,
   salaris,
   vanMij,
   type Korps,
@@ -925,7 +926,7 @@ function bijwerken(): void {
   if (k.extra?.length && !land) return;
   const hier = land ? korpsIn(k, land, s.kamer.mk) : k;
   const heel = s.kamer.eenheden
-    .filter((v) => v.pech && k.wagens.some((w) => w.id === v.id && !pechKans(w)))
+    .filter((v) => v.pech && k.wagens.some((w) => rijdtAls(k, w) === v.id && !pechKans(w)))
     .map((v) => v.id);
   if (heel.length) {
     voerUit({ d: 'heel', ids: heel }, st.ik);
@@ -936,7 +937,7 @@ function bijwerken(): void {
     gebruikt = s.kamer;
   }
   for (const v of s.kamer.eenheden) {
-    const w = hier.wagens.find((x) => x.id === v.id);
+    const w = hier.wagens.find((x) => rijdtAls(k, x) === v.id);
     if (w && JSON.stringify(w.uren) !== JSON.stringify(v.uren)) {
       voerUit({ d: 'uren', id: v.id, uren: w.uren ?? null }, st.ik);
       if (s.druk) voerUit({ d: 'belasting', druk: s.druk, b: drukteVoor(s.kamer.eenheden, s.druk) }, st.ik);
@@ -944,7 +945,7 @@ function bijwerken(): void {
     }
   }
   const l = nieuweWagens(hier, s.kamer),
-    om = hier.wagens.filter((w) => s.kamer!.eenheden.some((v) => v.id === w.id && v.thuis !== w.post)),
+    om = hier.wagens.filter((w) => s.kamer!.eenheden.some((v) => v.id === rijdtAls(k, w) && v.thuis !== w.post)),
     cel = !s.kamer.plekken.some((p) => p.soort === 'gevangenis') && celVroeg !== s.nr;
   if (!l.length && !om.length && !cel) return;
   const nl = laadNL();
@@ -960,7 +961,8 @@ function bijwerken(): void {
         st.ik,
       );
     const nu = om.filter((w) => s.kamer!.plekken.some((p) => p.id === w.post));
-    for (const v of inDienst(nu, nl, hier)) voerUit({ d: 'stal', id: v.id, post: v.thuis, naam: v.naam }, st.ik);
+    for (const [i, v] of inDienst(nu, nl, hier).entries())
+      voerUit({ d: 'stal', id: rijdtAls(k, nu[i]), post: v.thuis, naam: v.naam }, st.ik);
     gebruikt = s.kamer;
     if (nu.length)
       meldKorps(

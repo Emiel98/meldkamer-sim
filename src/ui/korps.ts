@@ -8,7 +8,7 @@ import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel
 import { isOudNieuw } from '../spel/bijzonder';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
-import { droneRegels, gebiedRegels, plus } from '../spel/regels';
+import { droneRegels, gebiedRegels, magGratis, plus } from '../spel/regels';
 import { schuim, waterTekst } from '../spel/tank';
 import { UITVOERING, UITVOERINGEN, uitvoeringenVan, type Uitvoering, tePaard } from '../spel/uitvoering';
 import { heeft, premiumeinde, topTempo } from './premium';
@@ -128,7 +128,7 @@ function kostenoverzicht(k: Korps, n: Nederland): TemplateResult {
 
 /* ---------- Gegevens ---------- */
 type Tab = 'start' | 'kaart' | 'wagens' | 'mensen' | 'indeling' | 'les';
-type Laag = Postsoort | Zorgsoort | 'cel' | 'mk' | Lesplaats;
+type Laag = Postsoort | Zorgsoort | 'cel' | 'mk' | Lesplaats | `eig${Dienst | 'km'}`;
 /** De opleidingslocaties, per dienst een eigen laag. */
 type Lesplaats = `les${Dienst}`;
 type Kies =
@@ -140,6 +140,10 @@ type Kies =
   | /** lijst met alle meldkamers */ { w: 'mks' }
   | null;
 export const LAAG: Record<Laag, { naam: string; kleur: string; r: number; rand?: string }> = {
+  eigpo: { naam: 'Jouw politieposten', kleur: '#2670d8', r: 8 },
+  eigbr: { naam: 'Jouw brandweerposten', kleur: '#e0301e', r: 8 },
+  eigam: { naam: 'Jouw ambulanceposten', kleur: '#e0a800', r: 8 },
+  eigkm: { naam: 'Jouw marechaussee', kleur: '#b3aaff', r: 8 },
   po: { naam: 'Politie', kleur: '#2670d8', r: 4 },
   br: { naam: 'Brandweer', kleur: '#e0301e', r: 4 },
   am: { naam: 'Ambulance', kleur: '#e0a800', r: 4 },
@@ -183,6 +187,7 @@ const k0 = {
   fout: '',
   goed: '',
   bezig: false,
+  /** nieuw roepnummer, terwijl je typt */ roep: '',
   /** voertuig waarvoor je iemand opleidt */ leid: '',
   alle: false,
   /** er leert al iemand voor, en toch nog een kiezen */ nogEen: false,
@@ -345,7 +350,7 @@ const kmTekst = (m: number): string => {
   plaatsnaam = (p: Plaats): string =>
     p.gemeente && p.gemeente.replace(/ \(.*\)$/, '') !== p.naam ? `${p.naam} (${p.gemeente})` : p.naam;
 const vlak = (l: Laag): TemplateResult =>
-  html`<i class="stip ${l.startsWith('les') ? 'vierkant' : ''}" style="background:${LAAG[l].kleur};border-color:${LAAG[l].rand ?? '#fff'}"></i>`;
+  html`<i class="stip ${l.startsWith('les') ? 'vierkant' : l.startsWith('eig') ? 'eigen' : ''}" style="background:${LAAG[l].kleur};border-color:${LAAG[l].rand ?? '#fff'}"></i>`;
 export const mensen = (n: number): string => `${n} ${n === 1 ? 'persoon' : 'mensen'}`,
   norm = (t: string): string =>
     t
@@ -875,17 +880,22 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
         ...scholen(k, n),
         { ll: k.basis.ll, klas: 'basis', tekst: '' },
         ...(k.extra ?? []).map((x) => ({ ll: x.basis.ll, klas: 'basis', tekst: '' })),
-        ...k.posten.map((id) => {
-          const p = n.opPost.get(id)!;
-          return {
-            ll: p.ll,
-            klas: `mijn ${POSTSOORT[p.soort].d} ${s?.w === 'post' && s.id === id ? 'nu' : ''}`,
-            tekst: p.naam,
-            klik: () => {
-              st.kies = { w: 'post', id };
-              ververs();
+        ...k.posten.flatMap((id): Merk[] => {
+          const p = n.opPost.get(id)!,
+            d = POSTSOORT[p.soort].d,
+            km = st.lagen.has('eigkm') && k.wagens.some((w) => w.post === id && isKmar(w.type));
+          if (!km && !st.lagen.has(`eig${d}`)) return [];
+          return [
+            {
+              ll: p.ll,
+              klas: `mijn ${st.lagen.has(`eig${d}`) ? d : 'km'} ${km ? 'metkm' : ''} ${s?.w === 'post' && s.id === id ? 'nu' : ''}`,
+              tekst: `${p.naam}${km ? ', met marechaussee' : ''}`,
+              klik: () => {
+                st.kies = { w: 'post', id };
+                ververs();
+              },
             },
-          };
+          ];
         }),
       ],
       null,
@@ -909,7 +919,7 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
         },
       )}>${ic.lijst} Wat zie je?</button>${
         st.toonLagen || !smal.matches
-          ? html`<div class="laaglijst">${LAGEN.map(
+          ? html`<div class="laaglijst">${LAGEN.filter((l) => l !== 'eigkm' || kentKm(k)).map(
               (l) =>
                 html`<label><input type="checkbox" .checked=${live(st.lagen.has(l))} @change=${klik(() => {
                   if (st.lagen.has(l)) st.lagen.delete(l);
@@ -1027,7 +1037,7 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     prijs = postPrijs(p.soort, undefined, k),
     mag = p.soort === 'he' || gebiedenVan(k, n).includes(p.regio);
   if (!mijn)
-    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}<div class="koopknoppen"><button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${metCredits(k, { d: 'post', id: p.id }, `Post ${p.naam}`, 'Deze post is nu van jou.', 'Open', !!vol(k, 'post'))}</div>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij meldkamer ${n.mk[mkBij(n, p.regio)].naam}. Je kunt hem niet openen.</p>${teKoop(k) ? html`<button class="knop" @click=${() => kiesMkOpKaart(mkBij(n, p.regio))}>Bekijk deze meldkamer</button>` : nothing}`}${terug}`;
+    return html`${kop(p.soort, p.naam, adres(p))}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}${vol(k, 'post') && boven('post') ? html`<p>Met credits kun je deze post nu al openen.</p>` : nothing}<div class="koopknoppen"><button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${metCredits(k, { d: 'post', id: p.id }, `Post ${p.naam}`, 'Deze post is nu van jou.', 'Open', !!vol(k, 'post') && !boven('post'))}</div>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij meldkamer ${n.mk[mkBij(n, p.regio)].naam}. Je kunt hem niet openen.</p>${teKoop(k) ? html`<button class="knop" @click=${() => kiesMkOpKaart(mkBij(n, p.regio))}>Bekijk deze meldkamer</button>` : nothing}`}${terug}`;
   const w = k.wagens.filter((x) => x.post === p.id),
     m = k.mensen.filter((x) => x.post === p.id);
   return html`${kop(p.soort, p.naam, adres(p))}<p>${w.length} ${w.length === 1 ? 'voertuig' : 'voertuigen'} en ${mensen(m.length)}.</p><div class="opdrachten"><button class="knop groen" @click=${() => {
@@ -1100,8 +1110,16 @@ const dienstkeuze = (extra: (d: Dienst) => number, km = false): TemplateResult =
         )}>Marechaussee</button>`
       : nothing
   }</div>`;
+/** Mag er met credits meer bij dan de trede van het korps toelaat? */
+const boven = (wat: 'post' | 'wagen'): boolean => {
+  const r = credits();
+  return !!r?.artikel[wat === 'post' ? 'post' : 'voertuig'].aan && !!r.veld[`${wat}Boven`];
+};
 /** Is dit voertuig van de marechaussee? */
 const isKmar = (type?: Uitvoering): boolean => !!(type && UITVOERING[type].kmar);
+/** Is er niets van de marechaussee te koop en heb je er niets van, dan is er ook geen knop. */
+const kentKm = (k: Korps): boolean =>
+  k.wagens.some((w) => isKmar(w.type)) || UITVOERINGEN.some((u) => isKmar(u) && !!plus()[`${u}Aan`]);
 const postenVoor = (k: Korps, n: Nederland, d: Dienst): Post[] =>
   k.posten.map((x) => n.opPost.get(x)!).filter((p) => POSTSOORT[p.soort].d === d);
 /** De post waar iets nieuws heen gaat. Blijft staan tot je een andere kiest. */
@@ -1216,8 +1234,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
   const bez = bemanning(k),
     l = postenVoor(k, n, st.d),
     rollen = (Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === st.d),
-    // Is er niets van de marechaussee te koop en heb je er niets van, dan is er ook geen knop.
-    metKm = k.wagens.some((w) => isKmar(w.type)) || UITVOERINGEN.some((u) => isKmar(u) && plus()[`${u}Aan`]);
+    metKm = kentKm(k);
   if (!metKm) st.km = false;
   const km = st.km && st.d === 'po';
   return html`<div class="tabkop"><h2>Voertuigen</h2><button class="knop ${st.koop ? '' : 'groen'}" @click=${klik(
@@ -1241,7 +1258,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                     'Komt te staan op',
                   )
                 : nothing
-            }<p class="in2">${k.gratis.w ? `De volgende ${k.gratis.w === 1 ? 'is' : `${k.gratis.w} zijn`} gratis. Een gratis voertuig levert bij verkoop niets op.` : 'Elk voertuig van hetzelfde type heeft dezelfde prijs. Verkoop je er later een, dan krijg je de helft van de gewone prijs terug.'}</p>${volregel(k, 'wagen')}
+            }<p class="in2">${k.gratis.w ? `De volgende ${k.gratis.w === 1 ? 'is' : `${k.gratis.w} zijn`} gratis. Staat er toch een prijs bij, dan hoort dat voertuig er niet bij. Een gratis voertuig levert bij verkoop niets op.` : 'Elk voertuig van hetzelfde type heeft dezelfde prijs. Verkoop je er later een, dan krijg je een deel van de prijs terug.'}</p>${volregel(k, 'wagen')}
       ${((): TemplateResult => {
         const soorten = rollen
           .flatMap((r): [Rol, Uitvoering | undefined][] => [
@@ -1260,12 +1277,13 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
               p = doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
               prijs = wagenPrijs(k, r, Date.now(), type),
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
-              wacht = nogTot(k, r);
+              wacht = nogTot(k, r),
+              nee = !!vol(k, 'wagen', !magGratis(r, type));
             return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
               wacht
                 ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
                 : p
-                  ? html`<div class="koopknoppen"><button class="knop ${prijs <= k.geld && !vol(k, 'wagen') ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || !!vol(k, 'wagen')} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>${metCredits(k, { d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `${x.naam} op ${p.naam}`, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`, 'Koop', !!vol(k, 'wagen'))}</div>`
+                  ? html`<div class="koopknoppen"><button class="knop ${prijs <= k.geld && !nee ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || nee} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>${metCredits(k, { d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `${x.naam} op ${p.naam}`, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`, 'Koop', nee && !boven('wagen'))}</div>`
                   : html`<button class="knop" @click=${() => {
                       st.lagen.add('he');
                       naarTab('kaart');
@@ -1286,6 +1304,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                         const b = bez.get(x.id)!;
                         return html`<button class="wagenrij" @click=${klik(() => {
                           st.wagen = x.id;
+                          st.roep = '';
                           st.fout = '';
                         })}>${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${HANG[x.hang].naam.toLowerCase()}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${
                           b.mist ||
@@ -1391,12 +1410,16 @@ function plekken(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult {
 }
 function indeeltab(k: Korps, n: Nederland): TemplateResult {
   const l = postenVoor(k, n, st.d),
+    metKm = kentKm(k),
+    km = metKm && st.km && st.d === 'po',
     bez = bemanning(k),
     rijdt = new Set(k.wagens.flatMap((w) => zitOp(k, w, bez).map((m) => m.id)));
-  return html`<div class="tabkop"><h2>Indeling</h2></div>${dienstkeuze(() => 0)}<p class="in2">Kies zelf wie waar rijdt en op welke post een voertuig staat. Doe je niets, dan verdeelt het spel je mensen. Verplaats je een voertuig, dan verhuist de bemanning mee.</p>
+  return html`<div class="tabkop"><h2>Indeling</h2></div>${dienstkeuze(() => 0, metKm)}<p class="in2">Kies zelf wie waar rijdt en op welke post een voertuig staat. Doe je niets, dan verdeelt het spel je mensen. Verplaats je een voertuig, dan verhuist de bemanning mee.</p>${km && !k.wagens.some((x) => isKmar(x.type)) ? html`<p class="in2">Je hebt nog geen voertuigen van de marechaussee.</p>` : nothing}
     ${l.map((p) => {
-      const w = k.wagens.filter((x) => x.post === p.id),
+      const hier = k.wagens.filter((x) => x.post === p.id),
+        w = hier.filter((x) => isKmar(x.type) === km),
         los = k.mensen.filter((m) => m.post === p.id && !rijdt.has(m.id));
+      if (km && !w.length) return nothing;
       return html`<section class="vak los2"><h2 class="d ${st.d}">${p.naam}<span>${p.plaats}</span></h2>
       ${w.map((x) => {
         const b = bez.get(x.id)!,
@@ -1409,7 +1432,7 @@ function indeeltab(k: Korps, n: Nederland): TemplateResult {
               }}>${mag.map((q) => html`<option value=${q.id} ?selected=${q.id === x.post}>${q.naam}, ${q.plaats}</option>`)}</select></label>`
             : nothing
         }</div>${plekken(k, x, bez)}${mistLes(x, b) ? html`<div class="actierij">${leidknop(k, x, b)}</div>` : nothing}</div>`;
-      })}${w.length ? nothing : html`<p class="in2">Hier staat nog geen voertuig.</p>`}
+      })}${w.length ? nothing : html`<p class="in2">${hier.length ? 'Hier staat alleen de marechaussee.' : 'Hier staat nog geen voertuig.'}</p>`}
       ${
         los.length
           ? html`<h3 class="tussenkop">Niet op een voertuig</h3><div class="plekken">${los.map(
@@ -1654,7 +1677,7 @@ const leidknop = (k: Korps, w: Wagen, b: Bezet): TemplateResult | typeof nothing
 /* ---------- Vensters ---------- */
 function dialoog(k: Korps, n: Nederland): TemplateResult | typeof nothing {
   const dicht = () => {
-      st.wagen = st.mens = st.zit = st.zitNu = st.zeker = st.leid = '';
+      st.wagen = st.mens = st.zit = st.zitNu = st.zeker = st.leid = st.roep = '';
       st.alle = st.nogEen = false;
       st.fout = '';
     },
@@ -1755,6 +1778,25 @@ function diensttijd(w: Wagen): TemplateResult {
     kies(v === 'eigen' ? [8, 18] : (JSON.parse(v) as [number, number] | null));
   }}>${DIENSTTIJD.map(([naam, u]) => html`<option value=${JSON.stringify(u)} ?selected=${!eigen && JSON.stringify(u) === nu}>${naam}</option>`)}<option value="eigen" ?selected=${eigen}>Zelf kiezen</option></select></label>${eigen ? html`<div class="tweevelden">${uur(0, 'Van')}${uur(1, 'Tot')}</div>` : nothing}`;
 }
+/** Een eigen roepnummer voor dit voertuig. */
+function naamblok(w: Wagen): TemplateResult | typeof nothing {
+  if (!plus().naamAan) return nothing;
+  const nieuw = (st.roep || w.id).trim();
+  return html`<form class="naamveld roepveld" @submit=${(e: Event) => {
+    e.preventDefault();
+    void stuur({ d: 'noem', id: w.id, naam: nieuw }, `Dit voertuig heet nu ${nieuw}.`).then((ok) => {
+      if (!ok) return;
+      st.wagen = nieuw;
+      st.roep = '';
+      ververs();
+    });
+  }}><label for="roepnummer">Roepnummer</label><div class="roeprij"><input id="roepnummer" maxlength="14" autocomplete="off" .value=${live(st.roep || w.id)} @input=${(
+    e: Event,
+  ) => {
+    st.roep = (e.target as HTMLInputElement).value;
+    ververs();
+  }} /><button class="knop" ?disabled=${st.bezig || !nieuw || nieuw === w.id}>Bewaar</button></div><small>Met minstens één cijfer. Loopt er een dienst, dan geldt het vanaf de volgende.</small></form>`;
+}
 /** Kopen, verplaatsen of verkopen van een aanhanger. */
 function hangblok(k: Korps, w: Wagen): TemplateResult | typeof nothing {
   const nu = Date.now();
@@ -1790,6 +1832,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}
     ${l.length > 1 ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }), 'Staat op') : html`<p>Staat op ${postNaam(w.post)}.</p>`}
     ${diensttijd(w)}
+    ${naamblok(w)}
     ${hangblok(k, w)}
     <div class="opdrachten"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'uit', id: w.id, uit: !w.uit })}>${w.uit ? 'Zet weer in dienst' : 'Zet uit dienst'}</button>${
       b.mist && !w.uit
@@ -1867,7 +1910,7 @@ export const avondkeuze = (): TemplateResult =>
     : segment<number>(
         'Wat voor avond wordt het?',
         [
-          [0, 'Gewoon'],
+          [0, 'Gewone avond'],
           [1, 'Oud en nieuw'],
         ],
         keur.feest ? 1 : 0,

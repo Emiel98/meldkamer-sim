@@ -32,7 +32,7 @@ export function premium(): TemplateResult {
     html`<button class="spelerrij" @click=${() => openSpeler(a.sleutel)}><div><b>${a.naam}</b><small>${heeftPremium(a.premium, t) ? einde(a.premium!.tot) : `Liep tot en met ${dag(a.premium!.tot)}`}</small></div><span></span>${ic.verder}</button>`;
   return html`<h2>Premium en credits</h2>${melding()}<p class="in0">${nu.aan ? 'Het verschil staat aan. Wat hieronder is aangevinkt, is alleen voor spelers met premium.' : 'Het verschil staat uit. Iedereen heeft nu alles, ook zonder premium.'}</p>
     <section class="vak"><h2>Wat hoort bij premium?</h2><div class="blok">${segment<number>(
-      'Verschil tussen gewoon en premium',
+      'Verschil tussen gratis en premium',
       [
         [0, 'Uit, iedereen heeft alles'],
         [1, 'Aan'],

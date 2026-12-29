@@ -128,7 +128,7 @@ export function openBeeld(el: HTMLElement, o: Bron): Beeld {
               : ''
         }</div>
         ${t ? '' : html`<div class="dwacht">${fout ? html`<strong>${fout}</strong><button class="knop" @click=${o.dicht}>Terug naar het spel</button>` : html`<strong>De drone vliegt naar ${o.waar}</strong><progress max="1" .value=${laden}></progress>`}</div>`}</section>
-      <aside class="dzij"><div class="dstand"><button class="knop ${warm ? '' : 'aan'}" aria-pressed=${!warm} @click=${() => zetBeeld(false)}>Gewoon</button><button class="knop ${warm ? 'aan' : ''}" aria-pressed=${warm} @click=${() => zetBeeld(true)}>Warmte</button>${
+      <aside class="dzij"><div class="dstand"><button class="knop ${warm ? '' : 'aan'}" aria-pressed=${!warm} @click=${() => zetBeeld(false)}>Kleur</button><button class="knop ${warm ? 'aan' : ''}" aria-pressed=${warm} @click=${() => zetBeeld(true)}>Warmte</button>${
         dagen
           ? html`<button class="knop ${licht ? 'aan' : ''}" aria-pressed=${licht} @click=${() => {
               licht = !licht;

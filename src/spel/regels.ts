@@ -19,7 +19,7 @@ import {
   type SeizoenId,
   type Seizoenzet,
 } from './seizoen';
-import type { Uitvoering } from './uitvoering';
+import { UITVOERINGEN, type Uitvoering } from './uitvoering';
 import {
   ARTIKELEN,
   artikelTekst,
@@ -94,7 +94,19 @@ export interface BeginRegels {
     Record<Rol, number>
   >;
   /** bericht dat klaarstaat */ welkom: string;
+  /** welke voertuigen een speler gratis mag kiezen; ontbreekt er een, dan zie `standaardGratis()` */ gratis?: Partial<
+    Record<Wagensoortnaam, boolean>
+  >;
 }
+/** Een voertuig, of een andere uitvoering ervan. */
+export type Wagensoortnaam = Rol | Uitvoering;
+export const WAGENSOORTEN: Wagensoortnaam[] = [...(Object.keys(ROL) as Rol[]), ...UITVOERINGEN];
+/** Te groot of te bijzonder om mee te beginnen. */
+const NIETGRATIS = new Set<Wagensoortnaam>(['HEP', 'MMT', 'MA', 'AT', 'KA', 'CT', 'NB', 'HT', 'OR', 'SH', 'IC', 'GB']);
+export const standaardGratis = (w: Wagensoortnaam): boolean => !NIETGRATIS.has(w);
+/** Mag een speler dit voertuig kiezen als er nog gratis voertuigen te goed zijn? */
+export const magGratis = (rol: Rol, type?: Uitvoering): boolean =>
+  beginRegels().gratis?.[type ?? rol] ?? standaardGratis(type ?? rol);
 export const STANDAARDBEGIN: BeginRegels = {
   wagens: 10,
   mensen: { po: 6, br: 6, am: 6 },
@@ -313,6 +325,7 @@ export type RegelActie =
       posten?: unknown;
       drone?: unknown;
       vanaf?: unknown;
+      gratis?: unknown;
       welkom?: unknown;
     };
 const ROLLEN = Object.keys(ROL) as Rol[],
@@ -828,9 +841,28 @@ export function doeRegels(
         if (n === null) return { fout: 'Een voertuig mag na 0 tot 10.000 meldingen vrijkomen.' };
         if (n) vanaf[k as Rol] = n;
       }
+      const keus = a.gratis && typeof a.gratis === 'object' ? (a.gratis as Record<string, unknown>) : undefined,
+        gratis: NonNullable<BeginRegels['gratis']> = keus
+          ? Object.fromEntries(
+              WAGENSOORTEN.flatMap((w) =>
+                typeof keus[w] === 'boolean' && keus[w] !== standaardGratis(w) ? [[w, keus[w]]] : [],
+              ),
+            )
+          : (o.gratis ?? {}),
+        vrij = (x: BeginRegels['gratis'], w: Wagensoortnaam): boolean => x?.[w] ?? standaardGratis(w);
+      if (wagens && ['NH', 'TS', 'AMB'].every((k) => !vrij(gratis, k as Rol)))
+        return { fout: 'Laat noodhulp, tankautospuit of ambulance gratis kiezen, anders kan niemand beginnen.' };
       if (['NH', 'TS', 'AMB'].every((k) => vanaf[k as Rol]))
         return { fout: 'Laat noodhulp, tankautospuit of ambulance meteen vrij, anders kan niemand beginnen.' };
-      const n: BeginRegels = { wagens, mensen: { po, br, am }, posten, drone: a.drone === true, vanaf, welkom },
+      const n: BeginRegels = {
+          wagens,
+          mensen: { po, br, am },
+          posten,
+          drone: a.drone === true,
+          vanaf,
+          welkom,
+          ...(Object.keys(gratis).length ? { gratis } : {}),
+        },
         wat = [
           start !== oud.start ? `geld op ${euro(start)}` : '',
           wagens !== o.wagens ? `${wagens} ${wagens === 1 ? 'gratis voertuig' : 'gratis voertuigen'}` : '',
@@ -838,6 +870,7 @@ export function doeRegels(
           posten !== o.posten ? `${posten} extra ${posten === 1 ? 'post' : 'posten'}` : '',
           n.drone !== o.drone ? `eigen drone ${n.drone ? 'erbij' : 'niet erbij'}` : '',
           ROLLEN.some((k) => (vanaf[k] ?? 0) !== (o.vanaf[k] ?? 0)) ? 'voertuigen die later vrijkomen' : '',
+          WAGENSOORTEN.some((w) => vrij(gratis, w) !== vrij(o.gratis, w)) ? 'welke voertuigen gratis mogen' : '',
           welkom !== o.welkom ? 'welkomstbericht' : '',
         ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };

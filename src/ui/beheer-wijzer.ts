@@ -193,6 +193,12 @@ const VAST: Wijzer[] = [
   w('prijzen', 'Verkeerde prioriteit', 'Prioriteit één ernaast', 'prio fout straf boete korting'),
   w('prijzen', 'Iemand aannemen', 'Iemand aannemen', 'personeel mensen kosten prijs'),
   w('begin', 'Startgeld en gratis voertuigen', 'Wat krijgt een speler?', 'begin nieuw euro posten'),
+  w(
+    'begin',
+    'Welke voertuigen gratis mogen',
+    'Welke voertuigen mogen gratis?',
+    'gratis kiezen begin nieuw speler voertuig',
+  ),
   w('begin', 'Gratis mensen', 'Gratis mensen', 'personeel begin start'),
   w('begin', 'Wanneer een voertuig vrijkomt', 'Wat mag een speler al?', 'vanaf vrijspelen slot'),
   w('begin', 'Welkomstbericht', 'Welkomstbericht', 'welkom tekst nieuw'),

@@ -101,7 +101,7 @@ export function gebiedbeheer(): TemplateResult {
       ververs();
     }} />`;
   const veld = (k: string, naam: string, uitleg: string): TemplateResult =>
-    html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${w[k] !== gewoon[k] ? ` Gewoon ${gewoon[k]}.` : ''}</small></span>${invoer(k, naam)}</label>`;
+    html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${w[k] !== gewoon[k] ? ` Standaard ${gewoon[k]}.` : ''}</small></span>${invoer(k, naam)}</label>`;
   const vraag = (k: string, naam: string, ja: string, nee: string): TemplateResult =>
     segment<number>(
       naam,
@@ -144,6 +144,6 @@ export function gebiedbeheer(): TemplateResult {
           })}>Maak ongedaan</button>`
         : html`<button class="knop" ?disabled=${Object.keys(w).every((k) => w[k] === gewoon[k])} @click=${klik(() => {
             f = { ...gewoon };
-          })}>Zet alles op gewoon</button>`
+          })}>Zet alles op standaard</button>`
     }</div>`;
 }

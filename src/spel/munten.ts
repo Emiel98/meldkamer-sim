@@ -81,7 +81,14 @@ export const MUNTGROEP = {
 export type Muntgroep = keyof typeof MUNTGROEP;
 /** De sleutels staan in opgeslagen instellingen; nooit wijzigen. Een veld met `max` 1 is aan of uit. */
 export const MUNTVELD = {
-  waarde: { koers: veld('Waarde van 1 credit', 'In geld van het spel.', 'euro', 1000, 1, 1_000_000) },
+  waarde: {
+    koers: veld('Waarde van 1 credit', 'In geld van het spel.', 'euro', 1000, 1, 1_000_000),
+    postBoven: schakel('Post kopen als het korps vol is', 'Met credits mag er dan toch een bij.'),
+    wagenBoven: {
+      ...schakel('Voertuig kopen als het korps vol is', 'Met credits mag er dan toch een bij.'),
+      gewoon: 0,
+    },
+  },
   verdienen: {
     verdienAan: schakel('Credits verdienen', ''),
     bijStart: veld('Bij de start van een korps', 'Eén keer per speler.', 'credits', 10, 0, 10_000),
@@ -92,7 +99,7 @@ export const MUNTVELD = {
     mensAan: schakel('Meteen iemand met opleiding', ''),
     mensKort: veld('Korte opleiding, tot en met', '', 'minuten', 60, 1, 10_080),
     mensLang: veld(
-      'Gewone opleiding, tot en met',
+      'Middellange opleiding, tot en met',
       'Alles wat langer duurt, is een lange opleiding.',
       'minuten',
       120,
@@ -100,7 +107,7 @@ export const MUNTVELD = {
       10_080,
     ),
     mensPrijs1: veld('Prijs bij een korte opleiding', '', 'credits', 4, 1, 100_000),
-    mensPrijs2: veld('Prijs bij een gewone opleiding', '', 'credits', 8, 1, 100_000),
+    mensPrijs2: veld('Prijs bij een middellange opleiding', '', 'credits', 8, 1, 100_000),
     mensPrijs3: veld('Prijs bij een lange opleiding', '', 'credits', 12, 1, 100_000),
   },
   les: {
@@ -112,7 +119,7 @@ export const MUNTVELD = {
     afrondAan: schakel('Melding eerder afronden', ''),
     afrondGratis: schakel('Gratis zolang het verschil met premium uit staat', 'Met premium is het altijd gratis.'),
     afrondKort: veld('Kort, tot en met', 'Zoveel duurt de melding dan nog.', 'minuten', 15, 1, 1440),
-    afrondLang: veld('Gewoon, tot en met', 'Alles wat langer duurt, is lang.', 'minuten', 60, 1, 1440),
+    afrondLang: veld('Middellang, tot en met', 'Alles wat langer duurt, is lang.', 'minuten', 60, 1, 1440),
     afrondPrijs1: veld('Prijs als het nog kort duurt', '', 'credits', 2, 1, 100_000),
     afrondPrijs2: veld('Prijs daartussenin', '', 'credits', 3, 1, 100_000),
     afrondPrijs3: veld('Prijs als het nog lang duurt', '', 'credits', 5, 1, 100_000),

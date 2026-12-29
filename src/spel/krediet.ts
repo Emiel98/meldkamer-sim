@@ -107,7 +107,7 @@ export function besteed(
         u.d === 'post'
           ? { d: 'post', id: u.id }
           : { d: 'wagen', rol: u.rol, ...(u.type ? { type: u.type } : {}), post: u.post },
-      n = doeKorps(korps, a, nl, nu);
+      n = doeKorps(korps, a, nl, nu, 1, !!r.veld[u.d === 'post' ? 'postBoven' : 'wagenBoven']);
     if ('fout' in n) return n;
     korps = n.k!;
   } else if (u.d === 'mens') {

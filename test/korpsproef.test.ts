@@ -84,6 +84,7 @@ describe(
               { d: 'sluit', id: post },
               { d: 'vak', id: post, vak: een([null, 'water', 'natuur', 'snelweg'] as const)! },
               { d: 'uit', id: wagen, uit: r() < 0.5 },
+              { d: 'noem', id: wagen, naam: een(['Rex 1', 'PO 24-01', 'zonder', `K ${Math.floor(r() * 99)}`])! },
               { d: 'uren', id: wagen, uren: een([null, [7, 19], [19, 7], [5, 5]] as ([number, number] | null)[])! },
               { d: 'beurt', ids: [wagen] },
               {
