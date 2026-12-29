@@ -185,8 +185,8 @@ export const SOORTEN = {
   inbraakna: { naam: 'Inbraak, dader weg', dienst: 'po', prio: 3, inzet: [['NH', 1]] },
   kabel: { naam: 'Leiding geraakt', dienst: 'br', prio: 1, inzet: [['TS', 1]] },
   gewonddier: { naam: 'Gewond dier', dienst: 'po', prio: 3, inzet: [], bel: true },
-  wegdek: { naam: 'Weg kapot of glad', dienst: 'po', prio: 2, inzet: [], bel: true },
-  snelwegschade: { naam: 'Schade langs de snelweg', dienst: 'po', prio: 2, inzet: [], bel: true },
+  wegdek: { naam: 'Weg kapot, vies of glad', dienst: 'po', prio: 2, inzet: [], bel: true },
+  snelwegschade: { naam: 'Borden of vangrail snelweg', dienst: 'po', prio: 2, inzet: [], bel: true },
   stroom: { naam: 'Stroom of gas uitgevallen', dienst: 'br', prio: 2, inzet: [], bel: true },
   pech: { naam: 'Voertuig met pech', dienst: 'po', prio: 3, inzet: [], bel: true },
   spook: {
@@ -2443,8 +2443,15 @@ export function vul(tekst: string, w: Waar, naam = w.naam): string {
       })[k] ?? '',
   );
 }
+/** Deze soorten lijken zo op elkaar dat allebei goed is als het langs de snelweg gebeurt. */
+const WEGSCHADE = ['wegdek', 'snelwegschade'];
+export const soortGoed = (m: Melding, x: SoortId): boolean =>
+  m.soort.includes(x) || (m.terrein === 'snelweg' && WEGSCHADE.includes(x) && WEGSCHADE.includes(m.soort[0]));
 /** Wat je zeker moet vragen. Heeft iemand geen spoed, dan rijdt er niemand en doen het adres en de dader er niet toe. */
 export function sleutelVan(m: Melding): string[] {
+  // Op de snelweg is de hectometerpaal het adres. Wie die vraagt, weet waar het is.
+  if (m.terrein === 'snelweg' && m.antw.paal)
+    return [...new Set([...m.sleutel.filter((x) => x !== 'adres' && x !== 'plaats'), 'paal'])];
   if (!m.geen || m.lastig) return m.sleutel;
   const l = m.sleutel.filter((x) => !['adres', 'plaats', 'dader', 'aantal'].includes(x));
   return l.length ? l : ['gebeurd'];

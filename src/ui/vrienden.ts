@@ -127,8 +127,15 @@ export function uitnodigingen(): TemplateResult | typeof nothing {
           ververs();
         }}>${v.length === 1 ? `${v[0].naam} wil vrienden worden` : `${v.length} spelers willen vrienden worden`}</button>`
       : nothing
-  }${l.map((x) => html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`)}</div>`;
+  }${l.map(uitnodiging)}</div>`;
 }
+/** Dezelfde uitnodigingen bij Samen, want daar staat ook het cijfer dat er iets wacht. */
+export const uitnodigingBijSamen = (): TemplateResult | typeof nothing => {
+  const l = geldig();
+  return l.length ? html`<div class="uitnodiging">${l.map(uitnodiging)}</div>` : nothing;
+};
+const uitnodiging = (x: ReturnType<typeof geldig>[number]): TemplateResult =>
+  html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`;
 /** Verzoeken en uitnodigingen die op je wachten. */
 export const wachtend = (): number => (f.r?.in.length ?? 0) + geldig().length;
 /** Blok op het beginscherm. */

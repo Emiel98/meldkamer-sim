@@ -5,7 +5,7 @@ import { droneOordeel } from '../drone';
 import { DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
-import { adresTekst, type Melding, sleutelVan, soort, type Waar, wortel } from '../meldingen';
+import { adresTekst, type Melding, sleutelVan, soort, soortGoed, type Waar, wortel } from '../meldingen';
 import { DEEL, DELEN, type Deel } from '../realisme';
 import { prioKost, realismeRegels } from '../regels';
 import type { Prio } from '../route';
@@ -185,7 +185,7 @@ function cijferBuiten(f: Feiten, b: Oordeel): void {
     e = z.extern[x],
     sinds = e?.gebeld !== undefined && g ? e.gebeld - g.opgenomen! : undefined;
   const beste = `De juiste soort was ${soort(m.soort[0]).naam}`;
-  if (i?.soort) b.punt(m.soort.includes(i.soort) ? 10 : 4, 1, 'prioriteit', beste);
+  if (i?.soort) b.punt(soortGoed(m, i.soort) ? 10 : 4, 1, 'prioriteit', beste);
   else b.punt(2, 1, 'prioriteit', 'Je koos geen soort melding');
   if (i && sinds !== undefined && !goedePlek(i, w)) {
     b.punt(1, 5, 'locatie', 'Je gaf een verkeerd adres door');
@@ -243,7 +243,7 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
     rust = i ? gewacht(i) : 0,
     start = g ? g.opgenomen! : z.begon;
   if (i?.soort) {
-    const k = m.soort.indexOf(i.soort);
+    const k = m.soort.includes(i.soort) || !soortGoed(m, i.soort) ? m.soort.indexOf(i.soort) : 0;
     b.punt(
       k === 0 ? 10 : k > 0 ? 8 : 3,
       1,

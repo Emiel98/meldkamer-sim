@@ -14,7 +14,7 @@ let nieuw: Voor = {},
 
 /** De knoppen boven de lijst met incidenten. */
 export const lijstknoppen = (x: Spel): TemplateResult =>
-  html`<span class="lijstknoppen">${
+  html`<span class="kopknoppen">${
     BEHEER || x.les
       ? nothing
       : html`<button class="logknop" title="Maak een incident zonder gesprek" @click=${() => {

@@ -1135,6 +1135,7 @@ dialog .kop .knop {
 dialog .in {
   padding: 14px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .oordeel {
@@ -2575,7 +2576,7 @@ a.knop {
 }
 .stand {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 .stand div {
@@ -8069,16 +8070,16 @@ select.koppel {
 }
 
 /* Knoppen boven de lijst met incidenten, en alle incidenten van een dienst. */
-.lijstknoppen {
+.kopknoppen {
   display: inline-flex;
   gap: 6px;
   margin-left: 10px;
   vertical-align: middle;
 }
-.vak > h2 span > .lijstknoppen {
+.vak > h2 span > .kopknoppen {
   margin-left: 10px;
 }
-.lijstknoppen .logknop {
+.kopknoppen .logknop {
   min-height: 26px;
   padding: 2px 8px;
 }
@@ -8119,7 +8120,7 @@ select.koppel {
   margin-bottom: 10px;
 }
 @media (max-width: 920px) {
-  .lijstknoppen .logknop {
+  .kopknoppen .logknop {
     min-height: 40px;
     padding: 4px 12px;
   }

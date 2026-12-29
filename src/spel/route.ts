@@ -147,7 +147,7 @@ export interface Wijze {
   soort?: Wagensoort;
 }
 const KMU = 1 / 3.6;
-/* Zo rijdt een hulpdienst. Met zwaailicht mag een licht voertuig in het echt 40 km/u boven de limiet, een voertuig boven de vijf ton 20, en door rood hooguit 20 km/u. Zonder zwaailicht gelden de gewone regels: aan de limiet en wachten voor rood. */
+/* Zo rijdt een hulpdienst. Met zwaailicht mag een licht voertuig in het echt 40 km/u boven de limiet, een voertuig boven de vijf ton 20, en door rood hooguit 20 km/u. Zonder zwaailicht gelden de gewone regels: aan de limiet en rustig over een kruising. */
 interface Stijl {
   /** km/u boven de limiet, vanaf een weg van 50 */ erbij: number;
   /** in een woonwijk van 30 */ wijk: number;
@@ -267,7 +267,7 @@ function rijd(rt: Route, prio: Prio, soort: Wagensoort): Klok {
     if (hoek > 0.05)
       v[i] = Math.min(v[i], Math.max(prio === 1 ? 4.6 : 3.4, Math.sqrt((s.bocht * Math.min(U, W)) / hoek)));
   }
-  const wacht = new Map<number, number>();
+  // Bij een verkeerslicht remt iedereen af, maar niemand staat stil: een voertuig dat op de kaart stilstaat, lijkt kapot.
   let vorig = -1e9;
   for (const k of rt.licht ?? []) {
     const a = rt.cum[k],
@@ -277,10 +277,7 @@ function rijd(rt: Route, prio: Prio, soort: Wagensoort): Klok {
     const lot = ((Math.imul(Math.round(a) + 7, 2654435761) >>> 0) % 1000) / 1000,
       rood = lot < 0.55;
     if (prio === 1) v[i] = Math.min(v[i], (rood ? 17 : soort === 'zwaar' ? 45 : 55) * KMU);
-    else if (rood) {
-      v[i] = 0.4;
-      wacht.set(i, 8 + lot * 40);
-    }
+    else if (rood) v[i] = Math.min(v[i], (10 + lot * 14) * KMU);
   }
   // Ander verkeer: iemand die aan de kant gaat, een zebrapad, een kruising zonder licht. Met zwaailicht kost dat minder.
   for (let a = 180, k = 1; a < rt.m - 60; k++) {
@@ -303,12 +300,6 @@ function rijd(rt: Route, prio: Prio, soort: Wagensoort): Klok {
     nu += (2 * d) / (v[i - 1] + v[i]);
     cum.push(i === n - 1 ? rt.m : i * d);
     t.push(nu);
-    const w = wacht.get(i);
-    if (w) {
-      nu += w;
-      cum.push(i * d);
-      t.push(nu);
-    }
   }
   return { cum, t };
 }

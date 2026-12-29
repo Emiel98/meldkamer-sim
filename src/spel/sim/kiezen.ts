@@ -45,13 +45,19 @@ export const VERVANGT: Partial<Record<Rol, Rol>> = { ZA: 'AMB', RR: 'AMB', VK: '
 
 /** Voor hoeveel voertuigen van deze soort dit voertuig telt. */
 const telt = (id: string, rol: Rol): number => rollenVan(vast(id)).filter((x) => x === rol).length;
+/** Wie zijn werk hier al deed en weer weg is, hoeft niet nog een keer. Ligt er nog een patiënt die mee moet, dan is er wel weer een ambulance nodig. */
+export function klaarEnWeg(s: Spel, i: Incident): string[] {
+  const wacht = s.patienten.some((p) => p.zaak === i.zaak && p.status === 'plaats' && p.mee && !p.eenheid);
+  return (s.zaken[i.zaak]?.geweest ?? []).filter((x) => !wacht || !['AMB', 'ZA'].includes(vast(x).rol));
+}
 /** Het voorstel, met uitleg per regel: wie, hoe snel, en wie de volgende keuze was. */
 export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[] {
   if ((!i.soort && !rollen) || !i.plek) return [];
   const uit: Keus[] = [],
     waar = i.plek,
     op = new Map<string, Rol>(),
-    pr = i.prio ?? 2;
+    pr = i.prio ?? 2,
+    weg = klaarEnWeg(s, i);
   const lijst: [Rol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
   for (const [eigen, n] of lijst) {
     const kan = (x: Rol): boolean => s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && mag(s, e) && !op.has(e.id)),
@@ -61,7 +67,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
     const over = rollen
       ? 1
       : n -
-        i.eenheden.reduce((q, x) => q + telt(x, rol), 0) -
+        [...new Set([...i.eenheden, ...weg])].reduce((q, x) => q + telt(x, rol), 0) -
         [...op].filter(([x, voor]) => voor !== rol && rollenVan(vast(x)).includes(voor) && heeftRol(vast(x), [rol]))
           .length;
     const tank = (id: string): number => Number(liters(vast(id)) > 0),

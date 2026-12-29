@@ -59,6 +59,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `743448b` | Dubbele taak, nieuwe voertuigen bij politie, ambulance en marechaussee | Geslaagd | Geslaagd |
 | `87778ee` | Aanhangers, schuim, gevaarlijke stoffen, patiënten en verdachten meenemen | Geslaagd | Geslaagd |
 | `cc026fb` | Instellingen nakijken voor het bewaren, en terugdraaien | Geslaagd | Geslaagd |
+| `29f1c99` | Politie te paard met vier ruiters | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

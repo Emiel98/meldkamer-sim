@@ -43,7 +43,7 @@ import { jouwKleuren, jouwVinken, layoutkeuze, layoutvraag, stemkeuze } from './
 import { stemmen } from './spraak';
 import { oordeel } from './oordeel';
 import { kijkPush, pushkeuze, pushTekst } from './push';
-import { uitnodigingen, vriendenvak, wachtend } from './vrienden';
+import { uitnodigingBijSamen, uitnodigingen, vriendenvak, wachtend } from './vrienden';
 import { teamNieuw, teamvak } from './team';
 import { ZORGKEUZE } from './zorg';
 import { koppelvak, paneelTekst } from './bord';
@@ -245,7 +245,7 @@ function dienstblok(k: Korps): TemplateResult {
       : nothing
   }${keuze}${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Duur en drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${dicht} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${dicht} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.` : k.extra?.length ? 'In deze meldkamer staat nog geen voertuig klaar. Koop er een, of verplaats er een met zijn bemanning.' : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
-const samenmet = (): TemplateResult => html`${vriendenvak()}${teamvak()}${meedoen()}`;
+const samenmet = (): TemplateResult => html`${uitnodigingBijSamen()}${vriendenvak()}${teamvak()}${meedoen()}`;
 export function beginscherm(): TemplateResult {
   if (!ACCOUNT) return inlogscherm(lijst.code);
   if (Date.now() - lijst.op > 30_000) void haal();

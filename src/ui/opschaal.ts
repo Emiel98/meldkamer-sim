@@ -174,6 +174,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Minder gedoe onderweg en ter plaatse',
+    'Voertuigen staan niet meer stil voor rood. De ambulance begint meteen met de patiënt, en wordt niet meer gevraagd als die al mee is. Langs de snelweg telt de hectometerpaal als adres.',
+  ],
+  [
     'Patiënten en verdachten meenemen',
     'Bij elk voertuig staat nu hoeveel mensen er mee kunnen. De nieuwe ambulancebus neemt vier patiënten mee. Is er te weinig plek voor alle verdachten, dan vraagt de politie om nog een auto.',
   ],

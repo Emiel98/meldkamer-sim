@@ -522,6 +522,9 @@ export function stap(s: Spel, dt: number, r: Routes): void {
   }
 }
 
+/** Zegt een eerste bericht iets over een patiënt? */
+const OVERPATIENT =
+  /slachtoffer|patiënt|gewond|bloed|bewust|aanspreekbaar|vangen \w+ op|ademt|\b(hij|zij|ze|hem|haar|vrouw|man|kind|jongen|meisje)\b/i;
 export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   const { z, m, w } = zaakVan(s, i.zaak);
   logt(s, e.id, STATUS.TP.naam, { incident: i.id, eenheid: e.id });
@@ -582,7 +585,16 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       er = al.some((x) => ROLDIENST[x] === hoofd),
       eigen =
         ROLDIENST[rol] === hoofd || !m.nodig.some((x) => x.rol.some((q) => ROLDIENST[q] === hoofd && kanRol([q])));
-    if (eigen && !er) praat(s, e, `Meldkamer, wij zijn ter plaatse. ${eersteVan(m, z.hoe)}`, { incident: i.id });
+    const eerst = eersteVan(m, z.hoe),
+      // Is iedereen al geholpen of weg, dan ligt er niemand meer over wie deze eenheid iets kan zeggen.
+      geholpen = pat.length > 0 && pat.every((p) => p.status !== 'plaats') && OVERPATIENT.test(eerst);
+    if (eigen && !er)
+      praat(
+        s,
+        e,
+        `Meldkamer, wij zijn ter plaatse. ${geholpen ? `De ambulance heeft ${pat.length > 1 ? 'de patiënten' : 'de patiënt'} al geholpen. Wij doen de rest.` : eerst}`,
+        { incident: i.id },
+      );
     else if (!al.length)
       praat(
         s,
@@ -590,7 +602,9 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
         ROLDIENST[rol] === 'po'
           ? `Wij zijn er als eersten en zetten de omgeving af voor de ${DIENST[hoofd].toLowerCase()}.`
           : ROLDIENST[rol] === 'am'
-            ? `Wij zijn ter plaatse en wachten op de ${DIENST[hoofd].toLowerCase()}.`
+            ? pat.some((p) => p.status === 'plaats')
+              ? 'Wij zijn ter plaatse en beginnen met de patiënt.'
+              : 'Wij zijn ter plaatse en kijken of er iemand hulp nodig heeft.'
             : `Wij zijn er als eersten en vangen de ${DIENST[hoofd].toLowerCase()} op.`,
         { incident: i.id },
       );

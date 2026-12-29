@@ -50,7 +50,8 @@ const OOK: Partial<Record<SoortId, string>> = {
   spook: 'spookrijden snelweg',
   pech: 'panne kapot auto stilgevallen',
   lading: 'lading verloren rommel weg snelweg band vracht balken pallet',
-  snelwegschade: 'vangrail rijkswaterstaat matrixbord matrixborden verkeersbord portaal geluidsscherm',
+  snelwegschade:
+    'schade borden bord vangrail rijkswaterstaat matrixbord matrixborden verkeersbord portaal geluidsscherm',
   wegdek: 'gat olie verzakking gladheid sinkhole stoplicht verkeerslicht matrixbord verkeersbord',
   verlaten: 'auto leeg achtergelaten spoor overweg',
   dronken: 'alcohol dronken slingeren drugs',

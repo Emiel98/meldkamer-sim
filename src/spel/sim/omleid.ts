@@ -7,7 +7,7 @@ import { soort } from '../meldingen';
 import type { Routes } from '../route';
 import { alarmeer, hierna, wachtOp } from './alarm';
 import { noteer, wieNr } from './basis';
-import { schatting, tekort, vrij } from './kiezen';
+import { klaarEnWeg, schatting, tekort, vrij } from './kiezen';
 import { los } from './rijden';
 import { kanRol } from './rooster';
 import type { Incident, Spel } from './types';
@@ -17,9 +17,11 @@ const BIJNA = 90;
 /** Wat er volgens de gekozen soort heen moet terwijl er niemand vrij is en ook niemand klaarstaat. */
 export function nietVrijVoor(s: Spel, i: Incident): Rol[] {
   if (i.status !== 'open' || !i.plek || !i.soort) return [];
-  const al = [...i.eenheden, ...wachtOp(s, i).map((e) => e.id), ...s.eenheden.filter(vrij).map((e) => e.id)].flatMap(
-    (x) => rollenVan(vast(x)),
-  );
+  const al = [
+    ...new Set([...i.eenheden, ...klaarEnWeg(s, i)]),
+    ...wachtOp(s, i).map((e) => e.id),
+    ...s.eenheden.filter(vrij).map((e) => e.id),
+  ].flatMap((x) => rollenVan(vast(x)));
   return [
     ...new Set(
       tekort(
