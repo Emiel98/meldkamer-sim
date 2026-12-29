@@ -79,6 +79,10 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `7cfc5f5` | Soort avond kiezen, met extra meldingen | Geslaagd | Geslaagd |
 | `c4727d9` | Camera van de politiehelikopter, marechaussee apart, betere routes | Geslaagd | Geslaagd |
 | `30c094f` | Dekking: vier keuzes in twee rijen | Geslaagd | Geslaagd |
+| `65756dc` | Helikopter wacht op de grond, nieuw eindscherm, melding versturen | Geslaagd | Mislukt: een beheertest duurde te lang |
+| `c23ec11` | Sleepbalk vrij van de kaart, bericht van de eerste eenheid | Geslaagd | Mislukt: dezelfde beheertest |
+| `895fab0` | Wie teruggaat voert het woord niet meer; beheertest in vier delen | Geslaagd | Geslaagd |
+| `1d06d18` | Geen dubbel bericht als iedereen er is | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

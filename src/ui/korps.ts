@@ -1378,14 +1378,14 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
               prijs = wagenPrijs(k, r, Date.now(), type),
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
               wacht = nogTot(k, r),
-              nee = !!vol(k, 'wagen', !magGratis(r, type));
+              nee = vol(k, 'wagen', !magGratis(r, type));
             return html`<article>${al ? html`<b class="albezit">${ic.ok}Je hebt er ${al}</b>` : nothing}${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${bouw === undefined ? '' : ' Heeft een helikopterplatform nodig.'}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
               wacht
                 ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
                 : p && bouw !== undefined
                   ? html`<button class="knop" ?disabled=${st.bezig || k.geld < bouw} @click=${() => stuur({ d: 'platform', id: p.id }, `Het platform op ${p.naam} is klaar. Nu kun je een helikopter kopen.`)}>Bouw platform${bouw ? html` <span class="heel">${euro(bouw)}</span>` : nothing}</button>`
                   : p
-                    ? html`<div class="koopknoppen"><button class="knop ${prijs <= k.geld && !nee ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || nee} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>${metCredits(k, { d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `${x.naam} op ${p.naam}`, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`, 'Koop', nee && !boven('wagen'))}</div>`
+                    ? html`${/* met gratis keuzes over staat de reden niet boven de lijst */ nee && k.gratis.w ? html`<p class="klein">${nee}</p>` : nothing}<div class="koopknoppen"><button class="knop ${prijs <= k.geld && !nee ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || !!nee} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>${metCredits(k, { d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `${x.naam} op ${p.naam}`, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`, 'Koop', !!nee && !boven('wagen'))}</div>`
                     : html`<button class="knop" @click=${() => {
                         st.lagen.add('he');
                         naarTab('kaart');
