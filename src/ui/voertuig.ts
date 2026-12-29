@@ -1,5 +1,6 @@
 import { svg, type TemplateResult } from 'lit-html';
 import type { Rol } from '../spel/eenheden';
+import type { Hang } from '../spel/aanhanger';
 import type { Uitvoering } from '../spel/uitvoering';
 
 /** Eenvoudige tekeningen van opzij, zonder logo's of echte strepen. */
@@ -154,5 +155,23 @@ const SOORT: Record<Uitvoering, TemplateResult> = {
   ),
   KA: suv('#5a72a0', '#d5dee5'),
 };
+const bak = (extra: TemplateResult): TemplateResult =>
+  svg`<path d="M46 24.500h13" stroke="#8fa6b6" stroke-width="2.500"/><circle cx="60" cy="24.500" r="1.800" fill="#8fa6b6"/>${extra}${wiel(27, 4.5)}`;
+const AANHANGER: Record<Hang, TemplateResult> = {
+  DA: bak(
+    svg`<path d="M10 11h36v14H10z" fill=${R}/><path d="M14 14.500h12v7H14z" fill="#cfdbe4"/><circle cx="20" cy="18" r="2.300" fill=${B}/><path d="M29 18h6q4 0 4-4" stroke="#ffe3a8" stroke-width="2.200" fill="none"/>`,
+  ),
+  MS: bak(
+    svg`<path d="M10 20h36v5H10z" fill=${R}/><path d="M16 11h20v9H16z" fill="#cfdbe4"/><circle cx="22" cy="15.500" r="2.600" fill=${RUIT}/><path d="M28 13.500h5M28 16.500h5" stroke=${RUIT} stroke-width="1.400"/>`,
+  ),
+  BO: bak(
+    svg`<path d="M6 11h40l8-2q-3 11-11 11H13q-6 0-7-9z" fill="#e2661a"/><path d="M6.500 13.500h44" stroke=${W} stroke-width="1.600"/><path d="M10 24h36" stroke="#8fa6b6" stroke-width="2.200"/>`,
+  ),
+  PA: bak(
+    svg`<path d="M8 25V9q0-3 3-3h27q8 1 8 9v10z" fill=${W}/><path d="M8 20h38" stroke=${B} stroke-width="2.200"/><path d="M14 9.500h9v6h-9zM27 9.500h9v6h-9z" fill=${RUIT}/>`,
+  ),
+};
+export const tekenHang = (h: Hang): TemplateResult =>
+  svg`<svg class="wagen" viewBox="0 0 64 32" width="64" height="32" aria-hidden="true">${AANHANGER[h]}</svg>`;
 export const tekening = (r: Rol, type?: Uitvoering): TemplateResult =>
   svg`<svg class="wagen" viewBox="0 0 64 32" width="64" height="32" aria-hidden="true">${type ? SOORT[type] : TEKENING[r]}</svg>`;

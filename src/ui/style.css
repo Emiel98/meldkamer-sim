@@ -4087,6 +4087,28 @@ h3.in2 {
 .wagenvelden > .in2 {
   margin: 0;
 }
+.hangblok {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--lijn);
+  border-bottom: 1px solid var(--lijn);
+}
+.hangblok h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.hangrij {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.hangrij small {
+  display: block;
+  font-size: 14px;
+}
 .winkelkop {
   margin: 18px 0 8px;
   font-size: 17px;

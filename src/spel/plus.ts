@@ -1,3 +1,4 @@
+import { HANG, HANGERS, type Hang } from './aanhanger';
 import { ROL, type Rol } from './eenheden';
 import {
   UITVOERING,
@@ -39,6 +40,7 @@ export type Plusgroep =
   | 'tank'
   | 'ploeg'
   | `soort${Uitvoering}`
+  | `hang${Hang}`
   | 'rijden'
   | 'uitruk'
   | 'ervaring'
@@ -93,6 +95,9 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
       },
     ]),
   ) as Record<`soort${Uitvoering}`, { naam: string; uitleg: string; blad: Plusblad }>),
+  ...(Object.fromEntries(
+    HANGERS.map((h) => [`hang${h}`, { naam: HANG[h].naam, uitleg: HANG[h].uitleg, blad: 'voertuigen' }]),
+  ) as Record<`hang${Hang}`, { naam: string; uitleg: string; blad: Plusblad }>),
   ploeg: {
     naam: 'Mensen op een voertuig',
     uitleg:
@@ -364,6 +369,27 @@ export const PLUSVELD = {
       Plusveld
     >
   >),
+  ...(Object.fromEntries(
+    HANGERS.map((h) => {
+      const x = HANG[h];
+      return [
+        `hang${h}`,
+        {
+          [`${h}Koop`]: aan(`${x.naam} te koop`, 'Wie er al een heeft, houdt hem.'),
+          [`${h}Kost`]: getal(`${x.naam}: prijs`, 'Een nieuwe kost dit.', 'euro', x.prijs, 0, 1000000),
+          [`${h}Extra`]: getal(
+            `${x.naam}: meer water`,
+            'Komt bij het water van alle voertuigen samen.',
+            '%',
+            x.meer,
+            0,
+            100,
+          ),
+          [`${h}Later`]: getal(`${x.naam}: later weg`, 'Zoveel tijd kost het aankoppelen.', 'sec', x.traag, 0, 300),
+        },
+      ];
+    }),
+  ) as Record<`hang${Hang}`, Record<`${Hang}${'Koop' | 'Kost' | 'Extra' | 'Later'}`, Plusveld>>),
   rijden: {
     rijTijd: getal('Tijd van elke rit', 'Geldt voor alle voertuigen.', '%', 100, 25, 300),
     rijRegen: getal('Bij veel regen', 'Zo lang duurt een rit dan.', '%', 106, 100, 300),

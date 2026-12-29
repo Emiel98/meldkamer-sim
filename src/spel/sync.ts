@@ -1,3 +1,4 @@
+import { isHang } from './aanhanger';
 import { isUitvoering } from './uitvoering';
 import { DIENSTEN, ROL, STATUS } from './eenheden';
 import { keurWeer } from './bijzonder';
@@ -122,6 +123,7 @@ export function betrouwbaar(s: Spel): boolean {
         typeof v.rol === 'string' &&
         Object.hasOwn(ROL, v.rol) &&
         soms(v.type, isUitvoering) &&
+        soms(v.hang, isHang) &&
         typeof v.naam === 'string',
     ) &&
     k.plekken.every(

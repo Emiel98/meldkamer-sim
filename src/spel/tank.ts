@@ -1,10 +1,9 @@
-import type { Rol } from './eenheden';
 import { plus } from './regels';
-import { isNat, type Uitvoering } from './uitvoering';
+import { isNat, type Soortig } from './uitvoering';
 
 /** Wat er aan water in een voertuig zit. Alles is in te stellen bij Acties, Extra, Voertuigen. */
-export type Bron = Rol | { rol: Rol; type?: Uitvoering };
-const deel = (b: Bron): { rol: Rol; type?: Uitvoering } => (typeof b === 'string' ? { rol: b } : b);
+export type Bron = Soortig;
+const deel = (b: Bron): Exclude<Bron, string> => (typeof b === 'string' ? { rol: b } : b);
 /** Zoveel liter heeft dit voertuig bij zich. */
 export function liters(b: Bron): number {
   const p = plus(),
@@ -29,8 +28,9 @@ export function liters(b: Bron): number {
 }
 /** Zoveel procent meer water komt er op de plek door dit voertuig. */
 export const meerWater = (b: Bron): number => {
-  const { type } = deel(b);
-  return type && isNat(type) ? plus()[`${type}Meer`] : 0;
+  const { type, hang } = deel(b),
+    p = plus();
+  return (type && isNat(type) ? p[`${type}Meer`] : 0) + (hang ? p[`${hang}Extra`] : 0);
 };
 /** Al het water samen, met wat slangen en pompen erbij doen. */
 export const literSom = (l: Bron[]): number =>

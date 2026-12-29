@@ -1,4 +1,5 @@
 import { rijdtAls, type Soortig, type Uitvoering } from './uitvoering';
+import type { Hang } from './aanhanger';
 import type { Vak } from './vak';
 import type { LL } from './gebied';
 export type Dienst = 'po' | 'br' | 'am';
@@ -116,6 +117,7 @@ export interface Vast {
   dienst: Dienst;
   rol: Rol;
   /** welke uitvoering van zijn soort; ontbreekt het, dan de gewone */ type?: Uitvoering;
+  /** aanhanger achter dit voertuig */ hang?: Hang;
   naam: string;
   thuis: string;
   /** seconden tussen alarm en wegrijden */ uitruk: number;

@@ -1,3 +1,4 @@
+import { HANG } from '../spel/aanhanger';
 import { VAK, VAKKEN, type Vak } from '../spel/vak';
 import { teambeheer } from './beheer-team';
 import { html, nothing, type TemplateResult } from 'lit-html';
@@ -502,7 +503,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               })}>${open ? 'Klaar' : 'Aanpassen'}</button>`
             : nothing
         }</h2>
-        ${w.length ? html`<h3>Voertuigen</h3><div class="kvakken">${w.map((x) => html`<div class="kvak">${tekening(x.rol, x.type)}<span><b>${x.id}</b><small>${wagenNaam(x)}${waterTekst(x) ? `, ${waterTekst(x)}` : ''}</small>${bez.get(x.id)?.mist ? html`<small class="mist">${bez.get(x.id)!.mist}</small>` : nothing}</span>${open ? weg(`w${x.id}`, { d: 'wagenweg', id: x.id }, x.id) : nothing}</div>`)}</div>` : nothing}
+        ${w.length ? html`<h3>Voertuigen</h3><div class="kvakken">${w.map((x) => html`<div class="kvak">${tekening(x.rol, x.type)}<span><b>${x.id}</b><small>${wagenNaam(x)}${x.hang ? ` met ${HANG[x.hang].naam.toLowerCase()}` : ''}${waterTekst(x) ? `, ${waterTekst(x)}` : ''}</small>${bez.get(x.id)?.mist ? html`<small class="mist">${bez.get(x.id)!.mist}</small>` : nothing}</span>${open ? weg(`w${x.id}`, { d: 'wagenweg', id: x.id }, x.id) : nothing}</div>`)}</div>` : nothing}
         ${m.length ? html`<h3>Mensen</h3><div class="kvakken">${m.map((x) => html`<div class="kvak"><span><b>${x.naam}</b><small>${x.les ? `Op opleiding: ${OPLEIDING[x.les.spec].naam.toLowerCase()}` : x.spec.length ? x.spec.map((s) => OPLEIDING[s].titel).join(', ') : 'Basisopleiding'}</small></span>${open ? weg(`m${x.id}`, { d: 'mensweg', id: x.id }, x.naam) : nothing}</div>`)}</div>` : nothing}${!w.length && !m.length ? leeg('Deze post is leeg.') : nothing}
         ${
           open

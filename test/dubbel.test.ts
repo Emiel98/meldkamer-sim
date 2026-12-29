@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { vast, vliegt, type Rol } from '../src/spel/eenheden';
 import { rijMaal } from '../src/spel/bijzonder';
 import { STANDAARD } from '../src/spel/kamer';
-import { bemanning, doeKorps, type Korps, wagenEis } from '../src/spel/korps';
+import { bemanning, doeKorps, inDienst, kanHang, type Korps, wagenEis } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
 import { STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { schat, wagensoort, type Routes } from '../src/spel/route';
@@ -11,6 +11,7 @@ import { nodigNu, schatting, tekort, uitleg } from '../src/spel/sim/kiezen';
 import { helpers } from '../src/spel/sim/meehelpen';
 import { celPlek, neemtMee, verdeel } from '../src/spel/sim/verdachte';
 import { melding } from '../src/spel/meldingen';
+import { literSom } from '../src/spel/tank';
 import { heeftRol, rollenVan, type Uitvoering } from '../src/spel/uitvoering';
 
 const R: Routes = (a, b) => schat(a, b);
@@ -192,5 +193,65 @@ describe('opleidingen', () => {
     );
     const w = k.wagens.at(-1)!;
     expect(bemanning(k).get(w.id)!.mist).toMatch(/technische hulpverlening/);
+  });
+});
+
+describe('aanhangers', () => {
+  const stapk = (k: Korps | null, a: Parameters<typeof doeKorps>[1]): Korps => {
+    const u = doeKorps(k, a, NL, 1e12, 7);
+    if ('fout' in u) throw new Error(u.fout);
+    return u.k!;
+  };
+  const mis = (k: Korps, a: Parameters<typeof doeKorps>[1]): string => {
+    const u = doeKorps(k, a, NL, 1e12, 7);
+    return 'fout' in u ? u.fout : '';
+  };
+  const korps = (): Korps => {
+    const post = (q: string) => NL.post.find((p) => p.soort === q && NL.mk[0].regios.includes(p.regio))!.id,
+      pl = NL.plaats.findIndex((p) => NL.mk[0].regios.includes(p.regio)),
+      k = stapk(stapk(null, { d: 'begin', mk: 0, plaats: pl, posten: [post('po'), post('br'), post('am')] }), {
+        d: 'snel',
+      });
+    return { ...k, geld: 1e6, missies: 9999, gratis: { ...k.gratis, w: 0 } };
+  };
+  it('kopen, verplaatsen en verkopen kost en geeft het juiste bedrag', () => {
+    let k = stapk(korps(), { d: 'wagen', rol: 'TS', post: korps().posten[1] });
+    const [a, b] = k.wagens.filter((w) => w.rol === 'TS').map((w) => w.id),
+      nh = k.wagens.find((w) => w.rol === 'NH')!.id,
+      was = k.geld,
+      w = (id: string) => k.wagens.find((x) => x.id === id)!;
+    k = stapk(k, { d: 'hang', id: a, hang: 'DA' });
+    expect(k.geld).toBe(was - 5000);
+    expect(mis(k, { d: 'hang', id: a, hang: 'MS' })).toMatch(/hangt al iets/);
+    expect(mis(k, { d: 'hang', id: nh, hang: 'DA' })).toMatch(/past niet/);
+    expect(mis(k, { d: 'hang', id: b, hang: 'toString' as never })).toMatch(/bestaat niet/);
+    expect(mis(k, { d: 'hangnaar', id: a, naar: nh })).not.toBe('');
+    k = stapk(k, { d: 'hangnaar', id: a, naar: b });
+    expect([w(a).hang, w(b).hang]).toEqual([undefined, 'DA']);
+    k = stapk(k, { d: 'hang', id: b, hang: null });
+    expect(k.geld).toBe(was - 2500);
+    expect(w(b).hang).toBeUndefined();
+    // Wat je verkoopt, neemt zijn aanhanger mee in de prijs.
+    const met = stapk(k, { d: 'hang', id: b, hang: 'DA' }),
+      zonder = stapk(k, { d: 'verkoop', id: b }).geld;
+    expect(stapk(met, { d: 'verkoop', id: b }).geld).toBe(zonder - 5000 + 2500);
+    zetRegels({ ...STANDAARDREGELS, plus: { DAKoop: 0 } });
+    expect(mis(k, { d: 'hang', id: a, hang: 'DA' })).toMatch(/niet te koop/);
+  });
+  it('geeft water of een extra taak, en vraagt daar de opleiding voor', () => {
+    expect(literSom([{ rol: 'TS', hang: 'DA' }, 'TS'])).toBe(4400);
+    expect(rollenVan({ rol: 'TS', hang: 'BO' })).toEqual(['TS', 'RB']);
+    expect(wagensoort({ rol: 'NH', hang: 'PA' })).toBe('zwaar');
+    expect(wagenEis('TS', undefined, 'BO')).toMatchObject({ spec: 'boot', met: 1, uitruk: wagenEis('TS').uitruk + 40 });
+    expect(kanHang({ rol: 'TS' }, 'BO')).toBe(true);
+    // Deze wagen vraagt zelf al een opleiding.
+    expect(kanHang({ rol: 'TS', type: 'HT' }, 'BO')).toBe(false);
+    let k = korps();
+    const ts = k.wagens.find((w) => w.rol === 'TS')!.id;
+    k = stapk(k, { d: 'hang', id: ts, hang: 'BO' });
+    expect(bemanning(k).get(ts)!.mist).toMatch(/reddingsboot/);
+    k.mensen.find((m) => m.d === 'br' && !m.spec.length)!.spec.push('boot');
+    expect(bemanning(k).get(ts)!.mist).toBe('');
+    expect(inDienst([k.wagens.find((w) => w.id === ts)!], NL, k)[0]).toMatchObject({ rol: 'TS', hang: 'BO' });
   });
 });

@@ -1,3 +1,4 @@
+import { HANG, HANGERS, type Hang } from '../spel/aanhanger';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
@@ -23,7 +24,7 @@ import { beheer } from './beheer';
 import { ic } from './icons';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
-import { tekening } from './voertuig';
+import { tekening, tekenHang } from './voertuig';
 
 /** De extra onderdelen van het spel in het beheer. Elk veld in `PLUSVELD` komt hier vanzelf bij te staan. */
 type Vorm = Record<Pluskey, string>;
@@ -45,12 +46,20 @@ export const wagenVelden = ({ rol, type }: Wagensoort): Pluskey[] =>
   type
     ? (Object.keys(PLUSVELD[`soort${type}`]) as Pluskey[])
     : ([`ploeg${rol}`, `plek${rol}`, `water${rol}`, `uitruk${rol}`] as Pluskey[]).filter((k) => k in PLUSVELDEN);
+const HANGVELD = (h: Hang): Pluskey[] => Object.keys(PLUSVELD[`hang${h}`]) as Pluskey[],
+  hangVloot = (h: Hang): Vloot => ROLDIENST[HANG[h].voor[0]];
 /** Welke voertuigen er open staan. */
 const open = new Set<string>();
 /** Opent het blad, en bij een voertuig ook het tabblad en het blok waar dit onder staat. */
 export const zetExtrablad = (b: Plusblad, naam = ''): void => {
   blad = b;
   if (b !== 'voertuigen' || !naam) return;
+  const h = HANGERS.find((x) => HANG[x].naam === naam || HANGVELD(x).some((k) => PLUSVELDEN[k].naam === naam));
+  if (h) {
+    vloot = hangVloot(h);
+    open.add(`hang${h}`);
+    return;
+  }
   const w = WAGENS.find((x) => wagenNaam(x) === naam || wagenVelden(x).some((k) => PLUSVELDEN[k].naam === naam));
   if (!w) return;
   vloot = vlootVan(w);
@@ -68,8 +77,11 @@ const alsTekst = (r: Record<Pluskey, number>): Vorm =>
 function veldnaam(k: Pluskey, x: Wagensoort): string {
   if (PLOEGPAREN.some(([min]) => min === k)) return 'Mensen op het voertuig';
   if (k.startsWith('water')) return 'Water in de tank';
-  const kort = PLUSVELDEN[k].naam.replace(`${wagenNaam(x)}: `, '');
-  if (k.endsWith('Aan')) return 'Te koop';
+  return veldkort(k, wagenNaam(x));
+}
+function veldkort(k: Pluskey, van: string): string {
+  if (/Aan$|Koop$/.test(k)) return 'Te koop';
+  const kort = PLUSVELDEN[k].naam.replace(`${van}: `, '');
   return kort[0].toUpperCase() + kort.slice(1);
 }
 
@@ -80,7 +92,11 @@ export function extrabeheer(): TemplateResult {
     anders = PLUSKEYS.filter((k) => w[k] !== nu[k]),
     hier = PLUSKEYS.filter((k) => {
       if (blad === 'voertuigen')
-        return k === 'ploegSnel' || WAGENS.some((x) => vlootVan(x) === vloot && wagenVelden(x).includes(k));
+        return (
+          k === 'ploegSnel' ||
+          WAGENS.some((x) => vlootVan(x) === vloot && wagenVelden(x).includes(k)) ||
+          HANGERS.some((h) => hangVloot(h) === vloot && HANGVELD(h).includes(k))
+        );
       return (Object.keys(PLUSGROEP) as Plusgroep[]).some((g) => PLUSGROEP[g].blad === blad && k in PLUSVELD[g]);
     }),
     getallen = anders.every((k) => klopt(k, w[k])),
@@ -157,9 +173,25 @@ export function extrabeheer(): TemplateResult {
         : nothing
     }</section>`;
   };
+  const hangblok = (h: Hang): TemplateResult => {
+    const id = `hang${h}`,
+      velden = HANGVELD(h),
+      nieuw = velden.some((k) => w[k] !== nu[k]);
+    return html`<section class="vak wagenblok ${open.has(id) ? 'open' : ''}"><button class="wagenkop" aria-expanded=${open.has(id)} @click=${klik(
+      () => {
+        if (!open.delete(id)) open.add(id);
+      },
+    )}>${tekenHang(h)}<span><b>${HANG[h].naam}</b><small>${w[`${h}Koop`] === '0' ? 'Niet te koop' : euro(waarde(w[`${h}Kost`]) || 0)}${w[`${h}Extra`] === '0' ? '' : `, ${w[`${h}Extra`]}% meer water`}</small></span>${velden.some((k) => !klopt(k, w[k])) ? html`<em class="mist">Klopt niet</em>` : nieuw ? html`<em>Gewijzigd</em>` : nothing}${ic.verder}</button>${
+      open.has(id)
+        ? html`<div class="wagenvelden"><p class="in2">${HANG[h].uitleg} Past achter: ${HANG[h].voor.map((q) => ROL[q].toLowerCase()).join(', ')}.</p>${velden.map((k) => veld(k, veldkort(k, HANG[h].naam)))}</div>`
+        : nothing
+    }</section>`;
+  };
   const wagens = (): TemplateResult => {
     const l = WAGENS.filter((x) => vlootVan(x) === vloot),
-      alle = l.every((x) => open.has(sleutel(x)));
+      hl = HANGERS.filter((h) => hangVloot(h) === vloot),
+      ids = [...l.map(sleutel), ...hl.map((h) => `hang${h}`)],
+      alle = ids.every((x) => open.has(x));
     return html`<nav class="opdrachten vlootkeuze" aria-label="Dienst">${(Object.keys(VLOOTNAAM) as Vloot[]).map(
       (v) =>
         html`<button class="knop vloot ${v}" aria-pressed=${v === vloot} @click=${klik(() => {
@@ -168,12 +200,12 @@ export function extrabeheer(): TemplateResult {
     )}</nav>
     <div class="vlootkop"><p class="in0">${vloot === 'km' ? 'De marechaussee staat op een politiebureau en telt bij een melding mee als politie. ' : ''}Tik op een voertuig om het aan te passen.</p><button class="knop" @click=${klik(
       () => {
-        for (const x of l)
-          if (alle) open.delete(sleutel(x));
-          else open.add(sleutel(x));
+        for (const x of ids)
+          if (alle) open.delete(x);
+          else open.add(x);
       },
     )}>${alle ? 'Alles dicht' : 'Alles open'}</button></div>
-    <div class="wagenlijst">${repeat(l, sleutel, blok)}</div>
+    <div class="wagenlijst">${repeat(l, sleutel, blok)}</div>${hl.length ? html`<h3 class="winkelkop">Aanhangers</h3><div class="wagenlijst">${repeat(hl, (h) => h, hangblok)}</div>` : nothing}
     <section class="vak"><h2>Voor alle diensten</h2><p class="in2">${PLUSGROEP.ploeg.uitleg}</p>${veld('ploegSnel')}</section>`;
   };
   return html`<h2>Extra onderdelen</h2>${melding()}<p class="in0">Hier zet je onderdelen van het spel aan of uit, en stel je ze in. Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>
