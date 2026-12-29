@@ -113,6 +113,20 @@ describe('alleen de helikopter bij een zoektocht', () => {
   });
 });
 
+describe('wie er niets kan doen', () => {
+  it('zegt nooit dat er genoeg eenheden zijn als hij de eerste is', async () => {
+    const { s, i } = begin('burenruzie'),
+      hep = rol(s, 'HEP'),
+      ts = rol(s, 'TS');
+    await daar(s, i, hep);
+    loop(s, 30);
+    expect(gezegd(s, hep).join(' ')).toContain('Wij zijn de eersten hier');
+    await daar(s, i, ts);
+    loop(s, 30);
+    expect(gezegd(s, ts).join(' ')).toContain('genoeg eenheden');
+  });
+});
+
 describe('de afloop noemt alleen wie er was', () => {
   it('heeft voor elke tekst een versie zonder dat voertuig', () => {
     const alle = new Set(MELDINGEN.flatMap((m) => [m.goed, m.matig, m.slecht, m.eerste]));

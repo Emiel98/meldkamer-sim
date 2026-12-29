@@ -643,7 +643,16 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     else if (!LEIDING.includes(rol) && rol !== 'RR') {
       i.overbodig++;
       e.tot = s.tijd + 300;
-      praat(s, e, 'Er zijn hier al genoeg eenheden. Wij gaan zo weer terug.', { incident: i.id });
+      // Is er nog niemand, dan is er ook niet genoeg: deze eenheid kan hier alleen zelf niets doen.
+      const eerste = !i.eenheden.some((id) => id !== e.id && i.terplaatse[id] !== undefined);
+      praat(
+        s,
+        e,
+        eerste
+          ? 'Wij zijn de eersten hier, maar kunnen zelf niets doen. Wij gaan zo weer terug.'
+          : 'Er zijn hier al genoeg eenheden. Wij gaan zo weer terug.',
+        { incident: i.id },
+      );
     }
   } else {
     // Wie de leiding heeft, vertelt wat er aan de hand is. Is een ander er eerder, dan houdt die het bij wat hij kan doen.
