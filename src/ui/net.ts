@@ -44,6 +44,16 @@ export const routes: Routes = (van, naar) => {
   return null;
 };
 
+/** Alleen routes die er al zijn, zonder ze op te vragen. */
+export const bekendeRoutes: Routes = (van, naar) => klaar.get(`${van}>${naar}`) ?? null;
+/** Voor zoveel voertuigen in een lijst vragen we een echte route. Voor wie verder weg staat, is de schatting goed genoeg. */
+const DICHTBIJ = 5;
+/** Vraagt alleen routes voor wie het dichtst bij staat. `grof` is de geschatte tijd van een voertuig. */
+export function routesVoorLijst<T>(l: T[], grof: (x: T) => number): (x: T) => Routes {
+  const eerst = new Set([...l].sort((a, b) => grof(a) - grof(b)).slice(0, DICHTBIJ));
+  return (x) => (eerst.has(x) ? routes : bekendeRoutes);
+}
+
 /** Vraagt de server iets en geeft een nette fout terug als het misgaat. */
 export async function vraagServer<T>(pad: string, body?: unknown): Promise<T> {
   const r = await fetch(

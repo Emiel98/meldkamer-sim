@@ -8,7 +8,7 @@ import * as geluid from './geluid';
 import { ic } from './icons';
 import { toonOpKaart } from './kaartscherm';
 import { Lijn } from './live';
-import { routes } from './net';
+import { bekendeRoutes } from './net';
 import { naarOpschalen } from './opschaal';
 import { heeft } from './premium';
 import { neemOp } from './regie';
@@ -131,7 +131,7 @@ function maak(): { d: Dek | null; w?: string } {
     x,
     st.ik,
     {
-      tijd: (e, i) => schatting(e, i.plek!, routes, i.prio ?? 2, x.opties.rijtijd),
+      tijd: (e, i) => schatting(e, i.plek!, bekendeRoutes, i.prio ?? 2, x.opties.rijtijd),
       waar: waarTekst,
       toestand: (i) => toestand(x, i),
       top: x.grens?.max ?? HOOGSTE,

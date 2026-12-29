@@ -42,7 +42,8 @@ import { ic } from './icons';
 import { minibalk, voortgangbalk } from './voortgang';
 import { lijstknoppen } from './incidentvensters';
 import { toonOpKaart } from './kaartscherm';
-import { routes } from './net';
+import type { Routes } from '../spel/route';
+import { bekendeRoutes, routes, routesVoorLijst } from './net';
 import {
   BEHEER,
   celKeuze,
@@ -265,8 +266,8 @@ export function alarmering(x: Spel, i: Incident): TemplateResult {
 }
 
 /** Tijd tot aankomst bij de gekozen prioriteit, over echte wegen zodra die route bekend is. */
-const tijdNaar = (x: Spel, e: Eenheid, i: Incident): number =>
-  schatting(e, i.plek!, routes, i.prio ?? 2, x.opties.rijtijd);
+const tijdNaar = (x: Spel, e: Eenheid, i: Incident, weg?: Routes): number =>
+  schatting(e, i.plek!, weg, i.prio ?? 2, x.opties.rijtijd);
 /** Meteen na een keuze telt een tik bij een andere patiënt even niet. Die was dan nog voor de vorige. */
 let net = { pat: '', t: -1e9 };
 function kiesZiekenhuis(pat: string, naar: string): void {
@@ -423,21 +424,20 @@ export function inzetDelen(
         .map((d) => {
           if (!mijn.includes(d))
             return html`<div class="diensttitel ${d}">${GROEP[d]}<span>Doet ${namen(wieDoet(x, d))}</span></div>`;
-          const l = x.eenheden
-            .filter(
+          const kan = x.eenheden.filter(
               (e) =>
                 groepVan(vast(e.id)) === d &&
                 (vrij(e) ||
                   i.keuze.includes(e.id) ||
                   (x.opties.azMee && e.status === 'AZ') ||
                   (x.opties.buitenMee && e.status === 'BD' && !e.stuk && !e.oefent && !vast(e.id).weg)),
-            )
-            .sort(
-              (a, b) =>
-                Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) ||
-                (i.plek ? tijdNaar(x, a, i) - tijdNaar(x, b, i) : 0),
+            ),
+            weg = i.plek ? routesVoorLijst(kan, (e) => tijdNaar(x, e, i)) : () => bekendeRoutes,
+            tijd = new Map(kan.map((e) => [e, i.plek ? tijdNaar(x, e, i, weg(e)) : 0])),
+            l = kan.sort(
+              (a, b) => Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) || tijd.get(a)! - tijd.get(b)!,
             );
-          return html`<div class="diensttitel ${d}">${GROEP[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || routes(e.plek, i.plek)) ? '' : '± '}${minuten(tijdNaar(x, e, i))}` : ''}</span></button>`)}${bezet(x, i, d)}`;
+          return html`<div class="diensttitel ${d}">${GROEP[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || bekendeRoutes(e.plek, i.plek)) ? '' : '± '}${minuten(tijd.get(e)!)}` : ''}</span></button>`)}${bezet(x, i, d)}`;
         })}`,
   };
 }
