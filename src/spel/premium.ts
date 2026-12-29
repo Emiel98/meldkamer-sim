@@ -60,6 +60,11 @@ export interface Premium {
 }
 export const heeftPremium = (p: Premium | null | undefined, nu: number): p is Premium =>
   !!p && (p.tot === 0 || p.tot > nu);
+/** Hoeveel dagen het nog loopt, vandaag meegeteld. */
+export const dagenOver = (tot: number, nu: number): string => {
+  const n = Math.max(1, Math.ceil((tot - nu) / 86_400_000));
+  return `nog ${n} ${n === 1 ? 'dag' : 'dagen'}`;
+};
 /** Mag iemand dit onderdeel gebruiken? */
 export const premiumMag = (
   r: PremiumRegels | undefined,

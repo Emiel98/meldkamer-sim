@@ -13,6 +13,7 @@ import {
   POSTSOORT,
   postPrijs,
   WAGEN,
+  koopbaar,
   wagenPrijs,
   type Korps,
   type KorpsActie,
@@ -53,6 +54,7 @@ export function creditprijs(
         (u.type !== undefined && !(Object.hasOwn(UITVOERING, u.type) && UITVOERING[u.type].rol === u.rol))
       )
         return uit;
+      if (!koopbaar(u.rol, u.type)) return uit;
       const b = wagenPrijs(k, u.rol, nu, u.type);
       return b > 0
         ? { prijs: naarCredits(r, b), wat: 'Voertuig gekocht', euro: b }

@@ -1,3 +1,4 @@
+import { dienstVan, GROEP, GROEPEN, type Groep } from '../spel/groep';
 import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
@@ -119,7 +120,7 @@ const v = {
   herstel: '',
   blad: 'kort' as Blad,
   wijzig: '',
-  kdienst: '' as '' | Dienst,
+  kdienst: '' as '' | Groep,
   geef: {} as Record<string, string>,
   nieuwePost: '',
   postzoek: '',
@@ -132,7 +133,7 @@ const v = {
   begin: null as Record<string, string> | null,
   mzoek: '',
   meigen: false,
-  mdienst: '' as '' | Dienst,
+  mdienst: '' as '' | Groep,
   actie: null as null | { soort: Actiesoort; naam: string; x: string; m: string; van: string; tot: string },
   tekst: '',
   uren: 24,
@@ -553,18 +554,18 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
       return {
         id,
         p,
-        d: POSTSOORT[p.soort].d,
+        d: (p.soort === 'km' ? 'km' : POSTSOORT[p.soort].d) as Groep,
         w: k.wagens.filter((x) => x.post === id),
         m: k.mensen.filter((x) => x.post === id),
       };
     }),
-    per = DIENSTEN.filter((d) => posten.some((x) => x.d === d)),
-    dienst = per.includes(v.kdienst as Dienst) ? v.kdienst : '';
+    per = GROEPEN.filter((d) => posten.some((x) => x.d === d)),
+    dienst = per.includes(v.kdienst as Groep) ? v.kdienst : '';
   return html`${kan ? nothing : weiger}${
     per.length > 1
-      ? segment<'' | Dienst>(
+      ? segment<'' | Groep>(
           'Welke dienst?',
-          [['', 'Alles'], ...per.map((d) => [d, DIENST[d]] as ['' | Dienst, string])],
+          [['', 'Alles'], ...per.map((d) => [d, GROEP[d]] as ['' | Groep, string])],
           dienst,
           (x) => {
             v.kdienst = x;
@@ -603,7 +604,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => {
                 const [rol, type] = v.geef[`w${id}`].split(':') as [Rol, Uitvoering?];
                 pas({ d: 'wagen', rol, ...(type ? { type } : {}), post: id });
-              }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => isVoor(s, d)).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
+              }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => isVoor(s, dienstVan(d))).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: dienstVan(d), ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
                 p.soort === 'he' || p.soort === 'km'
                   ? nothing
                   : html`<div class="blok">${segment<Vak | ''>(
@@ -1116,7 +1117,7 @@ function meldingenlijst(): TemplateResult {
     l = alle.filter(
       (m) =>
         (!v.meigen || eigen.has(m.id)) &&
-        (!v.mdienst || m.dienst === v.mdienst) &&
+        (!v.mdienst || m.groep === v.mdienst) &&
         (!q || norm(`${m.naam} ${m.opening} ${m.eis.join(' ')}`).includes(q)),
     );
   return html`<div class="tabkop"><h2>Meldingen</h2><button class="knop groen" @click=${() => nieuweMelding()}>${ic.plus} Nieuwe melding</button></div>${melding()}<p class="in0">Alle ${alle.length} soorten meldingen. Het bedrag is met de prijzen en acties van nu. Bij een 7,5 krijgt een speler het gewone salaris, bij een 10 anderhalf keer zoveel. Onder een 3 krijgt hij niets.</p>
@@ -1127,7 +1128,7 @@ function meldingenlijst(): TemplateResult {
       ververs();
     }} /></label>${segment(
       'Welke dienst?',
-      [['', 'Alle'], ...DIENSTEN.map((d) => [d, DIENST[d]] as ['' | Dienst, string])],
+      [['', 'Alle'], ...GROEPEN.map((d) => [d, GROEP[d]] as ['' | Groep, string])],
       v.mdienst,
       (x) => {
         v.mdienst = x;
@@ -1139,7 +1140,7 @@ function meldingenlijst(): TemplateResult {
           })} /><span>Alleen wat jij maakte of veranderde<small>${eigen.size} ${eigen.size === 1 ? 'melding' : 'meldingen'}</small></span></label>`
         : nothing
     }
-    <section class="vak meldinglijst">${l.map((m) => html`<details><summary><span><b class="d ${m.dienst}">${m.naam}</b>${merk(m.id)}<small>Prio ${m.prio}. ${m.opening}</small></span><strong>${euro(m.max)}<small>bij een ${m.top === 10 ? '10' : getal(m.top)}</small></strong></summary><div class="eisen"><h3>Nodig voor 100%</h3><ul>${m.eis.map((x) => html`<li>${x}</li>`)}</ul>${m.extra.length ? html`<h3>Helpt ook</h3><ul>${m.extra.map((x) => html`<li>${x}</li>`)}</ul>` : nothing}<p>${euro(m.vol)} bij een 7,5 en ${euro(m.krap)} bij een 5,5.</p>${m.id === 'achtervolging' ? nothing : html`<button class="knop" @click=${() => bewerk(m.id)}>Pas deze melding aan</button>`}</div></details>`)}${l.length ? nothing : leeg('Geen melding gevonden.')}</section>`;
+    <section class="vak meldinglijst">${l.map((m) => html`<details><summary><span><b class="d ${m.groep}">${m.naam}</b>${merk(m.id)}<small>Prio ${m.prio}. ${m.opening}</small></span><strong>${euro(m.max)}<small>bij een ${m.top === 10 ? '10' : getal(m.top)}</small></strong></summary><div class="eisen"><h3>Nodig voor 100%</h3><ul>${m.eis.map((x) => html`<li>${x}</li>`)}</ul>${m.extra.length ? html`<h3>Helpt ook</h3><ul>${m.extra.map((x) => html`<li>${x}</li>`)}</ul>` : nothing}<p>${euro(m.vol)} bij een 7,5 en ${euro(m.krap)} bij een 5,5.</p>${m.id === 'achtervolging' ? nothing : html`<button class="knop" @click=${() => bewerk(m.id)}>Pas deze melding aan</button>`}</div></details>`)}${l.length ? nothing : leeg('Geen melding gevonden.')}</section>`;
 }
 
 /* ---------- Acties ---------- */

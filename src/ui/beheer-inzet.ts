@@ -1,8 +1,9 @@
+import { GROEP, GROEPEN, type Groep } from '../spel/groep';
 import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
-import { DIENST, DIENSTEN, type Dienst, nodigNaam, nodigDienst } from '../spel/eenheden';
+import { nodigNaam, nodigDienst } from '../spel/eenheden';
 import { inzetlijst, type Inzetregel, type Stap, type Verloop } from '../spel/inzetlijst';
 import { euro } from '../spel/korps';
 import type { Nodig } from '../spel/meldingen';
@@ -18,7 +19,7 @@ type Volgorde = 'weinig' | 'veel' | 'geld' | 'naam';
 const PERKEER = 60;
 const v = {
   zoek: '',
-  dienst: '' as '' | Dienst,
+  dienst: '' as '' | Groep,
   soort: '' as '' | Verloop,
   volgorde: 'weinig' as Volgorde,
   tot: PERKEER,
@@ -73,7 +74,7 @@ function meeMoet({ mee: { patienten: p, verdachten: v } }: Inzetregel): Template
 function rij(m: Inzetregel): TemplateResult {
   const erbij = later(m),
     { kans } = ergerRegels();
-  return html`<details><summary><span class="wat"><b class="d ${m.dienst}">${m.naam}</b><small>${m.soort}, prio ${m.prio}</small>${MERK[m.verloop] ? html`<em class="m-${m.verloop}">${MERK[m.verloop]}</em>` : nothing}${m.uit ? html`<em class="m-uit">Staat uit</em>` : nothing}</span><span class="nodig">${m.nodig.length ? wagens(m.nodig) : html`<small>Geen voertuig</small>`}</span><span class="bij">${erbij.length ? wagens(erbij, true) : html`<small>Niets</small>`}</span><span class="vanaf"><small class="kopje">Komt vanaf</small><b>${aantal(m.voertuigen)}</b>${m.na ? html`<small>Na ${m.na} meldingen</small>` : nothing}</span><strong>${euro(m.max)}</strong></summary>
+  return html`<details><summary><span class="wat"><b class="d ${m.groep}">${m.naam}</b><small>${m.soort}, prio ${m.prio}</small>${MERK[m.verloop] ? html`<em class="m-${m.verloop}">${MERK[m.verloop]}</em>` : nothing}${m.uit ? html`<em class="m-uit">Staat uit</em>` : nothing}</span><span class="nodig">${m.nodig.length ? wagens(m.nodig) : html`<small>Geen voertuig</small>`}</span><span class="bij">${erbij.length ? wagens(erbij, true) : html`<small>Niets</small>`}</span><span class="vanaf"><small class="kopje">Komt vanaf</small><b>${aantal(m.voertuigen)}</b>${m.na ? html`<small>Na ${m.na} meldingen</small>` : nothing}</span><strong>${euro(m.max)}</strong></summary>
     <div class="verloop"><p class="beller">${m.opening}</p>
       <ol><li><h3>De melding komt binnen</h3>${m.nodig.length ? html`<div class="erbij"><small>Nodig</small>${wagens(m.nodig)}</div>` : html`<p>Hier hoeft geen eenheid heen.</p>`}${meeMoet(m)}${m.bel.length ? html`<p>Bellen: ${m.bel.join(', ')}.</p>` : nothing}</li>${m.stappen.map(stap)}</ol>
       ${m.verloop === 'erger' ? html`<p>Is alle hulp op tijd, dan is de kans ${kans}% dat het erger wordt. Is de hulp te laat, dan wordt het zeker erger.</p>` : nothing}
@@ -107,7 +108,7 @@ export function inzetbeheer(): TemplateResult {
     q = vlak(v.zoek).trim().split(' ').filter(Boolean),
     l = alle
       .filter((m) => {
-        if ((v.dienst && m.dienst !== v.dienst) || (v.soort && m.verloop !== v.soort)) return false;
+        if ((v.dienst && m.groep !== v.dienst) || (v.soort && m.verloop !== v.soort)) return false;
         const t = vlak([m.naam, m.soort, m.opening, ...m.hoogst.map(rolNaam)].join(' '));
         return q.every((w) => t.includes(w));
       })
@@ -122,7 +123,7 @@ export function inzetbeheer(): TemplateResult {
     }} /></label>
     <div class="inzetkies">${segment(
       'Welke dienst?',
-      [['', 'Alle'], ...DIENSTEN.map((d) => [d, DIENST[d]] as ['' | Dienst, string])],
+      [['', 'Alle'], ...GROEPEN.map((d) => [d, GROEP[d]] as ['' | Groep, string])],
       v.dienst,
       (x) => {
         v.dienst = x;

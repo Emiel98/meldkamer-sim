@@ -104,6 +104,9 @@ const LATEREIS: Partial<Record<Uitvoering, { spec: Spec; met: 'icMet' | 'grootMe
   IC: { spec: 'ic', met: 'icMet' },
   GB: { spec: 'groot', met: 'grootMet' },
 };
+/** Mag je dit voertuig nu kopen? */
+export const koopbaar = (rol: Rol, type?: Uitvoering): boolean =>
+  !!(type ? plus()[`${type}Aan`] : plus()[`koop${rol}`]);
 /** Wat een nieuw voertuig nodig heeft en kost, met alles wat het beheer heeft ingesteld. Voor een voertuig dat er al is: `eisVan()`. */
 export function wagenEis(
   rol: Rol,
@@ -1210,6 +1213,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
           if (
             p &&
             !nogTot(k, rol) &&
+            koopbaar(rol) &&
             magGratis(rol) &&
             k.gratis.w > 0 &&
             k.wagens.filter((w) => w.rol === rol).length < n
@@ -1316,7 +1320,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!p || !Object.hasOwn(WAGEN, a.rol)) return f('Kies eerst een post.');
       if (a.type !== undefined && (!isUitvoering(a.type) || UITVOERING[a.type].rol !== a.rol))
         return f('Deze uitvoering bestaat niet.');
-      if (a.type && !plus()[`${a.type}Aan`]) return f(`${wagenNaam(a)} is nu niet te koop.`);
+      if (!koopbaar(a.rol, a.type)) return f(`${wagenNaam(a)} is nu niet te koop.`);
       if (!magOp(a, p.soort))
         return f(
           isKmar(a)

@@ -68,8 +68,15 @@ export type Plusgroep =
   | 'platform'
   | 'kmar'
   | 'seizoen'
-  | 'verhuis';
+  | 'verhuis'
+  | 'heli';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
+  heli: {
+    naam: 'Camera van de politiehelikopter',
+    uitleg:
+      'Hangt de politiehelikopter boven een zoektocht naar een vermiste of een voortvluchtige, dan kan een speler meekijken. Niet meekijken kost geen extra tijd.',
+    blad: 'delen',
+  },
   voortgang: {
     naam: 'Voortgang van een melding',
     uitleg: 'Een balk bij elk incident laat zien hoever de eenheden zijn.',
@@ -352,6 +359,22 @@ const LESEISEN = Object.fromEntries(
 ) as Record<`eis${'Les' | 'Rang'}${Spec}`, Plusveld>;
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
+  heli: {
+    heliAan: aan('Meekijken met de politiehelikopter', 'Uit: de helikopter helpt wel, maar zonder beeld.'),
+    heliPremium: {
+      ...aan('Helikopterbeeld alleen met premium', 'Uit: elke speler kan meekijken.'),
+      gewoon: 0,
+    },
+    heliMinuut: getal(
+      'Helikopter: tijd om mee te kijken',
+      'Doet niemand iets, dan zoeken zij zelf verder.',
+      'sec',
+      90,
+      15,
+      900,
+    ),
+    heliSnel: getal('Helikopter: sneller klaar', 'Als de speler alles heeft doorgegeven.', '%', 20, 0, 80),
+  },
   naam: { naamAan: aan('Roepnummer aanpassen', 'Uit: wie al een eigen nummer koos, houdt het.') },
   extern: {
     externAan: aan('Extern opleiden', 'Uit: eerst een eigen centrum kopen.'),
@@ -564,6 +587,12 @@ export const PLUSVELD = {
       10,
     ),
     ...(Object.fromEntries(
+      (Object.keys(BEMAND) as Rol[]).map((r) => [
+        `koop${r}`,
+        aan(`${ROL[r]} te koop`, 'Wie er al een heeft, houdt hem.'),
+      ]),
+    ) as Record<`koop${Rol}`, Plusveld>),
+    ...(Object.fromEntries(
       (Object.keys(BEMAND) as Rol[]).flatMap((r) => [
         [
           `ploeg${r}`,
@@ -716,7 +745,14 @@ export const PLUSVELD = {
     jachtKans: getal('Achtervolgingen', 'Deel van de meldingen voor de politie.', '%', 8, 0, 100),
     lastigKans: getal('Lastige bellers', 'Alleen bij een speler op het hoogste niveau.', '%', 15, 0, 100),
     feestKans: getal('Meldingen die bij een feestdag horen', 'Als er zo een past bij die dag.', '%', 60, 0, 100),
-    droneMeest: getal('Dingen te vinden met de drone', 'Hooguit per incident.', 'stuks', 5, 1, 5),
+    droneMeest: getal(
+      'Dingen te vinden met de drone',
+      'Hooguit per incident. Geldt ook voor de helikopter.',
+      'stuks',
+      5,
+      1,
+      5,
+    ),
     weerKans: getal('Meldingen die bij het weer horen', 'Als er zo een past bij het weer.', '%', 40, 0, 100),
     meeKans: getal('Melden dat het meevalt', 'Als er te veel eenheden onderweg zijn.', '%', 80, 0, 100),
     naKans: getal('Vervolg op dezelfde plek', 'Bijvoorbeeld opnieuw rook na een brand.', '%', 25, 0, 100),

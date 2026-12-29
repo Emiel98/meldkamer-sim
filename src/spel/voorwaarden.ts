@@ -1,12 +1,13 @@
+import { groepBij, type Groep } from './groep';
 import { klein } from './namen';
 import { schaalNaam } from './bijzonder';
-import { droneSoort } from './drone';
+import { droneSoort, heliVondst } from './drone';
 import { type Dienst, nodigNaam } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import type { Lastigsoort } from './lastig';
 import { MELDINGEN, sleutelVan, soort, wortel, type Melding, type Nodig } from './meldingen';
-import { droneRegels, DRONESOORT, ergerRegels, prioKost } from './regels';
+import { droneRegels, DRONESOORT, ergerRegels, plus, prioKost } from './regels';
 import { vraag } from './vragen';
 import { EXTERN, externBij, patientenBij } from './zorg';
 
@@ -16,6 +17,7 @@ export interface Overzicht {
   naam: string;
   /** komt niet meer vanzelf */ uit: boolean;
   dienst: Dienst;
+  /** waar hij in de lijst onder staat; de marechaussee apart */ groep: Groep;
   opening: string;
   soort: string;
   prio: 1 | 2 | 3;
@@ -133,6 +135,10 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     extra.push(
       `Geef met de drone alles door wat je ziet. Doet niemand iets binnen ${tijd(droneRegels().minuut)}, dan duurt het werk ${droneRegels().procent[d]}% langer (${DRONESOORT[d].toLowerCase()})`,
     );
+  if (plus().heliAan && (heliVondst(m) ?? heliVondst(m, true)))
+    extra.push(
+      `Kijk mee met de politiehelikopter als die erboven hangt. Alles doorgegeven, dan is het werk ${plus().heliSnel}% sneller klaar`,
+    );
   extra.push('Beantwoord vragen over de porto binnen 3 minuten');
   extra.push('Geef over de porto door wat de melder vertelde');
   if (m.tip) extra.push('Vraag een signalement en start Burgernet');
@@ -148,6 +154,7 @@ export const overzicht = (): Overzicht[] =>
         naam: m.jacht ? 'Achtervolging' : (m.titel ?? s.naam),
         uit: !!m.uit,
         dienst: s.dienst,
+        groep: groepBij(m),
         opening: m.opening.replace('{detail}', '(Naam van het gebouw)'),
         soort: s.naam,
         prio: m.prio,

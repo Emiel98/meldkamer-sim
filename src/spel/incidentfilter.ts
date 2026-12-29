@@ -1,19 +1,23 @@
 /** Zoeken en filteren in alle incidenten van een dienst, ook die al gesloten zijn. */
-import { ROLDIENST, type Dienst, vast } from './eenheden';
+import { vast } from './eenheden';
 import { plek } from './gebied';
-import { adresTekst, soort } from './meldingen';
+import { groepVan, type Groep } from './groep';
+import { adresTekst, isKmsoort, soort } from './meldingen';
 import type { Incident, Spel } from './sim/types';
 
 export interface Incidentfilter {
   tekst: string;
   stand: '' | 'open' | 'gesloten';
-  dienst: Dienst | '';
+  dienst: Groep | '';
 }
 export const GEENFILTER: Incidentfilter = { tekst: '', stand: '', dienst: '' };
 
 /** Welke diensten erbij horen: die van de soort, en wie er heen ging. */
-const dienstenBij = (i: Incident): Set<Dienst> =>
-  new Set([...(i.soort ? [soort(i.soort).dienst] : []), ...i.ingezet.map((e) => ROLDIENST[vast(e).rol])]);
+const dienstenBij = (i: Incident): Set<Groep> =>
+  new Set([
+    ...(i.soort ? [isKmsoort(i.soort) ? ('km' as const) : soort(i.soort).dienst] : []),
+    ...i.ingezet.map((e) => groepVan(vast(e))),
+  ]);
 const tekstVan = (i: Incident): string =>
   [
     i.id,

@@ -1,3 +1,4 @@
+import type { Groep as Wagengroep } from '../spel/groep';
 import type { Periode } from '../spel/seizoen';
 import type { Weeksoort } from '../spel/opdrachten';
 import type { Cijfer, Spel } from '../spel/sim';
@@ -146,7 +147,7 @@ export const ui = {
   inclijst: false,
   /** telefoon: alle knoppen op de kaart */ kaartmeer: false,
   /** laag op de kaart: van welke dienst je de dekking bekijkt, en of het om nu gaat of om alle posten */ dek: '' as
-    Dienst | '',
+    Wagengroep | '',
   dekNu: false,
   scherm: (VENSTER || 1) as Scherm,
   vraaggroep: 'begin' as Groep,

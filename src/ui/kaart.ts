@@ -1,3 +1,4 @@
+import { groepVan } from '../spel/groep';
 import { isMotor, rijdtAls, type Uitvoering } from '../spel/uitvoering';
 import { wagensoort } from '../spel/route';
 import L from 'leaflet';
@@ -219,6 +220,7 @@ export class Kaart {
       if (!el) continue;
       const hier = s.eenheden.filter((e) => vast(e.id).thuis === id),
         diensten = [...new Set(hier.map((e) => vast(e.id).dienst))],
+        groepen = [...new Set(hier.map((e) => groepVan(vast(e.id))))],
         // Een post zonder voertuigen krijgt het teken dat bij het gebouw hoort.
         dienst: Dienst | undefined =
           diensten.length === 1 ? diensten[0] : !hier.length && plek(id).politie ? 'po' : undefined,
@@ -226,7 +228,7 @@ export class Kaart {
         wacht = er.filter((e) => e.status === 'AL').length,
         gekozen = er.some((e) => nu?.keuze.includes(e.id)),
         roept = er.some((e) => e.sa?.length),
-        weg = diensten.length > 0 && diensten.every((d) => filter.has(d)),
+        weg = groepen.length > 0 && groepen.every((d) => filter.has(d)),
         beeld = [dienst, er.length, wacht, gekozen, roept, weg].join();
       if (this.postbeeld.get(id) !== beeld) {
         this.postbeeld.set(id, beeld);
@@ -300,10 +302,17 @@ export class Kaart {
   private rondeSleutel = '';
   /** Wat er met een tik op een lege plek van de kaart gebeurt, bij het tekenen van een route. */
   opTik: ((ll: [number, number]) => void) | null = null;
-  /** Tekent een surveillanceroute met genummerde punten. Zonder punten gaat hij weg. */
-  ronde(punten: [number, number][], tekent: boolean): void {
+  /** Een punt van de route is versleept naar een andere plek. */
+  opSleep: ((n: number, ll: [number, number]) => void) | null = null;
+  /** Tekent een surveillanceroute met genummerde punten. `lijnen` zijn de stukken van punt naar punt, met als laatste de weg terug naar het begin. Zonder punten gaat hij weg. */
+  ronde(
+    punten: [number, number][],
+    lijnen: { l: [number, number][]; weg: boolean }[],
+    tekent: boolean,
+    keer = 0,
+  ): void {
     const m = this.map,
-      sleutel = JSON.stringify(punten);
+      sleutel = JSON.stringify([keer, punten, tekent, lijnen.map((x) => x.weg)]);
     if (!m) return;
     this.el.classList.toggle('tekent', tekent);
     if (this.rondeSleutel === sleutel) return;
@@ -312,15 +321,36 @@ export class Kaart {
     this.rondevlak = undefined;
     if (!punten.length) return;
     const g = L.layerGroup(),
-      l = punten.map(([x, y]): [number, number] => [y, x]);
-    if (l.length > 1)
-      L.polyline([...l, l[0]], { color: KLEUR.po, weight: 4, dashArray: '10 7', interactive: false }).addTo(g);
-    for (const [n, p] of l.entries())
-      L.marker(p, {
-        icon: L.divIcon({ className: 'k-ronde', html: `<b>${n + 1}</b>`, iconSize: [0, 0] }),
+      draai = ([x, y]: [number, number]): [number, number] => [y, x];
+    // De weg terug ligt onderop, zodat je de route zelf altijd ziet.
+    for (const [n, x] of [...lijnen.entries()].reverse()) {
+      const terug = n === lijnen.length - 1;
+      if (x.weg)
+        L.polyline(x.l.map(draai), { color: '#fff', weight: terug ? 5 : 8, opacity: 0.75, interactive: false }).addTo(
+          g,
+        );
+      L.polyline(x.l.map(draai), {
+        color: KLEUR.po,
+        weight: terug ? 3 : 5,
+        opacity: x.weg ? 1 : 0.6,
+        ...(terug || !x.weg ? { dashArray: '9 8' } : {}),
         interactive: false,
-        keyboard: false,
       }).addTo(g);
+    }
+    for (const [n, p] of punten.entries()) {
+      const k = L.marker(draai(p), {
+        icon: L.divIcon({ className: 'k-ronde', html: `<b>${n + 1}</b>`, iconSize: [0, 0] }),
+        interactive: tekent,
+        draggable: tekent,
+        keyboard: false,
+        zIndexOffset: 900,
+      }).addTo(g);
+      if (tekent)
+        k.on('dragend', () => {
+          const q = k.getLatLng();
+          this.opSleep?.(n, [q.lng, q.lat]);
+        });
+    }
     this.rondevlak = g.addTo(m);
   }
   /** Zet alle punten in beeld. */
@@ -346,7 +376,7 @@ export class Kaart {
       const v = vast(e.id),
         dienst = Object.hasOwn(KLEUR, v.dienst) ? v.dienst : 'po',
         zie =
-          !filter.has(v.dienst) &&
+          !filter.has(groepVan(v)) &&
           e.status !== 'BD' &&
           !(binnen(e) && this.post.has(e.plek)) &&
           (!this.klein || e.status !== 'OP');
@@ -460,7 +490,7 @@ export class Kaart {
       ? []
       : s.eenheden.filter(
           (e) =>
-            e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(vast(e.id).dienst),
+            e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(groepVan(vast(e.id))),
         );
     for (const [id, l] of this.lijnen)
       if (!rijdt.some((e) => e.id === id)) {

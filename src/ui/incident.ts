@@ -1,3 +1,4 @@
+import { dienstVan, GROEP, groepenHier, groepVan, type Groep } from '../spel/groep';
 import { waterTekst } from '../spel/tank';
 import { VUUR } from '../spel/water';
 import { droneknop } from './drone';
@@ -5,19 +6,17 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import {
   DIENST,
-  DIENSTEN,
   ROL,
   STATUS,
   vast,
   vloot,
-  type Dienst,
   type Eenheid,
   type Nodigrol,
   nodigNaam,
   nodigDienst,
 } from '../spel/eenheden';
 import { basisRollen, heeftRol } from '../spel/uitvoering';
-import { soort } from '../spel/meldingen';
+import { isKmsoort, soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
 import { wieIs } from '../spel/persoon';
 import { AFD, EXTERN, GEVAREN, KLEUR, type ExternId, type Patient } from '../spel/zorg';
@@ -355,14 +354,17 @@ function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
       }`
     : nothing;
 }
+/** De groep waar het incident bij hoort. */
+const hoofdgroep = (i: Incident): Groep | undefined =>
+  i.soort ? (isKmsoort(i.soort) ? 'km' : soort(i.soort).dienst) : undefined;
 /** Eenheden die nog bezig zijn. Tik erop, dan gaan ze hierna naar dit incident. */
-function bezet(x: Spel, i: Incident, d: Dienst): TemplateResult[] {
+function bezet(x: Spel, i: Incident, d: Groep): TemplateResult[] {
   type Rij = { aan: boolean; v: ReturnType<typeof verwacht> };
-  const hoofd = i.soort && soort(i.soort).dienst,
+  const hoofd = hoofdgroep(i),
     eerst = (a: Rij, b: Rij): number => Number(b.aan) - Number(a.aan) || (a.v?.aan ?? 1e9) - (b.v?.aan ?? 1e9);
   return (
     x.eenheden
-      .filter((e) => vast(e.id).dienst === d && (kanHierna(i, e) || wachtOp(x, i).includes(e)))
+      .filter((e) => groepVan(vast(e.id)) === d && (kanHierna(i, e) || wachtOp(x, i).includes(e)))
       .map((e) => ({ e, aan: wachtOp(x, i).includes(e), v: verwacht(x, e, i, undefined, routes) }))
       .sort(eerst)
       // Voor de snelste twee telt de echte route, zodat de tijd niet verspringt als je er een kiest.
@@ -388,11 +390,11 @@ export function inzetDelen(
   lijst: TemplateResult;
   extra: string | typeof nothing;
 } {
-  const hoofd = i.soort && soort(i.soort).dienst,
+  const hoofd = hoofdgroep(i),
     bezig = i.eenheden.length > 0,
     mijn = mijnTaken(x),
     n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length,
-    mist = mistNu(x, i).map(nodigDienst),
+    mist = mistNu(x, i).map((r): Groep => (r === 'KM' ? 'km' : nodigDienst(r))),
     stuurt = mijn.some((t) => t !== 'bel');
   return {
     knoppen: html`<button data-les="voorstel" class="knop" ?disabled=${!i.soort || !i.plek || i.status !== 'open' || !stuurt} @click=${() => {
@@ -419,18 +421,18 @@ export function inzetDelen(
           })}`
         : nothing
     }
-      ${[...DIENSTEN]
+      ${[...groepenHier(x)]
         // Wie nog mist, staat bovenaan. Daarna de dienst waar het incident bij hoort.
         .sort(
           (a, b) => Number(mist.includes(b)) - Number(mist.includes(a)) || Number(b === hoofd) - Number(a === hoofd),
         )
         .map((d) => {
-          if (!mijn.includes(d))
-            return html`<div class="diensttitel ${d}">${DIENST[d]}<span>Doet ${namen(wieDoet(x, d))}</span></div>`;
+          if (!mijn.includes(dienstVan(d)))
+            return html`<div class="diensttitel ${d}">${GROEP[d]}<span>Doet ${namen(wieDoet(x, dienstVan(d)))}</span></div>`;
           const l = x.eenheden
             .filter(
               (e) =>
-                vast(e.id).dienst === d &&
+                groepVan(vast(e.id)) === d &&
                 (vrij(e) ||
                   i.keuze.includes(e.id) ||
                   (x.opties.azMee && e.status === 'AZ') ||
@@ -441,7 +443,7 @@ export function inzetDelen(
                 Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) ||
                 (i.plek ? tijdNaar(x, a, i) - tijdNaar(x, b, i) : 0),
             );
-          return html`<div class="diensttitel ${d}">${DIENST[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || routes(e.plek, i.plek)) ? '' : '± '}${minuten(tijdNaar(x, e, i))}` : ''}</span></button>`)}${bezet(x, i, d)}`;
+          return html`<div class="diensttitel ${d}">${GROEP[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || routes(e.plek, i.plek)) ? '' : '± '}${minuten(tijdNaar(x, e, i))}` : ''}</span></button>`)}${bezet(x, i, d)}`;
         })}`,
   };
 }

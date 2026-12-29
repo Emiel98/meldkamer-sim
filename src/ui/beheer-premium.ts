@@ -1,7 +1,15 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { SpelerInfo } from '../spel/account';
-import { heeftPremium, PREMIUMDEEL, PREMIUMDELEN, TEMPI, volledig, type PremiumRegels } from '../spel/premium';
+import {
+  dagenOver,
+  heeftPremium,
+  PREMIUMDEEL,
+  PREMIUMDELEN,
+  TEMPI,
+  volledig,
+  type PremiumRegels,
+} from '../spel/premium';
 import { beheer, haalAccounts, mag, LATENLOS } from './beheer';
 import { doe, eerst, klik, melding, openSpeler, regel, zeker } from './beheer-delen';
 import { muntbeheer, muntengeven } from './beheer-munten';
@@ -75,7 +83,7 @@ export function premium(): TemplateResult {
 
 /* ---------- Bij één speler ---------- */
 type Keus = 'maand' | 'kwartaal' | 'jaar' | 'altijd' | 'zelf';
-const g = { wie: '', keus: 'maand' as Keus, dag: '' },
+const g = { wie: '', keus: '' as Keus | '', dag: '' },
   KEUS: [Keus, string][] = [
     ['maand', '1 maand'],
     ['kwartaal', '3 maanden'],
@@ -95,7 +103,7 @@ function plusMaanden(van: number, n: number): number {
 }
 export function premiumgeven(a: SpelerInfo): TemplateResult | typeof nothing {
   if (!mag('premium')) return nothing;
-  if (g.wie !== a.sleutel) Object.assign(g, { wie: a.sleutel, keus: 'maand', dag: '' });
+  if (g.wie !== a.sleutel) Object.assign(g, { wie: a.sleutel, keus: '', dag: '' });
   const nu = Date.now(),
     p = heeftPremium(a.premium, nu) ? a.premium : null,
     start = p?.tot || nu,
@@ -103,7 +111,7 @@ export function premiumgeven(a: SpelerInfo): TemplateResult | typeof nothing {
   const tot =
       g.keus === 'altijd'
         ? 0
-        : g.keus === 'zelf'
+        : !g.keus || g.keus === 'zelf'
           ? eigen
           : plusMaanden(start, g.keus === 'maand' ? 1 : g.keus === 'kwartaal' ? 3 : 12),
     goed = tot === 0 || tot > nu,
@@ -112,16 +120,14 @@ export function premiumgeven(a: SpelerInfo): TemplateResult | typeof nothing {
     void doe(async () => {
       await vraagServer('/api/beheer/speler', { sleutel: a.sleutel, doe: 'premium', tot: t });
       await haalAccounts();
+      Object.assign(g, { keus: '', dag: '' });
       return klaar;
     });
-  return html`<section class="vak"><h2>Premium<span>${p ? einde(p.tot) : a.premium ? `Liep tot en met ${dag(a.premium.tot)}` : 'Geen'}</span></h2><div class="blok">${segment<Keus>(
-    p?.tot ? 'Hoe lang erbij?' : 'Hoe lang?',
-    KEUS,
-    g.keus,
-    (x) => {
-      g.keus = x;
-    },
-  )}
+  return html`<section class="vak"><h2>Premium<span>${p ? einde(p.tot) : a.premium ? `Liep tot en met ${dag(a.premium.tot)}` : 'Geen'}</span></h2><div class="blok">${segment<
+    Keus | ''
+  >(p?.tot ? 'Hoe lang erbij?' : 'Hoe lang?', KEUS, g.keus, (x) => {
+    g.keus = x;
+  })}
     ${
       g.keus === 'zelf'
         ? html`<label class="naamveld">Laatste dag<input type="date" min="${morgen.getFullYear()}-${twee(morgen.getMonth() + 1)}-${twee(morgen.getDate())}" .value=${live(g.dag)} @input=${(
@@ -132,6 +138,6 @@ export function premiumgeven(a: SpelerInfo): TemplateResult | typeof nothing {
           }} /></label>`
         : nothing
     }
-    <p>${!goed ? 'Kies de laatste dag.' : tot ? `Premium loopt dan tot en met ${dag(tot)}.` : 'Premium loopt dan door tot jij het stopt.'} ${beheer.regels.premium?.aan ? '' : 'Het verschil staat nu nog uit, dus de speler merkt pas iets als je dat bij Premium aanzet.'}</p>
+    <p>${p ? `Nu: ${p.tot ? `tot en met ${dag(p.tot)}, ${dagenOver(p.tot, nu)}` : 'zonder einde'}. ` : ''}${!g.keus ? (p ? 'Kies wat je wilt veranderen.' : 'Kies hoe lang.') : !goed ? 'Kies de laatste dag.' : tot ? `${p ? 'Wordt' : 'Loopt dan'} tot en met ${dag(tot)}.` : 'Loopt dan door tot jij het stopt.'} ${beheer.regels.premium?.aan ? '' : 'Het verschil staat nu nog uit, dus de speler merkt pas iets als je dat bij Premium aanzet.'}</p>
     <div class="opdrachten"><button class="knop groen" ?disabled=${beheer.bezig || !goed} @click=${() => stuur(tot, `${a.naam} heeft premium${tot ? ` tot en met ${dag(tot)}` : ', zonder einddatum'}.`)}>${p ? 'Verander' : 'Geef premium'}</button>${p ? html`<button class="knop ${zeker('pweg') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst('pweg', () => stuur(null, `${a.naam} heeft geen premium meer.`))}>${zeker('pweg') ? 'Zeker?' : 'Stop premium'}</button>` : nothing}</div></div></section>${muntengeven(a)}`;
 }

@@ -1,7 +1,7 @@
 /** Twee vensters voor beide layouts: zelf een incident maken, en alle incidenten van deze dienst terugzien. */
+import { GROEP, groepenHier, type Groep } from '../spel/groep';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, type Dienst } from '../spel/eenheden';
 import { filterIncidenten, GEENFILTER, type Incidentfilter } from '../spel/incidentfilter';
 import { soort } from '../spel/meldingen';
 import { klok, type Spel, type Voor } from '../spel/sim';
@@ -55,7 +55,7 @@ export function allevenster(x: Spel, dicht: () => void): TemplateResult {
   return html`<div class="logfilters">
       <label>Zoek<input type="search" maxlength="60" placeholder="Straat, soort of eenheid" .value=${live(filter.tekst)} @input=${(e: Event) => zet({ tekst: (e.target as HTMLInputElement).value })} /></label>
       <label>Stand<select .value=${live(filter.stand)} @change=${(e: Event) => zet({ stand: (e.target as HTMLSelectElement).value as Incidentfilter['stand'] })}><option value="">Alles</option><option value="open">Loopt nog</option><option value="gesloten">Gesloten</option></select></label>
-      <label>Dienst<select .value=${live(filter.dienst)} @change=${(e: Event) => zet({ dienst: (e.target as HTMLSelectElement).value as Dienst | '' })}><option value="">Alle diensten</option>${DIENSTEN.map((d) => html`<option value=${d}>${DIENST[d]}</option>`)}</select></label>
+      <label>Dienst<select .value=${live(filter.dienst)} @change=${(e: Event) => zet({ dienst: (e.target as HTMLSelectElement).value as Groep | '' })}><option value="">Alle diensten</option>${groepenHier(x).map((d) => html`<option value=${d}>${GROEP[d]}</option>`)}</select></label>
     </div>
     <div class="alleinc">${l.map(
       (i) =>

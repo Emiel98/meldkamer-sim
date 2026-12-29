@@ -757,6 +757,10 @@ tr.af td {
 i.po {
   background: var(--po);
 }
+.dienst.km,
+i.km {
+  background: #b3aaff;
+}
 .dienst.br,
 i.br {
   background: var(--br);
@@ -808,6 +812,9 @@ i.am {
 }
 .diensttitel.po {
   border-color: var(--po);
+}
+.diensttitel.km {
+  border-color: #b3aaff;
 }
 .diensttitel.br {
   border-color: var(--br);
@@ -1831,6 +1838,9 @@ dialog.breed {
 /* Eenheden */
 .r4 {
   grid-template: auto minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+}
+.r4.vier {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .r4 .kiesrij {
   grid-column: 1 / -1;

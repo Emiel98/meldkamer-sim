@@ -1,5 +1,5 @@
 /** Eigen surveillanceroutes: een paar punten op de kaart die de politie steeds opnieuw langs rijdt. */
-import { adressen, afstandM, type LL, type Plek } from './gebied';
+import { adressen, afstandM, puntId, type LL, type Plek } from './gebied';
 
 export interface Ronde {
   id: string;
@@ -9,7 +9,8 @@ export interface Ronde {
 export const MAXRONDES = 10,
   MAXPUNTEN = 15;
 /** Zo ver mag een punt van een straat uit deze dienst liggen. */
-const VER = 2500;
+const VER = 4000,
+  /** ligt een punt zo dicht bij een straat van deze dienst, dan is het die straat */ OPSTRAAT = 15;
 
 export function keurRondes(ruw: unknown): Ronde[] | { fout: string } {
   if (!Array.isArray(ruw)) return { fout: 'Deze routes kloppen niet.' };
@@ -62,12 +63,17 @@ export function straatBij(ll: LL): Plek | undefined {
   }
   return beste;
 }
-/** De straten waar deze route langs gaat. Leeg als de route niet in dit gebied ligt. */
+/** Waar een eenheid heen rijdt voor dit punt: precies daar, en niet naar een straat verderop. */
+export function halte(ll: LL): string | undefined {
+  const p = straatBij(ll);
+  return p && (afstandM(p.ll, ll) < OPSTRAAT ? p.id : puntId(ll));
+}
+/** De plekken waar deze route langs gaat. Leeg als de route niet in dit gebied ligt. */
 export function haltes(r: Ronde): string[] {
   const l: string[] = [];
   for (const ll of r.punten) {
-    const p = straatBij(ll);
-    if (p && l.at(-1) !== p.id) l.push(p.id);
+    const p = halte(ll);
+    if (p && l.at(-1) !== p) l.push(p);
   }
   if (l.length > 1 && l[0] === l.at(-1)) l.pop();
   return l.length > 1 ? l : [];

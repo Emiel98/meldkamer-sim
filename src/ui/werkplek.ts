@@ -1,6 +1,7 @@
+import { GROEP, groepenHier, groepVan } from '../spel/groep';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, vast, type Eenheid } from '../spel/eenheden';
+import { vast, type Eenheid } from '../spel/eenheden';
 import {
   beller,
   nummerTekst,
@@ -138,10 +139,10 @@ function rechtsboven(x: Spel): TemplateResult {
     ui.bord === 'zorg' ? 5 : 4,
     ui.bord === 'zorg'
       ? html`<div class="rol">${pat.map((p) => patient(x, p))}${pat.length ? nothing : html`<p class="leeg">Nu geen patiënten.</p>`}</div>`
-      : html`<div class="rol bord">${DIENSTEN.map((d) => {
-          const l = x.eenheden.filter((e) => vast(e.id).dienst === d && !vast(e.id).weg);
+      : html`<div class="rol bord">${groepenHier(x).map((d) => {
+          const l = x.eenheden.filter((e) => groepVan(vast(e.id)) === d && !vast(e.id).weg);
           return l.length
-            ? html`<div class="bordrij"><b class="dienst ${d}" title=${DIENST[d]}>${DIENST[d][0]}</b><div>${l.map((e) => tegel(x, e))}</div></div>`
+            ? html`<div class="bordrij"><b class="dienst ${d}" title=${GROEP[d]}>${GROEP[d][0]}</b><div>${l.map((e) => tegel(x, e))}</div></div>`
             : nothing;
         })}</div>`,
     `${x.eenheden.filter(vrij).length} vrij`,

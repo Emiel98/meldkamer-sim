@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { DIENST, DIENSTEN, vast, type Dienst, type Status } from '../spel/eenheden';
+import { vast, type Status } from '../spel/eenheden';
+import { GROEP, groepenHier, groepVan, type Groep } from '../spel/groep';
 import { incidentNu, vrij, type Spel } from '../spel/sim';
 import { dekking, STREEF, type Dekking } from '../spel/dekking';
 import { ic } from './icons';
@@ -56,6 +57,7 @@ let dekt: { sleutel: string; op: number; d: Dekking } | null = null;
 /** De dekking zoals die nu geldt. Vanaf de posten verandert er weinig; gaat het om nu, dan rekent hij elke vijf seconden opnieuw. */
 function dekkingNu(x: Spel): { sleutel: string; d: Dekking } | null {
   if (!ui.dek) return null;
+  if (!groepenHier(x).includes(ui.dek)) ui.dek = 'po';
   const k = `${ui.dek}|${ui.dekNu}|${x.nr ?? ''}|${x.eenheden.length}|${x.kamer?.plekken.length ?? 0}|${x.weer?.soort ?? ''}`;
   if (!dekt || dekt.sleutel.split('#')[0] !== k || (ui.dekNu && Date.now() - dekt.op > 5000))
     dekt = { sleutel: `${k}#${Date.now()}`, op: Date.now(), d: dekking(x, ui.dek, ui.dekNu) };
@@ -92,13 +94,9 @@ function dekvak(): TemplateResult | typeof nothing {
   if (!q || !ui.dek) return nothing;
   const { d } = q,
     m = STREEF[ui.dek] / 60;
-  return html`<div class="dekvak" role="region" aria-label="Dekking">${segment<Dienst>(
+  return html`<div class="dekvak" role="region" aria-label="Dekking">${segment<Groep>(
     'Dienst',
-    [
-      ['am', 'Ambulance'],
-      ['br', 'Brandweer'],
-      ['po', 'Politie'],
-    ],
+    groepenHier(x).map((g): [Groep, string] => [g, GROEP[g]]),
     ui.dek,
     (v) => {
       ui.dek = v;
@@ -116,13 +114,16 @@ function dekvak(): TemplateResult | typeof nothing {
     },
     true,
   )}
-    ${d.voertuigen ? html`<p class="som"><b>${Math.round(d.deel * 100)}%</b> van je straten binnen ${m} minuten</p>` : html`<p class="som">${ui.dekNu ? 'Er is nu niemand vrij.' : 'Je hebt hier geen voertuig voor.'}</p>`}
+    ${d.voertuigen ? html`<p class="som"><b>${Math.round(d.deel * 100)}%</b> van je ${ui.dek === 'km' ? 'luchthavens, grenzen en andere plekken van de marechaussee' : 'straten'} binnen ${m} minuten</p>` : html`<p class="som">${ui.dekNu ? 'Er is nu niemand vrij.' : 'Je hebt hier geen voertuig voor.'}</p>`}
     <div class="dekuitleg"><span><i class="op"></i>Op tijd</span><span><i class="net"></i>Tot ${Math.round(m * 1.35)} minuten</span><span><i class="laat"></i>Later</span></div>
     ${
       d.laat.length && d.voertuigen
         ? html`<p>Te laat in ${d.laat
             .slice(0, smal.matches ? 2 : 4)
-            .map((l) => `${l.plaats} (${l.n} van ${l.van} straten)`)
+            .map(
+              (l) =>
+                `${l.plaats} (${l.n} van ${l.van} ${ui.dek === 'km' ? (l.van === 1 ? 'plek' : 'plekken') : 'straten'})`,
+            )
             .join(
               ', ',
             )}. ${ui.dekNu ? 'Zet daar een vrije eenheid op een voorpost.' : 'Een post in de buurt helpt.'}</p>`
@@ -133,13 +134,13 @@ function dekvak(): TemplateResult | typeof nothing {
 const kanRondes = (): boolean =>
   !BEHEER && !!st.s && mijnTaken(st.s).includes('po') && st.s.eenheden.some((e) => vast(e.id).dienst === 'po');
 export const kaartvlak = (): TemplateResult =>
-  html`<div class="kaartvlak" data-les="kaart">${grote.el}<div class="kaartknoppen">${DIENSTEN.map(
+  html`<div class="kaartvlak" data-les="kaart">${grote.el}<div class="kaartknoppen">${groepenHier(st.s).map(
     (d) =>
       html`<button class="knop ${ui.filter.has(d) ? '' : 'aan'}" aria-pressed=${!ui.filter.has(d)} @click=${() => {
         if (ui.filter.has(d)) ui.filter.delete(d);
         else ui.filter.add(d);
         ververs();
-      }}>${DIENST[d]}</button>`,
+      }}>${GROEP[d]}</button>`,
   )}${
     opGsm()
       ? html`<button class="knop" aria-expanded=${ui.kaartmeer} @click=${() => {
@@ -174,7 +175,7 @@ export const kaartvlak = (): TemplateResult =>
 export function kaart(x: Spel): TemplateResult {
   const i = incidentNu(x, st.ik),
     lijst = x.eenheden
-      .filter((e) => e.status !== 'BD' && !ui.filter.has(vast(e.id).dienst))
+      .filter((e) => e.status !== 'BD' && !ui.filter.has(groepVan(vast(e.id))))
       .sort((a, b) => volg[a.status] - volg[b.status] || a.id.localeCompare(b.id)),
     kiest = i?.status === 'open';
   return html`<main class="rooster r3">

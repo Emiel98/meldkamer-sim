@@ -28,6 +28,9 @@ export const ic = {
   drone: i(
     svg`<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11 6 8M15 11l3-3M9 13l-3 3M15 13l3 3M3 7h6M15 7h6M3 17h6M15 17h6M11 17h2"/>`,
   ),
+  heli: i(
+    svg`<path d="M3 5h14M10 5v3M6 8h6a5 5 0 0 1 5 5v2H8a4 4 0 0 1-4-4 2 2 0 0 1 2-3zM17 13l4-3M21 8v4M12 8v4h5M7 19h11M9 15v4M15 15v4"/>`,
+  ),
   oog: i(svg`<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>`),
   terug: i(svg`<path d="M20 12H5M11 6l-6 6 6 6"/>`),
   belbel: i(svg`<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4"/>`),

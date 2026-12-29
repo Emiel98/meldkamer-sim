@@ -184,6 +184,20 @@ export async function ververRegels(ookKorps = false, v = 0): Promise<void> {
     /* volgende keer beter */
   }
 }
+let premiumOp = 0;
+/** Haalt je einddatum opnieuw op zolang die op het scherm staat: de beheerder kan hem net veranderd hebben. */
+export function ververPremium(): void {
+  if (!ACCOUNT || !acc.info || Date.now() - premiumOp < 60_000) return;
+  premiumOp = Date.now();
+  void vraag<AccountInfo>('/api/account')
+    .then((a) => {
+      if (acc.info) acc.info.premium = a.premium;
+      ververs();
+    })
+    .catch(() => {
+      /* volgende keer beter */
+    });
+}
 let keurKlok = 0;
 async function stuurKeur(): Promise<void> {
   clearTimeout(keurKlok);

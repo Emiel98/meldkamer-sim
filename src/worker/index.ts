@@ -2,11 +2,12 @@
  * Server van Meldkamer. Levert het spel en rekent routes uit tussen vaste plaatsen.
  * Hier staat niets in dat geld kan kosten: geen AI en geen betaalde dienst. Alles wat een gratis dienst van een ander belast, heeft een grens per dag en per bezoeker.
  */
+import { STANDAARDPLUS } from '../spel/plus';
 import { beheerderVan } from './beheerders';
 import { vlak } from '../spel/zoek';
 import { keurFout } from '../spel/fouten';
 import { DurableObject } from 'cloudflare:workers';
-import { isNr, PLEKKEN, type Plek } from '../spel/gebied';
+import { isNr, PLEKKEN, puntPlek, type Plek } from '../spel/gebied';
 import type { Kamer } from '../spel/kamer';
 import { leesLimieten, type RouteData } from '../spel/route';
 import { Sessie } from './sessie';
@@ -531,7 +532,10 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         goed = !!kid && /^[\w-]{4,40}$/.test(kid),
         zoek = async (vers?: number) => {
           const l = kid ? ((goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? []) : PLEKKEN;
-          return [l.find((p) => p.id === van), l.find((p) => p.id === naar)] as const;
+          return [
+            l.find((p) => p.id === van) ?? puntPlek(van ?? ''),
+            l.find((p) => p.id === naar) ?? puntPlek(naar ?? ''),
+          ] as const;
         };
       let [a, b] = await zoek();
       if (goed && (!a || !b)) [a, b] = await zoek(4000);
@@ -548,7 +552,10 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
           (kid ? ((goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? []) : PLEKKEN).find((p) => p.id === id),
         p = (await zoek()) ?? (goed ? await zoek(4000) : undefined);
       if (!p || !['plek', 'dicht', 'ver'].includes(wat ?? '')) return json({ fout: 'Onbekende plek' }, 400);
-      if (!(await magPremium(env, ik!, 'drone'))) return json({ fout: 'De drone hoort bij premium.' }, 403);
+      // Het beeld van de politiehelikopter is er voor iedereen, tenzij het beheer het bij premium zet.
+      const p_ = { ...STANDAARDPLUS, ...(JSON.parse(await haalRegels(env)) as Regels).plus };
+      if (!(p_.heliAan && !p_.heliPremium) && !(await magPremium(env, ik!, 'drone')))
+        return json({ fout: 'De drone hoort bij premium.' }, 403);
       if (!(await mag('drone')())) return json({ fout: 'De drone kan nu even niet vliegen.' }, 429);
       if (wat !== 'plek') return await haalFoto(env, p.ll, wat as 'dicht' | 'ver');
       return new Response(

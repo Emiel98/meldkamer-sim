@@ -143,13 +143,41 @@ for (const x of PLEKKEN) if (NRS[x.id]) x.nrs = NRS[x.id].split(' ');
 /** Plaatsen van de meldkamer waarin je nu speelt. Een eigen meldkamer brengt zijn eigen plaatsen mee. */
 let nu: Plek[] = PLEKKEN,
   opId = new Map(PLEKKEN.map((x) => [x.id, x]));
+/** Een zelf gekozen punt op de kaart, voor een surveillanceroute. De plaats zit in de naam, dus elk toestel en de server kennen hem. */
+const PUNT = /^rp:(\d\.\d{5}):(\d\d\.\d{5})$/,
+  punten = new Map<string, Plek>();
+export const puntId = (ll: LL): string => `rp:${ll[0].toFixed(5)}:${ll[1].toFixed(5)}`;
+export function puntPlek(id: string): Plek | undefined {
+  const m = PUNT.exec(id),
+    ll: LL | null = m && [Number(m[1]), Number(m[2])];
+  if (!ll || ll[0] < 3 || ll[0] > 7.4 || ll[1] < 50.6 || ll[1] > 53.8) return undefined;
+  return { id, straat: 'Punt op de kaart', plaats: '', ll, soort: 'adres', bij: true };
+}
+/** Hetzelfde punt, met de naam van de straat die er het dichtst bij ligt. */
+function kaartpunt(id: string): Plek | undefined {
+  const al = punten.get(id),
+    p = al ?? puntPlek(id);
+  if (!p || al) return p;
+  let d = Infinity;
+  for (const x of adressen()) {
+    const q = afstandM(x.ll, p.ll);
+    if (q < d) {
+      d = q;
+      p.straat = x.straat;
+      p.plaats = x.plaats;
+    }
+  }
+  punten.set(id, p);
+  return p;
+}
 export const zetPlekken = (l: Plek[] | undefined): void => {
   nu = l?.length ? l : PLEKKEN;
   opId = new Map(nu.map((x) => [x.id, x]));
+  punten.clear();
 };
 export const plekken = (): Plek[] => nu;
 export const plek = (id: string): Plek => {
-  const x = opId.get(id);
+  const x = opId.get(id) ?? kaartpunt(id);
   if (!x) throw new Error(`Onbekende plek ${id}`);
   return x;
 };

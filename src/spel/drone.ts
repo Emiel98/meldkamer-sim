@@ -1,3 +1,4 @@
+import { jaagt } from './bijzonder';
 import { hulpMaal } from './sim/meehelpen';
 import { vast, type Eenheid, type Rol } from './eenheden';
 import { hash } from './korps';
@@ -18,6 +19,8 @@ export interface Drone {
   /** regels van het beheer toen hij opsteeg */ minuut: number;
   procent: number;
   /** het korps heeft er zelf een */ eigen?: true;
+  /** het beeld komt van de politiehelikopter */ heli?: true;
+  /** zoveel procent sneller klaar als alles is doorgegeven; alleen bij de helikopter */ snel?: number;
 }
 export type VondstId =
   | 'dak'
@@ -101,7 +104,7 @@ export const VONDST: Record<VondstId, Vondst> = {
   },
   zit: {
     naam: 'Er zit iemand alleen buiten',
-    zeg: 'Ik heb hem. Hij zit alleen buiten.',
+    zeg: 'Ik zie iemand. Die zit alleen buiten.',
     terug: 'Wij zien je zoeklicht en gaan erheen.',
   },
   kind: {
@@ -235,6 +238,69 @@ const GEZOCHT: VondstId[] = ['zit', 'kind'];
 /** Een eigen melding krijgt het beeld van waar hij van is gemaakt, zolang hij over hetzelfde gaat. */
 const bijVan = (m: Melding): [DroneSoort, VondstId[]] | undefined =>
   wortelSoort(m) === m.soort[0] ? BIJ[wortel(m)] : undefined;
+/** Zoektochten waar alleen de politiehelikopter bij meekijkt. Bij wie later ergens binnen blijkt te zijn, zie je alleen een spoor of een getuige. */
+const HELIBIJ: Record<string, VondstId[]> = {
+    weggebleven: ['fiets', 'getuige'],
+    schoolkind: ['getuige'],
+    vriendinweg: ['jas', 'zit'],
+    strandwandelaar: ['jas', 'zit'],
+    opademo: ['jas', 'getuige'],
+    rugzakje: ['jas', 'kind'],
+    afspraakje: ['fiets', 'getuige'],
+    paraplu: ['kind'],
+    speelparadijs: ['getuige'],
+    weglopertje: ['jas', 'kind'],
+    zeilkamp: ['getuige'],
+    demovermist: ['getuige'],
+    buurtkind: ['getuige'],
+    dropping: ['fiets', 'kind'],
+    paddenfoto: ['fiets', 'zit'],
+    kindbos: ['jas', 'kind'],
+    jagerkwijt: ['jas', 'zit'],
+    heideduo: ['jas', 'zit'],
+    kmspeurbos: ['jas', 'kind'],
+    kmrekruut: ['jas', 'getuige'],
+    tasjesroof: ['tas', 'verstopt'],
+    tankstation: ['tas', 'verstopt'],
+    goudwinkel: ['tas', 'verstopt'],
+    straatroofketting: ['verstopt'],
+    avondwinkel: ['tas', 'verstopt'],
+    bezorgkoerier: ['verstopt'],
+    parksteek: ['verstopt'],
+    schietlawaai: ['fiets', 'verstopt'],
+    steek: ['verstopt'],
+    koperdief: ['verstopt'],
+    schuurdief: ['fiets', 'verstopt'],
+    sportclubkluis: ['tas', 'verstopt'],
+    bakkerijinbraak: ['tas', 'verstopt'],
+    kampwinkel: ['tas', 'verstopt'],
+    dakvlucht: ['tas', 'verstopt'],
+    kmkoperdief: ['verstopt'],
+    kmbouwpas: ['verstopt'],
+  },
+  /** hier gaat er pas iemand vandoor als het erger wordt */ HELILATER: Record<string, VondstId[]> = {
+    kmgevtransport: ['verstopt'],
+    kmmuseumroof: ['tas', 'verstopt'],
+    kmsneeuwweg: ['zit'],
+  },
+  /** een eigen melding van het beheer over een vermiste */ HELISOORT: Record<string, VondstId[]> = {
+    vermist: ['jas', 'zit'],
+    kindkwijt: ['jas', 'kind'],
+    zoekbos: ['jas', 'zit'],
+  };
+/** Wat de politiehelikopter bij deze melding kan vinden, of niets als er niemand gezocht wordt. */
+export function heliVondst(m: Melding, erger = false): VondstId[] | undefined {
+  const bij = bijVan(m);
+  if (bij) return bij[0] === 'zoek' ? bij[1] : undefined;
+  const w = wortelSoort(m) === m.soort[0] ? wortel(m) : '';
+  return HELIBIJ[w] ?? (HELILATER[w] ? (erger ? HELILATER[w] : undefined) : HELISOORT[m.soort[0]]);
+}
+/** Mag er nu iemand meekijken met de politiehelikopter? */
+const kanHeli = (s: Spel): boolean =>
+  !!plus().heliAan &&
+  !(plus().heliPremium && s.grens?.geenDrone) &&
+  s.weer?.soort !== 'storm' &&
+  s.weer?.soort !== 'mist';
 export const droneSoort = (m: Melding): DroneSoort | undefined => bijVan(m)?.[0];
 /** Alle meldingen waar de drone bij kan helpen. */
 export const DRONEMELDINGEN = Object.keys(BIJ);
@@ -243,12 +309,13 @@ export const kanVliegen = (s: Spel): boolean =>
   droneRegels().aan && !s.grens?.geenDrone && s.weer?.soort !== 'storm' && s.weer?.soort !== 'mist';
 const boven = (d: Drone): boolean => d.stand === 'wacht' || d.stand === 'kijkt';
 /** Zoveel keer de gewone tijd zijn de eenheden bezig. */
-export const droneMaal = (z: Zaak): number => (z.drone?.stand === 'zelf' ? 1 + z.drone.procent / 100 : 1);
+export const droneMaal = (z: Zaak): number =>
+  z.drone?.stand === 'zelf' ? 1 + z.drone.procent / 100 : z.drone?.stand === 'af' ? 1 - (z.drone.snel ?? 0) / 100 : 1;
 /** Hetzelfde voor de schatting: zolang niemand meekijkt, rekent die erop dat de eenheden het zelf doen. */
 export const droneSchat = (s: Spel, z: Zaak, m: Melding): number => {
   const d = z.drone,
     x = droneSoort(m);
-  if (d) return d.stand === 'af' || d.stand === 'kijkt' ? 1 : 1 + d.procent / 100;
+  if (d) return d.stand === 'af' ? droneMaal(z) : d.stand === 'kijkt' ? 1 : 1 + d.procent / 100;
   return x && kanVliegen(s) ? 1 + droneRegels().procent[x] / 100 : 1;
 };
 /** Seconden tot de eenheden het zelf oppakken. */
@@ -272,10 +339,55 @@ const aanwezig = (s: Spel, i: Incident): Eenheid[] =>
       .flatMap((x) => x.eenheden)
       .map((x) => eenheid(s, x))
       .filter((e) => e.status === 'TP'),
-  erBij = (s: Spel, i: Incident): Eenheid | undefined => aanwezig(s, i)[0];
+  isHeli = (e: Eenheid): boolean => vast(e.id).rol === 'HEP',
+  /** wie er op de grond iets mee kan, en anders de helikopter zelf */ erBij = (
+    s: Spel,
+    i: Incident,
+  ): Eenheid | undefined => {
+    const l = aanwezig(s, i);
+    return l.find((e) => !isHeli(e)) ?? l[0];
+  };
+const naamVan = (d: Drone): string => (d.heli ? 'helikopter' : 'drone');
 /** Wie kan blussen. Zolang er geen van is, blust er niemand, ook niet op het beeld van de drone. */
 export const BLUST: Rol[] = ['TS', 'HW', 'HV', 'WO', 'WT', 'SB', 'GS'];
 
+/** Hangt de politiehelikopter boven een zoektocht, dan komt het beeld daarvandaan. Hangt er al een drone waar nog niemand mee kijkt, dan neemt de helikopter het over. Geeft waar als er hierna niets meer hoeft. */
+function stapHeli(s: Spel, i: Incident, z: Zaak, m: Melding): boolean {
+  const hep = aanwezig(s, i).find(isHeli),
+    d = z.drone;
+  if (d?.heli) {
+    if (!boven(d) || (hep && kanHeli(s))) return false;
+    d.stand = 'zelf';
+    noteer(s, i, 'SYS', 'Er is geen beeld meer van de helikopter');
+    return true;
+  }
+  if (!hep || (d && d.stand !== 'wacht') || !kanHeli(s) || jaagt(s, i)) return false;
+  const vast_ = heliVondst(m, z.erger?.uit !== undefined);
+  // Is het werk al bijna klaar, dan heeft meekijken geen zin meer.
+  if (!vast_ || (i.klaarOp !== undefined && i.klaarOp - s.tijd < 30)) return false;
+  const zaad = d?.zaad ?? Math.floor(hash(s.begin | 0, Number(z.id.replace(/\D/g, '')) || 1, z.w, m.id.length)() * 1e9);
+  z.drone = {
+    soort: 'zoek',
+    op: s.tijd,
+    actie: s.tijd,
+    stand: 'wacht',
+    zaad,
+    wat: d?.wat ?? vondsten('zoek', vast_, m.prio, zaad),
+    gezien: d?.gezien ?? [],
+    minuut: plus().heliMinuut,
+    procent: 0,
+    heli: true,
+    snel: plus().heliSnel,
+  };
+  noteer(s, i, 'SYS', `${hep.id} hangt boven het zoekgebied`);
+  zend(
+    s,
+    hep,
+    { tekst: 'Wij hangen erboven en zoeken mee. Kijk je mee met onze camera?', af: true, incident: i.id },
+    1,
+  );
+  return true;
+}
 /** Loopt elke stap mee met een open incident waar al iemand is. */
 export function stapDrone(
   s: Spel,
@@ -285,11 +397,12 @@ export function stapDrone(
   eerste: Eenheid | undefined,
   sinds: number | undefined,
 ): void {
+  if (stapHeli(s, i, z, m)) return;
   const d = z.drone,
     bij = bijVan(m);
-  if (!bij) return;
+  if (!d && !bij) return;
   if (!d) {
-    if (!eerste || sinds === undefined || !kanVliegen(s)) return;
+    if (!bij || !eerste || sinds === undefined || !kanVliegen(s)) return;
     const r = droneRegels(),
       eigen = !!kamerNu().drone,
       op = sinds + (eigen ? r.eigen : r.regio);
@@ -319,7 +432,7 @@ export function stapDrone(
     return;
   }
   // Eindigt premium terwijl er een drone hangt, dan kost dat geen tijd.
-  if (s.grens?.geenDrone && boven(d)) d.procent = 0;
+  if (s.grens?.geenDrone && !d.heli && boven(d)) d.procent = 0;
   if (!boven(d) || s.tijd - d.actie < d.minuut) return;
   const meer = d.gezien.length ? 'de rest' : 'dit';
   d.stand = 'zelf';
@@ -332,8 +445,8 @@ export function stapDrone(
     i,
     'SYS',
     d.procent
-      ? `Niemand keek mee met de drone, de eenheden hebben ${d.procent}% meer tijd nodig`
-      : 'Niemand keek mee met de drone, de eenheden doen het zelf',
+      ? `Niemand keek mee met de ${naamVan(d)}, de eenheden hebben ${d.procent}% meer tijd nodig`
+      : `Niemand keek mee met de ${naamVan(d)}, de eenheden doen het zelf`,
   );
   const e = erBij(s, i);
   if (e)
@@ -362,7 +475,7 @@ export function doeDrone(s: Spel, i: Incident, wat: 'kijk' | 'vlieg' | 'meld' | 
   d.actie = s.tijd;
   if (d.stand === 'wacht') {
     d.stand = 'kijkt';
-    noteer(s, i, wieNr(wie), 'Kijkt mee met de drone');
+    noteer(s, i, wieNr(wie), `Kijkt mee met de ${naamVan(d)}`);
   }
   if (wat !== 'meld' || typeof x !== 'string') return;
   const id = d.wat.find((q) => q === x);
@@ -372,15 +485,16 @@ export function doeDrone(s: Spel, i: Incident, wat: 'kijk' | 'vlieg' | 'meld' | 
   const v = VONDST[id],
     br = aanwezig(s, i).find((q) => BLUST.includes(vast(q.id).rol)),
     e = v.blus ? (br ?? erBij(s, i)) : erBij(s, i);
-  noteer(s, i, wieNr(wie), `Drone: ${v.naam.toLowerCase()}`);
+  noteer(s, i, wieNr(wie), `${d.heli ? 'Helikopter' : 'Drone'}: ${v.naam.toLowerCase()}`);
   if (e) {
     roep(s, e, wie, v.zeg);
     zend(
       s,
       e,
       {
-        tekst:
-          v.blus && !br
+        tekst: isHeli(e)
+          ? 'Begrepen. Wij houden het in beeld tot er iemand op de grond is.'
+          : v.blus && !br
             ? 'Begrepen. De brandweer is er nog niet. Wij houden afstand en geven het door zodra zij er zijn.'
             : v.terug,
         af: true,
@@ -391,7 +505,12 @@ export function doeDrone(s: Spel, i: Incident, wat: 'kijk' | 'vlieg' | 'meld' | 
   }
   if (d.gezien.length === d.wat.length) {
     d.stand = 'af';
-    noteer(s, i, 'SYS', `Met de drone alles gevonden om ${klok(s, s.tijd, false)}`);
+    // Wie van boven alles vindt, maakt het werk korter. Loopt het werk nog niet, dan telt `droneMaal()` het straks mee.
+    if (d.snel)
+      for (const q of s.incidenten)
+        if (q.zaak === i.zaak && q.status === 'open' && q.klaarOp !== undefined && q.klaarOp > s.tijd)
+          q.klaarOp -= ((q.klaarOp - s.tijd) * d.snel) / 100;
+    noteer(s, i, 'SYS', `Met de ${naamVan(d)} alles gevonden om ${klok(s, s.tijd, false)}`);
   }
 }
 /** Wat de drone doet met je cijfer. Wie hem niet gebruikt, krijgt geen lager cijfer: het duurde alleen langer. */
@@ -400,9 +519,9 @@ export function droneOordeel(z: Zaak): { punt?: number; goed?: string; beter?: s
   if (!d) return {};
   const n = d.gezien.length,
     tot = d.wat.length;
-  if (n === tot) return { punt: 10, goed: 'Met de drone gaf je alles door wat er te zien was' };
+  if (n === tot) return { punt: 10, goed: `Met de ${naamVan(d)} gaf je alles door wat er te zien was` };
   return {
-    ...(n ? { punt: 8, goed: `Met de drone gaf je ${n} van de ${tot} dingen door` } : {}),
+    ...(n ? { punt: 8, goed: `Met de ${naamVan(d)} gaf je ${n} van de ${tot} dingen door` } : {}),
     ...(d.stand === 'zelf' && d.procent
       ? { beter: `Zonder jouw hulp met de drone waren de eenheden ${d.procent}% langer bezig` }
       : {}),
@@ -424,6 +543,8 @@ export function keurDrone(x: unknown): boolean {
     g(d.zaad) &&
     g(d.minuut) &&
     g(d.procent) &&
+    (d.heli === undefined || d.heli === true) &&
+    (d.snel === undefined || (g(d.snel) && d.snel >= 0 && d.snel <= 80)) &&
     l(d.wat) &&
     l(d.gezien)
   );

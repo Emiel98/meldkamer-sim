@@ -1,7 +1,8 @@
+import { GROEP, groepenHier, groepVan } from '../spel/groep';
 import { meeTekst } from '../spel/meenemen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, STATUS, vast, vliegt, type Eenheid } from '../spel/eenheden';
+import { STATUS, vast, vliegt, type Eenheid } from '../spel/eenheden';
 import { RIJWIJZE } from '../spel/route';
 import { soort } from '../spel/meldingen';
 import { SURVROLLEN } from '../spel/bijzonder';
@@ -42,7 +43,8 @@ const past = (e: Eenheid): boolean =>
 const kanSurv = (e: Eenheid): boolean => SURVROLLEN.includes(vast(e.id).rol) && e.status !== 'BD';
 /** Statusoverzicht: alle eenheden per dienst en per post. */
 export function overzicht(x: Spel): TemplateResult {
-  const surv = x.eenheden.filter(kanSurv),
+  const groepen = groepenHier(x),
+    surv = x.eenheden.filter(kanSurv),
     rijdt = surv.length > 0 && surv.every((e) => e.surv),
     tel = {
       alle: x.eenheden.filter((e) => !vast(e.id).weg).length,
@@ -50,7 +52,7 @@ export function overzicht(x: Spel): TemplateResult {
       vrij: x.eenheden.filter(vrij).length,
       sa: x.eenheden.filter((e) => e.sa || e.mislukt).length,
     };
-  return html`<main class="rooster r4"><div class="kiesrij">${segment(
+  return html`<main class="rooster r4 ${groepen.length > 3 ? 'vier' : ''}"><div class="kiesrij">${segment(
     'Toon eenheden',
     [
       ['alle', `Alle (${tel.alle})`],
@@ -64,12 +66,12 @@ export function overzicht(x: Spel): TemplateResult {
     },
     true,
   )}${surv.length ? html`<button class="knop ${rijdt ? 'aan' : ''}" aria-pressed=${rijdt} title="Rondjes rijden in de buurt van de post, zodat ze eerder ter plaatse zijn" @click=${() => stuur({ d: 'surveilleer', eenheid: 'po', aan: !rijdt })}>${rijdt ? 'Politie surveilleert' : 'Laat politie surveilleren'}</button>` : nothing}${HOOFD && x.loon && acc.info?.korps ? html`<button class="knop groen" @click=${openWagens}>${ic.plus} Koop voertuigen</button>` : nothing}</div>
-    ${DIENSTEN.map((d) => {
-      const l = x.eenheden.filter((e) => vast(e.id).dienst === d && past(e)),
+    ${groepen.map((d) => {
+      const l = x.eenheden.filter((e) => groepVan(vast(e.id)) === d && past(e)),
         posten = [...new Set(l.map((e) => vast(e.id).thuis))];
       return vak(
         `kolom ${d}`,
-        DIENST[d],
+        GROEP[d],
         html`<div class="rol">${posten.map((p) => html`<h3 class="post">${plek(p).soort === 'adres' ? `${plek(p).plaats}, ${plek(p).straat}` : plekNaam(p)}</h3><div class="tegels">${l.filter((e) => vast(e.id).thuis === p).map((e) => tegel(x, e))}</div>`)}${l.length ? nothing : html`<p class="leeg">Geen eenheden in deze lijst.</p>`}</div>`,
         `${l.filter(vrij).length} vrij`,
       );

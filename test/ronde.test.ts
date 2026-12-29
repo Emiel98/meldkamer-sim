@@ -102,4 +102,12 @@ describe('eigen surveillanceroutes', () => {
     for (let t = 0; t < 3000 && e.rit; t++) stap(s, 1, R);
     expect(plek(e.plek).id).toBe(vast(e.id).thuis);
   });
+  it('laat een punt liggen waar je het zet, en de eenheid rijdt erheen', () => {
+    const [a, b] = route().punten,
+      los: LL = [(a[0] * 2 + b[0]) / 3 + 0.0007, (a[1] * 2 + b[1]) / 3 + 0.0007],
+      [eerste, tweede] = haltes({ id: 'x', naam: 'Los', punten: [a, los] });
+    expect(afstandM(plek(eerste).ll, a)).toBeLessThan(15);
+    expect(afstandM(plek(tweede).ll, los)).toBeLessThan(15);
+    expect(plek('rp:5.90000:52.00000').straat).toBeTruthy();
+  });
 });

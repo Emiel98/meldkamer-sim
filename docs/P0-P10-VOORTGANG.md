@@ -76,6 +76,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `7908049` | Eigen namen en foto's voor voertuigen | Geslaagd | Geslaagd |
 | `a2d37bb` | Tweehonderd meldingen voor de marechaussee | Geslaagd | Geslaagd |
 | `ea7d4ee` | Seizoensacties: vinden op de kaart en eigen beloning | Geslaagd | Geslaagd |
+| `7cfc5f5` | Soort avond kiezen, met extra meldingen | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

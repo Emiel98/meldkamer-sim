@@ -173,13 +173,25 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29k';
+export const NIEUWS = '2026-12-29l';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Kijk mee met de politiehelikopter',
+    'Zoek je een vermiste of iemand die ervandoor is? Stuur de politiehelikopter. Zodra die erboven hangt, kijk je mee met de camera, met inzoomen, warmtebeeld en zoeklicht. Geef je alles door wat je ziet, dan zijn je eenheden sneller klaar.',
+  ],
+  [
+    'De marechaussee apart in beeld',
+    'Heb je voertuigen van de marechaussee, dan staan die bij Eenheden, op de kaart, bij het alarmeren en bij Dekking onder een eigen kop.',
+  ],
+  [
+    'Een route tekenen gaat beter',
+    'Elk punt van je surveillanceroute blijft precies waar je tikt. Je kunt het verslepen, de lijn volgt de weg en een bestaande route kun je aanpassen.',
+  ],
   [
     'Kies wat voor avond het wordt',
     'Een uitgaansavond, een voetbalavond of drukte op de weg: je krijgt dan extra meldingen die daarbij horen, boven op de standaardmeldingen. Kies het bij het begin van je dienst, of tijdens je dienst bij Instellingen, onder Drukte.',

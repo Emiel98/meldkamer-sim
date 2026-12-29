@@ -70,6 +70,7 @@ import {
   solliciteert,
   wagenEis,
   wagenNaam,
+  koopbaar,
   wagenPrijs,
   vol,
   WAGEN,
@@ -132,7 +133,7 @@ function kostenoverzicht(k: Korps, n: Nederland): TemplateResult {
     html`<div class="doerij"><span>${naam}</span><em>${euro(prijs)}</em></div>`;
   return html`<section class="vak los2"><h2>Wat kost het nu?</h2>
     <p class="in2">Met korting en wat je nog gratis mag kiezen. Na een aankoop kan een prijs veranderen.</p>
-    <details><summary class="in2">Voertuigen</summary>${(Object.keys(WAGEN) as Rol[]).map((r) => rij(ROL[r], wagenPrijs(k, r, nu)))}${UITVOERINGEN.filter((u) => plus()[`${u}Aan`]).map((u) => rij(UITVOERING[u].naam, wagenPrijs(k, UITVOERING[u].rol, nu, u)))}</details>
+    <details><summary class="in2">Voertuigen</summary>${(Object.keys(WAGEN) as Rol[]).filter((r) => koopbaar(r)).map((r) => rij(ROL[r], wagenPrijs(k, r, nu)))}${UITVOERINGEN.filter((u) => plus()[`${u}Aan`]).map((u) => rij(UITVOERING[u].naam, wagenPrijs(k, UITVOERING[u].rol, nu, u)))}</details>
     <details><summary class="in2">Gebouwen</summary>${(Object.keys(POSTSOORT) as Postsoort[]).map((p) => rij(POSTSOORT[p].naam, postPrijs(p, nu, k)))}</details>
     <details><summary class="in2">Personeel</summary>${DIENSTEN.map((d) => rij(DIENST[d] + ' – basis', mensPrijs(k, d, { id: '', naam: '' }, nu)))}</details>
     <details><summary class="in2">Opleidingen (per medewerker)</summary>${SPECS.filter(lesOpen).map((sp) => rij(OPLEIDING[sp].naam, lesPrijs(sp, nu, !!lesplek(k, OPLEIDING[sp].d)?.extern)))}</details>
@@ -1360,11 +1361,9 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
         const soorten = rollen
           .flatMap((r): [Rol, Uitvoering | undefined][] => [
             [r, undefined],
-            ...uitvoeringenVan(r)
-              .filter((u) => plus()[`${u}Aan`])
-              .map((u): [Rol, Uitvoering] => [r, u]),
+            ...uitvoeringenVan(r).map((u): [Rol, Uitvoering] => [r, u]),
           ])
-          .filter(([, u]) => isKmar(u) === km);
+          .filter(([r, u]) => koopbaar(r, u) && isKmar(u) === km);
         if (!soorten.length) return html`<p class="in2">Er is nu niets te koop.</p>`;
         return html`${km ? html`<p class="in2">${plus().kmAan ? 'De Koninklijke Marechaussee rijdt vanaf een eigen kazerne, met eigen mensen.' : 'De Koninklijke Marechaussee rijdt vanaf een politiebureau en doet daar politiewerk.'}</p>` : nothing}<div class="winkel">${soorten.map(
           ([r, type]) => {

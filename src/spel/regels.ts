@@ -337,7 +337,12 @@ export type RegelActie =
       prijs?: unknown;
     }
   | { d: 'realisme'; realisme: unknown }
-  | { d: 'plus'; plus: unknown; namen?: unknown }
+  | {
+      d: 'plus';
+      plus: unknown;
+      namen?: unknown;
+      /** prijzen van voertuigen, dezelfde als bij Prijzen */ wagen?: unknown;
+    }
   /** een eigen plaatje bij een voertuig; leeg is terug naar de tekening */
   | { d: 'foto'; w: unknown; foto: unknown }
   /** één instelling terug naar gewoon, of `alles` */
@@ -615,7 +620,18 @@ export function doeRegels(
       if (mis) return { fout: mis };
       const namen = keurNamen(oud.namen ?? {}, a.namen ?? {});
       if ('fout' in namen) return namen;
+      const duur = a.wagen === undefined ? {} : lijst(a.wagen, ROLLEN, gewoon.wagen);
+      if (!duur) return { fout: 'Een voertuig mag € 0 tot € 1.000.000 kosten.' };
+      const wagen = { ...oud.wagen };
+      for (const k of ROLLEN)
+        if (Object.hasOwn((a.wagen ?? {}) as object, k)) {
+          if (duur[k] === undefined) delete wagen[k];
+          else wagen[k] = duur[k];
+        }
       const wat = [
+        ...ROLLEN.flatMap((k) =>
+          wagen[k] === oud.wagen[k] ? [] : [`${ROL[k]}: prijs ${euro(wagen[k] ?? gewoon.wagen[k])}`],
+        ),
         ...(Object.keys(VASTENAAM) as Naamsleutel[]).flatMap((k) => {
           const t = namen.namen[k] ?? VASTENAAM[k];
           return t === naamVan(k) ? [] : [`${naamVan(k)} heet nu ${t}`];
@@ -624,6 +640,7 @@ export function doeRegels(
       ];
       if (Object.keys(namen.namen).length) r.namen = namen.namen;
       else delete r.namen;
+      r.wagen = wagen;
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       if (Object.keys(nieuw).length) r.plus = nieuw;
       else delete r.plus;
