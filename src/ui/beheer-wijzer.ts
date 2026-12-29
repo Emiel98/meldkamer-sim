@@ -64,7 +64,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
       { t: 'begin', naam: 'Begin', vol: 'Begin van een speler' },
       { t: 'groei', naam: 'Groei' },
       { t: 'posten', naam: 'Posten' },
-      { t: 'premium', naam: 'Premium en munten' },
+      { t: 'premium', naam: 'Premium en credits' },
     ],
   },
   {
@@ -213,7 +213,16 @@ const VAST: Wijzer[] = [
   ).map(([naam, bij, ook]) => ({ ...w('groei', naam, bij, ook), blad: 'gebied' as const })),
   w('posten', 'Post toevoegen of verbergen', '', 'bureau kazerne ambulancepost nieuw locatie'),
   w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone paneel aan uit'),
-  w('premium', 'Munten en winkel', 'Munten in het spel', 'coins betalen echt geld pakket prijs kopen'),
+  w('premium', 'Credits en winkel', 'Credits in het spel', 'munten coins betalen echt geld pakket prijs kopen'),
+  w('premium', 'Credits bestellen', 'Credits bestellen', 'munten pakket echt geld prijs tonen'),
+  w('premium', 'Credits verdienen', 'Credits verdienen', 'munten start weekopdracht trede beloning'),
+  w(
+    'premium',
+    'Prijzen in credits',
+    'Iemand met opleiding aannemen',
+    'munten opleiding aannemen meteen klaar voertuig post waarde',
+  ),
+  w('premium', 'Melding eerder afronden', 'Melding eerder afronden', 'credits munten vroeg klaar sluiten prijs'),
   w('premium', 'Wie premium heeft', 'Wie heeft premium?', 'geven spelers'),
   w(
     'alles',

@@ -75,6 +75,7 @@ import {
   type Scherm,
 } from './staat';
 import { openChat } from './chat';
+import { creditsOpen, creditvenster } from './munten';
 import { allevenster, maakvenster } from './incidentvensters';
 import { beginBord, koppelvak } from './bord';
 import { stopBewerken, toestelvenster } from './toestel';
@@ -253,6 +254,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
     );
   if (HOOFD && acc.info?.waarschuwing) return waarschuwing();
   if (probleemOpen()) return probleemvenster();
+  if (creditsOpen()) return creditvenster();
   if (voorstelOpen()) return venster(voorstelTitel(), sluitVoorstel, voorstelbewerken());
   switch (ui.venster) {
     case 'instel':

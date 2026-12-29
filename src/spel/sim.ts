@@ -94,6 +94,7 @@ export { heeftCellen, vrijeCellen } from './sim/cel';
 export { kanBellen, teVertellen } from './sim/vertel';
 export { hierna, wachtOp, kanHierna, verwacht, eerder, type Eerder } from './sim/alarm';
 export { herkenPorto, verteld, weet } from './sim/opdracht';
+export { afrondbaar } from './sim/afrond';
 export { type Nog, nogDuur, type Voortgang, VOORTGANG, voortgang } from './sim/nog';
 export { nietVrijVoor, omleiding } from './sim/omleid';
 export { kanTerug } from './sim/meevaller';

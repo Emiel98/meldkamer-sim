@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
+import { erbij } from './munten';
 import { euro, weekVan, type Korps } from '../spel/korps';
 import { opdrachtTekst, weeklijst, type Weekregel } from '../spel/opdrachten';
 import { regels, weekRegels } from '../spel/regels';
@@ -58,7 +59,7 @@ export function seizoenregel(k: Korps, open: () => void): TemplateResult | typeo
 export function weektoast(): TemplateResult | typeof nothing {
   const k = ui.weekklaar;
   if (!k.length) return nothing;
-  return html`<div class="toast" role="status">${penning(k[0].tel, true)}<div><b>${k.length === 1 ? 'Weekopdracht gehaald' : `${k.length} weekopdrachten gehaald`}</b> <b class="plus">+${euro(k.reduce((a, o) => a + o.geld, 0))}</b><br />${k.map((o) => opdrachtTekst(o)).join('. ')}.<br /><button @click=${() => {
+  return html`<div class="toast" role="status">${penning(k[0].tel, true)}<div><b>${k.length === 1 ? 'Weekopdracht gehaald' : `${k.length} weekopdrachten gehaald`}</b> <b class="plus">+${euro(k.reduce((a, o) => a + o.geld, 0))}</b>${erbij('bijWeek', k.length)}<br />${k.map((o) => opdrachtTekst(o)).join('. ')}.<br /><button @click=${() => {
     ui.weekklaar = [];
     ververs();
   }}>Sluit</button></div></div>`;

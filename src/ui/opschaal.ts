@@ -174,6 +174,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Credits verdienen en gebruiken',
+    'Zet het beheer ze aan, dan krijg je credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, of rond een melding eerder af.',
+  ],
+  [
     'Zie waar je geld blijft',
     'Bij Overzicht staat nu Geld: wat je verdient en uitgeeft, per week. Een opleidingscentrum kost nog € 75.000. Kocht je er al een? Dan krijg je het verschil terug.',
   ],

@@ -8331,3 +8331,138 @@ select.koppel {
 .geldstaven .geldweek:focus-visible .tip {
   display: block;
 }
+
+/* Credits */
+.creditknop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.creditknop svg,
+.creditteken svg,
+.geld.credit svg,
+.afrondknop svg {
+  color: #ffd43b;
+}
+.creditteken svg {
+  width: 17px;
+  height: 17px;
+  vertical-align: -3px;
+}
+.koopknoppen {
+  display: flex;
+  gap: 6px;
+}
+.koopknoppen .knop:first-child {
+  flex: 1;
+  min-width: max-content;
+}
+.koopknoppen .creditknop {
+  flex: none;
+}
+.creditsom {
+  margin: 12px 0;
+  border: 1px solid var(--lijn);
+}
+.creditsom > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.creditsom > div + div {
+  border-top: 1px solid var(--lijn);
+}
+.creditsom dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.creditsom .over {
+  font-weight: 700;
+}
+.afrondknop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 11px 9px;
+  width: calc(100% - 22px);
+}
+.afrondknop em {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-style: normal;
+}
+.creditknop,
+.koopknoppen .knop {
+  white-space: nowrap;
+}
+button.geld {
+  background: none;
+  border: 0;
+  color: inherit;
+  min-height: 44px;
+  cursor: pointer;
+}
+button.geld:hover {
+  background: #1e3549;
+}
+.pakketten {
+  display: grid;
+  gap: 6px;
+  padding: 0 12px;
+}
+.pakketten button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 60px;
+  padding: 9px 14px;
+  background: var(--vak2);
+  border: 1px solid transparent;
+}
+.pakketten button:hover {
+  background: #28455d;
+}
+.pakketten button[aria-checked='true'] {
+  background: #2a6aac;
+  border-color: #7fb6ee;
+}
+.pakketteken {
+  display: flex;
+  color: #ffd43b;
+}
+.pakketten b,
+.pakketten em {
+  font-size: 17px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.pakketten em {
+  font-weight: 700;
+}
+.pakketten small {
+  display: block;
+  font-size: 14px;
+  color: #7fe3a6;
+}
+.pakketten [aria-checked='true'] small {
+  color: #dceaf6;
+}
+.bestel .knop {
+  width: 100%;
+}
+.bestel p {
+  margin: 10px 0 0;
+}
+@media (max-width: 480px) {
+  .winkel .koopknoppen {
+    display: grid;
+  }
+}

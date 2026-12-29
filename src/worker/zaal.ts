@@ -458,7 +458,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
           u = await s.beheerMunten(n, reden || (n > 0 ? 'Van de beheerder' : 'Weggehaald door de beheerder'));
         if ('fout' in u) return json(u, 400);
         if (n > 0 && (await this.regels()).munten?.aan)
-          await s.nieuws(`Je kreeg ${munten(n)} van de beheerder${reden ? `: ${reden}` : '.'}`, 'Je kreeg munten');
+          await s.nieuws(`Je kreeg ${munten(n)} van de beheerder${reden ? `: ${reden}` : '.'}`, 'Je kreeg credits');
         await log(`${a.naam}: ${munten(Math.abs(n))} ${n > 0 ? 'gegeven' : 'weggehaald'}${reden ? `, ${reden}` : ''}`);
         await this.seintje(a.naam);
         return json({ munten: u.b });

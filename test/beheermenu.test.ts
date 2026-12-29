@@ -1,4 +1,5 @@
 import { MELDINGEN } from '../src/spel/meldingen';
+import { MUNTGROEP } from '../src/spel/munten';
 import { PLUSGROEP, PLUSVELDEN } from '../src/spel/plus';
 import { proefbaar, proefId } from '../src/spel/proef';
 import { readFileSync } from 'node:fs';
@@ -119,6 +120,7 @@ describe('zoeken in het beheer', () => {
       .concat(
         ...Object.values(PLUSVELDEN).map((q) => `\n${q.naam}`),
         ...Object.values(PLUSGROEP).map((q) => `\n${q.naam}`),
+        ...Object.values(MUNTGROEP).map((q) => `\n${q.naam}`),
       );
     // namen van voertuigen, posten en diensten komen uit het spel zelf
     for (const x of WIJZERS.filter(

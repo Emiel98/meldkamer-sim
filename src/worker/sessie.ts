@@ -311,6 +311,12 @@ export class Sessie extends DurableObject<{
           const p = naam ? await this.speler(naam).premium() : null;
           d.a = { ...d.a, premiumSluiten: premiumMag(regels.premium, 'sluiten', p, Date.now()) };
         }
+        if (d.a.d === 'afrond') {
+          const naam = this.acc(ws),
+            regels = await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).regelTekst(),
+            mag = !!naam && (await this.speler(naam).magAfronden(d.a.ref, String(d.a.incident), regels));
+          d.a = { d: 'afrond', incident: String(d.a.incident), mag };
+        }
         this.stuur(l, { t: 'actie', a: d.a, wie: x.wie });
       }
     }

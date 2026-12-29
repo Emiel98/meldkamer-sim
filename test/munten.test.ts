@@ -10,6 +10,10 @@ import {
   keurMunten,
   koop,
   LEGEBEURS,
+  MUNTSLEUTELS,
+  MUNTVELDEN,
+  naarWaarde,
+  voordeel,
   schrijf,
   STANDAARDMUNTEN,
   type ArtikelId,
@@ -62,8 +66,9 @@ describe('munten', () => {
       g = goed(neem('geld', { korps: k }));
     expect(g.korps.geld).toBe(k.geld + 10_000);
     expect(g.beurs.saldo).toBe(490);
-    expect(goed(neem('voertuig', { korps: k })).korps.gratis.w).toBe(k.gratis.w + 1);
-    expect(goed(neem('post', { korps: k })).korps.gratis.p).toBe((k.gratis.p ?? 0) + 1);
+    // Die kosten credits naar hun echte prijs, zie `krediet.test.ts`.
+    expect(neem('voertuig', { korps: k })).toHaveProperty('fout');
+    expect(neem('post', { korps: k })).toHaveProperty('fout');
     expect(goed(neem('premium')).premium).toEqual({ sinds: T, tot: T + 30 * DAG });
     expect(goed(neem('premium', { premium: { sinds: 5, tot: T + DAG } })).premium).toEqual({
       sinds: 5,
@@ -89,11 +94,33 @@ describe('munten', () => {
     expect(u.r.munten!.artikel.geld).toEqual({ aan: false, prijs: 7, n: 99 });
     expect(u.wat).toMatch(/aan/);
     expect(doe(u.r, u.r.munten)).toHaveProperty('fout');
-    for (const k of ARTIKELEN)
+    for (const k of ARTIKELEN.filter((x) => !naarWaarde(x)))
       expect(
         doe(STANDAARDREGELS, { ...AAN, artikel: { ...AAN.artikel, [k]: { aan: true, prijs: 0, n: 1 } } }),
         k,
       ).toHaveProperty('fout');
     expect(doe(STANDAARDREGELS, { ...AAN, pakket: [] })).toHaveProperty('fout');
+    for (const k of MUNTSLEUTELS) {
+      const { min, max, gewoon } = MUNTVELDEN[k];
+      for (const x of [min - 1, max + 1, 'x'])
+        expect(doe(STANDAARDREGELS, { ...AAN, veld: { ...AAN.veld, [k]: x } }), `${k} ${x}`).toHaveProperty('fout');
+      expect(gewoon >= min && gewoon <= max, k).toBe(true);
+    }
+    expect(doe(STANDAARDREGELS, { ...AAN, veld: { ...AAN.veld, mensLang: 60 } })).toHaveProperty('fout');
+    const n = goed(doe(STANDAARDREGELS, { ...AAN, veld: { ...AAN.veld, bijTrede: '25' } }));
+    expect(n.r.munten!.veld!.bijTrede).toBe(25);
+    expect(n.wat).toContain('25 credits');
+  });
+  it('zeggen bij een pakket hoeveel extra je krijgt, en niets als het geen voordeel is', () => {
+    const l = STANDAARDMUNTEN.pakket;
+    expect(l.map((_, i) => voordeel(l, i))).toEqual([0, 10, 19]);
+    expect(voordeel([l[2], l[0]], 1)).toBe(0);
+  });
+  it('van voor de credits blijven werken, met een eigen prijs zoals hij was', () => {
+    const { veld: _, ...oud } = AAN,
+      met = (n: number) => heleMunten({ ...oud, artikel: { ...oud.artikel, meergeld: { aan: true, prijs: 50, n } } });
+    expect(met(60_000).artikel.meergeld.n).toBe(55_000);
+    expect(met(70_000).artikel.meergeld.n).toBe(70_000);
+    expect(met(1).veld.koers).toBe(1000);
   });
 });

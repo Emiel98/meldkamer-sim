@@ -4,6 +4,7 @@ import { INFOS } from '../src/spel/instantie';
 import { vast, type Rol } from '../src/spel/eenheden';
 import type { Routes } from '../src/spel/route';
 import {
+  afrondbaar,
   doe,
   gesprekNu,
   incidentNu,
@@ -23,6 +24,7 @@ export interface Speler {
   /** zet de prioriteit niet hoger als dat wordt gevraagd */ geenHaast?: boolean;
   /** stuurt deze eenheden meteen mee */ extra?: Rol[];
   /** stuurt niemand terug als het meevalt */ laatKomen?: boolean;
+  /** rondt de melding af zodra dat kan; telt hoe vaak */ rondAf?: { n: number };
   /** doet na het eerste alarm niets meer */ stil?: boolean;
 }
 function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
@@ -101,6 +103,10 @@ export function goedeSpeler(id: string, R: Routes, o: Speler = {}): { s: Spel; i
   doe(s, { d: 'alarmeer', incident: i.id }, R);
   loop(o.stil ? 20000 : 9000, () => {
     if (!o.stil && Math.floor(s.tijd) % 5 === 0) antwoord(s, i, R, o);
+    if (o.rondAf && afrondbaar(s, i) !== null) {
+      o.rondAf.n++;
+      doe(s, { d: 'afrond', incident: i.id }, R);
+    }
     return i.status !== 'open';
   });
   if (!o.stil) doe(s, { d: 'sluit', incident: i.id }, R);

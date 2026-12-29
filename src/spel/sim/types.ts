@@ -446,6 +446,12 @@ export type Actie =
       eenheid: string;
     }
   | { d: 'sluit'; incident: string; premiumSluiten?: boolean }
+  | /** het werk is meteen klaar; `mag` komt van de server en zegt of een medespeler betaalde */ {
+      d: 'afrond';
+      incident: string;
+      ref?: string;
+      mag?: boolean;
+    }
   | { d: 'kom'; eenheid: string }
   | { d: 'porto'; id: string; /** in plaats van Begrepen */ zeg?: 'goed' | 'hoogte' }
   | { d: 'opdracht'; eenheid: string; wat: Opdracht }

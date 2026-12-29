@@ -33,10 +33,12 @@ import {
   type KorpsActie,
   type Korpskort,
   type Straat,
+  type Spec,
 } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import { NL, type Nederland, type Plaats } from '../spel/nederland';
-import { heleMunten, isRef, koop, LEGEBEURS, schrijf, type ArtikelId, type Beurs } from '../spel/munten';
+import { heleMunten, isRef, koop, LEGEBEURS, munten, schrijf, type ArtikelId, type Beurs } from '../spel/munten';
+import { afrondPrijs, besteed, isAfrondRef, vanIncident, verdien, type Uitgave } from '../spel/krediet';
 import { heeftPremium, hoogsteTempo, premiumMag, type Premium, type Premiumdeel } from '../spel/premium';
 import {
   controleer,
@@ -71,6 +73,8 @@ import {
   type Vriendbeeld,
   type Vriendenlijst,
 } from '../spel/vrienden';
+import type { Rol } from '../spel/eenheden';
+import type { Uitvoering } from '../spel/uitvoering';
 import { metPosten, openbaar, regels as regelsNu, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
 import { stratenVoor, type StratenEnv } from './straten';
 import { keurWil, MAXMATEN, MAXTOESTEL, WIL, type PushStand, type Wil } from '../spel/bericht';
@@ -707,7 +711,7 @@ export class Speler extends DurableObject<AccountEnv> {
     const u = doeKorps(oud, actie, nl, Date.now(), crypto.getRandomValues(new Uint32Array(1))[0]);
     if ('fout' in u) return nee(u.fout, 400);
     await this.bewaarKopie(oud, u.k ? 'Dagelijks' : 'Voor opnieuw beginnen', !u.k);
-    if (u.k) await this.ctx.storage.put('korps', u.k);
+    if (u.k) await this.ctx.storage.put({ korps: u.k, ...(await this.verdiend(u.k)) });
     else await this.ctx.storage.delete('korps');
     await this.wek();
     return { korps: JSON.stringify(u.k) };
@@ -764,7 +768,7 @@ export class Speler extends DurableObject<AccountEnv> {
       },
       nu,
     );
-    await this.ctx.storage.put<unknown>({ korps: r.k, controle: oordeel.c });
+    await this.ctx.storage.put<unknown>({ korps: r.k, controle: oordeel.c, ...(await this.verdiend(r.k)) });
     if (stand !== was) await this.ctx.storage.put('niveau', stand);
     return {
       korps: JSON.stringify(r.k),
@@ -889,11 +893,103 @@ export class Speler extends DurableObject<AccountEnv> {
   }
   /** De kenmerken gaan niet naar buiten; die zijn alleen om dubbel tellen te voorkomen. */
   private toon = (b: Beurs): Beurs => ({ saldo: b.saldo, log: b.log.map(({ ref: _, ...x }) => x) });
-  async munten(token: string): Promise<{ b: Beurs } | Nee> {
-    const m = await this.binnen(token);
-    return 'fout' in m ? m : { b: this.toon(await this.beurs()) };
+  /** Wat er met dit korps is verdiend aan credits, klaar om samen met het korps te bewaren. */
+  private async verdiend(k: Korps): Promise<{ munten?: Beurs }> {
+    const b = await this.beurs(),
+      n = verdien(b, k, heleMunten(regelsNu().munten), Date.now());
+    return n === b ? {} : { munten: n };
   }
-  /** Koopt iets met munten. Munten, korps en premium gaan in één keer weg, zodat er nooit de helft blijft hangen. */
+  async munten(token: string, regels: string): Promise<{ b: Beurs } | Nee> {
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    const k = await this.ctx.storage.get<Korps>('korps');
+    metRegels(regels);
+    const n = k ? await this.verdiend(k) : {};
+    if (n.munten) await this.ctx.storage.put('munten', n.munten);
+    return { b: this.toon(n.munten ?? (await this.beurs())) };
+  }
+  /** Geeft credits uit aan het korps. Credits en korps gaan in één keer weg. */
+  async besteed(
+    token: string,
+    u: Uitgave,
+    hoogst: number,
+    ref: string,
+    regels: string,
+  ): Promise<{ b: Beurs; wat: string; korps: string } | Nee> {
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429);
+    const oud = await this.ctx.storage.get<Korps>('korps'),
+      beurs = await this.beurs();
+    if (!oud) return nee('Je hebt nog geen korps.', 400);
+    const nl = metRegels(regels),
+      nu = Date.now();
+    if (u.d === 'mens' && u.spec === 'drone' && !premiumMag(regelsNu().premium, 'drone', m.premium, nu))
+      return nee('Dit hoort bij premium.', 400);
+    const r = besteed(heleMunten(regelsNu().munten), { beurs, korps: werkBij(oud, nu) }, u, hoogst, nl, nu, ref);
+    if ('fout' in r) return nee(r.fout, 400);
+    await this.bewaarKopie(oud, 'Dagelijks');
+    await this.ctx.storage.put({ munten: r.beurs, korps: r.korps });
+    await this.wek();
+    return { b: this.toon(r.beurs), wat: r.wat, korps: JSON.stringify(r.korps) };
+  }
+  /** Betaalt voor het eerder afronden van een melding. Dezelfde melding kost nooit twee keer credits. */
+  async betaalAfronden(
+    token: string,
+    ref: string,
+    sec: number,
+    hoogst: number,
+    regels: string,
+  ): Promise<{ b: Beurs; prijs: number } | Nee> {
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429);
+    metRegels(regels);
+    const nu = Date.now(),
+      beurs = await this.beurs(),
+      prijs = afrondPrijs(heleMunten(regelsNu().munten), m.premium, sec, nu);
+    if (prijs === null) return nee('Eerder afronden kan nu niet.', 400);
+    if (!prijs || beurs.log.some((x) => x.ref === ref)) return { b: this.toon(beurs), prijs: 0 };
+    if (prijs > hoogst) return nee(`De prijs is veranderd. Het kost nu ${munten(prijs)}.`, 400);
+    if (beurs.saldo < prijs) return nee(`Je komt ${munten(prijs - beurs.saldo)} tekort.`, 400);
+    const n = schrijf(beurs, -prijs, 'Melding eerder afgerond', nu, ref);
+    if ('fout' in n) return nee(n.fout, 400);
+    await this.ctx.storage.put('munten', n);
+    return { b: this.toon(n), prijs };
+  }
+  /** De melding was net uit zichzelf klaar: de credits komen terug. Dat kan alleen kort daarna, en niet als er al mee is afgerond. */
+  async geefTerug(token: string, ref: string): Promise<{ b: Beurs } | Nee> {
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    const b = await this.beurs(),
+      nu = Date.now(),
+      x = b.log.find((q) => q.ref === ref);
+    if (!x || nu - x.t > 120_000 || b.gehad?.includes(`u-${ref}`)) return { b: this.toon(b) };
+    const n = schrijf(
+      { ...b, log: b.log.map((q) => (q === x ? { t: q.t, b: q.b, wat: q.wat } : q)) },
+      -x.b,
+      'Terug, de melding was al klaar',
+      nu,
+    );
+    if ('fout' in n) return nee(n.fout, 400);
+    await this.ctx.storage.put('munten', n);
+    return { b: this.toon(n) };
+  }
+  /** Vraagt `Sessie` voor een medespeler: is deze melding betaald, of is het voor hem gratis? */
+  async magAfronden(ref: unknown, incident: string, regels: string): Promise<boolean> {
+    metRegels(regels);
+    const m = await this.mens(),
+      prijs = m ? afrondPrijs(heleMunten(regelsNu().munten), m.premium, 1, Date.now()) : null;
+    if (prijs === null) return false;
+    if (!prijs) return true;
+    const b = await this.beurs();
+    if (!isAfrondRef(ref) || !vanIncident(ref, incident) || !b.log.some((x) => x.ref === ref)) return false;
+    const u = `u-${ref}`,
+      over = (b.gehad ?? []).filter((q) => !q.startsWith('u-') || b.log.some((x) => `u-${x.ref}` === q));
+    if (!over.includes(u)) await this.ctx.storage.put('munten', { ...b, gehad: [...over, u] });
+    return true;
+  }
+  /** Koopt iets uit de winkel. Credits, korps en premium gaan in één keer weg, zodat er nooit de helft blijft hangen. */
   async koopMunt(
     token: string,
     id: string,
@@ -1244,7 +1340,7 @@ export async function accountApi(
   }
   if (req.method === 'GET' && pad === '/api/account/munten') {
     if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401);
-    const r = await speler(k.naam).munten(k.token);
+    const r = await speler(k.naam).munten(k.token, await haalRegels(env));
     return 'fout' in r ? uit(r) : json(r.b);
   }
   if (req.method === 'GET' && pad === '/api/account/team') {
@@ -1394,6 +1490,42 @@ export async function accountApi(
       await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps));
       if (d.id === 'premium' && r.premium) await zaal.premiumGezien(naamSleutel(k.naam), r.premium);
       return json({ ...r.b, wat: r.wat });
+    }
+    case '/api/account/credits': {
+      const a = d.uitgave as (Uitgave | { d: 'afrond'; sec?: unknown } | { d: 'terug' }) | null,
+        hoogst = Number(d.prijs);
+      if (!a || typeof a !== 'object' || !isRef(d.ref)) return json({ fout: VREEMD }, 400);
+      if (a.d === 'terug' || a.d === 'afrond') {
+        if (!isAfrondRef(d.ref)) return json({ fout: VREEMD }, 400);
+        const sec = a.d === 'afrond' ? Number(a.sec) : 0;
+        if (!Number.isFinite(sec) || sec < 0) return json({ fout: VREEMD }, 400);
+        const r =
+          a.d === 'terug'
+            ? await speler(k.naam).geefTerug(k.token, d.ref)
+            : await speler(k.naam).betaalAfronden(k.token, d.ref, sec, hoogst || 0, await haalRegels(env));
+        return 'fout' in r ? uit(r) : json(r);
+      }
+      const t = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 40) : ''),
+        u: Uitgave | null =
+          a.d === 'wagen'
+            ? {
+                d: 'wagen',
+                rol: t(a.rol) as Rol,
+                post: t(a.post),
+                ...(a.type ? { type: t(a.type) as Uitvoering } : {}),
+              }
+            : a.d === 'post'
+              ? { d: 'post', id: t(a.id) }
+              : a.d === 'mens'
+                ? { d: 'mens', spec: t(a.spec) as Spec, post: t(a.post) }
+                : a.d === 'les'
+                  ? { d: 'les', id: t(a.id) }
+                  : null;
+      if (!u || !Number.isInteger(hoogst) || hoogst < 1) return json({ fout: VREEMD }, 400);
+      const r = await speler(k.naam).besteed(k.token, u, hoogst, d.ref, await haalRegels(env));
+      if ('fout' in r) return uit(r);
+      await zaal.korpsGezien(naamSleutel(k.naam), kort(r.korps));
+      return json({ b: r.b, wat: r.wat, korps: JSON.parse(r.korps) as Korps });
     }
     case '/api/account/gelezen': {
       const r = await speler(k.naam).gelezen(k.token, Number(d.t) || 0);

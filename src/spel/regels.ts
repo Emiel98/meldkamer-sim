@@ -20,7 +20,19 @@ import {
   type Seizoenzet,
 } from './seizoen';
 import type { Uitvoering } from './uitvoering';
-import { ARTIKELEN, artikelTekst, heleMunten, keurMunten, munten, prijsTekst, type Muntregels } from './munten';
+import {
+  ARTIKELEN,
+  artikelTekst,
+  heleMunten,
+  keurMunten,
+  munten,
+  MUNTSLEUTELS,
+  muntTekst,
+  MUNTVELDEN,
+  naarWaarde,
+  prijsTekst,
+  type Bewaardemunten,
+} from './munten';
 import { zetGewoon } from './instellingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
 import { keurPlus, plusFout, plusVerschil, STANDAARDPLUS, type PlusRegels } from './plus';
@@ -124,7 +136,7 @@ export interface Regels {
   /** meldingen die het beheer maakte of veranderde */ eigen?: EigenMelding[];
   /** geplande avonden */ events?: Evenement[];
   /** ontbreekt zolang het nooit is ingesteld: dan heeft iedereen alles */ premium?: PremiumRegels;
-  /** munten en wat ze waard zijn; ontbreekt het, dan staan ze uit */ munten?: Muntregels;
+  /** munten en wat ze waard zijn; ontbreekt het, dan staan ze uit */ munten?: Bewaardemunten;
   /** weekopdrachten; ontbreekt het, dan geldt de standaard */ week?: WeekRegels;
   /** wat het beheer aan een vaste seizoensactie veranderde */ seizoen?: Partial<Record<SeizoenId, Seizoenzet>>;
   /** seizoensacties die het beheer maakte */ seizoeneigen?: EigenSeizoen[];
@@ -780,17 +792,20 @@ export function doeRegels(
           const x = n.artikel[k];
           return JSON.stringify(x) === JSON.stringify(o.artikel[k])
             ? ''
-            : `${artikelTekst(k, x.n)} ${x.aan ? `voor ${munten(x.prijs)}` : 'niet te koop'}`;
+            : `${artikelTekst(k, x.n)} ${x.aan ? (naarWaarde(k) ? 'te koop' : `voor ${munten(x.prijs)}`) : 'niet te koop'}`;
         }),
         ...n.pakket.map((p, i) =>
           JSON.stringify(p) === JSON.stringify(o.pakket[i])
             ? ''
             : `pakket ${i + 1}: ${munten(p.munten)} voor ${prijsTekst(p.cent)}`,
         ),
+        ...MUNTSLEUTELS.map((k) =>
+          n.veld[k] === o.veld[k] ? '' : `${MUNTVELDEN[k].naam.toLowerCase()} ${muntTekst(k, n.veld[k])}`,
+        ),
       ].filter(Boolean);
       if (!wat.length) return { fout: 'Er is niets veranderd.' };
       r.munten = n;
-      return { r, wat: `Munten: ${wat.join(', ')}` };
+      return { r, wat: `Credits: ${wat.join(', ')}` };
     }
     case 'begin': {
       const o = oud.begin ?? STANDAARDBEGIN,

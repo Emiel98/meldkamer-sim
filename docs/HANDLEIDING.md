@@ -19,12 +19,24 @@ Wil je tijdens een gesprek iemand anders bellen, kies dan **In de wacht**. Bel b
 
 Is er geen beller, maak dan met **Nieuw** zelf een incident. Daar krijg je geen cijfer en geen salaris voor. Met **Alles** zie je alle incidenten van je dienst terug.
 
-## Munten
-Munten zijn een tweede soort geld, van de speler zelf. Ze staan uit tot je ze aanzet bij Geld en groei, Premium en munten. Daar bepaal je ook wat er in de winkel ligt en wat het kost: geld voor het korps, een voertuig of post naar keuze, en premium.
+## Credits
+Credits zijn een tweede soort geld, van de speler zelf. Ze staan uit tot je ze aanzet bij Geld en groei, Premium en credits. Elke prijs, tijdsgrens en beloning pas je daar aan, en elk deel zet je apart aan of uit.
 
-Je geeft munten bij Spelers, op de pagina van een speler, bij Premium en munten. Daar staat ook alles wat erbij en eraf ging. De speler ziet zijn munten en de winkel bij Voortgang.
+Een speler krijgt gewoon 10 credits bij de start, 2 voor een weekopdracht en 10 voor een nieuwe trede. Speelde iemand al, dan tellen de start en de weekopdrachten van deze week mee, maar oude treden niet. Zelf geef je credits bij Spelers, op de pagina van een speler. Daar staat ook alles wat erbij en eraf ging.
 
-**Kopen voor echt geld kan nog niet.** Daarvoor moet eerst een betaaldienst worden gekozen en aangesloten. Tot die tijd kan niemand het aanzetten. De pakketten en prijzen kun je al klaarzetten.
+| Waarvoor | Gewone prijs |
+| --- | --- |
+| € 10.000 of € 55.000 voor het korps | 10 of 50 credits |
+| Voertuig of post | 1 credit per € 1.000, naar boven afgerond |
+| Meteen iemand met opleiding | 4, 8 of 12 credits, naar de duur van de opleiding |
+| Lopende opleiding meteen klaar | 1 credit per kwartier dat nog over is |
+| Melding eerder afronden | 2, 3 of 5 credits, naar de tijd die nog over is |
+
+Een melding eerder afronden kan pas als alle nodige eenheden er zijn. Hij telt dan als goed afgehandeld. Met premium is het gratis. Staat het verschil met premium uit, dan is het voor iedereen gratis, tenzij je dat uitzet. Speel je samen, dan betaalt alleen wie op de knop drukt.
+
+De speler ziet zijn credits bovenin en bij Overzicht, Geld. Elke uitgave vraagt eerst om een bevestiging, met de prijs en het saldo.
+
+Bij Geld staat ook Credits bestellen: de pakketten met hun prijs. **Kopen voor echt geld kan nog niet.** Daarvoor moet eerst een betaaldienst worden gekozen en aangesloten. Tot die tijd kan een speler alleen kijken en kiezen. De pakketten en prijzen pas je zelf aan, en je kunt ze ook verbergen.
 
 ## Seizoensacties
 Acht keer per jaar verzamelen spelers iets met hun meldingen: oliebollen, serpentines, paaseieren, oranje vlaggen, ijsjes, pompoenen, pepernoten en kerstballen. Een voldoende levert er een op, een 8 of hoger twee. Wie ze allemaal heeft, krijgt een ereteken van dat jaar en geld. Carnaval en Pasen schuiven vanzelf mee.

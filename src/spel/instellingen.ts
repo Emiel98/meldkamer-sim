@@ -32,7 +32,21 @@ import {
 } from './regels';
 import { STANDAARDWEEK } from './opdrachten';
 import { dagTekst, SEIZOEN, SEIZOENEN, STANDAARDSEIZOEN } from './seizoen';
-import { ARTIKEL, ARTIKELEN, heleMunten, munten, prijsTekst, STANDAARDMUNTEN } from './munten';
+import {
+  ARTIKEL,
+  ARTIKELEN,
+  heleMunten,
+  munten,
+  MUNTGROEP,
+  muntTekst,
+  MUNTVELD,
+  MUNTVELDEN,
+  naarWaarde,
+  prijsTekst,
+  STANDAARDMUNTEN,
+  type Muntgroep,
+  type Muntveld,
+} from './munten';
 import type { Postsoort } from './nederland';
 import type { Spec } from './korps';
 
@@ -318,17 +332,34 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
   },
   {
     t: 'premium',
-    groep: 'Munten',
+    groep: 'Credits',
     rijen: [
-      ['munten.aan', 'Munten in het spel', aan],
-      ['munten.kopen', 'Munten kopen voor echt geld', aan, 'Kopen voor echt geld'],
+      ['munten.aan', 'Credits in het spel', aan],
+      ['munten.kopen', 'Credits kopen voor echt geld', aan, 'Kopen voor echt geld'],
       ...ARTIKELEN.flatMap((k): Rij[] => [
         [`munten.artikel.${k}.aan`, `${ARTIKEL[k].naam} in de winkel`, janee, ARTIKEL[k].naam],
-        [`munten.artikel.${k}.prijs`, `${ARTIKEL[k].naam}: prijs`, (x) => munten(Number(x)), ARTIKEL[k].naam],
-        [`munten.artikel.${k}.n`, `${ARTIKEL[k].naam}: hoeveel`, achter(` ${ARTIKEL[k].eenheid}`), ARTIKEL[k].naam],
+        ...(naarWaarde(k)
+          ? []
+          : ([
+              [`munten.artikel.${k}.prijs`, `${ARTIKEL[k].naam}: prijs`, (x) => munten(Number(x)), ARTIKEL[k].naam],
+              [
+                `munten.artikel.${k}.n`,
+                `${ARTIKEL[k].naam}: hoeveel`,
+                achter(` ${ARTIKEL[k].eenheid}`),
+                ARTIKEL[k].naam,
+              ],
+            ] as Rij[])),
       ]),
+      ...(Object.keys(MUNTGROEP) as Muntgroep[]).flatMap((g) =>
+        (Object.keys(MUNTVELD[g]) as Muntveld[]).map((k): Rij => [
+          `munten.veld.${k}`,
+          MUNTVELDEN[k].naam,
+          (x) => muntTekst(k, Number(x)),
+          MUNTGROEP[g].naam,
+        ]),
+      ),
       ...STANDAARDMUNTEN.pakket.flatMap((_, i): Rij[] => [
-        [`munten.pakket.${i}.munten`, `Pakket ${i + 1}: munten`, tel, 'Pakketten voor echt geld'],
+        [`munten.pakket.${i}.munten`, `Pakket ${i + 1}: credits`, tel, 'Pakketten voor echt geld'],
         [
           `munten.pakket.${i}.cent`,
           `Pakket ${i + 1}: prijs in euro`,

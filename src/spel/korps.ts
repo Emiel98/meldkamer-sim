@@ -656,6 +656,8 @@ export const lesDuur = (s: Spec, nu = Date.now()): number =>
         10_000,
     ),
   );
+/** Hoe lang een opleiding gewoon duurt, zonder tijdelijke acties. In minuten. */
+export const lesMinuten = (s: Spec): number => regels().lesMinuten?.[s] || OPLEIDING[s].duur / 60;
 export const mensPrijs = (k: Korps, d: Dienst, s: Sollicitant, nu = Date.now()): number =>
   k.gratis[d] > 0 ? 0 : kost(regels().mens + (s.spec ? Math.round(les_(s.spec) * 1.3) : 0), nu);
 /** Waarom er nu geen post of voertuig bij kan, of leeg als het mag. Wat gratis is, mag altijd. */
@@ -861,6 +863,7 @@ export const GELDSOORT = {
   salaris: 'Salaris',
   beloning: 'Beloningen',
   verkoop: 'Verkocht',
+  credits: 'Met credits',
   wagens: 'Voertuigen',
   posten: 'Posten en meldkamers',
   mensen: 'Mensen aannemen',
@@ -931,7 +934,8 @@ function nieuweWagen(k: Korps, rol: Rol, p: Post, gratis: boolean, type?: Uitvoe
   k.wagens.push(w);
   return w;
 }
-function neemAan(k: Korps, d: Dienst, s: Sollicitant, post: string): void {
+export const nieuweNaam = (k: Korps, d: Dienst): string => sollicitant(d, k.zaad, k.blok, 6 + k.teller + 1).naam;
+export function neemAan(k: Korps, d: Dienst, s: Sollicitant, post: string): void {
   k.mensen.push({ id: `m${++k.teller}`, naam: s.naam, d, spec: s.spec ? [s.spec] : [], post });
   k.soll[d] = k.soll[d].map((x) => (x.id === s.id ? sollicitant(d, k.zaad, k.blok, 6 + ++k.teller) : x));
 }
@@ -1175,7 +1179,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
           ? a.id === BASIS_AANNAME
             ? (k.soll[a.dienst].find((x) => !x.spec) ?? {
                 id: BASIS_AANNAME,
-                naam: sollicitant(a.dienst, k.zaad, k.blok, 6 + k.teller + 1).naam,
+                naam: nieuweNaam(k, a.dienst),
               })
             : k.soll[a.dienst].find((x) => x.id === a.id)
           : undefined;

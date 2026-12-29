@@ -1,4 +1,5 @@
 /** Wat de speler doet. Een incident: gegevens, eenheden kiezen, alarmeren, opschalen en sluiten. */
+import { rondAf } from './afrond';
 import { leidOm } from './omleid';
 import { burgerhulp, doorrijden, gripOp, schaalOp, staak, verzamel, waarschuw } from '../bijzonder';
 import { doeDrone } from '../drone';
@@ -167,6 +168,9 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
         for (const k of Object.keys(s.actief))
           if (s.actief[k] === i.id) s.actief[k] = s.incidenten.find((x) => x.status !== 'gesloten')?.id;
       }
+      break;
+    case 'afrond':
+      if (i && a.mag !== false) rondAf(s, i);
       break;
     case 'samen': {
       const j = s.incidenten.find((x) => x.id === a.met);
