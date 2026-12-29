@@ -49,7 +49,7 @@ export function stapStof(
   const eerste = s.eenheden.find((e) => e.incident === i.id && e.status === 'TP' && vast(e.id).dienst === 'br');
   if (!eerste) return false;
   if (s.tijd - Math.max(sinds, z.laterGemeld ?? 0) < KIJKT) return true;
-  z.stof = true;
+  z.stof = s.tijd;
   const vraag = (rol: 'SB' | 'GS', genoeg: boolean, zin: string, anders: string): void => {
     if (genoeg) return;
     if (!kanRol([rol])) {

@@ -1,6 +1,6 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
 import { stapStof, stofMaal, stofStraks } from '../stof';
-import { rollenVan } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { droneMaal, stapDrone } from '../drone';
@@ -262,9 +262,9 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     afgeleverd(s, r, e, i);
   }
   if (e.status === 'AZ' && e.tot !== undefined && s.tijd >= e.tot) {
-    const p = s.patienten.find((x) => x.id === e.pat);
-    if (p?.status === 'onderweg' && p.eenheid === e.id) p.status = 'over';
-    logt(s, e.id, 'Patiënt overgedragen, weer vrij', { eenheid: e.id });
+    const l = s.patienten.filter((x) => x.status === 'onderweg' && x.eenheid === e.id);
+    for (const x of l) x.status = 'over';
+    logt(s, e.id, `${l.length > 1 ? `${l.length} patiënten` : 'Patiënt'} overgedragen, weer vrij`, { eenheid: e.id });
     naarHuis(s, r, e);
   }
   for (const q of e.sa ?? [])

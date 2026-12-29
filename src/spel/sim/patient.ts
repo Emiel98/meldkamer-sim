@@ -1,4 +1,5 @@
 /** Patiënten, ziekenhuizen en bedden. */
+import { patPlek, rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
@@ -154,6 +155,9 @@ const overAmb = (s: Spel, z: Zaak, daar: Eenheid[]): number =>
   patienten(s, z.id).some((p) => p.mee && p.status === 'plaats' && !p.eenheid)
     ? 0
     : Math.min(meehelpers(), daar.filter((e) => vast(e.id).rol === 'AMB' && !e.pat).length);
+/** De patiënten van deze ambulance die nog niet weg zijn. */
+const aanBoord = (s: Spel, e: Eenheid): Patient[] =>
+  s.patienten.filter((x) => x.eenheid === e.id && x.status === 'plaats');
 /** Komt er al zo iemand zodra hij vrij is? Dan vraagt een eenheid er niet nog een keer om. */
 const straks = (s: Spel, incs: Incident[], rol: Rol[]): boolean =>
   incs.some((x) => wachtOp(s, x).some((e) => heeftRol(vast(e.id), rol)));
@@ -186,7 +190,10 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       continue;
     }
     if (!p.eenheid) {
-      const amb = daar.find((e) => (vast(e.id).rol === 'AMB' || (rit && vast(e.id).rol === 'ZA')) && !e.pat);
+      // Een ambulance met plek over neemt ook iemand mee die minder erg gewond is.
+      const amb =
+        daar.find((e) => (vast(e.id).rol === 'AMB' || (rit && vast(e.id).rol === 'ZA')) && !e.pat) ??
+        (rit || p.kleur === 1 ? undefined : daar.find((e) => e.pat && aanBoord(s, e).length < patPlek(vast(e.id))));
       if (!amb) {
         if (
           daar.length &&
@@ -209,7 +216,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       p.gevraagd = undefined;
       p.eenheid = amb.id;
       p.sinds = s.tijd;
-      amb.pat = p.id;
+      amb.pat ??= p.id;
     }
     const e = eenheid(s, p.eenheid),
       sinds = s.tijd - p.sinds!,
@@ -232,7 +239,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     if (p.toestand <= 0 && p.status === 'plaats') {
       p.status = 'overleden';
       p.eenheid = undefined;
-      e.pat = undefined;
+      if (e.pat === p.id) e.pat = aanBoord(s, e)[0]?.id;
       praat(s, e, 'Wij konden de patiënt helaas niet meer helpen.', { incident: i.id });
       continue;
     }
@@ -303,17 +310,25 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
       if (p.klaar! > s.tijd) p.klaar = s.tijd + ((p.klaar! - s.tijd) * hulpMaal(mee)) / hulpMaal(p.hulp ?? 0);
       p.hulp = mee;
     }
-    if (s.tijd < p.klaar! || wachtArts || wachtTil) continue;
+    p.gereed = !(s.tijd < p.klaar! || wachtArts || wachtTil);
+    // Samen in één ambulance: iedereen moet klaar zijn, en de eerste patiënt bepaalt waarheen.
+    const samen = aanBoord(s, e).filter((x) => x !== p);
+    if (!p.gereed || e.pat !== p.id || samen.some((x) => !x.gereed)) continue;
     if (!p.naar) {
       if (s.opties.zorg === 'zelf') {
         if (p.gevraagd === undefined || s.tijd - p.gevraagd > 300) {
           p.gevraagd = s.tijd;
-          praat(s, e, `Klaar om te rijden met ${patCode(p)}. Naar welk ziekenhuis?`, {
-            vraag: true,
-            incident: i.id,
-            pat: p.id,
-            soort: 'bestemming',
-          });
+          praat(
+            s,
+            e,
+            `Klaar om te rijden met ${patCode(p)}${samen.length ? ` en nog ${samen.length === 1 ? 'een patiënt' : `${samen.length} patiënten`}` : ''}. Naar welk ziekenhuis?`,
+            {
+              vraag: true,
+              incident: i.id,
+              pat: p.id,
+              soort: 'bestemming',
+            },
+          );
         }
         continue;
       }
@@ -332,6 +347,11 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
         incident: tilhulp.incident,
         pat: p.id,
       });
+    for (const x of samen) {
+      x.status = 'onderweg';
+      x.vertrok = s.tijd;
+      x.naar = { ...p.naar, afd: capaciteit(s, p.naar.plek, x.afd) ? x.afd : 'SEH' };
+    }
     rijdMet(s, r, i, e, p, p.naar.plek, p.kleur);
     if (heli && heli.pat === p.id) {
       heli.status = 'NZ';
@@ -349,8 +369,8 @@ function laatAmbulancesGaan(s: Spel, i: Incident): void {
   let rollen = aanwezig(s, z);
   for (const e of i.eenheden.map((q) => eenheid(s, q))) {
     if (e.status !== 'TP' || vast(e.id).rol !== 'AMB' || e.pat) continue;
-    const k = rollen.indexOf('AMB'),
-      zonder = rollen.filter((_, n) => n !== k);
+    const zonder = [...rollen];
+    for (const q of rollenVan(vast(e.id))) zonder.splice(zonder.indexOf(q), 1);
     if (mist(zonder) > mist(rollen)) continue;
     rollen = zonder;
     e.tot = s.tijd + 20;
@@ -374,9 +394,12 @@ function rijdMet(s: Spel, r: Routes, i: Incident, e: Eenheid, p: Patient, naar: 
 }
 
 export function bestemming(s: Spel, r: Routes, a: Extract<Actie, { d: 'bestemming' }>, wie: string): void {
-  const p = s.patienten.find((x) => x.id === a.pat);
+  const wens = s.patienten.find((x) => x.id === a.pat),
+    // Rijden ze samen in één ambulance, dan geldt de keuze voor iedereen.
+    eerste = wens?.eenheid ? eenheid(s, wens.eenheid).pat : undefined,
+    p = (eerste && s.patienten.find((x) => x.id === eerste)) || wens;
   if (!p || !['plaats', 'onderweg'].includes(p.status) || isRit(s, p)) return;
-  const afd = a.afd ?? p.afd,
+  const afd = (p === wens ? a.afd : undefined) ?? p.afd,
     van = aankomstOp(s, p, a.plek),
     naam = plekNaam(a.plek);
   if (!a.toch && !capaciteit(s, a.plek, afd)) {
@@ -401,6 +424,10 @@ export function bestemming(s: Spel, r: Routes, a: Extract<Actie, { d: 'bestemmin
     if (!e.sa.length) e.sa = undefined;
   }
   logt(s, wieNr(wie), `${patCode(p)} aangemeld bij ${naam}`, { eenheid: p.eenheid });
+  if (e)
+    for (const x of s.patienten)
+      if (x !== p && x.eenheid === e.id && x.status === 'onderweg')
+        x.naar = { plek: a.plek, afd: capaciteit(s, a.plek, x.afd) ? x.afd : 'SEH', door: 'jij' };
   if (e) {
     roep(s, e, wie, `Jullie bestemming is ${naam}, ${AFD[afd].toLowerCase()}.`);
     zend(s, e, { tekst: `Begrepen, ${naam}.`, af: true }, 3);
@@ -416,6 +443,13 @@ export function overdracht(s: Spel, e: Eenheid): void {
     return;
   }
   p.aan = s.tijd;
+  for (const x of s.patienten)
+    if (x !== p && x.eenheid === e.id && x.status === 'onderweg') {
+      x.aan = s.tijd;
+      const waar = x.naar!.plek,
+        q = x.naar!.afd ?? x.afd;
+      if (capaciteit(s, waar, q) && plekVrij(s, waar, q, s.tijd, s.tijd + BEZET[x.kleur])) boek(s, x, waar, q, s.tijd);
+    }
   if (isRit(s, p)) {
     e.tot = s.tijd + 300;
     return;

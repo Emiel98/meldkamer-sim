@@ -1,6 +1,6 @@
 /** Het valt mee: wie ter plaatse is, ziet dat niet iedereen nodig is, en de rest kan terug. */
 import { stofStraks } from '../stof';
-import { rollenVan } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { type Eenheid, LEIDING, type Rol, ROLDIENST, vast } from '../eenheden';
 import { type Melding, melding, soort, type Waar } from '../meldingen';
 import { plus, realismeRegels } from '../regels';

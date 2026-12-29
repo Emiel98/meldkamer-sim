@@ -300,9 +300,9 @@ letsel: Hij heeft geschroeide wenkbrauwen, verder niets!
 gas!: Er staat een vat diesel op de steiger!
 +afstand: We gaan allemaal de steiger af!
 waarmee: Bij de slagboom van de haven!
-= TS OVD PO
+= TS
 - De brandstof drijft op het water. Zonder schuim krijgen wij dit niet uit.
-^ Er branden nu drie boten. => TS2 na80
+^ Er branden nu drie boten. => TS2 OVD PO na80
 1 Alleen de boot waar het begon is verloren.
 2 Vier boten zijn uitgebrand, niemand raakte gewond.
 3 De halve steiger is weg.

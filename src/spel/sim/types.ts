@@ -77,7 +77,7 @@ export interface Zaak {
     fase: number;
     wil: number;
   };
-  /** de brandweer keek al of er schuim of een meting nodig is */ stof?: true;
+  /** wanneer de brandweer keek of er schuim of een meting nodig is */ stof?: number;
   /** hoe vaak het erger werd en wanneer voor het laatst */ erger?: {
     n: number;
     op: number;

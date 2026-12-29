@@ -77,6 +77,8 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Gevaarlijke stoffen:** lekt er iets, dan vraagt de brandweer om een verkenner. Dat kan de verkenningswagen zijn, de adviseur of de ontsmettingswagen. Zonder meting duurt het werk langer.
 - **Dubbele taak:** een tankautospuit hulpverlening, tankautospuit waterredding, officier en snelle hulpverlener of intensivecare-ambulance doet twee taken tegelijk. Voor beide vragen is één voertuig genoeg.
 - **Verdachten:** per politievoertuig staat vast hoeveel verdachten er mee kunnen. Een arrestantenbus neemt er vijf mee, een motoragent niemand. Zijn er alleen motoren, dan vragen zij om een auto.
+- **Patiënten:** een gewone ambulance neemt één patiënt mee, een ambulancebus vier. In de bus past één ernstig gewonde; de anderen zijn minder erg gewond. Ze vertrekken samen, zodra iedereen klaar is, naar hetzelfde ziekenhuis. Een bus telt bij een melding voor zoveel ambulances als er patiënten mee kunnen.
+- **Te weinig plek:** zijn er meer verdachten dan plekken, dan vraagt de politie één keer om nog een auto. In het beheer stel je per voertuig in hoeveel er mee kunnen, en in de inzetlijst staat hoeveel mensen er bij een melding mee moeten.
 - **Koninklijke Marechaussee:** staat op een politiebureau en telt bij een melding als politie. Bij Voertuigen en in het beheer heeft zij een eigen knop.
   - Telt als tankautospuit: snelle blusauto (500 liter, twee mensen), terreinspuit (3.000), natuurbrandwagen (4.000) en crashtender (10.000).
   - Telt als hoogwerker: autoladder.

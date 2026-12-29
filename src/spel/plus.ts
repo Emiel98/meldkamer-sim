@@ -5,6 +5,9 @@ import {
   UITVOERINGEN,
   type Uitvoering,
   gewoonCel,
+  isZiek,
+  UITVOERING as WAT,
+  type Ziek,
   isNat,
   isBlauw,
   type Blauw,
@@ -333,6 +336,9 @@ export const PLUSVELD = {
     waterOVD: getal('In de auto van de officier', 'Bij 0 heeft hij geen water bij zich.', 'liter', 0, 0, 20000),
   },
   ploeg: {
+    patAMB: getal('Ambulance: patiënten', 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 1, 9),
+    celNH: getal(`${ROL.NH}: verdachten`, 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 0, 9),
+    celVK: getal(`${ROL.VK}: verdachten`, 'Zoveel kunnen er tegelijk mee.', 'stuks', 1, 0, 9),
     ploegSnel: getal(
       'Sneller klaar per extra persoon',
       'Voor iedereen boven het minimum, op de voertuigen die er staan. Samen telt het voor hooguit vijf mensen.',
@@ -381,6 +387,18 @@ export const PLUSVELD = {
                 ),
               }
             : {}),
+          ...(isZiek(u)
+            ? {
+                [`${u}Pat`]: getal(
+                  `${x.naam}: patiënten`,
+                  'Zoveel kunnen er tegelijk mee.',
+                  'stuks',
+                  WAT[u].pat ?? 1,
+                  1,
+                  9,
+                ),
+              }
+            : {}),
           [`${u}Ploeg`]: getal(`${x.naam}: minimaal`, 'Zoveel mensen moeten erop.', 'stuks', x.bemand, 1, 9),
           [`${u}Plek`]: getal(`${x.naam}: maximaal`, 'Zoveel mensen kunnen erop.', 'stuks', x.plek, 1, 9),
           [`${u}Uitruk`]: getal(`${x.naam}: uitrukken`, 'Bij prioriteit 1.', 'sec', x.uitruk, 5, 600),
@@ -390,7 +408,10 @@ export const PLUSVELD = {
   ) as Record<
     `soort${Uitvoering}`,
     Record<
-      `${Uitvoering}${'Aan' | 'Prijs' | 'Ploeg' | 'Plek' | 'Uitruk'}` | `${Natte}${'Water' | 'Meer'}` | `${Blauw}Cel`,
+      | `${Uitvoering}${'Aan' | 'Prijs' | 'Ploeg' | 'Plek' | 'Uitruk'}`
+      | `${Natte}${'Water' | 'Meer'}`
+      | `${Blauw}Cel`
+      | `${Ziek}Pat`,
       Plusveld
     >
   >),

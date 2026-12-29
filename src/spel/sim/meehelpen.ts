@@ -1,5 +1,6 @@
 /** Extra voertuigen van de juiste soort: samen zijn ze ter plaatse eerder klaar. */
-import { rollenVan, type Soortig } from '../uitvoering';
+import { type Soortig } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { LEIDING, type Rol, type Vast } from '../eenheden';
 import type { Nodig } from '../meldingen';
 import { plus, realismeRegels } from '../regels';

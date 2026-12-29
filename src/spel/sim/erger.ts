@@ -1,5 +1,5 @@
 /** Een melding die uit de hand kan lopen. Is er op tijd genoeg hulp, dan blijft hij klein; anders wordt hij erger. */
-import { rollenVan } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import type { Erger, Melding } from '../meldingen';
 import { ergerRegels } from '../regels';
@@ -97,8 +97,10 @@ export function stapErger(
   const er = aanwezig(s, z);
   const mist = tekort(nodigNu(z), er).length > 0,
     // Wat een eenheid pas ter plaatse vroeg, telt vanaf dat moment: dat kon de speler niet eerder weten.
-    eerder = tekort(samen([...m.nodig, ...z.extra], z.id), er).length > 0,
-    duur = eerder ? wachtTot(s, z, i, s.tijd) : s.tijd - (z.laterGemeld ?? s.tijd),
+    eerder =
+      tekort(samen([...m.nodig, ...z.extra.filter((x) => !z.stof || !['SB', 'GS'].includes(x.rol[0]))], z.id), er)
+        .length > 0,
+    duur = eerder ? wachtTot(s, z, i, s.tijd) : s.tijd - (z.laterGemeld ?? z.stof ?? s.tijd),
     // Kwam de eerste al te laat, dan is het bij aankomst zeker erger, ook als de beller niet terugbelde.
     eersteLaat = !z.erger?.n && wachtTot(s, z, i, sinds) >= grens(m),
     laat = eersteLaat || (mist && duur > grens(m) + (e.na ?? NA));

@@ -1,5 +1,6 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
-import { heeftRol, rollenVan } from '../uitvoering';
+import { heeftRol } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { liters } from '../tank';
@@ -42,6 +43,8 @@ export interface Keus {
 /** Heb je een soort voertuig niet, of is er geen vrij, dan doet een ander het ook. */
 export const VERVANGT: Partial<Record<Rol, Rol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
 
+/** Voor hoeveel voertuigen van deze soort dit voertuig telt. */
+const telt = (id: string, rol: Rol): number => rollenVan(vast(id)).filter((x) => x === rol).length;
 /** Het voorstel, met uitleg per regel: wie, hoe snel, en wie de volgende keuze was. */
 export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[] {
   if ((!i.soort && !rollen) || !i.plek) return [];
@@ -58,7 +61,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
     const over = rollen
       ? 1
       : n -
-        i.eenheden.filter((x) => heeftRol(vast(x), [rol])).length -
+        i.eenheden.reduce((q, x) => q + telt(x, rol), 0) -
         [...op].filter(([x, voor]) => voor !== rol && rollenVan(vast(x)).includes(voor) && heeftRol(vast(x), [rol]))
           .length;
     const tank = (id: string): number => Number(liters(vast(id)) > 0),
@@ -76,9 +79,13 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
         }))
         // Voor watertransport gaat een wagen met een tank voor een slangenwagen of pomp.
         .sort((a, b) => (rol === 'WT' ? tank(b.id) - tank(a.id) : 0) || a.tijd - b.tijd);
-    for (let k = 0; k < over; k++) {
+    // Een ambulance met meer plek telt voor meer.
+    for (let k = 0, extra = 0; k + extra < over; k++) {
       const c = kand[k];
-      if (c) op.set(c.id, rol);
+      if (c) {
+        op.set(c.id, rol);
+        extra += Math.max(1, telt(c.id, rol)) - 1;
+      }
       uit.push({
         rol,
         eenheid: c?.id,

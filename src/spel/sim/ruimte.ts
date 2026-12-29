@@ -1,12 +1,12 @@
 /** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. */
-import { rollenVan } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { type Dienst, DIENSTEN, eigenVloot, type Rol, ROLDIENST, vast } from '../eenheden';
 import { melding, type Melding } from '../meldingen';
 import type { Prio } from '../route';
 import { vrijOver } from './alarm';
 import { looptAf } from './basis';
 import { samen, tekort } from './kiezen';
-import { anderNu } from './rooster';
+import { anderNu, opTijd } from './rooster';
 import type { Spel } from './types';
 
 /** Zoveel meldingen mogen er meer zijn dan voertuigen, zodat je af en toe moet kiezen. */
@@ -135,7 +135,9 @@ export function volgende(s: Spel): Spel['rooster'][number] | undefined {
   while (s.rooster.length && s.rooster[0].t <= s.tijd) {
     const x = s.rooster[0];
     if (s.les || ruimte(s, melding(x.m), st)) return s.rooster.shift();
-    const k = s.rooster.findIndex((y) => y.t <= s.tijd + VOORUIT && ruimte(s, melding(y.m), st));
+    const k = s.rooster.findIndex(
+      (y) => y.t <= s.tijd + VOORUIT && opTijd(s, melding(y.m)) && ruimte(s, melding(y.m), st),
+    );
     if (k > 0) {
       const [y] = s.rooster.splice(k, 1);
       x.sinds ??= x.t;

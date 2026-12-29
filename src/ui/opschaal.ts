@@ -174,6 +174,10 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Patiënten en verdachten meenemen',
+    'Bij elk voertuig staat nu hoeveel mensen er mee kunnen. De nieuwe ambulancebus neemt vier patiënten mee. Is er te weinig plek voor alle verdachten, dan vraagt de politie om nog een auto.',
+  ],
+  [
     'Schuim en gevaarlijke stoffen',
     'Brandende benzine blus je met schuim. Lekt er iets onbekends, dan moet er eerst gemeten worden. Er zijn vijf nieuwe voertuigen voor en vijf nieuwe meldingen.',
   ],

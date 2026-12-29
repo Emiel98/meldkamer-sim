@@ -1,5 +1,5 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
-import { rollenVan } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
 import { DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';

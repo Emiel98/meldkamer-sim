@@ -1,3 +1,4 @@
+import { meeTekst } from '../spel/meenemen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, DIENSTEN, STATUS, vast, vliegt, type Eenheid } from '../spel/eenheden';
@@ -122,7 +123,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
             naarScherm(2);
           }}>${i.id}, ${i.soort ? soort(i.soort).naam : 'soort onbekend'}</button>`
         : nothing
-    }${waterTekst(v) ? html`. ${plus().stofAan && schuim(v) ? 'Water en schuim' : 'Water'}: ${waterTekst(v)}` : nothing}</p>
+    }${waterTekst(v) ? html`. ${plus().stofAan && schuim(v) ? 'Water en schuim' : 'Water'}: ${waterTekst(v)}` : nothing}${meeTekst(v) ? html`. Kan mee: ${meeTekst(v).toLowerCase()}` : nothing}</p>
     ${hierna(x, e).length ? html`<p>Daarna: ${hierna(x, e).map((q, n) => html`${n ? ', ' : ''}${q.id}, ${q.soort ? soort(q.soort).naam.toLowerCase() : 'soort onbekend'}${((w) => (w ? `, aankomst rond ${klok(x, x.tijd + w.aan, false)}` : ''))(verwacht(x, e, q))} <button class="koppeling" @click=${() => stuur({ d: 'hierna', incident: q.id, eenheid: id })}>Haal weg</button>`)}</p>` : nothing}
     ${ritknopEen(e) === nothing ? nothing : html`<div class="opdrachten">${ritknopEen(e)}</div>`}
     ${e.sa ? html`<div class="wil ${e.sa.some((q) => q.urgent) ? 'dringend' : ''}"><div><b>Wil iets zeggen</b><small>${e.sa.length > 1 ? `${e.sa.length} berichten` : 'Eén bericht'}</small></div><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button></div>` : nothing}

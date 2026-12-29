@@ -1,7 +1,8 @@
 import { HANG, isHang, type Hang } from './aanhanger';
 import { BEMAND, UITRUK } from './plus';
 import { telSeizoen, type Periode, type Seizoenstand } from './seizoen';
-import { isUitvoering, UITVOERING, type Uitvoering, rollenVan } from './uitvoering';
+import { isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
+import { rollenVan } from './meenemen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
 import { afstandM, type Aard, type LL, type Plek } from './gebied';
 import { DIENST, heeftDienst, keurUren, ROL, ROLDIENST, type Dienst, type Rol, type Vast } from './eenheden';

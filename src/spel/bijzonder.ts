@@ -1,4 +1,5 @@
-import { heeftRol, rollenVan, opTerrein, type Soortig } from './uitvoering';
+import { heeftRol, opTerrein, type Soortig } from './uitvoering';
+import { rollenVan } from './meenemen';
 import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';

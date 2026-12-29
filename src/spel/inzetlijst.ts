@@ -35,6 +35,7 @@ export interface Inzetregel {
   stappen: Stap[];
   /** komt maar soms voor, met de kans in procenten */ soms: { tekst: string; kans: number }[];
   /** alles bij elkaar, als alle stappen gebeuren */ hoogst: Nodig[];
+  /** zoveel mensen moeten er mee */ mee: { patienten: number; verdachten: number };
   /** zoveel voertuigen moet een speler minstens hebben */ voertuigen: number;
   /** na zoveel betaalde meldingen zijn al die voertuigen te koop */ na: number;
   /** alleen dan komt hij: uren, maanden, weer, plek of niveau */ alleen: string[];
@@ -174,6 +175,10 @@ export function inzetregel(m: Melding): Inzetregel {
         : [],
     ),
     hoogst: stappen.at(-1)?.totaal ?? nodig,
+    mee: {
+      patienten: patientenBij(m).filter((p) => p.mee !== false).length,
+      verdachten: m.cel ? 1 : (m.verdacht?.n ?? 0),
+    },
     voertuigen: nodig.reduce((n, x) => n + x.n, 0),
     na: vrijNa(nodig),
     alleen: alleenVan(m),

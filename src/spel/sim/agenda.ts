@@ -1,5 +1,6 @@
 /** Geplande inzetten: een wedstrijd, markt of optocht waar je vooraf eenheden voor klaarzet. */
-import { heeftRol, rollenVan } from '../uitvoering';
+import { heeftRol } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
 import { type Dienst, type Eenheid, type Rol, ROLDIENST, vast } from '../eenheden';
 import { adressen, plek, plekNaam } from '../gebied';

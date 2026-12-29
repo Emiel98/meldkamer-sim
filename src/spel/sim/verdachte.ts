@@ -10,13 +10,10 @@ import { praat, zend } from './porto';
 import { los, naarHuis, vertrek } from './rijden';
 import { klaar } from './stap';
 import { nodigNu } from './kiezen';
-import { plus } from '../regels';
-import { gewoonCel, isBlauw } from '../uitvoering';
+import { celPlek } from '../meenemen';
 import type { Afloop, Incident, Spel, Zaak } from './types';
 
 export const CELROL: Rol[] = ['NH', 'VK'];
-/** Hoeveel verdachten er in dit voertuig mee kunnen, zoals het beheer het heeft ingesteld. */
-export const celPlek = (v: Vast): number => (v.type && isBlauw(v.type) ? plus()[`${v.type}Cel`] : gewoonCel(v));
 /** Kan er een verdachte mee? Heeft een korps alleen motoren, dan regelen die het vervoer zelf. */
 export const neemtMee = (v: Vast): boolean =>
   celPlek(v) > 0 || (CELROL.includes(v.rol) && !eigenVloot().some((x) => celPlek(x) > 0));
@@ -36,21 +33,26 @@ export function verdeel(l: Eenheid[], n: number): { e: Eenheid; n: number }[] {
 export function vraagAuto(s: Spel, i: Incident, z: Zaak, m: Melding, er: Eenheid[]): void {
   if (z.celauto || !er.length || (!m.cel && !pakAantal(m, z.hoe))) return;
   const po = er.filter((e) => CELROL.includes(vast(e.id).rol));
-  if (!po.length || er.some((e) => neemtMee(vast(e.id)))) return;
-  if (i.eenheden.some((x) => neemtMee(vast(x)))) return;
-  z.celauto = true;
-  const n = Math.max(
-    0,
-    ...nodigNu(z)
+  if (!po.length) return;
+  const plekken = i.eenheden.reduce((a, x) => a + celPlek(vast(x)), 0),
+    wil = m.cel ? 1 : pakAantal(m, z.hoe),
+    nodig = nodigNu(z)
       .filter((x) => x.rol.includes('NH'))
-      .map((x) => x.n),
+      .reduce((a, x) => a + x.n, 0),
+    niemand = !er.some((e) => neemtMee(vast(e.id))) && !i.eenheden.some((x) => neemtMee(vast(x)));
+  // Wie al nodig is en nog moet komen, neemt er ook een mee.
+  const mist = wil - Math.max(plekken, nodig);
+  if (!niemand && (mist < 1 || !eigenVloot().some((v) => celPlek(v) > 0 && !i.eenheden.includes(v.id)))) return;
+  z.celauto = true;
+  z.extra.push({ rol: ['NH'], n: nodig + Math.max(1, mist) });
+  praat(
+    s,
+    po[0],
+    niemand
+      ? 'Een verdachte kan bij ons niet mee. Graag een politieauto.'
+      : `Wij hebben ${wil} verdachten en er ${plekken === 1 ? 'kan er één' : `kunnen er ${plekken}`} mee. Graag nog een politieauto.`,
+    { vraag: true, incident: i.id, rol: ['NH'] },
   );
-  z.extra.push({ rol: ['NH'], n: n + 1 });
-  praat(s, po[0], 'Een verdachte kan bij ons niet mee. Graag een politieauto.', {
-    vraag: true,
-    incident: i.id,
-    rol: ['NH'],
-  });
 }
 /** Hoeveel verdachten er mee moeten. Kwam de politie te laat, dan kan hij al weg zijn. */
 export const pakAantal = (m: Melding, hoe: Afloop = 'goed'): number =>

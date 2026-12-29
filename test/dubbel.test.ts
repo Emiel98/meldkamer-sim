@@ -9,10 +9,12 @@ import { schat, wagensoort, type Routes } from '../src/spel/route';
 import { doe, gesprekNu, nieuwSpel, past, stap, zaakVan, type Incident, type Spel } from '../src/spel/sim';
 import { nodigNu, schatting, tekort, uitleg } from '../src/spel/sim/kiezen';
 import { helpers } from '../src/spel/sim/meehelpen';
-import { celPlek, neemtMee, verdeel } from '../src/spel/sim/verdachte';
-import { melding } from '../src/spel/meldingen';
+import { neemtMee, verdeel } from '../src/spel/sim/verdachte';
+import { patientenBij } from '../src/spel/zorg';
+import { melding, MELDINGEN } from '../src/spel/meldingen';
 import { literSom } from '../src/spel/tank';
-import { heeftRol, rollenVan, type Uitvoering } from '../src/spel/uitvoering';
+import { heeftRol, type Uitvoering } from '../src/spel/uitvoering';
+import { celPlek, meeTekst, patPlek, rollenVan } from '../src/spel/meenemen';
 
 const R: Routes = (a, b) => schat(a, b);
 afterEach(() => zetRegels(null));
@@ -253,5 +255,109 @@ describe('aanhangers', () => {
     k.mensen.find((m) => m.d === 'br' && !m.spec.length)!.spec.push('boot');
     expect(bemanning(k).get(ts)!.mist).toBe('');
     expect(inDienst([k.wagens.find((w) => w.id === ts)!], NL, k)[0]).toMatchObject({ rol: 'TS', hang: 'BO' });
+  });
+});
+
+/** Een gewone melding waarbij alleen een ambulance hoeft te komen, met iemand die mee moet. */
+const GEWOND = MELDINGEN.find(
+  (m) =>
+    !m.rit &&
+    !m.erger &&
+    !m.later &&
+    !m.geen &&
+    m.nodig.length === 1 &&
+    m.nodig[0].rol[0] === 'AMB' &&
+    m.nodig[0].n === 1 &&
+    patientenBij(m).length === 1 &&
+    patientenBij(m)[0].mee !== false,
+)!.id;
+describe('patiënten en verdachten meenemen', () => {
+  /** Een ongeval met zoveel gewonden, met deze ambulances erheen. */
+  const ongeval = (kleuren: (1 | 2 | 3)[], s: Spel, ids: string[]): Incident => {
+    s.opties.zorg = 'auto';
+    const i = maak(s, GEWOND),
+      z = i.zaak;
+    erheen(s, i, ids);
+    stap(s, 1, R);
+    const p = s.patienten.filter((x) => x.zaak === z);
+    s.patienten = kleuren.map((kleur, n) => ({
+      ...p[0],
+      arts: undefined,
+      til: undefined,
+      id: `x${n}`,
+      eenheid: undefined,
+      sinds: undefined,
+      kleur,
+      mee: true,
+    }));
+    for (const id of ids) eenheid0(s, id).pat = undefined;
+    return i;
+  };
+  const loopTot = (s: Spel, klaar: () => boolean, max = 4000): void => {
+    for (let t = 0; t < max && !klaar(); t++) stap(s, 1, R);
+  };
+  it('laat zien wat er mee kan, en het beheer kan het veranderen', () => {
+    const l = [
+      'AMB',
+      { rol: 'AMB', type: 'GB' },
+      'ZA',
+      'NH',
+      { rol: 'NH', type: 'AB' },
+      { rol: 'NH', type: 'MO' },
+      'TS',
+    ] as const;
+    expect(l.map((v) => meeTekst(v))).toEqual([
+      '1 patiënt',
+      '4 patiënten',
+      '1 patiënt',
+      '1 verdachte',
+      '5 verdachten',
+      'Geen verdachte',
+      '',
+    ]);
+    expect(tekort([{ rol: ['AMB'], n: 3 }], rollenVan({ rol: 'AMB', type: 'GB' }))).toEqual([]);
+    zetRegels({ ...STANDAARDREGELS, plus: { patAMB: 2, celNH: 3 } });
+    expect([patPlek('AMB'), celPlek({ rol: 'NH' } as never)]).toEqual([2, 3]);
+  });
+  it('een ambulancebus neemt in één rit iedereen mee naar hetzelfde ziekenhuis', () => {
+    const amb = STANDAARD.eenheden.find((v) => v.rol === 'AMB')!.id,
+      s = dienst({ [amb]: 'GB' });
+    ongeval([1, 2, 3], s, [amb]);
+    loopTot(s, () => s.patienten.every((p) => p.status === 'over'));
+    expect(s.patienten.map((p) => [p.status, p.eenheid])).toEqual(Array(3).fill(['over', amb]));
+    expect(new Set(s.patienten.map((p) => p.naar!.plek)).size).toBe(1);
+    expect(new Set(s.patienten.map((p) => p.vertrok)).size).toBe(1);
+  });
+  it('een gewone ambulance neemt er één mee, en twee ernstig gewonden gaan nooit samen', () => {
+    for (const type of [undefined, 'GB'] as const) {
+      const amb = STANDAARD.eenheden.find((v) => v.rol === 'AMB')!.id,
+        s = dienst(type ? { [amb]: type } : {});
+      ongeval(type ? [1, 1] : [2, 3], s, [amb]);
+      loopTot(s, () => s.patienten.some((p) => p.status === 'onderweg'));
+      expect(s.patienten.map((p) => p.status).sort()).toEqual(['onderweg', 'plaats']);
+      expect(s.porto.some((p) => /nog een patiënt die mee moet/.test(p.tekst))).toBe(true);
+    }
+  });
+});
+
+describe('meer verdachten dan plek', () => {
+  const twee = MELDINGEN.find(
+    (m) =>
+      (m.verdacht?.n ?? 0) > m.nodig.filter((x) => x.rol.includes('NH')).reduce((a, x) => a + x.n, 0) &&
+      !m.later &&
+      !m.erger &&
+      m.nodig[0].rol[0] === 'NH',
+  )!;
+  it('vraagt één keer om nog een auto, en met een arrestantenbus niet', () => {
+    const n = twee.nodig.filter((x) => x.rol.includes('NH')).reduce((a, x) => a + x.n, 0),
+      nh = STANDAARD.eenheden.filter((v) => v.rol === 'NH').map((v) => v.id);
+    const vraagt = (s: Spel): string[] => {
+      const i = maak(s, twee.id);
+      erheen(s, i, nh.slice(0, n));
+      for (let t = 0; t < 400; t++) stap(s, 1, R);
+      return s.porto.filter((p) => /Graag nog een politieauto/.test(p.tekst)).map((p) => p.tekst);
+    };
+    expect(vraagt(dienst({}))).toHaveLength(1);
+    expect(vraagt(dienst({ [nh[0]]: 'AB' }))).toEqual([]);
   });
 });

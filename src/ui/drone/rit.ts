@@ -1,4 +1,5 @@
-import { isMotor, rollenVan, type Soortig, type Uitvoering } from '../../spel/uitvoering';
+import { isMotor, type Soortig, type Uitvoering } from '../../spel/uitvoering';
+import { rollenVan } from '../../spel/meenemen';
 import { html, render, svg } from 'lit-html';
 import * as T from 'three';
 import type { Rit, Rol } from '../../spel/eenheden';

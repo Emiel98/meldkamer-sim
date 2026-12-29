@@ -1,5 +1,6 @@
 /** Is er niemand vrij voor spoed, dan kan een eenheid die naar iets minder dringends rijdt daarheen. */
-import { heeftRol, rollenVan } from '../uitvoering';
+import { heeftRol } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { rijMaal } from '../bijzonder';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import { soort } from '../meldingen';

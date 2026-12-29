@@ -145,6 +145,10 @@ const SOORT: Record<Uitvoering, TemplateResult> = {
     svg`${kruis(12)}<path d="M20 13h4l1.500-3 2.500 6 1.500-3h3.500" stroke=${B} stroke-width="1.600" fill="none"/>`,
   ),
   TA: bus(G, B, svg`${kruis(17)}<path d="M57 25h5M57 22h5" stroke="#cfdbe4" stroke-width="1.800"/>`),
+  GB: vracht(
+    G,
+    svg`<path d="M4 5h37v14H4z" fill=${G}/><path d="M8 8h7v5H8zM17 8h7v5h-7zM26 8h7v5h-7z" fill=${RUIT}/><path d="M4 16h37" stroke=${B} stroke-width="2.200"/>`,
+  ),
   PS: bus(W, '#3a9d8f', svg`<path d="M8 10h20v5.500H8z" fill=${RUIT}/>`),
   SH: vracht(
     R,

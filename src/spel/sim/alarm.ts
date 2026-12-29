@@ -1,6 +1,7 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
 import { stofMaal } from '../stof';
-import { heeftRol, rollenVan, type Soortig } from '../uitvoering';
+import { heeftRol, type Soortig } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { EXTERN, externBij } from '../zorg';

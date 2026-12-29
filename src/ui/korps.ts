@@ -1,3 +1,4 @@
+import { meeTekst } from '../spel/meenemen';
 import { HANG, HANGERS } from '../spel/aanhanger';
 import { VAK, VAKKEN } from '../spel/vak';
 import { html, nothing, type TemplateResult } from 'lit-html';
@@ -1164,11 +1165,12 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
           ([r, type]) => {
             const x = wagenEis(r, type),
               water = waterTekst({ rol: r, ...(type ? { type } : {}) }),
+              mee = meeTekst({ rol: r, ...(type ? { type } : {}) }),
               p = doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
               prijs = wagenPrijs(k, r, Date.now(), type),
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
               wacht = nogTot(k, r);
-            return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}</p>${
+            return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
               wacht
                 ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
                 : p

@@ -1,5 +1,6 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
-import { heeftRol, rollenVan } from '../uitvoering';
+import { heeftRol } from '../uitvoering';
+import { rollenVan } from '../meenemen';
 import { extraDruk, kanNu } from '../bijzonder';
 import { type Eenheid, eigenVloot, heeftDienst, type Rol, type Vast, vloot } from '../eenheden';
 import { gebruikEigen } from '../eigen';

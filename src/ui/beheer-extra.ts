@@ -45,9 +45,17 @@ const sleutel = (x: Wagensoort): string => x.type ?? x.rol;
 export const wagenVelden = ({ rol, type }: Wagensoort): Pluskey[] =>
   type
     ? ([...Object.keys(PLUSVELD[`soort${type}`]), `${type}Schuim`] as Pluskey[]).filter((k) => k in PLUSVELDEN)
-    : ([`ploeg${rol}`, `plek${rol}`, `water${rol}`, `schuim${rol}`, `uitruk${rol}`] as Pluskey[]).filter(
-        (k) => k in PLUSVELDEN,
-      );
+    : (
+        [
+          `ploeg${rol}`,
+          `plek${rol}`,
+          `pat${rol}`,
+          `cel${rol}`,
+          `water${rol}`,
+          `schuim${rol}`,
+          `uitruk${rol}`,
+        ] as Pluskey[]
+      ).filter((k) => k in PLUSVELDEN);
 const HANGVELD = (h: Hang): Pluskey[] =>
     ([...Object.keys(PLUSVELD[`hang${h}`]), `${h}Schuim`] as Pluskey[]).filter((k) => k in PLUSVELDEN),
   hangVloot = (h: Hang): Vloot => ROLDIENST[HANG[h].voor[0]];
@@ -156,6 +164,7 @@ export function extrabeheer(): TemplateResult {
       nieuw = velden.some((k) => w[k] !== nu[k]),
       mis = velden.some((k) => !klopt(k, w[k])) || (nieuw && !!samen && samen.startsWith(wagenNaam(x))),
       [min, max] = PLOEGPAREN.find(([k]) => velden.includes(k))!,
+      mee = velden.find((k) => /^(pat|cel)|(Pat|Cel)$/.test(k)),
       liter = velden.find((k) => /Water$|^water/.test(k)),
       uit = x.type && w[`${x.type}Aan`] === '0';
     return html`<section class="vak wagenblok ${open.has(id) ? 'open' : ''} ${nieuw ? 'nieuw' : ''}"><button class="wagenkop" aria-expanded=${open.has(id)} @click=${klik(
@@ -166,6 +175,11 @@ export function extrabeheer(): TemplateResult {
       uit ? 'Niet te koop' : euro(eis.prijs),
       w[min] === w[max] ? `${w[min]} ${w[min] === '1' ? 'persoon' : 'mensen'}` : `${w[min]} tot ${w[max]} mensen`,
       ...(liter && w[liter] !== '0' ? [`${Number(w[liter]).toLocaleString('nl-NL')} liter`] : []),
+      ...(mee && Number(w[mee])
+        ? [
+            `${w[mee]} ${/pat/i.test(mee) ? (w[mee] === '1' ? 'patiënt' : 'patiënten') : w[mee] === '1' ? 'verdachte' : 'verdachten'}`,
+          ]
+        : []),
     ].join(
       ', ',
     )}</small></span>${mis ? html`<em class="mist">Klopt niet</em>` : nieuw ? html`<em>Gewijzigd</em>` : nothing}${ic.verder}</button>${

@@ -6,8 +6,9 @@ import type { Wagensoort } from './route';
 /** Een andere uitvoering van een voertuig. Hij telt bij een melding als zijn gewone soort (`rol`), maar heeft een eigen tank, ploeg, prijs en tijd. De sleutels staan in opgeslagen korpsen en diensten; nooit wijzigen. */
 export type Natte = 'SI' | 'TT' | 'NB' | 'CT' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT' | 'OR';
 /** Voertuigen van de politie en de marechaussee. */
+export type Ziek = 'IC' | 'TA' | 'GB';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BB' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
-export type Uitvoering = Natte | Blauw | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW';
+export type Uitvoering = Natte | Blauw | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW' | 'GB';
 export interface Uitvoerdata {
   rol: Rol;
   naam: string;
@@ -22,6 +23,7 @@ export interface Uitvoerdata {
   /** doet er deze taken ook nog bij, tegelijk */ ook?: Rol[];
   /** eigen opleiding, met hoeveel mensen; anders die van de gewone soort */ spec?: Spec;
   met?: number;
+  /** zoveel patiënten kunnen er mee; anders één */ pat?: number;
   /** zoveel verdachten kunnen er mee; anders die van de gewone soort */ cel?: number;
   /** van de Koninklijke Marechaussee; staat op een politiebureau en telt daar als politie */ kmar?: true;
   /** heeft op een gladde of natte weg de helft minder last van het weer */ terrein?: true;
@@ -325,6 +327,20 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     uitruk: 35,
     terrein: true,
   },
+  GB: {
+    rol: 'AMB',
+    naam: 'Ambulancebus',
+    kort: 'AMBU',
+    uitleg: 'Voor een groot ongeval. Neemt één ernstig gewonde mee, en mensen die minder erg gewond zijn.',
+    prijs: 34000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 120,
+    pat: 4,
+    rijdt: 'zwaar',
+  },
   PS: {
     rol: 'ZA',
     naam: 'Psycholance',
@@ -452,12 +468,12 @@ const hangVan = (v: Soortig): Hangdata | undefined => (typeof v === 'string' || 
 const data = (v: Soortig): Uitvoerdata | undefined =>
   typeof v === 'string' || !v.type ? undefined : UITVOERING[v.type];
 /** Alle taken die dit voertuig tegelijk doet. De eerste is zijn eigen soort. */
-export const rollenVan = (v: Soortig): Rol[] => {
+export const basisRollen = (v: Soortig): Rol[] => {
   const h = hangVan(v)?.ook;
   return [typeof v === 'string' ? v : v.rol, ...(data(v)?.ook ?? []), ...(h ? [h] : [])];
 };
 /** Doet dit voertuig een van deze taken? */
-export const heeftRol = (v: Soortig, l: Rol[]): boolean => rollenVan(v).some((x) => l.includes(x));
+export const heeftRol = (v: Soortig, l: Rol[]): boolean => basisRollen(v).some((x) => l.includes(x));
 /** Hoe dit voertuig rijdt, als dat anders is dan zijn soort. */
 export const rijdtAls = (v: Soortig): Wagensoort | undefined => (hangVan(v) ? 'zwaar' : data(v)?.rijdt);
 export const isNat = (u: Uitvoering): u is Natte =>
@@ -470,4 +486,5 @@ export const isMotor = (v: Soortig): boolean =>
 /** Zoveel verdachten passen er gewoon in. Alleen politie neemt ze mee. */
 export const gewoonCel = (v: Soortig): number =>
   data(v)?.cel ?? (['NH', 'VK'].includes(typeof v === 'string' ? v : v.rol) ? 1 : 0);
+export const isZiek = (u: Uitvoering): u is Ziek => UITVOERING[u].rol === 'AMB';
 export const isBlauw = (u: Uitvoering): u is Blauw => ['NH', 'VK', 'HG', 'ME', 'AT'].includes(UITVOERING[u].rol);

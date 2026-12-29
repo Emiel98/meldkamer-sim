@@ -61,12 +61,20 @@ const stap = (s: Stap): TemplateResult =>
       ? html`<div class="erbij"><small>Erbij</small>${wagens(s.erbij, true)}<small>Samen</small>${wagens(s.totaal)}</div>`
       : html`<small>Hier komt geen voertuig bij.</small>`
   }</li>`;
+/** Hoeveel patiënten en verdachten er mee moeten. */
+function meeMoet({ mee: { patienten: p, verdachten: v } }: Inzetregel): TemplateResult | typeof nothing {
+  const l = [
+    p ? `${p} ${p === 1 ? 'patiënt' : 'patiënten'}` : '',
+    v ? `${v} ${v === 1 ? 'verdachte' : 'verdachten'}` : '',
+  ].filter(Boolean);
+  return l.length ? html`<p>${p + v === 1 ? 'Moet' : 'Moeten'} mee: ${l.join(' en ')}.</p>` : nothing;
+}
 function rij(m: Inzetregel): TemplateResult {
   const erbij = later(m),
     { kans } = ergerRegels();
   return html`<details><summary><span class="wat"><b class="d ${m.dienst}">${m.naam}</b><small>${m.soort}, prio ${m.prio}</small>${MERK[m.verloop] ? html`<em class="m-${m.verloop}">${MERK[m.verloop]}</em>` : nothing}${m.uit ? html`<em class="m-uit">Staat uit</em>` : nothing}</span><span class="nodig">${m.nodig.length ? wagens(m.nodig) : html`<small>Geen voertuig</small>`}</span><span class="bij">${erbij.length ? wagens(erbij, true) : html`<small>Niets</small>`}</span><span class="vanaf"><small class="kopje">Komt vanaf</small><b>${aantal(m.voertuigen)}</b>${m.na ? html`<small>Na ${m.na} meldingen</small>` : nothing}</span><strong>${euro(m.max)}</strong></summary>
     <div class="verloop"><p class="beller">${m.opening}</p>
-      <ol><li><h3>De melding komt binnen</h3>${m.nodig.length ? html`<div class="erbij"><small>Nodig</small>${wagens(m.nodig)}</div>` : html`<p>Hier hoeft geen eenheid heen.</p>`}${m.bel.length ? html`<p>Bellen: ${m.bel.join(', ')}.</p>` : nothing}</li>${m.stappen.map(stap)}</ol>
+      <ol><li><h3>De melding komt binnen</h3>${m.nodig.length ? html`<div class="erbij"><small>Nodig</small>${wagens(m.nodig)}</div>` : html`<p>Hier hoeft geen eenheid heen.</p>`}${meeMoet(m)}${m.bel.length ? html`<p>Bellen: ${m.bel.join(', ')}.</p>` : nothing}</li>${m.stappen.map(stap)}</ol>
       ${m.verloop === 'erger' ? html`<p>Is alle hulp op tijd, dan is de kans ${kans}% dat het erger wordt. Is de hulp te laat, dan wordt het zeker erger.</p>` : nothing}
       ${m.soms.map((x) => html`<p>In ${x.kans}% van de gevallen is ook ${x.tekst} nodig.</p>`)}
       <h3>Wanneer krijgt een speler hem?</h3><ul>${m.voertuigen ? html`<li>Hij heeft zelf minstens: ${m.nodig.map((x) => `${x.n} ${rolNaam(x).toLowerCase()}`).join(', ')}.</li><li>${m.na ? `Die mag hij allemaal kopen na ${m.na} betaalde meldingen.` : 'Die mag hij allemaal meteen kopen.'}</li>` : html`<li>Meteen, ook zonder voertuigen.</li>`}${m.alleen.map((x) => html`<li>${x}.</li>`)}</ul>

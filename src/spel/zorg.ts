@@ -49,6 +49,7 @@ export interface Patient {
   bekend?: number;
   gemeld?: number;
   klaar?: number;
+  /** kan mee, zodra ook de anderen in dezelfde ambulance klaar zijn */ gereed?: boolean;
   gevraagd?: number;
   tilOp?: number;
   artsOp?: number;
