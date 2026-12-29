@@ -6329,6 +6329,10 @@ b.pin {
     padding-inline: 8px;
   }
 }
+.dekvak .segment:has(.knop:nth-child(4)) {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
 .dekvak .segment .knop {
   flex: 1;
   min-height: 40px;
