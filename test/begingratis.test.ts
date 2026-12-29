@@ -40,6 +40,7 @@ const post = (k: Korps, d: 'po' | 'br' | 'am'): string => k.posten.find((x) => N
 describe('welke voertuigen gratis mogen', () => {
   it('geeft gewone voertuigen gratis, en vraagt geld voor een helikopter zonder een gratis keuze te gebruiken', () => {
     const k = { ...korps(), geld: 500_000 };
+    k.platform = [post(k, 'po')];
     expect([wagenPrijs(k, 'NH'), wagenPrijs(k, 'HEP')]).toEqual([0, 150_000]);
     const u = doe(k, { d: 'wagen', rol: 'HEP', post: post(k, 'po') });
     expect([u.gratis.w, u.geld, u.wagens[0].gratis]).toEqual([k.gratis.w, 350_000, undefined]);
@@ -75,6 +76,7 @@ describe('welke voertuigen gratis mogen', () => {
       rol: 'NH' as const,
       post: post(k, 'po'),
     }));
+    k.platform = [post(k, 'po')];
     expect(vol(k, 'wagen')).toBe('');
     expect(fout(k, { d: 'wagen', rol: 'HEP', post: post(k, 'po') })).toContain('plek voor');
   });

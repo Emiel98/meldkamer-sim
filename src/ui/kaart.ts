@@ -61,7 +61,7 @@ export const binnen = (e: Eenheid): boolean =>
   !e.rit && e.plek === vast(e.id).thuis && ['OP', 'VR', 'AL', 'TR'].includes(e.status);
 /** Ligt een post bij een ziekenhuis, dan staat zijn teken ernaast in plaats van eroverheen. */
 const bijHuis = (ll: LL): boolean => plekken().some((h) => h.soort === 'ziekenhuis' && afstandM(h.ll, ll) < 450);
-const POSTTEKEN: Record<Dienst, [teken: keyof typeof ic, naam: string]> = {
+export const POSTTEKEN: Record<Dienst, [teken: keyof typeof ic, naam: string]> = {
   po: ['schild', 'Politiebureau'],
   br: ['vuur', 'Brandweerkazerne'],
   am: ['zorg', 'Ambulancepost'],

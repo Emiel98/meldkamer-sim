@@ -55,6 +55,8 @@ import {
   SPECS,
   eisVan,
   isVoor,
+  kanLanden,
+  platformPrijs,
   klaarTijden,
   lesOpen,
   lessenVoor,
@@ -95,6 +97,7 @@ import { acc, mijnBoek, open, uitgezet, vraag } from './account';
 import { ic } from './icons';
 import { STANDAARDSNEL } from '../spel/nummers';
 import { beginBewerken, bewerkt, snelbewerken } from './toestel';
+import { POSTTEKEN } from './kaart';
 import { Landkaart, type Merk, type Punt } from './landkaart';
 import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, type Deel } from './staat';
 import { tekening, tekenHang } from './voertuig';
@@ -849,7 +852,8 @@ function mkKort(k: Korps): string {
 }
 /** De opleidingslocaties op de kaart. De drie die je kunt kopen zijn groot, met een vinkje als ze van jou zijn. */
 function scholen(k: Korps, n: Nederland): Merk[] {
-  const koop = new Set(DIENSTEN.map((d) => schoolVoor(k, n, d)));
+  // Zonder eigen centrum kun je elke plek van een dienst kopen. Daarna is alleen die van jou nog groot.
+  const koop = new Set(n.school.filter((s) => !schoolLokalen(k, s.d) || schoolVoor(k, n, s.d) === s));
   return n.school.flatMap((s, i): Merk[] => {
     if (!plus().kaartAan || !st.lagen.has(`les${s.d}`)) return [];
     const groot = koop.has(s),
@@ -869,6 +873,27 @@ function scholen(k: Korps, n: Nederland): Merk[] {
     ];
   });
 }
+/** Voertuigen die nu naar een andere post rijden, op de plek waar ze ongeveer zijn. */
+const onderweg = (k: Korps, n: Nederland): Merk[] =>
+  k.wagens.flatMap((w): Merk[] => {
+    const van = w.reis && n.opPost.get(w.reis.van),
+      naar = n.opPost.get(w.post);
+    if (!w.reis || !van || !naar) return [];
+    const deel = Math.min(1, Math.max(0, (Date.now() - w.reis.start) / (w.reis.klaar - w.reis.start)));
+    return [
+      {
+        ll: [van.ll[0] + (naar.ll[0] - van.ll[0]) * deel, van.ll[1] + (naar.ll[1] - van.ll[1]) * deel],
+        klas: `rijdt ${ROLDIENST[w.rol]}`,
+        tekst: `${w.id} rijdt naar ${naar.naam}`,
+        beeld: ic.wagen,
+        hoog: 900,
+        klik: () => {
+          st.wagen = w.id;
+          ververs();
+        },
+      },
+    ];
+  });
 /** Zet de kaart op de plek waar deze dienst opleidt. */
 function toonSchool(k: Korps, n: Nederland, d: Dienst): void {
   const s = schoolVoor(k, n, d);
@@ -892,8 +917,14 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
       },
       [
         ...scholen(k, n),
-        { ll: k.basis.ll, klas: 'basis', tekst: '' },
-        ...(k.extra ?? []).map((x) => ({ ll: x.basis.ll, klas: 'basis', tekst: '' })),
+        ...[k.basis, ...(k.extra ?? []).map((x) => x.basis)].map((b) => ({
+          ll: b.ll,
+          klas: 'basis',
+          tekst: `Jouw basis: ${b.naam}`,
+          beeld: ic.huis,
+          hoog: -100,
+        })),
+        ...onderweg(k, n),
         ...k.posten.flatMap((id): Merk[] => {
           const p = n.opPost.get(id)!,
             d = POSTSOORT[p.soort].d,
@@ -902,6 +933,8 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
           return [
             {
               ll: p.ll,
+              beeld: html`${ic[p.soort === 'he' ? 'drone' : POSTTEKEN[d][0]]}<i>${k.wagens.filter((w) => w.post === id && !w.reis).length}</i>`,
+              hoog: 700,
               klas: `mijn ${st.lagen.has(`eig${d}`) ? d : 'km'} ${km ? 'metkm' : ''} ${s?.w === 'post' && s.id === id ? 'nu' : ''}`,
               tekst: `${p.naam}${km ? ', met marechaussee' : ''}`,
               klik: () => {
@@ -941,7 +974,7 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
                   if (st.lagen.has(l)) st.lagen.delete(l);
                   else st.lagen.add(l);
                 })} />${vlak(l)}${LAAG[l].naam}</label>`,
-            )}</div>`
+            )}<p class="basisregel"><i class="basisteken">${ic.huis}</i>Jouw basis</p></div>`
           : nothing
       }</div></div>
     <aside class="kaartpaneel">${melding()}${
@@ -1023,15 +1056,15 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
       naarTab('les');
     };
     const waar = lesplek(k, d);
-    if (x !== dichtbij)
-      return html`${kop(`les${d}`, x.naam, x.plaats)}<p>Deze plek kun je niet kopen. Jouw opleidingscentrum komt bij ${dichtbij.naam}, dat is dichterbij.</p><div class="opdrachten"><button class="knop groen" @click=${() => toonSchool(k, n, d)}>Toon ${dichtbij.plaats}</button></div>${terug}`;
+    if (eigen && x !== dichtbij)
+      return html`${kop(`les${d}`, x.naam, x.plaats)}<p>Je hebt al een opleidingscentrum voor ${DIENST[d].toLowerCase()}: ${dichtbij.naam}. Je hebt er één per dienst nodig.</p><div class="opdrachten"><button class="knop groen" @click=${() => toonSchool(k, n, d)}>Toon mijn centrum</button></div>${terug}`;
     return html`${kop(`les${d}`, x.naam, x.plaats)}
       ${
         eigen
           ? html`<p class="goed">Dit opleidingscentrum is van jou.</p><p>Leslokalen: ${eigen} van ${schoolMaximum()}. Bezette plaatsen: ${schoolBezet(k, d)} van ${eigen * lokaalCapaciteit()}.</p>
         <div class="opdrachten"><button class="knop groen" @click=${open}>Bekijk opleidingen</button>${eigen < schoolMaximum() ? html`<button class="knop" ?disabled=${st.bezig || k.geld < lokaalPrijs()} @click=${() => stuur({ d: 'schooluitbreid', dienst: d }, 'Leslokaal toegevoegd.')}>Extra leslokaal, ${euro(lokaalPrijs())}</button>` : nothing}</div>`
-          : html`<p>Koop je dit centrum, dan heb je ${lokaalCapaciteit()} opleidingsplaatsen. De opleiding zelf betaal je per persoon.${waar ? ' Zonder eigen centrum kunnen je mensen hier ook leren, maar dat is duurder en duurt langer.' : ''}</p>
-        <div class="opdrachten"><button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(d)} @click=${() => stuur({ d: 'school', dienst: d }, 'Opleidingscentrum gekocht.')}>Koop voor ${euro(schoolPrijs(d))}</button><button class="knop" @click=${open}>Bekijk opleidingen</button></div>
+          : html`<p>Koop je dit centrum, dan heb je ${lokaalCapaciteit()} opleidingsplaatsen. De opleiding zelf betaal je per persoon.${waar ? ' Je hebt er één per dienst nodig, dus kies de plek die jij wilt.' : ''}</p>
+        <div class="opdrachten"><button class="knop groen" ?disabled=${st.bezig || k.geld < schoolPrijs(d)} @click=${() => stuur({ d: 'school', dienst: d, plek: x.naam }, 'Opleidingscentrum gekocht.')}>Koop voor ${euro(schoolPrijs(d))}</button><button class="knop" @click=${open}>Bekijk opleidingen</button></div>
         ${k.geld < schoolPrijs(d) ? html`<p class="klein">Je hebt nog ${euro(schoolPrijs(d) - k.geld)} te weinig.</p>` : nothing}`
       }
       ${terug}`;
@@ -1070,7 +1103,15 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
           st.zeker = 'sluit';
         })}>Sluit post</button>`
       : nothing
-  }</div>${vakkeuze(k, p)}${terug}`;
+  }</div>${platformblok(k, p)}${vakkeuze(k, p)}${terug}`;
+}
+/** Plek voor een politiehelikopter. */
+function platformblok(k: Korps, p: Post): TemplateResult | typeof nothing {
+  if (p.soort !== 'po' || !plus().platformAan) return nothing;
+  if (k.platform?.includes(p.id))
+    return html`<h3>Helikopterplatform</h3><p class="goed">Hier kan een politiehelikopter opstijgen.</p>`;
+  const b = platformPrijs();
+  return html`<h3>Helikopterplatform</h3><p>Met een platform kan hier een politiehelikopter staan.</p><button class="knop" ?disabled=${st.bezig || k.geld < b} @click=${() => stuur({ d: 'platform', id: p.id }, 'Het helikopterplatform is klaar.')}>Bouw een platform${b ? ` voor ${euro(b)}` : ''}</button>${k.geld < b ? html`<p class="klein">Je hebt nog ${euro(b - k.geld)} te weinig.</p>` : nothing}`;
 }
 /** Waar deze post zich op toelegt. */
 function vakkeuze(k: Korps, p: Post): TemplateResult | typeof nothing {
@@ -1290,21 +1331,26 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
             const x = wagenEis(r, type),
               water = waterTekst({ rol: r, ...(type ? { type } : {}) }),
               mee = meeTekst({ rol: r, ...(type ? { type } : {}) }),
-              p = doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
+              p =
+                doelpost(k, n, st.d, (q) => magOp(r, q.soort) && kanLanden(k, r, q.id)) ??
+                doelpost(k, n, st.d, (q) => magOp(r, q.soort)),
+              bouw = p && !kanLanden(k, r, p.id) ? platformPrijs() : undefined,
               prijs = wagenPrijs(k, r, Date.now(), type),
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
               wacht = nogTot(k, r),
               nee = !!vol(k, 'wagen', !magGratis(r, type));
-            return html`<article>${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${al ? ` Je hebt er ${al}.` : ''}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
+            return html`<article>${al ? html`<b class="albezit">${ic.ok}Je hebt er ${al}</b>` : nothing}${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${bouw === undefined ? '' : ' Heeft een helikopterplatform nodig.'}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
               wacht
                 ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
-                : p
-                  ? html`<div class="koopknoppen"><button class="knop ${prijs <= k.geld && !nee ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || nee} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>${metCredits(k, { d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `${x.naam} op ${p.naam}`, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`, 'Koop', nee && !boven('wagen'))}</div>`
-                  : html`<button class="knop" @click=${() => {
-                      st.lagen.add('he');
-                      naarTab('kaart');
-                      kaart.heelNederland();
-                    }}>Open eerst een basis</button>`
+                : p && bouw !== undefined
+                  ? html`<button class="knop" ?disabled=${st.bezig || k.geld < bouw} @click=${() => stuur({ d: 'platform', id: p.id }, `Het platform op ${p.naam} is klaar. Nu kun je een helikopter kopen.`)}>Bouw platform${bouw ? html` <span class="heel">${euro(bouw)}</span>` : nothing}</button>`
+                  : p
+                    ? html`<div class="koopknoppen"><button class="knop ${prijs <= k.geld && !nee ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || nee} aria-label="${x.naam}, ${prijs ? euro(prijs) : 'gratis'}" @click=${() => stuur({ d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`)}>${prijs ? euro(prijs) : 'Gratis'}</button>${metCredits(k, { d: 'wagen', rol: r, ...(type ? { type } : {}), post: p.id }, `${x.naam} op ${p.naam}`, `Nieuw op ${p.naam}: ${x.naam.toLowerCase()}.`, 'Koop', nee && !boven('wagen'))}</div>`
+                    : html`<button class="knop" @click=${() => {
+                        st.lagen.add('he');
+                        naarTab('kaart');
+                        kaart.heelNederland();
+                      }}>Open eerst een basis</button>`
             }</article>`;
           },
         )}</div>`;
@@ -1323,7 +1369,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
                           st.roep = '';
                           st.fout = '';
                         })}>${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${HANG[x.hang].naam.toLowerCase()}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${
-                          (x.oefen ? `Oefent, ${klaarOm(x.oefen.klaar)}` : b.mist) ||
+                          (x.oefen ? `Oefent, ${klaarOm(x.oefen.klaar)}` : x.reis ? reisTekst(x.reis.klaar) : b.mist) ||
                           `Klaar, met ${b.mensen
                             .map((m) => m.naam.split(' ')[0])
                             .join(', ')
@@ -1440,7 +1486,7 @@ function indeeltab(k: Korps, n: Nederland): TemplateResult {
       return html`<section class="vak los2"><h2 class="d ${st.d}">${p.naam}<span>${p.plaats}</span></h2>
       ${w.map((x) => {
         const b = bez.get(x.id)!,
-          mag = l.filter((q) => magOp(x.rol, q.soort));
+          mag = l.filter((q) => q.id === x.post || (magOp(x.rol, q.soort) && kanLanden(k, x.rol, q.id)));
         return html`<div class="indeel"><div class="wagenkop">${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${HANG[x.hang].naam.toLowerCase()}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(x)}</small></span>${
           mag.length > 1
             ? html`<label>Staat op<select .value=${live(x.post)} ?disabled=${st.bezig} @change=${(e: Event) => {
@@ -1888,20 +1934,26 @@ function oefenblok(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult 
     else ververs();
   }}>Ga oefenen${prijs ? `, ${euro(prijs)}` : ''}</button></div></section>`;
 }
+const reisTekst = (klaar: number): string => {
+  const m = Math.max(1, Math.ceil((klaar - Date.now()) / 60_000));
+  return `Onderweg, nog ${m} ${m === 1 ? 'minuut' : 'minuten'}`;
+};
 function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
   const bez = bemanning(k),
     b = bez.get(w.id)!,
-    l = postenVoor(k, n, ROLDIENST[w.rol]).filter((p) => magOp(w.rol, p.soort)),
+    l = postenVoor(k, n, ROLDIENST[w.rol]).filter(
+      (p) => p.id === w.post || (magOp(w.rol, p.soort) && kanLanden(k, w.rol, p.id)),
+    ),
     x = eisVan(w);
-  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${w.oefen ? `Oefent, ${klaarOm(w.oefen.klaar)}` : b.mist || klaarTekst(w)}</small></div></div>${mistLes(w, b) ? html`<div class="leidbalk">${leidknop(k, w, b)}</div>` : nothing}${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x, w.type)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. ${w.oefen ? 'De ploeg oefent nu.' : 'Tik op een plek om te kiezen wie er rijdt.'}</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
+  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${w.oefen ? `Oefent, ${klaarOm(w.oefen.klaar)}` : w.reis ? reisTekst(w.reis.klaar) : b.mist || klaarTekst(w)}</small></div></div>${mistLes(w, b) ? html`<div class="leidbalk">${leidknop(k, w, b)}</div>` : nothing}${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x, w.type)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. ${w.oefen ? 'De ploeg oefent nu.' : 'Tik op een plek om te kiezen wie er rijdt.'}</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}
     ${oefenblok(k, w, bez)}
-    ${l.length > 1 && !w.oefen ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }), 'Staat op') : html`<p>Staat op ${postNaam(w.post)}.</p>`}
+    ${l.length > 1 && !w.oefen && !w.reis ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }, plus().verhuisAan ? `${w.id} rijdt naar ${postNaam(id)}.` : ''), 'Staat op') : html`<p>${w.reis ? 'Rijdt naar' : 'Staat op'} ${postNaam(w.post)}.</p>`}
     ${diensttijd(w)}
     ${naamblok(w)}
     ${hangblok(k, w)}
     <div class="opdrachten"><button class="knop" ?disabled=${st.bezig || !!w.oefen} @click=${() => stuur({ d: 'uit', id: w.id, uit: !w.uit })}>${w.uit ? 'Zet weer in dienst' : 'Zet uit dienst'}</button>${
-      b.mist && !w.uit && !w.oefen
+      b.mist && !w.uit && !w.oefen && !w.reis
         ? html`<button class="knop ${mistLes(w, b) ? '' : 'groen'}" @click=${() => {
             st.wagen = '';
             st.d = ROLDIENST[w.rol];
@@ -2013,5 +2065,5 @@ export const korpsduur = (): TemplateResult =>
   );
 setInterval(() => {
   const k = acc.info?.korps;
-  if (k && klaarTijden(k).length) ververs();
+  if (k && (klaarTijden(k).length || k.wagens.some((w) => w.reis))) ververs();
 }, 15_000);

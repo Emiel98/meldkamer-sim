@@ -937,8 +937,9 @@ function bijwerken(): void {
     voerUit({ d: 'erbij', eenheden: [], plekken: [], drone: true }, st.ik);
     gebruikt = s.kamer;
   }
+  // Wie oefent of naar een andere meldkamer verhuisde, doet hier niet mee.
   const oefent = k.wagens
-    .filter((w) => w.oefen)
+    .filter((w) => w.oefen || !hier.wagens.some((x) => x.id === w.id))
     .map((w) => rijdtAls(k, w))
     .filter((id) => s.eenheden.some((e) => e.id === id));
   if (s.eenheden.some((e) => !!e.oefent !== oefent.includes(e.id))) voerUit({ d: 'oefen', ids: oefent }, st.ik);

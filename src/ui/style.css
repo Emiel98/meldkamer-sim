@@ -8835,3 +8835,114 @@ button.geld:hover {
 .oefenblok .knop {
   white-space: nowrap;
 }
+/* Hoeveel je er al hebt, in de winkel */
+.winkel article {
+  position: relative;
+}
+.albezit {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: #1d8a48;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+}
+.albezit svg {
+  width: 14px;
+  height: 14px;
+}
+/* Je eigen posten op de kaart: hetzelfde teken als in je dienst, met het aantal voertuigen */
+.m-merk.mijn b,
+.m-merk.basis b,
+.m-merk.rijdt b {
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.m-merk.mijn b {
+  width: 32px;
+  height: 32px;
+  left: -16px;
+  top: -16px;
+  border: 2px solid #fff;
+  border-radius: 5px;
+}
+.m-merk.mijn b > svg {
+  width: 20px;
+  height: 20px;
+}
+.m-merk.mijn.am b,
+.m-merk.mijn.km b,
+.m-merk.rijdt.am b {
+  color: #14202b;
+}
+.m-merk.mijn i {
+  position: absolute;
+  right: -11px;
+  top: -11px;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1.5px solid #fff;
+  border-radius: 9px;
+  background: #101d29;
+  color: #fff;
+  font:
+    700 12px/15px 'IBM Plex Sans',
+    sans-serif;
+  text-align: center;
+}
+.m-merk.metkm b::after {
+  right: auto;
+  left: -8px;
+  top: -8px;
+}
+.m-merk.basis b,
+.basisteken {
+  width: 24px;
+  height: 24px;
+  left: -12px;
+  top: -12px;
+  rotate: none;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #14202b;
+  color: #fff;
+}
+.m-merk.basis svg,
+.basisteken svg {
+  width: 14px;
+  height: 14px;
+}
+.m-merk.rijdt b {
+  width: 26px;
+  height: 26px;
+  left: -13px;
+  top: -13px;
+  border: 2px solid #fff;
+}
+.m-merk.rijdt svg {
+  width: 16px;
+  height: 16px;
+}
+.laaglijst .basisregel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+.basisteken {
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+}
+.heel {
+  white-space: nowrap;
+}

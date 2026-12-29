@@ -172,13 +172,25 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29d';
+export const NIEUWS = '2026-12-29e';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Je voertuigen rijden echt naar hun nieuwe post',
+    'Zet je een voertuig op een andere post, dan rijdt het erheen. Je volgt het op de kaart van je korps.',
+  ],
+  [
+    'Kies zelf je opleidingscentrum',
+    'Elk opleidingscentrum op de kaart is nu te koop. Je hebt er één per dienst nodig.',
+  ],
+  [
+    'Een platform voor je helikopter',
+    'Voor een nieuwe politiehelikopter bouw je eerst een platform op een bureau. Had je al een helikopter? Die blijft vliegen.',
+  ],
   [
     'Oefen met je ploeg',
     'Open een voertuig en tik op Ga oefenen. Het is een uur niet inzetbaar, en iedereen aan boord krijgt ervaring. Het kan één keer per dag per voertuig.',
@@ -197,7 +209,7 @@ export const NIEUW: [string, string][] = [
   ],
   [
     'Je eigen posten op de kaart',
-    'Bij Wat zie je? staan nu ook je eigen posten, per dienst. Een paars puntje laat zien waar de marechaussee staat.',
+    'Je bureaus, kazernes en ambulanceposten hebben een groot teken, met het aantal voertuigen erbij. Een paars puntje laat zien waar de marechaussee staat.',
   ],
   [
     'Opleiden zonder eigen centrum',
@@ -209,7 +221,7 @@ export const NIEUW: [string, string][] = [
   ],
   [
     'Opleidingscentra op de kaart',
-    'Ze zijn nu vierkant: blauw voor politie, rood voor brandweer en geel voor ambulance. De grote kun je kopen.',
+    'Ze zijn nu vierkant: blauw voor politie, rood voor brandweer en geel voor ambulance. Tik erop om er een te kopen.',
   ],
   [
     'Zie waar je geld blijft',

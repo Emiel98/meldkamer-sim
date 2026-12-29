@@ -63,7 +63,9 @@ export type Plusgroep =
   | 'leskaart'
   | 'zorgles'
   | 'vakles'
-  | 'oefen';
+  | 'oefen'
+  | 'platform'
+  | 'verhuis';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
   voortgang: {
     naam: 'Voortgang van een melding',
@@ -95,6 +97,16 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
     naam: 'Oefenen met de ploeg',
     uitleg: 'Een voertuig oefent en is zo lang niet inzetbaar. Iedereen aan boord krijgt ervaring.',
     blad: 'opleiding',
+  },
+  platform: {
+    naam: 'Helikopterplatform',
+    uitleg: 'Een politiehelikopter kan alleen staan op een politiebureau met een platform.',
+    blad: 'voertuigen',
+  },
+  verhuis: {
+    naam: 'Naar een andere post',
+    uitleg: 'Een voertuig rijdt erheen en is pas inzetbaar als het er is.',
+    blad: 'voertuigen',
   },
   leerlijn: {
     naam: 'Leerlijnen',
@@ -355,6 +367,22 @@ export const PLUSVELD = {
     oefenXp: getal('Ervaring per persoon', 'Een melding geeft ongeveer 7 punten.', 'stuks', 10, 0, 500),
     oefenDag: getal('Keer per dag', 'Voor elk voertuig.', 'stuks', 1, 1, 24),
     oefenPrijs: getal('Prijs', 'Per keer.', 'euro', 0, 0, 100000),
+  },
+  platform: {
+    platformAan: aan('Platform nodig', 'Uit: een politiehelikopter kan op elk politiebureau staan.'),
+    platformPrijs: getal('Prijs', 'Voor één bureau.', 'euro', 25000, 0, 1000000),
+  },
+  verhuis: {
+    verhuisAan: aan('Echt erheen rijden', 'Uit: een voertuig staat er meteen.'),
+    verhuisKm: getal(
+      'Snelheid op de weg',
+      'In kilometer per uur. Een helikopter gaat drie keer zo snel.',
+      'stuks',
+      70,
+      10,
+      1000,
+    ),
+    verhuisMax: getal('Hoogstens onderweg', 'Hoe ver het ook is.', 'min', 60, 1, 1440),
   },
   leerlijn: {
     leerAan: aan('Leerlijnen gebruiken', 'Uit: iedereen kan meteen elke opleiding volgen.'),

@@ -128,6 +128,8 @@ export const eisVan = (w: Pick<Wagen, 'rol' | 'type' | 'hang' | 'eis'>): ReturnT
 /** Past deze aanhanger achter dit voertuig? Wie al een eigen opleiding vraagt, kan er geen tweede bij hebben. */
 export const kanHang = (w: { rol: Rol; type?: Uitvoering }, h: Hang): boolean =>
   HANG[h].voor.includes(w.rol) &&
+  // De marechaussee heeft geen paardentrailer.
+  !(h === 'PA' && w.type && UITVOERING[w.type].kmar) &&
   !(HANG[h].spec && wagenEis(w.rol, w.type).spec) &&
   !(HANG[h].ook && rollenVan(w).includes(HANG[h].ook)) &&
   !(w.type && UITVOERING[w.type].rijdt === 'motor');
@@ -176,6 +178,7 @@ export interface Wagen {
   /** slijtage in procent */ slijt?: number;
   /** vraagt de opleiding die er later bij kwam; wat iemand al had, rijdt zonder */ eis?: true;
   /** oefent tot dan, met deze mensen, voor zoveel ervaring */ oefen?: { klaar: number; wie: string[]; xp: number };
+  /** rijdt van deze post naar zijn nieuwe post */ reis?: { van: string; start: number; klaar: number };
   /** hoe vaak hij op deze dag oefende */ geoefend?: { dag: string; n: number };
   /** hoe hij heette in de dienst die toen liep, als de speler hem een ander roepnummer gaf */ vorig?: {
     id: string;
@@ -201,6 +204,10 @@ export interface Korps {
   geld: number;
   posten: string[];
   /** eigen opleidingscentra per dienst */ scholen?: Partial<Record<Dienst, true | number>>;
+  /** welk opleidingscentrum het is, op naam; ontbreekt het, dan het dichtstbijzijnde */ schoolplek?: Partial<
+    Record<Dienst, string>
+  >;
+  /** politiebureaus met een helikopterplatform */ platform?: string[];
   mensen: Mens[];
   wagens: Wagen[];
   gratis: Record<Dienst, number> & {
@@ -294,7 +301,12 @@ export type KorpsActie =
       /** wie er dan afgaat, en in de plek van de ander komt */ voor?: string;
       post?: string;
     }
-  | { d: 'school'; dienst: Dienst }
+  | /** `plek` is de naam van de school, anders wordt het de dichtstbijzijnde */ {
+      d: 'school';
+      dienst: Dienst;
+      plek?: string;
+    }
+  | /** bouwt een helikopterplatform */ { d: 'platform'; id: string }
   | { d: 'schooluitbreid'; dienst: Dienst }
   | /** `wagen`: rijdt daarna vast op dit voertuig */ { d: 'les'; ids: string[]; spec: Spec; wagen?: string }
   | { d: 'drukte'; x: Korps['drukte'] }
@@ -439,7 +451,10 @@ export function werkBij(k: Korps, nu: number): Korps {
       if (!m.spec.includes(m.les.spec)) m.spec.push(m.les.spec);
       delete m.les;
     }
-  for (const w of u.wagens) if (w.oefen && w.oefen.klaar <= nu) oefenKlaar(u, w);
+  for (const w of u.wagens) {
+    if (w.oefen && w.oefen.klaar <= nu) oefenKlaar(u, w);
+    if (w.reis && w.reis.klaar <= nu) delete w.reis;
+  }
   const blok = Math.floor(nu / BLOK());
   if (u.blok !== blok) {
     u.blok = blok;
@@ -449,6 +464,19 @@ export function werkBij(k: Korps, nu: number): Korps {
   return u;
 }
 
+/* ---------- Helikopterplatform en verhuizen ---------- */
+export const GEENPLATFORM = 'Bouw eerst een helikopterplatform op dit bureau.';
+/** Alleen een politiehelikopter vraagt een platform. Waar hij al staat, mag hij blijven. */
+export const kanLanden = (k: Pick<Korps, 'platform'>, rol: Rol, post: string): boolean =>
+  rol !== 'HEP' || !plus().platformAan || !!k.platform?.includes(post);
+export const platformPrijs = (nu = Date.now()): number => kost(plus().platformPrijs, nu);
+/** Zoveel minuten doet dit voertuig over de weg naar een andere post. Een weg is langer dan een rechte lijn. */
+export function reisMin(w: Pick<Wagen, 'rol'>, van: LL, naar: LL): number {
+  const p = plus(),
+    km = afstandM(van, naar) / 1000,
+    uur = vliegt(w) ? km / (p.verhuisKm * 3) : (km * 1.3) / p.verhuisKm;
+  return Math.min(p.verhuisMax, Math.max(1, Math.ceil(uur * 60)));
+}
 /* ---------- Oefenen ---------- */
 /** De datum in Nederland, bijvoorbeeld `2026-12-01`. */
 export const dagVan = (nu: number): string =>
@@ -482,13 +510,15 @@ export function oefenMist(k: Korps, w: Wagen, nu: number, b = bemanning(k)): str
       ? `${w.id} oefent al.`
       : w.uit
         ? `${w.id} is uit dienst.`
-        : b.get(w.id)?.mist !== ''
-          ? `${w.id} heeft nog niet genoeg mensen.`
-          : w.geoefend?.dag === dagVan(nu) && w.geoefend.n >= p.oefenDag
-            ? p.oefenDag === 1
-              ? 'Vandaag al geoefend. Morgen kan het weer.'
-              : `Vandaag al ${w.geoefend.n} keer geoefend. Morgen kan het weer.`
-            : '';
+        : w.reis
+          ? `${w.id} is nog onderweg.`
+          : b.get(w.id)?.mist !== ''
+            ? `${w.id} heeft nog niet genoeg mensen.`
+            : w.geoefend?.dag === dagVan(nu) && w.geoefend.n >= p.oefenDag
+              ? p.oefenDag === 1
+                ? 'Vandaag al geoefend. Morgen kan het weer.'
+                : `Vandaag al ${w.geoefend.n} keer geoefend. Morgen kan het weer.`
+              : '';
 }
 
 /* ---------- Bemanning ---------- */
@@ -576,6 +606,11 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
           vrij.delete(m);
         }
       }
+  }
+  // Wie nog naar zijn nieuwe post rijdt, houdt zijn ploeg, maar kan nog niet op pad.
+  for (const w of k.wagens) {
+    const b = w.reis && uit.get(w.id);
+    if (b && !b.mist) uit.set(w.id, { mensen: [], deel: b.mensen, mist: 'Rijdt naar de nieuwe post' });
   }
   return uit;
 }
@@ -762,6 +797,7 @@ export function mistLes(w: Wagen, b: Bezet | undefined): Spec | undefined {
 }
 export const schoolPrijs = (d: Dienst): number => regels().schoolPrijs?.[d] ?? SCHOOLPRIJS;
 export const schoolVoor = (k: Korps, nl: Nederland, d: Dienst): School =>
+  (k.scholen?.[d] && nl.school.find((s) => s.d === d && s.naam === k.schoolplek?.[d])) ||
   nl.school
     .filter((s) => s.d === d)
     .reduce((a, b) => (afstandM(k.basis.ll, a.ll) <= afstandM(k.basis.ll, b.ll) ? a : b));
@@ -867,7 +903,7 @@ function gebruikt(k: Korps, ids: string[], c: number, bez: Map<string, Bezet>): 
     if (!w) continue;
     w.slijt = Math.min(100, (w.slijt ?? 0) + plus().slijt);
     // Een ploeg die net is gaan oefenen, deed deze melding nog wel.
-    for (const m of (w.oefen ? bez.get(w.id)?.deel : bez.get(w.id)?.mensen) ?? []) {
+    for (const m of (w.oefen || w.reis ? bez.get(w.id)?.deel : bez.get(w.id)?.mensen) ?? []) {
       const p = k.mensen.find((x) => x.id === m.id);
       if (p) p.xp = Math.min(9999, veiligeXp(p) + Math.max(1, Math.round(c)));
     }
@@ -1123,6 +1159,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Verplaats eerst de voertuigen en mensen van deze post.');
       if (k.posten.length <= 1) return f('Je hebt minstens één post nodig.');
       k.posten = k.posten.filter((x) => x !== p.id);
+      if (k.platform) k.platform = k.platform.filter((x) => x !== p.id);
       zetVak(k, p.id, null);
       return { k };
     }
@@ -1150,6 +1187,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Deze uitvoering bestaat niet.');
       if (a.type && !plus()[`${a.type}Aan`]) return f(`${wagenNaam(a)} is nu niet te koop.`);
       if (!magOp(a.rol, p.soort)) return f(`${ROL[a.rol]} kan niet op deze post staan.`);
+      if (!kanLanden(k, a.rol, p.id)) return f(GEENPLATFORM);
       if (nogTot(k, a.rol)) return f(`${ROL[a.rol]} komt vrij na nog ${nogTot(k, a.rol)} betaalde meldingen.`);
       const b = wagenPrijs(k, a.rol, nu, a.type),
         nee = vol(k, 'wagen', !magGratis(a.rol, a.type));
@@ -1298,7 +1336,12 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         if (!w || !magOp(w.rol, p.soort)) return f('Dit voertuig kan niet op die post staan.');
         if (w.post === p.id) return { k };
         if (w.oefen) return f(`${w.id} oefent nog.`);
-        const mee = zitOp(k, w);
+        if (w.reis) return f(`${w.id} is nog onderweg.`);
+        if (!kanLanden(k, w.rol, p.id)) return f(GEENPLATFORM);
+        const mee = zitOp(k, w),
+          oud = nl.opPost.get(w.post);
+        if (plus().verhuisAan && oud)
+          w.reis = { van: w.post, start: nu, klaar: nu + reisMin(w, oud.ll, p.ll) * 60_000 };
         w.post = p.id;
         for (const m of mee) {
           m.post = p.id;
@@ -1351,12 +1394,26 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       m.wagen = w.id;
       return { k };
     }
+    case 'platform': {
+      const p = post(a.id);
+      if (!p || p.soort !== 'po') return f('Kies een politiebureau van jezelf.');
+      if (!plus().platformAan) return f('Een platform is nu niet nodig.');
+      if (k.platform?.includes(p.id)) return f('Dit bureau heeft al een helikopterplatform.');
+      const b = platformPrijs(nu);
+      if (k.geld < b) return arm(b);
+      k.platform = [...(k.platform ?? []), p.id];
+      boekt(k, nu, `Helikopterplatform ${p.plaats}`, -b, 'posten');
+      return { k };
+    }
     case 'school': {
       if (!(['po', 'br', 'am'] as Dienst[]).includes(a.dienst)) return f('Kies een geldige hulpdienst.');
       if (k.scholen?.[a.dienst]) return f('Je hebt al een opleidingscentrum voor deze dienst.');
+      const plek = a.plek === undefined ? undefined : nl.school.find((s) => s.d === a.dienst && s.naam === a.plek);
+      if (a.plek !== undefined && !plek) return f('Kies een opleidingscentrum van deze dienst.');
       const b = schoolPrijs(a.dienst);
       if (k.geld < b) return arm(b);
       k.scholen = { ...k.scholen, [a.dienst]: true };
+      if (plek) k.schoolplek = { ...k.schoolplek, [a.dienst]: plek.naam };
       boekt(k, nu, 'Opleidingscentrum ' + DIENST[a.dienst], -b, 'opleiding');
       return { k };
     }
@@ -1743,6 +1800,7 @@ export function doeBeheer(
       if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id))
         return f('Haal eerst de voertuigen en mensen van deze post weg.');
       k.posten = k.posten.filter((x) => x !== p.id);
+      if (k.platform) k.platform = k.platform.filter((x) => x !== p.id);
       zetVak(k, p.id, null);
       nieuws(`De beheerder sloot ${p.naam}.`);
       return { k, wat: `Post weggehaald: ${p.naam}` };

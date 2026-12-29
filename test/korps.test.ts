@@ -291,6 +291,9 @@ describe('korps', () => {
         .sort();
     k = goed({ ...k, geld: 50_000 }, { d: 'post', id: po.id });
     k = goed(k, { d: 'zet', wat: 'wagen', id: w.id, post: po.id });
+    // Hij rijdt er eerst heen, en is daarna met dezelfde ploeg weer inzetbaar.
+    expect(bemanning(k).get(w.id)).toMatchObject({ mensen: [], mist: 'Rijdt naar de nieuwe post' });
+    k = werkBij(k, k.wagens.find((x) => x.id === w.id)!.reis!.klaar);
     expect(
       bemanning(k)
         .get(w.id)!
