@@ -7,7 +7,7 @@ import { plus, realismeRegels } from '../regels';
 import { heliVondst } from '../drone';
 import { waterStraks } from '../water';
 import { eenheid, kans, noteer } from './basis';
-import { goedePlek, nodigNu, tekort } from './kiezen';
+import { gaatWeg, goedePlek, nodigNu, tekort } from './kiezen';
 import { patienten } from './patient';
 import { praat } from './porto';
 import type { Incident, Spel, Zaak } from './types';
@@ -65,7 +65,7 @@ export function stapMeevaller(s: Spel, z: Zaak, m: Melding, w: Waar, incs: Incid
   const mee = incs.filter((x) => goedePlek(x, w)),
     er = mee.flatMap((x) => x.eenheden.map((q) => ({ i: x, e: eenheid(s, q) }))).filter(({ e }) => e.status === 'TP'),
     dienst = (d: string): { i: Incident; e: Eenheid } | undefined =>
-      er.find(({ e }) => ROLDIENST[vast(e.id).rol] === d);
+      er.find(({ i, e }) => !gaatWeg(i, e.id) && ROLDIENST[vast(e.id).rol] === d);
   // Alleen wie er verstand van heeft, kan zeggen dat het meevalt.
   const spreker = dienst(soort(m.soort[0]).dienst);
   if (!spreker || (patienten(s, z.id).length && !dienst('am'))) return;

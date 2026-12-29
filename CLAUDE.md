@@ -183,6 +183,7 @@
 - `test/duurproef.test.ts` laat een speler uren willekeurig klikken en kijkt of er niemand vast komt te zitten; `test/korpsproef.test.ts` doet dat met kopen en aannemen. Een nieuwe actie komt in die lijsten.
 - Een slottekst noemt nooit een eenheid die er niet was: `watErWas()` (`src/spel/afloop.ts`) kiest een andere tekst. Noemt een nieuwe melding een hond, helikopter of andere eenheid in de afloop, zet hem dan in `ANDERS`.
 - Vindt alleen de politiehelikopter iemand (`Zaak.vond`), dan meldt hij dat en wacht hij op een eenheid op de grond. Een helikopter rondt een zoektocht nooit zelf af.
+- Zegt een eenheid dat hij teruggaat (`Incident.niets`), dan voert hij het woord niet meer en telt hij niet als eerste. Is hij later toch nodig, dan blijft hij.
 - Stuurt het beheer een melding (`src/ui/beheer-stuur.ts`), dan bepaalt `Zaak.maat` (`src/spel/ergermaat.ts`) of die erger wordt. Dat veld is geheim voor medespelers.
 - Het scherm na de dienst staat in `src/ui/rapport.ts`. De knop terug blijft bovenaan staan, hoeveel meldingen er ook zijn.
 - Het testcentrum in het beheer (`src/ui/beheer-test.ts`) speelt meldingen na met `proefId()` en stuurt niets naar spelers. Een melding met een eigen verloop hoort niet bij `proefbaar()`.

@@ -136,6 +136,9 @@ export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
   });
 };
 
+/** Zei deze eenheid dat hij hier niets kan doen en teruggaat? Dan vraagt en meldt hij niets meer. */
+export const gaatWeg = (i: Incident, id: string): boolean => !!i.niets?.includes(id);
+
 /** Hulp om iemand te zoeken: een hond, soms met meer mensen, een boot of een helikopter. */
 const ZOEKT: Nodigrol[] = ['HG', 'NH', 'VK', 'KM', 'WO', 'TS', 'HEP'];
 const isHond = (x: Nodig): boolean => x.rol.every((r) => r === 'HG');

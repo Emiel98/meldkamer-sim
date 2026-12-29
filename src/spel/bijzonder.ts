@@ -315,7 +315,7 @@ const beantwoord = (s: Spel, i: Incident, soort: string): void => {
     }
 };
 const erBij = (s: Spel, i: Incident): Eenheid | undefined =>
-  i.eenheden.map((x) => eenheid(s, x)).find((e) => e.status === 'TP');
+  i.eenheden.map((x) => eenheid(s, x)).find((e) => e.status === 'TP' && !i.niets?.includes(e.id));
 /** Zet het incident een maat groter en zoekt meteen wie er nog bij moet. */
 export function schaalOp(s: Spel, r: Routes, i: Incident, x: number, wie: string): void {
   if (i.status !== 'open' || !i.plek || x < 1 || x > 3 || x <= (i.schaal ?? 0)) return;

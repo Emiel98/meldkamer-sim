@@ -205,6 +205,7 @@ export interface Incident {
   /** aantal keer om hulp gevraagd */ keer?: number;
   /** eenheden gaan zonder de rest verder */ zonder?: boolean;
   overbodig: number;
+  /** eenheden die zeiden dat ze weer teruggaan; zij voeren het woord niet meer */ niets?: string[];
   ingezet: string[];
   /** je gaf door wat de melder vertelde */ gebrieft?: boolean;
   /** een voertuig viel onderweg uit: wanneer dat was, en wanneer het er had moeten zijn */ uitval?: {

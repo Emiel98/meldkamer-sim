@@ -125,6 +125,20 @@ describe('wie er niets kan doen', () => {
     loop(s, 30);
     expect(gezegd(s, ts).join(' ')).toContain('genoeg eenheden');
   });
+  it('voert daarna het woord niet meer, en gaat echt weg', async () => {
+    const { s, i } = begin('burenruzie'),
+      hep = rol(s, 'HEP'),
+      nh = rol(s, 'NH');
+    await daar(s, i, hep);
+    loop(s, 250);
+    expect(gezegd(s, hep)).toHaveLength(1);
+    await daar(s, i, nh);
+    loop(s, 40);
+    expect(gezegd(s, nh).length).toBeGreaterThan(0);
+    loop(s, 60);
+    expect(gezegd(s, hep)).toHaveLength(1);
+    expect(eenheid(s, hep).incident).not.toBe(i.id);
+  });
 });
 
 describe('de afloop noemt alleen wie er was', () => {

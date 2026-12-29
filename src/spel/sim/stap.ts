@@ -45,6 +45,7 @@ import { bel, draaiVerhaal, ophangen, zegtBeller, spontaneBeller } from './gespr
 import {
   aanwezig,
   aanwezigen,
+  gaatWeg,
   goedePlek,
   laterTekst,
   laterVan,
@@ -262,8 +263,17 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     }
   }
   if (e.status === 'TP' && i && e.tot !== undefined && s.tijd >= e.tot) {
-    noteer(s, i, 'SYS', `${e.id} was niet nodig en is weer vrij`);
-    los(s, r, i, e);
+    const { z, m, w } = zaakVan(s, i.zaak);
+    // Is er intussen meer hulp nodig en kan deze eenheid dat, dan blijft hij.
+    if (i.niets?.includes(e.id) && !m.buiten && goedePlek(i, w) && blijft(s, z, e)) {
+      i.niets = i.niets.filter((x) => x !== e.id);
+      i.overbodig = Math.max(0, i.overbodig - 1);
+      delete e.tot;
+      praat(s, e, 'Wij zijn hier toch nodig, dus wij blijven.', { incident: i.id });
+    } else {
+      noteer(s, i, 'SYS', `${e.id} was niet nodig en is weer vrij`);
+      los(s, r, i, e);
+    }
   }
   if (e.status === 'OV' && e.tot !== undefined && s.tijd >= e.tot) {
     delete e.wachtCel;
@@ -306,6 +316,14 @@ const komers = (s: Spel, i: Incident, z: Zaak): Vast[] =>
     ]),
   ].map(vast);
 const komenEr = (s: Spel, i: Incident, z: Zaak): Nodigrol[] => komers(s, i, z).flatMap(rollenVan);
+/** Is er zonder deze eenheid minder van wat er nu nodig is? */
+const blijft = (s: Spel, z: Zaak, e: Eenheid): boolean => {
+  const tel = (l: { n: number }[]): number => l.reduce((a, x) => a + x.n, 0),
+    met = aanwezigen(s, z),
+    nodig = nodigNu(z),
+    rollen = (l: Vast[]): Nodigrol[] => l.flatMap(rollenVan);
+  return tel(tekort(nodig, rollen(met.filter((x) => x.id !== e.id)))) > tel(tekort(nodig, rollen(met)));
+};
 /** Zoveel seconden zoekt de helikopter zelf als niemand met de camera meekijkt. */
 const ZOEKTZELF = 150;
 /** Alleen de helikopter is er. Die kan zoeken en vinden, maar niet landen. Tot er iemand op de grond is, wacht hij en vraagt hij erom. Geeft waar zolang hij wacht. */
@@ -376,9 +394,12 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     // Bij een zoektocht telt de helikopter niet als de eerste op de grond.
     grond = (x: string): boolean => !zoekt || vast(x).rol !== 'HEP',
     ter = incs.flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'),
-    wie = ter.find(grond) ?? ter[0],
+    // Wie zei dat hij teruggaat, voert het woord niet meer. Alleen als er niets meer nodig is, rondt hij het nog af.
+    weg = (x: string): boolean => incs.some((q) => gaatWeg(q, x)) && nodigNu(z).length > 0,
+    praters = ter.filter((x) => !weg(x)),
+    wie = praters.find(grond) ?? praters[0],
     eerste = wie ? eenheid(s, wie) : undefined;
-  const tijden = Object.entries(i.terplaatse),
+  const tijden = Object.entries(i.terplaatse).filter(([x]) => !weg(x)),
     beneden = tijden.filter(([x]) => grond(x)),
     sinds = (beneden.length ? beneden : tijden).map(([, t]) => t).sort((a, b) => a - b)[0];
   if (incs[0] === i) stapDrone(s, i, z, m, eerste, sinds);
@@ -618,6 +639,8 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   }
   const al = i.eenheden
       .filter((id) => id !== e.id && i.terplaatse[id] !== undefined && eenheid(s, id).status === 'TP')
+      // Wie zo weer weggaat, telt niet: de volgende vertelt dan wat er aan de hand is.
+      .filter((id) => !gaatWeg(i, id))
       .map((id) => vast(id))
       .filter((x) => !boven(x)),
     pat = patienten(s, z.id),
@@ -642,6 +665,7 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       praat(s, e, 'Wij helpen hier mee met de patiënt, dan kan de ambulance eerder weg.', { incident: i.id });
     else if (!LEIDING.includes(rol) && rol !== 'RR') {
       i.overbodig++;
+      (i.niets ??= []).push(e.id);
       e.tot = s.tijd + 300;
       // Is er nog niemand, dan is er ook niet genoeg: deze eenheid kan hier alleen zelf niets doen.
       const eerste = !i.eenheden.some((id) => id !== e.id && i.terplaatse[id] !== undefined);
@@ -699,7 +723,8 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
 export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {
   const mee = s.incidenten.filter((x) => x.zaak === i.zaak && x.status === 'open'),
     er = mee.flatMap((x) => x.eenheden).filter((x) => eenheid(s, x).status === 'TP'),
-    wie = er.find((x) => vast(x).rol !== 'HEP') ?? er[0];
+    blijvers = er.filter((x) => !mee.some((q) => gaatWeg(q, x))),
+    wie = blijvers.find((x) => vast(x).rol !== 'HEP') ?? blijvers[0] ?? er[0];
   const brengt = m.verdacht
     ? verdeel(
         mee
