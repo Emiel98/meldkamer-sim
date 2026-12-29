@@ -12,6 +12,7 @@ import {
   type KorpsActie,
   type Spec,
 } from '../src/spel/korps';
+import { UITVOERING, UITVOERINGEN } from '../src/spel/uitvoering';
 import { NL } from '../src/spel/nederland';
 import type { Dienst, Rol } from '../src/spel/eenheden';
 
@@ -66,6 +67,7 @@ describe(
               { d: 'wagen', rol: een(Object.keys(WAGEN) as Rol[])!, post },
               { d: 'aanname', dienst: d, id: een(k.soll[d])?.id ?? BASIS_AANNAME, post },
               { d: 'aanname', dienst: d, id: BASIS_AANNAME, post },
+              ...(([type]) => [{ d: 'wagen', rol: UITVOERING[type].rol, type, post } as const])([een(UITVOERINGEN)!]),
               { d: 'verkoop', id: wagen },
               { d: 'ontsla', id: mens },
               { d: 'zet', wat: 'mens', id: mens, post },

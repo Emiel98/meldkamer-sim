@@ -1,3 +1,5 @@
+import { waterTekst } from '../spel/tank';
+import { VUUR } from '../spel/water';
 import { droneknop } from './drone';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -435,7 +437,7 @@ export function inzetDelen(
                 Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) ||
                 (i.plek ? tijdNaar(x, a, i) - tijdNaar(x, b, i) : 0),
             );
-          return html`<div class="diensttitel ${d}">${DIENST[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || routes(e.plek, i.plek)) ? '' : '± '}${minuten(tijdNaar(x, e, i))}` : ''}</span></button>`)}${bezet(x, i, d)}`;
+          return html`<div class="diensttitel ${d}">${DIENST[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || routes(e.plek, i.plek)) ? '' : '± '}${minuten(tijdNaar(x, e, i))}` : ''}</span></button>`)}${bezet(x, i, d)}`;
         })}`,
   };
 }

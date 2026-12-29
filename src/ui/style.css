@@ -3402,6 +3402,19 @@ small.klaar {
   color: var(--s);
   font-size: 14px;
 }
+b.water {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #9fd0ff;
+  font-weight: 600;
+}
+b.water svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
 .vak.les {
   overflow: visible;
 }
@@ -3437,6 +3450,12 @@ small.klaar {
 .grootwagen small {
   display: block;
   font-size: 15px;
+}
+dialog small.mist {
+  color: #9a4a00 !important;
+}
+dialog small.klaar {
+  color: #14703a !important;
 }
 .knop.tussen {
   justify-content: space-between;

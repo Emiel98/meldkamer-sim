@@ -1,13 +1,13 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, ROL, STATUS, vast, vliegt, type Eenheid } from '../spel/eenheden';
+import { DIENST, DIENSTEN, STATUS, vast, vliegt, type Eenheid } from '../spel/eenheden';
 import { RIJWIJZE } from '../spel/route';
 import { soort } from '../spel/meldingen';
 import { SURVROLLEN } from '../spel/bijzonder';
 import { plek } from '../spel/gebied';
 import { hierna, incidentNu, kanHierna, klok, verwacht, vrij, type Opdracht, type Spel } from '../spel/sim';
-import { plus } from '../spel/regels';
-import { liters } from '../spel/water';
+import { waterTekst } from '../spel/tank';
+import { wagenNaam } from '../spel/korps';
 import { ritknopEen } from './rit';
 import { rondesHier } from './rondes';
 import { patient } from './incident';
@@ -112,7 +112,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
     berichten = x.porto.filter((q) => q.eenheid === id).slice(-6),
     antw = berichten.findLast((q) => magAntwoord(x, q));
   const doe = (wat: Opdracht) => () => stuur({ d: 'opdracht', eenheid: id, wat });
-  return html`<div class="eenkop">${statusVlak(e.status, e.id)}<div><b>${v.naam}</b><small>${ROL[v.rol]}, standplaats ${plekNaam(v.thuis)}${v.uren ? `. Dienst van ${v.uren[0]}:00 tot ${v.uren[1] % 24}:00` : ''}</small></div></div>
+  return html`<div class="eenkop">${statusVlak(e.status, e.id)}<div><b>${v.naam}</b><small>${wagenNaam(v)}, standplaats ${plekNaam(v.thuis)}${v.uren ? `. Dienst van ${v.uren[0]}:00 tot ${v.uren[1] % 24}:00` : ''}</small></div></div>
     <p>${e.stuk ? `Staat in de garage, nog ${Math.max(1, Math.round((e.stuk - x.tijd) / 60))} min` : STATUS[e.status].naam}${e.rit ? `, over ${over(x, id) || `${Math.max(1, Math.round((e.rit.begon + e.rit.duur - x.tijd) / 60))} min`} bij ${plekNaam(e.rit.naar)}${e.kmu ? `. Rijdt nu ${e.kmu} km/u${e.rit.prio && !vliegt(v.rol) ? `, ${RIJWIJZE[e.rit.prio].toLowerCase()}` : ''}` : ''}` : `, ${plekNaam(e.plek)}`}${
       i
         ? html`. Incident <button class="koppeling" @click=${() => {
@@ -121,7 +121,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
             naarScherm(2);
           }}>${i.id}, ${i.soort ? soort(i.soort).naam : 'soort onbekend'}</button>`
         : nothing
-    }${plus().waterAan && liters(v.rol) ? html`. Heeft ${liters(v.rol).toLocaleString('nl-NL')} liter water bij zich` : nothing}</p>
+    }${waterTekst(v) ? html`. Water: ${waterTekst(v)}` : nothing}</p>
     ${hierna(x, e).length ? html`<p>Daarna: ${hierna(x, e).map((q, n) => html`${n ? ', ' : ''}${q.id}, ${q.soort ? soort(q.soort).naam.toLowerCase() : 'soort onbekend'}${((w) => (w ? `, aankomst rond ${klok(x, x.tijd + w.aan, false)}` : ''))(verwacht(x, e, q))} <button class="koppeling" @click=${() => stuur({ d: 'hierna', incident: q.id, eenheid: id })}>Haal weg</button>`)}</p>` : nothing}
     ${ritknopEen(e) === nothing ? nothing : html`<div class="opdrachten">${ritknopEen(e)}</div>`}
     ${e.sa ? html`<div class="wil ${e.sa.some((q) => q.urgent) ? 'dringend' : ''}"><div><b>Wil iets zeggen</b><small>${e.sa.length > 1 ? `${e.sa.length} berichten` : 'Eén bericht'}</small></div><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button></div>` : nothing}

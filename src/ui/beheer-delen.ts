@@ -16,6 +16,7 @@ import {
   POSTSOORT,
   SPECS,
   WAGEN,
+  wagenNaam,
   type Korps,
   type Spec,
 } from '../spel/korps';
@@ -75,6 +76,8 @@ import { LAAG, laadNL, mensen, norm } from './korps';
 import { Landkaart, type Merk } from './landkaart';
 import { vraagServer } from './net';
 import { cijferKlas, getal, segment, venster, ververs } from './staat';
+import { waterTekst } from '../spel/tank';
+import { UITVOERING, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
 import { tekening } from './voertuig';
 
 export { toegangscherm };
@@ -499,15 +502,23 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               })}>${open ? 'Klaar' : 'Aanpassen'}</button>`
             : nothing
         }</h2>
-        ${w.length ? html`<h3>Voertuigen</h3><div class="kvakken">${w.map((x) => html`<div class="kvak">${tekening(x.rol)}<span><b>${x.id}</b><small>${ROL[x.rol]}</small>${bez.get(x.id)?.mist ? html`<small class="mist">${bez.get(x.id)!.mist}</small>` : nothing}</span>${open ? weg(`w${x.id}`, { d: 'wagenweg', id: x.id }, x.id) : nothing}</div>`)}</div>` : nothing}
+        ${w.length ? html`<h3>Voertuigen</h3><div class="kvakken">${w.map((x) => html`<div class="kvak">${tekening(x.rol, x.type)}<span><b>${x.id}</b><small>${wagenNaam(x)}${waterTekst(x) ? `, ${waterTekst(x)}` : ''}</small>${bez.get(x.id)?.mist ? html`<small class="mist">${bez.get(x.id)!.mist}</small>` : nothing}</span>${open ? weg(`w${x.id}`, { d: 'wagenweg', id: x.id }, x.id) : nothing}</div>`)}</div>` : nothing}
         ${m.length ? html`<h3>Mensen</h3><div class="kvakken">${m.map((x) => html`<div class="kvak"><span><b>${x.naam}</b><small>${x.les ? `Op opleiding: ${OPLEIDING[x.les.spec].naam.toLowerCase()}` : x.spec.length ? x.spec.map((s) => OPLEIDING[s].titel).join(', ') : 'Basisopleiding'}</small></span>${open ? weg(`m${x.id}`, { d: 'mensweg', id: x.id }, x.naam) : nothing}</div>`)}</div>` : nothing}${!w.length && !m.length ? leeg('Deze post is leeg.') : nothing}
         ${
           open
             ? html`<div class="geefrij">${kies(
                 `w${id}`,
-                (Object.keys(WAGEN) as Rol[]).filter((r) => magOp(r, p.soort)).map((r) => [r, ROL[r]]),
+                (Object.keys(WAGEN) as Rol[])
+                  .filter((r) => magOp(r, p.soort))
+                  .flatMap((r): [string, string][] => [
+                    [r, ROL[r]],
+                    ...uitvoeringenVan(r).map((u): [string, string] => [`${r}:${u}`, UITVOERING[u].naam]),
+                  ]),
                 'Kies een voertuig',
-              )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => pas({ d: 'wagen', rol: v.geef[`w${id}`] as Rol, post: id })}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
+              )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => {
+                const [rol, type] = v.geef[`w${id}`].split(':') as [Rol, Uitvoering?];
+                pas({ d: 'wagen', rol, ...(type ? { type } : {}), post: id });
+              }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => OPLEIDING[s].d === d).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
                 p.soort === 'he'
                   ? nothing
                   : html`<div class="blok">${segment<Vak | ''>(

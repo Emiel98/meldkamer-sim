@@ -71,6 +71,11 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
 - **Bijzondere voertuigen:** de Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot hebben eigen meldingen. Die komen pas als je het voertuig hebt en er opgeleide mensen op zitten. De politiehelikopter raakt een vluchtende auto niet kwijt.
 - **Water:** een tankautospuit heeft 2.000 liter bij zich, een watertankwagen 12.000. Een grote brand vraagt meer dan de eerste wagens hebben. Bij **Opschalen** zie je hoeveel er is en hoeveel er onderweg is. Is het te weinig, dan duurt het blussen langer.
+- **Uitvoeringen:** van de brandweerwagens zijn er meer soorten te koop, elk met een eigen tank, ploeg, prijs en tijd. Bij een melding telt zo'n wagen als zijn gewone soort.
+  - Telt als tankautospuit: snelle blusauto (500 liter, twee mensen), terreinspuit (3.000), natuurbrandwagen (4.000) en crashtender (10.000).
+  - Telt als hoogwerker: autoladder.
+  - Telt als watertankwagen: waterbak (10.000 liter), slangenwagen (15% meer water) en dompelpomp (25% meer water). De laatste twee hebben zelf geen water; ze halen meer uit wat er al is.
+- **Voertuigen instellen:** bij **Acties, Extra, Voertuigen** staat van elk brandweervoertuig hoeveel liter erin zit, en van alle voertuigen hoeveel mensen erop zitten. Van elke uitvoering stel je ook de prijs en de uitruktijd in, en of hij te koop is. De prijs van de gewone voertuigen staat bij **Geld en groei, Prijzen**.
 - **Diensttijden:** open een voertuig en kies van hoe laat tot hoe laat het rijdt. Er moet altijd één voertuig de hele dag rijden.
 - **Te veel eenheden:** extra voertuigen van de juiste soort maken het werk eerder klaar, maar per eenheid te veel gaat er iets van je salaris af. Het beheer stelt het bedrag per dienst in bij **Prijzen**.
 - **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.

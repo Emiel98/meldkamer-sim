@@ -169,7 +169,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
               waterMaal(
                 z,
                 m,
-                mee.map((x) => vast(x.id).rol),
+                mee.map((x) => vast(x.id)),
               ),
           ) *
             korter(s) *

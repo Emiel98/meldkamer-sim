@@ -1,16 +1,17 @@
 import { schaalInzet } from './bijzonder';
-import { type Rol, vast } from './eenheden';
+import { vast, type Vast } from './eenheden';
 import type { Melding, Nodig, SoortId } from './meldingen';
 import { bijElkaar } from './nodig';
 import { plus } from './regels';
-import { aanwezig, nodigNu, tekort } from './sim/kiezen';
+import { type Bron, liters, literSom } from './tank';
+import { aanwezigen, nodigNu, tekort } from './sim/kiezen';
 import { kanRol } from './sim/rooster';
 import { noteer } from './sim/basis';
 import { praat } from './sim/porto';
 import type { Incident, Spel, Zaak } from './sim/types';
 
 /** Water bij grote branden: elke wagen heeft liters bij zich, en de speler zorgt dat er genoeg is. */
-const VUUR: SoortId[] = [
+export const VUUR: SoortId[] = [
   'brandwoning',
   'brandklein',
   'schuur',
@@ -23,9 +24,6 @@ const VUUR: SoortId[] = [
 /** Zoveel seconden kijkt de ploeg eerst zelf, voordat hij om water vraagt. */
 const KIJKT = 40;
 
-/** Zoveel liter heeft dit voertuig bij zich. */
-export const liters = (rol: Rol): number => (rol === 'TS' ? plus().waterTS : rol === 'WT' ? plus().waterWT : 0);
-export const literSom = (l: Rol[]): number => l.reduce((a, r) => a + liters(r), 0);
 /** Zoveel liter vraagt deze brand als hij zo groot is. Nul als water hier niet telt. */
 export function waterNodig(m: Melding, fase: number): number {
   const p = plus();
@@ -34,14 +32,14 @@ export function waterNodig(m: Melding, fase: number): number {
     groot = m.groot && fase ? [0, p.water1, p.water2, p.water3][fase] : 0;
   return Math.max(natuur, groot);
 }
-/** Hoeveel watertankwagens er bij moeten, als de tankautospuiten die hier horen te weinig bij zich hebben. */
+/** Hoeveel watertankwagens er bij moeten, als de voertuigen die hier horen te weinig bij zich hebben. */
 export function waterWagens(m: Melding, fase: number): number {
   const wil = waterNodig(m, fase);
   if (!wil) return 0;
   const l: Nodig[] = [...m.nodig, ...(m.later?.nodig ?? [])];
   for (let x = 1; x <= fase; x++) l.push(...schaalInzet(x, m.soort[0]));
-  const ts = bijElkaar(l).reduce((n, x) => n + (x.rol[0] === 'TS' ? x.n : 0), 0);
-  return Math.max(0, Math.ceil((wil - ts * plus().waterTS) / plus().waterWT));
+  const er = bijElkaar(l).reduce((n, x) => n + (x.rol[0] === 'WT' ? 0 : x.n * liters(x.rol[0])), 0);
+  return Math.max(0, Math.ceil((wil - er) / plus().waterWT));
 }
 /** De watertankwagens die hier nu of straks nodig zijn. Zo stuurt niemand ze te vroeg terug. */
 export const waterStraks = (m: Melding): Nodig[] => {
@@ -49,7 +47,7 @@ export const waterStraks = (m: Melding): Nodig[] => {
   return n ? [{ rol: ['WT'], n }] : [];
 };
 /** Zoveel keer zo lang duurt het blussen met te weinig water. */
-export function waterMaal(z: Zaak, m: Melding, rollen: Rol[]): number {
+export function waterMaal(z: Zaak, m: Melding, rollen: Bron[]): number {
   const wil = waterNodig(m, z.groot?.fase ?? 0);
   if (!wil) return 1;
   return 1 + (Math.max(0, 1 - literSom(rollen) / wil) * plus().waterTraag) / 100;
@@ -62,20 +60,20 @@ export function stapWater(
   z: Zaak,
   m: Melding,
   sinds: number | undefined,
-  /** wie er is of nog komt */ komt: Rol[],
+  /** wie er is of nog komt */ komt: Vast[],
 ): boolean {
   const fase = z.groot?.fase ?? 0,
     wil = waterNodig(m, fase),
     // Alleen de brandweer weet hoeveel water er is. Tot die er is, vraagt niemand erom.
-    eerste = s.eenheden.find((e) => e.incident === i.id && e.status === 'TP' && liters(vast(e.id).rol) > 0);
+    eerste = s.eenheden.find((e) => e.incident === i.id && e.status === 'TP' && liters(vast(e.id)) > 0);
   if (!wil || !eerste || sinds === undefined || (z.water && z.water.fase >= fase)) return false;
   if (s.tijd - Math.max(sinds, z.laterGemeld ?? 0, z.groot?.op ?? 0) < KIJKT) return true;
   z.water = { fase, wil };
   const n = waterWagens(m, fase),
-    er = literSom(aanwezig(s, z));
+    er = literSom(aanwezigen(s, z));
   if (!n) return false;
-  // Met genoeg tankautospuiten lukt het ook.
-  if (literSom(komt.filter((x) => x !== 'WT')) >= wil) return false;
+  // Met genoeg water in de andere voertuigen lukt het ook.
+  if (literSom(komt.filter((x) => x.rol !== 'WT')) >= wil) return false;
   const al = nodigNu(z).some((x) => x.rol.includes('WT') && x.n >= n);
   if (!kanRol(['WT'])) {
     if (er < wil)
@@ -89,9 +87,22 @@ export function stapWater(
   i.compleet = i.klaarOp = undefined;
   const mist = tekort(
     nodigNu(z).filter((x) => x.rol.includes('WT')),
-    komt,
+    komt.map((x) => x.rol),
   );
-  if (!mist.length) return false;
+  if (!mist.length) {
+    // Er komt wel watertransport, maar met deze uitvoering is het nog te weinig.
+    const straks = literSom(komt);
+    if (straks < wil && komt.some((x) => x.rol === 'WT' && x.type))
+      praat(
+        s,
+        eerste,
+        `Met wat er komt hebben wij ${liter(straks)} water en er is ${liter(wil)} nodig. Stuur meer water, anders duurt het blussen langer.`,
+        {
+          incident: i.id,
+        },
+      );
+    return false;
+  }
   noteer(s, i, 'SYS', `Er is ${liter(wil)} water nodig`);
   praat(
     s,

@@ -88,5 +88,6 @@ export const ic = {
   gsm: i(
     svg`<rect x="6" y="2.500" width="12" height="19" rx="2"/><path d="M9 7h2.500M12.500 7H15M9 11h2.500M12.500 11H15M9 15h6M11 18.500h2"/>`,
   ),
+  water: i(svg`<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>`),
   ok: i(svg`<path d="m5 12 5 5 9-10"/>`),
 };

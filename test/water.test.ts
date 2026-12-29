@@ -5,7 +5,8 @@ import { STANDAARD, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN } from '../src/spel/meldingen';
 import { STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { schat, type Routes } from '../src/spel/route';
-import { liters, literSom, waterMaal, waterNodig, waterWagens } from '../src/spel/water';
+import { liters, literSom } from '../src/spel/tank';
+import { waterMaal, waterNodig, waterWagens } from '../src/spel/water';
 import { goedeSpeler } from './hulp-spel';
 
 const R: Routes = (a, b) => schat(a, b);
@@ -19,6 +20,18 @@ describe('water bij grote branden', () => {
     expect([liters('TS'), liters('WT'), liters('AMB')]).toEqual([2000, 12000, 0]);
     zet({ waterTS: 3000 });
     expect(literSom(['TS', 'TS', 'NH'])).toBe(6000);
+  });
+  it('laat het beheer water in elk brandweervoertuig zetten, en telt dat mee', () => {
+    const rollen: Rol[] = ['HW', 'HV', 'WO', 'OVD'];
+    for (const rol of rollen) expect(liters(rol), rol).toBe(0);
+    zet({ waterHW: 500, waterHV: 1500, waterWO: 300, waterOVD: 100 });
+    expect(rollen.map(liters)).toEqual([500, 1500, 300, 100]);
+    expect(literSom(['TS', ...rollen])).toBe(4400);
+    // Met genoeg water in de wagens die er al horen, hoeft er geen watertankwagen bij.
+    const m = melding('bandenopslag');
+    expect(waterWagens(m, 3)).toBeGreaterThan(0);
+    zet({ waterTS: 20000 });
+    expect(waterWagens(m, 3)).toBe(0);
   });
   it('vraagt alleen water bij een grote brand of natuurbrand', () => {
     expect(groot.length).toBeGreaterThan(8);

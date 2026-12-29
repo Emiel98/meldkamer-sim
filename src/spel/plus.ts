@@ -1,4 +1,5 @@
 import { ROL, type Rol } from './eenheden';
+import { UITVOERING, UITVOERINGEN, type Uitvoering } from './uitvoering';
 
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
 export type Eenheidsoort = 'liter' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | '%' | 'euro' | 'cijfer';
@@ -11,9 +12,10 @@ export interface Plusveld {
   max: number;
 }
 /** Elk blad van het tabblad Extra, zodat niet alles onder elkaar staat. */
-export type Plusblad = 'delen' | 'eenheden' | 'meldingen' | 'verdienen';
+export type Plusblad = 'delen' | 'voertuigen' | 'eenheden' | 'meldingen' | 'verdienen';
 export const PLUSBLAD: Record<Plusblad, string> = {
   delen: 'Onderdelen',
+  voertuigen: 'Voertuigen',
   eenheden: 'Eenheden',
   meldingen: 'Meldingen',
   verdienen: 'Verdienen',
@@ -25,6 +27,9 @@ export type Plusgroep =
   | 'delen'
   | 'cellen'
   | 'water'
+  | 'tank'
+  | 'ploeg'
+  | `soort${Uitvoering}`
   | 'rijden'
   | 'uitruk'
   | 'ervaring'
@@ -63,6 +68,26 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
     naam: 'Water bij brand',
     uitleg: 'Een grote brand of natuurbrand vraagt meer water dan de eerste wagens bij zich hebben.',
     blad: 'delen',
+  },
+  tank: {
+    naam: 'Water in de tank',
+    uitleg: 'Zoveel liter heeft een voertuig bij zich. De andere uitvoeringen staan hieronder.',
+    blad: 'voertuigen',
+  },
+  ...(Object.fromEntries(
+    UITVOERINGEN.map((u) => [
+      `soort${u}`,
+      {
+        naam: UITVOERING[u].naam,
+        uitleg: `${UITVOERING[u].uitleg} Telt bij een melding als ${ROL[UITVOERING[u].rol].toLowerCase()}.`,
+        blad: 'voertuigen',
+      },
+    ]),
+  ) as Record<`soort${Uitvoering}`, { naam: string; uitleg: string; blad: Plusblad }>),
+  ploeg: {
+    naam: 'Mensen op een voertuig',
+    uitleg: 'Zoveel mensen moeten erop zitten. Zijn het er te weinig, dan rijdt het voertuig niet.',
+    blad: 'voertuigen',
   },
   rijden: {
     naam: 'Rijden',
@@ -123,6 +148,28 @@ export const UITRUK: Record<Rol, number> = {
   HEP: 180,
   WT: 110,
   RB: 120,
+};
+/** Zoveel mensen zitten er gewoon op een voertuig. In te stellen bij Extra, Voertuigen. */
+export const BEMAND: Record<Rol, number> = {
+  NH: 2,
+  VK: 2,
+  HG: 1,
+  OVDP: 1,
+  TS: 4,
+  HW: 2,
+  HV: 2,
+  WO: 3,
+  OVD: 1,
+  AMB: 2,
+  RR: 1,
+  ZA: 2,
+  OVDG: 1,
+  MMT: 2,
+  ME: 6,
+  AT: 4,
+  HEP: 3,
+  WT: 2,
+  RB: 3,
 };
 const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid: 'aan', gewoon: 1, min: 0, max: 1 }),
   getal = (
@@ -202,14 +249,59 @@ export const PLUSVELD = {
   },
   water: {
     waterAan: aan('Water telt mee', 'Staat dit uit, dan is er altijd genoeg.'),
-    waterTS: getal('In een tankautospuit', 'Zoveel heeft hij bij zich.', 'liter', 2000, 500, 20000),
-    waterWT: getal('In een watertankwagen', 'Zoveel heeft hij bij zich.', 'liter', 12000, 1000, 50000),
     water1: getal('Nodig bij een middelbrand', 'Zoveel moet er samen zijn.', 'liter', 4000, 0, 100000),
     water2: getal('Nodig bij een grote brand', 'Zoveel moet er samen zijn.', 'liter', 10000, 0, 100000),
     water3: getal('Nodig bij een zeer grote brand', 'Zoveel moet er samen zijn.', 'liter', 16000, 0, 100000),
     waterNatuur: getal('Nodig bij een natuurbrand', 'Alleen bij prioriteit 1.', 'liter', 6000, 0, 100000),
     waterTraag: getal('Langer blussen zonder water', 'Als er helemaal geen water is.', '%', 100, 0, 300),
   },
+  tank: {
+    waterTS: getal('In een tankautospuit', 'Zoveel heeft hij bij zich.', 'liter', 2000, 500, 20000),
+    waterWT: getal('In een watertankwagen', 'Zoveel heeft hij bij zich.', 'liter', 12000, 1000, 50000),
+    waterHW: getal('In een hoogwerker', 'Bij 0 heeft hij geen water bij zich.', 'liter', 0, 0, 20000),
+    waterHV: getal('In een hulpverleningsvoertuig', 'Bij 0 heeft hij geen water bij zich.', 'liter', 0, 0, 20000),
+    waterWO: getal(
+      'In een voertuig voor waterongevallen',
+      'Bij 0 heeft hij geen water bij zich.',
+      'liter',
+      0,
+      0,
+      20000,
+    ),
+    waterOVD: getal('In de auto van de officier', 'Bij 0 heeft hij geen water bij zich.', 'liter', 0, 0, 20000),
+  },
+  ploeg: Object.fromEntries(
+    (Object.keys(BEMAND) as Rol[]).map((r) => [
+      `ploeg${r}`,
+      getal(`${ROL[r]}: mensen`, 'Zoveel zitten erop.', 'stuks', BEMAND[r], 1, 9),
+    ]),
+  ) as Record<`ploeg${Rol}`, Plusveld>,
+  ...(Object.fromEntries(
+    UITVOERINGEN.map((u) => {
+      const x = UITVOERING[u];
+      return [
+        `soort${u}`,
+        {
+          [`${u}Aan`]: aan(`${x.naam} te koop`, 'Wie er al een heeft, houdt hem.'),
+          [`${u}Prijs`]: getal(`${x.naam}: prijs`, 'Een nieuwe kost dit.', 'euro', x.prijs, 0, 1000000),
+          [`${u}Water`]: getal(`${x.naam}: water`, 'Zoveel zit er in de tank.', 'liter', x.water, 0, 50000),
+          [`${u}Meer`]: getal(
+            `${x.naam}: meer water`,
+            'Zoveel komt er bij het water van de anderen.',
+            '%',
+            x.meer,
+            0,
+            100,
+          ),
+          [`${u}Ploeg`]: getal(`${x.naam}: mensen`, 'Zoveel zitten erop.', 'stuks', x.bemand, 1, 9),
+          [`${u}Uitruk`]: getal(`${x.naam}: uitrukken`, 'Bij prioriteit 1.', 'sec', x.uitruk, 5, 600),
+        },
+      ];
+    }),
+  ) as Record<
+    `soort${Uitvoering}`,
+    Record<`${Uitvoering}${'Aan' | 'Prijs' | 'Water' | 'Meer' | 'Ploeg' | 'Uitruk'}`, Plusveld>
+  >),
   rijden: {
     rijTijd: getal('Tijd van elke rit', 'Geldt voor alle voertuigen.', '%', 100, 25, 300),
     rijRegen: getal('Bij veel regen', 'Zo lang duurt een rit dan.', '%', 106, 100, 300),

@@ -1,3 +1,4 @@
+import type { Uitvoering } from './uitvoering';
 import type { Vak } from './vak';
 import type { LL } from './gebied';
 export type Dienst = 'po' | 'br' | 'am';
@@ -113,6 +114,7 @@ export interface Vast {
   id: string;
   dienst: Dienst;
   rol: Rol;
+  /** welke uitvoering van zijn soort; ontbreekt het, dan de gewone */ type?: Uitvoering;
   naam: string;
   thuis: string;
   /** seconden tussen alarm en wegrijden */ uitruk: number;

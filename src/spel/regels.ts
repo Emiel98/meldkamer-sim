@@ -19,6 +19,7 @@ import {
   type SeizoenId,
   type Seizoenzet,
 } from './seizoen';
+import type { Uitvoering } from './uitvoering';
 import { ARTIKELEN, artikelTekst, heleMunten, keurMunten, munten, prijsTekst, type Muntregels } from './munten';
 import { zetGewoon } from './instellingen';
 import { keurOpdracht, MAXWEEKEIGEN, opdrachtTekst, STANDAARDWEEK, type Opdracht, type WeekRegels } from './opdrachten';
@@ -818,7 +819,7 @@ export const bedrag = euro;
 /* ---------- Het korps van een speler aanpassen ---------- */
 export type BeheerActie =
   | { d: 'geld'; b: number; reden: string }
-  | { d: 'wagen'; rol: Rol; post: string }
+  | { d: 'wagen'; rol: Rol; type?: Uitvoering; post: string }
   | { d: 'wagenweg'; id: string }
   | { d: 'mens'; dienst: Dienst; spec?: Spec; post: string }
   | { d: 'mensweg'; id: string }

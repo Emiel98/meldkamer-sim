@@ -53,6 +53,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `6f5cd45` | Gespecialiseerde posten | Geslaagd | Geslaagd |
 | `9ca7d0c` | Inzetvoorstellen delen met een link | Geslaagd | Geslaagd |
 | `c428cde` | Seizoensacties | Geslaagd | Geslaagd |
+| `706bdc6` | Munten, zonder echte betaling | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

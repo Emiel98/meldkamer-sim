@@ -3,7 +3,18 @@ import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { droneMaal, stapDrone } from '../drone';
 import { stapWater, waterMaal, waterStraks } from '../water';
-import { DIENST, type Eenheid, heeftDienst, LEIDING, type Rol, ROLDIENST, STATUS, vast, vloot } from '../eenheden';
+import {
+  DIENST,
+  type Eenheid,
+  heeftDienst,
+  LEIDING,
+  type Rol,
+  ROLDIENST,
+  STATUS,
+  vast,
+  type Vast,
+  vloot,
+} from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { TWEEDE } from '../lastig';
 import { korter, lesTik } from '../les';
@@ -26,6 +37,7 @@ import { stapMeevaller } from './meevaller';
 import { bel, draaiVerhaal, ophangen, zegtBeller, spontaneBeller } from './gesprek';
 import {
   aanwezig,
+  aanwezigen,
   goedePlek,
   laterTekst,
   NOGNODIG,
@@ -265,13 +277,14 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
   }
 }
 /** Wie er bij dit incident is of nog komt, ook wie eerst een andere melding afmaakt. */
-const komenEr = (s: Spel, i: Incident, z: Zaak): Rol[] =>
+const komers = (s: Spel, i: Incident, z: Zaak): Vast[] =>
   [
     ...new Set([
       ...i.eenheden,
       ...s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => wachtOp(s, x).map((e) => e.id)),
     ]),
-  ].map((x) => vast(x).rol);
+  ].map(vast);
+const komenEr = (s: Spel, i: Incident, z: Zaak): Rol[] => komers(s, i, z).map((x) => x.rol);
 /** Eén incident: patiënten, extra hulp die nodig blijkt, en wanneer het klaar is. `gezien` onthoudt welke meldingen deze tel al aan de beurt waren. */
 function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<string>): void {
   if (i.status !== 'open') return;
@@ -317,7 +330,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   }
   if (m.later && z.laterGemeld === undefined) return;
   const loopt = incs[0] === i && stapErger(s, i, z, m, eerste, sinds),
-    dorst = incs[0] === i && stapWater(s, i, z, m, sinds, komenEr(s, i, z)),
+    dorst = incs[0] === i && stapWater(s, i, z, m, sinds, komers(s, i, z)),
     groeit = groei(s, i, z, m, eerste, sinds) || loopt || dorst;
   if (incs[0] === i) stapMeevaller(s, z, m, w, incs, sinds);
   const externen = externBij(m);
@@ -354,7 +367,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
       s.tijd +
       (alleenZorg || z.alvast !== undefined
         ? 0
-        : hooguit(m.duur * droneMaal(z) * waterMaal(z, m, aanwezig(s, z))) * korter(s) * hulpMaal(hulp));
+        : hooguit(m.duur * droneMaal(z) * waterMaal(z, m, aanwezigen(s, z))) * korter(s) * hulpMaal(hulp));
     if (eerste && i.klaarOp - s.tijd >= 120) {
       const diensten = new Set(ter.map((id) => vast(id).dienst));
       praat(

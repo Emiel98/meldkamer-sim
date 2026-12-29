@@ -2,10 +2,20 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { GRIP, isOudNieuw, gevaarBij, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
 import { type Rol, vast } from '../spel/eenheden';
 import { plus } from '../spel/regels';
-import { literSom, liters } from '../spel/water';
+import { literSom } from '../spel/tank';
 import { plek } from '../spel/gebied';
 import { soort } from '../spel/meldingen';
-import { aanwezig, eenheid, kanTerug, klok, uurNu, type Incident, type Porto, type Spel, type Zaak } from '../spel/sim';
+import {
+  aanwezigen,
+  eenheid,
+  kanTerug,
+  klok,
+  uurNu,
+  type Incident,
+  type Porto,
+  type Spel,
+  type Zaak,
+} from '../spel/sim';
 import { ic } from './icons';
 import { leidt, naarScherm, st, stuur, ui, ververs } from './staat';
 
@@ -80,12 +90,17 @@ function waterblok(x: Spel, z: Zaak): TemplateResult | typeof nothing {
   const wil = z.water?.wil;
   if (!wil || !plus().waterAan) return nothing;
   const l = (n: number): string => n.toLocaleString('nl-NL'),
-    er = literSom(aanwezig(x, z)),
-    komt = x.incidenten
-      .filter((q) => q.zaak === z.id && q.status === 'open')
-      .flatMap((q) => q.eenheden)
-      .filter((id) => ['AL', 'AR', 'UG'].includes(eenheid(x, id).status))
-      .reduce((n, id) => n + liters(vast(id).rol), 0),
+    er = literSom(aanwezigen(x, z)),
+    // Slangen en pompen maken ook van het water dat er al is meer, dus alles samen telt.
+    komt =
+      literSom([
+        ...aanwezigen(x, z),
+        ...x.incidenten
+          .filter((q) => q.zaak === z.id && q.status === 'open')
+          .flatMap((q) => q.eenheden)
+          .filter((id) => ['AL', 'AR', 'UG'].includes(eenheid(x, id).status))
+          .map(vast),
+      ]) - er,
     deel = (n: number): string => `${Math.min(100, Math.round((n / wil) * 100))}%`;
   return blok(
     'Water',
@@ -156,6 +171,10 @@ export function weervenster(x: Spel): TemplateResult {
 /* ---------- Wat er nieuw is ---------- */
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
+  [
+    'Nieuwe brandweerwagens',
+    'Je kunt nu ook een snelle blusauto, terreinspuit, natuurbrandwagen, crashtender, autoladder, waterbak, slangenwagen en dompelpomp kopen. Bij elk voertuig staat hoeveel water het bij zich heeft.',
+  ],
   [
     'Seizoensacties',
     'Rond oud en nieuw, Pasen, Koningsdag en andere dagen verzamel je iets met je meldingen, voor een ereteken dat er alleen dan is. Nu zijn het oliebollen. Je vindt het bij Voortgang.',

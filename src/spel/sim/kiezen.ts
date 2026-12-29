@@ -1,6 +1,7 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
+import { liters } from '../tank';
 import { type Eenheid, eigenVloot, type Rol, ROLVRAAG, vast, type Vast, vliegt } from '../eenheden';
 import { afstandM, plek } from '../gebied';
 import { melding, type Nodig, soort, type Waar } from '../meldingen';
@@ -54,7 +55,8 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
       rol = !rollen && ander && !kan(eigen) && kan(ander) ? ander : eigen;
     if (!rollen && !kanRol([rol])) continue;
     const over = rollen ? 1 : n - i.eenheden.filter((x) => vast(x).rol === rol).length;
-    const goed = (x: Vast) => (rollen ? rollen.includes(x.rol) : x.rol === rol),
+    const tank = (id: string): number => Number(liters(vast(id)) > 0),
+      goed = (x: Vast) => (rollen ? rollen.includes(x.rol) : x.rol === rol),
       kand = s.eenheden
         .filter((x) => mag(s, x) && goed(vast(x.id)) && !op.has(x.id))
         .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s) * 100) }))
@@ -66,7 +68,8 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Rol[]): Keus[]
           echt: !!r && !x.rit && !!r(x.plek, waar),
           uitruk: (x.status === 'OP' || x.status === 'BD' ? uitrukNaar(vast(x.id), waar) : 10) * vertrekMaal(pr),
         }))
-        .sort((a, b) => a.tijd - b.tijd);
+        // Voor watertransport gaat een wagen met een tank voor een slangenwagen of pomp.
+        .sort((a, b) => (rol === 'WT' ? tank(b.id) - tank(a.id) : 0) || a.tijd - b.tijd);
     for (let k = 0; k < over; k++) {
       const c = kand[k];
       if (c) op.add(c.id);
@@ -148,7 +151,7 @@ export const wachtTekst = (t: string): string =>
 export const goedePlek = (i: Incident, w: Waar): boolean => i.plek === w.plek;
 
 /** Wie er is geweest of er nu staat. Een ambulance die met een patiënt vertrok, telt mee. */
-export const aanwezig = (s: Spel, z: Zaak): Rol[] =>
+export const aanwezigen = (s: Spel, z: Zaak): Vast[] =>
   [
     ...new Set([
       ...s.incidenten
@@ -157,4 +160,5 @@ export const aanwezig = (s: Spel, z: Zaak): Rol[] =>
         .filter((x) => eenheid(s, x).status === 'TP'),
       ...z.geweest,
     ]),
-  ].map((x) => vast(x).rol);
+  ].map(vast);
+export const aanwezig = (s: Spel, z: Zaak): Rol[] => aanwezigen(s, z).map((x) => x.rol);

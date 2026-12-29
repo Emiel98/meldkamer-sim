@@ -52,7 +52,14 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
         ? i.klaarOp - s.tijd
         : alleenZorg || z.alvast !== undefined
           ? 0
-          : hooguit(m.duur * droneMaal(z) * waterMaal(z, m, [...er, ...komen.map((e) => vast(e.id).rol)])) *
+          : hooguit(
+              m.duur *
+                droneMaal(z) *
+                waterMaal(z, m, [
+                  ...hier.filter((e) => e.status === 'TP').map((e) => vast(e.id)),
+                  ...komen.map((e) => vast(e.id)),
+                ]),
+            ) *
             korter(s) *
             hulpMaal(helpers(nodig, [...er, ...komen.map((e) => vast(e.id).rol)]));
   const rest = Math.max(0, werk, patRest(s, z));
