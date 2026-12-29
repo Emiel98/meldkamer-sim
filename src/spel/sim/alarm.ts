@@ -10,6 +10,7 @@ import { waterMaal } from '../water';
 import { DIENST, DIENSTEN, type Eenheid, type Spraak, vast, vliegt } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
+import { groepVan } from '../groep';
 import { type Melding, soort } from '../meldingen';
 import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } from '../route';
 import { hooguit } from '../regels';
@@ -268,7 +269,7 @@ export function eerder(s: Spel, i: Incident): Eerder | null {
 /** Laat een andere eenheid gaan in plaats van wie klaarstond. */
 export function wissel(s: Spel, r: Routes, i: Incident | undefined, wie: string): void {
   const b = i && eerder(s, i);
-  if (!i || !b || !takenVan(s, wie).includes(vast(b.nu.id).dienst)) return;
+  if (!i || !b || !takenVan(s, wie).includes(groepVan(vast(b.nu.id)))) return;
   const sinds = i.gepland;
   zetHierna(s, i, b.wacht, wie);
   if (!vrij(b.nu)) {
@@ -359,7 +360,7 @@ export function rijDoor(s: Spel, r: Routes): void {
 export function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: string, alles = false): void {
   if (!i || !i.plek || !i.prio || i.status !== 'open') return;
   const t = takenVan(s, wie),
-    mijn = (x: string): boolean => alles || t.includes(vast(x).dienst),
+    mijn = (x: string): boolean => alles || t.includes(groepVan(vast(x))),
     mee = i.keuze
       .filter(mijn)
       .map((x) => eenheid(s, x))

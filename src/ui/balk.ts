@@ -1,3 +1,4 @@
+import { groepVan } from '../spel/groep';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { HOOGSTE } from '../spel/premium';
 import { dagNu, klok, punten, VAART, wachtrij, type Spel } from '../spel/sim';
@@ -88,7 +89,7 @@ export function balk(x: Spel): TemplateResult {
         l.filter((p) => p.soort === 'spraak' || p.soort === 'vraag').length,
       2: l.filter((p) => ['alarm', 'dicht', 'leeg', 'rit'].includes(p.soort)).length,
       3: 0,
-      4: x.eenheden.filter((e) => e.mislukt && mijn.includes(vast(e.id).dienst)).length,
+      4: x.eenheden.filter((e) => e.mislukt && mijn.includes(groepVan(vast(e.id)))).length,
       5: l.filter((p) => p.soort === 'ziekenhuis').length,
     };
   return html`<header class="balk"><h1>Meldkamer</h1>${

@@ -1,4 +1,5 @@
-import { jaTekst, nodigDienst, nodigVraag } from '../spel/eenheden';
+import { jaTekst, nodigVraag } from '../spel/eenheden';
+import { GROEP, groepenHier, groepVan, nodigGroep } from '../spel/groep';
 import { zaakVan } from '../spel/sim/basis';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -6,7 +7,7 @@ import { plek } from '../spel/gebied';
 import { GLOBAAL, globaleplek, nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, vast, type Spraak } from '../spel/eenheden';
+import { vast, type Spraak } from '../spel/eenheden';
 import { soort } from '../spel/meldingen';
 import { bekendeInfo } from '../spel/sim/gehoord';
 import { gevraagdIn, GROEPEN, vragenIn, type Groep, type Vraag } from '../spel/vragen';
@@ -283,9 +284,11 @@ export function portoNu(x: Spel): { mijn: Taak[]; wil: Wil[]; berichten: Porto[]
   const mijn = mijnTaken(x),
     wil = x.eenheden
       .flatMap((e) => (e.sa?.length ? [{ e, q: e.sa.find((s) => s.urgent) ?? e.sa[0] }] : []))
-      .filter(({ e }) => (ui.porto ? vast(e.id).dienst === ui.porto : mijn.includes(vast(e.id).dienst)))
+      .filter(({ e }) => (ui.porto ? groepVan(vast(e.id)) === ui.porto : mijn.includes(groepVan(vast(e.id)))))
       .sort((a, b) => Number(b.q.urgent) - Number(a.q.urgent) || a.q.t - b.q.t),
-    alle = [...x.porto].reverse().filter((p) => (ui.porto ? p.dienst === ui.porto : portoVoor(p, mijn))),
+    alle = [...x.porto]
+      .reverse()
+      .filter((p) => (ui.porto ? groepVan(vast(p.eenheid)) === ui.porto : portoVoor(p, mijn))),
     wacht = (p: Porto): boolean => !!p.vraag && p.antwoord === undefined,
     // Wat nog op jouw antwoord wacht, blijft bovenaan staan.
     berichten = [...alle.filter(wacht), ...alle.filter((p) => !wacht(p))].slice(0, 30),
@@ -309,14 +312,14 @@ function portofoon(x: Spel): TemplateResult {
   return vak(
     'portovak',
     'Portofoon',
-    html`<div class="groepen">${DIENSTEN.map((d) => {
+    html`<div class="groepen ${groepenHier(x).length > 3 ? 'vier' : ''}">${groepenHier(x).map((d) => {
       const n =
-        x.eenheden.filter((e) => e.sa?.length && vast(e.id).dienst === d).length +
-        open.filter((p) => p.dienst === d).length;
+        x.eenheden.filter((e) => e.sa?.length && groepVan(vast(e.id)) === d).length +
+        open.filter((p) => groepVan(vast(p.eenheid)) === d).length;
       return html`<button class="groep ${d} ${n && mijn.includes(d) ? 'wacht' : ''} ${mijn.includes(d) ? '' : 'ander'}" aria-pressed=${ui.porto === d} @click=${() => {
         ui.porto = ui.porto === d ? '' : d;
         ververs();
-      }}><b>${DIENST[d]}</b><small>${mijn.includes(d) ? (n ? `${n} open` : 'Rustig') : namen(wieDoet(x, d))}</small></button>`;
+      }}><b>${GROEP[d]}</b><small>${mijn.includes(d) ? (n ? `${n} open` : 'Rustig') : namen(wieDoet(x, d))}</small></button>`;
     })}</div>
     <div class="rol">${portolijst(x, wil, berichten)}</div>${BEHEER ? nothing : html`<div class="actierij"><button class="knop" @click=${() => openChat()}>${ic.stuur} Chat met eenheden en instanties</button></div>`}`,
     vanMij ? `${vanMij} open` : nothing,
@@ -339,7 +342,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
             naarScherm(5);
             ververs();
           }}>Kies ziekenhuis</button>`
-        : p.rol && i && mijnTaken(x).includes(nodigDienst(p.rol[0]))
+        : p.rol && i && mijnTaken(x).includes(nodigGroep(p.rol[0]))
           ? html`<button class="knop groen" @click=${() => {
               stuur({ d: 'voorstel', incident: i.id, rol: p.rol });
               naar();

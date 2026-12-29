@@ -1,5 +1,6 @@
 /** Aanwijzingen voor de leerdienst, en alles wat nog aandacht vraagt. */
-import { type Dienst, DIENST, vast, nodigDienst } from '../eenheden';
+import { vast } from '../eenheden';
+import { GROEP, type Groep, groepVan, nodigGroep } from '../groep';
 import { INFO } from '../instantie';
 import { soort } from '../meldingen';
 import { EXTERN, type ExternId } from '../zorg';
@@ -59,7 +60,7 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
     i.soort &&
     i.prio &&
     !soort(i.soort).bel &&
-    !soort(i.soort).inzet.some(([q]) => t.includes(nodigDienst(q)))
+    !soort(i.soort).inzet.some(([q]) => t.includes(nodigGroep(q)))
   ) {
     if (!stuurt) return { scherm: g ? 1 : 2, tekst: "Het incident staat klaar. Je collega's sturen de eenheden." };
   } else if (i && i.status === 'open' && !i.ingezet.length)
@@ -70,7 +71,7 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
         : i.keuze.length
           ? { scherm: 2, tekst: 'Controleer je keuze en druk op Alarmeer.' }
           : { scherm: 2, tekst: 'Druk op Voorstel, of kies zelf eenheden.' };
-  if (i && i.status === 'open' && i.ingezet.length && i.keuze.some((q) => t.includes(vast(q).dienst)))
+  if (i && i.status === 'open' && i.ingezet.length && i.keuze.some((q) => t.includes(groepVan(vast(q)))))
     return {
       scherm: 2,
       tekst: `Er ${i.keuze.length === 1 ? 'staat een eenheid' : `staan ${i.keuze.length} eenheden`} klaar voor ${i.id}. Druk op Alarmeer.`,
@@ -83,7 +84,7 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
     };
   if (t.includes('bel') && s.gesprekken.some((x) => x.status === 'wacht'))
     return { scherm: 1, tekst: 'Er staat iemand in de wacht. Bel wie je nodig hebt en haal de beller daarna terug.' };
-  const sa = s.eenheden.find((e) => e.sa?.length && t.includes(vast(e.id).dienst));
+  const sa = s.eenheden.find((e) => e.sa?.length && t.includes(groepVan(vast(e.id))));
   if (sa) return { scherm: 1, tekst: `${sa.id} wil iets zeggen. Druk op Kom maar.` };
   const p = s.porto.find((x) => x.vraag && x.antwoord === undefined && portoVoor(x, t));
   if (p)
@@ -274,7 +275,7 @@ export function punten(s: Spel, wie?: string): Punt[] {
   if (wie === undefined) return uit.sort((a, b) => a.ernst - b.ernst || a.t - b.t);
   const t = takenVan(s, wie),
     inc = (x?: string): Incident | undefined => s.incidenten.find((i) => i.id === x),
-    nodig = (i: Incident): Dienst[] => (i.soort ? [...new Set(soort(i.soort).inzet.map(([q]) => nodigDienst(q)))] : []);
+    nodig = (i: Incident): Groep[] => (i.soort ? [...new Set(soort(i.soort).inzet.map(([q]) => nodigGroep(q)))] : []);
   // Verdeel je het werk, dan ziet iedereen wat zijn eigen dienst nog moet sturen.
   if (Object.keys(s.plekken).length > 1)
     for (const i of s.incidenten)
@@ -282,12 +283,12 @@ export function punten(s: Spel, wie?: string): Punt[] {
         for (const d of nodig(i))
           if (
             t.includes(d) &&
-            !i.ingezet.some((x) => vast(x).dienst === d) &&
-            soort(i.soort!).inzet.some(([q]) => nodigDienst(q) === d && kanRol([q]))
+            !i.ingezet.some((x) => (d === 'km' ? groepVan(vast(x)) : vast(x).dienst) === d) &&
+            soort(i.soort!).inzet.some(([q]) => nodigGroep(q) === d && kanRol([q]))
           )
             uit.push({
               id: `nd${d}${i.id}`,
-              tekst: `${DIENST[d]} nog niet gestuurd naar ${i.id}`,
+              tekst: `${GROEP[d]} nog niet gestuurd naar ${i.id}`,
               sub: soort(i.soort!).naam,
               ernst: 2,
               t: i.gemaakt,
@@ -306,11 +307,11 @@ export function punten(s: Spel, wie?: string): Punt[] {
       : v
         ? portoVoor(v, t)
         : p.eenheid
-          ? t.includes(vast(p.eenheid).dienst)
+          ? t.includes(groepVan(vast(p.eenheid)))
           : p.id.startsWith('nd') || !i
             ? true
             : p.soort === 'dicht'
-              ? t.includes('bel') || i.ingezet.some((x) => t.includes(vast(x).dienst))
+              ? t.includes('bel') || i.ingezet.some((x) => t.includes(groepVan(vast(x))))
               : nodig(i).length
                 ? nodig(i).some((d) => t.includes(d))
                 : p.soort === 'leeg' && Object.keys(s.plekken).length > 1

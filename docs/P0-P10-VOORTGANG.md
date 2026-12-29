@@ -83,6 +83,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `c23ec11` | Sleepbalk vrij van de kaart, bericht van de eerste eenheid | Geslaagd | Mislukt: dezelfde beheertest |
 | `895fab0` | Wie teruggaat voert het woord niet meer; beheertest in vier delen | Geslaagd | Geslaagd |
 | `1d06d18` | Geen dubbel bericht als iedereen er is | Geslaagd | Geslaagd |
+| `a51d026` | De winkel zegt waarom een voertuig niet te koop is | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

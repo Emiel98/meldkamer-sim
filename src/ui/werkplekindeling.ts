@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { taakTekst } from '../spel/taken';
+import { groepenHier } from '../spel/groep';
+import { taakTekst, zonderKm, type Taak } from '../spel/taken';
 import {
   geldigeIndeling,
   PANELEN,
@@ -33,7 +34,9 @@ let aanpassen = false,
   /** Terwijl iemand sleept, is de nieuwe indeling nog niet bewaard. */ bezig: Indeling | null = null,
   sleep: { id: string; soort: Soort; x: number; y: number; breed: number; hoog: number; begin: Indeling } | null = null;
 
-const rol = (): string => (st.s ? mijnTaken(st.s).join('-') : '') || 'mee';
+/** Wie de politie doet, houdt de indeling van voor de marechaussee een eigen taak kreeg. */
+const sleutelVan = (l: Taak[]): string => (l.includes('po') ? zonderKm(l) : l).join('-');
+const rol = (): string => (st.s ? sleutelVan(mijnTaken(st.s)) : '') || 'mee';
 const plaats = (): string => `${rol()}:${schermmaat(innerWidth)}`;
 function bewaard(): Indeling | null {
   const v = alle[plaats()];
@@ -111,7 +114,7 @@ export function indeelbalk(): TemplateResult | typeof nothing {
   if (!aanpassen || !st.s || st.s.les) return nothing;
   const l = nu(),
     n = PANELEN.filter((k) => l[k]).length;
-  return html`<div class="indeelbalk" role="group" aria-label="Schermen aan de wand"><span>Voor <b>${taakTekst(mijnTaken(st.s))}</b> op dit scherm</span>${PANELEN.map((k) => html`<button class="knop" aria-pressed=${!!l[k]} ?disabled=${!!l[k] && n < 2} title=${l[k] ? 'Verberg dit scherm' : 'Toon dit scherm'} @click=${() => bewaar(l[k] ? verberg(l, k) : toon(l, k))}>${NAAM[k]}</button>`)}<button class="knop" @click=${() => bewaar(null)}>Herstel standaard</button></div>`;
+  return html`<div class="indeelbalk" role="group" aria-label="Schermen aan de wand"><span>Voor <b>${taakTekst(mijnTaken(st.s), groepenHier(st.s).includes('km'))}</b> op dit scherm</span>${PANELEN.map((k) => html`<button class="knop" aria-pressed=${!!l[k]} ?disabled=${!!l[k] && n < 2} title=${l[k] ? 'Verberg dit scherm' : 'Toon dit scherm'} @click=${() => bewaar(l[k] ? verberg(l, k) : toon(l, k))}>${NAAM[k]}</button>`)}<button class="knop" @click=${() => bewaar(null)}>Herstel standaard</button></div>`;
 }
 const vat = (id: string, soort: Soort, klas: string, label: string, inhoud: unknown): TemplateResult =>
   html`<button class=${klas} title=${label} aria-label=${`${label}: ${NAAM[id as Paneel]}`} @pointerdown=${(e: PointerEvent) => start(e, id, soort)} @pointermove=${schuif} @pointerup=${stop} @pointercancel=${stop} @keydown=${(e: KeyboardEvent) => toets(e, id, soort)}>${inhoud}</button>`;

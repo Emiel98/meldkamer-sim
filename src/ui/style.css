@@ -404,6 +404,9 @@ option {
 .groep.am {
   border-top-color: var(--am);
 }
+.groep.km {
+  border-top-color: #b3aaff;
+}
 .groep.wacht {
   background: #6b4a17;
 }
@@ -2514,6 +2517,9 @@ dialog .zeg {
 }
 .taken .taak.po.aan {
   border-bottom-color: var(--po);
+}
+.taken .taak.km.aan {
+  border-bottom-color: #b3aaff;
 }
 .taken .taak.br.aan {
   border-bottom-color: var(--br);
@@ -7781,6 +7787,14 @@ select.koppel {
 }
 .groepen {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.groepen.vier {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@container (max-width: 380px) {
+  .groepen.vier {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @container (max-width: 300px) {
   .groep {

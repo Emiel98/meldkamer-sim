@@ -1,6 +1,7 @@
-import { jaTekst, nodigVraag, nodigDienst } from './eenheden';
+import { jaTekst, nodigVraag } from './eenheden';
+import { GROEP, GROEPEN as WAGENGROEPEN, groepVan, nodigGroep, type Groep as Wagengroep } from './groep';
 import { jaagt, schaalNaam } from './bijzonder';
-import { DIENST, DIENSTEN, vast, vloot, type Dienst, type Eenheid } from './eenheden';
+import { DIENSTEN, vast, vloot, type Eenheid } from './eenheden';
 import { plekNaam } from './gebied';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from './instantie';
 import { snelVan } from './nummers';
@@ -46,7 +47,7 @@ export type OpPc =
   | ['groot', string]
   | ['ziekenhuis', string]
   | ['geluid']
-  | ['porto', Dienst]
+  | ['porto', Wagengroep]
   | ['stand', Partial<Dekstand>];
 export interface Doe {
   a?: Actie[];
@@ -72,7 +73,7 @@ export interface Dekhulp {
   leidt: boolean;
   geluid: boolean;
   /** scherm dat nu op de pc staat */ scherm: number;
-  /** dienst waar de porto op staat, of leeg */ porto: Dienst | '';
+  /** dienst waar de porto op staat, of leeg */ porto: Wagengroep | '';
 }
 
 const minuten = (t: number): string => (t < 60 ? '1 min' : `${Math.round(t / 60)} min`),
@@ -181,11 +182,11 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
       { a: [{ d: 'kies', incident: q.id }], pc: [['stand', { lijst: false }]] },
     );
   /* ---------- Porto ---------- */
-  const voor = (q: Pick<Porto, 'dienst' | 'rol' | 'soort'>): boolean =>
-    h.porto ? q.dienst === h.porto : portoVoor(q, mijn);
+  const voor = (q: Pick<Porto, 'eenheid' | 'rol'>): boolean =>
+    h.porto ? groepVan(vast(q.eenheid)) === h.porto : portoVoor(q, mijn);
   const wil = x.eenheden
     .flatMap((e) => (e.sa?.length ? [{ e, q: e.sa.find((s) => s.urgent) ?? e.sa[0] }] : []))
-    .filter(({ e }) => (h.porto ? vast(e.id).dienst === h.porto : mijn.includes(vast(e.id).dienst)))
+    .filter(({ e }) => (h.porto ? groepVan(vast(e.id)) === h.porto : mijn.includes(groepVan(vast(e.id)))))
     .sort((a, b) => Number(b.q.urgent) - Number(a.q.urgent) || a.q.t - b.q.t);
   const vraagt = x.porto.filter((p) => p.vraag && p.antwoord === undefined && voor(p)),
     zegt = [...x.porto].reverse().find((p) => magAntwoord(x, p) && voor(p));
@@ -578,7 +579,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
       }));
     const hoofd = i.soort && soort(i.soort).dienst,
       mis: Toets[] = x.eenheden
-        .filter((e) => e.mislukt && e.incident === i.id && mijn.includes(vast(e.id).dienst))
+        .filter((e) => e.mislukt && e.incident === i.id && mijn.includes(groepVan(vast(e.id))))
         .slice(0, 2)
         .map((e) =>
           k(
@@ -590,7 +591,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         );
     const tijd = new Map(x.eenheden.map((e) => [e.id, i.plek ? h.tijd(e, i) : 0])),
       kan = x.eenheden
-        .filter((e) => mijn.includes(vast(e.id).dienst) && (vrij(e) || i.keuze.includes(e.id)))
+        .filter((e) => mijn.includes(groepVan(vast(e.id))) && (vrij(e) || i.keuze.includes(e.id)))
         .sort(
           (a, b) =>
             Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) ||
@@ -602,7 +603,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
       per = kan.length > ruim ? ruim - 1 : ruim,
       bladen = Math.max(1, Math.ceil(kan.length / per)),
       nr = d.inc === i.id ? d.een % bladen : 0,
-      n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length;
+      n = i.keuze.filter((q) => mijn.includes(groepVan(vast(q)))).length;
     const een = kan.slice(nr * per, nr * per + per).map((e) =>
       k(
         `een:${i.id}:${e.id}`,
@@ -686,14 +687,14 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
   };
 
   /* ---------- Porto ---------- */
-  const tel = (dn: Dienst): number =>
-    x.eenheden.filter((e) => e.sa?.length && vast(e.id).dienst === dn).length +
-    x.porto.filter((p) => p.vraag && p.antwoord === undefined && p.dienst === dn).length;
-  const diensten = DIENSTEN.filter((q) => vloot().some((v) => v.dienst === q)).map((q) => {
+  const tel = (dn: Wagengroep): number =>
+    x.eenheden.filter((e) => e.sa?.length && groepVan(vast(e.id)) === dn).length +
+    x.porto.filter((p) => p.vraag && p.antwoord === undefined && groepVan(vast(p.eenheid)) === dn).length;
+  const diensten = WAGENGROEPEN.filter((q) => vloot().some((v) => groepVan(v) === q)).map((q) => {
     const n = tel(q);
     return k(
       `dienst:${q}`,
-      DIENST[q],
+      GROEP[q],
       { c: String(n), lamp: q, s: n ? 'open' : 'rustig', ...(h.porto === q ? { k: 'blauw' as const } : {}) },
       { pc: [['porto', q]] },
     );
@@ -783,7 +784,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         ),
         klaar(jaTekst(p), { b: 4, h: undefined }),
       ];
-    if (p.rol && q && mijn.includes(nodigDienst(p.rol[0])))
+    if (p.rol && q && mijn.includes(nodigGroep(p.rol[0])))
       return [
         ...(haast ? [haast] : []),
         k(
@@ -857,7 +858,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
   const porto = (): Blad => {
     const w = wil[0],
       p = vraagt.find((y) => y.soort !== 'bestemming') ?? vraagt[0] ?? zegt,
-      staart = [...diensten, opKaart(undefined, 'porto')].slice(0, 4);
+      staart = [...diensten, ...(diensten.length > 3 ? [] : [opKaart(undefined, 'porto')])];
     if (w && (w.q.urgent || !vraagt.length))
       return {
         kop: w.q.urgent ? 'Dringende spraakaanvraag' : 'Spraakaanvraag',
@@ -907,7 +908,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
           ...staart,
         ],
       };
-    const mee = open ? open.eenheden.filter((e) => mijn.includes(vast(e).dienst)).slice(0, 1) : [];
+    const mee = open ? open.eenheden.filter((e) => mijn.includes(groepVan(vast(e)))).slice(0, 1) : [];
     return {
       kop: 'Geen spraakaanvraag',
       toon: 'rustig',

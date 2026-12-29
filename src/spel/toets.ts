@@ -15,7 +15,7 @@ export const BLADEN: [BladId, string][] = [
   ['meer', 'Meer'],
 ];
 export type Vlak = 'gewoon' | 'groen' | 'rood' | 'klaar' | 'blauw' | 'amber' | 'uit';
-export type Lamp = Dienst | Standkleur | 'groen';
+export type Lamp = Dienst | 'km' | Standkleur | 'groen';
 export type Beeldje =
   | 'bel'
   | 'op'

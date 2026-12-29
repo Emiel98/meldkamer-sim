@@ -4,11 +4,12 @@ import { leidOm } from './omleid';
 import { burgerhulp, doorrijden, gripOp, schaalOp, staak, verzamel, waarschuw } from '../bijzonder';
 import { doeDrone } from '../drone';
 import { vast } from '../eenheden';
+import { groepVan } from '../groep';
 import { plek, plekNaam } from '../gebied';
 import { adresTekst } from '../meldingen';
 import { RIJWIJZE, type Routes } from '../route';
 import { alarmeer, run, wissel, zetHierna } from './alarm';
-import { eenheid, noteer, takenVan, wieNr } from './basis';
+import { eenheid, noteer, takenVan, vlootVoor, wieNr } from './basis';
 import { beoordeel } from './cijfer';
 import { mag, voorstel } from './kiezen';
 import { maakZelf } from './gesprek';
@@ -87,10 +88,10 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       if (i) {
         s.actief[wie] = i.id;
         const t = takenVan(s, wie),
-          mijn = (x: string): boolean => t.includes(vast(x).dienst);
+          mijn = (x: string): boolean => t.includes(groepVan(vast(x)));
         i.keuze = a.rol
-          ? [...new Set([...i.keuze, ...voorstel(s, i, r, a.rol)])]
-          : [...i.keuze.filter((x) => !mijn(x)), ...voorstel(s, i, r).filter(mijn)];
+          ? [...new Set([...i.keuze, ...voorstel(vlootVoor(s, wie), i, r, a.rol)])]
+          : [...i.keuze.filter((x) => !mijn(x)), ...voorstel(vlootVoor(s, wie), i, r).filter(mijn)];
       }
       break;
     case 'leeg':

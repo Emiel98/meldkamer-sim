@@ -1,20 +1,10 @@
-import { dienstVan, GROEP, groepenHier, groepVan, type Groep } from '../spel/groep';
+import { GROEP, groepenHier, groepVan, nodigGroep, type Groep } from '../spel/groep';
 import { waterTekst } from '../spel/tank';
 import { VUUR } from '../spel/water';
 import { droneknop } from './drone';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import {
-  DIENST,
-  ROL,
-  STATUS,
-  vast,
-  vloot,
-  type Eenheid,
-  type Nodigrol,
-  nodigNaam,
-  nodigDienst,
-} from '../spel/eenheden';
+import { DIENST, ROL, STATUS, vast, vloot, type Eenheid, type Nodigrol, nodigNaam } from '../spel/eenheden';
 import { basisRollen, heeftRol } from '../spel/uitvoering';
 import { isKmsoort, soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
@@ -37,6 +27,7 @@ import {
   hierna,
   kanHierna,
   nietVrijVoor,
+  vlootVoor,
   nogDuur,
   omleiding,
   ziekenhuisKeuzes,
@@ -325,23 +316,25 @@ export function mistNu(x: Spel, i: Incident): Nodigrol[] {
     gevraagd = x.porto
       .filter((p) => p.incident === i.id && p.rol && p.vraag && p.antwoord === undefined)
       .flatMap((p) => (p.rol!.some((r) => vrijeRol(r)) ? [] : [p.rol![0]])),
-    l = i.soort ? uitleg(x, i).flatMap((r) => (r.eenheid ? [] : [r.rol])) : [];
+    l = i.soort ? uitleg(vlootVoor(x, st.ik), i).flatMap((r) => (r.eenheid ? [] : [r.rol])) : [];
   for (const r of gevraagd) if (!l.includes(r)) l.push(r);
   for (const r of komt) if (l.includes(r)) l.splice(l.indexOf(r), 1);
-  return l.filter((r) => mijn.includes(nodigDienst(r)));
+  return l.filter((r) => mijn.includes(nodigGroep(r)));
 }
 const kort = (r: Nodigrol): string => klein(r === 'KM' || eigenNaam(r) ? nodigNaam(r) : (KORT[r] ?? ROL[r]));
 /** Voor de balk bij een nieuw incident: welke dienst van jou nu niemand vrij heeft. */
 export function tekortTekst(x: Spel, id: string): string {
   const i = x.incidenten.find((q) => q.id === id),
     mijn = mijnTaken(x),
-    d = i ? [...new Set(nietVrijVoor(x, i).map((r) => nodigDienst(r)))].filter((q) => mijn.includes(q)) : [];
-  return d.length ? `, geen ${d.map((q) => DIENST[q].toLowerCase()).join(' en ')} vrij` : '';
+    d = i
+      ? [...new Set(nietVrijVoor(vlootVoor(x, st.ik), i).map((r) => nodigGroep(r)))].filter((q) => mijn.includes(q))
+      : [];
+  return d.length ? `, geen ${d.map((q) => GROEP[q].toLowerCase()).join(' en ')} vrij` : '';
 }
 /** Zegt wie er nu niet vrij is, en dat je alvast iemand kunt klaarzetten. */
 function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
   const b = i.status === 'open' ? eerder(x, i) : null;
-  if (b && mijnTaken(x).includes(vast(b.nu.id).dienst))
+  if (b && mijnTaken(x).includes(groepVan(vast(b.nu.id))))
     return html`<p class="hint wissel"><span><b>${b.nu.id} kan er eerder zijn:</b> over ${minuten(b.aan)}, in plaats van ${b.wacht.id} over ${minuten(b.was)}.</span><button class="knop groen" @click=${() => stuur({ d: 'wissel', incident: i.id })}>Wissel</button></p>`;
   const mist = [...new Set(mistNu(x, i))],
     om = mist.length ? omleiding(x, i, mist) : null,
@@ -393,8 +386,8 @@ export function inzetDelen(
   const hoofd = hoofdgroep(i),
     bezig = i.eenheden.length > 0,
     mijn = mijnTaken(x),
-    n = i.keuze.filter((q) => mijn.includes(vast(q).dienst)).length,
-    mist = mistNu(x, i).map((r): Groep => (r === 'KM' ? 'km' : nodigDienst(r))),
+    n = i.keuze.filter((q) => mijn.includes(groepVan(vast(q)))).length,
+    mist = mistNu(x, i).map(nodigGroep),
     stuurt = mijn.some((t) => t !== 'bel');
   return {
     knoppen: html`<button data-les="voorstel" class="knop" ?disabled=${!i.soort || !i.plek || i.status !== 'open' || !stuurt} @click=${() => {
@@ -427,8 +420,8 @@ export function inzetDelen(
           (a, b) => Number(mist.includes(b)) - Number(mist.includes(a)) || Number(b === hoofd) - Number(a === hoofd),
         )
         .map((d) => {
-          if (!mijn.includes(dienstVan(d)))
-            return html`<div class="diensttitel ${d}">${GROEP[d]}<span>Doet ${namen(wieDoet(x, dienstVan(d)))}</span></div>`;
+          if (!mijn.includes(d))
+            return html`<div class="diensttitel ${d}">${GROEP[d]}<span>Doet ${namen(wieDoet(x, d))}</span></div>`;
           const l = x.eenheden
             .filter(
               (e) =>

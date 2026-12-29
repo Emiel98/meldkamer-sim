@@ -1,3 +1,4 @@
+import { groepVan } from '../spel/groep';
 import { zonderInzet } from '../spel/sim/hint';
 import { tekortTekst } from './incident';
 import { samenMet } from '../spel/sim/samenvoegen';
@@ -149,7 +150,7 @@ function hintbalk(x: Spel): TemplateResult {
     return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt())
     return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
-  const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(vast(e.id).dienst));
+  const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(groepVan(vast(e.id))));
   if (mis && !vol)
     return html`<div class="hint taak mis" role="alert"><span><b>${mis.id} kreeg het alarm niet.</b> Dit voertuig rijdt nog niet.</span><button @click=${() => stuur({ d: 'opnieuw', incident: mis.incident!, eenheid: mis.id })}>Alarmeer opnieuw</button></div>`;
   if (samen.code && mijnTaken(x).some((t) => t !== 'bel')) {

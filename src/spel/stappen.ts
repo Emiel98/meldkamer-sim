@@ -1,4 +1,5 @@
-import { vast, nodigDienst } from './eenheden';
+import { vast } from './eenheden';
+import { groepVan, nodigGroep } from './groep';
 import { soort } from './meldingen';
 import {
   EERST,
@@ -43,7 +44,7 @@ const GENOEG = 2;
 function moetNogHulp(s: Spel, i: Incident | undefined, taken: Taak[]): i is Incident {
   if (i?.status !== 'open' || i.ingezet.length || wachtOp(s, i).length) return false;
   if (Object.keys(s.zaken[i.zaak]?.extern ?? {}).length) return false;
-  const nodig = i.soort ? soort(i.soort).inzet.map(([rol]) => nodigDienst(rol)) : [];
+  const nodig = i.soort ? soort(i.soort).inzet.map(([rol]) => nodigGroep(rol)) : [];
   return !nodig.length || nodig.some((d) => taken.includes(d));
 }
 /** Bij welke stap ben je? Volgt uit wat je zelf deed, niet uit wat er echt aan de hand is. */
@@ -55,9 +56,9 @@ export function stapNu(s: Spel, wie = EERST): Stapnu {
   if (g && !g.incident) return g.gevraagd.length < GENOEG ? VRAGEN : MAKEN;
   if (moetNogHulp(s, i, taken)) return i.plek && i.soort && i.prio ? STUREN : INVULLEN;
   if (g) return OPHANGEN;
-  if (s.eenheden.some((e) => e.mislukt && e.incident && taken.includes(vast(e.id).dienst))) return MISLUKT;
+  if (s.eenheden.some((e) => e.mislukt && e.incident && taken.includes(groepVan(vast(e.id))))) return MISLUKT;
   if (taken.includes('bel') && (wachtrij(s).length || s.gesprekken.some((x) => x.status === 'wacht'))) return OPNEMEN;
-  if (s.eenheden.some((e) => e.sa?.length && taken.includes(vast(e.id).dienst))) return ANTWOORD;
+  if (s.eenheden.some((e) => e.sa?.length && taken.includes(groepVan(vast(e.id))))) return ANTWOORD;
   if (s.porto.some((p) => p.vraag && p.antwoord === undefined && portoVoor(p, taken))) return ANTWOORD;
   if (punten(s, wie).some((p) => p.soort === 'ziekenhuis')) return ZIEKENHUIS;
   if (s.incidenten.some((x) => x.status === 'afgehandeld')) return SLUITEN;

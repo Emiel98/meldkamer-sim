@@ -3,7 +3,8 @@ import { nodigvak } from './vrienden';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { gesprekNu, instantieKomt, klok, punten, type Punt, type Spel, wachtOp, wachtrij } from '../spel/sim';
 import type { Lid } from '../spel/live';
-import { SNEL, TAAK, taakTekst, TAKEN, type Taak } from '../spel/taken';
+import { groepenHier } from '../spel/groep';
+import { SNEL, TAAK, taakTekst, TAKEN, type Taak, zonderKm } from '../spel/taken';
 import { chatvak } from './chat';
 import { ic } from './icons';
 import { logboek, ongelezenLog, openLog } from './logboek';
@@ -168,19 +169,22 @@ export function paneel(x: Spel): TemplateResult {
 /** Eén speler met zijn taken. De leider kiest voor iedereen, een ander alleen voor zichzelf. */
 function lid(l: Lid, leid: boolean): TemplateResult {
   const ik = l.wie === st.ik,
-    taken: Taak[] = l.taken ?? TAKEN,
+    km = groepenHier(st.s).includes('km'),
+    taken: Taak[] = km ? (l.taken ?? TAKEN) : zonderKm(l.taken ?? TAKEN),
+    zet = (n: Taak[]): void => kiesTaken(n, ik ? undefined : l.wie),
     mag = st.rol !== 'venster' && (leid || (ik && !l.vast)),
     baas = samen.van || samen.leden.find((q) => q.leider)?.naam || 'De leider';
-  return html`<div class="lid"><div class="lidkop"><div><b>${l.naam}${ik ? ', jij' : ''}</b><small>${(l.baas ?? l.leider) ? 'Leidt de dienst. ' : l.leider ? 'Neemt even waar. ' : ''}${taakTekst(taken)}</small></div>${leid && !ik && st.rol !== 'venster' ? html`<button class="knop" @click=${() => eruit(l.wie)}>Verwijder</button>` : nothing}</div>
+  return html`<div class="lid"><div class="lidkop"><div><b>${l.naam}${ik ? ', jij' : ''}</b><small>${(l.baas ?? l.leider) ? 'Leidt de dienst. ' : l.leider ? 'Neemt even waar. ' : ''}${taakTekst(taken, km)}</small></div>${leid && !ik && st.rol !== 'venster' ? html`<button class="knop" @click=${() => eruit(l.wie)}>Verwijder</button>` : nothing}</div>
     ${
       mag
-        ? html`<div class="taken snel">${SNEL.map(([n, k]) => {
-            const nu = k.length === taken.length && k.every((t) => taken.includes(t));
-            return html`<button class="knop ${nu ? 'aan' : ''}" aria-pressed=${nu} @click=${() => kiesTaken(k, ik ? undefined : l.wie)}>${n}</button>`;
+        ? html`<div class="taken snel">${SNEL.map(([n, alle]) => {
+            const k = km ? alle : zonderKm(alle),
+              nu = k.length === taken.length && k.every((t) => taken.includes(t));
+            return html`<button class="knop ${nu ? 'aan' : ''}" aria-pressed=${nu} @click=${() => zet(k)}>${n}</button>`;
           })}</div>`
         : nothing
     }
-    <div class="taken" role="group" aria-label="Taken van ${l.naam}">${TAKEN.map((t) => html`<button class="knop taak ${t} ${taken.includes(t) ? 'aan' : ''}" aria-pressed=${taken.includes(t)} ?disabled=${!mag} @click=${() => kiesTaken(taken.includes(t) ? taken.filter((q) => q !== t) : TAKEN.filter((q) => q === t || taken.includes(q)), ik ? undefined : l.wie)}>${TAAK[t]}</button>`)}</div>
+    <div class="taken" role="group" aria-label="Taken van ${l.naam}">${TAKEN.filter((t) => km || t !== 'km').map((t) => html`<button class="knop taak ${t} ${taken.includes(t) ? 'aan' : ''}" aria-pressed=${taken.includes(t)} ?disabled=${!mag} @click=${() => zet(taken.includes(t) ? taken.filter((q) => q !== t) : TAKEN.filter((q) => q === t || taken.includes(q)))}>${TAAK[t]}</button>`)}</div>
     ${l.vast ? (leid ? html`<button class="koppeling" @click=${() => kiesTaken(taken, l.wie, true)}>Laat ${l.naam} weer zelf kiezen</button>` : ik ? html`<small>${baas} kiest wat jij doet.</small>` : nothing) : nothing}</div>`;
 }
 /** Wie er meespeelt, wat ieder doet, en hoe anderen erbij komen. */
@@ -197,7 +201,10 @@ export function samenvenster(x: Spel): TemplateResult {
           }}>Speel alleen verder</button></div>`
     }`;
   const leid = leidt(),
-    over = TAKEN.filter((t) => !samen.leden.some((l) => (l.taken ?? TAKEN).includes(t))),
+    open = TAKEN.filter((t) => !samen.leden.some((l) => (l.taken ?? TAKEN).includes(t))),
+    // De marechaussee gaat zolang mee met wie de politie doet.
+    kmOpen = groepenHier(x).includes('km') && open.includes('km') && !open.includes('po'),
+    over = open.filter((t) => t !== 'km'),
     link = `${location.origin}/?code=${samen.code}`;
   return html`<div class="codevak"><span>Code</span><b class="code">${samen.code}</b><button class="knop" @click=${async () => {
     try {
@@ -215,7 +222,8 @@ export function samenvenster(x: Spel): TemplateResult {
     ${samen.fout ? html`<p role="status">${samen.fout}</p>` : nothing}
     <div class="ledenlijst"><h3>Wie doet wat?</h3>${samen.leden.map((l) => lid(l, leid))}</div>
     ${nodigvak()}
-    ${over.length ? html`<p class="klein">Nog niemand gekozen voor: ${taakTekst(over).toLowerCase()}. Dat komt bij ${samen.leden.find((l) => l.leider)?.naam ?? 'de leider'}.</p>` : nothing}
+    ${over.length ? html`<p class="klein">Nog niemand gekozen voor: ${taakTekst(over, false).toLowerCase()}. Dat komt bij ${samen.leden.find((l) => l.leider)?.naam ?? 'de leider'}.</p>` : nothing}
+    ${kmOpen ? html`<p class="klein">Nog niemand gekozen voor de marechaussee. Dat doet nu wie de politie heeft.</p>` : nothing}
     ${leid && st.rol !== 'venster' ? html`<label class="vink"><input type="checkbox" .checked=${samen.openbaar} @change=${(e: Event) => zetOpenbaar((e.target as HTMLInputElement).checked)} /><span>Iedereen mag meedoen<small>Je dienst staat dan in de lijst op het beginscherm</small></span></label>` : nothing}
     ${
       st.rol === 'venster'

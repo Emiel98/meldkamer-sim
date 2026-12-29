@@ -6,7 +6,7 @@ import type { Opties } from '../spel/kamer';
 import type { Toetsen } from '../spel/sneltoets';
 import type { Niveau } from '../spel/niveau';
 import type { Groep } from '../spel/vragen';
-import type { Dienst, Rol, Status } from '../spel/eenheden';
+import type { Rol, Status } from '../spel/eenheden';
 import type { Lid, Praatje } from '../spel/live';
 
 /** Het begin van elke pagina: waar je bent, wat dit toestel onthoudt en hoe het scherm ververst. Laadt niets van het spel zelf, zodat het inlogscherm meteen opent. Haal hier dus alleen types uit `src/spel`. */
@@ -152,7 +152,7 @@ export const ui = {
   scherm: (VENSTER || 1) as Scherm,
   vraaggroep: 'begin' as Groep,
   /** gesprek van een medespeler dat je meeleest, met een streepje ervoor als je het sloot */ lees: '',
-  porto: '' as Dienst | '',
+  porto: '' as Wagengroep | '',
   tekst: '',
   notitie: '',
   fout: '',

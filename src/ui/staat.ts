@@ -1,3 +1,4 @@
+import { groepVan } from '../spel/groep';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { plek, plekNaam, bureaus, gevangenissen } from '../spel/gebied';
 import { DIENST, DIENSTEN, STATUS, vast, type Dienst, type Status } from '../spel/eenheden';
@@ -28,7 +29,7 @@ export const opActie = (f: (a: Actie) => void): void => {
 };
 /** Staat de porto op een andere dienst, dan gaat hij naar de dienst van deze eenheid. Anders blijft zijn bericht verborgen. */
 export const toonPorto = (eenheidId: string): void => {
-  const d = vast(eenheidId).dienst;
+  const d = groepVan(vast(eenheidId));
   if (ui.porto && ui.porto !== d) ui.porto = d;
 };
 export const stuur = (a: Actie): void => {

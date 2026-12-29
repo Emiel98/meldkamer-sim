@@ -42,6 +42,7 @@ export {
   gesprekNu,
   incidentNu,
   takenVan,
+  vlootVoor,
   wieDoet,
   portoVoor,
   eenheid,

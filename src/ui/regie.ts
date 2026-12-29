@@ -1,3 +1,4 @@
+import { groepenHier, groepVan } from '../spel/groep';
 import { avondVoor } from '../spel/avond';
 import { gekozenAvond } from './avond';
 import { isOudNieuw, type Weer } from '../spel/bijzonder';
@@ -54,7 +55,7 @@ import {
   vrij,
 } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
-import { TAKEN, type Taak } from '../spel/taken';
+import { taakTekst, TAKEN, type Taak } from '../spel/taken';
 import type { Stem } from '../spel/uitspraak';
 import { vulAan } from '../spel/geheim';
 import { type Gekozen, houdOpen, Ontvanger, Zender, type Lap } from '../spel/sync';
@@ -609,7 +610,9 @@ function verbindSamen(code: string): void {
               nu = d.leden.find((l) => l.wie === st.ik);
             if (d.van !== undefined) samen.van = d.van;
             if (was && nu?.vast && !nu.baas && (was.rol !== nu.rol || !was.vast))
-              nieuws(`${samen.van || 'De leider'} koos wat jij doet: ${nu.rol.toLowerCase()}.`);
+              nieuws(
+                `${samen.van || 'De leider'} koos wat jij doet: ${(nu.taken ? taakTekst(nu.taken, groepenHier(st.s).includes('km')) : nu.rol).toLowerCase()}.`,
+              );
             else if (was?.vast && nu && !nu.vast && !nu.baas) nieuws('Je mag weer zelf kiezen wat je doet.');
           }
           samen.leden = d.leden;
@@ -1126,13 +1129,13 @@ function omgeving(): void {
   geluid.bellen(actief && !g && t.includes('bel') && rinkelt(s));
   // Geen kunstmatige ruis bij een telefoongesprek; stemmen blijven wel hoorbaar.
   geluid.achtergrond('');
-  const sa = s.eenheden.reduce((n, e) => n + (t.includes(vast(e.id).dienst) ? (e.sa?.length ?? 0) : 0), 0),
+  const sa = s.eenheden.reduce((n, e) => n + (t.includes(groepVan(vast(e.id))) ? (e.sa?.length ?? 0) : 0), 0),
     p = s.porto.findLast((x) => x.van === 'e' && portoVoor(x, t)),
     n = (p ? Number(p.id.slice(1)) : 0) + sa * 1e-3;
   if (n > vorigePorto && vorigePorto && keur.geluid && !g && !ui.neemt && !ui.hoort) geluid.porto(sa > 0 || !!p?.vraag);
   vorigePorto = n || 1;
   stemmenBij(s, t);
-  const mis = s.eenheden.filter((e) => e.mislukt && t.includes(vast(e.id).dienst)).length;
+  const mis = s.eenheden.filter((e) => e.mislukt && t.includes(groepVan(vast(e.id)))).length;
   if (mis > vorigeMis && keur.geluid && !g && !ui.neemt && !ui.hoort) geluid.mis();
   vorigeMis = mis;
   // Op oudejaarsavond knalt het buiten, het meest rond middernacht.

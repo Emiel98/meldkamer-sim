@@ -173,13 +173,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29m';
+export const NIEUWS = '2026-12-29n';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Samen spelen: iemand voor de marechaussee',
+    'Heb je voertuigen van de marechaussee, dan kan een van jullie alleen die aansturen. Kies bij Samen spelen voor Marechaussee. Kiest niemand dat, dan doet wie de politie heeft het erbij.',
+  ],
   [
     'Na je dienst zie je meteen hoe het ging',
     'Bovenaan staan je cijfer, wat je verdiende en hoe elk onderdeel ging. Je meldingen staan eronder op één regel: tik erop voor alles erover. De knop terug blijft altijd in beeld.',

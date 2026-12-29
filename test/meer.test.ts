@@ -650,7 +650,8 @@ describe('samen spelen: wie doet wat', () => {
     expect(takenVan(s)).toEqual(TAKEN);
     verdeel(s, ['bel'], ['po']);
     expect(takenVan(s, '1')).toEqual(['bel', 'br', 'am']);
-    expect(takenVan(s, '2')).toEqual(['po']);
+    // Kiest niemand de marechaussee, dan gaat die mee met de politie.
+    expect(takenVan(s, '2')).toEqual(['po', 'km']);
     expect(wieDoet(s, 'am')).toEqual(['Emiel']);
     verdeel(s, ['bel'], []);
     expect(takenVan(s, '1')).toEqual(TAKEN);
@@ -693,8 +694,9 @@ describe('samen spelen: wie doet wat', () => {
     loop(s, 4);
     expect(hint(s, '2')!.tekst).toMatch(/telefoon gaat/);
     expect(hint(s, '1')).toBeNull();
-    expect(portoVoor({ dienst: 'po', rol: ['AMB'] }, ['am'])).toBe(true);
-    expect(portoVoor({ dienst: 'po' }, ['am'])).toBe(false);
+    const eenheid = s.eenheden.find((e) => vast(e.id).dienst === 'po')!.id;
+    expect(portoVoor({ eenheid, rol: ['AMB'] }, ['am'])).toBe(true);
+    expect(portoVoor({ eenheid }, ['am'])).toBe(false);
     doe(s, { d: 'neemop', id: s.gesprekken[0].id }, R, '2');
     doe(s, { d: 'voor', veld: { plek: zaakVan(s, s.gesprekken[0].zaak).w.plek, soort: 'hart', prio: 1 } }, R, '2');
     doe(s, { d: 'maak' }, R, '2');
@@ -725,7 +727,10 @@ describe('samen spelen: wie doet wat', () => {
     expect(taakTekst(TAKEN)).toBe('Alles');
     expect(taakTekst([])).toBe('Kijkt mee');
     expect(taakTekst(['bel', 'po', 'am'])).toBe('Aanname, uitgifte politie en ambulance');
-    expect(taakTekst(['po', 'br', 'am'])).toBe('Alle uitgiftes');
+    expect(taakTekst(['po', 'br', 'am'], false)).toBe('Alle uitgiftes');
+    expect(taakTekst(['bel', 'po', 'br', 'am'], false)).toBe('Alles');
+    expect(taakTekst(['po', 'br', 'am'])).toBe('Uitgifte politie, brandweer en ambulance');
+    expect(taakTekst(['km'])).toBe('Uitgifte marechaussee');
     expect(taakTekst(['bel'])).toBe('Aanname');
     for (const [n, l] of SNEL) expect(taakTekst(l)).toBe(n);
     expect(keurTaken(['am', 'x', 'bel', 'bel', null])).toEqual(['bel', 'am']);
