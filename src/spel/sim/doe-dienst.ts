@@ -3,6 +3,7 @@ import { keurExtra, MEERSTRATEN } from '../straatzoek';
 import { keurWeer } from '../bijzonder';
 import { heeftDienst, keurUren, vast } from '../eenheden';
 import { gebruikEigen, keurLijst, metLopend } from '../eigen';
+import { keurAvondNu } from '../avond';
 import { keurEventNu } from '../event';
 import { plek, plekNaam } from '../gebied';
 import { gebruik, keurInzet } from '../kamer';
@@ -230,9 +231,21 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     case 'feest':
       if (a.aan) s.feest = 'oudnieuw';
       else delete s.feest;
+      delete s.avond;
       s.feestDoor = a.vanzelf ? 'klok' : 'speler';
       opnieuwPlannen(s);
       break;
+    case 'avond': {
+      const n = a.a ? keurAvondNu(a.a) : null;
+      if (a.a && !n) break;
+      if (n?.id === 'oudnieuw') s.feest = 'oudnieuw';
+      else delete s.feest;
+      if (n) s.avond = n;
+      else delete s.avond;
+      s.feestDoor = a.vanzelf ? 'klok' : 'speler';
+      opnieuwPlannen(s);
+      break;
+    }
     case 'belasting':
       s.belasting = a.b.slice(0, 240);
       s.inst.belasting = s.belasting;

@@ -1,3 +1,5 @@
+import { avondVoor, VASTEAVOND } from '../src/spel/avond';
+import { STANDAARDREGELS } from '../src/spel/regels';
 import { describe, expect, it } from 'vitest';
 import { vast } from '../src/spel/eenheden';
 import { adressen } from '../src/spel/gebied';
@@ -51,6 +53,7 @@ function rommel(s: Spel, k: () => number): Actie[] {
   if (g2) uit.push({ d: 'agenda', id: g2.id }, ...(e ? [{ d: 'agenda' as const, id: g2.id, eenheid: e.id }] : []));
   const m = een(s.porto);
   if (m) uit.push({ d: 'porto', id: m.id });
+  if (k() < 0.05) uit.push({ d: 'avond', a: avondVoor(STANDAARDREGELS, VASTEAVOND[Math.floor(k() * 6)]) });
   return [een(uit)!];
 }
 

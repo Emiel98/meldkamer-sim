@@ -1,4 +1,14 @@
 import type { Vak } from './vak';
+import {
+  avonden,
+  type Avond,
+  type AvondId,
+  type Avondzet,
+  isVast,
+  keurAvond,
+  MAXAVONDEIGEN,
+  soortTekst,
+} from './avond';
 import { ROL, type Dienst, type Rol } from './eenheden';
 import { afstandM } from './gebied';
 import type { Spec } from './korps';
@@ -162,6 +172,8 @@ export interface Regels {
   /** weekopdrachten; ontbreekt het, dan geldt de standaard */ week?: WeekRegels;
   /** wat het beheer aan een vaste seizoensactie veranderde */ seizoen?: Partial<Record<SeizoenId, Seizoenzet>>;
   /** seizoensacties die het beheer maakte */ seizoeneigen?: EigenSeizoen[];
+  /** wat het beheer aan een vaste soort avond veranderde */ avond?: Partial<Record<AvondId, Avondzet>>;
+  /** soorten avonden die het beheer maakte */ avondeigen?: Avond[];
   /** hoe snel een korps groeit; ontbreekt het, dan geldt de standaard */ groei?: GroeiRegels;
   /** wat afwijkt bij de extra onderdelen; ontbreekt iets, dan geldt de gewone waarde */ plus?: Partial<PlusRegels>;
   /** hoe voertuigen en aanhangers heten, alleen wat afwijkt */ namen?: Namen;
@@ -288,6 +300,8 @@ export type RegelActie =
   | { d: 'seizoen'; id: string; zet: unknown }
   | /** met `id` past het een eigen actie aan */ { d: 'seizoenbij'; seizoen: unknown; id?: string }
   | { d: 'seizoenweg'; id: string }
+  | /** met `id` past het een avond aan, zonder komt er een bij */ { d: 'avond'; avond: unknown; id?: string }
+  | { d: 'avondweg'; id: string }
   | {
       d: 'prijzen';
       wagen?: unknown;
@@ -818,6 +832,38 @@ export function doeRegels(
       if (!e) return { fout: 'Deze seizoensactie is al weg.' };
       r.seizoeneigen = oud.seizoeneigen!.filter((x) => x !== e);
       return { r, wat: `Seizoensactie weg: ${e.naam}` };
+    }
+    case 'avond': {
+      const al = avonden(oud),
+        was = al.find((x) => x.id === a.id),
+        n = keurAvond(a.avond, a.id === 'oudnieuw');
+      if ('fout' in n) return n;
+      if (a.id !== undefined && !was) return { fout: 'Deze avond is al weg.' };
+      if (al.some((x) => x !== was && x.naam.toLowerCase() === n.naam.toLowerCase()))
+        return { fout: 'Er is al een avond met deze naam.' };
+      const l = oud.avondeigen ?? [];
+      if (!was) {
+        if (l.length >= MAXAVONDEIGEN)
+          return { fout: `Er zijn al ${MAXAVONDEIGEN} eigen avonden. Haal er eerst een weg.` };
+        r.avondeigen = [...l, { id: `a${id}`.slice(0, 24), ...n }];
+        return { r, wat: `Soort avond erbij: ${n.naam}, ${n.extra}% extra, ${soortTekst(n.soorten)}` };
+      }
+      const wat = [
+        n.aan !== was.aan ? (n.aan ? 'aan' : 'uit') : '',
+        n.naam !== was.naam ? `heet nu ${n.naam}` : '',
+        n.extra !== was.extra ? `${n.extra}% extra` : '',
+        [...n.soorten].sort().join() !== [...was.soorten].sort().join() ? soortTekst(n.soorten) || 'geen soorten' : '',
+      ].filter(Boolean);
+      if (!wat.length) return { fout: 'Er is niets veranderd.' };
+      if (isVast(was.id)) r.avond = { ...oud.avond, [was.id]: n };
+      else r.avondeigen = l.map((x) => (x.id === was.id ? { id: x.id, ...n } : x));
+      return { r, wat: `Soort avond ${was.naam}: ${wat.join(', ')}` };
+    }
+    case 'avondweg': {
+      const e = oud.avondeigen?.find((x) => x.id === a.id);
+      if (!e) return { fout: 'Deze avond is al weg.' };
+      r.avondeigen = oud.avondeigen!.filter((x) => x !== e);
+      return { r, wat: `Soort avond weg: ${e.naam}` };
     }
     case 'premium': {
       const o = volledig(oud.premium),

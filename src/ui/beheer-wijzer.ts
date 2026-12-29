@@ -178,7 +178,13 @@ const VAST: Wijzer[] = [
   w('drone', 'Drone: prijs en kopen', 'Prijs van een eigen drone', 'geld kosten'),
   w('kamers', 'Eigen meldkamers van spelers', '', 'gemaakt verwijderen oefenen'),
   w('acties', 'Actie of korting maken', '', 'dubbel salaris gratis cadeau weekend aanbieding feestdag'),
-  w('evenementen', 'Evenement plannen', '', 'storm avond oud en nieuw aankondiging'),
+  w('evenementen', 'Evenement plannen', '', 'storm avond aankondiging'),
+  w(
+    'evenementen',
+    'Soort avond en extra meldingen',
+    'Soort avond',
+    'oud en nieuw uitgaansavond uitgaan voetbal vuurwerk drukte kiezen',
+  ),
   w(
     'evenementen',
     'Seizoensacties',

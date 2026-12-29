@@ -49,6 +49,11 @@ Wie ze allemaal heeft, krijgt een ereteken van dat jaar en een beloning: euro, c
 
 In het beheer staan ze bij Acties, Evenementen. Daar zet je een actie uit, kies je andere dagen, een ander doel of een andere beloning, of maak je er zelf een. Hoe spelers iets vinden, stel je in bij Extra, Verdienen: het cijfer, het aantal, de tijd ertussen en het maximum per dag.
 
+## Soort avond
+Bij het begin van je dienst kies je wat voor avond het wordt: standaard, oud en nieuw, een uitgaansavond, een voetbalavond, drukte op de weg, bij de brandweer of bij de ambulance. De meldingen van die avond komen boven op de standaardmeldingen. Tijdens de dienst verander je het bij Instellingen, onder Drukte, of door op de naam van de avond bij de klok te tikken. Op 31 december begint oud en nieuw vanzelf om zes uur.
+
+In het beheer staat het bij Acties, Evenementen, onder Soort avond. Per avond kies je of spelers hem kunnen kiezen, de naam, welke soorten meldingen erbij komen en hoeveel procent extra. Je maakt er zelf tot acht bij. Een dienst die al loopt, houdt wat hij had.
+
 ## Inzetvoorstellen delen
 Open Jouw inzetvoorstel en kies Deel alle voorstellen. Je krijgt een link. Wie hem opent, ziet wat er zou veranderen en kiest zelf wat hij overneemt. Alles zit in de link: de server bewaart er niets van. Uitzetten kan in het beheer bij Acties, Extra.
 

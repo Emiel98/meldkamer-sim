@@ -76,6 +76,7 @@ describe('zoeken in het beheer', () => {
     ['klachten', 'inbox'],
     ['evenemnt', 'evenementen'],
     ['weekopdracht', 'week'],
+    ['uitgaansavond', 'evenementen'],
     ['logboek', 'log'],
     ['beginscherm', 'berichten'],
   ])('%s komt uit bij %s', (q, t) => {
@@ -112,6 +113,7 @@ describe('zoeken in het beheer', () => {
       'beheer-toegang',
       'beheer-week',
       'beheer-seizoen',
+      'beheer-avond',
       'beheer-test',
       'beheer-alles',
     ]

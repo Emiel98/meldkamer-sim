@@ -3802,6 +3802,23 @@ b.water svg {
   padding: 0;
   border: 0;
 }
+.avondsoorten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 4px 16px;
+  padding: 4px 12px 12px;
+}
+.avondsoorten .knop {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.avondkeus {
+  display: grid;
+  gap: 6px;
+}
+.avondkeus p {
+  margin: 0;
+}
 .dagkeus {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);
@@ -5057,6 +5074,16 @@ b.pin {
 .weerknop.feest b {
   color: #ffd43b;
 }
+.weerknop .avond span {
+  display: block;
+  max-width: 13em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+.weerknop .avond svg {
+  display: none;
+}
 .agendaknop .let {
   color: #ffd43b;
 }
@@ -5208,6 +5235,12 @@ b.pin {
     padding: 2px 4px;
     font-size: 14px;
     gap: 5px;
+  }
+  .weerknop .avond span {
+    display: none;
+  }
+  .weerknop .avond svg {
+    display: block;
   }
   .tabrij {
     overflow-x: auto;

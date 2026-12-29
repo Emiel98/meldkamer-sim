@@ -8,7 +8,6 @@ import { regellinks } from './inloggen';
 import { acc, accountvenster, haalAccount, hervat, hervatbaar, inlogscherm, waarschuwing } from './account';
 import * as geluid from './geluid';
 import {
-  avondkeuze,
   kamerVoorDienst,
   kiesscherm,
   korpsduur,
@@ -21,7 +20,8 @@ import {
 } from './korps';
 import { vraagServer } from './net';
 import { begin, loonVoor, extraVoor, doeMee, naarBegin, wasBezig } from './regie';
-import { isOudNieuw } from '../spel/bijzonder';
+import { klein } from '../spel/namen';
+import { avondkeuze, gekozenAvond } from './avond';
 import { topTempo } from './premium';
 import { smal } from './basis';
 import {
@@ -228,9 +228,13 @@ function oefenen(): TemplateResult {
     ${snelheid()}${avondkeuze()}
     <button class="knop groot" ?disabled=${lijst.bezig} @click=${oefen}>Begin met oefenen</button><a class="knop" href="/meldkamers">Maak of bekijk eigen meldkamers</a>`;
 }
+const avondsom = (): string => {
+  const a = gekozenAvond(new Date());
+  return a ? `, ${klein(a.naam)}` : '';
+};
 const keuzes = (): TemplateResult => html`${korpsduur()}${snelheid()}${avondkeuze()}`,
   keuzesom = (): string =>
-    `${{ 0: 'Tot ik stop', 1800: 'Half uur', 3600: 'Eén uur', 7200: 'Twee uur' }[keur.lengte] ?? 'Tot ik stop'}, ${Math.min(keur.vaart, topTempo())}x${keur.feest || isOudNieuw(new Date()) ? ', oud en nieuw' : ''}`;
+    `${{ 0: 'Tot ik stop', 1800: 'Half uur', 3600: 'Eén uur', 7200: 'Twee uur' }[keur.lengte] ?? 'Tot ik stop'}, ${Math.min(keur.vaart, topTempo())}x${avondsom()}`;
 function dienstblok(k: Korps): TemplateResult {
   const { n, keuze, bezig } = dienstplek(k),
     dicht = lijst.bezig || bezig || !n,

@@ -3,6 +3,7 @@ import type { Jacht, Weer } from '../bijzonder';
 import type { Drone } from '../drone';
 import type { Dienst, Eenheid, Nodigrol, Spraak, Vast } from '../eenheden';
 import type { EigenMelding } from '../eigen';
+import type { AvondNu } from '../avond';
 import type { EventNu } from '../event';
 import type { Plek } from '../gebied';
 import type { Buitenvraag, Info } from '../instantie';
@@ -292,6 +293,7 @@ export interface Instelling {
   opties?: Partial<Opties>;
   kamer?: Kamer;
   /** bijzondere avond */ feest?: 'oudnieuw';
+  /** soort avond die de speler koos */ avond?: AvondNu;
   /** leerdienst met uitleg */ les?: boolean;
   /** meldingen van het beheer */ eigen?: EigenMelding[];
   /** wat zonder premium niet kan */ grens?: Grens;
@@ -313,6 +315,7 @@ export interface Spel {
   /** wat in deze dienst niet kan, omdat wie hem begon geen premium heeft */ grens?: Grens;
   /** leerdienst: welke stappen klaar zijn */ les?: Les;
   /** bijzondere avond met eigen meldingen */ feest?: 'oudnieuw';
+  /** soort avond: deze meldingen komen er extra bij */ avond?: AvondNu;
   /** wie dat het laatst aan- of uitzette */ feestDoor?: 'klok' | 'speler';
   /** het echte weer in het gebied */ weer?: Weer;
   jachten?: Jacht[];
@@ -498,6 +501,7 @@ export type Actie =
   | /** de eigen surveillanceroutes, na een wijziging */ { d: 'rondes'; lijst: Ronde[] }
   | { d: 'weer'; w: Weer | null }
   | { d: 'feest'; aan: boolean; /** oudejaarsavond begon of eindigde */ vanzelf?: boolean }
+  | /** een andere soort avond, of `null` voor standaard */ { d: 'avond'; a: AvondNu | null; vanzelf?: boolean }
   | { d: 'belasting'; b: Belasting; druk?: Instelling['drukte'] }
   | { d: 'optie'; o: Partial<Opties> }
   | { d: 'werkplek'; wie: string; plek?: Werkplek }

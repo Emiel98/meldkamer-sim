@@ -1,3 +1,5 @@
+import { avondVoor } from '../spel/avond';
+import { gekozenAvond } from './avond';
 import { isOudNieuw, type Weer } from '../spel/bijzonder';
 import { drukteNaar, gebruik, kamerNu, STANDAARD, type Kamer } from '../spel/kamer';
 import { weeklijst } from '../spel/opdrachten';
@@ -1081,8 +1083,10 @@ function buiten(nu: number): void {
     if (lastig !== !!s.lastig) voerUit({ d: 'lastig', aan: lastig }, st.ik);
   }
   const avond = isOudNieuw(new Date());
-  if (avond && !s.feest && !s.feestDoor) voerUit({ d: 'feest', aan: true, vanzelf: true }, st.ik);
-  else if (!avond && s.feest && s.feestDoor === 'klok') voerUit({ d: 'feest', aan: false, vanzelf: true }, st.ik);
+  if (avond && !s.feest && !s.avond && !s.feestDoor) {
+    const a = avondVoor(regels(), 'oudnieuw');
+    if (a) voerUit({ d: 'avond', a, vanzelf: true }, st.ik);
+  } else if (!avond && s.feest && s.feestDoor === 'klok') voerUit({ d: 'avond', a: null, vanzelf: true }, st.ik);
   if (beheerAvond(s, nu)) return;
   if (s.opties.weer === false) {
     weerOp = -1e9;
@@ -1362,6 +1366,7 @@ export async function begin(
       }
     await nieuweDienst();
     const d = new Date(),
+      avond = gekozenAvond(d),
       inst: Instelling = {
         duur: keur.lengte || EINDELOOS,
         drukte: 'normaal',
@@ -1373,17 +1378,13 @@ export async function begin(
         ...(kamer ? { kamer } : {}),
         ...(mijnGrens() ? { grens: mijnGrens()! } : {}),
         ...(niveau() === 3 && !opts.les ? { lastig: true as const } : {}),
-        ...(opts.les
-          ? { les: true, duur: EINDELOOS }
-          : keur.feest || isOudNieuw(d)
-            ? { feest: 'oudnieuw' as const }
-            : {}),
+        ...(opts.les ? { les: true, duur: EINDELOOS } : avond ? { avond } : {}),
       };
     neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0));
     if (kamer) gebruikt = kamer;
     if (opts.korps) Object.assign(st.s!, { nr: opts.nr ?? crypto.randomUUID(), loon: true });
-    if (isOudNieuw(d)) st.s!.feestDoor = 'klok';
-    keur.feest = false;
+    if (isOudNieuw(d) && avond?.id === 'oudnieuw') st.s!.feestDoor = 'klok';
+    keur.avond = '';
   }
   const s = st.s!;
   st.rol = 'leider';

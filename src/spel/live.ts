@@ -167,6 +167,7 @@ export const LEIDERACTIES: Actie['d'][] = [
   'stop',
   'weer',
   'feest',
+  'avond',
   'eigen',
   'event',
   'grens',

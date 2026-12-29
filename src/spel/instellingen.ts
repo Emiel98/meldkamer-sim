@@ -35,6 +35,7 @@ import {
 } from './regels';
 import { isUitvoering, UITVOERING } from './uitvoering';
 import { STANDAARDWEEK } from './opdrachten';
+import { type Avondzet, soortTekst, STANDAARDAVOND, VASTEAVOND } from './avond';
 import { dagTekst, SEIZOEN, SEIZOENEN, STANDAARDSEIZOEN } from './seizoen';
 import {
   ARTIKEL,
@@ -112,6 +113,7 @@ const vol = (r: Regels, g: Gewoon): Boom => ({
   gebied: r.gebied ?? STANDAARDGEBIED,
   week: r.week ?? STANDAARDWEEK,
   seizoen: Object.fromEntries(SEIZOENEN.map((k) => [k, { ...STANDAARDSEIZOEN[k], ...r.seizoen?.[k] }])),
+  avond: Object.fromEntries(VASTEAVOND.map((k) => [k, { ...STANDAARDAVOND[k], ...r.avond?.[k] }])),
   plus: { ...STANDAARDPLUS, ...r.plus },
   namen: { ...VASTENAAM, ...r.namen },
   fotos: { ...Object.fromEntries(NAAMSLEUTELS.map((k) => [k, ''])), ...r.fotos },
@@ -271,6 +273,19 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
         [`seizoen.${k}.geld`, `${n}: beloning`, euro, n],
         [`seizoen.${k}.munt`, `${n}: credits`, tel, n],
         [`seizoen.${k}.prem`, `${n}: dagen premium`, tel, n],
+      ];
+    }),
+  },
+  {
+    t: 'evenementen',
+    groep: 'Soort avond',
+    rijen: VASTEAVOND.flatMap((k): Rij[] => {
+      const n = STANDAARDAVOND[k].naam;
+      return [
+        [`avond.${k}.aan`, n, aan],
+        [`avond.${k}.naam`, `${n}: naam`, String, n],
+        [`avond.${k}.extra`, `${n}: extra meldingen`, pct, n],
+        [`avond.${k}.soorten`, `${n}: soorten`, (x) => soortTekst(x as Avondzet['soorten']) || 'geen', n],
       ];
     }),
   },

@@ -6,7 +6,6 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { afstandM, type LL } from '../spel/gebied';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
-import { isOudNieuw } from '../spel/bijzonder';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
 import { droneRegels, gebiedRegels, magGratis, plus } from '../spel/regels';
@@ -2088,22 +2087,6 @@ export const vraagOpnieuw = (): void => {
   ververs();
 };
 /** Hoe snel er meldingen komen. Tijdens de dienst kun je dat bovenin veranderen. */
-/** Gewone dienst, of alvast oud en nieuw. Op de avond zelf gaat het vanzelf. */
-export const avondkeuze = (): TemplateResult =>
-  isOudNieuw(new Date())
-    ? html`<p class="hint">Het is oud en nieuw. Je krijgt vanzelf meldingen over vuurwerk en branden. Rond middernacht is het het drukst.</p>`
-    : segment<number>(
-        'Wat voor avond wordt het?',
-        [
-          [0, 'Gewone avond'],
-          [1, 'Oud en nieuw'],
-        ],
-        keur.feest ? 1 : 0,
-        (x) => {
-          keur.feest = x === 1;
-          bewaarKeur();
-        },
-      );
 export const snelheid = (): TemplateResult =>
   segment<number>(
     'Hoe snel komen er meldingen?',

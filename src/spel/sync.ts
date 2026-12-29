@@ -5,6 +5,7 @@ import { keurWeer } from './bijzonder';
 import { keurDrone } from './drone';
 import { isAard, isNr } from './gebied';
 import { keurLijst } from './eigen';
+import { keurAvondNu } from './avond';
 import { keurEventNu } from './event';
 import { keurGrens } from './premium';
 import { keurAgenda } from './sim/agenda';
@@ -77,6 +78,7 @@ export function betrouwbaar(s: Spel): boolean {
     )
   )
     return false;
+  if (!soms(o.avond, (a) => !!keurAvondNu(a))) return false;
   if (!soms(o.event, (e) => !!keurEventNu(e)) || !soms(o.eigen, eigenGoed) || !soms(o.grens, (g) => !!keurGrens(g)))
     return false;
   if (

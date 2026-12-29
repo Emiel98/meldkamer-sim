@@ -1,4 +1,5 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
+import { type AvondNu, keurAvondNu } from '../avond';
 import { heeftRol } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { extraDruk, kanNu } from '../bijzonder';
@@ -35,8 +36,9 @@ import type { Instelling, Spel } from './types';
 export const BEGIN = ['valtrap', 'winkeldief', 'container', 'kat', 'burenruzie', 'vermist'];
 
 export function nieuwSpel(inst: Instelling, zaad: number): Spel {
-  const { kamer, les, eigen, grens: g, ...rest } = inst,
+  const { kamer, les, eigen, grens: g, avond: av, ...rest } = inst,
     grens = keurGrens(g),
+    avond = les || !av ? null : keurAvondNu(av),
     k = kamer ?? STANDAARD;
   gebruik(kamer);
   gebruikEigen(les ? undefined : eigen);
@@ -56,7 +58,8 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
       ...(kamer ? { kamer } : {}),
       ...(kamer?.rondes?.length ? { rondes: kamer.rondes } : {}),
       ...(eigen?.length && !les ? { eigen } : {}),
-      ...(inst.feest === 'oudnieuw' ? { feest: inst.feest } : {}),
+      ...(inst.feest === 'oudnieuw' || avond?.id === 'oudnieuw' ? { feest: 'oudnieuw' as const } : {}),
+      ...(avond ? { avond } : {}),
       opties: { ...OPTIES, ...k.opties, ...inst.opties },
       belasting: inst.belasting ?? (kamer ? kamer.belasting : drukteNaar(inst.drukte)),
       gepland: 0,
@@ -173,13 +176,21 @@ function keuzeOp(s: Spel, t: number, ook: (m: Melding) => boolean): Melding[] {
 }
 
 /** Zoveel meldingen van deze soort komen er nu ongeveer per uur, met de gekozen snelheid erbij. */
-export const perUurNu = (s: Spel, cat: Cat): number =>
-  looptAf(s)
-    ? 0
-    : perUur(s.belasting, cat, uurNu(s)) *
-      extraDruk(s, cat) *
-      (s.vaart ?? 1) *
-      ([0, 6].includes(dagNu(s).getUTCDay()) ? s.opties.weekend / 100 : 1);
+export function perUurNu(s: Spel, cat: Cat): number {
+  if (looptAf(s)) return 0;
+  const vast = (c: Cat): number =>
+    perUur(s.belasting, c, uurNu(s)) *
+    extraDruk(s, c) *
+    (s.vaart ?? 1) *
+    ([0, 6].includes(dagNu(s).getUTCDay()) ? s.opties.weekend / 100 : 1);
+  return vast(cat) + (s.avond ? extraDeel(s, s.avond, cat) * CATS.reduce((n, c) => n + vast(c), 0) : 0);
+}
+const bijAvond = (a: AvondNu, m: Melding): boolean => a.soorten.includes(m.soort[0]);
+/** Welk deel van de standaardmeldingen er in deze categorie extra bij komt door de soort avond. */
+function extraDeel(s: Spel, a: AvondNu, cat: Cat): number {
+  const l = a.extra ? keuzeOp(s, s.tijd, (m) => bijAvond(a, m)) : [];
+  return l.length ? ((a.extra / 100) * l.filter((m) => catVan(m) === cat).length) / l.length : 0;
+}
 
 /** De snelheid die bij een andere verdeling minstens zoveel meldingen geeft als de speler nu had ingesteld. */
 export function zelfdeTempo(s: Spel, b: Belasting): number {
@@ -197,7 +208,8 @@ export function plan(s: Spel, vanaf = s.gepland): void {
     s.gepland = Math.max(s.gepland, vanaf);
     return;
   }
-  const wat: Cat[] = [];
+  const wat: (Cat | 'avond')[] = [];
+  let som = 0;
   for (const cat of CATS) {
     const n =
         perUur(s.belasting, cat, uurNu(s, vanaf)) *
@@ -206,13 +218,21 @@ export function plan(s: Spel, vanaf = s.gepland): void {
         (s.vaart ?? 1) *
         ((eind - vanaf) / 3600),
       heel = Math.floor(n) + (kans(s) < n % 1 ? 1 : 0);
+    som += n;
     for (let i = 0; i < heel; i++) wat.push(cat);
+  }
+  // Wat bij de soort avond hoort, komt boven op de standaardmeldingen.
+  if (s.avond?.extra) {
+    const n = (som * s.avond.extra) / 100;
+    for (let i = Math.floor(n) + (kans(s) < n % 1 ? 1 : 0); i > 0; i--) wat.push('avond');
   }
   // Elke melding krijgt een eigen stukje van de tijd, zodat er geen lange stiltes en geen zeven tegelijk komen.
   const stuk = (eind - vanaf) / wat.length;
   for (let i = 0; wat.length; i++) {
     const [cat] = wat.splice(Math.floor(kans(s) * wat.length), 1);
-    kies(s, cat, vanaf + stuk * (i + kans(s)));
+    const t = vanaf + stuk * (i + kans(s));
+    if (cat === 'avond') kiesAvond(s, t);
+    else kies(s, cat, t);
   }
   s.gepland = eind;
   s.rooster.sort((a, b) => a.t - b.t);
@@ -233,6 +253,12 @@ export function opnieuwPlannen(s: Spel): void {
   plan(s, s.tijd + 20);
 }
 
+function kiesAvond(s: Spel, t: number): void {
+  const pot = keuzeOp(s, t, (m) => bijAvond(s.avond!, m));
+  if (!pot.length) return;
+  const lijst = langstGeleden(s, pot);
+  zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
+}
 function kies(s: Spel, cat: Cat, t: number): void {
   if (cat === 'po' && kans(s) < plus().jachtKans / 100 && vloot().filter((v) => JAAGT.includes(v.rol)).length > 2) {
     s.rooster.push({ t, m: 'achtervolging', w: 0 });

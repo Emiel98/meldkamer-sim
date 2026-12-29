@@ -1,6 +1,7 @@
 import { credits } from './munten';
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { GRIP, isOudNieuw, gevaarBij, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
+import { avondInDienst } from './avond';
+import { GRIP, gevaarBij, jaagt, schaalNaam, WEERTEKST } from '../spel/bijzonder';
 import { type Rol, vast } from '../spel/eenheden';
 import { plus } from '../spel/regels';
 import { literSom } from '../spel/tank';
@@ -152,11 +153,11 @@ const aftel = (x: Spel): TemplateResult | string => {
 };
 /** Klein knopje bij de klok: het echte weer, en op oudejaarsavond hoe lang het nog duurt. */
 export const weerknop = (x: Spel): TemplateResult | typeof nothing =>
-  (x.weer && x.opties.weer !== false) || x.feest
-    ? html`<button class="weerknop ${x.weer?.soort ? 'let' : ''} ${x.feest ? 'feest' : ''}" title="Weer en avond" @click=${() => {
+  (x.weer && x.opties.weer !== false) || x.feest || x.avond
+    ? html`<button class="weerknop ${x.weer?.soort ? 'let' : ''} ${x.feest || x.avond ? 'feest' : ''}" title="Weer en avond" aria-label="Weer en avond" @click=${() => {
         ui.venster = 'weer';
         ververs();
-      }}>${x.feest ? html`<b>${aftel(x)}</b>` : nothing}${x.weer && x.opties.weer !== false ? html`<span>${x.weer.temp}°<i> ${x.weer.tekst}</i></span>` : nothing}</button>`
+      }}>${x.feest || x.avond ? html`<b class="avond">${ic.maan}<span>${x.feest ? aftel(x) : x.avond!.naam}</span></b>` : nothing}${x.weer && x.opties.weer !== false ? html`<span>${x.weer.temp}°<i> ${x.weer.tekst}</i></span>` : nothing}</button>`
     : nothing;
 const vink = (aan: boolean, titel: string, uitleg: string, zet: (v: boolean) => void): TemplateResult =>
   html`<label class="vink"><input type="checkbox" .checked=${aan} ?disabled=${!leidt()} @change=${(e: Event) => {
@@ -165,20 +166,24 @@ const vink = (aan: boolean, titel: string, uitleg: string, zet: (v: boolean) => 
   }} /><span>${titel}<small>${uitleg}</small></span></label>`;
 /** Aan of uit, tijdens de dienst. Alleen wie de dienst leidt, kan dit veranderen. */
 export const avondVinken = (x: Spel): TemplateResult =>
-  html`<div class="instel">${vink(x.opties.weer !== false, 'Het echte weer telt mee', 'Gladheid, mist, storm of regen maakt ritten langer en geeft andere meldingen', (v) => stuur({ d: 'optie', o: { weer: v } }))}${vink(!!x.feest, 'Oud en nieuw', isOudNieuw(new Date()) ? 'Vuurwerk, autobranden en vreugdevuren. Stopt vanzelf om zes uur' : 'Vuurwerk, autobranden en vreugdevuren, veel drukker rond middernacht', (v) => stuur({ d: 'feest', aan: v }))}</div>`;
+  html`<div class="instel">${vink(x.opties.weer !== false, 'Het echte weer telt mee', 'Gladheid, mist, storm of regen maakt ritten langer en geeft andere meldingen', (v) => stuur({ d: 'optie', o: { weer: v } }))}</div>${avondInDienst(x)}`;
 export function weervenster(x: Spel): TemplateResult {
   const w = x.opties.weer !== false ? x.weer : undefined;
-  return html`${w ? html`<div class="weer"><b>${w.temp}°</b><div><strong>${w.tekst}</strong><small>Windstoten tot ongeveer ${w.wind} kilometer per uur${w.regen ? `, ${w.regen.toLocaleString('nl-NL')} millimeter regen per uur` : ''}</small></div></div><p>${WEERTEKST[w.soort] || 'Dit weer verandert niets aan je dienst.'}${WEERTEKST[w.soort] ? '.' : ''}</p>` : nothing}${x.feest ? html`<p>Het is oud en nieuw. Er komen meldingen over vuurwerk, branden op straat en ruzies. Tussen middernacht en twee uur is het het drukst.</p>` : nothing}${avondVinken(x)}${w ? html`<p class="klein">Weer: <a class="koppeling" href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a>, CC BY 4.0. Windstoten zijn een schatting.</p>` : nothing}`;
+  return html`${w ? html`<div class="weer"><b>${w.temp}°</b><div><strong>${w.tekst}</strong><small>Windstoten tot ongeveer ${w.wind} kilometer per uur${w.regen ? `, ${w.regen.toLocaleString('nl-NL')} millimeter regen per uur` : ''}</small></div></div><p>${WEERTEKST[w.soort] || 'Dit weer verandert niets aan je dienst.'}${WEERTEKST[w.soort] ? '.' : ''}</p>` : nothing}${avondVinken(x)}${w ? html`<p class="klein">Weer: <a class="koppeling" href="https://api.met.no/" target="_blank" rel="noopener noreferrer">MET Norway</a>, CC BY 4.0. Windstoten zijn een schatting.</p>` : nothing}`;
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29j';
+export const NIEUWS = '2026-12-29k';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Kies wat voor avond het wordt',
+    'Een uitgaansavond, een voetbalavond of drukte op de weg: je krijgt dan extra meldingen die daarbij horen, boven op de standaardmeldingen. Kies het bij het begin van je dienst, of tijdens je dienst bij Instellingen, onder Drukte.',
+  ],
   [
     'Zoek mee op de kaart',
     'Tijdens een seizoensactie, zoals nu met oud en nieuw, ligt er iets op de kaart: in je dienst en bij je korps. Tik erop om het te pakken. Een melding met een goed cijfer levert ook iets op. Heb je alles, dan krijg je een ereteken en een beloning. Je stand staat bij Voortgang.',
