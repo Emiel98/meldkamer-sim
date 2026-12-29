@@ -1,17 +1,19 @@
 import { isMotor, rijdtAls, type Uitvoering } from '../spel/uitvoering';
 import { wagensoort } from '../spel/route';
 import L from 'leaflet';
+import { html, nothing, render } from 'lit-html';
 import 'leaflet/dist/leaflet.css';
 import './kaart-labels.css';
-import { plek, plekken, plekNaam } from '../spel/gebied';
+import { afstandM, type LL, plek, plekken, plekNaam } from '../spel/gebied';
 import { kamerNu } from '../spel/kamer';
-import { vliegt, vast, type Rol } from '../spel/eenheden';
+import { type Dienst, type Eenheid, STATUS, vliegt, vast, type Rol } from '../spel/eenheden';
 import { incidentNu, type Actie, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { jaagt } from '../spel/bijzonder';
 import { routes } from './net';
 import { nogTeRijden } from '../spel/route';
 import type { Dekking, Tijdklas } from '../spel/dekking';
+import { ic } from './icons';
 import { openEenheid, st, statusKleur, wagenStreep } from './staat';
 
 /** Tekst van spelers komt nooit als opmaak op de kaart. */
@@ -54,11 +56,25 @@ const vanBoven = (v: { rol: Rol; type?: Uitvoering }, d: string, hoek: number, s
   return `<svg class="kv ${spoed ? 'spoed' : ''}" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><rect x="${-b}" y="${-lang}" width="${b * 2}" height="${lang * 2}" rx="${motor ? 3 : 3.6}" fill="${k}" stroke="#14212b" stroke-width="1.6"/>${motor ? '<circle r="3" cy="1" fill="#14212b"/>' : `<path d="M${-b + 1.4} ${-lang + 6.4}q${b - 1.4}-3 ${b * 2 - 2.8} 0l-1 ${4}h${-(b * 2 - 4.8)}z" fill="#22303b"/><path d="M${-b + 1.2} 2v${lang - 5}M${b - 1.2} 2v${lang - 5}" stroke="${s}" stroke-width="1.8"/>`}<g class="zw"><rect x="${-b + 1.6}" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/><rect x="0.2" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/></g></svg>`;
 };
 
+/** Staat deze eenheid op zijn eigen post? Dan tekent de kaart de post, en geen losse auto. */
+export const binnen = (e: Eenheid): boolean =>
+  !e.rit && e.plek === vast(e.id).thuis && ['OP', 'VR', 'AL', 'TR'].includes(e.status);
+/** Ligt een post bij een ziekenhuis, dan staat zijn teken ernaast in plaats van eroverheen. */
+const bijHuis = (ll: LL): boolean => plekken().some((h) => h.soort === 'ziekenhuis' && afstandM(h.ll, ll) < 450);
+const POSTTEKEN: Record<Dienst, [teken: keyof typeof ic, naam: string]> = {
+  po: ['schild', 'Politiebureau'],
+  br: ['vuur', 'Brandweerkazerne'],
+  am: ['zorg', 'Ambulancepost'],
+};
+
 export class Kaart {
   readonly el = document.createElement('div');
   private map?: L.Map;
   private een = new Map<string, L.Marker>();
   private inc = new Map<string, L.Marker>();
+  private post = new Map<string, L.Marker>();
+  private postbeeld = new Map<string, string>();
+  private lijst = document.createElement('div');
   private jacht = new Map<string, L.Marker>();
   private lijnen = new Map<string, L.Polyline>();
   private randen = new Map<string, L.Polyline>();
@@ -74,7 +90,7 @@ export class Kaart {
     private nacht: () => boolean,
     private lucht: () => boolean = () => false,
   ) {
-    this.el.className = 'leaflet-doek';
+    this.el.className = `leaflet-doek${klein ? ' kleinkaart' : ''}`;
   }
   private maak(): void {
     const m = (this.map = L.map(this.el, {
@@ -147,22 +163,102 @@ export class Kaart {
     const ander = !!this.kamer && this.kamer.split('|')[0] !== k.id;
     this.kamer = sl;
     this.vast!.clearLayers();
+    this.post.clear();
+    this.postbeeld.clear();
     if (ander) this.alles();
     for (const z of plekken())
       if (z.soort !== 'adres' && !z.id.startsWith('buur-')) {
         const k = L.marker([z.ll[1], z.ll[0]], {
           icon: L.divIcon({
-            className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh',
-            html: this.klein
-              ? '<b></b>'
-              : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`,
+            className:
+              z.soort === 'post'
+                ? `k-post${bijHuis(z.ll) ? ' naast' : ''}`
+                : z.soort === 'gevangenis'
+                  ? 'k-zh k-cel'
+                  : 'k-zh',
+            html:
+              z.soort === 'post'
+                ? ''
+                : this.klein
+                  ? '<b></b>'
+                  : `<b>${z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`,
             iconSize: [0, 0],
           }),
           interactive: !this.klein,
           keyboard: !this.klein,
+          zIndexOffset: z.soort === 'post' ? 400 : 0,
         }).addTo(this.vast!);
-        if (!this.klein) k.getElement()?.setAttribute('aria-label', plekNaam(z.id));
+        if (z.soort === 'post') this.zetPost(z.id, k);
+        else if (!this.klein) k.getElement()?.setAttribute('aria-label', plekNaam(z.id));
       }
+  }
+  private zetPost(id: string, k: L.Marker): void {
+    this.post.set(id, k);
+    if (this.klein) return;
+    const p = L.popup({ className: 'k-lijst', closeButton: false, offset: [0, -12], minWidth: 220, maxWidth: 280 });
+    k.bindPopup(p.setContent(this.lijst));
+    k.on('popupopen', () => {
+      this.openPost = id;
+      if (st.s) this.posten(st.s, this.filter);
+      p.update();
+    });
+    k.on('popupclose', () => {
+      if (this.openPost === id) this.openPost = '';
+    });
+  }
+  private openPost = '';
+  private filter = new Set<string>();
+  /** Bureaus, kazernes en ambulanceposten, met hoeveel eenheden er nu binnen staan. Een tik laat zien welke. */
+  private posten(s: Spel, filter: Set<string>): void {
+    this.filter = filter;
+    const nu = incidentNu(s, st.ik);
+    for (const [id, k] of this.post) {
+      const el = k.getElement();
+      if (!el) continue;
+      const hier = s.eenheden.filter((e) => vast(e.id).thuis === id),
+        diensten = [...new Set(hier.map((e) => vast(e.id).dienst))],
+        // Een post zonder voertuigen krijgt het teken dat bij het gebouw hoort.
+        dienst: Dienst | undefined =
+          diensten.length === 1 ? diensten[0] : !hier.length && plek(id).politie ? 'po' : undefined,
+        er = hier.filter(binnen),
+        wacht = er.filter((e) => e.status === 'AL').length,
+        gekozen = er.some((e) => nu?.keuze.includes(e.id)),
+        roept = er.some((e) => e.sa?.length),
+        weg = diensten.length > 0 && diensten.every((d) => filter.has(d)),
+        beeld = [dienst, er.length, wacht, gekozen, roept, weg].join();
+      if (this.postbeeld.get(id) !== beeld) {
+        this.postbeeld.set(id, beeld);
+        el.style.display = weg ? 'none' : '';
+        const [teken, soort] = dienst ? POSTTEKEN[dienst] : (['gebouw', 'Post'] as const),
+          naam = plekNaam(id);
+        el.setAttribute(
+          'aria-label',
+          `${naam.startsWith(soort) ? '' : `${soort} `}${naam}, ${er.length} ${er.length === 1 ? 'eenheid' : 'eenheden'} binnen`,
+        );
+        render(
+          this.klein
+            ? html`<b class=${dienst ?? ''}></b>`
+            : html`<b class="${dienst ?? ''} ${er.length ? '' : 'leeg'} ${gekozen ? 'kz' : ''}">${ic[teken]}</b><i class="${wacht ? 'al' : ''} ${roept ? 'sa' : ''}">${er.length}</i><span>${naam}</span>`,
+          el,
+        );
+      }
+      if (this.openPost === id) this.binnenlijst(id, hier, nu?.keuze ?? []);
+    }
+  }
+  private binnenlijst(id: string, hier: Eenheid[], keuze: string[]): void {
+    const er = hier.filter(binnen),
+      uit = hier.length - er.length;
+    render(
+      html`<b>${plekNaam(id)}</b>${er.map(
+        (e) =>
+          html`<button class=${keuze.includes(e.id) ? 'aan' : ''} @click=${() => {
+            const i = this.actief;
+            if (i && this.kiest && e.status !== 'AL') this.stuur({ d: 'keuze', incident: i, eenheid: e.id });
+            else openEenheid(e.id);
+          }}><em style="background:${statusKleur(e.status)}">${e.status}</em><strong>${e.id}</strong><small>${e.status === 'AL' ? STATUS.AL.naam : vast(e.id).naam}</small></button>`,
+      )}${er.length ? nothing : html`<p>Er staat nu niemand binnen.</p>`}${uit ? html`<p>${uit} ${uit === 1 ? 'eenheid is' : 'eenheden zijn'} op pad of buiten dienst</p>` : nothing}`,
+      this.lijst,
+    );
   }
   private dekvlak?: L.LayerGroup;
   private dekdoek?: L.Canvas;
@@ -236,10 +332,15 @@ export class Kaart {
       if (c) m.setView(c.m, c.z, { animate: false });
     }
     this.gebouwen();
+    this.posten(s, filter);
     for (const e of s.eenheden) {
       const v = vast(e.id),
         dienst = Object.hasOwn(KLEUR, v.dienst) ? v.dienst : 'po',
-        zie = !filter.has(v.dienst) && (!this.klein || !['OP', 'BD'].includes(e.status)) && e.status !== 'BD';
+        zie =
+          !filter.has(v.dienst) &&
+          e.status !== 'BD' &&
+          !(binnen(e) && this.post.has(e.plek)) &&
+          (!this.klein || e.status !== 'OP');
       let k = this.een.get(e.id);
       if (!zie) {
         k?.remove();

@@ -51,9 +51,15 @@ export type Plusgroep =
   | 'onderhoud'
   | 'kansen'
   | 'zorg'
+  | 'voortgang'
   | 'loon'
   | 'niveau';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
+  voortgang: {
+    naam: 'Voortgang van een melding',
+    uitleg: 'Een balk bij elk incident laat zien hoever de eenheden zijn.',
+    blad: 'meldingen',
+  },
   plan: {
     naam: 'Geplande inzetten',
     uitleg: 'Een wedstrijd, markt of concert waar de speler vooraf eenheden voor klaarzet.',
@@ -235,6 +241,10 @@ const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid
 /** Twee meer dan gewoon is genoeg speling. Zo wordt een typefout nooit een bus met negen verdachten extra. */
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
+  voortgang: {
+    voortgangAan: aan('Balk met de voortgang', 'Staat dit uit, dan zien spelers alleen de tekst.'),
+    voortgangTijd: aan('Toon hoelang het nog duurt', 'Ongeveer, in minuten.'),
+  },
   plan: {
     planAan: aan('Geplande inzetten', 'Staat dit uit, dan komen er geen nieuwe bij.'),
     planTussen: getal('Tijd tussen twee inzetten', 'Ongeveer, het verschilt per keer.', 'min', 60, 10, 720),
@@ -487,14 +497,15 @@ export const PLUSVELD = {
     beurtNa: getal('Onderhoud nodig vanaf', 'Zoveel slijtage.', '%', 70, 5, 100),
     beurtTraag: getal('Trager weg zonder onderhoud', 'Zoveel langer duurt uitrukken dan.', '%', 20, 0, 200),
     beurtPrijs: getal('Prijs van onderhoud', 'Deel van de nieuwprijs, bij 100% slijtage.', '%', 8, 0, 100),
-    pechNa: getal('Kans op pech vanaf', 'Zoveel slijtage.', '%', 85, 5, 100),
-    pechKans: getal('Kans op pech', 'Per rit, vanaf die grens.', '%', 6, 0, 50),
-    pechVol: getal('Kans op pech bij 100% slijtage', 'Per rit.', '%', 14, 0, 50),
+    pechNa: getal('Pech kan vanaf', 'Zoveel slijtage. Daaronder krijgt een voertuig nooit pech.', '%', 85, 5, 100),
+    pechKans: getal('Kans op pech', 'Per rit, vanaf die grens. Bij 0 nooit.', '%', 6, 0, 100),
+    pechVol: getal('Kans op pech bij 100% slijtage', 'Per rit.', '%', 14, 0, 100),
   },
   kansen: {
     jachtKans: getal('Achtervolgingen', 'Deel van de meldingen voor de politie.', '%', 8, 0, 100),
     lastigKans: getal('Lastige bellers', 'Alleen bij een speler op het hoogste niveau.', '%', 15, 0, 100),
     feestKans: getal('Meldingen die bij een feestdag horen', 'Als er zo een past bij die dag.', '%', 60, 0, 100),
+    droneMeest: getal('Dingen te vinden met de drone', 'Hooguit per incident.', 'stuks', 5, 1, 5),
     weerKans: getal('Meldingen die bij het weer horen', 'Als er zo een past bij het weer.', '%', 40, 0, 100),
     meeKans: getal('Melden dat het meevalt', 'Als er te veel eenheden onderweg zijn.', '%', 80, 0, 100),
     naKans: getal('Vervolg op dezelfde plek', 'Bijvoorbeeld opnieuw rook na een brand.', '%', 25, 0, 100),

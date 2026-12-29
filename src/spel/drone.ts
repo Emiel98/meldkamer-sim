@@ -3,7 +3,7 @@ import { vast, type Eenheid, type Rol } from './eenheden';
 import { hash } from './korps';
 import { kamerNu } from './kamer';
 import { wortel, wortelSoort, type Melding } from './meldingen';
-import { hooguit, droneRegels, type DroneSoort } from './regels';
+import { hooguit, droneRegels, plus, type DroneSoort } from './regels';
 import { eenheid, klok, noteer, roep, uurNu, wieNr, zend, type Incident, type Spel, type Zaak } from './sim';
 
 /** De drone boven een incident. `wacht`: hij hangt klaar, `kijkt`: iemand kijkt mee, `zelf`: de eenheden doen het zonder, `af`: alles is doorgegeven. */
@@ -32,7 +32,16 @@ export type VondstId =
   | 'kind'
   | 'verstopt'
   | 'berm'
-  | 'motor';
+  | 'motor'
+  | 'zwaait'
+  | 'kijkers'
+  | 'wagen'
+  | 'jerrycan'
+  | 'lek'
+  | 'dwaalt'
+  | 'jas'
+  | 'fiets'
+  | 'getuige';
 export interface Vondst {
   naam: string;
   zeg: string;
@@ -115,6 +124,59 @@ export const VONDST: Record<VondstId, Vondst> = {
     zeg: "De motor van een van de auto's wordt steeds heter.",
     terug: 'Begrepen, wij maken de accu los en houden een blusser klaar.',
   },
+  zwaait: {
+    naam: 'Er staat iemand te zwaaien',
+    zeg: 'Er staat iemand te zwaaien, uit het zicht van jullie.',
+    terug: 'Wij halen diegene daar weg.',
+    gewoon: true,
+  },
+  kijkers: {
+    naam: 'Hier staan mensen veel te dichtbij',
+    zeg: 'Er staan mensen veel te dichtbij te kijken.',
+    terug: 'Wij sturen ze naar achteren en zetten lint.',
+    gewoon: true,
+  },
+  wagen: {
+    naam: 'Deze auto staat in de weg',
+    zeg: 'Er staat een auto in de weg voor de voertuigen die nog komen.',
+    terug: 'Dank je, wij laten hem weghalen.',
+    gewoon: true,
+  },
+  jerrycan: {
+    naam: 'Er ligt een jerrycan in het gras',
+    zeg: 'Er ligt een rode jerrycan, een stuk van het vuur af.',
+    terug: 'Dan is het misschien aangestoken. Wij laten hem liggen voor onderzoek.',
+    koud: true,
+  },
+  lek: {
+    naam: 'Hier loopt brandstof de weg op',
+    zeg: 'Er loopt brandstof de weg op.',
+    terug: 'Begrepen, wij strooien het af en houden iedereen weg.',
+    koud: true,
+  },
+  dwaalt: {
+    naam: 'Er zit iemand alleen, een stuk verderop',
+    zeg: 'Er zit iemand alleen, een stuk van het ongeluk af.',
+    terug: 'Die hoort bij het ongeluk. Wij vangen diegene op.',
+  },
+  jas: {
+    naam: 'Er ligt een jas op de grond',
+    zeg: 'Er ligt een jas op de grond.',
+    terug: 'Die klopt met de beschrijving. Wij zoeken daar verder.',
+    koud: true,
+  },
+  fiets: {
+    naam: 'Er ligt een fiets op de grond',
+    zeg: 'Er ligt een fiets op de grond, zonder iemand erbij.',
+    terug: 'Wij kijken of die erbij hoort.',
+    koud: true,
+  },
+  getuige: {
+    naam: 'Er staat iemand te wenken',
+    zeg: 'Er staat iemand naar jullie te wenken.',
+    terug: 'Die heeft iets gezien. Wij gaan erheen.',
+    gewoon: true,
+  },
 };
 /** Bij welke meldingen van boven meekijken helpt, en wat er dan te vinden is. */
 const BIJ: Record<string, [DroneSoort, VondstId[]]> = {
@@ -144,6 +206,32 @@ const BIJ: Record<string, [DroneSoort, VondstId[]]> = {
   ketting: ['weg', ['berm', 'motor']],
   kantelwagen: ['weg', ['berm', 'motor']],
 };
+/** Wat er bij een groter incident nog bij kan komen. */
+const ERBIJ: Record<DroneSoort, VondstId[]> = {
+  brand: ['dak', 'fles', 'zwaait', 'kijkers', 'wagen'],
+  buiten: ['smeult', 'rook', 'kijkers', 'wagen', 'jerrycan'],
+  zoek: ['jas', 'fiets', 'getuige'],
+  weg: ['motor', 'kijkers', 'lek', 'dwaalt', 'wagen'],
+};
+/** Zoveel is er te vinden, per prioriteit: van en tot. Het beheer bepaalt hoeveel het er hooguit zijn. */
+const HOEVEEL: Record<1 | 2 | 3, [number, number]> = { 1: [3, 5], 2: [2, 4], 3: [1, 3] };
+/** Wat er deze keer te vinden is. Het hangt alleen van het zaad af, dus iedereen ziet hetzelfde. */
+export function vondsten(soort: DroneSoort, vast_: VondstId[], prio: 1 | 2 | 3, zaad: number): VondstId[] {
+  const lot = hash(zaad, prio),
+    [van, tot] = HOEVEEL[prio],
+    n = Math.min(plus().droneMeest, van + Math.floor(lot() * (tot - van + 1))),
+    over = ERBIJ[soort].filter((x) => !vast_.includes(x)),
+    l = [...vast_];
+  while (l.length < n && over.length) l.push(over.splice(Math.floor(lot() * over.length), 1)[0]);
+  // Wie je zoekt, blijft er altijd bij, ook als het beheer er maar één toelaat.
+  return l.length > n
+    ? GEZOCHT.some((x) => vast_.includes(x))
+      ? l.slice(-Math.max(1, n))
+      : l.slice(0, Math.max(1, n))
+    : l;
+}
+/** Is deze persoon gevonden, dan hoeft niemand nog verder te zoeken. */
+const GEZOCHT: VondstId[] = ['zit', 'kind'];
 /** Een eigen melding krijgt het beeld van waar hij van is gemaakt, zolang hij over hetzelfde gaat. */
 const bijVan = (m: Melding): [DroneSoort, VondstId[]] | undefined =>
   wortelSoort(m) === m.soort[0] ? BIJ[wortel(m)] : undefined;
@@ -215,7 +303,7 @@ export function stapDrone(
       actie: s.tijd,
       stand: 'wacht',
       zaad,
-      wat: [...bij[1]],
+      wat: vondsten(bij[0], bij[1], m.prio, zaad),
       gezien: [],
       minuut: r.minuut,
       procent: r.procent[bij[0]],
@@ -280,6 +368,7 @@ export function doeDrone(s: Spel, i: Incident, wat: 'kijk' | 'vlieg' | 'meld' | 
   const id = d.wat.find((q) => q === x);
   if (!id || d.gezien.includes(id)) return;
   d.gezien.push(id);
+  if (GEZOCHT.includes(id)) d.wat = [...d.gezien];
   const v = VONDST[id],
     br = aanwezig(s, i).find((q) => BLUST.includes(vast(q.id).rol)),
     e = v.blus ? (br ?? erBij(s, i)) : erBij(s, i);

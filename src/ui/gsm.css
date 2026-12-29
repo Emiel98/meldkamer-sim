@@ -82,6 +82,10 @@
   }
   .gkop .knop {
     min-height: 44px;
+    padding-inline: 11px;
+  }
+  .gkop .knop svg {
+    display: none;
   }
   .gbij {
     background: #1c5236;

@@ -37,8 +37,8 @@
 }
 .leaflet-marker-icon.k-post > span {
   position: absolute;
-  left: 10px;
-  top: -10px;
+  left: 20px;
+  top: 2px;
   padding: 1px 6px;
   background: #101d29;
   color: #fff;

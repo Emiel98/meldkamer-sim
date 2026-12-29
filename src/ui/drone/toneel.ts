@@ -935,6 +935,109 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
     loos.push({ g: kat.g, tekst: 'Dat is een kat. Zoek verder.' });
   }
 
+  /* Wat er bij elk soort incident bij kan komen. */
+  const bezet = (x: number, z: number): boolean => doelen.some((q) => Math.hypot(q.p.x - x, q.p.z - z) < 9),
+    los = (van: number, tot: number, bijWeg: boolean, m = 1.2): Punt =>
+      plaats(
+        hart[0],
+        hart[1],
+        van,
+        tot,
+        (x, z) => !bezet(x, z) && open(x, z) && (naarWeg(x, z, wegen)?.af ?? 9) > 3.4 === !bijWeg,
+        m,
+      ),
+    eropaf = (p: Punt, n = 2): (() => void) => {
+      const m = ploeg[2 + (doelen.length % 2)] ?? ploeg[0];
+      return () => naar(m, [p[0] + n * 0.7, p[1] + n * 0.6]);
+    };
+  for (const id of d.wat) {
+    if (doelen.some((q) => q.id === id)) continue;
+    if (id === 'zwaait' || id === 'getuige' || id === 'dwaalt') {
+      const p = id === 'dwaalt' ? los(22, 40, false) : id === 'getuige' ? los(16, 38, true) : los(13, 26, false),
+        m = w.mens(p[0], p[1], id === 'dwaalt' ? '#6a3440' : '#c9a23a', '#3b2c20', {
+          burger: true,
+          houding: id === 'dwaalt' ? 'zit' : 'wijs',
+        });
+      if (id === 'dwaalt') m.rotation.y = r() * 6;
+      else m.userData.kijk = hart;
+      doelen.push({ id, p: V(p[0], id === 'dwaalt' ? 0.8 : 1.2, p[1]), doe: eropaf(p) });
+    } else if (id === 'kijkers') {
+      const p = los(8, 17, true),
+        l: Mens[] = [];
+      for (let i = 0; i < 4; i++) {
+        const q: Punt = [p[0] + R(-1.5, 1.5), p[1] + R(-1.5, 1.5)];
+        if (!i || vrij(...q, 0.4)) l.push(mens(i ? q : p, true));
+      }
+      for (const m of l) m.userData.kijk = hart;
+      const weg: Punt = [p[0] + (p[0] - hart[0]) * 0.9, p[1] + (p[1] - hart[1]) * 0.9],
+        komt = eropaf(p);
+      doelen.push({
+        id,
+        p: V(p[0], 1, p[1]),
+        doe: () => {
+          komt();
+          for (const m of l) naar(m, [weg[0] + R(-1.5, 1.5), weg[1] + R(-1.5, 1.5)]);
+        },
+      });
+    } else if (id === 'wagen') {
+      const q = langs(straat, (r() < 0.5 ? 1 : -1) * R(24, 32));
+      w.auto(q.x, q.z, q.hoek + R(0.5, 0.9), '#d6b22c');
+      doelen.push({ id, p: V(q.x, 1, q.z), doe: eropaf([q.x, q.z], 3) });
+    } else if (id === 'lek') {
+      const q = langs(straat, R(3, 9)),
+        [x, z] = naastWeg(q, R(-1, 1)),
+        plas = w.overdag(
+          new T.Mesh(
+            new T.CircleGeometry(1.1, 28),
+            new T.MeshStandardMaterial({
+              color: '#17131f',
+              roughness: 0.08,
+              metalness: 0.5,
+              transparent: true,
+              opacity: 0.86,
+              depthWrite: false,
+            }),
+          ),
+        );
+      plas.rotation.x = -Math.PI / 2;
+      plas.scale.set(1.5, 0.8, 1);
+      plas.position.set(x, 0.09, z);
+      plas.renderOrder = 2;
+      s.add(plas);
+      doelen.push({ id, p: V(x, 0.2, z), doe: eropaf([x, z]) });
+    } else if (id === 'jas' || id === 'fiets' || id === 'jerrycan') {
+      const p = id === 'jerrycan' ? los(12, 26, false, 0.6) : los(12, 38, r() < 0.5, 0.6),
+        g = new T.Group(),
+        l = { roughness: 0.5 };
+      if (id === 'jas') {
+        w.doos(0.75, 0.1, 0.85, '#2f7d5a', 0, 0.02, 0, 0.17, g);
+        w.doos(0.3, 0.09, 0.8, '#2f7d5a', 0.52, 0.02, 0.1, 0.17, g).rotation.y = 0.5;
+        w.doos(0.3, 0.09, 0.8, '#286b4d', -0.52, 0.02, 0.1, 0.17, g).rotation.y = -0.7;
+      } else if (id === 'jerrycan') {
+        w.doos(0.42, 0.55, 0.24, '#c3261f', 0, 0.02, 0, 0.17, g, l);
+        w.doos(0.24, 0.07, 0.07, '#8f1a15', 0, 0.62, 0, 0.17, g, l);
+      } else {
+        for (const x of [-0.55, 0.55]) {
+          const wiel = new T.Mesh(
+            new T.TorusGeometry(0.34, 0.035, 8, 26),
+            new T.MeshStandardMaterial({ color: '#16191c', roughness: 0.7 }),
+          );
+          wiel.rotation.x = Math.PI / 2;
+          wiel.position.set(x, 0.08, 0);
+          w.zet(wiel, 0.17, g);
+        }
+        w.doos(1, 0.06, 0.06, '#2670d8', 0, 0.07, -0.18, 0.17, g, l);
+        w.doos(0.06, 0.06, 0.6, '#2670d8', 0.36, 0.07, -0.22, 0.17, g, l);
+        w.doos(0.06, 0.06, 0.6, '#2670d8', -0.2, 0.07, -0.22, 0.17, g, l);
+      }
+      g.position.set(p[0], 0, p[1]);
+      g.rotation.y = r() * 6;
+      g.scale.setScalar(1.3);
+      s.add(g);
+      doelen.push({ id, p: V(p[0], 0.4, p[1]), doe: eropaf(p, 1.6) });
+    }
+  }
+
   for (const m of ploeg) m.userData.kijk ??= hart;
   for (const l of loos)
     if (l.tekst.startsWith('Dat zijn bewoners')) {

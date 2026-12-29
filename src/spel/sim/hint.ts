@@ -82,7 +82,7 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
       tekst: ander.lijn === 'oms' ? 'Een brandmelder gaat af. Neem de melding aan.' : 'De telefoon gaat. Neem op.',
     };
   if (t.includes('bel') && s.gesprekken.some((x) => x.status === 'wacht'))
-    return { scherm: 1, tekst: 'Er staat nog iemand in de wacht. Haal de beller terug.' };
+    return { scherm: 1, tekst: 'Er staat iemand in de wacht. Bel wie je nodig hebt en haal de beller daarna terug.' };
   const sa = s.eenheden.find((e) => e.sa?.length && t.includes(vast(e.id).dienst));
   if (sa) return { scherm: 1, tekst: `${sa.id} wil iets zeggen. Druk op Kom maar.` };
   const p = s.porto.find((x) => x.vraag && x.antwoord === undefined && portoVoor(x, t));

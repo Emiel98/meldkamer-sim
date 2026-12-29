@@ -250,7 +250,8 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
       e.status = 'AR';
       vertrek(s, r, e, doelVan(i, e), i.prio ?? 2);
       if (e.rit!.duur < 1) e.rit!.duur = 5;
-      if (v.pech && vaker(s, v.pech)) e.pech = s.tijd + Math.max(25, e.rit!.duur * 0.4);
+      // Deze kans stelt het beheer precies in, dus die gaat niet langs `vaker()`.
+      if (v.pech && kans(s) < v.pech) e.pech = s.tijd + Math.max(25, e.rit!.duur * 0.4);
     }
   }
   if (e.status === 'TP' && i && e.tot !== undefined && s.tijd >= e.tot) {

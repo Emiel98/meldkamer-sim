@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { betrouwbaar } from '../src/spel/sync';
-import { BLUST, DRONEMELDINGEN, droneBij, donker, dronesNu, VONDST, zonHoogte } from '../src/spel/drone';
+import { BLUST, DRONEMELDINGEN, droneBij, donker, dronesNu, VONDST, vondsten, zonHoogte } from '../src/spel/drone';
 import { vast } from '../src/spel/eenheden';
 import { STANDAARD, type Kamer } from '../src/spel/kamer';
 import { melding } from '../src/spel/meldingen';
@@ -95,6 +95,22 @@ const vlieg = (s: Spel, i: Incident): void => {
 const werk = (_: Spel, i: Incident): number => Math.round(i.klaarOp! - i.compleet!);
 
 describe('drone', () => {
+  it('hoeveel er te vinden is, wisselt: tot vijf bij een groot incident, en het beheer bepaalt het meeste', () => {
+    const tel = (prio: 1 | 2 | 3): number[] => [
+      ...new Set(Array.from({ length: 200 }, (_, z) => vondsten('brand', ['dak'], prio, z + 0.5).length)),
+    ];
+    expect(tel(1).sort()).toEqual([3, 4, 5]);
+    expect(tel(3).sort()).toEqual([1, 2, 3]);
+    for (let z = 0; z < 50; z++) {
+      const l = vondsten('weg', ['berm', 'motor'], 1, z);
+      expect(new Set(l).size).toBe(l.length);
+      expect(l).toEqual(vondsten('weg', ['berm', 'motor'], 1, z));
+    }
+    zetRegels({ ...STANDAARDREGELS, plus: { droneMeest: 1 } });
+    // Wie je zoekt, is er altijd bij.
+    expect(vondsten('zoek', ['rollator', 'zit'], 1, 3)).toEqual(['zit']);
+    zetRegels(null);
+  });
   it('na een minuut zonder actie doen de eenheden het zelf, en dat duurt 25% langer', () => {
     const s = met('woningbrand'),
       i = begin(s),

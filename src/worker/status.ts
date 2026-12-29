@@ -96,7 +96,7 @@ export function controleer(env: StatusEnv): Promise<Controle[]> {
         `${env.TOP10 ?? 'https://api.pdok.nl/kadaster/brt-top10nl/ogc/v1/collections'}/waterdeel_vlak/items?f=json&limit=1&bbox=5.84,51.91,5.86,51.92`,
       ),
     ),
-    kijk('gebouw', 'Gebouwen in 3D', 'De drone en het meerijden tonen eenvoudige gebouwen.', () =>
+    kijk('gebouw', 'Gebouwen in 3D', 'De drone toont eenvoudige gebouwen.', () =>
       haal(
         `${env.DRONE ? `${env.DRONE}/gebouw` : 'https://data.3dbag.nl/api/BAG3D/wfs'}?service=WFS&version=2.0.0&request=GetCapabilities`,
       ),

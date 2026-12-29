@@ -80,7 +80,6 @@ import { beginBord, koppelvak } from './bord';
 import { stopBewerken, toestelvenster } from './toestel';
 import { portoNu, telefoon } from './telefoon';
 import { dronebalk, droneOpen, openDrone, opNeem, werkDroneBij } from './drone';
-import { openRit, ritOpen, werkRitBij } from './rit';
 import { gesprekGsm, incidentenGsm, luisterTerug, terugknop, toestelBij, vult } from './gsm';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
@@ -364,10 +363,6 @@ function toon(): void {
   terugknop(st.s);
 }
 function teken(): void {
-  if (ritOpen()) {
-    werkRitBij(st.s);
-    if (ritOpen()) return;
-  }
   if (droneOpen()) {
     werkDroneBij(st.s);
     if (droneOpen()) return;
@@ -472,11 +467,8 @@ const heropen = (): void => {
   if (!straks || !x || x.afgelopen) return;
   const w = straks;
   straks = null;
-  if (w.wat === 'rit') openRit(w.id);
-  else {
-    const i = x.incidenten.find((q) => q.id === w.id);
-    if (i) openDrone(i);
-  }
+  const i = x.incidenten.find((q) => q.id === w.id);
+  if (i) openDrone(i);
 };
 function modaal(): void {
   const d = app.querySelector('dialog');
@@ -522,7 +514,6 @@ if (import.meta.env.DEV || location.hostname === 'localhost')
         return st.s;
       },
       st,
-      rit: openRit,
       samen,
       spraak: { stemmen, proefzin },
       voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik),

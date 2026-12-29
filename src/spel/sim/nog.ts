@@ -1,10 +1,10 @@
-/** Hoe lang een melding ongeveer nog duurt. Alleen voor het beheer: een speler vraagt het via de portofoon. */
+/** Hoe lang een melding ongeveer nog duurt. `nogDuur()` is alleen voor het beheer. Een speler ziet `voortgang()`, die niets verklapt. */
 import { stofMaal } from '../stof';
 import { droneMaal } from '../drone';
 import { waterMaal } from '../water';
 import { vast } from '../eenheden';
 import { korter } from '../les';
-import { hooguit } from '../regels';
+import { hooguit, plus } from '../regels';
 import { EXTERN, externBij } from '../zorg';
 import { eenheid, zaakVan } from './basis';
 import { aanwezig, nodigNu, opsomming, tekort } from './kiezen';
@@ -63,4 +63,33 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
     werk: Math.round(rest),
     bij,
   };
+}
+
+export const VOORTGANG = ['Alarm', 'Onderweg', 'Bezig', 'Klaar'] as const;
+export interface Voortgang {
+  /** plek in `VOORTGANG` */ stap: 0 | 1 | 2 | 3;
+  /** hoever deze stap is, van 0 tot 1; ontbreekt als dat niet te zeggen is */ deel?: number;
+  /** seconden tot de volgende stap */ sec?: number;
+}
+/** Hoever een melding is, voor de speler. Zegt nooit wat er mist of nog kan gebeuren: dat hoort hij van de eenheden. */
+export function voortgang(s: Spel, i: Incident): Voortgang | null {
+  if (!plus().voortgangAan || !s.zaken[i.zaak]) return null;
+  if (i.status !== 'open') return i.status === 'afgehandeld' ? { stap: 3, deel: 1 } : null;
+  if (!i.ingezet.length && !i.eenheden.length) return null;
+  const hier = i.eenheden.map((x) => eenheid(s, x)),
+    er = hier.some((e) => !['AL', 'AR'].includes(e.status)),
+    maak = (stap: 1 | 2, begon: number, sec: number): Voortgang => {
+      const om = Math.max(1, s.tijd - begon);
+      return { stap, deel: Math.min(1, om / (om + Math.max(0, sec))), ...(plus().voortgangTijd ? { sec } : {}) };
+    };
+  if (er || (!hier.length && i.ingezet.length)) {
+    if (i.klaarOp !== undefined) {
+      const rest = Math.max(0, i.klaarOp - s.tijd, patRest(s, s.zaken[i.zaak]));
+      return maak(2, i.compleet ?? s.tijd, rest);
+    }
+    return { stap: 2 };
+  }
+  const rit = hier.flatMap((e) => (e.status === 'AR' && e.rit ? [e.rit] : [])),
+    eerst = rit.sort((a, b) => a.begon + a.duur - b.begon - b.duur)[0];
+  return eerst ? maak(1, eerst.begon, Math.max(0, eerst.begon + eerst.duur - s.tijd)) : { stap: hier.length ? 0 : 2 };
 }

@@ -21,6 +21,8 @@ import {
   nogOpen,
   portoVoor,
   ritKeuze,
+  kanBellen,
+  teVertellen,
   spoedKeuze,
   uurNu,
   vanAnder,
@@ -343,7 +345,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
               naar();
             }}>Kies ${ROLVRAAG[p.rol[0] as Rol]}</button>`
           : p.extern && i
-            ? html`<button class="knop groen" ?disabled=${!!gesprekNu(x, st.ik)} @click=${() => {
+            ? html`<button class="knop groen" ?disabled=${!kanBellen(x, st.ik)} @click=${() => {
                 stuur({ d: 'porto', id: p.id });
                 stuur({ d: 'bel', wie: p.extern as ExternId, incident: i.id });
                 naarScherm(1);
@@ -437,12 +439,25 @@ export function invulvelden(x: Spel, g: Gesprek, los = false): TemplateResult {
             }}>${ic.plus} Maak incident</button>${open.length ? koppelkeuze(open) : nothing}`
       }</div></div>`;
 }
+/** Zet de beller in de wacht. Daarna kun je zelf iemand bellen. */
+export const wachtknop = (g: Gesprek): TemplateResult | typeof nothing =>
+  BEHEER || g.extern
+    ? nothing
+    : html`<button class="knop" aria-label="Zet de beller in de wacht" title="De beller blijft aan de lijn. Bel intussen iemand anders." @click=${() => stuur({ d: 'wacht' })}>${ic.pauze} Wacht</button>`;
+/** Heb je intussen een instantie gebeld, dan vertel je dat hier met één tik. */
+export const vertelknoppen = (x: Spel, g: Gesprek): TemplateResult | typeof nothing => {
+  const l = BEHEER ? [] : teVertellen(x, g);
+  return l.length
+    ? html`<div class="vertel">${l.map((q) => html`<button class="knop groen" ?disabled=${g.bezig} title=${q.zin} @click=${() => stuur({ d: 'vertel', wie: q.wie })}>${ic.stuur} Vertel dat ${EXTERN[q.wie].bel} komt</button>`)}</div>`
+    : nothing;
+};
 function gesprek(x: Spel, g: Gesprek): TemplateResult {
   const inc = g.incident ? x.incidenten.find((i) => i.id === g.incident) : undefined;
-  return html`<section class="vak gesprek"><div class="lijnkop ${g.lijn}"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>${inc ? `Incident ${inc.id}` : 'Nog geen incident'}</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
+  return html`<section class="vak gesprek"><div class="lijnkop ${g.lijn}"><div><strong>${g.extern || g.gevraagd.includes('naam') ? beller(x, g).naam : g.lijn === 'zorg' || g.lijn === 'politie' ? LIJN[g.lijn] : '112-beller'}</strong>${inc ? `Incident ${inc.id}` : 'Nog geen incident'}</div><b>${duurTekst(x.tijd - g.opgenomen!)}</b>${wachtknop(g)}<button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
     ${locatieVenster(x, g)}
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="regel ${ui.hoort ? 'j' : 'b typt'}">…</p>` : nothing}</div>
     ${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}
+    ${vertelknoppen(x, g)}
     ${g.extern ? html`<div class="meld"><div class="heel">${inc ? `${inc.id}, ${inc.soort ? soort(inc.soort).naam : 'soort onbekend'}, ${waarTekst(inc)}` : ''}</div></div>` : invulvelden(x, g)}
     ${BEHEER ? nothing : zegbalk()}</section>`;
 }

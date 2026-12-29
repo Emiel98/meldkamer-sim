@@ -741,7 +741,7 @@ export function doeRegels(
         n.aan !== o.aan ? (n.aan ? 'verschil staat aan' : 'verschil staat uit, iedereen heeft alles') : '',
         ...PREMIUMDELEN.map((k) =>
           deel[k] !== o.deel[k]
-            ? `${PREMIUMDEEL[k].naam.toLowerCase().replace('3d', '3D')} ${deel[k] ? 'alleen voor premium' : 'voor iedereen'}`
+            ? `${PREMIUMDEEL[k].naam.toLowerCase()} ${deel[k] ? 'alleen voor premium' : 'voor iedereen'}`
             : '',
         ),
         max !== o.max ? `zonder premium tot ${max}x` : '',

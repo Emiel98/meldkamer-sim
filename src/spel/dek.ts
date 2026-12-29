@@ -10,6 +10,7 @@ import {
   beller,
   gebied,
   gesprekNu,
+  kanBellen,
   incidentNu,
   kanTerug,
   klok,
@@ -207,7 +208,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
                 ? { k: 'amber', s: 'gevraagd' }
                 : {}),
             ga: 'vraag',
-            ...(!open || g || al ? { uit: true as const } : {}),
+            ...(!open || !kanBellen(x, ik) || al ? { uit: true as const } : {}),
           },
           open ? { a: [{ d: 'bel', wie: q.wie, incident: open.id, toets: q.toets }] } : {},
         );
@@ -225,7 +226,17 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         groot: g.extern ? beller(x, g).naam : `${LIJN[g.lijn]} uit ${gebied(x, g)}`,
         klein: rij.length ? 'Neem je een ander op, dan gaat je beller in de wacht.' : nummerTekst(x, g),
         l: [
-          ophangen({ b: 4, h: 2 }),
+          ...(g.extern
+            ? [ophangen({ b: 4, h: 2 })]
+            : [
+                ophangen({ b: 2, h: 2 }),
+                k(
+                  'wacht',
+                  'In de wacht',
+                  { i: 'pauze', k: 'amber', s: 'bel intussen iemand', b: 2, h: 2 },
+                  { a: [{ d: 'wacht' }] },
+                ),
+              ]),
           ...rijtje,
           ...(rijtje.length % 2
             ? [pauze(), opKaart(open?.plek, 'bel')]

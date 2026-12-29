@@ -125,6 +125,7 @@ export interface Gesprek {
   status: 'belt' | 'gesprek' | 'wacht' | 'klaar' | 'gemist';
   /** werkplek die het gesprek voert */ door?: string;
   /** sinds wanneer de beller in de wacht staat */ wachtOp?: number;
+  /** welke instanties je de beller al hebt genoemd */ verteld?: ExternId[];
   opgenomen?: number;
   einde?: number;
   regels: Regel[];
@@ -420,6 +421,8 @@ export type Actie =
     }
   | { d: 'neemop'; id: string }
   | { d: 'ophangen' }
+  | /** de beller blijft aan de lijn, terwijl jij iemand anders belt */ { d: 'wacht' }
+  | /** zeg tegen de beller dat deze instantie komt */ { d: 'vertel'; wie: ExternId }
   | { d: 'vraag'; id: string }
   | { d: 'zeg'; tekst: string }
   | { d: 'voor'; veld: Voor }

@@ -45,9 +45,9 @@ describe('premium', () => {
     expect(grensVan(aan, p, T)).toBeNull();
   });
   it('het beheer kiest per onderdeel', () => {
-    const r = { ...aan, max: 4, deel: { tempo: true, drone: false, rit: true, onderhoud: false, paneel: true } };
+    const r = { ...aan, max: 4, deel: { tempo: true, drone: false, onderhoud: false, paneel: true } };
     expect(premiumMag(r, 'drone', null, T)).toBe(true);
-    expect(premiumMag(r, 'rit', null, T)).toBe(false);
+    expect(premiumMag(r, 'paneel', null, T)).toBe(false);
     expect(grensVan(r, null, T)).toEqual({ max: 4, nietVroegSluiten: true });
     expect(grensVan({ ...r, deel: { ...r.deel, tempo: false } }, null, T)).toEqual({ nietVroegSluiten: true });
     expect(grensVan({ ...r, deel: { ...r.deel, tempo: false, sluiten: false } }, null, T)).toBeNull();

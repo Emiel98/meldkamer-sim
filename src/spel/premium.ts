@@ -1,5 +1,5 @@
 /** Regels voor premium die scherm, server en beheer delen. Zolang het uit staat, heeft iedereen alles. Betalen zit hier niet in: het beheer geeft premium met de hand. */
-export type Premiumdeel = 'tempo' | 'drone' | 'rit' | 'onderhoud' | 'paneel' | 'sluiten';
+export type Premiumdeel = 'tempo' | 'drone' | 'onderhoud' | 'paneel' | 'sluiten';
 export const PREMIUMDEEL: Record<
   Premiumdeel,
   { naam: string; uitleg: string; /** zoals het in een zin staat */ zin: string }
@@ -10,7 +10,6 @@ export const PREMIUMDEEL: Record<
     uitleg: 'Zonder premium komt er geen drone, en duurt het werk ook niet langer',
     zin: 'meekijken met de drone',
   },
-  rit: { naam: 'Meerijden in 3D', uitleg: 'De knop Rijd mee bij een voertuig', zin: 'meerijden in 3D' },
   onderhoud: {
     naam: 'Onderhoud vanzelf',
     uitleg: 'Zonder premium stuur je voertuigen zelf naar de garage',
@@ -37,7 +36,7 @@ export interface PremiumRegels {
 }
 export const STANDAARDPREMIUM: PremiumRegels = {
   aan: false,
-  deel: { tempo: true, drone: true, rit: true, onderhoud: true, paneel: true, sluiten: true },
+  deel: { tempo: true, drone: true, onderhoud: true, paneel: true, sluiten: true },
   max: 2,
 };
 /** Regels van voordat een onderdeel bestond, missen het. Iets nieuws hoort dan bij premium. */

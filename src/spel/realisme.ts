@@ -42,7 +42,7 @@ export interface RealismeRegels {
   /** na zoveel seconden wordt een vraag over de porto dringend */ dringend: number;
   /** eenheden vertellen tussendoor hoe het gaat */ sitrep: boolean;
   /** diensten melden dat ze samen afstemmen */ samen: boolean;
-  /** hoe vaak er iets onverwachts gebeurt, zoals pech, een tweede beller of een melding die meevalt, in procenten van gewoon */ onverwacht: number;
+  /** hoe vaak er iets onverwachts gebeurt, zoals een tweede beller of een melding die meevalt, in procenten van gewoon */ onverwacht: number;
   /** hoe lang het werk ter plaatse duurt, in procenten van gewoon */ werk: number;
   /** hoeveel procent eerder het werk klaar is met één extra voertuig */ hulp: number;
   /** zoveel extra voertuigen helpen hooguit mee */ extra: number;
@@ -135,7 +135,7 @@ export const REALISMEVELD: Record<
   },
   onverwacht: {
     naam: 'Onverwachte gebeurtenissen',
-    uitleg: 'Pech onderweg, een tweede beller en een melding die meevalt. Bij 0 nooit, bij 100 gewoon.',
+    uitleg: 'Een tweede beller of een melding die meevalt. Bij 0 nooit, bij 100 gewoon. Pech stel je in bij Extra.',
     eenheid: '%',
     min: 0,
     max: 300,

@@ -1,6 +1,6 @@
 # Voortgang P0 tot en met P10
 
-Bijgewerkt op 28 december 2026. Alles gaat alleen naar `staging`. `main` (`5a55967`) en productie zijn niet gewijzigd.
+Bijgewerkt op 29 december 2026. Alles gaat alleen naar `staging`. `main` (`5a55967`) en productie zijn niet gewijzigd.
 
 | Deel | Onderwerp | Status |
 |---|---|---|
@@ -60,6 +60,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `87778ee` | Aanhangers, schuim, gevaarlijke stoffen, patiënten en verdachten meenemen | Geslaagd | Geslaagd |
 | `cc026fb` | Instellingen nakijken voor het bewaren, en terugdraaien | Geslaagd | Geslaagd |
 | `29f1c99` | Politie te paard met vier ruiters | Geslaagd | Geslaagd |
+| `e29f2c5` | Fouten: stilstaan, hectometerpaal, patiënt, uitnodiging, accountvenster | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

@@ -174,6 +174,22 @@ export function weervenster(x: Spel): TemplateResult {
 export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
   [
+    'Zie hoever een melding is',
+    'Bij elk incident loopt een balk mee: alarm, onderweg, bezig en klaar. Daar staat ook hoelang het ongeveer nog duurt.',
+  ],
+  [
+    'Beller in de wacht',
+    'Zet de beller in de wacht en bel zelf bijvoorbeeld Rijkswaterstaat. Haal de beller daarna terug en vertel wie er komt.',
+  ],
+  [
+    'Je posten op de kaart',
+    'Bureaus, kazernes en ambulanceposten hebben een eigen teken met het aantal eenheden dat binnen staat. Tik erop om te zien wie.',
+  ],
+  [
+    'Meer te vinden met de drone',
+    'Bij een groot incident zijn er nu tot vijf dingen te vinden. Meerijden in 3D is eruit.',
+  ],
+  [
     'Minder gedoe onderweg en ter plaatse',
     'Voertuigen staan niet meer stil voor rood. De ambulance begint meteen met de patiënt, en wordt niet meer gevraagd als die al mee is. Langs de snelweg telt de hectometerpaal als adres.',
   ],
@@ -435,11 +451,7 @@ export const NIEUW: [string, string][] = [
   ],
   [
     'Echtere mensen en voertuigen',
-    'Bij de drone zie je nu echte lichamen met uniform, helm en kleding, die lopen, knielen en blussen. De voertuigen zijn dezelfde als bij het meerijden.',
-  ],
-  [
-    'Rijd mee in 3D',
-    'Open een eenheid die onderweg is en kies Rijd mee. Je rijdt over de echte route, achter het voertuig, in de cabine of van boven. Je ziet de prioriteit en bij prio 1 hoor je de sirene.',
+    'Bij de drone zie je nu echte lichamen met uniform, helm en kleding, die lopen, knielen en blussen.',
   ],
   [
     'Een echt telefoontoestel',

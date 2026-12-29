@@ -27,7 +27,6 @@ export interface Systeemstatus {
 }
 export const VERBRUIK: Record<string, string> = {
   route: 'Routes',
-  vak: 'Meerijden in 3D',
   drone: 'Dronebeelden',
   straten: 'Adressen zoeken',
   weer: 'Weer',

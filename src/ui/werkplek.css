@@ -1611,6 +1611,7 @@
     overflow: visible;
   }
   &:not(.groen, .rood, .blauw, .neemt) {
+    color: #fff;
     background: #3a424b;
   }
   &:disabled {

@@ -7,6 +7,7 @@ import {
   terugTeBellen,
   gebied,
   gesprekNu,
+  kanBellen,
   incidentNu,
   klok,
   portoVoor,
@@ -28,6 +29,7 @@ import { geldknop, knoppen, tempo } from './balk';
 import { magAntwoord, openChat } from './chat';
 import { tegel } from './eenheden';
 import { ic } from './icons';
+import { minibalk } from './voortgang';
 import {
   afgerond,
   alarmering,
@@ -78,6 +80,7 @@ import {
   vragenlijst,
   wie,
   zegbalk,
+  vertelknoppen,
 } from './telefoon';
 import { teVervoeren } from './zorg';
 import { eigenWand, handvat, indeelbalk, indelingKnoppen, vakStijl } from './werkplekindeling';
@@ -116,7 +119,7 @@ function incidenten(x: Spel): TemplateResult {
           e: KeyboardEvent,
         ) => {
           if (e.key === 'Enter') kies(i)();
-        }}><td>${i.prio ?? '?'}</td><td><b>${i.soort ? soort(i.soort).naam : 'Soort onbekend'}</b></td><td title=${waarTekst(i)}>${waarTekst(i)}</td><td>${klok(x, i.gemaakt, false)}</td><td title=${toestand(x, i)}>${toestand(x, i).replace(/^Wacht op .*?(?=, ±|$)/, 'Wacht')}</td><td>${rijdt(x, i)}</td></tr>`,
+        }}><td>${i.prio ?? '?'}</td><td><b>${i.soort ? soort(i.soort).naam : 'Soort onbekend'}</b></td><td title=${waarTekst(i)}>${waarTekst(i)}</td><td>${klok(x, i.gemaakt, false)}</td><td title=${toestand(x, i)}>${toestand(x, i).replace(/^Wacht op .*?(?=, ±|$)/, 'Wacht')}${minibalk(x, i)}</td><td>${rijdt(x, i)}</td></tr>`,
     )}</tbody></table>${l.length ? nothing : html`<p class="leeg">Er staan geen incidenten open.</p>`}</div>`,
     html`${l.length ? `${l.length} open` : ''}${lijstknoppen(x)}`,
   );
@@ -162,7 +165,7 @@ function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
     'Aanname',
     1,
     g
-      ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${locatieVenster(x, g)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>${zegbalk()}`
+      ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${locatieVenster(x, g)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}${vertelknoppen(x, g)}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>${zegbalk()}`
       : mee
         ? html`${kop(mee, `Gesprek van ${wie(x, mee)}`, 'ander')}${verslag(mee, wie(x, mee))}<div class="vragenvak">${mee.extern ? nothing : vragenlijst(x, undefined, mee)}</div>`
         : html`<div class="rol"><p class="leeg">${wachtrij(x).length ? (mijn ? 'De telefoon gaat. Neem op met de telefoon op je bureau' + opneemtoets() + '.' : `Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.`) : 'Geen gesprek.'}</p>${eerder(x)}</div>`,
@@ -282,7 +285,8 @@ function telefoonpaneel(x: Spel, g: Gesprek | undefined): TemplateResult {
   const i = incidentNu(x, st.ik),
     over = i?.status === 'open' ? i : undefined,
     melder = over && terugTeBellen(x, over.zaak),
-    waarom = g ? 'Je bent in gesprek' : over ? `Over ${over.id}` : 'Kies eerst een incident';
+    vrij = kanBellen(x, st.ik),
+    waarom = g && !vrij ? 'Je bent in gesprek' : over ? `Over ${over.id}` : 'Kies eerst een incident';
   return html`<section class="toestel" aria-label="Telefoon"><div class="ruit"><div class="lijnen"><h3>Lijnen</h3><div class="toetsen">${[...lijnen, ...STIL.slice(0, Math.max(0, 8 - lijnen.length))].map(toets)}</div></div>
     <div class="belzelf"><h3>Bel zelf${over ? `, over ${over.id}` : ''}</h3><div class="toetsen">${toets({
       naam: 'Toestel',
@@ -301,14 +305,14 @@ function telefoonpaneel(x: Spel, g: Gesprek | undefined): TemplateResult {
         naam: `${q.toets} ${q.naam}`,
         sub: s.sub || undefined,
         klas: s.wil ? 'oranje' : 'blauw',
-        uit: !over || !!g || s.gebeld,
+        uit: !over || !vrij || s.gebeld,
         doe: () => belSnel(x, q, over!.id),
-        uitleg: `${waarom}, ${q.nr}`,
+        uitleg: `${waarom}, ${q.nr}${g && vrij ? '. Je beller gaat in de wacht' : ''}`,
       });
     })}</div></div></div>
     <div class="grotetoetsen"><button data-les="opnemen" class="toets groot groen ${eerste && mijn && !g ? 'gaat' : ''}" ?disabled=${!eerste} title="Neem op${opneemtoets()}" @click=${() => {
       if (eerste) op(eerste.id);
-    }}>${ic.bel}${eerste?.lijn === 'oms' && eerste.status === 'belt' ? 'Neem aan' : !belt.length && wacht.length ? 'Haal terug' : 'Neem op'}</button><button data-les="ophangen" class="toets groot rood" ?disabled=${!g} @click=${() => stuur({ d: 'ophangen' })}>${ic.op}Ophangen</button>${praatknop('toets groot', !g, 'Houd vast en praat')}</div></section>`;
+    }}>${ic.bel}${eerste?.lijn === 'oms' && eerste.status === 'belt' ? 'Neem aan' : !belt.length && wacht.length ? 'Haal terug' : 'Neem op'}</button>${g && !g.extern ? html`<button class="toets groot wachttoets" title="De beller blijft aan de lijn" @click=${() => stuur({ d: 'wacht' })}>${ic.pauze}In de wacht</button>` : nothing}<button data-les="ophangen" class="toets groot rood" ?disabled=${!g} @click=${() => stuur({ d: 'ophangen' })}>${ic.op}Ophangen</button>${praatknop('toets groot', !g, 'Houd vast en praat')}</div></section>`;
 }
 /** Het nieuwste bericht waar je nog iets op moet zeggen. */
 const teBeantwoorden = (x: Spel): Porto | undefined => {

@@ -474,6 +474,16 @@ option {
   font-size: 28px;
   font-variant-numeric: tabular-nums;
 }
+.vertel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+  flex: none;
+}
+.vertel .knop {
+  flex: 1 1 auto;
+}
 .plaatsbalk {
   background: #234f3c;
   padding: 6px 12px;
@@ -2622,17 +2632,136 @@ a.knop {
 .k-een span.sa {
   background: #1f6fae;
 }
+/* Bureau, kazerne of ambulancepost, met hoeveel eenheden er binnen staan. */
 .k-post b {
+  --d: #3d5160;
   position: absolute;
+  left: -15px;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: var(--d);
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 1.5px #14212b,
+    0 2px 4px #0006;
+}
+.k-post.naast {
+  margin-left: -29px !important;
+}
+.kleinkaart .k-post.naast {
+  margin-left: -10px !important;
+}
+.k-post b.po {
+  --d: #1d55b8;
+}
+.k-post b.br {
+  --d: #c4222b;
+}
+.k-post b.am {
+  --d: #f6cc1b;
+  color: #14212b;
+}
+.k-post b.leeg {
+  opacity: 0.72;
+}
+.k-post b.kz {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.k-post b svg {
+  width: 19px;
+  height: 19px;
+}
+.k-post i {
+  position: absolute;
+  left: 7px;
+  top: -22px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #101d29;
+  color: #fff;
+  border: 1.5px solid #fff;
+  font:
+    700 12px/15px 'IBM Plex Sans',
+    sans-serif;
+  text-align: center;
+}
+.k-post i.al {
+  background: #ffa63d;
+  color: #14212b;
+}
+.k-post i.sa {
+  background: #e0301e;
+  color: #fff;
+}
+.kleinkaart .k-post b {
   left: -5px;
   top: -5px;
   width: 10px;
   height: 10px;
-  background: #14212b;
-  border: 2px solid #fff;
+  border-radius: 2px;
 }
-.k-post span {
-  display: none;
+.k-lijst .leaflet-popup-content-wrapper,
+.k-lijst .leaflet-popup-tip {
+  background: var(--vak, #14212b);
+  color: var(--t, #fff);
+  border-radius: 6px;
+}
+.k-lijst .leaflet-popup-content {
+  margin: 10px;
+  max-height: 260px;
+  overflow: auto;
+}
+.k-lijst .leaflet-popup-content > div {
+  display: grid;
+  gap: 6px;
+  font:
+    400 14px/1.35 'IBM Plex Sans',
+    sans-serif;
+}
+.k-lijst b {
+  font-size: 15px;
+}
+.k-lijst p {
+  margin: 0;
+  color: var(--s);
+}
+.k-lijst button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 9px;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 9px;
+  text-align: left;
+  background: var(--knop);
+  color: inherit;
+  border: 1px solid var(--rand);
+}
+.k-lijst button.aan {
+  outline: 2px solid #fff;
+  background: #245f98;
+}
+.k-lijst button em {
+  grid-row: span 2;
+  padding: 2px 6px;
+  color: #0d1a14;
+  font-style: normal;
+  font-weight: 700;
+}
+.k-lijst button small {
+  color: var(--s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 1250px) {
@@ -5721,219 +5850,6 @@ b.pin {
   justify-content: center;
   gap: 10px;
 }
-/* Meerijden */
-.ritscherm {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.rvlak {
-  min-height: 0;
-}
-.rbeeld {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  outline: none;
-  touch-action: none;
-  background: #0a111b;
-}
-.rbeeld canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.ritscherm .dkop select {
-  min-height: 40px;
-  max-width: 46vw;
-}
-.rmeter {
-  position: absolute;
-  left: 14px;
-  bottom: 34px;
-  background: #0b1620d9;
-  padding: 8px 16px 10px;
-  color: #fff;
-  display: grid;
-  justify-items: center;
-  min-width: 104px;
-}
-.rkmu {
-  font-size: 44px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.rmeter span {
-  font-size: 13px;
-  color: #cfe0ec;
-}
-.rbord {
-  position: absolute;
-  left: calc(100% + 8px);
-  bottom: 0;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: #fff;
-  border: 6px solid #c8102e;
-  color: #111;
-  font: 700 17px/38px inherit;
-  font-family: inherit;
-  font-style: normal;
-  font-weight: 700;
-  font-size: 17px;
-  line-height: 38px;
-  text-align: center;
-}
-.rbord[hidden] {
-  display: none;
-}
-.rstand {
-  position: absolute;
-  left: 14px;
-  top: 14px;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.rprio {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: #0b1620d9;
-  color: #fff;
-  padding: 8px 16px 8px 8px;
-}
-.rprio > b {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  font-size: 27px;
-  background: #dfe8ee;
-  color: #14181b;
-}
-.rprio.p1 > b {
-  background: #ff4b38;
-  color: #fff;
-}
-.rprio.p2 > b {
-  background: #ffa63d;
-}
-.rprio span {
-  font-weight: 600;
-}
-.rprio small {
-  display: block;
-  font-weight: 400;
-  font-size: 13px;
-  color: #cfe0ec;
-}
-.rprio.spoed {
-  box-shadow: inset 0 -4px #3f78ff;
-}
-.rtijd {
-  margin: 0;
-  background: #0b1620d9;
-  color: #fff;
-  padding: 8px 16px;
-  display: grid;
-  align-content: center;
-}
-.rtijd b {
-  font-size: 21px;
-  font-variant-numeric: tabular-nums;
-}
-.rtijd span {
-  font-size: 13px;
-  color: #cfe0ec;
-}
-.rknoppen {
-  position: absolute;
-  right: 14px;
-  bottom: 34px;
-  display: flex;
-  gap: 8px;
-  align-items: end;
-  flex-wrap: wrap;
-  justify-content: end;
-  max-width: calc(100% - 150px);
-}
-.rmelding {
-  position: absolute;
-  top: 84px;
-  left: 14px;
-  margin: 0;
-  background: #0b1620d9;
-  color: #fff;
-  padding: 8px 14px;
-  max-width: 420px;
-}
-.rbron {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  margin: 0;
-  padding: 3px 10px;
-  background: #0b1620b8;
-  color: #dbe6ee;
-  font-size: 12px;
-}
-.rbron a {
-  color: inherit;
-}
-.rlaad path {
-  stroke-dashoffset: 0;
-  animation: rlaad 0.9s linear infinite;
-}
-@keyframes rlaad {
-  to {
-    stroke-dashoffset: -36;
-  }
-}
-@media (max-width: 700px) {
-  .rstand {
-    top: 8px;
-    left: 8px;
-    right: 8px;
-  }
-  .rprio {
-    padding: 5px 12px 5px 5px;
-  }
-  .rprio > b {
-    width: 38px;
-    height: 38px;
-    font-size: 22px;
-  }
-  .rtijd {
-    padding: 5px 12px;
-  }
-  .rtijd b {
-    font-size: 18px;
-  }
-  .rmeter {
-    left: 8px;
-    bottom: 46px;
-    min-width: 84px;
-    padding: 6px 10px 8px;
-  }
-  .rkmu {
-    font-size: 34px;
-  }
-  .rknoppen {
-    right: 8px;
-    bottom: 46px;
-    max-width: calc(100% - 108px);
-  }
-  .rknoppen .knop {
-    padding: 8px 10px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rlaad path {
-    animation: none;
-  }
-}
 .hint.keus button {
   min-height: 40px;
 }
@@ -8151,5 +8067,107 @@ select.koppel {
   .wagenblok .wagenkop > svg:last-child {
     grid-column: 3;
     grid-row: 1;
+  }
+}
+
+/* Voortgang van een melding: oranje is gealarmeerd, geel onderweg, blauw bezig, groen klaar. */
+.voortgang {
+  padding: 8px 11px 9px;
+  flex: none;
+}
+.vgkop {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.3;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.voortgang ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 2fr 1fr;
+  gap: 3px;
+}
+.voortgang li {
+  position: relative;
+  padding-top: 11px;
+  font-size: 12px;
+  line-height: 1.3;
+  opacity: 0.7;
+}
+.voortgang li.nu,
+.voortgang li.af {
+  opacity: 1;
+}
+.voortgang li.nu span {
+  font-weight: 700;
+}
+.voortgang li::before,
+.vgmini {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+.voortgang li::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  border-radius: 2px;
+}
+.voortgang li i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 7px;
+  border-radius: 2px;
+  transition: width 1s linear;
+}
+.voortgang .s0 i {
+  background: #f8a838;
+}
+.voortgang .s1 i {
+  background: #e8c21a;
+}
+.voortgang .s2 i {
+  background: #3d8fe0;
+}
+.voortgang .s3 i {
+  background: #35b566;
+}
+.vgmini {
+  display: block;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+/* In de kleur van de tekst, want de rij zelf heeft al een kleur. */
+.vgmini i {
+  background: currentColor;
+  display: block;
+  height: 100%;
+  transition: width 1s linear;
+}
+.voortgang li.zoekt,
+.vgmini.zoekt {
+  overflow: hidden;
+}
+.voortgang li.zoekt i,
+.vgmini.zoekt i {
+  width: 35% !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voortgang li.zoekt i,
+  .vgmini.zoekt i {
+    animation: vgzoekt 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes vgzoekt {
+  to {
+    transform: translateX(186%);
   }
 }

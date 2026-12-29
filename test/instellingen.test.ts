@@ -94,7 +94,7 @@ describe('alle instellingen', () => {
   it('zet alles terug, behalve premium en wat het beheer zelf maakte', () => {
     const premium = {
         aan: false,
-        deel: { tempo: false, drone: true, rit: true, onderhoud: true, paneel: true },
+        deel: { tempo: false, drone: true, onderhoud: true, paneel: true },
         max: 4,
       },
       r = terug({ ...ANDERS, weg: ['p1'], premium }, 'alles');

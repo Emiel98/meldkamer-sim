@@ -70,7 +70,7 @@ export function premium(): TemplateResult {
         })}>Bewaar</button></div></section>
     <section class="vak"><h2>Wie heeft premium?<span>${heeft.length}</span></h2>${heeft.map(rij)}${heeft.length ? nothing : html`<p class="leeg">Nog niemand. Je geeft het bij Spelers, op de pagina van een speler.</p>`}</section>
     ${was.length ? html`<section class="vak"><h2>Afgelopen<span>${was.length}</span></h2>${was.map(rij)}</section>` : nothing}
-    <p class="klein">Speelt iemand samen, dan tellen de snelheid en de drone van wie de dienst begon. Meekijken en meerijden kan daarna alleen wie zelf premium heeft.</p>${muntbeheer()}`;
+    <p class="klein">Speelt iemand samen, dan tellen de snelheid en de drone van wie de dienst begon. Meekijken kan daarna alleen wie zelf premium heeft.</p>${muntbeheer()}`;
 }
 
 /* ---------- Bij één speler ---------- */

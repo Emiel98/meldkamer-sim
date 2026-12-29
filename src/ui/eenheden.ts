@@ -10,7 +10,6 @@ import { hierna, incidentNu, kanHierna, klok, verwacht, vrij, type Opdracht, typ
 import { schuim, waterTekst } from '../spel/tank';
 import { plus } from '../spel/regels';
 import { wagenNaam } from '../spel/korps';
-import { ritknopEen } from './rit';
 import { rondesHier } from './rondes';
 import { patient } from './incident';
 import { acc } from './account';
@@ -125,7 +124,6 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
         : nothing
     }${waterTekst(v) ? html`. ${plus().stofAan && schuim(v) ? 'Water en schuim' : 'Water'}: ${waterTekst(v)}` : nothing}${meeTekst(v) ? html`. Kan mee: ${meeTekst(v).toLowerCase()}` : nothing}</p>
     ${hierna(x, e).length ? html`<p>Daarna: ${hierna(x, e).map((q, n) => html`${n ? ', ' : ''}${q.id}, ${q.soort ? soort(q.soort).naam.toLowerCase() : 'soort onbekend'}${((w) => (w ? `, aankomst rond ${klok(x, x.tijd + w.aan, false)}` : ''))(verwacht(x, e, q))} <button class="koppeling" @click=${() => stuur({ d: 'hierna', incident: q.id, eenheid: id })}>Haal weg</button>`)}</p>` : nothing}
-    ${ritknopEen(e) === nothing ? nothing : html`<div class="opdrachten">${ritknopEen(e)}</div>`}
     ${e.sa ? html`<div class="wil ${e.sa.some((q) => q.urgent) ? 'dringend' : ''}"><div><b>Wil iets zeggen</b><small>${e.sa.length > 1 ? `${e.sa.length} berichten` : 'Eén bericht'}</small></div><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: id })}>Kom maar</button></div>` : nothing}
     ${berichten.length ? html`<div class="gesprekje">${berichten.map((q) => html`<p class="regel ${q.van === 'm' ? 'j' : 'b'}"><small>${klok(x, q.t, false)}</small>${q.tekst}</p>`)}</div>` : nothing}
     ${

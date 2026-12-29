@@ -76,7 +76,6 @@ export const keur = lees(KEUR, {
   volumeTel: 100,
   volumePorto: 100,
   volumeEffecten: 100,
-  /** sirene en motor bij het meerijden */ ritgeluid: true,
   /** ondergrond van de kaart */ kaart: '' as '' | 'lucht',
   voorlezen: false,
   /** natuurlijke stem of die van het toestel; leeg is nog niet gekozen */ stem: '' as '' | 'echt' | 'toestel',

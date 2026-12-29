@@ -21,8 +21,7 @@ import { WEERDIENST } from './status';
 import { bezoeker, metKoppen } from './veilig';
 import { naamSleutel } from '../spel/account';
 import { keurWeer, leesMet, type Weer } from '../spel/bijzonder';
-import { vakGoed } from '../spel/rd';
-import { haalFoto, haalPlek, haalVak, plekSleutel } from './drone';
+import { haalFoto, haalPlek, plekSleutel } from './drone';
 import { keurProbleem } from '../spel/probleem';
 import { openbaar, type Regels } from '../spel/regels';
 
@@ -45,7 +44,6 @@ type Soort =
   | 'probleem'
   | 'fout'
   | 'drone'
-  | 'vak'
   | 'weer'
   | 'route'
   | 'samen'
@@ -62,11 +60,6 @@ const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = {
   probleem: { dag: 400, eigen: 15, minuut: 3 },
   fout: { dag: 1000, eigen: 20, minuut: 5 },
   /** eigen plek en twee foto's: drie per incident */ drone: { dag: 6000, eigen: 600, minuut: 24 },
-  /** een stukje straat voor wie meerijdt; wat al bekend is, telt niet mee */ vak: {
-    dag: 9000,
-    eigen: 3000,
-    minuut: 90,
-  },
   weer: { dag: 3000, eigen: 3000, minuut: 60 },
   route: { dag: 3000, eigen: 1500, minuut: 120 },
   samen: { dag: 4000, eigen: 500, minuut: 20 },
@@ -183,28 +176,6 @@ export class Teller extends DurableObject<Env> {
     );
     await this.ctx.storage.put('vulstand3', stand);
     if (wacht) await this.ctx.storage.setAlarm(Date.now() + wacht * 1000);
-  }
-  /** Stukjes straat voor wie meerijdt, een kwartaal bewaard in de opslag van deze `Teller`. */
-  private vakken = new Map<string, Promise<{ t: string; heel: boolean }>>();
-  async vakKlaar(x: number, y: number): Promise<string | null> {
-    const v = await this.ctx.storage.get<{ op: number; t: string }>(`vak2:${x}:${y}`);
-    return v && Date.now() - v.op < 90 * 86400_000 ? v.t : null;
-  }
-  async vak(x: number, y: number): Promise<{ t: string; heel: boolean }> {
-    const k = `vak2:${x}:${y}`,
-      bezig = this.vakken.get(k);
-    if (bezig) return bezig;
-    const nieuw = haalVak(this.env, x, y).then(async ({ vak, heel }) => {
-      const t = JSON.stringify(vak);
-      if (heel && t.length < 1_500_000)
-        await this.ctx.storage
-          .put(k, { op: Date.now(), t })
-          .catch((e: unknown) => console.warn('Vak bewaren', String(e)));
-      return { t, heel };
-    });
-    this.vakken.set(k, nieuw);
-    void nieuw.catch(() => {}).finally(() => this.vakken.delete(k));
-    return nieuw;
   }
   /** Bekende routes, een half jaar bewaard. In deze opslag mag veel meer worden geschreven dan in `OPSLAG`, en een route gaat dus nooit verloren. */
   private tafel = false;
@@ -430,7 +401,7 @@ async function route(
 
 /** Dit mag een beheerder ook, zonder zelf speler te zijn: wie meekijkt, tekent routes en meldt fouten. */
 const OOKBEHEER = /^\/api\/(route|fout)$/;
-const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|vak|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
+const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => {
   const r = new Request(adres, req);
@@ -543,24 +514,6 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       return a && b && a !== b
         ? await route(env, ik ? mag('route') : null, a, b, !!kid)
         : json({ fout: 'Onbekende route' }, 400);
-    }
-    if (pad === '/api/vak' && req.method === 'GET') {
-      const x = Number(url.searchParams.get('x')),
-        y = Number(url.searchParams.get('y'));
-      if (!vakGoed(x, y)) return json({ fout: 'Onbekend vak' }, 400);
-      if (!(await magPremium(env, ik!, 'rit'))) return json({ fout: 'Meerijden hoort bij premium.' }, 403);
-      // Een vak is voor iedereen gelijk. Wat al eens is opgehaald, komt uit de opslag en telt niet mee voor de grens.
-      const kast = env.TELLER.get(env.TELLER.idFromName(`vak${(x * 7 + y) % 8}`)),
-        kop = (n: number): Record<string, string> => ({
-          'content-type': 'application/json',
-          'x-content-type-options': 'nosniff',
-          'cache-control': `private, max-age=${n}`,
-        }),
-        al = await kast.vakKlaar(x, y);
-      if (al) return new Response(al, { headers: kop(604800) });
-      if (!(await mag('vak')())) return json({ fout: DRUK }, 429);
-      const { t, heel } = await kast.vak(x, y);
-      return new Response(t, { headers: kop(heel ? 604800 : 120) });
     }
     if (pad === '/api/drone' && req.method === 'GET') {
       const kid = url.searchParams.get('kamer'),

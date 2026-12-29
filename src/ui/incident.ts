@@ -21,7 +21,7 @@ import { wieIs } from '../spel/persoon';
 import { AFD, EXTERN, GEVAREN, KLEUR, type ExternId, type Patient } from '../spel/zorg';
 import {
   eenheid,
-  gesprekNu,
+  kanBellen,
   incidentNu,
   klok,
   patCode,
@@ -47,8 +47,8 @@ import { namen } from '../spel/taken';
 import { standkleur } from '../spel/stand';
 import { openChat } from './chat';
 import { ic } from './icons';
+import { minibalk, voortgangbalk } from './voortgang';
 import { lijstknoppen } from './incidentvensters';
-import { ritknop } from './rit';
 import { toonOpKaart } from './kaartscherm';
 import { routes } from './net';
 import {
@@ -104,7 +104,7 @@ export function incidentenlijst(x: Spel, na: () => void = () => {}): TemplateRes
           e: KeyboardEvent,
         ) => {
           if (e.key === 'Enter') kies(q);
-        }}><td><span class="pr p${q.prio ?? 0}">${q.prio ?? '?'}</span></td><td class="nietklein">${klok(x, q.gemaakt, false)}</td><td class="nietklein nr">${q.id}</td><td class="nietklein">${diensten(q).map((d) => html`<span class="dienst ${d}">${DIENST[d][0]}</span>`)}</td><td><b>${q.soort ? soort(q.soort).naam : 'Soort onbekend'}</b><small class="alleenklein">${waarTekst(q)}</small></td><td class="nietklein waar" title=${waarTekst(q)}>${waarTekst(q)}</td><td class="nietklein breed">${q.eenheden.length}</td><td>${toestand(x, q)}</td></tr>`,
+        }}><td><span class="pr p${q.prio ?? 0}">${q.prio ?? '?'}</span></td><td class="nietklein">${klok(x, q.gemaakt, false)}</td><td class="nietklein nr">${q.id}</td><td class="nietklein">${diensten(q).map((d) => html`<span class="dienst ${d}">${DIENST[d][0]}</span>`)}</td><td><b>${q.soort ? soort(q.soort).naam : 'Soort onbekend'}</b><small class="alleenklein">${waarTekst(q)}</small></td><td class="nietklein waar" title=${waarTekst(q)}>${waarTekst(q)}</td><td class="nietklein breed">${q.eenheden.length}</td><td>${toestand(x, q)}${minibalk(x, q)}</td></tr>`,
     )}</tbody></table>${lijst.length ? nothing : html`<p class="leeg">Er staan geen incidenten open. Een incident maak je tijdens een gesprek, of met Nieuw.</p>`}</div>`,
     html`${lijst.length || ''}${lijstknoppen(x)}`,
   );
@@ -212,9 +212,9 @@ export function sluitvenster(i: Incident, dicht: () => void): TemplateResult {
   }}>Sluit toch</button></div>`;
 }
 export const incidentknoppen = (x: Spel, i: Incident): TemplateResult =>
-  html`${droneknop(x, i)}${ritknop(x, i)}<button class="knop" ?disabled=${!i.plek} @click=${() => {
+  html`${droneknop(x, i)}<button class="knop" ?disabled=${!i.plek} @click=${() => {
     if (i.plek) toonOpKaart(i.plek);
-  }}>Op kaart</button><button class="knop" ?disabled=${i.status !== 'open' || !!gesprekNu(x, st.ik)} @click=${() => {
+  }}>Op kaart</button><button class="knop" ?disabled=${i.status !== 'open' || !kanBellen(x, st.ik)} @click=${() => {
     ui.venster = 'bellen';
     ververs();
   }}>${ic.bel} Bellen</button><button data-les=${i.status === 'afgehandeld' ? 'sluit' : nothing} class="knop ${i.status === 'afgehandeld' ? 'groen' : ''}" ?disabled=${i.status === 'open' && !!x.grens?.nietVroegSluiten} title=${i.status === 'open' && x.grens?.nietVroegSluiten ? 'Vroegtijdig afsluiten is alleen beschikbaar met premium' : 'Incident sluiten'} @click=${() => sluit(i)}>${i.status === 'open' && x.grens?.nietVroegSluiten ? 'Sluit incident (Premium)' : 'Sluit incident'}</button>${BEHEER ? nothing : html`<button class="knop smalknop" aria-label="Meld een probleem met dit incident" title="Meld een probleem met dit incident" @click=${() => openProbleem(i.id)}>${ic.vlag}</button>`}`;
@@ -304,7 +304,7 @@ const belhulp = (x: Spel, i: Incident): TemplateResult => {
   return html`<div class="belhulp"><p>${komt ? 'Er is een instantie onderweg.' : 'Hier hoeft geen eigen eenheid heen. Schakel een instantie in en vertel wat je weet.'}</p>${
     komt
       ? nothing
-      : html`<div class="opdrachten"><button class="knop groen" ?disabled=${!!gesprekNu(x, st.ik)} @click=${() => {
+      : html`<div class="opdrachten"><button class="knop groen" ?disabled=${!kanBellen(x, st.ik)} @click=${() => {
           ui.venster = 'bellen';
           ververs();
         }}>${ic.bel} Bel</button><button class="knop" @click=${() => openChat()}>Stuur een bericht</button></div>`
@@ -400,12 +400,13 @@ export function inzetDelen(
       ververs();
     }}>${ic.uitleg}</button><button class="knop" ?disabled=${!i.keuze.length} @click=${() => stuur({ d: 'leeg', incident: i.id })}>Leeg</button>`,
     alarm: html`<button data-les="alarmeer" class="knop groen" ?disabled=${!n || !i.plek || !i.prio} @click=${() => stuur({ d: 'alarmeer', incident: i.id })}>${n && !i.prio ? 'Kies eerst een prioriteit' : `Alarmeer${n ? ` (${n})` : ''}`}</button>`,
-    uitleg:
+    uitleg: html`${voortgangbalk(x, i)}${
       i.status === 'open' && i.soort && soort(i.soort).bel && !bezig
         ? belhulp(x, i)
         : i.status === 'open' && !stuurt
           ? html`<p class="hint">Je collega's sturen de eenheden. Jij vult het incident goed in.</p>`
-          : nietVrij(x, i),
+          : nietVrij(x, i)
+    }`,
     extra: bezig ? `${i.eenheden.length} ingezet` : nothing,
     lijst: html`${
       bezig
