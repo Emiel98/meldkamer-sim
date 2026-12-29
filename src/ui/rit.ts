@@ -1,6 +1,7 @@
+import { wagensoort } from '../spel/route';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { donker, droneBij } from '../spel/drone';
-import { vast, type Eenheid } from '../spel/eenheden';
+import { vliegt, vast, type Eenheid } from '../spel/eenheden';
 import { plekNaam } from '../spel/gebied';
 import { gesprekNu, wachtrij, type Incident, type Spel } from '../spel/sim';
 import { openDrone, opNeemNu } from './drone';
@@ -159,9 +160,7 @@ export function openRit(id: string): void {
             : null;
         },
         geluid: (g) =>
-          geluid.rit(
-            g && { ...g, soort: v.dienst, zwaar: ['TS', 'HW', 'HV', 'WO'].includes(v.rol), heli: v.rol === 'MMT' },
-          ),
+          geluid.rit(g && { ...g, soort: v.dienst, zwaar: wagensoort(v.rol) === 'zwaar', heli: vliegt(v.rol) }),
         stem: () => keur.ritgeluid && keur.geluid,
         zetGeluid: (aan) => {
           keur.ritgeluid = aan;

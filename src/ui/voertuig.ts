@@ -46,6 +46,18 @@ const TEKENING: Record<Rol, TemplateResult> = {
   RR: auto(G, B),
   ZA: bus(W, '#e0a800', kruis(17)),
   OVDG: auto(G, R),
+  ME: bus(
+    W,
+    B,
+    svg`<path d="M8 9.500h22v7H8zM13.500 9.500v7M19 9.500v7M24.500 9.500v7" fill=${RUIT} stroke="#8fa3b2" stroke-width="1.200"/>`,
+  ),
+  AT: bus('#5b6d7c', '#d5dee5', svg`<path d="M8 10h20v5H8z" fill=${RUIT}/>`),
+  HEP: svg`<path d="M22 12h16q12 0 15 8 0 4-6 4H26q-6 0-7-6L4 14V9h3l3 3.500z" fill=${W}/><path d="M38 14q8 0 11 5H38z" fill=${RUIT}/><path d="M10 6h48M34 6v6M26 28.500h26M30 24v4.500M46 24v4.500M5.500 6v8" stroke="#cfdbe4" stroke-width="1.800" fill="none"/><path d="M21 19.500h15" stroke=${B} stroke-width="3"/>`,
+  WT: vracht(
+    R,
+    svg`<rect x="5" y="5" width="36" height="13" rx="6.500" fill="#cfdbe4"/><path d="M11 11.500q3-3 6 0t6 0 6 0 6 0" stroke=${B} stroke-width="1.800" fill="none"/>`,
+  ),
+  RB: svg`<path d="M4 12h42l10-3q-3 12-12 12H12q-7 0-8-9z" fill="#e2661a"/><path d="M4 14.500h47" stroke=${W} stroke-width="1.800"/><path d="M22 12V6h11l4 6z" fill=${RUIT} stroke=${W} stroke-width="1.200"/><path d="M8 24h44M52 24l6-2" stroke="#8fa3b2" stroke-width="2" fill="none"/><circle cx="26" cy="26" r="3" fill="#14212b" stroke="#8fa3b2"/>`,
   MMT: svg`<path d="M22 12h16q12 0 15 8 0 4-6 4H26q-6 0-7-6L4 14V9h3l3 3.500z" fill=${G}/><path d="M38 14q8 0 11 5H38z" fill=${RUIT}/><path d="M10 6h48M34 6v6M26 28.500h26M30 24v4.500M46 24v4.500M5.500 6v8" stroke="#cfdbe4" stroke-width="1.800" fill="none"/><path d="M22 18.500h14" stroke=${B} stroke-width="2.200"/>`,
 };
 export const tekening = (r: Rol): TemplateResult =>

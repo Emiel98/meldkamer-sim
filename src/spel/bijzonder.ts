@@ -559,6 +559,11 @@ const volgers = (s: Spel, i: Incident): Eenheid[] =>
   [...new Set(i.eenheden)]
     .map((x) => eenheid(s, x))
     .filter((e) => e.status === 'AV' && e.incident === i.id && ['NH', 'VK'].includes(vast(e.id).rol));
+/** De politiehelikopter boven de vluchtauto. Zolang die er is, raken ze hem niet kwijt. */
+const boven = (s: Spel, i: Incident): Eenheid | undefined =>
+  i.eenheden
+    .map((x) => eenheid(s, x))
+    .find((e) => e.incident === i.id && vast(e.id).rol === 'HEP' && ['AV', 'TP'].includes(e.status));
 /** Waarom doorgaan gevaarlijk is, zoals de speler het op dat moment kan weten. Leeg als er weinig aan de hand is. */
 export function gevaarBij(s: Spel, i: Incident, j: Jacht): string[] {
   const w = s.weer?.soort;
@@ -725,6 +730,7 @@ function einde(s: Spel, r: Routes, j: Jacht, i: Incident, hoe: NonNullable<Jacht
     i.terplaatse[x.id] ??= s.tijd;
   }
   if (hoe === 'crash' && !z.extra.some((x) => x.rol.includes('AMB'))) z.extra.push({ rol: ['AMB'], n: 1 });
+  for (const x of l) if (x.status === 'AV' && !bij.includes(x)) los(s, r, i, x);
   i.laatsteVraag = s.tijd - 190;
   if (e)
     zend(
@@ -802,6 +808,27 @@ export function stapJacht(s: Spel, r: Routes): void {
         );
       }
     }
+    for (const e of i.eenheden.map((x) => eenheid(s, x))) {
+      if (e.status !== 'AR' || e.incident !== i.id || vast(e.id).rol !== 'HEP') continue;
+      if (e.rit && e.rit.naar !== j.naar) vertrek(s, r, e, j.naar, 1);
+      if (afstandM(e.ll, j.ll) < 2500) {
+        e.status = 'AV';
+        e.rit = undefined;
+        zend(
+          s,
+          e,
+          { tekst: `Meldkamer, ${e.id} hangt boven de vluchtauto. Wij houden hem in beeld.`, af: true, incident: i.id },
+          1,
+        );
+      }
+    }
+    const lucht = boven(s, i);
+    if (lucht) {
+      lucht.status = 'AV';
+      lucht.ll = j.ll;
+      lucht.hoek = j.hoek;
+      lucht.plek = j.van;
+    }
     const l = volgers(s, i);
     // Wordt het gevaarlijk, dan vraagt de voorste eenheid één keer wat de meldkamer wil.
     if (!j.gevraagd && l[0] && s.tijd - j.begon > 45) {
@@ -835,11 +862,15 @@ export function stapJacht(s: Spel, r: Routes): void {
         .map((x) => eenheid(s, x))
         .filter((e) => e.status === 'TP' && e.plek === j.naar && ['NH', 'VK'].includes(vast(e.id).rol)),
       kan = kans(s);
-    if (!l.length && !klaar.length) {
+    if (!l.length && !klaar.length && (!lucht || j.keer >= 16)) {
       einde(s, r, j, i, 'weg');
       continue;
     }
-    const pak = klaar.length ? 0.85 : l.length >= 3 ? 0.5 : l.length === 2 ? 0.2 : 0.05,
+    // Van boven zien ze waar hij heen gaat. De auto's op de grond kunnen hem dan eerder klemrijden.
+    const pak = Math.min(
+        0.95,
+        klaar.length ? 0.85 : !l.length ? 0 : (l.length >= 3 ? 0.5 : l.length === 2 ? 0.2 : 0.05) + (lucht ? 0.25 : 0),
+      ),
       crash =
         s.weer?.soort === 'glad'
           ? 0.12
@@ -848,7 +879,7 @@ export function stapJacht(s: Spel, r: Routes): void {
             : s.weer?.soort === 'regen'
               ? 0.07
               : 0.05,
-      weg = l.length <= 1 && j.keer > 5 ? 0.3 : 0;
+      weg = !lucht && l.length <= 1 && j.keer > 5 ? 0.3 : 0;
     if (kan < pak || j.keer >= 16) {
       einde(s, r, j, i, 'gepakt');
       continue;

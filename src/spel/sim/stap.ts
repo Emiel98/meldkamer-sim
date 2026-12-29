@@ -39,7 +39,7 @@ import { maakPatienten, overdracht, patienten, verzorg } from './patient';
 import { stapAgenda } from './agenda';
 import { bezorg, praat, zend } from './porto';
 import { buiten, herijk, los, naarHuis, valtStil, vertrek } from './rijden';
-import { kanRol, opnieuwPlannen, opTijd, past, plan, rust, verseWaar } from './rooster';
+import { kanRol, opnieuwPlannen, opTijd, past, plan, rust, verseWaar, voertuigenErbij } from './rooster';
 import { ruimte, volgende } from './ruimte';
 import type { Incident, Spel, Zaak } from './types';
 import { afgeleverd, CELROL, eersteVan, haalOp, maakVervolg, pakAantal } from './verdachte';
@@ -405,6 +405,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
 export function stap(s: Spel, dt: number, r: Routes): void {
   if (s.afgelopen) return;
   s.tijd += dt;
+  voertuigenErbij(s);
   if (s.vaart === 0 && s.stilTot !== undefined && s.tijd >= s.stilTot) {
     s.vaart = s.naStil ?? 1;
     delete s.stilTot;

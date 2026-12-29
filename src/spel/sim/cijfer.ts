@@ -1,7 +1,7 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
-import { DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';
+import { vliegt, DIENSTEN, LEIDING, ROL, type Rol, ROLDIENST, vast } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { INFOS } from '../instantie';
 import { adresTekst, type Melding, sleutelVan, soort, type Waar, wortel } from '../meldingen';
@@ -486,7 +486,7 @@ export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
     const na = tekort(nodig, [...nu, rol]).reduce((n, x) => n + x.n, 0);
     nu.push(rol);
     if (na < mist) mist = na;
-    else if (!LEIDING.includes(rol) && rol !== 'RR' && rol !== 'MMT') uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
+    else if (!LEIDING.includes(rol) && rol !== 'RR' && !vliegt(rol)) uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
   }
   return uit;
 }

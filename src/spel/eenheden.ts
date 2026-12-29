@@ -3,7 +3,25 @@ export type Dienst = 'po' | 'br' | 'am';
 export const DIENSTEN: Dienst[] = ['po', 'br', 'am'];
 export const DIENST: Record<Dienst, string> = { po: 'Politie', br: 'Brandweer', am: 'Ambulance' };
 export type Rol =
-  'NH' | 'VK' | 'HG' | 'OVDP' | 'TS' | 'HW' | 'HV' | 'WO' | 'OVD' | 'AMB' | 'RR' | 'ZA' | 'MMT' | 'OVDG';
+  | 'NH'
+  | 'VK'
+  | 'HG'
+  | 'OVDP'
+  | 'TS'
+  | 'HW'
+  | 'HV'
+  | 'WO'
+  | 'OVD'
+  | 'AMB'
+  | 'RR'
+  | 'ZA'
+  | 'MMT'
+  | 'OVDG'
+  | 'ME'
+  | 'AT'
+  | 'HEP'
+  | 'WT'
+  | 'RB';
 export const ROL: Record<Rol, string> = {
   NH: 'Noodhulp',
   VK: 'Verkeer',
@@ -19,6 +37,11 @@ export const ROL: Record<Rol, string> = {
   ZA: 'Zorgambulance',
   MMT: 'Traumahelikopter',
   OVDG: 'Officier van dienst geneeskundig',
+  ME: 'Mobiele Eenheid',
+  AT: 'Arrestatieteam',
+  HEP: 'Politiehelikopter',
+  WT: 'Watertankwagen',
+  RB: 'Reddingsboot',
 };
 export const ROLDIENST: Record<Rol, Dienst> = {
   NH: 'po',
@@ -35,9 +58,16 @@ export const ROLDIENST: Record<Rol, Dienst> = {
   ZA: 'am',
   MMT: 'am',
   OVDG: 'am',
+  ME: 'po',
+  AT: 'po',
+  HEP: 'po',
+  WT: 'br',
+  RB: 'br',
 };
 export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
+/** Vliegt in een rechte lijn en staat nooit in het verkeer. */
+export const vliegt = (r: Rol): boolean => r === 'MMT' || r === 'HEP';
 export const LEIDING: Rol[] = ['OVD', 'OVDP', 'OVDG'];
 export const ROLVRAAG: Record<Rol, string> = {
   NH: 'politie',
@@ -54,6 +84,11 @@ export const ROLVRAAG: Record<Rol, string> = {
   ZA: 'een zorgambulance',
   MMT: 'de traumahelikopter',
   OVDG: 'een officier van dienst geneeskundig',
+  ME: 'de Mobiele Eenheid',
+  AT: 'een arrestatieteam',
+  HEP: 'de politiehelikopter',
+  WT: 'een watertankwagen',
+  RB: 'een reddingsboot',
 };
 /** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, UG op de verzamelplek, AV achtervolgt, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, VV rijdt met verdachte, OV draagt de verdachte over, TR terug naar post, BD buiten dienst */
 export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'UG' | 'AV' | 'TP' | 'NZ' | 'AZ' | 'VV' | 'OV' | 'TR' | 'BD';
@@ -132,6 +167,11 @@ export const VLOOT: Vast[] = [
   v('ZA 07-52', 'ZA', 'Zorgambulance Nijmegen', 'radboud', 60, [7, 23]),
   v('OVD-G 07', 'OVDG', 'Officier van dienst geneeskundig', 'post-arnhem', 60),
   v('MMT 03', 'MMT', 'Traumahelikopter', 'post-volkel', 150),
+  v('ME 24-30', 'ME', 'Mobiele Eenheid', 'post-arnhem', 240),
+  v('AT 24-40', 'AT', 'Arrestatieteam', 'post-arnhem', 180),
+  v('HEP 24-50', 'HEP', 'Politiehelikopter', 'post-volkel', 180),
+  v('WT 31-6', 'WT', 'Watertankwagen Elst', 'post-elst', 110),
+  v('RB 40-5', 'RB', 'Reddingsboot Nijmegen', 'post-nijmegen', 120),
 ];
 let nu: Vast[] = VLOOT,
   opId = new Map(VLOOT.map((x) => [x.id, x]));

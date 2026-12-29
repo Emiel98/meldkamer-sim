@@ -1,6 +1,7 @@
 import { html, render, svg } from 'lit-html';
 import * as T from 'three';
 import type { Rit, Rol } from '../../spel/eenheden';
+import { vliegt } from '../../spel/eenheden';
 import type { LL } from '../../spel/gebied';
 import { naarRD, VAK, VAKX, VAKY, vakGoed, vakVan } from '../../spel/rd';
 import { RIJWIJZE, wagensoort, type Prio, type Routes } from '../../spel/route';
@@ -145,7 +146,7 @@ function maakCabine(rol: Rol, oog: T.Vector3): T.Group {
     doos(0.3, 0.12, 0.1, 0, -0.46, 0.66);
     return c;
   }
-  const br = ['TS', 'HW', 'HV', 'WO'].includes(rol) ? 2.3 : ['AMB', 'ZA', 'HG'].includes(rol) ? 1.9 : 1.64,
+  const br = wagensoort(rol) === 'zwaar' ? 2.3 : ['AMB', 'ZA', 'HG', 'ME', 'AT'].includes(rol) ? 1.9 : 1.64,
     mid = -oog.x,
     kap = br > 1.7 ? null : rol === 'OVD' ? '#b5121b' : rol === 'OVDG' ? '#f0c010' : '#eef0f1';
   const d = doos(br, 0.2, 0.62, mid, -0.55, 0.98);
@@ -247,7 +248,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
   const d0 = o.nu(),
     nul: Nul = d0 ? naarRD(d0.ll) : [155000, 463000],
     zwaar = wagensoort(o.rol) === 'zwaar',
-    heli = o.rol === 'MMT';
+    heli = vliegt(o.rol);
   const vind = <E extends Element>(q: string): E => el.querySelector<E>(q)!;
   function teken(): void {
     if (weg) return;
@@ -599,7 +600,7 @@ export function openRit(el: HTMLElement, o: RitBron): RitBeeld {
     for (const e of l) {
       let [x, z] = lokaal(e.ll, nul),
         h = Math.PI - (e.hoek * Math.PI) / 180;
-      if (Math.hypot(x - p.x, z - p.z) > 320 || e.rol === 'MMT') continue;
+      if (Math.hypot(x - p.x, z - p.z) > 320 || vliegt(e.rol)) continue;
       if (!buren.has(e.id) && !dienstMag(e.rol)) continue;
       if (!e.rijdt && baan) {
         const q = bijBaan(baan, baan.lang);

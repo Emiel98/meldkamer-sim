@@ -1,9 +1,10 @@
+import { wagensoort } from '../spel/route';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './kaart-labels.css';
 import { plek, plekken, plekNaam } from '../spel/gebied';
 import { kamerNu } from '../spel/kamer';
-import { vast, type Rol } from '../spel/eenheden';
+import { vliegt, vast, type Rol } from '../spel/eenheden';
 import { incidentNu, type Actie, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { jaagt } from '../spel/bijzonder';
@@ -36,15 +37,10 @@ const LIJF: Record<string, [kleur: string, streep: string]> = {
 const vanBoven = (rol: Rol, d: string, hoek: number, spoed: boolean): string => {
   const [k, s] = LIJF[d] ?? LIJF.po,
     g = Math.round(hoek / 4) * 4;
-  if (rol === 'MMT')
+  if (vliegt(rol))
     return `<svg class="kv" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><path d="M-17-14 17 10M17-14-17 10" stroke="#14212b" stroke-width="2.4"/><path d="M0-14c5 0 6 5 6 10s-3 9-4 10L1 17h-2L-2 6C-3 5-6 1-6-4s1-10 6-10z" fill="${k}" stroke="#14212b" stroke-width="1.6"/><path d="M-4-8a8 6 0 0 1 8 0l-1 4h-6z" fill="#22303b"/><path d="M-5 15h10" stroke="#c9301c" stroke-width="2.6"/></svg>`;
-  const lang = ['TS', 'HW', 'HV', 'WO'].includes(rol)
-      ? 17
-      : ['AMB', 'ZA', 'HG'].includes(rol)
-        ? 15
-        : rol === 'RR'
-          ? 9
-          : 12.5,
+  const lang =
+      wagensoort(rol) === 'zwaar' ? 17 : ['AMB', 'ZA', 'HG', 'ME', 'AT'].includes(rol) ? 15 : rol === 'RR' ? 9 : 12.5,
     b = rol === 'RR' ? 3.4 : lang > 16 ? 7 : 6.4;
   return `<svg class="kv ${spoed ? 'spoed' : ''}" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><rect x="${-b}" y="${-lang}" width="${b * 2}" height="${lang * 2}" rx="${rol === 'RR' ? 3 : 3.6}" fill="${k}" stroke="#14212b" stroke-width="1.6"/>${rol === 'RR' ? '<circle r="3" cy="1" fill="#14212b"/>' : `<path d="M${-b + 1.4} ${-lang + 6.4}q${b - 1.4}-3 ${b * 2 - 2.8} 0l-1 ${4}h${-(b * 2 - 4.8)}z" fill="#22303b"/><path d="M${-b + 1.2} 2v${lang - 5}M${b - 1.2} 2v${lang - 5}" stroke="${s}" stroke-width="1.8"/>`}<g class="zw"><rect x="${-b + 1.6}" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/><rect x="0.2" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/></g></svg>`;
 };
@@ -244,7 +240,7 @@ export class Kaart {
       const gekozen = nu?.keuze.includes(e.id) ?? false,
         html = this.klein
           ? `<i class="${dienst}"></i>`
-          : `${e.status === 'OP' ? `<i class="${dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<small class="k-status ${gekozen ? 'gekozen' : ''} ${e.sa ? 'spraak' : ''}" style="--k:${esc(statusKleur(e.status))}"></small><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
+          : `${e.status === 'OP' ? `<i class="${dienst} ${vliegt(v.rol) ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<small class="k-status ${gekozen ? 'gekozen' : ''} ${e.sa ? 'spraak' : ''}" style="--k:${esc(statusKleur(e.status))}"></small><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
       if (!k) {
         k = L.marker([e.ll[1], e.ll[0]], {
           icon: L.divIcon({ className: 'k-een', html, iconSize: [0, 0] }),

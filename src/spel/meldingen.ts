@@ -235,6 +235,7 @@ export const SOORTEN = {
     inzet: [
       ['TS', 2],
       ['OVD', 1],
+      ['WT', 1],
     ],
   },
   vreugdevuur: {
@@ -319,6 +320,37 @@ export const SOORTEN = {
       ['NH', 2],
       ['VK', 1],
       ['HG', 1],
+      ['HEP', 1],
+    ],
+  },
+  rellen: {
+    naam: 'Rellen',
+    dienst: 'po',
+    prio: 1,
+    inzet: [
+      ['NH', 3],
+      ['ME', 1],
+      ['OVDP', 1],
+    ],
+  },
+  gewapend: {
+    naam: 'Gewapende verdachte',
+    dienst: 'po',
+    prio: 1,
+    inzet: [
+      ['NH', 2],
+      ['AT', 1],
+      ['OVDP', 1],
+    ],
+  },
+  boot: {
+    naam: 'Boot of zwemmer in nood',
+    dienst: 'br',
+    prio: 1,
+    inzet: [
+      ['RB', 1],
+      ['TS', 1],
+      ['AMB', 1],
     ],
   },
   groep: { naam: 'Groep keert zich tegen hulpdiensten', dienst: 'po', prio: 1, inzet: [['NH', 3]] },

@@ -1722,6 +1722,11 @@ export const modelVan = (rol: Rol): [Model, string?] =>
       ZA: ['ambulance', TINT.wit],
       MMT: ['heli'],
       OVDG: ['suv', TINT.geel],
+      ME: ['bus'],
+      AT: ['suv', TINT.wit],
+      HEP: ['heli', TINT.wit],
+      WT: ['spuit'],
+      RB: ['kraan'],
     }) as Record<Rol, [Model, string?]>
   )[rol] ?? ['politie'];
 export const dienstwagen = (rol: Rol, nr: string): Wagen => {

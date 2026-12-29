@@ -73,7 +73,10 @@ const OOK: Partial<Record<SoortId, string>> = {
   verdacht: 'loerder vreemd insluiper koffer oplichter oplichting babbeltruc hennepkwekerij wietplantage',
   vernieling: 'kapot graffiti bushokje slopen spuitbus',
   arrestant: 'arrestant cel gevangenis boef',
-  groep: 'relschoppers rellen jongeren',
+  groep: 'relschoppers jongeren',
+  rellen: 'relschoppers ongeregeldheden mobiele eenheid supporters hooligans krakers',
+  gewapend: 'pistool geweer vuurwapen gijzeling arrestatieteam wapen',
+  boot: 'schip zeilboot motorboot surfer afgedreven omgeslagen reddingsboot',
 };
 export const vlak = (t: string): string =>
   t

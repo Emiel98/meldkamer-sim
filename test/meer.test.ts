@@ -210,9 +210,15 @@ describe('praten met eenheden', () => {
     stuur(s, i.id);
     const id = i.eenheden.find((x) => vast(x).rol === 'NH')!,
       vraag = (tekst: string): string => {
+        const al = s.porto.length;
         doe(s, { d: 'vrijuit', eenheid: id, tekst }, R);
         loop(s, 8);
-        return s.porto.filter((p) => p.van === 'e' && p.eenheid === id).at(-1)!.tekst;
+        // De eenheid kan in die tijd ook zelf iets melden. Alles wat na de vraag kwam, telt.
+        return s.porto
+          .slice(al)
+          .filter((p) => p.van === 'e' && p.eenheid === id)
+          .map((p) => p.tekst)
+          .join(' ');
       };
     loop(s, 40);
     expect(vraag('Wat zien jullie?')).toMatch(/nog niet/);

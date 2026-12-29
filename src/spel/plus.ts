@@ -85,6 +85,11 @@ export const UITRUK: Record<Rol, number> = {
   ZA: 60,
   OVDG: 60,
   MMT: 150,
+  ME: 240,
+  AT: 180,
+  HEP: 180,
+  WT: 110,
+  RB: 120,
 };
 const aan = (naam: string, uitleg: string): Plusveld => ({ naam, uitleg, eenheid: 'aan', gewoon: 1, min: 0, max: 1 }),
   getal = (

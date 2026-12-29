@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { dienstMag } from './wagens';
 import { BLUST, type Drone, type VondstId } from '../../spel/drone';
-import { ROLDIENST, type Rol } from '../../spel/eenheden';
+import { vliegt, ROLDIENST, type Rol } from '../../spel/eenheden';
 import { DICHT, type DronePlek } from '../../spel/rd';
 import { binnen, bouwStraat, midden, omvang, vlakHoogte, type Deel, type Plek, type Punt, type Straat } from './plek';
 import { mensenKlaar } from './mens';
@@ -328,7 +328,7 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
       for (const f of straks.splice(0)) f();
     }
     for (const { id, rol } of l) {
-      if (staan.has(id) || staan.size > 11 || rol === 'MMT' || !dienstMag(rol)) continue;
+      if (staan.has(id) || staan.size > 11 || vliegt(rol) || !dienstMag(rol)) continue;
       const n = beurt++,
         q = langs(wegpunt, d.soort === 'weg' ? n * 9.5 : (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 10.5),
         [x, z] = naastWeg(q, n % 2 ? 1.1 : -1.1),

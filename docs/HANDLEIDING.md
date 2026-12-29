@@ -32,6 +32,7 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Personeel:** basispersoneel kun je altijd aannemen. Specialisten wisselen elke drie uur.
 - **Opleiding:** koop eerst een opleidingscentrum van € 500.000 per dienst. Daarna betaal je per persoon. De tijd loopt door als je het spel sluit.
 - **Voertuigen:** een voertuig rijdt alleen met de juiste mensen. Kijk bij **Indeling** wie waar op zit.
+- **Bijzondere voertuigen:** de Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot hebben eigen meldingen. Die komen pas als je het voertuig hebt en er opgeleide mensen op zitten. De politiehelikopter raakt een vluchtende auto niet kwijt.
 - **Diensttijden:** open een voertuig en kies van hoe laat tot hoe laat het rijdt. Er moet altijd één voertuig de hele dag rijden.
 - **Te veel eenheden:** extra voertuigen van de juiste soort maken het werk eerder klaar, maar per eenheid te veel gaat er iets van je salaris af. Het beheer stelt het bedrag per dienst in bij **Prijzen**.
 - **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.

@@ -72,6 +72,11 @@ const ROEP: Record<string, string> = {
   NH: 'politie',
   VK: 'verkeer',
   HG: 'hondengeleider',
+  ME: 'mobiele eenheid',
+  AT: 'arrestatieteam',
+  HEP: 'politiehelikopter',
+  WT: 'watertank',
+  RB: 'reddingsboot',
 };
 export function uitspraak(tekst: string): string {
   return tekst

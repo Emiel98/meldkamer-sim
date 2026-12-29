@@ -12,6 +12,7 @@ import { PLEKKENREEKS } from './plekken';
 import { POLITIEREEKS2 } from './politie2';
 import { REDDINGREEKS } from './redding';
 import { RUZIEREEKS } from './ruzie';
+import { SPECIAALREEKS } from './speciaal';
 import { VERKEERREEKS } from './verkeer';
 import { WONINGREEKS } from './woning';
 import { ZIEKREEKS } from './ziek';
@@ -36,4 +37,5 @@ export const VERHALEN: Melding[] = [
   ...ZORGREEKS2,
   ...POLITIEREEKS2,
   ...BUITENREEKS,
+  ...SPECIAALREEKS,
 ];

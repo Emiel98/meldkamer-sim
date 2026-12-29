@@ -136,7 +136,7 @@ export type Prio = 1 | 2 | 3;
 /** Een zware brandweerwagen rijdt langzamer dan een auto, een motor juist sneller. */
 export type Wagensoort = 'licht' | 'zwaar' | 'motor';
 export const wagensoort = (rol: Rol): Wagensoort =>
-  ['TS', 'HW', 'HV', 'WO'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
+  ['TS', 'HW', 'HV', 'WO', 'WT', 'RB'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
 export interface Wijze {
   prio?: Prio;
   soort?: Wagensoort;

@@ -3,7 +3,7 @@ import { GEWOON } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
 import { MELDINGEN } from '../src/spel/meldingen';
 import { DELEN, keurRealisme, NIVEAU, niveauVan, STANDAARDREALISME, type RealismeRegels } from '../src/spel/realisme';
-import { doeRegels, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
+import { doeRegels, STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { schat, type Routes } from '../src/spel/route';
 import {
   adresKeuzes,
@@ -20,7 +20,12 @@ import {
 
 const R: Routes = (a, b) => schat(a, b);
 const zet = (r: Partial<RealismeRegels>): void =>
-  zetRegels({ ...STANDAARDREGELS, realisme: { ...STANDAARDREALISME, ...r } });
+  zetRegels({
+    ...STANDAARDREGELS,
+    realisme: { ...STANDAARDREALISME, ...r },
+    // Of het toevallig erger wordt, hoort niet bij wat hier wordt gemeten.
+    erger: { ...STANDAARDERGER, aan: false },
+  });
 afterEach(() => zetRegels(null));
 const tik = (s: Spel, n: number): void => {
   for (let i = 0; i < n; i++) stap(s, 1, R);
@@ -86,6 +91,7 @@ describe('rapport bij een cijfer', () => {
     expect(rapport!.wie.every(([, x]) => x !== null)).toBe(true);
   });
   it('trekt voor een laat alarm maar één keer punten af', () => {
+    zet({});
     const m = MELDINGEN.find((x) => x.id === 'container')!;
     const c = speel({ wacht: m.binnen }).cijfers[0];
     expect(c.rapport!.af.filter(([, , d]) => d === 'alarm')).toHaveLength(1);
@@ -203,6 +209,7 @@ describe('realisme uit het beheer', () => {
     expect(speel({ wacht: 200 }).cijfers[0].cijfer).toBeGreaterThan(gewoon);
   });
   it('laat een onderdeel met weging 0 helemaal weg', () => {
+    zet({});
     const met = speel({ prio: 3 }).cijfers[0];
     zet({ weging: { ...STANDAARDREALISME.weging, prioriteit: 0 } });
     const zonder = speel({ prio: 3 }).cijfers[0];

@@ -40,7 +40,23 @@ import {
 } from './regels';
 
 /** Je eigen korps: posten, voertuigen, mensen, opleidingen en geld. Alles hier is zuiver rekenwerk; de server voert het uit en bewaart het. */
-export type Spec = 'verkeer' | 'hond' | 'ovdp' | 'hoogte' | 'hv' | 'duik' | 'ovdb' | 'solo' | 'ovdg' | 'mmt' | 'drone';
+export type Spec =
+  | 'verkeer'
+  | 'hond'
+  | 'ovdp'
+  | 'hoogte'
+  | 'hv'
+  | 'duik'
+  | 'ovdb'
+  | 'solo'
+  | 'ovdg'
+  | 'mmt'
+  | 'drone'
+  | 'me'
+  | 'at'
+  | 'heli'
+  | 'pomp'
+  | 'boot';
 export interface Opleiding {
   naam: string;
   /** zo heet iemand die het kan */ titel: string;
@@ -105,6 +121,18 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     duur: 3 * UUR,
     voor: 'MMT',
   },
+  me: { naam: 'Mobiele Eenheid', titel: 'Agent Mobiele Eenheid', d: 'po', prijs: 1500, duur: 45 * MIN, voor: 'ME' },
+  at: { naam: 'Arrestatieteam', titel: 'Lid arrestatieteam', d: 'po', prijs: 6000, duur: 3 * UUR, voor: 'AT' },
+  heli: {
+    naam: 'Vliegen met een politiehelikopter',
+    titel: 'Vlieger politiehelikopter',
+    d: 'po',
+    prijs: 8000,
+    duur: 3 * UUR,
+    voor: 'HEP',
+  },
+  pomp: { naam: 'Water over grote afstand', titel: 'Pompbediener', d: 'br', prijs: 1500, duur: 30 * MIN, voor: 'WT' },
+  boot: { naam: 'Varen met een reddingsboot', titel: 'Schipper', d: 'br', prijs: 2000, duur: 45 * MIN, voor: 'RB' },
 };
 export const SPECS = Object.keys(OPLEIDING) as Spec[];
 /** Prijs en bemanning. `met` is hoeveel daarvan de opleiding `spec` nodig hebben. */
@@ -123,6 +151,11 @@ export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; me
   ZA: { prijs: 8000, bemand: 2, met: 0, uitruk: UITRUK.ZA },
   OVDG: { prijs: 7000, bemand: 1, spec: 'ovdg', met: 1, uitruk: UITRUK.OVDG },
   MMT: { prijs: 60000, bemand: 2, spec: 'mmt', met: 1, uitruk: UITRUK.MMT },
+  ME: { prijs: 15000, bemand: 6, spec: 'me', met: 3, uitruk: UITRUK.ME },
+  AT: { prijs: 25000, bemand: 4, spec: 'at', met: 3, uitruk: UITRUK.AT },
+  HEP: { prijs: 60000, bemand: 3, spec: 'heli', met: 1, uitruk: UITRUK.HEP },
+  WT: { prijs: 20000, bemand: 2, spec: 'pomp', met: 1, uitruk: UITRUK.WT },
+  RB: { prijs: 15000, bemand: 3, spec: 'boot', met: 1, uitruk: UITRUK.RB },
 };
 export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: number }> = {
   po: { naam: 'Politiebureau', d: 'po', prijs: 10000 },
@@ -346,8 +379,8 @@ const ACHTER = [
   'de Graaf',
 ];
 const SPECVAN: Record<Dienst, Spec[]> = {
-  po: ['verkeer', 'verkeer', 'hond', 'ovdp'],
-  br: ['hv', 'hv', 'hoogte', 'duik', 'ovdb'],
+  po: ['verkeer', 'verkeer', 'hond', 'ovdp', 'me', 'at', 'heli'],
+  br: ['hv', 'hv', 'hoogte', 'duik', 'ovdb', 'pomp', 'boot'],
   am: ['solo', 'solo', 'ovdg', 'mmt'],
 };
 function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollicitant {

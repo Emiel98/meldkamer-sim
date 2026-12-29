@@ -1,6 +1,6 @@
 /** Vertrekken, omkeren en weer naar huis. */
 import { rijMaal } from '../bijzonder';
-import { type Eenheid, vast } from '../eenheden';
+import { vliegt, type Eenheid, vast } from '../eenheden';
 import { plek } from '../gebied';
 import { omleiden, type Prio, duur as ritDuur, rest as ritRest, type Routes, wagensoort } from '../route';
 import { logt, noteer } from './basis';
@@ -9,7 +9,7 @@ import { rust } from './rooster';
 import type { Incident, Spel } from './types';
 
 export function vertrek(s: Spel, r: Routes, e: Eenheid, naar: string, prio: Prio): void {
-  const heli = vast(e.id).rol === 'MMT',
+  const heli = vliegt(vast(e.id).rol),
     delen = heli
       ? [{ van: e.plek, naar, a: 0, b: 1, los: e.ll }]
       : e.rit
@@ -31,7 +31,7 @@ export function vertrek(s: Spel, r: Routes, e: Eenheid, naar: string, prio: Prio
 /** Is de echte route intussen bekend, of is het weer omgeslagen? Dan klopt de rijtijd van bij het vertrek niet meer, en zou de eenheid veel te hard of te zacht gaan. */
 export function herijk(s: Spel, r: Routes, e: Eenheid): void {
   const rit = e.rit!,
-    nu = ritDuur(r, rit.delen, vast(e.id).rol === 'MMT' ? 1 : rijMaal(s), rit);
+    nu = ritDuur(r, rit.delen, vliegt(vast(e.id).rol) ? 1 : rijMaal(s), rit);
   if (!rit.duur || !nu || Math.abs(nu / rit.duur - 1) < 0.02) return;
   const f = Math.min(1, Math.max(0, (s.tijd - rit.begon) / rit.duur));
   if (f >= 1) return;
@@ -54,7 +54,7 @@ export function herijk(s: Spel, r: Routes, e: Eenheid): void {
 /** Andere prioriteit tijdens de rit: de eenheid blijft waar hij is en rijdt vanaf hier sneller of langzamer. */
 export function anderePrio(s: Spel, r: Routes, e: Eenheid, prio: Prio): boolean {
   const rit = e.rit;
-  if (!rit || rit.prio === prio || vast(e.id).rol === 'MMT') return false;
+  if (!rit || rit.prio === prio || vliegt(vast(e.id).rol)) return false;
   rit.delen = ritRest(r, rit, s.tijd);
   rit.begon = s.tijd;
   rit.prio = prio;

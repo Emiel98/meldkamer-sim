@@ -47,7 +47,18 @@ export {
   eenheid,
   noteer,
 } from './sim/basis';
-export { BEGIN, nieuwSpel, kanRol, heeftPlek, past, opTijd, perUurNu, zelfdeTempo, verseWaar } from './sim/rooster';
+export {
+  BEGIN,
+  nieuwSpel,
+  kanRol,
+  heeftPlek,
+  past,
+  opTijd,
+  perUurNu,
+  zelfdeTempo,
+  verseWaar,
+  voertuigenErbij,
+} from './sim/rooster';
 export { allesVol, dienstenVan, ruimte, werk } from './sim/ruimte';
 export {
   beller,

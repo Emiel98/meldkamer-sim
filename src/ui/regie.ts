@@ -45,6 +45,7 @@ import {
   type Instelling,
   type Porto,
   type Spel,
+  voertuigenErbij,
 } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
 import { TAKEN, type Taak } from '../spel/taken';
@@ -126,6 +127,7 @@ export function neemStand(s: Spel | null): void {
   gebruikEigen(s ? s.eigen : regels().eigen);
   if (s) {
     gebruik(s.kamer);
+    voertuigenErbij(s);
     routesVoor(kamerId(s) ?? '');
   }
 }

@@ -81,7 +81,7 @@ export function kenmerken(mid: string, nu: number): Tel[] {
   if (s === 'reanimatie') uit.push('reanimatie');
   if (s === 'bevalling') uit.push('bevalling');
   if (KWIJT.includes(s)) uit.push('kwijt');
-  if (s === 'water' || m.terrein === 'water') uit.push('water');
+  if (s === 'water' || s === 'boot' || m.terrein === 'water') uit.push('water');
   if (DIER.includes(s)) uit.push('dier');
   if (m.groot) uit.push('groot');
   return uit;

@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { LEEGSTAND, maakDek, type Dekhulp, type Dekstand } from '../src/spel/dek';
 import { keurKoppelcode, rijen, type BladId, type Dek, type Toets } from '../src/spel/toets';
 import { MELDINGEN, SOORTEN } from '../src/spel/meldingen';
 import { GROEPEN } from '../src/spel/vragen';
 import { SOORTGROEPEN } from '../src/spel/soortgroepen';
+import { STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, incidentNu, nieuwSpel, schatting, stap, zaakVan, type Spel } from '../src/spel/sim';
 
+afterEach(() => zetRegels(null));
 const R: Routes = (a, b) => schat(a, b),
   loop = (s: Spel, n: number): void => {
     for (let t = 0; t < n; t++) stap(s, 1, R);
@@ -174,6 +176,8 @@ describe('bedieningspaneel', () => {
       expect(keurKoppelcode(x)).toBe('');
   });
   it('speelt een melding van opnemen tot sluiten, alleen met de knoppen', () => {
+    // Of het toevallig erger wordt, hoort niet bij de knoppen.
+    zetRegels({ ...STANDAARDREGELS, erger: { ...STANDAARDERGER, aan: false } });
     const s = alleen(['hart', 3]),
       p = kast(s);
     heel(p.dek());
@@ -236,7 +240,7 @@ describe('bedieningspaneel', () => {
       if (i.status === 'afgehandeld') p.druk(zoek(p.dek(), 'inzet', 'sluit:').id);
     }
     expect(i.status).toBe('gesloten');
-    expect(s.cijfers[0].cijfer).toBeGreaterThan(7);
+    expect(s.cijfers[0].cijfer, JSON.stringify(s.cijfers[0])).toBeGreaterThan(7);
   });
   it('zegt nergens welke prioriteit goed is, en zonder prioriteit kan niemand alarmeren', () => {
     const s = alleen(['hart', 1]),

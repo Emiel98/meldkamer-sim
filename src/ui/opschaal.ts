@@ -69,6 +69,8 @@ export const KORT: Partial<Record<Rol, string>> = {
   NH: 'Politie',
   HG: 'Hondengeleider',
   WO: 'Duikteam',
+  WT: 'Watertank',
+  HEP: 'Helikopter',
 };
 
 export function opschalen(x: Spel, i: Incident): TemplateResult {
@@ -130,8 +132,12 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-28';
+export const NIEUWS = '2026-12-29';
 export const NIEUW: [string, string][] = [
+  [
+    'Vijf nieuwe voertuigen',
+    'De Mobiele Eenheid, het arrestatieteam, de politiehelikopter, de watertankwagen en de reddingsboot. Koop ze bij je korps en leid er mensen voor op. Daarna krijg je er ook meldingen voor.',
+  ],
   [
     'Geplande inzetten',
     'Een wedstrijd, markt of concert staat vooraf in je agenda. Deel eenheden in, dan rijden ze er vanzelf op tijd heen. Staat er te weinig hulp, dan kan het misgaan.',

@@ -1,6 +1,6 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
 import { rijMaal } from '../bijzonder';
-import { type Eenheid, eigenVloot, type Rol, ROLVRAAG, vast, type Vast } from '../eenheden';
+import { type Eenheid, eigenVloot, type Rol, ROLVRAAG, vast, type Vast, vliegt } from '../eenheden';
 import { afstandM, plek } from '../gebied';
 import { melding, type Nodig, soort, type Waar } from '../meldingen';
 import { bijElkaar } from '../nodig';
@@ -21,7 +21,7 @@ export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, 
   const v = vast(e.id),
     op = (e.status === 'OP' || e.status === 'BD' ? v.uitruk : 10) * vertrekMaal(prio),
     ll = plek(naar).ll;
-  if (v.rol === 'MMT') return op + afstandM(e.ll, ll) / 61;
+  if (vliegt(v.rol)) return op + afstandM(e.ll, ll) / 61;
   const rt = r && !e.rit && e.plek !== naar ? r(e.plek, naar) : null;
   const w = { prio, soort: wagensoort(v.rol) };
   return op + (rt ? ritSec(rt, w) : schatRit(e.ll, ll, w)) * (rijtijd / 100);

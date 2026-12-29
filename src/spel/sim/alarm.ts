@@ -2,7 +2,7 @@
 import { rijMaal } from '../bijzonder';
 import { EXTERN, externBij } from '../zorg';
 import { droneSchat } from '../drone';
-import { DIENST, DIENSTEN, type Eenheid, type Rol, type Spraak, vast } from '../eenheden';
+import { DIENST, DIENSTEN, type Eenheid, type Rol, type Spraak, vast, vliegt } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
 import { type Melding, soort } from '../meldingen';
@@ -356,7 +356,7 @@ export function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: strin
     e.volgrit = undefined;
     i.eenheden.push(e.id);
     if (!i.ingezet.includes(e.id)) i.ingezet.push(e.id);
-    if (vast(e.id).rol !== 'MMT' && (e.plek !== i.plek || e.rit))
+    if (!vliegt(vast(e.id).rol) && (e.plek !== i.plek || e.rit))
       r(e.rit ? e.rit.delen[e.rit.delen.length - 1].van : e.plek, i.plek);
     const t: Taak = { id: id(s, 't'), alarm: nr, eenheid: e.id, runs: [] };
     i.taken.push(t);

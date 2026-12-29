@@ -277,6 +277,42 @@ describe('achtervolging', () => {
     }
     throw new Error('Nooit gepakt');
   });
+  it('de politiehelikopter volgt de auto, raakt hem niet kwijt en is daarna weer vrij', () => {
+    let boven = 0,
+      weg = 0;
+    for (let z = 1; z <= 30; z++) {
+      const s = met('achtervolging');
+      s.zaad = z * 104729;
+      loop(s, 3);
+      const j = s.jachten![0],
+        i = s.incidenten[0],
+        h = s.eenheden.find((e) => vast(e.id).rol === 'HEP')!;
+      doe(s, { d: 'keuze', incident: i.id, eenheid: h.id }, R);
+      doe(s, { d: 'alarmeer', incident: i.id }, R);
+      let volgt = false;
+      loop(s, 4000, () => {
+        volgt ||= h.status === 'AV';
+        if (h.status === 'AV' && !j.uit) expect(h.ll).toEqual(j.ll);
+        return !!j.uit;
+      });
+      expect(j.uit).toBeDefined();
+      if (volgt) boven++;
+      if (volgt && j.uit!.hoe === 'weg') weg++;
+      loop(s, 5);
+      expect(h.status).not.toBe('AV');
+    }
+    expect(boven).toBeGreaterThan(8);
+    expect(weg).toBe(0);
+  });
+  it('een dienst die al liep, krijgt de nieuwe voertuigen erbij en houdt de rest', () => {
+    const s = nieuwSpel({ duur: 3600, drukte: 'rustig' }, 3),
+      nieuw = ['ME', 'AT', 'HEP', 'WT', 'RB'];
+    s.eenheden = s.eenheden.filter((e) => !nieuw.includes(vast(e.id).rol));
+    const oud = s.eenheden.map((e) => e.id);
+    loop(s, 2);
+    expect(s.eenheden.slice(0, oud.length).map((e) => e.id)).toEqual(oud);
+    expect(s.eenheden.slice(oud.length).map((e) => vast(e.id).rol)).toEqual(nieuw);
+  });
   it('staken kan altijd, en iedereen is daarna weer vrij', () => {
     const s = met('achtervolging');
     loop(s, 60);

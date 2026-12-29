@@ -71,14 +71,7 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
       plekken: { [EERST]: { naam: '', rol: 'Alles' } },
       eenheden: [],
     };
-  for (const v of vloot())
-    s.eenheden.push({
-      id: v.id,
-      status: heeftDienst(v, uurNu(s)) ? rust(v) : 'BD',
-      ll: plek(v.thuis).ll,
-      hoek: 0,
-      plek: v.thuis,
-    });
+  for (const v of vloot()) s.eenheden.push(thuis(s, v));
   if (s.opties.vol) {
     const deel = uurNu(s) > 7 && uurNu(s) < 20 ? 0.62 : 0.45;
     for (const z of ziekenhuizen())
@@ -114,6 +107,21 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
   if (eerst.length) zetKlaar(s, melding(eerst[Math.floor(kans(s) * eerst.length)]), 6);
   plan(s, 150);
   return s;
+}
+
+const thuis = (s: Spel, v: Vast): Eenheid => ({
+  id: v.id,
+  status: heeftDienst(v, uurNu(s)) ? rust(v) : 'BD',
+  ll: plek(v.thuis).ll,
+  hoek: 0,
+  plek: v.thuis,
+});
+const LATER: Rol[] = ['ME', 'AT', 'HEP', 'WT', 'RB'];
+/** De vaste meldkamer kreeg er later voertuigen bij. Een dienst die toen al liep, krijgt ze ook. */
+export function voertuigenErbij(s: Spel): void {
+  if (s.kamer) return;
+  for (const v of vloot())
+    if (LATER.includes(v.rol) && !s.eenheden.some((e) => e.id === v.id)) s.eenheden.push(thuis(s, v));
 }
 
 export const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 'OP');
