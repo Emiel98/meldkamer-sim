@@ -3461,12 +3461,14 @@ h2.d.km {
 }
 svg.wagen {
   overflow: visible;
+  width: 84px;
+  height: 42px;
 }
 .wagenrij,
 .mensrij,
 .lesrij {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
   width: 100%;
@@ -3543,8 +3545,10 @@ small.klaar {
   grid-template-columns: minmax(0, 1fr);
 }
 .winkel svg.wagen {
-  width: 112px;
-  height: 56px;
+  width: 148px;
+  height: 74px;
+  /* ruimte voor het label dat je er al een hebt */
+  margin-top: 16px;
 }
 .winkel h3 {
   font-size: 17px;
@@ -3592,8 +3596,8 @@ b.water svg {
   align-items: center;
 }
 .grootwagen svg.wagen {
-  width: 112px;
-  height: 56px;
+  width: 148px;
+  height: 74px;
 }
 .grootwagen b {
   font-size: 18px;
@@ -3997,8 +4001,8 @@ h3.in2 {
     padding: 11px;
   }
   .winkel svg.wagen {
-    width: 88px;
-    height: 44px;
+    width: 124px;
+    height: 62px;
   }
   .winkel h3 {
     font-size: 16px;
@@ -4182,7 +4186,7 @@ h3.in2 {
 }
 .wagenblok .wagenkop {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto 20px;
+  grid-template-columns: 84px minmax(0, 1fr) auto 20px;
   align-items: center;
   gap: 16px;
   width: 100%;
@@ -4251,7 +4255,7 @@ h3.in2 {
 }
 .hangrij {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
 }
@@ -4261,12 +4265,12 @@ h3.in2 {
 }
 @media (max-width: 560px) {
   .hangrij {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
     gap: 10px;
   }
   .hangrij .wagen {
-    width: 44px;
-    height: 22px;
+    width: 64px;
+    height: 32px;
   }
   .hangrij.heeft .knop {
     grid-column: 1 / -1;
@@ -4648,7 +4652,7 @@ h3.in2 {
 }
 .wagenkop {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
 }
@@ -4733,7 +4737,7 @@ h3.in2 {
 }
 @media (max-width: 920px) {
   .wagenkop {
-    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
   }
   .wagenkop label {
     grid-column: 1 / -1;
@@ -8071,7 +8075,7 @@ select.koppel {
     align-items: flex-start;
   }
   .wagenblok .wagenkop {
-    grid-template-columns: 60px minmax(0, 1fr) 18px;
+    grid-template-columns: 72px minmax(0, 1fr) 18px;
     gap: 12px;
     padding: 12px;
   }
@@ -8961,4 +8965,14 @@ button.geld:hover {
 }
 .heel {
   white-space: nowrap;
+}
+@media (max-width: 560px) {
+  svg.wagen {
+    width: 72px;
+    height: 36px;
+  }
+  .wagenrij:has(svg.wagen),
+  .lesrij:has(svg.wagen) {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+  }
 }
