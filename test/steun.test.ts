@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Vast, VLOOT } from '../src/spel/eenheden';
 import { STANDAARD, type Kamer } from '../src/spel/kamer';
-import { bemanning, eisVan, wagenEis, type Korps } from '../src/spel/korps';
+import { bemanning, eisVan, lessenVoor, solliciteert, wagenEis, type Korps } from '../src/spel/korps';
 import { rollenVan } from '../src/spel/meenemen';
 import { melding } from '../src/spel/meldingen';
 import { keurPlus } from '../src/spel/plus';
@@ -30,7 +30,7 @@ const ts = VLOOT.filter((x) => x.rol === 'TS'),
 
 describe('voertuigen die een grote inzet helpen', () => {
   it('een adembeschermingsvoertuig en een dienstbus tellen nooit als een ander voertuig', () => {
-    for (const t of ['AD', 'DB'] as const) {
+    for (const t of ['AD', 'DB', 'DI'] as const) {
       expect(rollenVan(v(t)), t).toEqual([]);
       expect(heeftRol(v(t), ['HV']), t).toBe(false);
       expect(wagenEis('HV', t).spec, t).toBeUndefined();
@@ -39,6 +39,8 @@ describe('voertuigen die een grote inzet helpen', () => {
     expect(rollenVan(v('OB'))).toEqual(['WO']);
     expect(rollenVan(v('HO'))).toEqual(['OVD']);
     expect(rollenVan(v('CO'))).toEqual(['OVD']);
+    expect(rollenVan(v('OL'))).toEqual(['OVD']);
+    expect(rollenVan(v('VL'))).toEqual([]);
     expect([wagensoort(v('CO')), wagensoort(v('DB')), wagensoort(v('AD'))]).toEqual(['zwaar', 'licht', 'zwaar']);
     expect(wagenEis('OVD', 'CO')).toMatchObject({ bemand: 3, met: 1, spec: 'ovdb' });
   });
@@ -51,6 +53,17 @@ describe('voertuigen die een grote inzet helpen', () => {
     expect(steunMaal(brand, [ts[0], ts[1], ts[2], v('CO'), v('HO')])).toBeCloseTo(0.9 * 0.95);
     zet({ ADSnel: 40, ADVanaf: 1 });
     expect(steunMaal(brand, [ts[0], v('AD')])).toBeCloseTo(0.6);
+  });
+  it('de voorlichter telt pas bij een grote inzet, en vraagt een eigen opleiding die niemand al heeft', () => {
+    zet();
+    const vier = Array.from({ length: 4 }, (_, n) => ({ ...ts[0], id: `TS 30-3${n}` }));
+    expect(steunMaal(brand, [...vier.slice(1), v('VL')])).toBe(1);
+    expect(steunMaal(brand, [...vier, v('VL')])).toBeCloseTo(0.95);
+    expect(steunMaal(brand, [ts[0], ts[1], v('DI'), v('OL')])).toBeCloseTo(0.95 * 0.95);
+    expect(wagenEis('HV', 'VL')).toMatchObject({ bemand: 1, met: 1, spec: 'pers' });
+    expect(wagenEis('OVD', 'OL')).toMatchObject({ bemand: 1, met: 1, spec: 'ovdb' });
+    expect([lessenVoor('br').includes('pers'), lessenVoor('po').includes('pers')]).toEqual([true, false]);
+    expect(solliciteert('pers')).toBe(false);
   });
   it('ademlucht past bij brand en gevaarlijke stoffen, en niets past bij een andere dienst', () => {
     expect(steunt(brand, [], v('AD'))).toBe(true);

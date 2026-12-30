@@ -23,6 +23,7 @@ export type Spec =
   | 'stof'
   | 'ic'
   | 'groot'
+  | 'pers'
   | Vakles;
 /** Een vakopleiding is voor geen voertuig nodig. Hij maakt je mensen beter in hun werk, zie `vakles.ts`. */
 export type Vakles = 'rij' | 'praat' | 'rea';
@@ -122,6 +123,14 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     duur: 1 * UUR,
     voor: 'AMB',
   },
+  pers: {
+    naam: 'Voorlichting bij incidenten',
+    titel: 'Voorlichter',
+    d: 'br',
+    prijs: 2000,
+    duur: 45 * MIN,
+    voor: 'HV',
+  },
   praat: { naam: 'Onderhandelen', titel: 'Onderhandelaar', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'NH' },
   rij: {
     naam: 'Rijvaardigheid',
@@ -171,6 +180,7 @@ export const LESNUMMER: Spec[] = [
   'praat',
   'rij',
   'rea',
+  'pers',
 ];
 /** De marechaussee heeft meer rangen. Om en om een rang van hierboven en een tussenstap; de hoogste twee volgen elkaar op. */
 export const KMARRANG = [

@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30c';
+export const NIEUWS = '2026-12-30d';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Dienstauto, voorlichter en officier vliegveld',
+    'Drie nieuwe voertuigen voor de brandweer. Met elk is een grote inzet eerder klaar. De officier vliegveld telt ook als officier van dienst. Voor de voorlichter is er een nieuwe opleiding.',
+  ],
   [
     'Twaalf blusvoertuigen',
     'Kies een tankautospuit voor 4/5, 6/7 of 8/9 mensen, ook voor terrein en natuurbrand. Een kleine is goedkoper en eerder weg, een grote neemt meer mensen mee. En er zijn nu drie crashtenders: 4x4, 6x6 en 8x8.',

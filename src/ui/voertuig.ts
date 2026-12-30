@@ -479,6 +479,27 @@ const SOORT: Record<Uitvoering, S> = {
     svg`${vlak('M10 18H132V66H10z', R)}${vlak('M10 58H132v5H10z', W)}${ruit(18, 40, 26, 20)}${vlak('M66 24H86V66H66z', '#dfe5e9')}${ruit(70, 12, 28, 14)}${lijn('M81 48v5', '#3a4853', 2)}${ruit(94, 30, 26, 20)}${lijn('M24 18V-4M24 2l-7-5M24 2l7-5', '#cfd8df', 2)}${lijn('M108 18v-6', '#8fa0ac', 3)}${lijn('M98 8q10 9 20-2', '#dfe8ee', 3)}`,
   ),
   DB: bus(R, brand, RUITEN, { achter: false }),
+  DI: auto(
+    KLEIN,
+    R,
+    (y) => svg`${vlak(`M0 ${y + 1}H200v4H0z`, W)}${vlak(`M0 ${y + 6.4}H200v1.400H0z`, G)}`,
+    svg``,
+    false,
+  ),
+  // Een spreekballon op de deur.
+  VL: auto(
+    STATION,
+    R,
+    brand,
+    svg`${vlak('M99 47h34q3 0 3 3v11q0 3-3 3h-20l-6 6v-6h-8q-3 0-3-3V50q0-3 3-3z', W)}${lijn('M102 52.500h28M102 57.500h20', R, 2)}`,
+  ),
+  // Geel met rood-witte blokken, en een vliegtuig op de deur.
+  OL: auto(
+    HOOG,
+    G,
+    (y) => svg`${vlak(`M0 ${y}H200v9H0z`, R)}${schuin(10, 196, y, 9, W, 14, 7)}`,
+    svg`<g transform="translate(111 52)"><circle r="11.500" fill=${W} />${vlak('M9.500 0Q9.500-1.600 6-1.700H2L-3-8h-2.500L-3-1.700h-3.500L-8.500-4h-1.800l1 4-1 4h1.800l2-2.300H-3L-5.500 8H-3l5-6.300h4Q9.500 1.600 9.500 0z', B)}</g>`,
+  ),
   OB: bus(R, brand, svg`${boei(36, 35)}${golf(62, 32, 3, W)}${golf(62, 42, 3, '#9fd0ff')}`, { achter: false }),
   KS: auto(SEDAN, M, marechaussee),
   KG: bus(M, marechaussee, RUITEN),

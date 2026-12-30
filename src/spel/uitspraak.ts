@@ -95,6 +95,9 @@ const ROEP: Record<string, string> = {
   HOVD: 'hoofdofficier van dienst',
   CVT: 'commandovoertuig',
   DBS: 'dienstbus',
+  DAB: 'dienstauto brandweer',
+  VLB: 'voorlichter',
+  OVV: 'officier vliegveld',
   OPR: 'oppervlakteredding',
 };
 export function uitspraak(tekst: string): string {

@@ -444,7 +444,8 @@ const SPECVAN: Record<Dienst, Spec[]> = {
   am: ['solo', 'solo', 'ovdg', 'mmt'],
 };
 /** Komt iemand met deze opleiding wel eens solliciteren? De rest leid je zelf op. */
-export const solliciteert = (s: Spec): boolean => !OPLEIDING[s].alle && !isVakles(s) && s !== 'ic' && s !== 'groot';
+export const solliciteert = (s: Spec): boolean =>
+  !OPLEIDING[s].alle && !isVakles(s) && s !== 'ic' && s !== 'groot' && s !== 'pers';
 function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollicitant {
   const r = hash(zaad, blok, nr, d.charCodeAt(0)),
     naam = `${VOOR[Math.floor(r() * VOOR.length)]} ${ACHTER[Math.floor(r() * ACHTER.length)]}`,

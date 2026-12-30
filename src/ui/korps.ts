@@ -1633,7 +1633,9 @@ const voorWat = (s: Spec, d: Dienst): [Rol, Uitvoering?] =>
     ? ['AMB', 'IC']
     : s === 'groot'
       ? ['AMB', 'GB']
-      : [OPLEIDING[s].alle ? ({ po: 'NH', br: 'TS', am: 'AMB' } as const)[d] : OPLEIDING[s].voor];
+      : s === 'pers'
+        ? ['HV', 'VL']
+        : [OPLEIDING[s].alle ? ({ po: 'NH', br: 'TS', am: 'AMB' } as const)[d] : OPLEIDING[s].voor];
 /** Waar een opleiding goed voor is. */
 const lesTekst = (s: Spec): string => {
   const p = plus();

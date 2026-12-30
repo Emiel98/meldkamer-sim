@@ -12,7 +12,7 @@ export type Crash = 'CT' | 'CK' | 'CX';
 export type Ziek = 'IC' | 'TA' | 'GB';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
 /** Maken een grote inzet van de brandweer sneller, zie `steun.ts`. */
-export type Steun = 'AD' | 'HO' | 'CO' | 'DB';
+export type Steun = 'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL';
 export type Uitvoering =
   Natte | Blauw | Steun | 'OB' | 'BB' | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW' | 'GB';
 export interface Uitvoerdata {
@@ -623,6 +623,51 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     los: true,
     rijdt: 'licht',
     steun: { snel: 10, vanaf: 2, bij: 'br' },
+  },
+  DI: {
+    rol: 'HV',
+    naam: 'Dienstauto brandweer',
+    kort: 'DAB',
+    uitleg: 'Brengt een paar extra mensen naar een grote inzet. Het werk is zo eerder klaar.',
+    prijs: 6000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 5,
+    uitruk: 60,
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 5, vanaf: 2, bij: 'br' },
+  },
+  VL: {
+    rol: 'HV',
+    naam: 'Voorlichter brandweer',
+    kort: 'VLB',
+    uitleg: 'Praat bij een grote inzet met de pers en de buurt. De rest kan doorwerken en is eerder klaar.',
+    prijs: 8000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 90,
+    spec: 'pers',
+    met: 1,
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 5, vanaf: 4, bij: 'br' },
+  },
+  OL: {
+    rol: 'OVD',
+    naam: 'Officier vliegveld',
+    kort: 'OVV',
+    uitleg: 'De officier van dienst van een vliegveld. Bij een grote brand is het werk zo eerder klaar.',
+    prijs: 10000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 50,
+    steun: { snel: 5, vanaf: 2, bij: 'vuur' },
   },
   OB: {
     rol: 'WO',
