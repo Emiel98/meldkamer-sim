@@ -30,7 +30,18 @@ import {
 import { rollenVan } from './meenemen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
 import { afstandM, KMAARD, type Aard, type LL, type Plek } from './gebied';
-import { DIENST, heeftDienst, keurUren, ROL, ROLDIENST, vliegt, type Dienst, type Rol, type Vast } from './eenheden';
+import {
+  DIENST,
+  heeftDienst,
+  keurUren,
+  ROL,
+  ROLDIENST,
+  rechtuit,
+  vliegt,
+  type Dienst,
+  type Rol,
+  type Vast,
+} from './eenheden';
 import { telMee, type Tellen } from './eretekens';
 import { gebiedPrijs, MKNAAM, SAMEN } from './gebieden';
 import {
@@ -47,6 +58,7 @@ import {
 import { telWeek, type Opdracht, type Weekstand } from './opdrachten';
 import { keurInzet, type Belasting, type Kamer } from './kamer';
 import { KMARPLEKKEN } from './kmar';
+import { KUSTPLEKKEN } from './kust';
 import { vindMelding, type Inzet } from './meldingen';
 import type { Bedden } from './zorg';
 import type { Gevangenis, Nederland, Post, Postsoort, School, Zorgsoort } from './nederland';
@@ -174,6 +186,7 @@ export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: numb
   he: { naam: 'Basis traumahelikopter', d: 'am', prijs: 40000 },
   km: { naam: 'Marechausseekazerne', d: 'po', prijs: 15000 },
   rw: { naam: 'Steunpunt Rijkswaterstaat', d: 'po', prijs: 12000 },
+  rd: { naam: 'Reddingsstation', d: 'br', prijs: 14000 },
 };
 /** Wat een nieuwe speler gewoon gratis krijgt. De beheerder kan dat aanpassen: `beginRegels()`. */
 export const GRATISWAGENS = STANDAARDBEGIN.wagens,
@@ -525,7 +538,8 @@ export const GEENPLATFORM = 'Bouw eerst een helikopterplatform op deze post.';
 export const kanLanden = (k: Pick<Korps, 'platform'>, w: { rol: Rol; type?: Uitvoering }, post: string): boolean =>
   !vliegt(w) || w.rol === 'MMT' || !plus().platformAan || !!k.platform?.includes(post);
 /** Op deze posten kan een platform komen. */
-export const platformOp = (p: Postsoort): boolean => p === 'po' || (p === 'br' && !!plus().BLAan);
+export const platformOp = (p: Postsoort): boolean =>
+  p === 'po' || (p === 'br' && !!plus().BLAan) || (p === 'rd' && !!plus().SRAan);
 export const platformPrijs = (nu = Date.now()): number => kost(plus().platformPrijs, nu);
 /** Zoveel minuten doet dit voertuig over de weg naar een andere post. Een weg is langer dan een rechte lijn. */
 export function reisMin(w: Pick<Wagen, 'rol' | 'type'>, van: LL, naar: LL): number {
@@ -648,7 +662,7 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
         uit.set(w.id, {
           mensen: [],
           deel,
-          mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} met de opleiding ${OPLEIDING[x.spec!].naam.toLowerCase()} nodig`,
+          mist: `Nog ${n} ${n === 1 ? 'persoon' : 'mensen'} met de opleiding ${klein(OPLEIDING[x.spec!].naam)} nodig`,
         });
         continue;
       }
@@ -699,9 +713,7 @@ export const GEWOON: Gewoon = {
   les: Object.fromEntries(Object.entries(OPLEIDING).map(([k, x]) => [k, x.prijs])) as Gewoon['les'],
   naam: {
     post: Object.fromEntries(Object.entries(POSTSOORT).map(([k, x]) => [k, x.naam])) as Gewoon['naam']['post'],
-    les: Object.fromEntries(
-      Object.entries(OPLEIDING).map(([k, x]) => [k, x.naam.toLowerCase()]),
-    ) as Gewoon['naam']['les'],
+    les: Object.fromEntries(Object.entries(OPLEIDING).map(([k, x]) => [k, klein(x.naam)])) as Gewoon['naam']['les'],
   },
 };
 /** Korting van een lopende actie. De hoogste telt, ze worden niet opgeteld. */
@@ -841,7 +853,7 @@ export function bakMist(w: Wagen, b: Bak, ploeg: Mens[]): string {
   const x = wagenEis(UITVOERING[b].rol, b, w.hang);
   if (w.hang && !kanHang({ rol: UITVOERING[b].rol, type: b }, w.hang)) return 'Past niet samen met de aanhanger';
   if (x.spec && ploeg.filter((m) => m.spec.includes(x.spec!)).length < x.met)
-    return `Nog ${x.met === 1 ? 'één persoon' : `${x.met} mensen`} met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()} nodig`;
+    return `Nog ${x.met === 1 ? 'één persoon' : `${x.met} mensen`} met de opleiding ${klein(OPLEIDING[x.spec].naam)} nodig`;
   return ploeg.length < x.bemand ? `Vraagt ${x.bemand} mensen` : '';
 }
 /** Wat dit voertuig zelf nieuw kost, zonder losse bakken. */
@@ -889,7 +901,7 @@ export const lessenVoor = (d: Dienst, e?: Eigen): Spec[] =>
 export function lesMist(m: Pick<Mens, 'd' | 'spec' | 'xp' | 'km' | 'bij'>, s: Spec): string {
   const l = lesEis(s),
     mist = [
-      l.les && !m.spec.includes(l.les) ? `de opleiding ${OPLEIDING[l.les].naam.toLowerCase()}` : '',
+      l.les && !m.spec.includes(l.les) ? `de opleiding ${klein(OPLEIDING[l.les].naam)}` : '',
       rang(m) < l.rang ? `de rang ${rangHeet(m, l.rang).toLowerCase()}` : '',
     ].filter(Boolean);
   return mist.length ? `Eerst ${mist.join(' en ')}` : '';
@@ -1677,7 +1689,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
     }
     case 'platform': {
       const p = post(a.id);
-      if (!p || !platformOp(p.soort)) return f('Kies een politiebureau of kazerne van jezelf.');
+      if (!p || !platformOp(p.soort)) return f('Kies een politiebureau of kazerne van jezelf, of een reddingsstation.');
       if (!plus().platformAan) return f('Een platform is nu niet nodig.');
       if (k.platform?.includes(p.id)) return f('Deze post heeft al een helikopterplatform.');
       const b = platformPrijs(nu);
@@ -1750,13 +1762,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         };
         if (w) Object.assign(m!, { post: w.post, wagen: w.id });
       }
-      boekt(
-        k,
-        nu,
-        `Opleiding ${o.naam.toLowerCase()}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`,
-        -b,
-        'opleiding',
-      );
+      boekt(k, nu, `Opleiding ${klein(o.naam)}, ${l.length} ${l.length === 1 ? 'persoon' : 'mensen'}`, -b, 'opleiding');
       return { k };
     }
     case 'beurt': {
@@ -2327,7 +2333,7 @@ const postPlek = (p: Post): Plek => ({
     naam: c.naam,
   }),
   kanVan = (w: Wagen, ploeg: Mens[]): Vakles[] =>
-    VAKLES.filter((s) => !(s === 'rij' && vliegt(w)) && ploeg.some((m) => m.spec.includes(s))),
+    VAKLES.filter((s) => !(s === 'rij' && rechtuit(w)) && ploeg.some((m) => m.spec.includes(s))),
   /** De bakken waar deze ploeg tijdens de dienst uit kan kiezen. Leeg als er niets te kiezen is. */
   wisselbaar = (w: Wagen, ploeg: Mens[]): Bak[] => {
     const l = isHaakarm(w) && plus().HAWissel ? bakkenVan(w).filter((b) => b === w.type || !bakMist(w, b, ploeg)) : [];
@@ -2356,6 +2362,20 @@ export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => [
 /** Dicht bij een kazerne telt ook een plek in de regio ernaast mee, in kilometers. */
 const KMBIJ = 12;
 /** Luchthavens, grenzen, havens en andere plekken waar de marechaussee van dit korps werkt. Zonder kazerne zijn er geen. */
+/** Oevers en open water bij je eigen reddingsstations, en bij de stations die er het dichtst bij liggen. */
+export function kustPlekken(k: Korps, nl: Nederland): Plek[] {
+  const mijn = k.posten.map((id) => nl.opPost.get(id)!).filter((p) => p.soort === 'rd');
+  if (!mijn.length) return [];
+  const { rdVer, rdPlekken } = plus();
+  return (['strand', 'zee'] as const).flatMap((a) =>
+    KUSTPLEKKEN.filter((p) => p.aard === a)
+      .map((p) => ({ p, d: Math.min(...mijn.map((x) => afstandM(x.ll, p.ll) / 1000)) }))
+      .filter((x) => x.d <= rdVer)
+      .sort((x, y) => x.d - y.d)
+      .slice(0, rdPlekken)
+      .map(({ p: { regio: _, ...p } }) => p),
+  );
+}
 export function kmPlekken(k: Korps, nl: Nederland): Plek[] {
   const kaz = k.posten.map((id) => nl.opPost.get(id)!).filter((p) => p.soort === 'km');
   if (!kaz.length) return [];
@@ -2395,6 +2415,7 @@ export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
       .filter((c) => mist(c.id))
       .map(celPlek),
     ...kmPlekken(k, nl).filter((p) => mist(p.id)),
+    ...kustPlekken(k, nl).filter((p) => mist(p.id)),
   ];
 };
 /** Voertuigen die er tijdens de dienst bij kwamen en genoeg mensen hebben. Wat al rijdt, houdt zijn bemanning. */
@@ -2484,6 +2505,7 @@ export function kamerVan(
         ...(s.aard ? { aard: s.aard } : s.nr ? { nrs: [s.nr] } : {}),
       })),
       ...kmPlekken(k, nl),
+      ...kustPlekken(k, nl),
     ];
   const eenheden = inDienst(rijdt, nl, k),
     bedden: Bedden = {};

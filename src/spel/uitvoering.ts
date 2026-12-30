@@ -75,6 +75,13 @@ export type Uitvoering =
   | 'WM'
   | 'BV'
   | 'BZ'
+  | 'RG'
+  | 'KV'
+  | 'RQ'
+  | 'RS'
+  | 'RZ'
+  | 'KW'
+  | 'SR'
   | 'OB'
   | 'BB'
   | 'MA'
@@ -112,6 +119,7 @@ export interface Uitvoerdata {
   /** heeft op een gladde of natte weg de helft minder last van het weer */ terrein?: true;
   /** rijdt anders dan de gewone soort */ rijdt?: Wagensoort;
   /** een helikopter, ook als zijn soort rijdt */ vliegt?: true;
+  /** een boot: gaat in een rechte lijn, en alleen naar het water */ vaart?: true;
   /** doet het werk van zijn soort niet, en vraagt dus ook die opleiding niet */ los?: true;
   /** alleen als losse bak te koop, niet als heel voertuig */ bak?: true;
   /** zoveel procent sneller klaar, vanaf zoveel voertuigen die het werk doen */ steun?: {
@@ -1301,6 +1309,135 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     spec: 'berg',
     met: 1,
   },
+  RG: {
+    rol: 'HV',
+    naam: 'Reddingsbrigade',
+    kort: 'RBG',
+    uitleg: 'Een terreinwagen voor een zoektocht of een redding op het strand.',
+    prijs: 11000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 90,
+    bij: 'rd',
+    los: true,
+    rijdt: 'licht',
+    terrein: true,
+    taak: ['RD'],
+    spec: 'redding',
+    met: 1,
+  },
+  KV: {
+    rol: 'HV',
+    naam: 'Kusthulpverleningsvoertuig',
+    kort: 'KHV',
+    uitleg: 'Een zware terreinwagen. Rijdt door mul zand en trekt een boot of auto los.',
+    prijs: 18000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 120,
+    bij: 'rd',
+    los: true,
+    rijdt: 'zwaar',
+    terrein: true,
+    taak: ['RD'],
+    spec: 'redding',
+    met: 1,
+  },
+  RQ: {
+    rol: 'HV',
+    naam: 'Quad waterredding',
+    kort: 'QRD',
+    uitleg: 'Snel langs de waterlijn, met een reddingsplank achterop.',
+    prijs: 5000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 1,
+    uitruk: 45,
+    bij: 'rd',
+    los: true,
+    rijdt: 'motor',
+    terrein: true,
+    taak: ['RD'],
+    spec: 'redding',
+    met: 1,
+  },
+  RS: {
+    rol: 'HV',
+    naam: 'Reddingsboot klein',
+    kort: 'RBK',
+    uitleg: 'Een open rubberboot, snel weg. Kan aan de kant en op open water helpen.',
+    prijs: 24000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 150,
+    bij: 'rd',
+    los: true,
+    vaart: true,
+    taak: ['ZE', 'RD'],
+    spec: 'redding',
+    met: 1,
+  },
+  RZ: {
+    rol: 'HV',
+    naam: 'Reddingsboot groot',
+    kort: 'RBZ',
+    uitleg: 'Een grote boot met een stuurhut, voor zwaar weer en slepen op open water.',
+    prijs: 52000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 6,
+    uitruk: 240,
+    bij: 'rd',
+    los: true,
+    vaart: true,
+    taak: ['ZE'],
+    spec: 'vaar',
+    met: 1,
+  },
+  KW: {
+    rol: 'HV',
+    naam: 'Kustwachtboot',
+    kort: 'KWB',
+    uitleg: 'Een patrouilleboot. Zoekt op open water en neemt veel mensen aan boord.',
+    prijs: 60000,
+    water: 0,
+    meer: 0,
+    bemand: 4,
+    plek: 8,
+    uitruk: 300,
+    bij: 'rd',
+    los: true,
+    vaart: true,
+    taak: ['ZE'],
+    spec: 'vaar',
+    met: 1,
+  },
+  SR: {
+    rol: 'HV',
+    naam: 'SAR-helikopter',
+    kort: 'SAR',
+    uitleg: 'Zoekt boven het water en tilt mensen met een lier omhoog.',
+    prijs: 150000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 5,
+    uitruk: 240,
+    bij: 'rd',
+    los: true,
+    vliegt: true,
+    taak: ['ZE'],
+    spec: 'sar',
+    met: 1,
+  },
   UH: {
     rol: 'HV',
     naam: 'Speurhondenbus USAR',
@@ -1363,6 +1500,7 @@ export const zelfdeWerk = (a: Exclude<Soortig, string>, b: Exclude<Soortig, stri
 export const rijdtAls = (v: Soortig): Wagensoort | undefined => (hangVan(v) ? 'zwaar' : data(v)?.rijdt);
 /** Een helikopter die zelf bij een soort hoort die rijdt. */
 export const vliegtZelf = (v: Soortig): boolean => !!data(v)?.vliegt;
+export const vaart = (v: Soortig): boolean => !!data(v)?.vaart;
 /** Is dit een voertuig van de marechaussee? */
 export const isKmar = (v: Soortig): boolean => !!data(v)?.kmar;
 /** Van welke dienst met eigen mensen dit voertuig is. */

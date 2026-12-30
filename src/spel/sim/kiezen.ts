@@ -1,14 +1,14 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
 import { heeftRol } from '../uitvoering';
 import { rollenVan } from '../meenemen';
-import { uitrukNaar } from '../vak';
+import { kanHeen, uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { liters } from '../tank';
-import { type Eenheid, eigenVloot, type Nodigrol, vast, type Vast, vliegt, nodigVraag } from '../eenheden';
+import { type Eenheid, eigenVloot, type Nodigrol, vast, type Vast, rechtuit, vliegt, nodigVraag } from '../eenheden';
 import { afstandM, plek } from '../gebied';
 import { type Melding, melding, type Nodig, soort, type Waar } from '../meldingen';
 import { bijElkaar } from '../nodig';
-import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } from '../route';
+import { type Prio, ritSec, type Routes, schatRit, VAART, vertrekMaal, VLIEGT, wagensoort } from '../route';
 import { eenheid, zaakVan } from './basis';
 import { kanRol, metBak } from './rooster';
 import type { Incident, Spel, Zaak } from './types';
@@ -29,12 +29,16 @@ export const mag = (s: Spel, e: Eenheid): boolean =>
   (s.opties.azMee && e.status === 'AZ') ||
   (s.opties.buitenMee && e.status === 'BD' && !vast(e.id).weg && !e.stuk && !e.oefent);
 
+/** Kan deze eenheid nu mee naar deze plek? */
+export const kanMee = (s: Spel, e: Eenheid, naar?: string): boolean =>
+  mag(s, e) && (!naar || kanHeen(vast(e.id), naar));
+
 /** Geschatte tijd tot aankomst, inclusief uitrukken. Met een echte route als die er is, en bij de gekozen prioriteit. */
 export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, rijtijd = 100): number {
   const v = vast(e.id),
     op = (e.status === 'OP' || e.status === 'BD' ? uitrukNaar(v, naar) : 10) * vertrekMaal(prio) + (e.bakTijd ?? 0),
     ll = plek(naar).ll;
-  if (vliegt(v)) return op + afstandM(e.ll, ll) / 61;
+  if (rechtuit(v)) return op + afstandM(e.ll, ll) / (vliegt(v) ? VLIEGT : VAART);
   const rt = r && !e.rit && e.plek !== naar ? r(e.plek, naar) : null;
   const w = { prio, soort: wagensoort(v) };
   return op + (rt ? ritSec(rt, w) : schatRit(e.ll, ll, w)) * (rijtijd / 100);
@@ -70,7 +74,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): K
   const lijst: [Nodigrol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
   for (const [eigen, n] of lijst) {
     const kan = (x: Nodigrol): boolean =>
-        s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && mag(s, e) && !op.has(e.id)),
+        s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && kanMee(s, e, waar) && !op.has(e.id)),
       ander = VERVANGT[eigen],
       rol = !rollen && ander && !kan(eigen) && kan(ander) ? ander : eigen;
     if (!rollen && !kanRol([rol]) && !metBak(rol)) continue;
@@ -83,7 +87,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): K
     const tank = (id: string): number => Number(liters(vast(id)) > 0),
       goed = (x: Vast) => (rollen ? heeftRol(x, rollen) : heeftRol(x, [rol])),
       kand = s.eenheden
-        .filter((x) => mag(s, x) && goed(vast(x.id)) && !op.has(x.id))
+        .filter((x) => kanMee(s, x, waar) && goed(vast(x.id)) && !op.has(x.id))
         .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s, vast(x.id)) * 100) }))
         .sort((a, b) => a.grof - b.grof)
         .slice(0, 6)

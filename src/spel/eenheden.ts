@@ -1,5 +1,5 @@
 import type { Vakles } from './opleiding';
-import { type Bak, rijdtAls, type Soortig, type Uitvoering, vliegtZelf } from './uitvoering';
+import { type Bak, rijdtAls, vaart, type Soortig, type Uitvoering, vliegtZelf } from './uitvoering';
 import type { Hang } from './aanhanger';
 import type { Vak } from './vak';
 import type { LL } from './gebied';
@@ -29,7 +29,7 @@ export type Rol =
   | 'SB'
   | 'GS';
 /** Werk dat bij geen enkele soort hoort: alles van de marechaussee, en taken van bijzondere voertuigen (`taak` in `uitvoering.ts`). De sleutels staan in meldingen en opgeslagen instellingen; nooit wijzigen. */
-export type Extra = 'KM' | 'ST' | 'US' | 'RW' | 'BG' | 'ZB';
+export type Extra = 'KM' | 'ST' | 'US' | 'RW' | 'BG' | 'ZB' | 'RD' | 'ZE';
 /** Wat er bij een melding nodig kan zijn: een soort voertuig, of een voertuig met zo'n taak. */
 export type Nodigrol = Rol | Extra;
 export const ROL: Record<Rol, string> = {
@@ -81,6 +81,8 @@ export const ROLDIENST: Record<Rol, Dienst> = {
 export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
 /** Vliegt in een rechte lijn en staat nooit in het verkeer. */
+/** Gaat in een rechte lijn, en niet over de weg. */
+export const rechtuit = (v: Soortig): boolean => vliegt(v) || vaart(v);
 export const vliegt = (v: Soortig): boolean =>
   vliegtZelf(v) || (!rijdtAls(v) && ['MMT', 'HEP'].includes(typeof v === 'string' ? v : v.rol));
 export const LEIDING: Nodigrol[] = ['OVD', 'OVDP', 'OVDG'];
@@ -114,6 +116,8 @@ export const EXTRA: Record<Extra, { naam: string; vraag: string; dienst: Dienst 
   RW: { naam: 'Weginspecteur', vraag: 'een weginspecteur van Rijkswaterstaat', dienst: 'po' },
   BG: { naam: 'Berger', vraag: 'een bergingsvoertuig', dienst: 'po' },
   ZB: { naam: 'Zware berger', vraag: 'een zware berger', dienst: 'po' },
+  RD: { naam: 'Waterredding', vraag: 'een eenheid van de waterredding', dienst: 'br' },
+  ZE: { naam: 'Boot of helikopter', vraag: 'een reddingsboot of helikopter van de waterredding', dienst: 'br' },
 };
 export const EXTRAS = Object.keys(EXTRA) as Extra[];
 export const isExtra = (t: Nodigrol): t is Extra => Object.hasOwn(EXTRA, t);
@@ -258,6 +262,7 @@ export interface Deel {
   a: number;
   b: number;
   los?: LL;
+  /** varen: meters per seconde; ontbreekt bij vliegen */ v?: number;
 }
 export interface Rit {
   delen: Deel[];

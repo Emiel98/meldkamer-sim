@@ -273,8 +273,8 @@ const prijs = (): Wijzer[] => [
   ...SPECS.map((s) =>
     w(
       'prijzen',
-      `Prijs van opleiding ${OPLEIDING[s].naam.toLowerCase()}`,
-      `Opleiding: ${OPLEIDING[s].naam.toLowerCase()}`,
+      `Prijs van opleiding ${klein(OPLEIDING[s].naam)}`,
+      `Opleiding: ${klein(OPLEIDING[s].naam)}`,
       'leren kost',
     ),
   ),

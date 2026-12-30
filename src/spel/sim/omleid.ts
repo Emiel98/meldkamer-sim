@@ -2,6 +2,7 @@
 import { heeftRol } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { rijMaal } from '../bijzonder';
+import { kanHeen } from '../vak';
 import { type Eenheid, type Nodigrol, vast } from '../eenheden';
 import { soort } from '../meldingen';
 import type { Routes } from '../route';
@@ -40,7 +41,13 @@ export function omleiding(s: Spel, i: Incident, rollen: Nodigrol[]): { e: Eenhei
   const l = s.eenheden.flatMap((e) => {
     const van = s.incidenten.find((x) => x.id === e.incident);
     if (!van || van === i || van.status !== 'open' || !van.prio || van.prio <= prio) return [];
-    if (!['AL', 'AR'].includes(e.status) || !heeftRol(vast(e.id), rollen) || hierna(s, e).length) return [];
+    if (
+      !['AL', 'AR'].includes(e.status) ||
+      !heeftRol(vast(e.id), rollen) ||
+      !kanHeen(vast(e.id), plek) ||
+      hierna(s, e).length
+    )
+      return [];
     if (e.rit && e.rit.begon + e.rit.duur - s.tijd < BIJNA) return [];
     return [{ e, van, aan: schatting(e, plek, undefined, prio, rijMaal(s, vast(e.id)) * 100) }];
   });

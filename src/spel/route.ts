@@ -125,11 +125,13 @@ export const schatSec = (a: LL, b: LL): number => {
 };
 
 export type Routes = (van: string, naar: string) => Route | null;
-/** Een helikopter vliegt ongeveer 220 kilometer per uur, in een rechte lijn. */
-const vlieg = (a: LL, b: LL): Route => bouw([a, b], afstandM(a, b) / 61);
+/** Een helikopter vliegt ongeveer 220 kilometer per uur, in een rechte lijn. Een reddingsboot vaart ongeveer 47. */
+export const VLIEGT = 61,
+  VAART = 13;
+const vlieg = (a: LL, b: LL, v = VLIEGT): Route => bouw([a, b], afstandM(a, b) / v);
 const pak = (r: Routes, d: Deel): Route =>
   d.los
-    ? vlieg(d.los, plek(d.naar).ll)
+    ? vlieg(d.los, plek(d.naar).ll, d.v)
     : d.van === d.naar
       ? bouw([plek(d.van).ll, plek(d.van).ll], 0)
       : (r(d.van, d.naar) ?? schat(d.van, d.naar));

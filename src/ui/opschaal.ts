@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30j';
+export const NIEUWS = '2026-12-30k';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Redding op het water',
+    'Open een reddingsstation aan de kust of aan een groot meer. Je neemt er eigen redders aan en koopt er boten, een quad, een kusthulpverleningsvoertuig of een SAR-helikopter. Zij helpen bij meldingen op het strand en op open water. Een boot vaart in een rechte lijn en komt niet op de weg.',
+  ],
   [
     'Rijkswaterstaat en bergers',
     'Open een steunpunt van Rijkswaterstaat langs de snelweg. Je neemt er eigen mensen aan en leidt ze op tot weginspecteur of berger. Zij komen voor auto’s met pech, rommel op de weg en gekantelde vrachtwagens. Bij Voertuigen, Personeel en Indeling heeft Rijkswaterstaat een eigen knop.',

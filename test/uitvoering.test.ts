@@ -51,8 +51,8 @@ describe('uitvoeringen van voertuigen', () => {
     // Elke dienst met eigen mensen heeft een eigen post nodig.
     const eigen = Object.fromEntries(EIGENEN.map((e) => [e, NL.post.find((p) => p.soort === e)!.id]));
     k.posten.push(...Object.values(eigen).filter((id) => !k.posten.includes(id)));
-    // Voor de blushelikopter.
-    k.platform = [k.posten[1]];
+    // Voor de blushelikopter en de SAR-helikopter.
+    k.platform = [k.posten[1], eigen.rd];
     // Losse bakken koop je bij een haakarmvoertuig; zie haakarm.test.ts.
     for (const type of UITVOERINGEN.filter((u) => !UITVOERING[u].bak)) {
       const x = UITVOERING[type],

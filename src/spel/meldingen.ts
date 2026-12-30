@@ -398,6 +398,8 @@ export const SOORTEN = {
       ['VK', 1],
     ],
   },
+  strandhulp: { naam: 'Redding aan de kust', dienst: 'br', prio: 1, inzet: [['RD', 1]] },
+  opwater: { naam: 'In nood op open water', dienst: 'br', prio: 1, inzet: [['ZE', 1]] },
   // Voor de marechaussee, zie `kmarHier`.
   kmgrens: { naam: 'Grenscontrole', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
   kmpapier: { naam: 'Valse of gestolen papieren', dienst: 'po', prio: 3, inzet: [['KM', 1]] },
@@ -426,6 +428,8 @@ const BIJZSOORT: Partial<Record<SoortId, Nodigrol[]>> = {
   instorting: ['US', 'ST'],
   berging: ['RW', 'BG'],
   zwaarberg: ['ZB'],
+  strandhulp: ['RD'],
+  opwater: ['ZE'],
 };
 const bakDoet = (v: Vast, l: Nodigrol[]): boolean =>
   !!v.bakken?.some((b) => heeftRol({ rol: UITVOERING[b].rol, type: b }, l));
@@ -2635,7 +2639,9 @@ export const WAREN = 400,
   VERS = 40;
 /** Plek, nummer en beller bij een nummer. De eerste twee zijn vast, daarna volgen plaatsen uit het gebied. Zelfde nummer, zelfde uitkomst, ook op de server. */
 export function waarVan(m: Melding, w: number): Waar {
-  if (vastePlek(m, w)) return m.waar[w];
+  // Op een straat klopt een melding op het water niet, dus daar geldt een vast adres nooit.
+  const kust = m.terrein === 'strand' || m.terrein === 'zee';
+  if (!kust && vastePlek(m, w)) return m.waar[w];
   const basis = m.waar[w % m.waar.length],
     k = [...m.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0,
     zh = ziekenhuizen(),
@@ -2656,7 +2662,7 @@ export function waarVan(m: Melding, w: number): Waar {
     };
   }
   const ritUit = !!m.rit && m.id !== 'opname' && m.id !== 'dialyse' && zh.length > 0,
-    buitenLijst = w >= VERS && m.terrein && m.terrein !== 'snelweg' ? buiten(m.terrein) : [],
+    buitenLijst = (w >= VERS || kust) && m.terrein && m.terrein !== 'snelweg' ? buiten(m.terrein) : [],
     lijst = ritUit
       ? zh
       : buitenLijst.length

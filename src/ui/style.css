@@ -3767,6 +3767,12 @@ h2.d:is(.km, .rw, .rd, .df) {
   color: var(--s);
   font-size: 14px;
 }
+/* Een lang woord zoals kusthulpverleningsvoertuig breekt af, en schuift niet over de knop. */
+.lesrij small {
+  hyphens: auto;
+  hyphenate-limit-chars: 17 6 6;
+  overflow-wrap: anywhere;
+}
 .wagenrij b {
   white-space: nowrap;
 }

@@ -1,3 +1,4 @@
+import { kanHeen } from '../vak';
 /** Wat de speler doet. Eenheden, patiënten en de porto. */
 import { SURVROLLEN } from '../bijzonder';
 import { vast, type Vast } from '../eenheden';
@@ -95,7 +96,7 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     }
     case 'voorpost': {
       const e = eenheid(s, a.eenheid);
-      if (!e || !vrij(e)) break;
+      if (!e || !vrij(e) || !kanHeen(vast(e.id), a.plek)) break;
       vanAgenda(s, e.id);
       const thuis = vast(e.id).thuis === a.plek;
       e.voorpost = thuis ? undefined : a.plek;

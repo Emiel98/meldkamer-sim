@@ -133,6 +133,13 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
   - Bergingsvoertuig: voor auto's en busjes. Zware berger: ook voor vrachtwagens en bussen. Beide vragen de opleiding Voertuigen bergen.
   - Signalisatievoertuig: werk op de weg is 15% sneller klaar, vanaf twee andere voertuigen van politie of Rijkswaterstaat.
   - Meldingen voor hen komen alleen als je er de voertuigen voor hebt. In het beheer zet je de steunpunten aan of uit bij **Acties, Extra**. De prijs staat bij **Prijzen**.
+- **Waterredding:** open op de kaart een reddingsstation aan de kust of aan een groot meer. Daar werken eigen mensen, met eigen rangen. Niet elke meldkamer heeft er een in zijn gebied.
+  - Op de kant: Reddingsbrigade, Kusthulpverleningsvoertuig en Quad waterredding. Vraagt de opleiding Waterredding.
+  - Reddingsboot klein: aan de kant en op open water. Vraagt de opleiding Waterredding.
+  - Reddingsboot groot en Kustwachtboot: op open water. Vraagt het Groot vaarbewijs.
+  - SAR-helikopter: op open water. Vraagt een helikopterplatform bij het station en een eigen opleiding.
+  - Een boot vaart in een rechte lijn en gaat alleen naar het water. Een auto kan niet naar open water. Alarmeer je hem toch, dan blijft hij staan en zie je dat in het logboek.
+  - In het beheer staan bij **Acties, Extra** de schakelaar, de afstand en het aantal plekken.
 - **Bus oppervlakteredding:** telt als waterongevallenvoertuig. Hij vertrekt sneller en rijdt al met één duiker.
 - **Aanhangers:** tik in je korps op een voertuig om er een aanhanger voor te kopen: dompelpomp, motorspuit, schuim, boot of paardentrailer. Hij levert water of schuim, of geeft het voertuig er een taak bij. Aankoppelen kost tijd bij het vertrek. Je hangt hem op dezelfde post ook achter een ander voertuig, en verkoopt hem los.
 - **Schuim:** brandende brandstof blus je met schuim. Het schuimblusvoertuig, de haakarmbak met schuim, de crashtenders en de schuimaanhanger hebben schuim bij zich. Zonder schuim duurt het blussen langer.

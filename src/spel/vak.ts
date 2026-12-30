@@ -1,7 +1,8 @@
-import type { Vast } from './eenheden';
+import { type Vast, vliegt } from './eenheden';
 import { plek, type Plek } from './gebied';
 import type { Melding } from './meldingen';
 import { plus } from './regels';
+import { vaart } from './uitvoering';
 
 /** Waar een post zich op toelegt. De sleutels staan in opgeslagen korpsen en diensten; nooit wijzigen. */
 export type Vak = 'water' | 'natuur' | 'snelweg';
@@ -29,3 +30,8 @@ export const uitrukNaar = (v: Vast, naar: string): number =>
 /** Verdient een post met dit vak meer aan deze melding? */
 export const vakLoont = (v: Vak | undefined, m: Pick<Melding, 'terrein'> | undefined): boolean =>
   !!v && !!plus().vakAan && !!m?.terrein && VAK[v].terrein.includes(m.terrein);
+/** Kan dit voertuig daar komen? Op open water alleen een boot of een helikopter, en een boot blijft bij het water. */
+export const kanHeen = (v: Vast, naar: string): boolean => {
+  const { aard } = plek(naar);
+  return vaart(v) ? aard === 'zee' || aard === 'strand' || naar === v.thuis : aard !== 'zee' || vliegt(v);
+};

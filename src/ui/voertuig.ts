@@ -352,6 +352,13 @@ const boot = (m = ''): S =>
 const touringcar = (k: string, baan: Baan, op: S): S =>
   svg`${schaduw()}${lijf('touringcar', 'M8 79V19Q8 12 15 12H178Q186 12 188 20L192 48V79Q192 81 189 81H11Q8 81 8 79Z', k, 10, 74.5, baan(55))}${vlak('M160 20H177Q181 20 182 24L186 46H160z', RUIT)}${vlak('M165 45l7-25h5l-7 25z', '#8fb4cc', 0.42)}${op}${naad('M156 16V74M136 16V74M136 48H156')}<path d="M184 24h7q2 0 2 2v12q0 2-2 2h-5z" fill="#2b3944" stroke="#0a1016" stroke-width=".8" /><path d="M183 58h9v7h-8q-1-3-1-7z" fill="#f7fbff" stroke="#51616d" stroke-width=".8" />${vlak('M8 56h4v12H8z', '#d3271c')}${balk(150, 4.5, 26)}${balk(14, 4.5, 18)}${wiel(40, 13)}${wiel(148, 13)}`;
 
+/** Water onder een boot. */
+const zeewater = svg`${lijn('M4 78q8-6 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0', '#5aa7e8', 3.4)}${lijn('M14 86q8-5 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0', '#2f73d8', 2.6)}`,
+  /** Een redder met helm en zwemvest, zittend. */ redder = (x: number, y: number): S =>
+    svg`<g transform=${`translate(${x} ${y})`}>${vlak('M-10 28V14Q-10 6 0 6T10 14V28z', G)}${vlak('M-7 9h14v15h-14z', R)}${lijn('M-7 16h14', '#fff', 1.8)}<circle cy="0" r="6.500" fill="#f0c9a4" />${vlak('M-7 0a7 7.500 0 0 1 14 0l-3-1.500h-11z', G)}</g>`,
+  /** Een schuit met een hoge voorkant. */ romp = (k: string, band: string, streep: S = svg``): S =>
+    svg`${vlak('M8 48H138L190 36Q182 70 154 76H30Q12 74 8 48z', k)}${streep}${vlak('M8 48H138L190 36 188.500 43 140 56H9.500z', band)}`;
+
 const TEKENING: Record<Rol, S> = {
   NH: auto(SEDAN, W, politie),
   // Een SIV: laag en snel, met een pijlenbord op het dak.
@@ -694,6 +701,22 @@ const SOORT: Record<Uitvoering, S> = {
     { kaal: true },
   ),
   UQ: quad(R, W),
+  RG: auto(
+    HOOG,
+    O,
+    (y) => svg`${vlak(`M0 ${y}H200v9H0z`, B)}${vlak(`M0 ${y + 9}H200v1.600H0z`, W)}`,
+    svg`${boei(117, 52)}`,
+  ),
+  KV: kast(
+    O,
+    svg`${vlak('M16 26H60V54H16z', '#2b3944')}${vlak('M20 30H56V50H20z', '#46545f')}${boei(38, 40)}${luik(68, 26)}${luik(98, 26)}${lijn('M12 12H128', '#8fa0ac', 3)}`,
+    { grof: true, til: 4, baan: (y) => svg`${vlak(`M0 ${y}H200v7H0z`, B)}` },
+  ),
+  RQ: svg`${quad(O, B)}<g transform="translate(0 2)">${vlak('M4 38Q0 33 8 32H62q6 0 6 3t-6 3z', W)}${lijn('M9 35.500H62', R, 1.6)}</g>`,
+  RS: svg`${zeewater}<g transform="translate(0 11)">${redder(62, 18)}${redder(92, 18)}${lijn('M110 48V32h11', '#8fa0ac', 3.4)}${vlak('M8 40h14v20H8z', '#5a6873')}${vlak('M10 36h10v6H10z', W)}<path d="M18 52Q18 44 28 44H140Q170 42 186 34 184 62 156 68H32Q18 66 18 52z" fill=${O} />${lijn('M24 50H142Q166 48 182 41', '#fff', 2, 0.55)}${lijn('M26 62H154Q170 58 178 50', '#0a1016', 2.4, 0.45)}</g>`,
+  RZ: svg`${zeewater}${lijn('M78 14V-3M66 4h24', '#cfd8df', 2.4)}${vlak('M62 48V18Q62 14 66 14H110Q114 14 116 18L128 48z', W)}${vlak('M68 20H84V34H68zM88 20H106L113 34H88z', RUIT)}${vlak('M62 40H125l2 5H62z', B)}<circle cx="78" cy="-2" r="3" fill="#2f7bff" />${lijn('M130 48V38H166', '#cfd8df', 2)}${romp('#1d3f73', O, svg`${lijn('M14 62H176', W, 2.4)}`)}${boei(40, 40)}`,
+  KW: svg`${zeewater}${lijn('M84 6V-4M72 0h24M100 6V-2', '#cfd8df', 2.4)}${vlak('M40 48V28H66V10Q66 6 70 6H112Q116 6 119 10L136 48z', W)}${vlak('M72 12H88V25H72zM92 12H110L116 25H92z', RUIT)}${vlak('M46 34H62V42H46zM74 32H88V42H74zM94 32H108V42H94z', RUIT)}<circle cx="100" cy="-2" r="3" fill="#2f7bff" />${romp('#16335f', '#16335f', svg`${vlak('M112 50 126 50 112 76H98z', R)}${vlak('M130 50 138 50 124 76H116z', W)}${vlak('M142 50 150 50 138 76H128z', '#4aa3df')}`)}${lijn('M9 48H138L190 36', W, 2)}`,
+  SR: heli(W, R, svg`${vlak('M60 58H200V63H60z', R)}${vlak('M60 64.500H200V67H60z', B)}`, true),
   UH: met(bus(R, brand, svg`${tralies(16, 38)}${ruit(62, 38)}`, { achter: false }), svg`${hond(152, 34, 0.95)}`),
   AG: auto(HOOG, R, brand, gevaar(79, 52, 0.8)),
   OW: haak(

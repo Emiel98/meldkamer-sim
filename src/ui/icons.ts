@@ -45,6 +45,10 @@ export const ic = {
   ),
   uitleg: i(svg`<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>`),
   druk: i(svg`<path d="M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>`),
+  boei: i(
+    svg`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.800"/><path d="m5.700 5.700 3.600 3.600M14.700 14.700l3.600 3.600M18.300 5.700l-3.600 3.600M9.300 14.700l-3.600 3.600"/>`,
+  ),
+  kegel: i(svg`<path d="M4 20h16M6.500 20 11 4h2l4.500 16M9.200 10.500h5.600M7.800 15.500h8.400"/>`),
   weg: i(svg`<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>`),
   gebouw: i(svg`<path d="M4 21V5l9-2v18M13 9h7v12M2 21h20M7.500 8h2M7.500 12h2M7.500 16h2M16 13h1M16 17h1"/>`),
   ster: i(

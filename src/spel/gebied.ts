@@ -13,10 +13,14 @@ export const AARD = {
   haven: 'Zeehaven',
   trein: 'Station',
   bewaking: 'Bewaakt gebouw',
+  strand: 'Strand of oever',
+  zee: 'Open water',
 } as const;
 export type Aard = keyof typeof AARD;
 /** Hier werkt de marechaussee. Is zo'n plek er niet, dan komt de melding ook niet: op een straat klopt hij niet. */
 export const KMAARD: readonly Aard[] = ['luchthaven', 'grens', 'defensie', 'haven', 'trein', 'bewaking'];
+/** Zonder zo'n plek komt de melding niet: op een straat klopt hij niet. */
+export const VASTEAARD: readonly Aard[] = [...KMAARD, 'strand', 'zee'];
 export const isAard = (v: unknown): v is Aard => typeof v === 'string' && Object.hasOwn(AARD, v);
 export interface Plek {
   id: string;

@@ -17,7 +17,6 @@ waarmee: Midden op de weg, alarmlichten aan.
 - De rijstrook is dicht. De berger kan erbij.
 ^ Een bestelbus ziet het kruis te laat en raakt de auto van achteren. => AMB VK
 < Er is er een achterop gereden! Mijn nek doet zo'n pijn!
-* Pijn in de nek/TRAUMA/SEH/3/300-600
 1 Na een half uur waren alle rijstroken weer open.
 2 De file stond tot de volgende afrit.
 3 De bestuurder is geraakt door een auto en ligt in het ziekenhuis.
@@ -131,7 +130,6 @@ waarmee: Achter de vangrail staat straks een lange rij.
 - Alle reizigers staan achter de vangrail. De rechterstrook is dicht.
 ^ Een vrouw zakt in elkaar in de berm. => AMB VK
 < Er is iemand flauwgevallen! Ze is heel bleek!
-* Flauwgevallen, bleek/INT/SEH/3/300-600
 1 Een andere bus bracht iedereen thuis.
 2 Ze stonden drie uur in de berm.
 3 Een reiziger liep de weg op en is aangereden.

@@ -33,6 +33,9 @@ export type Spec =
   | 'zoekhond'
   | 'weg'
   | 'berg'
+  | 'redding'
+  | 'vaar'
+  | 'sar'
   | Vakles;
 /** Een vakopleiding is voor geen voertuig nodig. Hij maakt je mensen beter in hun werk, zie `vakles.ts`. */
 export type Vakles = 'rij' | 'praat' | 'rea';
@@ -208,6 +211,36 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     zelf: 'BV',
     bij: 'rw',
   },
+  redding: {
+    naam: 'Waterredding',
+    titel: 'Redder op het water',
+    d: 'br',
+    prijs: 1500,
+    duur: 45 * MIN,
+    voor: 'HV',
+    zelf: 'RG',
+    bij: 'rd',
+  },
+  vaar: {
+    naam: 'Groot vaarbewijs',
+    titel: 'Schipper',
+    d: 'br',
+    prijs: 3000,
+    duur: 1.5 * UUR,
+    voor: 'HV',
+    zelf: 'RZ',
+    bij: 'rd',
+  },
+  sar: {
+    naam: 'Vliegen met een SAR-helikopter',
+    titel: 'Vlieger SAR-helikopter',
+    d: 'br',
+    prijs: 8000,
+    duur: 3 * UUR,
+    voor: 'HV',
+    zelf: 'SR',
+    bij: 'rd',
+  },
   praat: { naam: 'Onderhandelen', titel: 'Onderhandelaar', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'NH' },
   rij: {
     naam: 'Rijvaardigheid',
@@ -265,6 +298,9 @@ export const LESNUMMER: Spec[] = [
   'zoekhond',
   'weg',
   'berg',
+  'redding',
+  'vaar',
+  'sar',
 ];
 /** De marechaussee heeft meer rangen. Om en om een rang van hierboven en een tussenstap; de hoogste twee volgen elkaar op. */
 export const KMARRANG = [
@@ -293,4 +329,6 @@ export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
   sth: { les: 'hv' },
   usar: { rang: 1 },
   zoekhond: { les: 'usar' },
+  vaar: { les: 'redding' },
+  sar: { rang: 2 },
 };

@@ -5,7 +5,7 @@ import { type Dienst, isExtra, type Nodigrol, nodigVraag } from './eenheden';
 import { kanKopie } from './eigen';
 import { salaris } from './korps';
 import { JACHT } from './nog';
-import { AARD, KMAARD, type Aard } from './gebied';
+import { AARD, VASTEAARD, type Aard } from './gebied';
 import { isBijz, isBijztaak, isKm, MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
 import { TREDEN } from './niveau';
 import { bijElkaar, verschil } from './nodig';
@@ -144,7 +144,7 @@ function alleenVan(m: Melding): string[] {
     ...(isBijz(m)
       ? [`Als er ${[...new Set(m.nodig.flatMap((x) => x.rol.filter(isBijztaak).map(nodigVraag)))].join(' en ')} is`]
       : []),
-    ...(KMAARD.some((a) => a === m.terrein)
+    ...(VASTEAARD.some((a) => a === m.terrein)
       ? [`Als er een ${AARD[m.terrein as Aard].toLowerCase()} in het gebied is`]
       : []),
     ...(m.terrein === 'snelweg' ? ['Als er een snelweg in het gebied is'] : []),

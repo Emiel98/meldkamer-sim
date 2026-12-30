@@ -1,5 +1,6 @@
+import { type Eigen, eigenBijId } from '../spel/diensten';
 import { groepVan } from '../spel/groep';
-import { isMotor, rijdtAls, type Uitvoering } from '../spel/uitvoering';
+import { isMotor, rijdtAls, type Uitvoering, vaart } from '../spel/uitvoering';
 import { wagensoort } from '../spel/route';
 import L from 'leaflet';
 import { html, nothing, render } from 'lit-html';
@@ -44,6 +45,8 @@ const vanBoven = (v: { rol: Rol; type?: Uitvoering }, d: string, hoek: number, s
     g = Math.round(hoek / 4) * 4;
   if (vliegt(v))
     return `<svg class="kv" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><path d="M-17-14 17 10M17-14-17 10" stroke="#14212b" stroke-width="2.4"/><path d="M0-14c5 0 6 5 6 10s-3 9-4 10L1 17h-2L-2 6C-3 5-6 1-6-4s1-10 6-10z" fill="${k}" stroke="#14212b" stroke-width="1.6"/><path d="M-4-8a8 6 0 0 1 8 0l-1 4h-6z" fill="#22303b"/><path d="M-5 15h10" stroke="#c9301c" stroke-width="2.6"/></svg>`;
+  if (vaart(v))
+    return `<svg class="kv ${spoed ? 'spoed' : ''}" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><path d="M0-17C7-10 8-4 8 2V14q0 2-2 2H-6q-2 0-2-2V2C-8-4-7-10 0-17z" fill="#e2661a" stroke="#14212b" stroke-width="1.6"/><path d="M0-12C4-7 5-3 5 2v10H-5V2c0-5 1-9 5-14z" fill="#f4f6f7"/><path d="M-4-2q4-3 8 0v6h-8z" fill="#22303b"/></svg>`;
   const { rol } = v,
     motor = isMotor(v),
     lang =
@@ -67,6 +70,12 @@ export const POSTTEKEN: Record<Dienst, [teken: keyof typeof ic, naam: string]> =
   po: ['schild', 'Politiebureau'],
   br: ['vuur', 'Brandweerkazerne'],
   am: ['zorg', 'Ambulancepost'],
+};
+
+export const EIGENTEKEN: Record<Eigen, [teken: keyof typeof ic, naam: string]> = {
+  km: ['schild', 'Marechaussee'],
+  rw: ['kegel', 'Steunpunt'],
+  rd: ['boei', 'Reddingsstation'],
 };
 
 export class Kaart {
@@ -233,13 +242,9 @@ export class Kaart {
       if (this.postbeeld.get(id) !== beeld) {
         this.postbeeld.set(id, beeld);
         el.style.display = weg ? 'none' : '';
-        const kmar = !!plek(id).kmar,
-          [teken, soort] = kmar
-            ? (['schild', 'Marechaussee'] as const)
-            : dienst
-              ? POSTTEKEN[dienst]
-              : (['gebouw', 'Post'] as const),
-          kleur = kmar ? 'km' : (dienst ?? ''),
+        const eigen = plek(id).kmar ? 'km' : eigenBijId(id),
+          [teken, soort] = eigen ? EIGENTEKEN[eigen] : dienst ? POSTTEKEN[dienst] : (['gebouw', 'Post'] as const),
+          kleur = eigen ?? dienst ?? '',
           naam = plekNaam(id);
         el.setAttribute(
           'aria-label',

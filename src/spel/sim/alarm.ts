@@ -3,12 +3,12 @@ import { stofMaal } from '../stof';
 import { heeftRol, type Soortig, zelfdeWerk } from '../uitvoering';
 import { steunMaal } from '../steun';
 import { rollenVan } from '../meenemen';
-import { uitrukNaar } from '../vak';
+import { kanHeen, uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { EXTERN, externBij } from '../zorg';
 import { droneSchat } from '../drone';
 import { waterMaal } from '../water';
-import { DIENST, DIENSTEN, type Eenheid, type Spraak, vast, vliegt } from '../eenheden';
+import { DIENST, DIENSTEN, type Eenheid, type Spraak, vast, rechtuit } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
 import { groepVan } from '../groep';
@@ -40,7 +40,12 @@ export const hierna = (s: Spel, e: Eenheid): Incident[] =>
 export const wachtOp = (s: Spel, i: Incident): Eenheid[] => s.eenheden.filter((e) => hierna(s, e).includes(i));
 
 export const kanHierna = (i: Incident, e: Eenheid): boolean =>
-  i.status === 'open' && !!i.plek && e.incident !== i.id && !vrij(e) && e.status !== 'BD';
+  i.status === 'open' &&
+  !!i.plek &&
+  e.incident !== i.id &&
+  !vrij(e) &&
+  e.status !== 'BD' &&
+  kanHeen(vast(e.id), i.plek);
 
 const HIERNA = 3;
 
@@ -369,12 +374,15 @@ export function rijDoor(s: Spel, r: Routes): void {
 export function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: string, alles = false): void {
   if (!i || !i.plek || !i.prio || i.status !== 'open') return;
   const t = takenVan(s, wie),
-    mijn = (x: string): boolean => alles || t.includes(groepVan(vast(x))),
-    mee = i.keuze
-      .filter(mijn)
-      .map((x) => eenheid(s, x))
-      .filter((e) => mag(s, e));
+    mijn = (x: string): boolean => alles || t.includes(groepVan(vast(x)));
+  let mee = i.keuze
+    .filter(mijn)
+    .map((x) => eenheid(s, x))
+    .filter((e) => mag(s, e));
   i.keuze = i.keuze.filter((x) => !mijn(x));
+  const niet = mee.filter((e) => !kanHeen(vast(e.id), i.plek!));
+  if (niet.length) noteer(s, i, 'SYS', `${niet.map((e) => e.id).join(', ')}: kan daar niet komen`);
+  mee = mee.filter((e) => !niet.includes(e));
   if (!mee.length) return;
   i.alarm ??= s.tijd;
   i.alarmPrio ??= i.prio;
@@ -388,7 +396,7 @@ export function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: strin
     e.volgrit = undefined;
     i.eenheden.push(e.id);
     if (!i.ingezet.includes(e.id)) i.ingezet.push(e.id);
-    if (!vliegt(vast(e.id)) && (e.plek !== i.plek || e.rit))
+    if (!rechtuit(vast(e.id)) && (e.plek !== i.plek || e.rit))
       r(e.rit ? e.rit.delen[e.rit.delen.length - 1].van : e.plek, i.plek);
     const t: Taak = { id: id(s, 't'), alarm: nr, eenheid: e.id, runs: [] };
     i.taken.push(t);

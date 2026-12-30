@@ -55,6 +55,19 @@ export const BIJZKAMER: Kamer = {
   ...STANDAARD,
   id: 'proef-bijz',
   naam: 'Proef met bijzondere voertuigen',
+  plekken: [
+    ...STANDAARD.plekken,
+    ...(['strand', 'zee'] as const).flatMap((aard, k) =>
+      [0, 1].map((n): Plek => ({
+        id: `proef-${aard}-${n}`,
+        straat: `${k ? 'Open water' : 'Strand'} bij ${n ? 'Zuid' : 'Noord'}`,
+        plaats: n ? 'Nijmegen' : 'Arnhem',
+        ll: [5.88 + k * 0.015, n ? 51.88 : 51.95],
+        soort: 'adres',
+        aard,
+      })),
+    ),
+  ],
   eenheden: [
     ...STANDAARD.eenheden,
     ...UITVOERINGEN.filter((u) => UITVOERING[u].taak).flatMap((u) =>

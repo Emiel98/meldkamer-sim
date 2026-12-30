@@ -5,7 +5,7 @@ import type { Dienst } from './eenheden';
  * De marechaussee (`km`) was er het eerst; die heeft nog een paar eigen regels in `korps.ts` en `groep.ts`.
  * De sleutels zijn ook de soort van hun post en staan in opgeslagen korpsen; nooit wijzigen.
  */
-export type Eigen = 'km' | 'rw';
+export type Eigen = 'km' | 'rw' | 'rd';
 export interface Eigendata {
   naam: string;
   /** onder deze dienst: meldkamer, geld en opleidingscentrum */ d: Dienst;
@@ -37,6 +37,14 @@ export const EIGEN: Record<Eigen, Eigendata> = {
       'Officier van dienst weg',
     ],
   },
+  rd: {
+    naam: 'Waterredding',
+    d: 'br',
+    post: 'reddingsstation',
+    uitleg: 'Hier werken de redders op het water, met eigen boten en voertuigen.',
+    winkel: 'De waterredding vertrekt vanaf een eigen reddingsstation aan het water, met eigen mensen.',
+    rangen: ['Aspirant-opstapper', 'Opstapper', 'Plaatsvervangend schipper', 'Schipper', 'Hoofdschipper'],
+  },
 };
 export const EIGENEN = Object.keys(EIGEN) as Eigen[];
 export const isEigen = (v: unknown): v is Eigen => typeof v === 'string' && Object.hasOwn(EIGEN, v);
@@ -47,3 +55,5 @@ export const eigenMens = (m: { km?: true; bij?: Exclude<Eigen, 'km'> }): Eigen |
 /** Zo staat het bij iemand opgeslagen. */
 export const zetEigen = (e: Eigen | undefined): { km?: true; bij?: Exclude<Eigen, 'km'> } =>
   e === 'km' ? { km: true } : e ? { bij: e } : {};
+/** Van welke dienst een post is, aan zijn sleutel. Voor de kaart in een dienst, die de lijst met posten niet kent. */
+export const eigenBijId = (id: string): Eigen | undefined => EIGENEN.find((e) => id.startsWith(`${e}-`));

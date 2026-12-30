@@ -1,3 +1,4 @@
+import { kanHeen } from '../vak';
 /** Wat de speler doet. Een incident: gegevens, eenheden kiezen, alarmeren, opschalen en sluiten. */
 import { rondAf } from './afrond';
 import { leidOm } from './omleid';
@@ -11,7 +12,7 @@ import { RIJWIJZE, type Routes } from '../route';
 import { alarmeer, run, wissel, zetHierna } from './alarm';
 import { eenheid, noteer, takenVan, vlootVoor, wieNr } from './basis';
 import { beoordeel } from './cijfer';
-import { mag, voorstel } from './kiezen';
+import { kanMee, voorstel } from './kiezen';
 import { maakZelf } from './gesprek';
 import { kanTerug, noteerTerug } from './meevaller';
 import { roep, zend } from './porto';
@@ -53,6 +54,11 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
         for (const e of i.eenheden.map((x) => eenheid(s, x)))
           if (e.status === 'AR' || e.status === 'TP') {
             delete i.terplaatse[e.id];
+            if (!kanHeen(vast(e.id), a.veld.plek)) {
+              noteer(s, i, 'SYS', `${e.id} kan daar niet komen en gaat terug`);
+              los(s, r, i, e);
+              continue;
+            }
             e.status = 'AR';
             vertrek(s, r, e, a.veld.plek, i.prio ?? 2);
           }
@@ -80,7 +86,7 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       if (i && i.status === 'open')
         i.keuze = i.keuze.includes(a.eenheid)
           ? i.keuze.filter((x) => x !== a.eenheid)
-          : mag(s, eenheid(s, a.eenheid))
+          : kanMee(s, eenheid(s, a.eenheid), i.plek)
             ? [...i.keuze, a.eenheid]
             : i.keuze;
       break;

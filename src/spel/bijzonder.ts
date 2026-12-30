@@ -2,7 +2,7 @@ import type { Vakles } from './opleiding';
 import { chauffeurMaal } from './vakles';
 import { heeftRol, opTerrein, type Soortig } from './uitvoering';
 import { rollenVan } from './meenemen';
-import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
+import { rechtuit, type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
 import { burgertip, wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
@@ -438,7 +438,7 @@ export function stapOmgeving(s: Spel, i: Incident, z: Zaak, m: Melding, goed: bo
 /* ---------- Verzamelplek ---------- */
 /** Eenheden wachten hier tot jij ze laat doorrijden, bijvoorbeeld omdat het nog niet veilig is. */
 export function verzamel(s: Spel, r: Routes, i: Incident, wie: string): void {
-  if (i.status !== 'open' || !i.plek || i.ugs) return;
+  if (i.status !== 'open' || !i.plek || i.ugs || plek(i.plek).aard === 'zee') return;
   const hier = plek(i.plek),
     l = adressen()
       .filter((p) => p.id !== hier.id && !/^[AN]\d/.test(p.straat))
@@ -449,7 +449,7 @@ export function verzamel(s: Spel, r: Routes, i: Incident, wie: string): void {
   i.ugs = p.id;
   noteer(s, i, wieNr(wie), `Verzamelplek: ${p.straat} in ${p.plaats}`);
   for (const e of i.eenheden.map((x) => eenheid(s, x)))
-    if (e.status === 'AR' && vast(e.id).dienst !== 'po') {
+    if (e.status === 'AR' && vast(e.id).dienst !== 'po' && !rechtuit(vast(e.id))) {
       vertrek(s, r, e, p.id, i.prio ?? 2);
       zend(s, e, { tekst: `Begrepen, wij wachten bij de ${p.straat}.`, af: true, incident: i.id }, 2);
     }

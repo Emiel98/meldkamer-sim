@@ -438,6 +438,16 @@ export const PLUSVELD = {
       'Steunpunten van Rijkswaterstaat te openen',
       'Uit: wie er al een heeft, houdt die, met zijn voertuigen.',
     ),
+    rdAan: aan('Reddingsstations te openen', 'Uit: wie er al een heeft, houdt die, met zijn voertuigen.'),
+    rdVer: getal(
+      'Hoe ver van een reddingsstation',
+      'Tot zover kan een melding op het strand of open water zijn.',
+      'km',
+      25,
+      3,
+      100,
+    ),
+    rdPlekken: getal('Hoogstens zoveel plekken', 'Per soort: de kant en open water.', 'stuks', 5, 1, 20),
   },
   kmar: {
     kmAan: aan(

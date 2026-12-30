@@ -5,7 +5,7 @@ import { rollenVan } from '../meenemen';
 import { extraDruk, kanNu } from '../bijzonder';
 import { type Eenheid, eigenVloot, heeftDienst, type Nodigrol, type Vast, vloot } from '../eenheden';
 import { gebruikEigen } from '../eigen';
-import { KMAARD, plek, plekken, ziekenhuizen } from '../gebied';
+import { VASTEAARD, plek, plekken, ziekenhuizen } from '../gebied';
 import { type Belasting, drukteNaar, gebruik, OPTIES, perUur, STANDAARD } from '../kamer';
 import { hash } from '../korps';
 import { nieuweLes } from '../les';
@@ -170,7 +170,7 @@ export function genoeg(
 /** Is er in dit gebied een plek voor deze melding? */
 export const heeftPlek = (m: Melding): boolean =>
   (!isKm(m) || (!!plus().kmMeld && kmarHier())) &&
-  (!KMAARD.some((a) => a === m.terrein) || plekken().some((p) => p.aard === m.terrein)) &&
+  (!VASTEAARD.some((a) => a === m.terrein) || plekken().some((p) => p.aard === m.terrein)) &&
   (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) &&
   (!m.rit || !!m.cel || ziekenhuizen().length > 1) &&
   celKan(m) &&

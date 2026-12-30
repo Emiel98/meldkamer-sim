@@ -1,3 +1,4 @@
+import { vaart } from '../uitvoering';
 /** Vragen en opdrachten aan een eenheid, en wat die dan kan weten. */
 import { watErWas } from '../afloop';
 import { rollenVan } from '../meenemen';
@@ -104,7 +105,7 @@ export function weet(s: Spel, e: Eenheid): string[] {
 export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdracht, wie: string, eigen?: string): void {
   if (!e) return;
   const v = vast(e.id),
-    gaat = vliegt(v) ? 'vliegen' : 'rijden',
+    gaat = vliegt(v) ? 'vliegen' : vaart(v) ? 'varen' : 'rijden',
     i = s.incidenten.find((x) => x.id === e.incident),
     p = s.patienten.find((x) => x.id === e.pat);
   const zeg = (t: string, af = false) => zend(s, e, { tekst: t, af }, 3),
