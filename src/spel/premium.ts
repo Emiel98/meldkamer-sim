@@ -1,5 +1,5 @@
 /** Regels voor premium die scherm, server en beheer delen. Zolang het uit staat, heeft iedereen alles. Betalen zit hier niet in: het beheer geeft premium met de hand. */
-export type Premiumdeel = 'tempo' | 'drone' | 'onderhoud' | 'paneel' | 'sluiten' | 'kazerne';
+export type Premiumdeel = 'tempo' | 'drone' | 'heli' | 'onderhoud' | 'paneel' | 'sluiten' | 'kazerne';
 export const PREMIUMDEEL: Record<
   Premiumdeel,
   { naam: string; uitleg: string; /** zoals het in een zin staat */ zin: string }
@@ -9,6 +9,11 @@ export const PREMIUMDEEL: Record<
     naam: 'Meekijken met de drone',
     uitleg: 'Zonder premium komt er geen drone, en duurt het werk ook niet langer',
     zin: 'meekijken met de drone',
+  },
+  heli: {
+    naam: 'Meekijken met de politiehelikopter',
+    uitleg: 'Zonder premium helpt de helikopter wel, maar zonder beeld',
+    zin: 'meekijken met de politiehelikopter',
   },
   onderhoud: {
     naam: 'Onderhoud vanzelf',
@@ -36,18 +41,19 @@ export const PREMIUMDELEN = Object.keys(PREMIUMDEEL) as Premiumdeel[],
   HOOGSTE = 8;
 export interface PremiumRegels {
   /** het verschil geldt nu */ aan: boolean;
-  /** wat alleen voor premium is */ deel: Record<Exclude<Premiumdeel, 'sluiten' | 'kazerne'>, boolean> & {
+  /** wat alleen voor premium is */ deel: Record<Exclude<Premiumdeel, 'sluiten' | 'kazerne' | 'heli'>, boolean> & {
     sluiten?: boolean;
     kazerne?: boolean;
+    /** ontbreekt het, dan kijkt iedereen mee */ heli?: boolean;
   };
   /** hoogste snelheid zonder premium */ max: number;
 }
 export const STANDAARDPREMIUM: PremiumRegels = {
   aan: false,
-  deel: { tempo: true, drone: true, onderhoud: true, paneel: true, sluiten: true, kazerne: true },
+  deel: { tempo: true, drone: true, heli: false, onderhoud: true, paneel: true, sluiten: true, kazerne: true },
   max: 2,
 };
-/** Regels van voordat een onderdeel bestond, missen het. Iets nieuws hoort dan bij premium. */
+/** Regels van voordat een onderdeel bestond, missen het. Iets nieuws hoort dan bij premium, behalve de helikopter: die was al van iedereen. */
 export const volledig = (r: PremiumRegels | undefined): PremiumRegels => ({
   ...STANDAARDPREMIUM,
   ...r,
@@ -86,6 +92,7 @@ export const keurTot = (v: unknown, nu: number): number | null =>
 export interface Grens {
   max?: number;
   geenDrone?: true;
+  geenHeli?: true;
   nietVroegSluiten?: true;
 }
 export function grensVan(r: PremiumRegels | undefined, p: Premium | null | undefined, nu: number): Grens | null {
@@ -94,8 +101,9 @@ export function grensVan(r: PremiumRegels | undefined, p: Premium | null | undef
       ...(premiumMag(r, 'sluiten', p, nu) ? {} : { nietVroegSluiten: true as const }),
       ...(max < HOOGSTE ? { max } : {}),
       ...(premiumMag(r, 'drone', p, nu) ? {} : { geenDrone: true as const }),
+      ...(premiumMag(r, 'heli', p, nu) ? {} : { geenHeli: true as const }),
     };
-  return g.max || g.geenDrone || g.nietVroegSluiten ? g : null;
+  return g.max || g.geenDrone || g.geenHeli || g.nietVroegSluiten ? g : null;
 }
 export function keurGrens(v: unknown): Grens | null {
   const o = v as Grens | null;
@@ -104,6 +112,7 @@ export function keurGrens(v: unknown): Grens | null {
     ...(TEMPI.includes(o.max as number) ? { max: o.max } : {}),
     ...(o.nietVroegSluiten === true ? { nietVroegSluiten: true as const } : {}),
     ...(o.geenDrone === true ? { geenDrone: true as const } : {}),
+    ...(o.geenHeli === true ? { geenHeli: true as const } : {}),
   };
-  return g.max || g.geenDrone || g.nietVroegSluiten ? g : null;
+  return g.max || g.geenDrone || g.geenHeli || g.nietVroegSluiten ? g : null;
 }

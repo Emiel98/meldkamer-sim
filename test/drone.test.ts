@@ -592,7 +592,7 @@ describe('camera van de politiehelikopter', () => {
     expect(i.klaarOp).toBe(klaar);
     for (const [plus, grens] of [
       [{ heliAan: 0 }, {}],
-      [{ heliPremium: 1 }, { geenDrone: true }],
+      [{}, { geenHeli: true }],
     ] as const) {
       delete s.zaken[i.zaak].drone;
       s.grens = grens as never;

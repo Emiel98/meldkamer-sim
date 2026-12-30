@@ -13,7 +13,7 @@ import {
   volledig,
   type PremiumRegels,
 } from '../src/spel/premium';
-import { doeRegels, openbaar, STANDAARDREGELS, type RegelActie, type Regels } from '../src/spel/regels';
+import { heliBijPremium, doeRegels, openbaar, STANDAARDREGELS, type RegelActie, type Regels } from '../src/spel/regels';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, nieuwSpel } from '../src/spel/sim';
 import { betrouwbaar } from '../src/spel/sync';
@@ -34,11 +34,12 @@ describe('premium', () => {
     }
   });
   it('staat het aan, dan telt alleen wie nu premium heeft', () => {
+    const alles = { ...aan, deel: { ...aan.deel, heli: true } };
     for (const d of PREMIUMDELEN) {
-      expect(premiumMag(aan, d, null, T)).toBe(false);
-      expect(premiumMag(aan, d, p, T)).toBe(true);
-      expect(premiumMag(aan, d, p, T + 2 * DAG)).toBe(false);
-      expect(premiumMag(aan, d, { sinds: T, tot: 0 }, T + 9999 * DAG)).toBe(true);
+      expect(premiumMag(alles, d, null, T)).toBe(false);
+      expect(premiumMag(alles, d, p, T)).toBe(true);
+      expect(premiumMag(alles, d, p, T + 2 * DAG)).toBe(false);
+      expect(premiumMag(alles, d, { sinds: T, tot: 0 }, T + 9999 * DAG)).toBe(true);
     }
     expect(heeftPremium(undefined, T)).toBe(false);
     expect(grensVan(aan, null, T)).toEqual({ max: 2, geenDrone: true, nietVroegSluiten: true });
@@ -64,6 +65,33 @@ describe('premium', () => {
       paneel: true,
     });
     expect(volledig(undefined)).toEqual(STANDAARDPREMIUM);
+  });
+  it('de politiehelikopter is van iedereen, tot het beheer hem bij premium zet, los van de drone', () => {
+    expect(premiumMag(aan, 'heli', null, T)).toBe(true);
+    const r = { ...aan, deel: { ...aan.deel, tempo: false, drone: false, sluiten: false, heli: true } };
+    expect(grensVan(r, null, T)).toEqual({ geenHeli: true });
+    expect(keurGrens({ geenHeli: true })).toEqual({ geenHeli: true });
+    expect(grensVan(r, p, T)).toBeNull();
+  });
+  it('wat eerst bij de losse onderdelen stond, verhuist mee', () => {
+    const { heli: _, ...deel } = aan.deel,
+      oud = (heliPremium: number) =>
+        ({ ...STANDAARDREGELS, premium: { ...aan, deel }, plus: { fotoAan: 0, heliPremium } }) as unknown as Regels;
+    for (const n of [0, 1]) {
+      const r = heliBijPremium(oud(n));
+      expect(r.premium).toEqual({ ...aan, deel: { ...aan.deel, heli: n === 1 } });
+      expect(r.plus).toEqual({ fotoAan: 0 });
+      expect(heliBijPremium(r)).toBe(r);
+    }
+    expect(heliBijPremium({ ...oud(1), premium: undefined }).premium).toEqual({
+      ...STANDAARDPREMIUM,
+      deel: { ...STANDAARDPREMIUM.deel, heli: true },
+    });
+    expect(heliBijPremium(STANDAARDREGELS)).toBe(STANDAARDREGELS);
+    // Een beheerscherm van voor deze keuze stuurt hem niet mee. Dan blijft hij staan.
+    const u = doeAan(heliBijPremium(oud(1)), { aan: true, max: 1, deel });
+    if ('fout' in u) throw new Error(u.fout);
+    expect(u.r.premium?.deel.heli).toBe(true);
   });
   it('aanzetten en veranderen komt in het logboek, onzin niet', () => {
     const u = doeAan(STANDAARDREGELS, { aan: true, max: 1 });

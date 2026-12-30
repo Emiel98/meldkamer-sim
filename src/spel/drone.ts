@@ -338,10 +338,7 @@ export function heliVondst(m: Melding, erger = false): VondstId[] | undefined {
 }
 /** Mag er nu iemand meekijken met de politiehelikopter? */
 export const kanHeli = (s: Spel): boolean =>
-  !!plus().heliAan &&
-  !(plus().heliPremium && s.grens?.geenDrone) &&
-  s.weer?.soort !== 'storm' &&
-  s.weer?.soort !== 'mist';
+  !!plus().heliAan && !s.grens?.geenHeli && s.weer?.soort !== 'storm' && s.weer?.soort !== 'mist';
 export const droneSoort = (m: Melding): DroneSoort | undefined => bijVan(m)?.[0];
 /** Alle meldingen waar de drone bij kan helpen. */
 export const DRONEMELDINGEN = Object.keys(BIJ);

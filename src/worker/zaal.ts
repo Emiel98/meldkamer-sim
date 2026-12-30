@@ -15,6 +15,7 @@ import { NL } from '../spel/nederland';
 import {
   bewaarFotos,
   doeRegels,
+  heliBijPremium,
   nieuwePrijzen,
   STANDAARDREGELS,
   type BeheerActie,
@@ -228,7 +229,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
 
   /* Regels die de beheerder instelt, en het logboek van wat hij deed. */
   private async regels(): Promise<Regels> {
-    return nieuwePrijzen({ ...STANDAARDREGELS, ...(await this.ctx.storage.get<Regels>('regels')) });
+    return heliBijPremium(nieuwePrijzen({ ...STANDAARDREGELS, ...(await this.ctx.storage.get<Regels>('regels')) }));
   }
   /** Is de laatste wijziging van de regels nog terug te draaien? Dan staat hier wat dat was. */
   private async kanTerug(): Promise<string> {

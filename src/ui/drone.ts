@@ -1,6 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { droneBij, dronesNu, droneRest, donker, type Drone } from '../spel/drone';
-import { plus } from '../spel/regels';
 import { vast } from '../spel/eenheden';
 import { plek } from '../spel/gebied';
 import { melding, wortel } from '../spel/meldingen';
@@ -29,9 +28,8 @@ export function sluitDrone(): void {
   document.documentElement.classList.remove('metdrone');
   ververs();
 }
-/** De drone hoort bij premium, de politiehelikopter alleen als het beheer dat zo instelt. */
-const magZien = (d: Drone | undefined): d is Drone =>
-  !!d && (d.heli ? !plus().heliPremium || heeft('drone') : heeft('drone'));
+/** De drone hoort bij premium, de politiehelikopter is een eigen onderdeel. */
+const magZien = (d: Drone | undefined): d is Drone => !!d && heeft(d.heli ? 'heli' : 'drone');
 export function openDrone(i: Incident): void {
   const s = st.s;
   if (!s || BEHEER || !i.plek || open || !magZien(droneBij(s, i))) return;

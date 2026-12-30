@@ -229,7 +229,7 @@ const VAST: Wijzer[] = [
     ] as const
   ).map(([naam, bij, ook]) => ({ ...w('groei', naam, bij, ook), blad: 'gebied' as const })),
   w('posten', 'Post toevoegen of verbergen', '', 'bureau kazerne ambulancepost nieuw locatie'),
-  w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone paneel aan uit'),
+  w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone helikopter paneel aan uit'),
   w('premium', 'Credits en winkel', 'Credits in het spel', 'munten coins betalen echt geld pakket prijs kopen'),
   w(
     'premium',

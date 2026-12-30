@@ -341,6 +341,13 @@ export function nieuwePrijzen(r: Regels): Regels {
       : {}),
   };
 }
+/** Of de politiehelikopter bij premium hoort, stond eerst bij de losse onderdelen. Wat daar was gekozen, blijft gelden. */
+export function heliBijPremium(r: Regels): Regels {
+  const { heliPremium, ...plus } = (r.plus ?? {}) as Record<string, number>;
+  if (heliPremium === undefined) return r;
+  const p = volledig(r.premium);
+  return { ...r, plus, premium: { ...p, deel: { ...p.deel, heli: r.premium?.deel.heli ?? heliPremium === 1 } } };
+}
 export const openbaar = (r: Regels, nu: number): Regels => ({
   ...r,
   acties: r.acties.filter((a) => a.van < nu + 10 * 60_000 && a.tot > nu - 3 * 3600_000),
@@ -973,7 +980,9 @@ function voerUit(
     case 'premium': {
       const o = volledig(oud.premium),
         w = (a.deel ?? {}) as Record<string, unknown>,
-        deel = Object.fromEntries(PREMIUMDELEN.map((k) => [k, w[k] === true])) as Record<Premiumdeel, boolean>,
+        deel = Object.fromEntries(
+          PREMIUMDELEN.map((k) => [k, k === 'heli' && w.heli === undefined ? o.deel.heli : w[k] === true]),
+        ) as Record<Premiumdeel, boolean>,
         max = TEMPI.includes(a.max as number) ? (a.max as number) : null;
       if (max === null) return { fout: 'Kies de hoogste snelheid zonder premium.' };
       const n: PremiumRegels = { aan: a.aan === true, deel, max };

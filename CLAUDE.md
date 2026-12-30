@@ -95,7 +95,7 @@
 - De dekking op de kaart (`src/spel/dekking.ts`) is een schatting zonder routes op te vragen. De streeftijden staan in `STREEF`.
 - Hoe voertuigen en meldingen op het scherm bij elkaar staan, komt uit `Groep` in `src/spel/groep.ts`: de dienst, met de marechaussee (`km`) apart. Taken, porto en geld blijven per `Dienst`; gebruik daarvoor `dienstVan()`.
 - Een punt van een surveillanceroute kan een los punt op de kaart zijn (`puntId()` in `gebied.ts`). `plek()` kent die, `kentPlek()` bewust niet.
-- Het beeld van de politiehelikopter is een `Drone` met `heli`. `heliVondst()` bepaalt bij welke meldingen het er is: alleen als er iemand gezocht wordt. Niet meekijken kost nooit extra tijd; alles doorgeven maakt het werk korter (`heliSnel`).
+- Het beeld van de politiehelikopter is een `Drone` met `heli`. `heliVondst()` bepaalt bij welke meldingen het er is: alleen als er iemand gezocht wordt. Niet meekijken kost nooit extra tijd; alles doorgeven maakt het werk korter (`heliSnel`). Of het bij premium hoort, is een eigen `Premiumdeel` (`heli`), los van de drone; `heliBijPremium()` neemt de oude keuze over.
 - Of een voertuig te koop is, vraag je aan `koopbaar(rol, type)`.
 - De leerdienst staat in `src/spel/les.ts`. Welke stap aan de beurt is, volgt uit de stand van het spel (`lesNu()`); een knop die wordt aangewezen heeft `data-les`. Een test speelt hem van begin tot eind. Hij telt niet mee voor cijfers, geld of eretekens.
 - Een probleem van een speler gaat via `/api/probleem` naar `Zaal`. `feitenVan()` stuurt nooit mee wat er in een gesprek, chat of notitie staat, en wat in `VERBORGEN` staat ziet de speler niet.

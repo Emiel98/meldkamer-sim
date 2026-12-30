@@ -572,9 +572,9 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
           (kid ? ((goed ? (await haalKamer(env, kid, vers))?.plekken : null) ?? []) : PLEKKEN).find((p) => p.id === id),
         p = (await zoek()) ?? (goed ? await zoek(4000) : undefined);
       if (!p || !['plek', 'dicht', 'ver'].includes(wat ?? '')) return json({ fout: 'Onbekende plek' }, 400);
-      // Het beeld van de politiehelikopter is er voor iedereen, tenzij het beheer het bij premium zet.
+      // Drone en politiehelikopter gebruiken hetzelfde beeld. Eén van de twee mogen is genoeg.
       const p_ = { ...STANDAARDPLUS, ...(JSON.parse(await haalRegels(env)) as Regels).plus };
-      if (!(p_.heliAan && !p_.heliPremium) && !(await magPremium(env, ik!, 'drone')))
+      if (!(await magPremium(env, ik!, 'drone')) && !(p_.heliAan && (await magPremium(env, ik!, 'heli'))))
         return json({ fout: 'De drone hoort bij premium.' }, 403);
       if (!(await mag('drone')())) return json({ fout: 'De drone kan nu even niet vliegen.' }, 429);
       if (wat !== 'plek') return await haalFoto(env, p.ll, wat as 'dicht' | 'ver');

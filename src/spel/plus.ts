@@ -405,10 +405,6 @@ export const PLUSVELD = {
   },
   heli: {
     heliAan: aan('Meekijken met de politiehelikopter', 'Uit: de helikopter helpt wel, maar zonder beeld.'),
-    heliPremium: {
-      ...aan('Helikopterbeeld alleen met premium', 'Uit: elke speler kan meekijken.'),
-      gewoon: 0,
-    },
     heliMinuut: getal(
       'Helikopter: tijd om mee te kijken',
       'Doet niemand iets, dan zoeken zij zelf verder.',
