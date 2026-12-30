@@ -5,7 +5,7 @@ import type { Dienst } from './eenheden';
  * De marechaussee (`km`) was er het eerst; die heeft nog een paar eigen regels in `korps.ts` en `groep.ts`.
  * De sleutels zijn ook de soort van hun post en staan in opgeslagen korpsen; nooit wijzigen.
  */
-export type Eigen = 'km' | 'rw' | 'rd';
+export type Eigen = 'km' | 'rw' | 'rd' | 'df';
 export interface Eigendata {
   naam: string;
   /** onder deze dienst: meldkamer, geld en opleidingscentrum */ d: Dienst;
@@ -44,6 +44,14 @@ export const EIGEN: Record<Eigen, Eigendata> = {
     uitleg: 'Hier werken de redders op het water, met eigen boten en voertuigen.',
     winkel: 'De waterredding vertrekt vanaf een eigen reddingsstation aan het water, met eigen mensen.',
     rangen: ['Aspirant-opstapper', 'Opstapper', 'Plaatsvervangend schipper', 'Schipper', 'Hoofdschipper'],
+  },
+  df: {
+    naam: 'Defensie',
+    d: 'po',
+    post: 'kazerne van Defensie',
+    uitleg: 'Hier werken de explosievenopruimers en de duikers van Defensie, met eigen voertuigen.',
+    winkel: 'De explosievenopruimers en de duikers vertrekken vanaf een kazerne van Defensie, met eigen mensen.',
+    rangen: ['Soldaat', 'Korporaal', 'Sergeant', 'Luitenant', 'Kapitein'],
   },
 };
 export const EIGENEN = Object.keys(EIGEN) as Eigen[];

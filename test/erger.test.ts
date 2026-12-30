@@ -51,18 +51,19 @@ describe('een melding die erger wordt', { timeout: 120_000 }, () => {
       { rol: ['TS'], n: 1 },
     ]);
   });
-  it('wordt het altijd erger, dan is elke melding nog goed uit te spelen', () => {
+  // In vier delen, zodat elk deel ruim binnen de tijd blijft.
+  it.each([0, 1, 2, 3])('wordt het altijd erger, dan is elke melding nog goed uit te spelen, deel %i', (deel) => {
     zet({ kans: 100 });
-    for (const m of MET) {
+    for (const m of MET.filter((_, n) => n % 4 === deel)) {
       const { s, i } = speel(m.id);
       expect(i.status, m.id).toBe('gesloten');
       expect(s.zaken[i.zaak].erger?.n, m.id).toBeGreaterThan(0);
       expect(s.cijfers[0].cijfer, `${m.id} ${JSON.stringify(s.cijfers[0])}`).toBeGreaterThanOrEqual(7.5);
     }
   });
-  it('bij kans 0 blijft het klein als er op tijd hulp is', () => {
+  it.each([0, 1, 2, 3])('bij kans 0 blijft het klein als er op tijd hulp is, deel %i', (deel) => {
     zet({ kans: 0 });
-    for (const m of MET) {
+    for (const m of MET.filter((_, n) => n % 4 === deel)) {
       const { s, i } = speel(m.id);
       expect(s.zaken[i.zaak].erger?.n ?? 0, m.id).toBe(0);
       expect(s.cijfers[0].cijfer, m.id).toBeGreaterThanOrEqual(7.5);

@@ -29,7 +29,7 @@ export type Rol =
   | 'SB'
   | 'GS';
 /** Werk dat bij geen enkele soort hoort: alles van de marechaussee, en taken van bijzondere voertuigen (`taak` in `uitvoering.ts`). De sleutels staan in meldingen en opgeslagen instellingen; nooit wijzigen. */
-export type Extra = 'KM' | 'ST' | 'US' | 'RW' | 'BG' | 'ZB' | 'RD' | 'ZE';
+export type Extra = 'KM' | 'ST' | 'US' | 'RW' | 'BG' | 'ZB' | 'RD' | 'ZE' | 'EO' | 'ED';
 /** Wat er bij een melding nodig kan zijn: een soort voertuig, of een voertuig met zo'n taak. */
 export type Nodigrol = Rol | Extra;
 export const ROL: Record<Rol, string> = {
@@ -118,6 +118,8 @@ export const EXTRA: Record<Extra, { naam: string; vraag: string; dienst: Dienst 
   ZB: { naam: 'Zware berger', vraag: 'een zware berger', dienst: 'po' },
   RD: { naam: 'Waterredding', vraag: 'een eenheid van de waterredding', dienst: 'br' },
   ZE: { naam: 'Boot of helikopter', vraag: 'een reddingsboot of helikopter van de waterredding', dienst: 'br' },
+  EO: { naam: 'Explosievenopruiming', vraag: 'de explosievenopruiming van Defensie', dienst: 'po' },
+  ED: { naam: 'Duikers van Defensie', vraag: 'de duikers van Defensie', dienst: 'po' },
 };
 export const EXTRAS = Object.keys(EXTRA) as Extra[];
 export const isExtra = (t: Nodigrol): t is Extra => Object.hasOwn(EXTRA, t);

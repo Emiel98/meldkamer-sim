@@ -400,6 +400,16 @@ export const SOORTEN = {
   },
   strandhulp: { naam: 'Redding aan de kust', dienst: 'br', prio: 1, inzet: [['RD', 1]] },
   opwater: { naam: 'In nood op open water', dienst: 'br', prio: 1, inzet: [['ZE', 1]] },
+  explosief: {
+    naam: 'Explosief gevonden',
+    dienst: 'po',
+    prio: 2,
+    inzet: [
+      ['NH', 1],
+      ['EO', 1],
+    ],
+  },
+  duikbom: { naam: 'Explosief onder water', dienst: 'po', prio: 3, inzet: [['ED', 1]] },
   // Voor de marechaussee, zie `kmarHier`.
   kmgrens: { naam: 'Grenscontrole', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
   kmpapier: { naam: 'Valse of gestolen papieren', dienst: 'po', prio: 3, inzet: [['KM', 1]] },
@@ -430,6 +440,8 @@ const BIJZSOORT: Partial<Record<SoortId, Nodigrol[]>> = {
   zwaarberg: ['ZB'],
   strandhulp: ['RD'],
   opwater: ['ZE'],
+  explosief: ['EO'],
+  duikbom: ['ED'],
 };
 const bakDoet = (v: Vast, l: Nodigrol[]): boolean =>
   !!v.bakken?.some((b) => heeftRol({ rol: UITVOERING[b].rol, type: b }, l));

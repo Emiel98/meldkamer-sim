@@ -24,6 +24,8 @@ const OOK: Partial<Record<SoortId, string>> = {
   zwaarberg: 'berger takel vrachtwagen bus geschaard gekanteld viaduct rijkswaterstaat',
   strandhulp: 'strand kust zwemmer mui vloedlijn zandbank vlieger surfer drenkeling reddingsbrigade knrm',
   opwater: 'zee boot jacht zeilboot schip zinken motorpech man overboord drenkeling kustwacht knrm noodsein',
+  explosief: 'bom granaat handgranaat munitie kogels mijn pakketje verdacht oorlog defensie',
+  duikbom: 'bom mijn munitie duiker duikers water kanaal vijver oorlog defensie',
   instorting: 'ingestort puin gevel pand huis garage plafond',
   brandnatuur: 'heide bos bosbrand heidebrand duin natuurbrand',
   schoorsteen: 'kachel openhaard',

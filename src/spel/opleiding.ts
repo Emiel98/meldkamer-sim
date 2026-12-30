@@ -36,6 +36,9 @@ export type Spec =
   | 'redding'
   | 'vaar'
   | 'sar'
+  | 'eod'
+  | 'eodhond'
+  | 'eodduik'
   | Vakles;
 /** Een vakopleiding is voor geen voertuig nodig. Hij maakt je mensen beter in hun werk, zie `vakles.ts`. */
 export type Vakles = 'rij' | 'praat' | 'rea';
@@ -241,6 +244,36 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     zelf: 'SR',
     bij: 'rd',
   },
+  eod: {
+    naam: 'Explosieven opruimen',
+    titel: 'Explosievenopruimer',
+    d: 'po',
+    prijs: 4000,
+    duur: 2 * UUR,
+    voor: 'ME',
+    zelf: 'EB',
+    bij: 'df',
+  },
+  eodhond: {
+    naam: 'Explosievenhond',
+    titel: 'Geleider explosievenhond',
+    d: 'po',
+    prijs: 2500,
+    duur: 1.5 * UUR,
+    voor: 'ME',
+    zelf: 'EH',
+    bij: 'df',
+  },
+  eodduik: {
+    naam: 'Duiker Defensie',
+    titel: 'Duiker van Defensie',
+    d: 'po',
+    prijs: 5000,
+    duur: 2.5 * UUR,
+    voor: 'ME',
+    zelf: 'EW',
+    bij: 'df',
+  },
   praat: { naam: 'Onderhandelen', titel: 'Onderhandelaar', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'NH' },
   rij: {
     naam: 'Rijvaardigheid',
@@ -301,6 +334,9 @@ export const LESNUMMER: Spec[] = [
   'redding',
   'vaar',
   'sar',
+  'eod',
+  'eodhond',
+  'eodduik',
 ];
 /** De marechaussee heeft meer rangen. Om en om een rang van hierboven en een tussenstap; de hoogste twee volgen elkaar op. */
 export const KMARRANG = [
@@ -331,4 +367,5 @@ export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
   zoekhond: { les: 'usar' },
   vaar: { les: 'redding' },
   sar: { rang: 2 },
+  eodduik: { rang: 1 },
 };

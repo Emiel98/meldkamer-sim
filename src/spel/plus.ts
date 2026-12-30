@@ -382,6 +382,7 @@ const STEUNBIJ: Record<Steunbij, [string, string]> = {
   zoek: ['Bij een vermissing.', 'andere politievoertuigen'],
   gewond: ['Bij meldingen waar veel gewonden kunnen zijn.', 'ambulances'],
   natuur: ['Bij een natuurbrand.', 'andere brandweervoertuigen'],
+  bom: ['Bij explosieven.', 'voertuigen die opruimen of duiken'],
   puin: ['Bij een instorting of een bedolven persoon.', 'andere brandweervoertuigen'],
 };
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
@@ -438,6 +439,7 @@ export const PLUSVELD = {
       'Steunpunten van Rijkswaterstaat te openen',
       'Uit: wie er al een heeft, houdt die, met zijn voertuigen.',
     ),
+    dfAan: aan('Kazernes van Defensie te openen', 'Uit: wie er al een heeft, houdt die, met zijn voertuigen.'),
     rdAan: aan('Reddingsstations te openen', 'Uit: wie er al een heeft, houdt die, met zijn voertuigen.'),
     rdVer: getal(
       'Hoe ver van een reddingsstation',

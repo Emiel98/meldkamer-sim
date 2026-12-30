@@ -187,6 +187,7 @@ export const POSTSOORT: Record<Postsoort, { naam: string; d: Dienst; prijs: numb
   km: { naam: 'Marechausseekazerne', d: 'po', prijs: 15000 },
   rw: { naam: 'Steunpunt Rijkswaterstaat', d: 'po', prijs: 12000 },
   rd: { naam: 'Reddingsstation', d: 'br', prijs: 14000 },
+  df: { naam: 'Kazerne Defensie', d: 'po', prijs: 16000 },
 };
 /** Wat een nieuwe speler gewoon gratis krijgt. De beheerder kan dat aanpassen: `beginRegels()`. */
 export const GRATISWAGENS = STANDAARDBEGIN.wagens,

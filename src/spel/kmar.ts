@@ -194,3 +194,13 @@ export const KMARPLEKKEN: Kmarplek[] = P.map(([aard, naam, plaats, lo, la, regio
   ll: [lo, la],
   regio,
 }));
+/** Kazernes en bases waar een speler Defensie kan neerzetten. Een `id` staat in opgeslagen korpsen; nooit wijzigen. */
+export const DEFENSIEPOSTEN: Post[] = KMARPLEKKEN.filter((p) => p.aard === 'defensie').map((p) => ({
+  id: `df-${p.naam.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+  soort: 'df',
+  naam: p.naam,
+  straat: '',
+  plaats: p.plaats,
+  ll: p.ll,
+  regio: p.regio,
+}));

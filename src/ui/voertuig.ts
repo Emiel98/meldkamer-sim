@@ -359,6 +359,14 @@ const zeewater = svg`${lijn('M4 78q8-6 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0 1
   /** Een schuit met een hoge voorkant. */ romp = (k: string, band: string, streep: S = svg``): S =>
     svg`${vlak('M8 48H138L190 36Q182 70 154 76H30Q12 74 8 48z', k)}${streep}${vlak('M8 48H138L190 36 188.500 43 140 56H9.500z', band)}`;
 
+/** Legergroen, en een effen baan met een geel randje. */
+const LEGER = '#6f7f45',
+  leger = (y: number): S => svg`${vlak(`M0 ${y}H200v7H0z`, '#4d5a30')}${vlak(`M0 ${y + 7}H200v1.600H0z`, G)}`,
+  /** Het ronde teken van de opruimers: een bom met een lont. */ bom = (x: number, y: number, m = 1): S =>
+    svg`<g transform=${`translate(${x} ${y}) scale(${m})`}><circle r="11" fill=${G} />${vlak('M-1.500-6h5v4h-5z', '#1b242c')}<circle cy="2" r="5.500" fill="#1b242c" />${lijn('M1-6q0-3 4-2.500', '#1b242c', 1.6)}</g>`,
+  /** De robot: rupsbanden, een arm en een grijper. */ robot = (x: number, y: number): S =>
+    svg`<g transform=${`translate(${x} ${y})`}>${vlak('M-17-9H15q5 0 5 5T15 1H-17q-5 0-5-5t5-5z', '#46545f')}${[-14, -4, 6, 14].map((c) => svg`<circle cx=${c} cy="-4" r="3" fill="#cfd8df" />`)}${vlak('M-14-17H8v8H-14z', G)}${lijn('M-6-17-10-32 10-38', '#cfd8df', 3.4)}${lijn('M10-38 17-42M10-38l7 3', '#cfd8df', 2.6)}<circle cx="-10" cy="-32" r="2.600" fill="#5a6873" />${vlak('M1-24h7v7H1z', '#8fa0ac')}</g>`;
+
 const TEKENING: Record<Rol, S> = {
   NH: auto(SEDAN, W, politie),
   // Een SIV: laag en snel, met een pijlenbord op het dak.
@@ -701,6 +709,26 @@ const SOORT: Record<Uitvoering, S> = {
     { kaal: true },
   ),
   UQ: quad(R, W),
+  EA: auto(HOOG, LEGER, leger, bom(117, 51, 0.85)),
+  EB: bus(LEGER, leger, svg`${bom(40, 36, 1.1)}${tralies(62, 34)}`, { achter: false }),
+  EV: kast(
+    LEGER,
+    svg`${vlak('M14 26H130V58H14z', '#4d5a30')}${[34, 54, 74, 94, 114].map((x) => lijn(`M${x} 26v32`, '#3c4726', 2.4))}${bom(72, 42, 1.25)}${lijn('M14 26H130', '#8b9a5c', 2.6)}`,
+    { grof: true, til: 4, baan: leger },
+  ),
+  EH: met(bus(LEGER, leger, svg`${tralies(16, 38)}${ruit(62, 38)}`, { achter: false }), svg`${hond(152, 34, 0.95)}`),
+  TV: bus(
+    LEGER,
+    leger,
+    svg`${ruit(58, 34)}<circle cx="30" cy="33" r="13" fill=${G} /><circle cx="28" cy="31" r="5.500" fill="none" stroke="#1b242c" stroke-width="2.800" />${lijn('M32.500 35.500 38 41', '#1b242c', 3.4)}`,
+    { achter: false },
+  ),
+  ER: met(bus(LEGER, leger, bom(44, 36, 1.1), { achter: false }), robot(164, 90)),
+  EW: kast(
+    LEGER,
+    svg`${luik(16, 30)}${luik(50, 30)}${vlak('M86 26H126V58H86z', R)}${vlak('M86 26H93L126 52V58H119L86 32z', W)}${lijn('M86 26H126V58H86z', '#3c4726', 1.6)}`,
+    { baan: leger },
+  ),
   RG: auto(
     HOOG,
     O,

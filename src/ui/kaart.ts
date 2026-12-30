@@ -76,6 +76,7 @@ export const EIGENTEKEN: Record<Eigen, [teken: keyof typeof ic, naam: string]> =
   km: ['schild', 'Marechaussee'],
   rw: ['kegel', 'Steunpunt'],
   rd: ['boei', 'Reddingsstation'],
+  df: ['ster', 'Defensie'],
 };
 
 export class Kaart {

@@ -34,6 +34,11 @@ const WERK: Record<Steunbij, Werk> = {
     telt: (v) => v.rol === 'AMB' && doet(v),
   },
   natuur: { soorten: (s) => s === 'brandnatuur', telt: br },
+  // Alleen wie zelf opruimt of duikt telt, en niet de politie die afzet.
+  bom: {
+    soorten: (s) => s === 'explosief' || s === 'duikbom',
+    telt: (v) => !!v.type && !!UITVOERING[v.type].taak?.some((t) => t === 'EO' || t === 'ED'),
+  },
   puin: { soorten: (s) => s === 'instorting' || s === 'bedolven', telt: br },
 };
 /** Heeft dit voertuig hier iets te doen? Hangt alleen af van de soort en van wie erheen gaat, zodat het niets verklapt. */

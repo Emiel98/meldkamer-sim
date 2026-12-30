@@ -34,7 +34,14 @@ export interface Wagen {
   /** ogen van de bestuurder */ oog: T.Vector3;
   rotor?: T.Object3D[];
 }
-const TINT = { rood: '#b5121b', geel: '#f0c010', wit: '#eef0f1', blauw: '#16459c', oranje: '#e2531a' };
+const TINT = {
+  rood: '#b5121b',
+  geel: '#f0c010',
+  wit: '#eef0f1',
+  blauw: '#16459c',
+  oranje: '#e2531a',
+  groen: '#6f7f45',
+};
 
 /** Tijdens het tekenen: hier komt bij wat glimt (glas) en wat licht geeft (lampen). */
 let glans: G | null = null,
@@ -1758,6 +1765,13 @@ const EIGENMODEL: Partial<Record<Uitvoering, [Model, string?]>> = {
   RZ: ['bus', TINT.oranje],
   KW: ['bus', TINT.blauw],
   SR: ['heli', TINT.wit],
+  EA: ['suv', TINT.groen],
+  EB: ['bus', TINT.groen],
+  EV: ['bus', TINT.groen],
+  EH: ['suv', TINT.groen],
+  TV: ['bus', TINT.groen],
+  ER: ['bus', TINT.groen],
+  EW: ['bus', TINT.groen],
   KS: ['auto', TINT.blauw],
 };
 export const modelVan = (v: Soortig): [Model, string?] =>

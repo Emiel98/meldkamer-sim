@@ -34,6 +34,9 @@ export type Ziek = 'IC' | 'TA' | 'GB' | 'MD';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BT' | 'TW' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
 /** Maken een inzet sneller, zie `steun.ts`. */
 export type Steun =
+  | 'EH'
+  | 'TV'
+  | 'ER'
   | 'AD'
   | 'HO'
   | 'CO'
@@ -62,7 +65,7 @@ export type Steun =
   | 'UH'
   | 'WS';
 /** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht, veel gewonden, een natuurbrand of een instorting. */
-export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond' | 'natuur' | 'puin';
+export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond' | 'natuur' | 'puin' | 'bom';
 /** De bakken voor een haakarmvoertuig. */
 export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC' | 'BN' | 'HS';
 export type Uitvoering =
@@ -82,6 +85,13 @@ export type Uitvoering =
   | 'RZ'
   | 'KW'
   | 'SR'
+  | 'EA'
+  | 'EB'
+  | 'EV'
+  | 'EH'
+  | 'TV'
+  | 'ER'
+  | 'EW'
   | 'OB'
   | 'BB'
   | 'MA'
@@ -1436,6 +1446,132 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     vliegt: true,
     taak: ['ZE'],
     spec: 'sar',
+    met: 1,
+  },
+  EA: {
+    rol: 'ME',
+    naam: 'Verkenner EOD',
+    kort: 'EODV',
+    uitleg: 'Bekijkt als eerste wat er ligt en maakt kleine munitie onschadelijk.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 120,
+    bij: 'df',
+    los: true,
+    rijdt: 'licht',
+    taak: ['EO'],
+    spec: 'eod',
+    met: 1,
+  },
+  EB: {
+    rol: 'ME',
+    naam: 'Bus EOD',
+    kort: 'EODB',
+    uitleg: 'De bus van de explosievenopruiming, met een bompak en röntgen.',
+    prijs: 20000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 180,
+    bij: 'df',
+    los: true,
+    rijdt: 'licht',
+    taak: ['EO'],
+    spec: 'eod',
+    met: 1,
+  },
+  EV: {
+    rol: 'ME',
+    naam: 'Vrachtwagen EOD',
+    kort: 'EODT',
+    uitleg: 'Neemt zware bommen mee in een bak met zand.',
+    prijs: 30000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 300,
+    bij: 'df',
+    los: true,
+    rijdt: 'zwaar',
+    taak: ['EO'],
+    spec: 'eod',
+    met: 1,
+  },
+  EH: {
+    rol: 'ME',
+    naam: 'Explosievenhond Defensie',
+    kort: 'EHD',
+    uitleg: 'Een hond die explosieven ruikt. Dan is het gebied eerder doorzocht.',
+    prijs: 15000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 180,
+    bij: 'df',
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 15, vanaf: 1, bij: 'bom' },
+    spec: 'eodhond',
+    met: 1,
+  },
+  TV: {
+    rol: 'ME',
+    naam: 'Bus TEV',
+    kort: 'TEV',
+    uitleg: 'Een team dat gebouwen en terreinen op explosieven doorzoekt.',
+    prijs: 16000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 6,
+    uitruk: 180,
+    bij: 'df',
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 10, vanaf: 1, bij: 'bom' },
+    spec: 'eod',
+    met: 1,
+  },
+  ER: {
+    rol: 'ME',
+    naam: 'Explosievenrobot',
+    kort: 'ROB',
+    uitleg: 'Een busje met een robot op rupsbanden. Die pakt op wat gevaarlijk is.',
+    prijs: 25000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 2,
+    uitruk: 240,
+    bij: 'df',
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 20, vanaf: 1, bij: 'bom' },
+    spec: 'eod',
+    met: 1,
+  },
+  EW: {
+    rol: 'ME',
+    naam: 'Duikbus Defensie',
+    kort: 'DDG',
+    uitleg: 'Duikers die explosieven onder water zoeken en ophalen.',
+    prijs: 28000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 5,
+    uitruk: 300,
+    bij: 'df',
+    los: true,
+    rijdt: 'zwaar',
+    taak: ['ED'],
+    spec: 'eodduik',
     met: 1,
   },
   UH: {

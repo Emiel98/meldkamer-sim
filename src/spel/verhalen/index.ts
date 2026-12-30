@@ -1,3 +1,4 @@
+import { EXPLOSIEF } from './explosief';
 import { KUSTREEKS } from './kust';
 import { WEGREEKS } from './weg';
 /** Alle verhalen die in gewone tekst zijn geschreven. Hoe dat werkt, staat in `lees.ts`. */
@@ -54,4 +55,5 @@ export const VERHALEN: Melding[] = [
   ...INSTORTREEKS,
   ...WEGREEKS,
   ...KUSTREEKS,
+  ...EXPLOSIEF,
 ];

@@ -140,6 +140,11 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
   - SAR-helikopter: op open water. Vraagt een helikopterplatform bij het station en een eigen opleiding.
   - Een boot vaart in een rechte lijn en gaat alleen naar het water. Een auto kan niet naar open water. Alarmeer je hem toch, dan blijft hij staan en zie je dat in het logboek.
   - In het beheer staan bij **Acties, Extra** de schakelaar, de afstand en het aantal plekken.
+- **Defensie:** open op de kaart een kazerne van Defensie. Daar werken eigen mensen, met eigen rangen. Zij doen geen politiewerk.
+  - Verkenner EOD, Bus EOD en Vrachtwagen EOD: ruimen explosieven op. Vraagt de opleiding Explosieven opruimen.
+  - Duikbus Defensie: haalt explosieven uit het water. Vraagt de opleiding Duiker Defensie.
+  - Bij explosieven is het werk sneller klaar met een Explosievenrobot (20%), een Explosievenhond Defensie (15%) of een Bus TEV (10%). Ze helpen alleen als er al iemand is die opruimt of duikt.
+  - Meldingen voor hen komen alleen als je er de voertuigen voor hebt. De schakelaar staat bij **Acties, Extra**.
 - **Bus oppervlakteredding:** telt als waterongevallenvoertuig. Hij vertrekt sneller en rijdt al met één duiker.
 - **Aanhangers:** tik in je korps op een voertuig om er een aanhanger voor te kopen: dompelpomp, motorspuit, schuim, boot of paardentrailer. Hij levert water of schuim, of geeft het voertuig er een taak bij. Aankoppelen kost tijd bij het vertrek. Je hangt hem op dezelfde post ook achter een ander voertuig, en verkoopt hem los.
 - **Schuim:** brandende brandstof blus je met schuim. Het schuimblusvoertuig, de haakarmbak met schuim, de crashtenders en de schuimaanhanger hebben schuim bij zich. Zonder schuim duurt het blussen langer.

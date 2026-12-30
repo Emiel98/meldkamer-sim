@@ -1,7 +1,7 @@
 import ruw from './nederland.json';
 import type { LL } from './gebied';
 import type { Eigen } from './diensten';
-import { KAZERNES } from './kmar';
+import { DEFENSIEPOSTEN, KAZERNES } from './kmar';
 import { REDDINGSSTATIONS } from './kust';
 import { STEUNPUNTEN } from './rws';
 
@@ -93,7 +93,13 @@ const plek = <S>(r: R7) => ({
   ll: [r[5], r[6]] as LL,
   regio: r[7],
 });
-const post = [...j.post.map((r) => plek<Postsoort>(r)), ...KAZERNES, ...STEUNPUNTEN, ...REDDINGSSTATIONS];
+const post = [
+  ...j.post.map((r) => plek<Postsoort>(r)),
+  ...KAZERNES,
+  ...STEUNPUNTEN,
+  ...REDDINGSSTATIONS,
+  ...DEFENSIEPOSTEN,
+];
 export const NL: Nederland = {
   regio: j.regio,
   mk: j.mk.map(([naam, plaats, lo, la, regios], nr) => ({ nr, naam, plaats, ll: [lo, la], regios })),
