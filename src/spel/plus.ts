@@ -14,6 +14,7 @@ import {
   type Blauw,
   type Natte,
   type Steun,
+  type Steunbij,
 } from './uitvoering';
 
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
@@ -364,6 +365,15 @@ const LESEISEN = Object.fromEntries(
       ];
     }),
 ) as Record<`eis${'Les' | 'Rang'}${Spec}`, Plusveld>;
+/** Waarbij een steunvoertuig helpt, en welke voertuigen daar het werk doen. */
+const STEUNBIJ: Record<Steunbij, [string, string]> = {
+  br: ['Bij werk van de brandweer.', 'andere brandweervoertuigen'],
+  vuur: ['Bij brand en gevaarlijke stoffen.', 'andere brandweervoertuigen'],
+  me: ['Bij rellen, en waar de ME ook heen gaat.', 'groepen van de ME'],
+  at: ['Bij gewapende verdachten, en waar een arrestatieteam ook heen gaat.', 'arrestatieteams'],
+  weg: ['Bij een ongeval met letsel.', 'andere politievoertuigen'],
+  zoek: ['Bij een vermissing.', 'andere politievoertuigen'],
+};
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
   heli: {
@@ -664,9 +674,7 @@ export const PLUSVELD = {
             ? {
                 [`${u}Snel`]: getal(
                   `${x.naam}: sneller klaar`,
-                  x.steun.bij === 'vuur'
-                    ? 'Bij brand en gevaarlijke stoffen. Eén per melding telt.'
-                    : 'Bij werk van de brandweer. Eén per melding telt.',
+                  `${STEUNBIJ[x.steun.bij][0]} Eén per melding telt.`,
                   '%',
                   x.steun.snel,
                   0,
@@ -674,7 +682,7 @@ export const PLUSVELD = {
                 ),
                 [`${u}Vanaf`]: getal(
                   `${x.naam}: helpt vanaf`,
-                  'Zoveel andere brandweervoertuigen moeten er zijn. De officier telt niet mee.',
+                  `Zoveel ${STEUNBIJ[x.steun.bij][1]} moeten er zijn. De officier telt niet mee.`,
                   'stuks',
                   x.steun.vanaf,
                   1,

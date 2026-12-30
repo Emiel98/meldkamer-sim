@@ -1,31 +1,54 @@
-/** Voertuigen die een grote inzet van de brandweer sneller laten gaan: ademlucht, extra mensen en leiding. */
+/** Voertuigen die een inzet sneller laten gaan: ademlucht, extra mensen, leiding, een analyse van het ongeval. */
 import { LEIDING, type Vast } from './eenheden';
 import { type Melding, soort } from './meldingen';
 import { plus } from './regels';
-import { isLos, isSteun, type Steun, UITVOERING } from './uitvoering';
+import { isLos, isSteun, type Steun, type Steunbij, UITVOERING } from './uitvoering';
 import { VUUR } from './water';
 
 type Wie = Pick<Vast, 'rol' | 'type' | 'dienst'>;
 const steunVan = (v: Wie): Steun | undefined => (v.type && isSteun(v.type) ? v.type : undefined);
-/** Heeft dit voertuig bij dit soort melding iets te doen? Hangt alleen af van de soort, zodat het niets verklapt. */
-const past = (t: Steun, m: Melding): boolean =>
-  soort(m.soort[0]).dienst === 'br' &&
-  (UITVOERING[t].steun!.bij === 'br' || VUUR.includes(m.soort[0]) || m.soort[0] === 'stof');
+const doet = (v: Wie): boolean => !isLos(v) && !LEIDING.includes(v.rol);
+type Soortsleutel = Melding['soort'][0];
+interface Werk {
+  /** hierbij hoort het zeker */ soorten: (s: Soortsleutel) => boolean;
+  /** deze voertuigen doen het werk zelf */ telt: (v: Wie) => boolean;
+  /** hoort ook bij ander politiewerk, als er al zo'n team is */ volgt?: true;
+}
+const br = (v: Wie): boolean => v.dienst === 'br' && doet(v);
+const WERK: Record<Steunbij, Werk> = {
+  br: { soorten: (s) => soort(s).dienst === 'br', telt: br },
+  vuur: { soorten: (s) => VUUR.includes(s) || s === 'stof', telt: br },
+  me: { soorten: (s) => s === 'rellen' || s === 'groep', telt: (v) => v.rol === 'ME' && doet(v), volgt: true },
+  at: { soorten: (s) => s === 'gewapend', telt: (v) => v.rol === 'AT' && doet(v), volgt: true },
+  weg: {
+    soorten: (s) => ['verkeer', 'bekneld', 'zwaar', 'meer'].includes(s),
+    telt: (v) => v.dienst === 'po' && doet(v),
+  },
+  zoek: {
+    soorten: (s) => ['vermist', 'kindkwijt', 'zoekbos'].includes(s),
+    telt: (v) => v.dienst === 'po' && doet(v) && !steunVan(v),
+  },
+};
+/** Heeft dit voertuig hier iets te doen? Hangt alleen af van de soort en van wie erheen gaat, zodat het niets verklapt. */
+const past = (t: Steun, m: Melding, mee: Wie[]): boolean => {
+  const w = WERK[UITVOERING[t].steun!.bij],
+    s = m.soort[0];
+  return w.soorten(s) || (!!w.volgt && soort(s).dienst === 'po' && mee.some(w.telt));
+};
 /** Een bak doet hetzelfde als het hele voertuig, dus samen tellen ze één keer. */
 const GELIJK: Partial<Record<Steun, Steun>> = { BA: 'AD', BC: 'CO' };
 const werk = (t: Steun): Steun => GELIJK[t] ?? t;
-/** Is dit voertuig hier op zijn plaats? Van elke soort helpt er één. */
-export const steunt = (m: Melding, al: Wie[], ik: Wie): boolean => {
+/** Is dit voertuig hier op zijn plaats? Van elke soort helpt er één. `mee` is iedereen die bij de melding hoort. */
+export const steunt = (m: Melding, al: Wie[], ik: Wie, mee = al): boolean => {
   const t = steunVan(ik);
-  return !!t && past(t, m) && !al.some((x) => steunVan(x) && werk(steunVan(x)!) === werk(t));
+  return !!t && past(t, m, mee) && !al.some((x) => steunVan(x) && werk(steunVan(x)!) === werk(t));
 };
-/** Zoveel van het werk blijft over. Het telt pas als er genoeg brandweervoertuigen aan het werk zijn. */
+/** Zoveel van het werk blijft over. Het telt pas als er genoeg anderen aan het werk zijn. */
 export function steunMaal(m: Melding, l: Wie[]): number {
-  const n = l.filter((v) => v.dienst === 'br' && !isLos(v) && !LEIDING.includes(v.rol)).length;
   const telt = new Map<Steun, number>();
   for (const v of l) {
     const t = steunVan(v);
-    if (!t || !past(t, m) || n < plus()[`${t}Vanaf`]) continue;
+    if (!t || !past(t, m, l) || l.filter(WERK[UITVOERING[t].steun!.bij].telt).length < plus()[`${t}Vanaf`]) continue;
     telt.set(werk(t), Math.max(telt.get(werk(t)) ?? 0, plus()[`${t}Snel`]));
   }
   return [...telt.values()].reduce((a, x) => a * (1 - x / 100), 1);

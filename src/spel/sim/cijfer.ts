@@ -500,7 +500,7 @@ export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
       na = tekort(nodig, [...nu, ...rollenVan(v)]).reduce((n, x) => n + x.n, 0);
     nu.push(...rollenVan(v));
     if (na < mist) mist = na;
-    else if (steunt(m, gehad, v)) gehad.push(v);
+    else if (steunt(m, gehad, v, er)) gehad.push(v);
     else if (!LEIDING.includes(rol) && rol !== 'RR' && rol !== 'MMT' && rol !== 'HEP')
       uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
   }

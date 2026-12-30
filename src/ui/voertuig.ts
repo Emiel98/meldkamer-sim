@@ -288,6 +288,20 @@ const hond = (x: number, y: number, m = 1): S =>
 /** Een auto die iets kleiner staat, zodat er een hond naast past. */
 const metHond = (a: S): S => svg`<g transform="translate(-6 15.500) scale(.825)">${a}</g>${hond(157, 34)}`;
 
+/** Een auto of bus die iets kleiner staat, met rechts ervoor wat de ploeg bij zich heeft. */
+const met = (a: S, op: S): S => svg`<g transform="translate(-7 19) scale(.785)">${a}</g>${op}`;
+/** Een fiets van de politie, met een tas achterop. */
+const fiets = (x: number, y: number, k: string): S => {
+  const band = (cx: number): S =>
+    svg`<circle cx=${cx} cy="0" r="10" fill="none" stroke="#0a1016" stroke-width="4.200" /><circle cx=${cx} cy="0" r="10" fill="none" stroke="#55636f" stroke-width="1.200" />${lijn(`M${cx - 9} 0h18M${cx} -9v18M${cx - 6.4} -6.400l12.800 12.800M${cx + 6.4} -6.400l-12.800 12.800`, '#aab4bc', 0.7)}<circle cx=${cx} cy="0" r="1.800" fill="#dfe8ee" />`;
+  return svg`<g transform=${`translate(${x} ${y}) scale(.9)`}><ellipse cx="15" cy="12.500" rx="28" ry="2.600" fill="#000" opacity=".38" />${band(0)}${band(31)}${lijn('M0 0 9-15 24-17M12 0 9-15M12 0 24-17M0 0H12', '#0a1016', 4.6)}${lijn('M0 0 9-15 24-17M12 0 9-15M12 0 24-17M0 0H12', k, 2.8)}${lijn('M31 0 23-22', '#8fa0ac', 2.6)}${lijn('M23-22q1-3 6-2.500', '#1a232b', 3)}${lijn('M9-15 7.500-20', '#8fa0ac', 2.4)}${lijn('M3-20.500h9', '#0a1016', 4)}<circle cx="12" cy="0" r="3.200" fill="#8fa0ac" />${lijn('M12 0l3 5M13 5.500h5', '#8fa0ac', 1.8)}${vlak('M-9-15h11q2 0 2 2v7q0 2-2 2H-9z', B)}${vlak('M-9-11.500H4v2.500H-9z', '#fff')}${flits(26, -20)}</g>`;
+};
+/** Een meetinstrument op drie poten. */
+const meter = (x: number): S =>
+  svg`<ellipse cx=${x} cy="89" rx="15" ry="2.400" fill="#000" opacity=".38" />${lijn(`M${x} 52 ${x - 12} 88M${x} 52 ${x + 12} 88M${x} 52V86`, '#0a1016', 4)}${lijn(`M${x} 52 ${x - 12} 88M${x} 52 ${x + 12} 88M${x} 52V86`, '#f0b429', 2.4)}${vlak(`M${x - 6} 48h12v5h-12z`, '#3a4853')}<rect x=${x - 8} y="33" width="16" height="16" rx="3" fill="#f4f7f9" stroke="#0a1016" stroke-width="1" />${vlak(`M${x - 8} 38h16v3h-16z`, B)}<circle cx=${x + 6} cy="44.500" r="3.400" fill=${RUIT} stroke="#8fb4cc" stroke-width="1" />${lijn(`M${x - 4} 33v-4h8v4`, '#3a4853', 2)}`;
+const pion = (x: number): S =>
+  svg`${vlak(`M${x - 6} 86h12v3h-12z`, '#0a1016')}${vlak(`M${x - 4.5} 86 ${x - 1.2} 71h2.400L${x + 4.5} 86z`, O)}${vlak(`M${x - 3.2} 80l.900-4h4.600l.900 4z`, '#fff')}`;
+
 const motor = (k: string, baan: string): S =>
   svg`${schaduw(103, 66)}${wiel(56, 15)}${wiel(150, 15)}${lijn('M56 73 84 62M150 73 134 34', '#8fa0ac', 4.5)}${vlak('M78 58h44l8 14q-6 8-20 8H90q-10 0-12-22z', '#2b343c')}${vlak('M96 62h18v12H96z', '#6d7b86')}${vlak('M88 78h-34v-4h34z', '#aab4bc')}${vlak('M62 50 98 48 112 38Q126 30 138 34L146 46Q148 56 138 62L112 64 98 58 66 57z', k)}${lijn('M72 53.500 100 53l14-7', baan, 4)}${lijn('M118 55l16-6', O, 3)}${vlak('M134 34 124 12q8 0 14 10l4 13z', '#8fb4cc', 0.75)}${vlak('M34 40h26q3 0 3 3v14q0 3-3 3H38q-4 0-4-4z', k)}${vlak('M34 47h29v5H34z', baan)}${flits(36, 34)}${flits(137, 28)}<path d="M143 44l6 3-2 7-6-2z" fill="#f7fbff" stroke="#51616d" stroke-width=".8" />${lijn('M88 45 106 52 100 70 110 72', '#1a232b', 9)}${vlak('M78 48Q74 30 86 20L100 21Q104 34 100 48z', '#e4ec3a')}${vlak('M77 38 102 36v4L77 42z', '#dfe8ee')}${lijn('M95 26 108 36 124 32', '#e4ec3a', 7)}${lijn('M122 32.500 127 32', '#1a232b', 6)}<circle cx="94" cy="11" r="9" fill="#f4f7f9" stroke="#8fa0ac" stroke-width=".8" />${vlak('M95 8h8.500q1 4-1 7H95z', RUIT)}`;
 const heli = (k: string, k2: string, op: S): S =>
@@ -434,6 +448,49 @@ const SOORT: Record<Uitvoering, S> = {
   ),
   AB: bus(W, politie, svg`${tralies(20, 18)}${tralies(42, 12)}${lijn('M66 28h30M66 33h30M66 38h30', '#5d6b76', 1.8)}`),
   AE: bus('#2b3f58', stil, svg`${tralies(16, 38)}${tralies(62, 38)}`, { zwaai: false }),
+  // De fiets staat klaar naast de bus.
+  BT: met(
+    bus(W, politie, svg`${ruit(16, 38)}${ruit(62, 38)}${lijn('M18 11h78M26 11V7M88 11V7', '#5d6b76', 2)}`),
+    fiets(160, 78.5, W),
+  ),
+  // Hoog op grove banden, met een luchthapper, lampen op het dak en een lier.
+  TW: svg`${lijn('M146 40V2h6', '#0a1016', 5)}${lijn('M146 40V2h6', '#8fa0ac', 2.6)}${auto(HOOG, W, politie, svg`${lijn('M26 11h42M30 15v-4M64 15v-4', '#3a4853', 2.6)}${vlak('M30 4h30v6H30z', '#c99a2e')}${lijn('M38 4v6M52 4v6', '#7a5a14', 1.4)}<circle cx="110" cy="10" r="3.600" fill="#fff6d0" stroke="#51616d" /><circle cx="119" cy="12" r="3.600" fill="#fff6d0" stroke="#51616d" />${lijn('M60 78H134', '#0a1016', 5)}${lijn('M62 77H132', '#6d7b86', 2)}`)}${stoot}`,
+  // Een rijdend kantoor: hoog dak, mast, luifel en een plattegrond achter het raam.
+  MC: bus(
+    W,
+    politie,
+    svg`${ruit(16, 38, 18, 26)}${vlak('M62 16h38v32H62z', '#dfe5e9')}${vlak('M65 19h32v24H65z', '#0f3a5a')}${lijn('M65 34l9-6 8 5 15-9M76 19v24', '#5aa7e8', 1.6)}<circle cx="82" cy="33" r="2.600" fill=${R} /><circle cx="90" cy="28" r="2.600" fill="#ffb13b" />${vlak('M60 11h42l3 5H57z', B)}${lijn('M36 8V-3M36 0l-7-4M36 0l7-4', '#cfd8df', 2.2)}${lijn('M66 8v-2', '#8fa0ac', 3)}${lijn('M56 0q10 9 20-2', '#dfe8ee', 3)}`,
+    { hoog: true, achter: false },
+  ),
+  AC: auto(
+    HOOG,
+    '#43525e',
+    stil,
+    svg`${lijn('M34 14 29 1M46 14 42 3', '#cfd8df', 1.8)}${lijn('M58 13h34', '#5d6b76', 2.6)}${vlak('M98 48h38v9H98z', '#11181e')}${lijn('M103 52.500h28', '#dfe8ee', 1.8)}${stoot}`,
+    false,
+  ),
+  // Het rolluik staat open: schilden, een ladder en een stormram.
+  AM: kast(
+    '#39454f',
+    svg`${vlak('M16 21h60v34H16z', '#0d141a')}${lijn('M16 22.500h60', '#8fa0ac', 3)}${vlak('M20 28h12q2 0 2 2v23H18V30q0-2 2-2z', '#1f2a33')}${vlak('M21 31h10v6H21z', '#8fb4cc', 0.8)}${lijn('M22 44h8', '#dfe8ee', 2)}${vlak('M39 28h12q2 0 2 2v23H37V30q0-2 2-2z', '#1f2a33')}${vlak('M40 31h10v6H40z', '#8fb4cc', 0.8)}${lijn('M41 44h8', '#dfe8ee', 2)}${lijn('M58 34h15M58 34v4M66 34v4', '#aab4bc', 1.6)}${lijn('M58 46h13', R, 6)}${lijn('M61 42v-3h6v3', '#dfe8ee', 1.8)}${luik(82, 46, 21, 34)}${ladder(20, 126)}`,
+    { baan: stil },
+  ),
+  AO: auto(
+    STATION,
+    '#8d99a3',
+    stil,
+    svg`${lijn('M30 23l-5-12', '#aab4bc', 1.6)}${lijn('M36 20.500h52', '#5d6b76', 2.4)}`,
+    false,
+  ),
+  // Meet het ongeval op, met pionnen op de weg.
+  VA: met(
+    bus(
+      W,
+      politie,
+      svg`${ruit(16, 38)}${vlak('M62 22h38v24H62z', W)}${vlak('M66 25h30v18H66z', '#0d151b')}${lijn('M70 39l8-9 6 5 8-7', '#ffae2b', 2)}`,
+    ),
+    svg`${meter(168)}${pion(190)}${pion(149)}`,
+  ),
   // Twee ruiters, want het is altijd een groep.
   BB: svg`${schaduw(100, 88)}<g transform="translate(64 14) scale(.8)">${paard('#5c3a22', '#2a1c14')}</g><g transform="translate(-30 15) scale(.83)">${paard('#8d5a34', '#33231a')}</g>`,
   MA: auto(

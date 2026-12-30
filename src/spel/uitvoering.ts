@@ -27,9 +27,12 @@ export type Natte =
 export type Crash = 'CT' | 'CK' | 'CX';
 /** Voertuigen van de politie en de marechaussee. */
 export type Ziek = 'IC' | 'TA' | 'GB';
-export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
-/** Maken een grote inzet van de brandweer sneller, zie `steun.ts`. */
-export type Steun = 'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL' | 'BA' | 'BC';
+export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BT' | 'TW' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
+/** Maken een inzet sneller, zie `steun.ts`. */
+export type Steun =
+  'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL' | 'BA' | 'BC' | 'BT' | 'MC' | 'AC' | 'AM' | 'AO' | 'VA';
+/** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval of een zoektocht. */
+export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek';
 /** De bakken voor een haakarmvoertuig. */
 export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC';
 export type Uitvoering =
@@ -71,10 +74,10 @@ export interface Uitvoerdata {
   /** rijdt anders dan de gewone soort */ rijdt?: Wagensoort;
   /** doet het werk van zijn soort niet, en vraagt dus ook die opleiding niet */ los?: true;
   /** alleen als losse bak te koop, niet als heel voertuig */ bak?: true;
-  /** zoveel procent sneller klaar, vanaf zoveel brandweervoertuigen, bij brand en gevaarlijke stoffen of bij alles van de brandweer */ steun?: {
+  /** zoveel procent sneller klaar, vanaf zoveel voertuigen die het werk doen */ steun?: {
     snel: number;
     vanaf: number;
-    bij: 'vuur' | 'br';
+    bij: Steunbij;
   };
 }
 export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
@@ -393,6 +396,120 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     uitruk: 90,
     cel: 2,
   },
+  BT: {
+    rol: 'NH',
+    naam: 'Biketeambus',
+    kort: 'BIKE',
+    uitleg: 'Agenten stappen ter plaatse op de fiets. Zo is een vermiste eerder gevonden.',
+    prijs: 11000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 15,
+    steun: { snel: 10, vanaf: 1, bij: 'zoek' },
+  },
+
+  TW: {
+    rol: 'NH',
+    naam: 'Terreinwagen politie',
+    kort: 'TER',
+    uitleg: 'Heeft minder last van gladheid, regen en storm.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 15,
+    terrein: true,
+  },
+
+  MC: {
+    rol: 'ME',
+    naam: 'Commandovoertuig ME',
+    kort: 'MEC',
+    uitleg: 'Van hieruit krijgen de groepen van de ME hun opdrachten. Het werk is zo eerder klaar.',
+    prijs: 22000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 5,
+    uitruk: 240,
+    spec: 'ovdp',
+    met: 1,
+    los: true,
+    steun: { snel: 10, vanaf: 1, bij: 'me' },
+  },
+
+  AC: {
+    rol: 'AT',
+    naam: 'Commandant arrestatieteam',
+    kort: 'ATC',
+    uitleg: 'Leidt de actie van een arrestatieteam. Het werk is zo eerder klaar.',
+    prijs: 14000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 4,
+    uitruk: 120,
+    spec: 'at',
+    met: 1,
+    los: true,
+    steun: { snel: 10, vanaf: 1, bij: 'at' },
+  },
+
+  AM: {
+    rol: 'AT',
+    naam: 'Materiaalwagen arrestatieteam',
+    kort: 'ATM',
+    uitleg: 'Brengt schilden, ladders en spullen om een deur te openen. Het werk is zo eerder klaar.',
+    prijs: 18000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 180,
+    spec: 'at',
+    met: 1,
+    los: true,
+    rijdt: 'zwaar',
+    steun: { snel: 10, vanaf: 1, bij: 'at' },
+  },
+
+  AO: {
+    rol: 'AT',
+    naam: 'Operator arrestatieteam',
+    kort: 'ATO',
+    uitleg: 'Een extra lid van het arrestatieteam in een eigen auto. Het werk is zo eerder klaar.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 90,
+    spec: 'at',
+    met: 1,
+    los: true,
+    steun: { snel: 5, vanaf: 1, bij: 'at' },
+  },
+
+  VA: {
+    rol: 'ME',
+    naam: 'Verkeersongevallenanalyse',
+    kort: 'VOA',
+    uitleg: 'Meet en fotografeert een ongeval. De weg is zo eerder vrij.',
+    prijs: 13000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 120,
+    spec: 'verkeer',
+    met: 1,
+    los: true,
+    steun: { snel: 10, vanaf: 1, bij: 'weg' },
+  },
+
   BB: {
     rol: 'ME',
     naam: 'Politie te paard',
@@ -868,4 +985,4 @@ export const isZiek = (u: Uitvoering): u is Ziek => UITVOERING[u].rol === 'AMB';
 export const tePaard = (u?: Uitvoering): boolean => u === 'BB';
 /** Politie die iemand mee kan nemen. Op een paard kan dat niet. */
 export const isBlauw = (u: Uitvoering): u is Blauw =>
-  !tePaard(u) && ['NH', 'VK', 'HG', 'ME', 'AT'].includes(UITVOERING[u].rol);
+  !tePaard(u) && !UITVOERING[u].los && ['NH', 'VK', 'HG', 'ME', 'AT'].includes(UITVOERING[u].rol);

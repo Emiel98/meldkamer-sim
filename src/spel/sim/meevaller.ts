@@ -44,8 +44,8 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
     // Elke patiënt heeft een eigen ambulance nodig, ook de tweede.
     if (pat.length && ['AMB', 'ZA'].includes(rol)) continue;
     const erbij = rollenVan(vast(x));
-    // Ademlucht en extra mensen zijn bij werk van de brandweer welkom, van elk één.
-    if (steunt(melding(z.m), [...er, ...bij].map(vast), vast(x))) {
+    // Wie het werk sneller maakt, is welkom; van elke soort één.
+    if (steunt(melding(z.m), [...er, ...bij].map(vast), vast(x), [...er, ...komt].map(vast))) {
       bij.push(x);
       continue;
     }

@@ -684,7 +684,14 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       praat(s, e, 'Wij helpen hier mee, dan is het werk eerder klaar.', { incident: i.id });
     else if (rol === 'AMB' && !m.rit && pat.some((p) => p.mee && p.status === 'plaats'))
       praat(s, e, 'Wij helpen hier mee met de patiënt, dan kan de ambulance eerder weg.', { incident: i.id });
-    else if (steunt(m, hier, ik))
+    else if (
+      steunt(
+        m,
+        hier,
+        ik,
+        i.eenheden.map((id) => vast(id)),
+      )
+    )
       praat(
         s,
         e,
