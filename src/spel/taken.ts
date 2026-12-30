@@ -39,3 +39,6 @@ export const oudeWerkplek = (v: unknown): Taak[] | null =>
           : v === 'Uitgifte ambulance'
             ? ['am']
             : null;
+
+/** Waar een speler begint: bij de telefoon als hij opneemt, anders bij de incidenten. */
+export const beginscherm = (taken: Taak[]): 1 | 2 => (taken.includes('bel') ? 1 : 2);

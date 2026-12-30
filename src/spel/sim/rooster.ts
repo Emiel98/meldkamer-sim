@@ -281,6 +281,16 @@ function kies(s: Spel, cat: Cat, t: number): void {
   }
   // Op een bijzondere avond of bij slecht weer komen de meldingen die daarbij horen het vaakst.
   let pot = keuzeOp(s, t, (m) => catVan(m) === cat);
+  // Een soort met weinig meldingen, zoals vervoer, zou op hoge snelheid steeds dezelfde geven.
+  const pas = pasGeweest(s);
+  if (pot.length && pot.every(pas)) {
+    const ander = keuzeOp(
+      s,
+      t,
+      (m) => !pas(m) && !isKm(m) && !m.jacht && perUur(s.belasting, catVan(m), uurNu(s, t)) > 0,
+    );
+    if (ander.length) pot = ander;
+  }
   const km = pot.filter(isKm);
   if (km.length) {
     // Zo vaak als het beheer wil is het er een voor de marechaussee. Wie geen kazerne heeft, merkt hier niets van.
@@ -305,6 +315,12 @@ const RITTIJD = 2700;
 const ONTHOUD = 400;
 /** Uit zoveel laatste meldingen komt niet meteen weer dezelfde soort, zodat er geen drie vogels achter elkaar gewond zijn. */
 const LAATSTE = 8;
+/** Zoveel meldingen moeten er tussen zitten voordat precies dezelfde terugkomt, als er iets anders kan. */
+const TERUG = 60;
+const pasGeweest = (s: Spel): ((m: Melding) => boolean) => {
+  const l = new Set(s.recent.slice(-TERUG));
+  return (m) => l.has(m.id);
+};
 function anders(s: Spel, pot: Melding[]): Melding[] {
   const net = new Set(s.recent.slice(-LAATSTE).map((x) => vindMelding(x)?.soort[0])),
     l = pot.filter((m) => !net.has(m.soort[0]));
@@ -324,7 +340,8 @@ function langstGeleden(s: Spel, pot: Melding[]): Melding[] {
 
 /** Een andere melding die nu wel kan, voor als alles op het rooster moet wachten. Zo blijft het niet stil terwijl een dienst niets doet. */
 export function anderNu(s: Spel, kan: (m: Melding) => boolean): Spel['rooster'][number] | undefined {
-  const pot = keuzeOp(s, s.tijd, (m) => !m.jacht && kan(m));
+  const pas = pasGeweest(s),
+    pot = keuzeOp(s, s.tijd, (m) => !m.jacht && !pas(m) && kan(m));
   if (!pot.length) return undefined;
   const l = langstGeleden(s, pot);
   zetKlaar(s, l[Math.floor(kans(s) * l.length)], s.tijd);

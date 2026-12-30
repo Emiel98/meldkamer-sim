@@ -538,6 +538,8 @@ describe('hierna: een bezige eenheid krijgt alvast zijn volgende melding', () =>
         {
           duur: 99999,
           drukte: 'rustig',
+          // Een vaste dag, want de dag bepaalt mee wat er onderweg gebeurt. Anders slaagt deze test niet elke dag.
+          datum: '2026-12-29',
           begin: 13 * 3600,
           opties: { spraak: false, pager: false, uitmelden: false, zorg: 'auto' },
         },

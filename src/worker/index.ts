@@ -2,7 +2,7 @@
  * Server van Meldkamer. Levert het spel en rekent routes uit tussen vaste plaatsen.
  * Hier staat niets in dat geld kan kosten: geen AI en geen betaalde dienst. Alles wat een gratis dienst van een ander belast, heeft een grens per dag en per bezoeker.
  */
-import { eenKeer, inRij } from './rij';
+import { eenKeer, inRij, ligtEruit } from './rij';
 import { STANDAARDPLUS } from '../spel/plus';
 import { beheerderVan } from './beheerders';
 import { vlak } from '../spel/zoek';
@@ -342,6 +342,7 @@ async function route(
     nogEven = (t: string): Response =>
       new Response(t, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
   if (!mag) return vroeger ? nogEven(vroeger) : json({ fout: 'Log eerst in.' }, 401);
+  if (ligtEruit()) return vroeger ? nogEven(vroeger) : json({ fout: 'De routedienst doet het even niet.' }, 503);
   if (!(await mag())) return vroeger ? nogEven(vroeger) : json({ fout: DRUK }, 429);
   const berg = async (k: string, t: string): Promise<void> => {
     if (k === sleutel) onthoud(k, t);

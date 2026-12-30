@@ -5,7 +5,7 @@ import { gebruik } from '../src/spel/kamer';
 import { KMKAMER } from '../src/spel/kmproef';
 import { schat } from '../src/spel/route';
 import { doe, nieuwSpel, portoVoor, punten, takenVan, vrij, wieDoet, type Incident, type Spel } from '../src/spel/sim';
-import type { Taak } from '../src/spel/taken';
+import { beginscherm, type Taak } from '../src/spel/taken';
 import { isKmar } from '../src/spel/uitvoering';
 
 const R = (a: string, b: string) => schat(a, b);
@@ -34,6 +34,11 @@ describe('uitgifte marechaussee', () => {
     expect(['1', '2', '3', '4', '5'].map((w) => takenVan(s, w))).toEqual([['bel'], ['po'], ['km'], ['br'], ['am']]);
     doe(s, { d: 'werkplek', wie: '3' }, R);
     expect(takenVan(s, '2')).toEqual(['po', 'km']);
+  });
+  it('begint bij de telefoon als je opneemt, en anders bij de incidenten', () => {
+    expect(beginscherm(['bel', 'po'])).toBe(1);
+    expect(beginscherm(['am'])).toBe(2);
+    expect(beginscherm(['po', 'km', 'br'])).toBe(2);
   });
   it('laat een stroomstoring over aan wie belt, daar hoeft geen voertuig heen', () => {
     const s = begin(['bel'], ['po'], ['km'], ['br'], ['am']);

@@ -4,6 +4,8 @@ import { bouw, decodeer, type Route, type RouteData, type Routes } from '../spel
 const klaar = new Map<string, Route>(),
   bezig = new Set<string>(),
   mislukt = new Map<string, number>();
+/** Tot dan vragen we niets: de routedienst ligt eruit of heeft het te druk. */
+let rustTot = 0;
 let bijNieuw: () => void = () => {},
   kamer = '';
 /** Een eigen meldkamer heeft eigen plaatsen, dus ook eigen routes. */
@@ -23,13 +25,14 @@ export const routes: Routes = (van, naar) => {
   if (r) return r;
   if (van === naar || van.startsWith('buur-') || naar.startsWith('buur-')) return null;
   // Niet te veel tegelijk, de routedienst is openbaar.
-  if (bezig.size < 6 && !bezig.has(k) && (mislukt.get(k) ?? 0) < Date.now()) {
+  if (bezig.size < 6 && Date.now() >= rustTot && !bezig.has(k) && (mislukt.get(k) ?? 0) < Date.now()) {
     bezig.add(k);
     const hier = kamer;
     fetch(
       `/api/route?van=${encodeURIComponent(van)}&naar=${encodeURIComponent(naar)}&v=2${kamer ? `&kamer=${encodeURIComponent(kamer)}` : ''}`,
     )
       .then(async (x) => {
+        if (x.status === 429 || x.status === 503) rustTot = Date.now() + 60000;
         if (!x.ok) throw new Error(String(x.status));
         const d = (await x.json()) as RouteData;
         if (hier !== kamer) return;

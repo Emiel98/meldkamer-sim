@@ -55,7 +55,7 @@ import {
   vrij,
 } from '../spel/sim';
 import { vast, vloot } from '../spel/eenheden';
-import { taakTekst, TAKEN, type Taak } from '../spel/taken';
+import { beginscherm, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import type { Stem } from '../spel/uitspraak';
 import { vulAan } from '../spel/geheim';
 import { type Gekozen, houdOpen, Ontvanger, Zender, type Lap } from '../spel/sync';
@@ -94,6 +94,7 @@ import {
   keur,
   lees,
   mijnTaken,
+  naarScherm,
   opActie,
   rolTekst,
   samen,
@@ -616,6 +617,16 @@ function verbindSamen(code: string): void {
                 `${samen.van || 'De leider'} koos wat jij doet: ${(nu.taken ? taakTekst(nu.taken, groepenHier(st.s).includes('km')) : nu.rol).toLowerCase()}.`,
               );
             else if (was?.vast && nu && !nu.vast && !nu.baas) nieuws('Je mag weer zelf kiezen wat je doet.');
+            // Wie de telefoon niet meer doet, ziet meteen de incidenten waar hij iemand heen moet sturen.
+            const doet = (l?: { taken?: Taak[] }): Taak[] => l?.taken ?? TAKEN;
+            if (
+              nu &&
+              ui.scherm === 1 &&
+              beginscherm(doet(was)) === 1 &&
+              beginscherm(doet(nu)) === 2 &&
+              !(st.s && gesprekNu(st.s, st.ik))
+            )
+              naarScherm(2);
           }
           samen.leden = d.leden;
           samen.openbaar = d.openbaar;
@@ -648,7 +659,7 @@ function verbindSamen(code: string): void {
               (keur.volumeEffecten ?? 100) / 100,
             );
             void geluid.laadEigen();
-            ui.scherm = 1;
+            ui.scherm = beginscherm(mijnTaken(s));
           }
           if (wilLeiden) {
             wilLeiden = false;

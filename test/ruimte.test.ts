@@ -5,7 +5,8 @@ import { groepVan } from '../src/spel/groep';
 import { KMKAMER } from '../src/spel/kmproef';
 import { melding, MELDINGEN } from '../src/spel/meldingen';
 import { schat, type Routes } from '../src/spel/route';
-import { allesVol, dienstenVan, doe, nieuwSpel, ruimte, stap, werk, type Spel } from '../src/spel/sim';
+import { allesVol, dienstenVan, doe, nieuwSpel, ruimte, stap, wachtrij, werk, type Spel } from '../src/spel/sim';
+import { rijVol } from '../src/spel/sim/ruimte';
 
 /** Je krijgt per dienst hooguit één melding meer dan je voertuigen hebt. */
 vi.setConfig({ testTimeout: 60_000 });
@@ -183,5 +184,43 @@ describe('wie telt voor de drukte', () => {
       km = KMKAMER.eenheden.filter((e) => groepVan(e) === 'km' && !['OVDP', 'HG'].includes(e.rol)).length;
     expect(w.km.max).toBe(km + 1);
     expect(dienstenVan(melding('kmscooter'))).toEqual(['km']);
+  });
+});
+
+describe('de rij aan de telefoon', () => {
+  const beller = (s: Spel, id: string, lijn: '112' | 'politie', wacht: number): void => {
+    s.gesprekken.push({ id, zaak: 'x', lijn, status: 'belt', begon: s.tijd - wacht } as Spel['gesprekken'][number]);
+  };
+  it('laat 112 voorgaan, maar niet op iemand die al lang wacht', () => {
+    const s = dienst(korps(3, 2, 2), 3);
+    s.gesprekken = [];
+    beller(s, 'rustig', 'politie', 20);
+    beller(s, 'spoed', '112', 5);
+    expect(wachtrij(s).map((g) => g.id)).toEqual(['spoed', 'rustig']);
+    s.gesprekken[0].begon = s.tijd - 80;
+    expect(wachtrij(s).map((g) => g.id)).toEqual(['rustig', 'spoed']);
+  });
+  it('zet geen nieuwe beller in de rij als er al iemand lang wacht', () => {
+    const s = dienst(korps(3, 2, 2), 3);
+    s.gesprekken = [];
+    beller(s, 'a', '112', 20);
+    beller(s, 'b', '112', 5);
+    expect(rijVol(s)).toBe(false);
+    s.gesprekken[0].begon = s.tijd - 80;
+    expect(rijVol(s)).toBe(true);
+  });
+  it('geeft op hoge snelheid niet steeds dezelfde melding', () => {
+    const s = dienst(korps(28, 12, 22), 7),
+      l: string[] = [];
+    let was = new Set<string>();
+    for (let t = 0; t < 900; t++) {
+      stap(s, 1, R);
+      for (const z of Object.values(s.zaken)) if (!was.has(z.id)) l.push(z.m);
+      was = new Set(Object.keys(s.zaken));
+      neemAlles(s);
+    }
+    const los = l.filter((m) => m !== 'achtervolging');
+    expect(los.length).toBeGreaterThan(20);
+    expect(new Set(los).size).toBe(los.length);
   });
 });

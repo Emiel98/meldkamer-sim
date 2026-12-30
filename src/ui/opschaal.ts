@@ -175,7 +175,7 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-29p';
+export const NIEUWS = '2026-12-30a';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
@@ -183,12 +183,16 @@ const CREDITNIEUWS: [string, string] = [
 ];
 export const NIEUW: [string, string][] = [
   [
+    'Minder vaak dezelfde melding',
+    'Speel je op hoge snelheid, dan kreeg je soms een paar keer achter elkaar hetzelfde vervoer. Er zitten nu veel meer andere meldingen tussen.',
+  ],
+  [
     'Samen spelen: ieder zijn eigen voertuigen',
     'Doe je alleen de uitgifte ambulance, dan stuur je geen politie meer, en andersom. Je kunt een voertuig van een ander nog wel iets vragen.',
   ],
   [
     'Minder lange rij aan de telefoon',
-    'Wachten er al genoeg bellers, dan komt er even geen nieuwe melding bij. Een melding voor drie auto’s telt nu ook als drie. Een hoogwerker of een hondengeleider zorgt ook niet meer voor extra meldingen.',
+    'Wachten er al genoeg bellers, of wacht er iemand al lang, dan komt er even geen nieuwe melding bij. Wie lang wacht op de politielijn of zorglijn, schuift naar boven. Een melding voor drie auto’s telt nu ook als drie. Een hoogwerker of een hondengeleider zorgt ook niet meer voor extra meldingen.',
   ],
   [
     'Samen spelen: iemand voor de marechaussee',

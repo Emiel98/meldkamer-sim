@@ -6,6 +6,7 @@ import { melding, type Melding } from '../meldingen';
 import type { Prio } from '../route';
 import { vrijOver } from './alarm';
 import { plus } from '../regels';
+import { wachtLang } from './bellers';
 import { looptAf, takenVan } from './basis';
 import { samen, tekort } from './kiezen';
 import { anderNu, opTijd } from './rooster';
@@ -39,6 +40,9 @@ const vraagt = (m: Melding, d: Groep, heb: Set<Nodigrol>): number =>
     const rol = x.rol.find((q) => heb.has(q));
     return rol && TELT.includes(rol) && nodigGroep(rol) === d ? n + x.n : n;
   }, 0);
+/** Hoe zwaar een melding meetelt. Hooguit voor wat je zelf hebt, want de rest komt van de buren. */
+const last = (m: Melding, d: Groep, heb: Set<Nodigrol>, max: number): number =>
+  Math.max(1, Math.min(vraagt(m, d, heb), max - EXTRA));
 /** De zaken die nu nog werk vragen. Wat is afgehandeld en alleen nog dicht moet, telt niet. */
 function bezig(s: Spel): Set<string> {
   const uit = new Set<string>();
@@ -52,10 +56,11 @@ function bezig(s: Spel): Set<string> {
   return uit;
 }
 
-/** Wacht er al genoeg aan de telefoon? Hoe meer spelers opnemen, hoe meer er mogen wachten. */
+/** Wacht er al genoeg aan de telefoon, of wacht er iemand al lang? Hoe meer spelers opnemen, hoe meer er mogen wachten. */
 export function rijVol(s: Spel): boolean {
   const nemenOp = Object.keys(s.plekken).filter((k) => takenVan(s, k).includes('bel')).length;
-  return s.gesprekken.filter((g) => g.status === 'belt').length >= plus().belMax * Math.max(1, nemenOp);
+  const l = s.gesprekken.filter((g) => g.status === 'belt');
+  return l.length >= plus().belMax * Math.max(1, nemenOp) || (l.length > 1 && l.some((g) => wachtLang(s, g)));
 }
 
 interface Drukte {
@@ -84,8 +89,7 @@ export function werk(s: Spel): Record<Groep | 'los', Drukte> {
   for (const id of bezig(s)) {
     const m = melding(s.zaken[id].m),
       l = dienstenVan(m, heb);
-    // Een grote melding telt hooguit voor wat je zelf hebt, de rest komt van de buren.
-    for (const d of l) uit[d].nu += Math.max(1, Math.min(vraagt(m, d, heb), uit[d].max - EXTRA));
+    for (const d of l) uit[d].nu += last(m, d, heb, uit[d].max);
     if (!l.length) uit.los.nu++;
   }
   return uit;
@@ -138,7 +142,7 @@ export function ruimte(s: Spel, m: Melding, st = standNu(s)): boolean {
   const l = dienstenVan(m, st.heb),
     { w } = st;
   return l.length
-    ? l.every((d) => w[d].nu < w[d].max) && opTijdDaar(s, m, st)
+    ? l.every((d) => w[d].nu + last(m, d, st.heb, w[d].max) <= w[d].max) && opTijdDaar(s, m, st)
     : w.los.nu < w.los.max && !allesVol(s, w);
 }
 

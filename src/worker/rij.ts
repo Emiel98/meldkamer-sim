@@ -6,17 +6,32 @@ const TUSSEN = 250;
 const LANGST = 12_000;
 const POGINGEN = 3;
 let volgende = 0;
+/** Ligt de dienst eruit, dan vragen we een tijdje niets. Anders wacht iedereen voor niets en raakt het dagmaximum op. */
+const STUK = 60_000;
+let mis = 0,
+  stukTot = 0;
+export const ligtEruit = (): boolean => Date.now() < stukTot;
 
 /** Vraagt iets zodra het aan de beurt is. Is de dienst te druk, dan wacht iedereen even en komt er een nieuwe poging. */
 export async function inRij(doe: () => Promise<Response>): Promise<Response | null> {
   for (let n = 1; n <= POGINGEN; n++) {
+    if (ligtEruit()) return null;
     const nu = Date.now(),
       op = Math.max(nu, volgende);
     if (op - nu > LANGST) return null;
     volgende = op + TUSSEN;
     if (op > nu) await slaap(op - nu);
+    if (ligtEruit()) return null;
     const r = await doe().catch(() => null);
-    if (!r || (r.status !== 429 && r.status !== 503)) return r;
+    if (!r || (r.status >= 500 && r.status !== 503)) {
+      // Eén keer kan toeval zijn, twee keer achter elkaar niet.
+      if (++mis >= 2) stukTot = Date.now() + STUK;
+      return r;
+    }
+    if (r.status !== 429 && r.status !== 503) {
+      mis = 0;
+      return r;
+    }
     await r.body?.cancel().catch(() => {});
     volgende = Math.max(volgende, Date.now() + 1000 * n);
   }

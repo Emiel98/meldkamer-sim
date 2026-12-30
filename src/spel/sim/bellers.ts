@@ -127,10 +127,12 @@ export const vanAnder = (s: Spel, wie: string): Gesprek[] =>
   s.gesprekken.filter((g) => g.status === 'gesprek' && !g.chat && (g.door ?? EERST) !== wie);
 
 /** Volgorde waarin je opneemt: 112 en brandmelders eerst, daarna de zorglijn, en dan wie het langst wacht. */
-export const wachtrij = (s: Spel): Gesprek[] =>
-  s.gesprekken
-    .filter((g) => g.status === 'belt')
-    .sort((a, b) => Number(RUSTIG(a)) - Number(RUSTIG(b)) || a.begon - b.begon);
+export const wachtrij = (s: Spel): Gesprek[] => {
+  const later = (g: Gesprek): number => Number(RUSTIG(g) && !wachtLang(s, g));
+  return s.gesprekken.filter((g) => g.status === 'belt').sort((a, b) => later(a) - later(b) || a.begon - b.begon);
+};
+/** Wacht deze beller al zo lang dat hij straks ophangt? Dan gaat hij gelijk op met 112. */
+export const wachtLang = (s: Spel, g: Gesprek): boolean => s.tijd - g.begon > realismeRegels().ophang / 2;
 
 export const zegt = (s: Spel, g: Gesprek, w: Regel['w'], t: string): void => {
   g.regels.push({ id: ++s.volg, w, t });

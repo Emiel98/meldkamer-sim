@@ -41,6 +41,20 @@ describe('de rij voor routes', () => {
     const uit = await Promise.all(l);
     expect(uit.filter(Boolean)).toHaveLength(49);
   });
+  it('vraagt een minuut niets als de dienst eruit ligt', async () => {
+    let n = 0;
+    const vraag = () => inRij(async () => (n++, new Response('', { status: 521 })));
+    const l = [vraag(), vraag(), vraag(), vraag()];
+    await vi.advanceTimersByTimeAsync(3000);
+    await Promise.all(l);
+    expect(n).toBe(2);
+    expect(await vraag()).toBeNull();
+    expect(n).toBe(2);
+    await vi.advanceTimersByTimeAsync(60_000);
+    const weer = inRij(async () => new Response('ok'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect((await weer)?.status).toBe(200);
+  });
   it('haalt dezelfde route maar één keer op', async () => {
     const kast = new Map<string, string>();
     let n = 0;
