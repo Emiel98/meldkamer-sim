@@ -3,9 +3,10 @@ import { HANG, HANGERS, type Hang } from '../spel/aanhanger';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { repeat } from 'lit-html/directives/repeat.js';
-import { DIENST, ROL, ROLDIENST, ROLLEN, type Rol } from '../spel/eenheden';
+import { DIENST, type Dienst, ROL, ROLDIENST, ROLLEN, type Rol } from '../spel/eenheden';
 import { euro, GEWOON, OPLEIDING, wagenEis, wagenNaam, type Spec } from '../spel/korps';
-import { UITVOERING, uitvoeringenVan, type Uitvoering, tePaard } from '../spel/uitvoering';
+import { EIGEN, type Eigen, EIGENEN } from '../spel/diensten';
+import { eigenVan, UITVOERING, uitvoeringenVan, type Uitvoering, tePaard } from '../spel/uitvoering';
 import {
   PLOEGPAREN,
   PLUSBLAD,
@@ -42,14 +43,17 @@ LATENLOS.push(() => {
   fp = {};
   fn = {};
 });
-/** De voertuigen staan per dienst bij elkaar. De marechaussee heeft een eigen tabblad, al telt die mee als politie. */
-type Vloot = 'po' | 'br' | 'am' | 'km';
-const VLOOTNAAM: Record<Vloot, string> = { po: 'Politie', br: 'Brandweer', am: 'Ambulance', km: 'Marechaussee' };
+/** De voertuigen staan per dienst bij elkaar. Een dienst met eigen mensen heeft een eigen tabblad. */
+type Vloot = Dienst | Eigen;
+const VLOOTNAAM = {
+  ...DIENST,
+  ...Object.fromEntries(EIGENEN.map((e) => [e, EIGEN[e].naam])),
+} as Record<Vloot, string>;
 interface Wagensoort {
   rol: Rol;
   type?: Uitvoering;
 }
-const vlootVan = (x: Wagensoort): Vloot => (x.type && UITVOERING[x.type].kmar ? 'km' : ROLDIENST[x.rol]);
+const vlootVan = (x: Wagensoort): Vloot => eigenVan(x) ?? ROLDIENST[x.rol];
 const WAGENS: Wagensoort[] = ROLLEN.flatMap((rol) => [{ rol }, ...uitvoeringenVan(rol).map((type) => ({ rol, type }))]);
 const sleutel = (x: Wagensoort): Naamsleutel => x.type ?? x.rol;
 /** Alles wat er over één voertuig in te stellen is. */
@@ -286,7 +290,7 @@ export function extrabeheer(): TemplateResult {
           vloot = v;
         })}>${VLOOTNAAM[v]}<small>${WAGENS.filter((x) => vlootVan(x) === v).length} soorten</small></button>`,
     )}</nav>
-    <div class="vlootkop"><p class="in0">${vloot === 'km' ? 'De marechaussee staat op een eigen kazerne en telt bij een melding ook mee als politie. ' : ''}Tik op een voertuig om het aan te passen.</p><button class="knop" @click=${klik(
+    <div class="vlootkop"><p class="in0">${vloot === 'km' ? 'De marechaussee staat op een eigen kazerne en telt bij een melding ook mee als politie. ' : vloot in EIGEN ? 'Deze voertuigen staan op een eigen post, met eigen mensen. ' : ''}Tik op een voertuig om het aan te passen.</p><button class="knop" @click=${klik(
       () => {
         for (const x of ids)
           if (alle) open.delete(x);

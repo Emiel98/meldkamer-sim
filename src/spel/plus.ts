@@ -70,6 +70,7 @@ export type Plusgroep =
   | 'oefen'
   | 'platform'
   | 'kmar'
+  | 'eigen'
   | 'seizoen'
   | 'verhuis'
   | 'heli';
@@ -115,6 +116,12 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
     naam: 'Seizoensacties',
     uitleg: 'Hoe een speler iets vindt, zoals oliebollen. De dagen, het doel en de beloning staan bij Evenementen.',
     blad: 'verdienen',
+  },
+  eigen: {
+    naam: 'Diensten met een eigen post',
+    uitleg:
+      'Een speler opent een eigen post met eigen mensen. De prijzen van post, voertuigen en opleidingen staan bij Prijzen.',
+    blad: 'delen',
   },
   kmar: {
     naam: 'Marechaussee',
@@ -371,7 +378,7 @@ const STEUNBIJ: Record<Steunbij, [string, string]> = {
   vuur: ['Bij brand en gevaarlijke stoffen.', 'andere brandweervoertuigen'],
   me: ['Bij rellen, en waar de ME ook heen gaat.', 'groepen van de ME'],
   at: ['Bij gewapende verdachten, en waar een arrestatieteam ook heen gaat.', 'arrestatieteams'],
-  weg: ['Bij een ongeval met letsel.', 'andere politievoertuigen'],
+  weg: ['Bij een ongeval met letsel en bij bergen op de snelweg.', 'andere voertuigen van politie en Rijkswaterstaat'],
   zoek: ['Bij een vermissing.', 'andere politievoertuigen'],
   gewond: ['Bij meldingen waar veel gewonden kunnen zijn.', 'ambulances'],
   natuur: ['Bij een natuurbrand.', 'andere brandweervoertuigen'],
@@ -425,6 +432,12 @@ export const PLUSVELD = {
     oefenXp: getal('Ervaring per persoon', 'Een melding geeft ongeveer 7 punten.', 'stuks', 10, 0, 500),
     oefenDag: getal('Keer per dag', 'Voor elk voertuig.', 'stuks', 1, 1, 24),
     oefenPrijs: getal('Prijs', 'Per keer.', 'euro', 0, 0, 100000),
+  },
+  eigen: {
+    rwAan: aan(
+      'Steunpunten van Rijkswaterstaat te openen',
+      'Uit: wie er al een heeft, houdt die, met zijn voertuigen.',
+    ),
   },
   kmar: {
     kmAan: aan(

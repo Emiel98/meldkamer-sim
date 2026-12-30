@@ -128,6 +128,11 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
   - Zoeken en redden: tankautospuit USAR (telt ook als tankautospuit) en vrachtwagen USAR. Zij vragen de opleiding Zoeken en redden onder puin.
   - Sneller klaar, vanaf twee andere brandweervoertuigen: speurhondenbus (15%), personeelsbus (10%), motor (5%) en quad (5%).
   - In het beheer stel je bij **Acties, Extra** in hoe vaak zulke meldingen komen: **Meldingen voor bijzondere voertuigen**, standaard 12% van de meldingen van die dienst.
+- **Rijkswaterstaat en bergers:** open op de kaart een steunpunt van Rijkswaterstaat. Daar werken eigen mensen, met eigen rangen. Zij doen geen politiewerk.
+  - Weginspecteur, in een auto of op een motor: zet een rijstrook dicht en ruimt op. Vraagt de opleiding Weginspecteur.
+  - Bergingsvoertuig: voor auto's en busjes. Zware berger: ook voor vrachtwagens en bussen. Beide vragen de opleiding Voertuigen bergen.
+  - Signalisatievoertuig: werk op de weg is 15% sneller klaar, vanaf twee andere voertuigen van politie of Rijkswaterstaat.
+  - Meldingen voor hen komen alleen als je er de voertuigen voor hebt. In het beheer zet je de steunpunten aan of uit bij **Acties, Extra**. De prijs staat bij **Prijzen**.
 - **Bus oppervlakteredding:** telt als waterongevallenvoertuig. Hij vertrekt sneller en rijdt al met één duiker.
 - **Aanhangers:** tik in je korps op een voertuig om er een aanhanger voor te kopen: dompelpomp, motorspuit, schuim, boot of paardentrailer. Hij levert water of schuim, of geeft het voertuig er een taak bij. Aankoppelen kost tijd bij het vertrek. Je hangt hem op dezelfde post ook achter een ander voertuig, en verkoopt hem los.
 - **Schuim:** brandende brandstof blus je met schuim. Het schuimblusvoertuig, de haakarmbak met schuim, de crashtenders en de schuimaanhanger hebben schuim bij zich. Zonder schuim duurt het blussen langer.

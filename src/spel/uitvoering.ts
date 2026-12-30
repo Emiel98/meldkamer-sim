@@ -1,4 +1,5 @@
 import { HANG, type Hang, type Hangdata } from './aanhanger';
+import type { Eigen } from './diensten';
 import type { Extra, Nodigrol, Rol } from './eenheden';
 import type { Spec } from './korps';
 import type { Wagensoort } from './route';
@@ -58,7 +59,8 @@ export type Steun =
   | 'UB'
   | 'UM'
   | 'UQ'
-  | 'UH';
+  | 'UH'
+  | 'WS';
 /** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht, veel gewonden, een natuurbrand of een instorting. */
 export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond' | 'natuur' | 'puin';
 /** De bakken voor een haakarmvoertuig. */
@@ -69,6 +71,10 @@ export type Uitvoering =
   | Natte
   | Blauw
   | Steun
+  | 'WI'
+  | 'WM'
+  | 'BV'
+  | 'BZ'
   | 'OB'
   | 'BB'
   | 'MA'
@@ -102,6 +108,7 @@ export interface Uitvoerdata {
   /** zoveel patiënten kunnen er mee; anders één */ pat?: number;
   /** zoveel verdachten kunnen er mee; anders die van de gewone soort */ cel?: number;
   /** van de Koninklijke Marechaussee; staat op een politiebureau en telt daar als politie */ kmar?: true;
+  /** hoort bij een dienst met eigen posten en eigen mensen, zie `diensten.ts` */ bij?: Exclude<Eigen, 'km'>;
   /** heeft op een gladde of natte weg de helft minder last van het weer */ terrein?: true;
   /** rijdt anders dan de gewone soort */ rijdt?: Wagensoort;
   /** een helikopter, ook als zijn soort rijdt */ vliegt?: true;
@@ -1206,6 +1213,94 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     met: 1,
     steun: { snel: 5, vanaf: 2, bij: 'puin' },
   },
+  WI: {
+    rol: 'ME',
+    naam: 'Weginspecteur',
+    kort: 'RWS',
+    uitleg: 'Zet een rijstrook dicht en ruimt op na een ongeval of pech op de snelweg.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 60,
+    bij: 'rw',
+    los: true,
+    rijdt: 'licht',
+    taak: ['RW'],
+    spec: 'weg',
+    met: 1,
+  },
+  WM: {
+    rol: 'ME',
+    naam: 'Weginspecteur op motor',
+    kort: 'RWM',
+    uitleg: 'Doet hetzelfde als een weginspecteur in een auto, en is er eerder.',
+    prijs: 9000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 1,
+    uitruk: 45,
+    bij: 'rw',
+    los: true,
+    rijdt: 'motor',
+    taak: ['RW'],
+    spec: 'weg',
+    met: 1,
+  },
+  WS: {
+    rol: 'ME',
+    naam: 'Signalisatievoertuig',
+    kort: 'SIG',
+    uitleg: 'Een botswagen met een groot pijlbord. Bij werk op de weg is iedereen eerder klaar.',
+    prijs: 10000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 2,
+    uitruk: 120,
+    bij: 'rw',
+    los: true,
+    rijdt: 'zwaar',
+    steun: { snel: 15, vanaf: 2, bij: 'weg' },
+  },
+  BV: {
+    rol: 'ME',
+    naam: 'Bergingsvoertuig',
+    kort: 'BRG',
+    uitleg: 'Takelt een auto of bestelbus op en brengt die weg.',
+    prijs: 16000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 120,
+    bij: 'rw',
+    los: true,
+    rijdt: 'zwaar',
+    taak: ['BG'],
+    spec: 'berg',
+    met: 1,
+  },
+  BZ: {
+    rol: 'ME',
+    naam: 'Zware berger',
+    kort: 'ZBR',
+    uitleg: 'Een zware takelwagen, voor vrachtwagens en bussen. Kan ook een auto bergen.',
+    prijs: 38000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 180,
+    bij: 'rw',
+    los: true,
+    rijdt: 'zwaar',
+    taak: ['ZB', 'BG'],
+    spec: 'berg',
+    met: 1,
+  },
   UH: {
     rol: 'HV',
     naam: 'Speurhondenbus USAR',
@@ -1270,6 +1365,8 @@ export const rijdtAls = (v: Soortig): Wagensoort | undefined => (hangVan(v) ? 'z
 export const vliegtZelf = (v: Soortig): boolean => !!data(v)?.vliegt;
 /** Is dit een voertuig van de marechaussee? */
 export const isKmar = (v: Soortig): boolean => !!data(v)?.kmar;
+/** Van welke dienst met eigen mensen dit voertuig is. */
+export const eigenVan = (v: Soortig): Eigen | undefined => (isKmar(v) ? 'km' : data(v)?.bij);
 export const isNat = (u: Uitvoering): u is Natte =>
   UITVOERING[u].rol === 'TS' || UITVOERING[u].rol === 'HW' || UITVOERING[u].rol === 'WT' || u === 'BL';
 /** Kan dit voertuig goed tegen slecht weer? */

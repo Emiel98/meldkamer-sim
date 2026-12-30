@@ -1,3 +1,4 @@
+import { EIGENEN } from '../src/spel/diensten';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ROL, ROLDIENST, type Rol, type Vast } from '../src/spel/eenheden';
 import { keurPlus, plusFout } from '../src/spel/plus';
@@ -47,16 +48,21 @@ describe('uitvoeringen van voertuigen', () => {
   it('kopen: eigen prijs, roepnummer en tank, en ze tellen als hun gewone soort', () => {
     let k = korps();
     k.posten = [...k.posten, NL.post.find((p) => p.soort === 'he')!.id, KAZERNES[0].id];
+    // Elke dienst met eigen mensen heeft een eigen post nodig.
+    const eigen = Object.fromEntries(EIGENEN.map((e) => [e, NL.post.find((p) => p.soort === e)!.id]));
+    k.posten.push(...Object.values(eigen).filter((id) => !k.posten.includes(id)));
     // Voor de blushelikopter.
     k.platform = [k.posten[1]];
     // Losse bakken koop je bij een haakarmvoertuig; zie haakarm.test.ts.
     for (const type of UITVOERINGEN.filter((u) => !UITVOERING[u].bak)) {
       const x = UITVOERING[type],
-        br = x.kmar
-          ? k.posten[4]
-          : x.rol === 'MMT'
-            ? k.posten[3]
-            : k.posten[['po', 'br', 'am'].indexOf(ROLDIENST[x.rol])],
+        br = x.bij
+          ? eigen[x.bij]
+          : x.kmar
+            ? k.posten[4]
+            : x.rol === 'MMT'
+              ? k.posten[3]
+              : k.posten[['po', 'br', 'am'].indexOf(ROLDIENST[x.rol])],
         n = goed({ ...k, missies: 9999, geld: 500_000 }, { d: 'wagen', rol: x.rol, type, post: br }),
         w = n.wagens.at(-1)!;
       expect(w, type).toMatchObject({ rol: x.rol, type, aankoop: x.prijs });

@@ -99,6 +99,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `9f89e96` | Zeven nieuwe voertuigen voor de politie | Geslaagd | Geslaagd |
 | `85d5098` | Drie nieuwe voertuigen voor de ambulance | Geslaagd | Geslaagd |
 | `7bcbb4e` | Extra voertuigen voor een natuurbrand | Geslaagd | Geslaagd |
+| `161ad44` | Technische redding en USAR | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

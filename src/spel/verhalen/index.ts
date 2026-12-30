@@ -1,3 +1,4 @@
+import { WEGREEKS } from './weg';
 /** Alle verhalen die in gewone tekst zijn geschreven. Hoe dat werkt, staat in `lees.ts`. */
 import type { Melding } from '../meldingen';
 import { BRANDREEKS2 } from './brand2';
@@ -50,4 +51,5 @@ export const VERHALEN: Melding[] = [
   ...KMBEWAKINGREEKS,
   ...NATUURREEKS,
   ...INSTORTREEKS,
+  ...WEGREEKS,
 ];

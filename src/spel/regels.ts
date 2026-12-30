@@ -1,3 +1,4 @@
+import { EIGENEN } from './diensten';
 import type { Vak } from './vak';
 import {
   avonden,
@@ -169,6 +170,11 @@ const NIETGRATIS = new Set<Wagensoortnaam>([
   'UM',
   'UQ',
   'UH',
+  'WI',
+  'WM',
+  'WS',
+  'BV',
+  'BZ',
 ]);
 export const standaardGratis = (w: Wagensoortnaam): boolean => !NIETGRATIS.has(w);
 /** Mag een speler dit voertuig kiezen als er nog gratis voertuigen te goed zijn? */
@@ -412,7 +418,7 @@ export type RegelActie =
       welkom?: unknown;
     };
 const ROLLEN = Object.keys(ROL) as Rol[],
-  POSTEN: Postsoort[] = ['po', 'br', 'am', 'he', 'km'],
+  POSTEN: Postsoort[] = ['po', 'br', 'am', 'he', ...EIGENEN],
   heel = (v: unknown, min: number, max: number): number | null => {
     const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
     return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null;

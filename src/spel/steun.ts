@@ -21,7 +21,7 @@ const WERK: Record<Steunbij, Werk> = {
   me: { soorten: (s) => s === 'rellen' || s === 'groep', telt: (v) => v.rol === 'ME' && doet(v), volgt: true },
   at: { soorten: (s) => s === 'gewapend', telt: (v) => v.rol === 'AT' && doet(v), volgt: true },
   weg: {
-    soorten: (s) => ['verkeer', 'bekneld', 'zwaar', 'meer'].includes(s),
+    soorten: (s) => ['verkeer', 'bekneld', 'zwaar', 'meer', 'berging', 'zwaarberg'].includes(s),
     telt: (v) => v.dienst === 'po' && doet(v),
   },
   zoek: {

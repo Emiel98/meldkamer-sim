@@ -186,6 +186,9 @@ interface Vracht {
   /** grof profiel op de banden */ grof?: boolean;
   /** zonder zwaailicht, als er iets overheen komt dat zelf een licht draagt */ kaal?: boolean;
 }
+/** Een oranje balk op het dak, voor wie geen voorrang neemt. */
+const oranje = (x: number, y: number, b = 30): S =>
+  svg`${vlak(`M${x + 3} ${y + 6}h${b - 6}v2h${6 - b}z`, '#20303c')}<rect x=${x} y=${y} width=${b} height="6.500" rx="2.500" fill="#f08a00" />${lijn(`M${x + 3} ${y + 1.8}h${b - 6}`, '#ffd9a0', 1.2)}`;
 /** Een wiel met de rand van het spatbord erboven. */
 const as = (x: number, r: number, grof = false): S =>
   svg`${lijn(`M${x - r - 4.5} ${88 - r + 3}a${r + 4.6} ${r + 4.6} 0 0 1 ${2 * r + 9} 0`, '#0a1016', 3)}${wiel(x, r)}${grof ? svg`<circle cx=${x} cy=${88 - r} r=${r + 0.8} fill="none" stroke="#3a434b" stroke-width="2.600" stroke-dasharray="2.200 2.600" />` : svg``}`;
@@ -417,6 +420,14 @@ const TEKENING: Record<Rol, S> = {
   MMT: heli(G, R, svg`${vlak('M60 62H200V66.500H60z', B)}${kruis(80, 40)}`),
 };
 const RUITEN = svg`${ruit(16, 38)}${ruit(62, 38)}`;
+/** Geel met een blauwe streep en schuine rode vlakken. */
+const weg: Baan = (y) => svg`${vlak(`M0 ${y}H200V${y + 9}H0z`, W)}${schuin(-4, 198, y, 9, R, 13, 6.5)}`;
+/** Een bord met een pijl van lampen. */
+const pijlbord = (x: number, y: number): S =>
+  svg`<rect x=${x} y=${y} width="34" height="34" rx="2" fill="#1d2830" stroke="#0a1016" stroke-width="1.200" />${lijn(`M${x + 8} ${y + 17}h19M${x + 8} ${y + 17}l8-8.500M${x + 8} ${y + 17}l8 8.500`, '#ffc233', 4.2)}`;
+/** Een personenauto die op een ander voertuig staat. */
+const lading = (x: number, y: number, k: string): S =>
+  svg`<g transform=${`translate(${x} ${y}) scale(.46)`}>${vlak('M8 76V56Q8 49 15 47L30 44 52 26Q56 23 63 23H112Q119 23 124 27L146 45 178 50Q190 53 192 63V79H8Z', k)}${vlak('M38 44 54 30Q57 27.500 62 27.500H94V44zM98 27.500H111Q116 27.500 120 30.500L137 44H98z', RUIT)}${wiel(42, 12)}${wiel(154, 12)}</g>`;
 /** Wat er anders uitziet dan de gewone soort. */
 const SOORT: Record<Uitvoering, S> = {
   SI: bus(R, brand, svg`${luik(16, 38, 24)}${luik(62, 38, 24)}`, { achter: false }),
@@ -663,6 +674,25 @@ const SOORT: Record<Uitvoering, S> = {
     },
   ),
   UM: motor(R, W),
+  WI: auto(HOOG, G, weg, oranje(70, 6), false),
+  WM: motor(G, R),
+  // Een botswagen: het kussen hangt achteraan, het bord staat rechtop.
+  WS: haak(
+    G,
+    svg`${vlak('M34 52H132V66H34z', '#f0b429')}${schuin(34, 126, 52, 8, R, 13, 6.5)}${lijn('M56 52V38M80 52V38', '#5d6b76', 3)}${pijlbord(51, 8)}${vlak('M2 44H32V70H2z', '#f0b429')}${schuin(2, 24, 44, 26, R, 14, 7)}<g transform="translate(6 -36)">${pion(98)}${pion(112)}</g>`,
+    { kaal: true },
+  ),
+  BV: haak(
+    '#1f7a5c',
+    svg`${lading(20, 23, '#8d99a3')}${vlak('M8 60H132v6H8z', '#cfd8df')}${vlak('M8 60H132v1.800H8z', '#fff')}${lijn('M124 60V38', '#33414d', 5)}${lijn('M124 44 108 58', '#0a1016', 1.4)}`,
+    { kaal: true },
+  ),
+  // Een giek met een haak, schuin naar achteren.
+  BZ: haak(
+    '#1f7a5c',
+    svg`${vlak('M34 46H134V66H34z', '#1f7a5c')}${luik(84, 22, 16, 48)}${luik(109, 22, 16, 48)}${lijn('M78 48 18 8', '#0a1016', 12)}${lijn('M78 48 18 8', '#f0b429', 9)}${lijn('M52 31 24 12', '#ffd97a', 2)}${lijn('M58 50 50 32', '#cfd8df', 4)}${lijn('M17 9V34', '#0a1016', 1.6)}${lijn('M17 34q-4 0-4 4t4 4 4-3', '#0a1016', 3.4)}${lijn('M34 62H4V72', '#33414d', 5)}`,
+    { kaal: true },
+  ),
   UQ: quad(R, W),
   UH: met(bus(R, brand, svg`${tralies(16, 38)}${ruit(62, 38)}`, { achter: false }), svg`${hond(152, 34, 0.95)}`),
   AG: auto(HOOG, R, brand, gevaar(79, 52, 0.8)),

@@ -716,8 +716,8 @@
 .stuurvak .d.po {
   border-color: var(--po);
 }
-.stuurvak .d.km {
-  border-color: #b3aaff;
+.stuurvak .d:is(.km, .rw, .rd, .df) {
+  border-color: var(--eigen);
 }
 .stuurvak .d.br {
   border-color: var(--br);

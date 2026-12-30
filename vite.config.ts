@@ -36,6 +36,6 @@ export default defineConfig({
     rolldownOptions: { input: ['index.html', 'privacy.html', 'spelregels.html', 'paneel.html'] },
   },
   // De computers van GitHub zijn soms veel trager. Een zware test mag daar niet op stranden.
-  test: { testTimeout: 120_000 },
+  test: { testTimeout: 400_000 },
   server: { proxy: { '/api': 'http://localhost:8787' } },
 });

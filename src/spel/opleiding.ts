@@ -1,3 +1,4 @@
+import type { Eigen } from './diensten';
 import type { Dienst, Rol } from './eenheden';
 import type { Uitvoering } from './uitvoering';
 
@@ -30,6 +31,8 @@ export type Spec =
   | 'sth'
   | 'usar'
   | 'zoekhond'
+  | 'weg'
+  | 'berg'
   | Vakles;
 /** Een vakopleiding is voor geen voertuig nodig. Hij maakt je mensen beter in hun werk, zie `vakles.ts`. */
 export type Vakles = 'rij' | 'praat' | 'rea';
@@ -42,6 +45,7 @@ export interface Opleiding {
   /** seconden echte tijd */ duur: number;
   voor: Rol;
   /** alleen voor dit voertuig, en soms nog een paar andere. Niemand solliciteert ermee; je leidt zelf op */ zelf?: Uitvoering;
+  /** alleen voor mensen van deze dienst, zie `diensten.ts` */ bij?: Exclude<Eigen, 'km'>;
 }
 const MIN = 60,
   UUR = 3600;
@@ -184,6 +188,26 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     voor: 'HV',
     zelf: 'UH',
   },
+  weg: {
+    naam: 'Weginspecteur',
+    titel: 'Weginspecteur',
+    d: 'po',
+    prijs: 1500,
+    duur: 45 * MIN,
+    voor: 'ME',
+    zelf: 'WI',
+    bij: 'rw',
+  },
+  berg: {
+    naam: 'Voertuigen bergen',
+    titel: 'Berger',
+    d: 'po',
+    prijs: 2000,
+    duur: 1 * UUR,
+    voor: 'ME',
+    zelf: 'BV',
+    bij: 'rw',
+  },
   praat: { naam: 'Onderhandelen', titel: 'Onderhandelaar', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'NH' },
   rij: {
     naam: 'Rijvaardigheid',
@@ -201,7 +225,7 @@ export const VAKLES: Vakles[] = ['rij', 'praat', 'rea'];
 export const isVakles = (s: Spec): s is Vakles => (VAKLES as Spec[]).includes(s);
 /** Kan iemand van deze dienst deze opleiding volgen? */
 export const isVoor = (s: Spec, d: Dienst): boolean => !!OPLEIDING[s].alle || OPLEIDING[s].d === d;
-/** Vijf rangen per dienst. Hoe hoger, hoe sneller de ploeg in de wagen zit. */
+/** Vijf rangen per dienst; die van een dienst met eigen mensen staan in `diensten.ts`. Hoe hoger, hoe sneller de ploeg in de wagen zit. */
 export const RANG: Record<Dienst, string[]> = {
   po: ['Aspirant', 'Agent', 'Hoofdagent', 'Brigadier', 'Inspecteur'],
   br: ['Aspirant', 'Brandwacht', 'Hoofdbrandwacht', 'Onderbrandmeester', 'Brandmeester'],
@@ -239,6 +263,8 @@ export const LESNUMMER: Spec[] = [
   'sth',
   'usar',
   'zoekhond',
+  'weg',
+  'berg',
 ];
 /** De marechaussee heeft meer rangen. Om en om een rang van hierboven en een tussenstap; de hoogste twee volgen elkaar op. */
 export const KMARRANG = [

@@ -1,5 +1,5 @@
 export { openStuur, stuurvenster } from './beheer-stuur';
-import { dienstVan, GROEP, GROEPEN, type Groep } from '../spel/groep';
+import { GROEP, GROEPEN, type Groep } from '../spel/groep';
 import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
@@ -25,6 +25,7 @@ import {
   wagenNaam,
   type Korps,
   type Spec,
+  pastBij,
 } from '../spel/korps';
 import { MELDINGEN, soort } from '../spel/meldingen';
 import type { Post, Postsoort } from '../spel/nederland';
@@ -90,7 +91,8 @@ import { Landkaart, type Merk } from './landkaart';
 import { vraagServer } from './net';
 import { cijferKlas, getal, segment, venster, ververs } from './staat';
 import { waterTekst } from '../spel/tank';
-import { isUitvoering, UITVOERING, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
+import { EIGEN, type Eigen, EIGENEN, eigenPost, isEigen } from '../spel/diensten';
+import { eigenVan, isUitvoering, UITVOERING, uitvoeringenVan, type Uitvoering } from '../spel/uitvoering';
 import { tekening } from './voertuig';
 
 export { toegangscherm };
@@ -121,7 +123,7 @@ const v = {
   herstel: '',
   blad: 'kort' as Blad,
   wijzig: '',
-  kdienst: '' as '' | Groep,
+  kdienst: '' as '' | Dienst | Eigen,
   geef: {} as Record<string, string>,
   nieuwePost: '',
   postzoek: '',
@@ -555,18 +557,21 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
       return {
         id,
         p,
-        d: (p.soort === 'km' ? 'km' : POSTSOORT[p.soort].d) as Groep,
+        d: eigenPost(p.soort) ?? POSTSOORT[p.soort].d,
         w: k.wagens.filter((x) => x.post === id),
         m: k.mensen.filter((x) => x.post === id),
       };
     }),
-    per = GROEPEN.filter((d) => posten.some((x) => x.d === d)),
-    dienst = per.includes(v.kdienst as Groep) ? v.kdienst : '';
+    per = [...DIENSTEN, ...EIGENEN].filter((d) => posten.some((x) => x.d === d)),
+    dienst = per.find((d) => d === v.kdienst) ?? '';
   return html`${kan ? nothing : weiger}${
     per.length > 1
-      ? segment<'' | Groep>(
+      ? segment<'' | Dienst | Eigen>(
           'Welke dienst?',
-          [['', 'Alles'], ...per.map((d) => [d, GROEP[d]] as ['' | Groep, string])],
+          [
+            ['', 'Alles'],
+            ...per.map((d) => [d, isEigen(d) ? EIGEN[d].naam : DIENST[d]] as ['' | Dienst | Eigen, string]),
+          ],
           dienst,
           (x) => {
             v.kdienst = x;
@@ -610,8 +615,8 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
               )}<button class="knop" ?disabled=${!v.geef[`w${id}`] || beheer.bezig} @click=${() => {
                 const [rol, type] = v.geef[`w${id}`].split(':') as [Rol, Uitvoering?];
                 pas({ d: 'wagen', rol, ...(type ? { type } : {}), post: id });
-              }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => isVoor(s, dienstVan(d))).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: dienstVan(d), ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
-                p.soort === 'he' || p.soort === 'km'
+              }}>Geef</button>${kies(`m${id}`, [['-', 'Basisopleiding'], ...SPECS.filter((s) => isVoor(s, POSTSOORT[p.soort].d) && pastBij(s, eigenPost(p.soort))).map((s) => [s, OPLEIDING[s].titel] as [string, string])], 'Kies een persoon')}<button class="knop" ?disabled=${!v.geef[`m${id}`] || beheer.bezig} @click=${() => pas({ d: 'mens', dienst: POSTSOORT[p.soort].d, ...(v.geef[`m${id}`] === '-' ? {} : { spec: v.geef[`m${id}`] as Spec }), post: id })}>Geef</button></div>${!w.length && !m.length && k.posten.length > 1 ? html`<div class="blok">${weg(`p${id}`, { d: 'postweg', id }, p.naam, 'Haal deze post weg')}</div>` : nothing}${
+                p.soort === 'he' || isEigen(p.soort)
                   ? nothing
                   : html`<div class="blok">${segment<Vak | ''>(
                       'Specialisatie',
@@ -777,7 +782,7 @@ function posten(): TemplateResult {
             'Wat voor post is het?',
             (Object.keys(POSTSOORT) as Postsoort[]).map((s) => [
               s,
-              s === 'he' ? 'Helikopter' : s === 'km' ? 'Marechaussee' : DIENST[POSTSOORT[s].d],
+              s === 'he' ? 'Helikopter' : isEigen(s) ? EIGEN[s].naam : DIENST[POSTSOORT[s].d],
             ]),
             f.soort,
             (s) => {
@@ -962,15 +967,20 @@ const uitBegin = (r: Regels): Record<string, string> => {
 /** Welke voertuigen een speler gratis mag kiezen, per dienst. */
 function gratiskeuze(p: Record<string, string>, nu: Record<string, string>): TemplateResult {
   const naam = (w: Wagensoortnaam): string => (isUitvoering(w) ? UITVOERING[w].naam : ROL[w]),
-    km = (w: Wagensoortnaam): boolean => isUitvoering(w) && !!UITVOERING[w].kmar,
+    eigen = (w: Wagensoortnaam): Eigen | undefined =>
+      isUitvoering(w) ? eigenVan({ rol: UITVOERING[w].rol, type: w }) : undefined,
     dienst = (w: Wagensoortnaam): Dienst => ROLDIENST[isUitvoering(w) ? UITVOERING[w].rol : w],
     vakken: [string, string, Wagensoortnaam[]][] = [
       ...DIENSTEN.map((d): [string, string, Wagensoortnaam[]] => [
         d,
         DIENST[d],
-        WAGENSOORTEN.filter((w) => dienst(w) === d && !km(w)),
+        WAGENSOORTEN.filter((w) => dienst(w) === d && !eigen(w)),
       ]),
-      ['km', 'Marechaussee', WAGENSOORTEN.filter(km)],
+      ...EIGENEN.map((e): [string, string, Wagensoortnaam[]] => [
+        e,
+        EIGEN[e].naam,
+        WAGENSOORTEN.filter((w) => eigen(w) === e),
+      ]),
     ];
   return html`<section class="vak"><h2>Welke voertuigen mogen gratis?<span>${WAGENSOORTEN.filter((w) => p[`g.${w}`]).length} van ${WAGENSOORTEN.length}</span></h2><p class="in2">Wat uit staat, moet een speler kopen. Dit geldt ook voor gratis voertuigen die iemand nog te goed heeft.</p>${vakken.map(
     ([d, titel, l]) => {

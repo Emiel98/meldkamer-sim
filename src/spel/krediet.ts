@@ -1,3 +1,4 @@
+import { eigenPost } from './diensten';
 import type { Dienst, Rol } from './eenheden';
 import {
   boekt,
@@ -129,10 +130,10 @@ export function besteed(
   } else if (u.d === 'mens') {
     const post = korps.posten.includes(u.post) ? nl.opPost.get(u.post) : undefined,
       d: Dienst = post ? POSTSOORT[post.soort].d : OPLEIDING[u.spec].d;
-    if (!post || !isVoor(u.spec, d) || !pastBij(u.spec, post.soort === 'km'))
+    if (!post || !isVoor(u.spec, d) || !pastBij(u.spec, eigenPost(post.soort)))
       return { fout: 'Kies een eigen post van deze dienst.' };
     if (korps.mensen.length >= 300) return { fout: 'Meer dan 300 mensen kan niet.' };
-    neemAan(korps, d, { id: `c${ref}`, naam: nieuweNaam(korps, d), spec: u.spec }, post.id, post.soort === 'km');
+    neemAan(korps, d, { id: `c${ref}`, naam: nieuweNaam(korps, d), spec: u.spec }, post.id, eigenPost(post.soort));
   } else if (u.d === 'oefen')
     oefenKlaar(
       korps,

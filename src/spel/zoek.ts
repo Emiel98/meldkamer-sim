@@ -20,6 +20,8 @@ const OOK: Partial<Record<SoortId, string>> = {
   schuur: 'boerderij stalbrand schuurbrand',
   brandgebouw: 'loods hal winkel school industrie parkeergarage garage',
   bedolven: 'puin sleuf geul zand silo balkon instorting ingestort',
+  berging: 'berger takel takelwagen rijkswaterstaat weginspecteur rijstrook pech snelweg afgevallen lading',
+  zwaarberg: 'berger takel vrachtwagen bus geschaard gekanteld viaduct rijkswaterstaat',
   instorting: 'ingestort puin gevel pand huis garage plafond',
   brandnatuur: 'heide bos bosbrand heidebrand duin natuurbrand',
   schoorsteen: 'kachel openhaard',

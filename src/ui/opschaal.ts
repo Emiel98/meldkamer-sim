@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30i';
+export const NIEUWS = '2026-12-30j';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Rijkswaterstaat en bergers',
+    'Open een steunpunt van Rijkswaterstaat langs de snelweg. Je neemt er eigen mensen aan en leidt ze op tot weginspecteur of berger. Zij komen voor auto’s met pech, rommel op de weg en gekantelde vrachtwagens. Bij Voertuigen, Personeel en Indeling heeft Rijkswaterstaat een eigen knop.',
+  ],
   [
     'Redden bij een instorting',
     'Nieuw werk: een ingestorte gevel, een balkon, een sleuf of een heel huis. Koop een tankautospuit STH of een haakarmbak STH om te stutten en mensen te bevrijden, of een tankautospuit of vrachtwagen USAR om onder puin te zoeken. Pas als je er een hebt, krijg je deze meldingen. Met een speurhond, personeelsbus, motor of quad van USAR gaat het zoeken sneller.',

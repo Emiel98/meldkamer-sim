@@ -379,6 +379,25 @@ export const SOORTEN = {
       ['OVD', 1],
     ],
   },
+  berging: {
+    naam: 'Bergen op de snelweg',
+    dienst: 'po',
+    prio: 2,
+    inzet: [
+      ['RW', 1],
+      ['BG', 1],
+    ],
+  },
+  zwaarberg: {
+    naam: 'Vrachtwagen of bus bergen',
+    dienst: 'po',
+    prio: 1,
+    inzet: [
+      ['RW', 1],
+      ['ZB', 1],
+      ['VK', 1],
+    ],
+  },
   // Voor de marechaussee, zie `kmarHier`.
   kmgrens: { naam: 'Grenscontrole', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
   kmpapier: { naam: 'Valse of gestolen papieren', dienst: 'po', prio: 3, inzet: [['KM', 1]] },
@@ -402,7 +421,12 @@ export const soortHier = (k: SoortId): boolean =>
     ? kmarHier()
     : !BIJZSOORT[k] || vloot().some((v) => heeftRol(v, BIJZSOORT[k]!) || bakDoet(v, BIJZSOORT[k]!));
 /** Deze soorten staan er alleen bij wie een voertuig heeft dat dit werk doet. */
-const BIJZSOORT: Partial<Record<SoortId, Nodigrol[]>> = { bedolven: ['ST'], instorting: ['US', 'ST'] };
+const BIJZSOORT: Partial<Record<SoortId, Nodigrol[]>> = {
+  bedolven: ['ST'],
+  instorting: ['US', 'ST'],
+  berging: ['RW', 'BG'],
+  zwaarberg: ['ZB'],
+};
 const bakDoet = (v: Vast, l: Nodigrol[]): boolean =>
   !!v.bakken?.some((b) => heeftRol({ rol: UITVOERING[b].rol, type: b }, l));
 export type Inzet = Partial<Record<SoortId, [Nodigrol, number][]>>;

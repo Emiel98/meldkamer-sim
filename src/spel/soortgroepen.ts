@@ -115,7 +115,7 @@ export const SOORTGROEPEN: Soortgroep[] = [
     naam: 'Bijzonder werk',
     i: 'plus',
     lamp: 'br',
-    l: ['bedolven', 'instorting'],
+    l: ['bedolven', 'instorting', 'berging', 'zwaarberg'],
   },
   { id: 'dieren', naam: 'Dieren', i: 'oog', lamp: 'po', l: ['dier', 'gewonddier', 'dierlos'] },
 ];

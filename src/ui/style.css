@@ -404,8 +404,8 @@ option {
 .groep.am {
   border-top-color: var(--am);
 }
-.groep.km {
-  border-top-color: #b3aaff;
+.groep:is(.km, .rw, .rd, .df) {
+  border-top-color: var(--eigen);
 }
 .groep.wacht {
   background: #6b4a17;
@@ -756,13 +756,26 @@ tr.af td {
   font-size: 14px;
   margin-right: 3px;
 }
+/* Diensten met een eigen post en eigen mensen, zie diensten.ts */
+.km {
+  --eigen: #b3aaff;
+}
+.rw {
+  --eigen: #5fd0c5;
+}
+.rd {
+  --eigen: #ff9a4d;
+}
+.df {
+  --eigen: #b3bd74;
+}
 .dienst.po,
 i.po {
   background: var(--po);
 }
-.dienst.km,
-i.km {
-  background: #b3aaff;
+.dienst:is(.km, .rw, .rd, .df),
+i:is(.km, .rw, .rd, .df) {
+  background: var(--eigen);
 }
 .dienst.br,
 i.br {
@@ -816,8 +829,8 @@ i.am {
 .diensttitel.po {
   border-color: var(--po);
 }
-.diensttitel.km {
-  border-color: #b3aaff;
+.diensttitel:is(.km, .rw, .rd, .df) {
+  border-color: var(--eigen);
 }
 .diensttitel.br {
   border-color: var(--br);
@@ -2520,8 +2533,8 @@ dialog .zeg {
 .taken .taak.po.aan {
   border-bottom-color: var(--po);
 }
-.taken .taak.km.aan {
-  border-bottom-color: #b3aaff;
+.taken .taak:is(.km, .rw, .rd, .df).aan {
+  border-bottom-color: var(--eigen);
 }
 .taken .taak.br.aan {
   border-bottom-color: var(--br);
@@ -2933,8 +2946,8 @@ a.knop {
   --d: #f6cc1b;
   color: #14212b;
 }
-.k-post b.km {
-  --d: #b3aaff;
+.k-post b:is(.km, .rw, .rd, .df) {
+  --d: var(--eigen);
   color: #14202b;
 }
 .k-post b.leeg {
@@ -3702,11 +3715,11 @@ button.mensrij:hover {
 .dienstrij .am {
   border-bottom-color: var(--am);
 }
-.dienstrij .km {
-  border-bottom-color: #a9b8ff;
+.dienstrij :is(.km, .rw, .rd, .df) {
+  border-bottom-color: var(--eigen);
 }
 @media (max-width: 560px) {
-  .dienstrij.vier {
+  .dienstrij.meer {
     grid-auto-flow: row;
     grid-template-columns: 1fr 1fr;
   }
@@ -3723,8 +3736,8 @@ h2.d.br {
 h2.d.am {
   border-color: var(--am);
 }
-h2.d.km {
-  border-color: #b3aaff;
+h2.d:is(.km, .rw, .rd, .df) {
+  border-color: var(--eigen);
 }
 :is(svg, img).wagen {
   overflow: visible;
@@ -3783,8 +3796,8 @@ small.klaar {
 .hoofd.am {
   background: var(--am);
 }
-.hoofd.km {
-  background: #b3aaff;
+.hoofd:is(.km, .rw, .rd, .df) {
+  background: var(--eigen);
 }
 .kan {
   display: inline-block;
@@ -4455,8 +4468,8 @@ h3.in2 {
 .vlootkeuze .vloot.am {
   border-bottom-color: var(--am);
 }
-.vlootkeuze .vloot.km {
-  border-bottom-color: #a9b8ff;
+.vlootkeuze .vloot:is(.km, .rw, .rd, .df) {
+  border-bottom-color: var(--eigen);
 }
 .vlootkeuze .vloot[aria-pressed='true'] {
   background: #2a68ad;
@@ -5107,7 +5120,7 @@ img.wagen {
 .kaartpaneel .dienstrij {
   margin: 8px 0;
 }
-.kaartpaneel .dienstrij.vier {
+.kaartpaneel .dienstrij.meer {
   grid-auto-flow: row;
   grid-template-columns: 1fr 1fr;
 }
@@ -9251,8 +9264,8 @@ button.geld:hover {
   border-width: 3px;
   box-shadow: 0 0 0 2px #14212b;
 }
-.m-merk.km b {
-  background: #b3aaff;
+.m-merk:is(.km, .rw, .rd, .df) b {
+  background: var(--eigen);
 }
 .m-merk.metkm b::after {
   content: '';
@@ -9347,7 +9360,7 @@ button.geld:hover {
   height: 20px;
 }
 .m-merk.mijn.am b,
-.m-merk.mijn.km b,
+.m-merk.mijn:is(.km, .rw, .rd, .df) b,
 .m-merk.rijdt.am b {
   color: #14202b;
 }
