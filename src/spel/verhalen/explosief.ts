@@ -289,8 +289,9 @@ veilig!: De band speelt nog.
 dader: Er hing een man rond met een pet. Die is weg.
 waarmee: Achter het podium, bij de kabels.
 = PO2 EO
-- Het veld loopt leeg. Dat gaat rustig, gelukkig.
-^ Er ontstaat paniek bij de uitgang. => PO4 AMB
+- Het veld loopt leeg.
+~ Er is iemand onder de voet gelopen. => AMB
+^ Er ontstaat paniek bij de uitgang. => PO4
 < Ze rennen allemaal naar één hek!
 * Onder de voet gelopen/TRAUMA/SEH/2/16-30
 1 Brood, sokken en een regenjas. De drummer was hem kwijt.
@@ -316,7 +317,7 @@ waarmee: Bij de tractor. Er staat een emmer overheen.
 2 Ze kon een week niet oogsten.
 3 De granaat ging af onder de tractor. De knecht is overleden.
 
-# eodkerk explosief 2 m72 fluister stil uur=8-20
+# eodkerk explosief 2 m72 fluister stil uur=8-20 binnen=1800
 @ bij de zijdeur
 > Er ligt een bom onder de vloer van onze kerk. De loodgieter zit er nog naast.
 ? Vliegtuigbom onder kerkvloer
@@ -373,7 +374,7 @@ waarmee: Bij de kruiwagens.
 2 Het kasteel was een maand dicht.
 3 Een kist brak open en ging af. Een duiker is overleden.
 
-# eodhaven duikbom 1 m49 gehaast water
+# eodhaven duikbom 1 m49 gehaast water binnen=1800
 @ aan de kade
 > Er zit iets aan de onderkant van ons schip! Onze duiker kwam meteen naar boven!
 ? Verdacht voorwerp aan scheepsromp
@@ -392,7 +393,7 @@ waarmee: Loods zeven.
 2 De haven lag een dag stil.
 3 Het pakket ging af. Het schip is gezonken.
 
-# eodzwemplas duikbom 1 v31 bang water uur=9-20 maand=5-9
+# eodzwemplas duikbom 1 v31 bang water uur=9-20 maand=5-9 binnen=1800
 @ bij het zwemstrandje
 > Mijn zoontje dook iets op uit de plas en het ziet eruit als een granaat!
 ? Granaat opgedoken in zwemplas
@@ -430,7 +431,7 @@ waarmee: Bij de derde pijler.
 2 De brug was drie dagen dicht.
 3 De bom ging af tegen de pijler. De brug is weg.
 
-# eodmijn duikbom 1 m53 bang water uur=4-20
+# eodmijn duikbom 1 m53 bang water uur=4-20 binnen=1800
 @ aan de steiger
 > Ik heb een zeemijn in mijn net. Hij ligt nu op mijn dek.
 ? Zeemijn op dek van vissersboot

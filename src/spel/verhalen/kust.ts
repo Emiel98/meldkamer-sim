@@ -179,6 +179,7 @@ veilig: Ik sta op het strand.
 waarmee: Ik zwaai met een handdoek.
 = RD
 - Ze is moe, maar ze zit nog op de plank.
+~ Ze is op de kant, maar ze is erg koud. => AMB
 ^ Ze is van de plank gewaaid. => RD2
 < Ik zie die plank nog. Mijn zus zie ik niet meer!
 * Uitgeput en koud/HART/SEH/3/25-35
@@ -327,7 +328,8 @@ veilig: Wij staan allemaal op de kant.
 waarmee: Bij die mensen in overall.
 = RD
 - Hij zit verward in zijn lijnen. Wij snijden hem los.
-^ De parachute trekt hem mee onder water. => RD2 AMB
+~ Hij is los, maar hij heeft veel water binnengekregen. => AMB
+^ De parachute trekt hem mee onder water. => RD2
 < Hij gaat onder! Dat doek trekt hem mee!
 * Bijna verdronken/HART/SEH/1/30-45
 1 Hij kreeg een droge overall en veel commentaar van de anderen.

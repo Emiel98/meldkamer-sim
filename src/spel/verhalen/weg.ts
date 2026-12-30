@@ -171,7 +171,7 @@ waarmee: Bij mijn rode Opel.
 2 Twee auto's hebben een kapotte bumper.
 3 Een motorrijder reed op een band en ligt in het ziekenhuis.
 
-# rwverf berging 2 v31 gehaast verkeer uur=6-20 terrein=snelweg
+# rwverf berging 2 v31 gehaast verkeer uur=6-20 terrein=snelweg binnen=2400
 > De hele weg is wit! Er is een lading verf van een bus gevallen!
 ? Verf over rijbaan
 gebeurd!: De achterdeuren gingen open. Er rolden zeker twintig emmers uit.
@@ -391,7 +391,7 @@ veilig!: Er zijn al mensen aan het rapen.
 waarmee: Je ruikt het al.
 = RW ZB
 - Alles ligt vol glas. De oprit blijft dicht tot het geveegd is.
-^ Er lopen mensen de weg op met kratten in hun armen. => VK2
+^ Er lopen mensen de weg op met kratten in hun armen. => VK2 RW2
 < Ze stappen nu uit de file om bier te halen!
 1 De oprit is schoon. Er zijn zeven kratten zoek.
 2 Tientallen auto's kregen een lekke band.
@@ -411,7 +411,7 @@ veilig!: Ik sta er vijftig meter vandaan.
 waarmee: Aan de kant van de sloot.
 = RW ZB TS
 - De tank is heel. Eerst moet hij leeg, dan pas trekken wij hem recht.
-^ Er lekt benzine uit een luik. Iedereen moet achteruit. => TS2 VK2 GS
+^ Er lekt benzine uit een luik. Iedereen moet achteruit. => TS2 VK2
 < Nu ruik ik het wel! Het stinkt naar benzine!
 1 De benzine zit in een andere wagen. De sloot is schoon.
 2 De weg was achttien uur dicht.
