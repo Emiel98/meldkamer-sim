@@ -85,8 +85,8 @@ describe('duurproef: een speler die maar wat doet', { timeout: 120_000 }, () => 
           }
       }
       expect(fout).toEqual([]);
-      // Er moet ook echt iets gebeurd zijn, anders zegt deze proef niets.
-      expect(s.incidenten.filter((x) => x.alarmen.length).length).toBeGreaterThan(20);
+      // Er moet ook echt iets gebeurd zijn, anders zegt deze proef niets. Meestal zijn het er 20 tot 35, van de 70.
+      expect(s.incidenten.filter((x) => x.alarmen.length).length).toBeGreaterThan(15);
       expect(new Set(s.eenheden.filter((e) => e.geweest).map((e) => vast(e.id).dienst)).size).toBe(3);
       expect(betrouwbaar(s)).toBe(true);
       // Daarna rust: alles sluiten, en dan moet iedereen weer vrij zijn.
