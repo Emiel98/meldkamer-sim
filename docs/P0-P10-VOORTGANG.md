@@ -89,6 +89,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `bcf13fd` | Bovenbalk past op een smalle telefoon | Geslaagd | Geslaagd |
 | `7f60e64` | Routes na elkaar ophalen, grote meldingen tellen zwaarder mee | Geslaagd | Geslaagd |
 | `901fb36` | Inzetlijst vraagt alleen routes voor voertuigen die dichtbij staan | Geslaagd | Geslaagd |
+| `6175ae3` | Langste wachters eerst, minder herhaling, rust bij een routestoring | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

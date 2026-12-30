@@ -305,7 +305,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     rol: 'AMB',
     naam: 'Intensivecare-ambulance',
     kort: 'MICU',
-    uitleg: 'Voor spoed en voor ziek vervoer dat gepland is.',
+    uitleg: 'Voor zieken die onderweg intensieve zorg nodig hebben, met spoed of gepland.',
     prijs: 24000,
     water: 0,
     meer: 0,
