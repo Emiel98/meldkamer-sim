@@ -17,6 +17,7 @@ import type { Grens } from '../premium';
 import type { Deel } from '../realisme';
 import type { Ronde } from '../ronde';
 import type { Prio } from '../route';
+import type { Bak } from '../uitvoering';
 import type { Taak as Werk } from '../taken';
 import type { Afd, ExternId, Patient } from '../zorg';
 import type { Gepland } from './agenda';
@@ -469,6 +470,7 @@ export type Actie =
   | { d: 'porto'; id: string; /** in plaats van Begrepen */ zeg?: 'goed' | 'hoogte' }
   | { d: 'opdracht'; eenheid: string; wat: Opdracht }
   | { d: 'vrijuit'; eenheid: string; tekst: string }
+  | /** zet een andere bak op een haakarmvoertuig dat op zijn post staat */ { d: 'bak'; eenheid: string; bak: Bak }
   | { d: 'voorpost'; eenheid: string; plek: string }
   | /** deelt een eenheid in bij een geplande inzet, of haalt hem eraf; zonder eenheid vult het spel aan */ {
       d: 'agenda';

@@ -151,6 +151,7 @@ const opnieuw = (s: Spel): void => {
       (v, n) =>
         v.thuis === gebruikt!.eenheden[n].thuis &&
         v.pech === gebruikt!.eenheden[n].pech &&
+        v.type === gebruikt!.eenheden[n].type &&
         v.weg === gebruikt!.eenheden[n].weg,
     )
   )

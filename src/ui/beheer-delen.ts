@@ -596,7 +596,12 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
             ? html`<div class="geefrij">${kies(
                 `w${id}`,
                 (Object.keys(WAGEN) as Rol[])
-                  .flatMap((r) => [{ rol: r }, ...uitvoeringenVan(r).map((type) => ({ rol: r, type }))])
+                  .flatMap((r) => [
+                    { rol: r },
+                    ...uitvoeringenVan(r)
+                      .filter((u) => !UITVOERING[u].bak)
+                      .map((type) => ({ rol: r, type })),
+                  ])
                   .filter((x) => magOp(x, p.soort))
                   .map((x): [string, string] =>
                     'type' in x ? [`${x.rol}:${x.type}`, UITVOERING[x.type].naam] : [x.rol, ROL[x.rol]],

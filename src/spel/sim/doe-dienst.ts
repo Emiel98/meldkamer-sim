@@ -13,6 +13,7 @@ import { stuurbaar, waarVan, WAREN } from '../meldingen';
 import { keurSnel } from '../nummers';
 import { keurGrens } from '../premium';
 import { type Routes } from '../route';
+import { UITVOERING } from '../uitvoering';
 import { keurTaken } from '../taken';
 import { eenheid, EERST, EINDELOOS, logt, looptAf, uurNu, VAART } from './basis';
 import { beoordeel } from './cijfer';
@@ -97,7 +98,16 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       if (!k || !v || !e || v.thuis === a.post || !k.plekken.some((p) => p.id === a.post)) break;
       s.kamer = {
         ...k,
-        eenheden: k.eenheden.map((x) => (x.id === v.id ? { ...x, thuis: a.post, naam: a.naam.slice(0, 60) } : x)),
+        eenheden: k.eenheden.map((x) =>
+          x.id === v.id
+            ? {
+                ...x,
+                thuis: a.post,
+                // Tijdens de dienst kan er een andere bak op zijn gezet.
+                naam: x.bakken ? `${UITVOERING[x.type!].naam} ${plek(a.post).plaats}` : a.naam.slice(0, 60),
+              }
+            : x,
+        ),
       };
       gebruik(s.kamer);
       if (e.status === 'BD') {

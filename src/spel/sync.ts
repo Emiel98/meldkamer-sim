@@ -1,5 +1,5 @@
 import { isHang } from './aanhanger';
-import { isUitvoering } from './uitvoering';
+import { BAKKEN, isBak, isUitvoering } from './uitvoering';
 import { DIENSTEN, ROL, STATUS } from './eenheden';
 import { keurWeer } from './bijzonder';
 import { keurDrone } from './drone';
@@ -126,6 +126,7 @@ export function betrouwbaar(s: Spel): boolean {
         Object.hasOwn(ROL, v.rol) &&
         soms(v.type, isUitvoering) &&
         soms(v.hang, isHang) &&
+        soms(v.bakken, (l) => Array.isArray(l) && l.length <= BAKKEN.length && l.every(isBak)) &&
         typeof v.naam === 'string',
     ) &&
     k.plekken.every(

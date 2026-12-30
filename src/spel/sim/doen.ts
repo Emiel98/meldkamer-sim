@@ -19,6 +19,7 @@ function vanEenAnder(s: Spel, a: Actie, wie: string): boolean {
     case 'opnieuw':
     case 'terugroep':
     case 'voorpost':
+    case 'bak':
     case 'agenda':
       return niet(a.eenheid);
     case 'surveilleer':

@@ -16,6 +16,7 @@ import { rondesHier } from './rondes';
 import { patient } from './incident';
 import { acc } from './account';
 import { antwoorden, magAntwoord, openChat, vragenknoppen } from './chat';
+import { bakkeuze } from './bak';
 import { ic } from './icons';
 import { plekKeuze } from './zoekveld';
 import { openWagens } from './korps';
@@ -149,7 +150,7 @@ export function eenheidvenster(x: Spel, id: string): TemplateResult {
     ${p && p.code !== 'RIT' ? html`<h3>Patiënt</h3>${patient(x, p)}` : nothing}
     ${
       mijn
-        ? html`<h3>Sturen</h3><div class="opdrachten">
+        ? html`<h3>Sturen</h3>${bakkeuze(x, e)}<div class="opdrachten">
       ${nu?.status === 'open' && nu.plek && (vrij(e) || nu.keuze.includes(id)) ? html`<button class="knop ${nu.keuze.includes(id) ? 'aan' : ''}" @click=${() => stuur({ d: 'keuze', incident: nu.id, eenheid: id })}>${nu.keuze.includes(id) ? `Gekozen voor ${nu.id}` : `Kies voor ${nu.id}`}</button>` : nothing}
       ${nu && (kanHierna(nu, e) || hierna(x, e).includes(nu)) ? html`<button class="knop ${hierna(x, e).includes(nu) ? 'aan' : ''}" @click=${() => stuur({ d: 'hierna', incident: nu.id, eenheid: id })}>${hierna(x, e).includes(nu) ? `Gaat hierna naar ${nu.id}` : `Stuur hierna naar ${nu.id}`}</button>` : nothing}
       ${i && ['AL', 'AR', 'TP'].includes(e.status) ? html`<button class="knop" @click=${() => stuur({ d: 'terugroep', incident: i.id, eenheid: id })}>Roep terug</button>` : nothing}

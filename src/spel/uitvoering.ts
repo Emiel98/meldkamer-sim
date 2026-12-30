@@ -5,16 +5,51 @@ import type { Wagensoort } from './route';
 
 /** Een andere uitvoering van een voertuig. Hij telt bij een melding als zijn gewone soort (`rol`), maar heeft een eigen tank, ploeg, prijs en tijd. De sleutels staan in opgeslagen korpsen en diensten; nooit wijzigen. */
 export type Natte =
-  'SI' | 'TT' | 'NB' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT' | 'OR' | 'TK' | 'TX' | 'RK' | 'RX' | 'NK' | 'NX' | Crash;
+  | 'SI'
+  | 'TT'
+  | 'NB'
+  | 'AL'
+  | 'WB'
+  | 'SL'
+  | 'DP'
+  | 'HT'
+  | 'OR'
+  | 'TK'
+  | 'TX'
+  | 'RK'
+  | 'RX'
+  | 'NK'
+  | 'NX'
+  | 'BS'
+  | 'BP'
+  | Crash;
 /** Crashtenders hebben water en schuim. */
 export type Crash = 'CT' | 'CK' | 'CX';
 /** Voertuigen van de politie en de marechaussee. */
 export type Ziek = 'IC' | 'TA' | 'GB';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
 /** Maken een grote inzet van de brandweer sneller, zie `steun.ts`. */
-export type Steun = 'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL';
+export type Steun = 'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL' | 'BA' | 'BC';
+/** De bakken voor een haakarmvoertuig. */
+export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC';
 export type Uitvoering =
-  Natte | Blauw | Steun | 'OB' | 'BB' | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW' | 'GB';
+  | Natte
+  | Blauw
+  | Steun
+  | 'OB'
+  | 'BB'
+  | 'MA'
+  | 'RA'
+  | 'OG'
+  | 'IC'
+  | 'TA'
+  | 'PS'
+  | 'SH'
+  | 'AG'
+  | 'OW'
+  | 'GB'
+  | 'HA'
+  | 'BH';
 export interface Uitvoerdata {
   rol: Rol;
   naam: string;
@@ -35,6 +70,7 @@ export interface Uitvoerdata {
   /** heeft op een gladde of natte weg de helft minder last van het weer */ terrein?: true;
   /** rijdt anders dan de gewone soort */ rijdt?: Wagensoort;
   /** doet het werk van zijn soort niet, en vraagt dus ook die opleiding niet */ los?: true;
+  /** alleen als losse bak te koop, niet als heel voertuig */ bak?: true;
   /** zoveel procent sneller klaar, vanaf zoveel brandweervoertuigen, bij brand en gevaarlijke stoffen of bij alles van de brandweer */ steun?: {
     snel: number;
     vanaf: number;
@@ -203,9 +239,9 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
   },
   WB: {
     rol: 'WT',
-    naam: 'Waterbak',
+    naam: 'Haakarmbak water',
     kort: 'WB',
-    uitleg: 'Een losse tank op een haakarmwagen.',
+    uitleg: 'Een grote tank op een haakarmvoertuig. Er past ook een andere bak op.',
     prijs: 16000,
     water: 10000,
     meer: 0,
@@ -531,9 +567,9 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
   },
   SH: {
     rol: 'SB',
-    naam: 'Schuimbak',
+    naam: 'Haakarmbak schuim',
     kort: 'SBH',
-    uitleg: 'Een vrachtwagen met een grote bak schuim, voor een lange brand.',
+    uitleg: 'Een haakarmvoertuig met veel schuim, voor een lange brand. Er past ook een andere bak op.',
     prijs: 30000,
     water: 0,
     meer: 0,
@@ -684,9 +720,108 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     met: 1,
     rijdt: 'licht',
   },
+  HA: {
+    rol: 'HV',
+    naam: 'Haakarmvoertuig',
+    kort: 'HA',
+    uitleg: 'Een vrachtwagen zonder bak. Koop er bakken bij en kies steeds welke meegaat.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 120,
+    los: true,
+    rijdt: 'zwaar',
+  },
+  BS: {
+    rol: 'WT',
+    naam: 'Haakarmbak slangen',
+    kort: 'HBS',
+    uitleg: 'Vol slangen, om water van ver te halen. Heeft zelf geen water.',
+    prijs: 6000,
+    water: 0,
+    meer: 15,
+    bemand: 2,
+    plek: 3,
+    uitruk: 120,
+    bak: true,
+    rijdt: 'zwaar',
+  },
+  BP: {
+    rol: 'WT',
+    naam: 'Haakarmbak dompelpomp',
+    kort: 'HBP',
+    uitleg: 'Pompt water uit een sloot of vijver.',
+    prijs: 9000,
+    water: 0,
+    meer: 25,
+    bemand: 2,
+    plek: 3,
+    uitruk: 130,
+    bak: true,
+    rijdt: 'zwaar',
+  },
+  BH: {
+    rol: 'HV',
+    naam: 'Haakarmbak hulpverlening',
+    kort: 'HBH',
+    uitleg: 'Met zwaar gereedschap. Doet hetzelfde als een hulpverleningsvoertuig.',
+    prijs: 14000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 120,
+    bak: true,
+    rijdt: 'zwaar',
+  },
+  BA: {
+    rol: 'HV',
+    naam: 'Haakarmbak adembescherming',
+    kort: 'HBA',
+    uitleg: 'Brengt volle luchtflessen. Een grote brand is zo eerder klaar.',
+    prijs: 7000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 120,
+    bak: true,
+    rijdt: 'zwaar',
+    los: true,
+    steun: { snel: 15, vanaf: 2, bij: 'vuur' },
+  },
+  BC: {
+    rol: 'OVD',
+    naam: 'Haakarmbak commando',
+    kort: 'HBC',
+    uitleg: 'Van hieruit leidt een officier een grote inzet. Het werk is zo eerder klaar.',
+    prijs: 18000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 150,
+    bak: true,
+    rijdt: 'zwaar',
+    spec: 'ovdb',
+    met: 1,
+    steun: { snel: 10, vanaf: 3, bij: 'br' },
+  },
 };
 export const UITVOERINGEN = Object.keys(UITVOERING) as Uitvoering[];
 export const isUitvoering = (v: unknown): v is Uitvoering => typeof v === 'string' && Object.hasOwn(UITVOERING, v);
+/** De bakken, in de volgorde van het scherm. */
+export const BAKKEN: Bak[] = ['WB', 'SH', 'BS', 'BP', 'BH', 'BA', 'BC'];
+export const isBak = (v: unknown): v is Bak => BAKKEN.includes(v as Bak);
+/** Een haakarmvoertuig, met of zonder bak. Zijn uitvoering is de bak die erop staat. */
+export const isHaakarm = (v: { type?: Uitvoering }): boolean => v.type === 'HA' || isBak(v.type);
+/** Kort op een knop: `Haakarmbak water` wordt `Water`. */
+export const bakNaam = (b: Bak): string => {
+  const n = UITVOERING[b].naam.replace(/^haakarmbak /i, '');
+  return n[0].toUpperCase() + n.slice(1);
+};
 /** De uitvoeringen die bij deze soort horen. */
 export const uitvoeringenVan = (r: Rol): Uitvoering[] => UITVOERINGEN.filter((u) => UITVOERING[u].rol === r);
 

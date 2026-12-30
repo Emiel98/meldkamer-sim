@@ -1,11 +1,14 @@
 /** Wat de speler doet. Eenheden, patiënten en de porto. */
 import { SURVROLLEN } from '../bijzonder';
-import { vast } from '../eenheden';
-import { plekNaam } from '../gebied';
+import { vast, type Vast } from '../eenheden';
+import { gebruik } from '../kamer';
+import { plus } from '../regels';
+import { bakNaam, isBak, UITVOERING } from '../uitvoering';
+import { plek, plekNaam } from '../gebied';
 import { lesAf } from '../les';
 import { type Routes } from '../route';
 import { eenheid, logt, stuurt, wieNr } from './basis';
-import { vrij } from './kiezen';
+import { kanBak, vrij } from './kiezen';
 import { herkenPorto, opdracht } from './opdracht';
 import { bestemming } from './patient';
 import { roep, zend } from './porto';
@@ -99,6 +102,29 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       roep(s, e, wie, thuis ? 'Ga maar terug naar je post.' : `Rijd naar voorpost ${plekNaam(a.plek)}.`);
       naarHuis(s, r, e);
       zend(s, e, { tekst: 'Wij gaan die kant op.', af: true }, 3);
+      break;
+    }
+    case 'bak': {
+      const e = eenheid(s, a.eenheid);
+      if (!e || !s.kamer || !kanBak(s, e) || !isBak(a.bak)) break;
+      const v = vast(e.id),
+        oud = v.type ?? 'HA',
+        p = plus();
+      if (oud === a.bak || !v.bakken!.includes(a.bak)) break;
+      const { extra, ...rest } = v,
+        over = (extra ?? 0) + p[`${oud}Ploeg`] - p[`${a.bak}Ploeg`],
+        nieuw: Vast = {
+          ...rest,
+          rol: UITVOERING[a.bak].rol,
+          type: a.bak,
+          naam: `${UITVOERING[a.bak].naam} ${plek(v.thuis).plaats}`,
+          uitruk: Math.max(5, Math.round((v.uitruk * p[`${a.bak}Uitruk`]) / p[`${oud}Uitruk`])),
+          ...(over > 0 ? { extra: over } : {}),
+        };
+      s.kamer = { ...s.kamer, eenheden: s.kamer.eenheden.map((x) => (x.id === v.id ? nieuw : x)) };
+      gebruik(s.kamer);
+      if (p.HASec) e.bakTijd = p.HASec;
+      logt(s, e.id, `Zet een andere bak op: ${bakNaam(a.bak).toLowerCase()}`, { eenheid: e.id });
       break;
     }
     case 'bestemming':

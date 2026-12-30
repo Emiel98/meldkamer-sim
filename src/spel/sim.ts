@@ -90,6 +90,7 @@ export {
   tekort,
   nodigNu,
   VERVANGT,
+  kanBak,
 } from './sim/kiezen';
 export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';

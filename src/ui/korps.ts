@@ -10,9 +10,24 @@ import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
 import { droneRegels, gebiedRegels, magGratis, plus } from '../spel/regels';
 import { schuim, waterTekst } from '../spel/tank';
-import { UITVOERING, UITVOERINGEN, uitvoeringenVan, type Uitvoering, tePaard } from '../spel/uitvoering';
+import {
+  type Bak,
+  bakNaam,
+  BAKKEN,
+  isHaakarm,
+  UITVOERING,
+  UITVOERINGEN,
+  uitvoeringenVan,
+  type Uitvoering,
+  tePaard,
+} from '../spel/uitvoering';
 import { heeft, premiumeinde, topTempo } from './premium';
 import {
+  bakInruil,
+  bakkenVan,
+  bakMist,
+  bakPrijs,
+  vasteBak,
   dronePiloot,
   dronePrijs,
   beurtPrijs,
@@ -1984,6 +1999,58 @@ function hangblok(k: Korps, w: Wagen): TemplateResult | typeof nothing {
     return html`<div class="hangrij">${tekenHang(h)}<span><b>${x.naam}</b><small>${x.uitleg}${m ? ` ${m}% meer water.` : ''}${h === 'SA' ? ` ${plus().SASchuim.toLocaleString('nl-NL')} liter.` : ''}${x.spec ? ` Vraagt ${x.met === 1 ? 'één persoon' : `${x.met} mensen`} met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}.` : ''}</small></span><button class="knop ${b <= k.geld ? 'groen' : ''}" ?disabled=${st.bezig || b > k.geld} aria-label="${x.naam} voor ${euro(b)}" @click=${() => stuur({ d: 'hang', id: w.id, hang: h }, `${x.naam} hangt achter ${w.id}. In een dienst die al loopt rijdt hij nog niet mee.`)}>${euro(b)}</button></div>`;
   })}</section>`;
 }
+/** De bakken van een haakarmvoertuig: kiezen, kopen, verplaatsen en verkopen. */
+function bakblok(k: Korps, w: Wagen, bezet: Bezet): TemplateResult | typeof nothing {
+  if (!isHaakarm(w)) return nothing;
+  const nu = Date.now(),
+    heb = bakkenVan(w),
+    // Vaste volgorde, zodat een rij niet verspringt als je wisselt.
+    eigen = BAKKEN.filter((b) => heb.includes(b)),
+    koop = BAKKEN.filter((b) => !heb.includes(b) && plus()[`${b}Aan`]),
+    ploeg = bezet.mensen.length ? bezet.mensen : (bezet.deel ?? []),
+    plaatje = (b: Bak): TemplateResult => tekening(UITVOERING[b].rol, b),
+    eis = (b: Bak): string => {
+      const x = wagenEis(UITVOERING[b].rol, b);
+      return x.spec
+        ? ` Vraagt ${x.met === 1 ? 'één persoon' : `${x.met} mensen`} met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}.`
+        : '';
+    };
+  return html`${
+    eigen.length
+      ? html`<section class="hangblok bakblok"><h3>Bakken</h3><p class="klein">${plus().HAWissel && eigen.length > 1 ? 'Kies wat er standaard op staat. In een dienst kun je op de post wisselen, als de ploeg de opleiding heeft.' : 'Koop er een bak bij, dan kun je wisselen.'}</p>${eigen.map(
+          (b) => {
+            const op = w.type === b,
+              mist = bakMist(w, b, ploeg),
+              naar = k.wagens.filter((q) => q !== w && q.post === w.post && isHaakarm(q) && !bakkenVan(q).includes(b));
+            return html`<div class="hangrij heeft">${plaatje(b)}<span><b>${bakNaam(b)}</b><small>${op ? 'Staat erop.' : 'Staat op de post.'}${mist ? html` <span class="mist">${mist}.</span>` : nothing}</small></span><div class="opdrachten">${op ? nothing : html`<button class="knop groen" ?disabled=${st.bezig || !!w.oefen} @click=${() => stuur({ d: 'bak', id: w.id, bak: b, wat: 'zet' }, `${UITVOERING[b].naam} staat erop. In een dienst die al loopt, wissel je bij het voertuig zelf.`)}>Zet erop</button>`}${
+              vasteBak(w, b)
+                ? nothing
+                : html`<button class="knop" ?disabled=${st.bezig || !!w.oefen} @click=${() => stuur({ d: 'bak', id: w.id, bak: b, wat: 'verkoop' }, `${UITVOERING[b].naam} verkocht.`)}>Verkoop voor ${euro(bakInruil(w, b))}</button>${naar.map((q) => html`<button class="knop" ?disabled=${st.bezig || !!w.oefen} @click=${() => stuur({ d: 'baknaar', id: w.id, bak: b, naar: q.id }, `${UITVOERING[b].naam} hoort nu bij ${q.id}.`)}>Naar ${q.id}</button>`)}`
+            }</div></div>`;
+          },
+        )}</section>`
+      : nothing
+  }${
+    koop.length
+      ? html`<section class="hangblok bakblok"><h3>Bak kopen</h3>${koop.map((b) => {
+          const prijs = bakPrijs(b, nu),
+            wacht = nogTot(k, UITVOERING[b].rol),
+            water = waterTekst({ rol: UITVOERING[b].rol, type: b });
+          return html`<div class="hangrij">${plaatje(b)}<span><b>${bakNaam(b)}</b><small>${BAKUITLEG[b]}${water ? ` ${water[0].toUpperCase()}${water.slice(1)}.` : ''}${eis(b)}${wacht ? ` Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.` : ''}</small></span><button class="knop ${prijs <= k.geld && !wacht ? 'groen' : ''}" ?disabled=${st.bezig || prijs > k.geld || !!wacht} aria-label="${UITVOERING[b].naam} voor ${euro(prijs)}" @click=${() => stuur({ d: 'bak', id: w.id, bak: b, wat: 'koop' }, `${UITVOERING[b].naam} hoort nu bij ${w.id}. In een dienst die al loopt, doet hij nog niet mee.`)}>${euro(prijs)}</button></div>`;
+        })}</section>`
+      : nothing
+  }`;
+}
+/** Bij een losse bak gaat het alleen over de bak. */
+const BAKUITLEG: Record<Bak, string> = {
+  WB: 'Een grote tank met water.',
+  SH: 'Veel schuim, voor een lange brand.',
+  BS: UITVOERING.BS.uitleg,
+  BP: UITVOERING.BP.uitleg,
+  BH: UITVOERING.BH.uitleg,
+  BA: UITVOERING.BA.uitleg,
+  BC: UITVOERING.BC.uitleg,
+};
 /** Met de hele ploeg oefenen, voor ervaring. */
 function oefenblok(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult | typeof nothing {
   const p = plus();
@@ -2023,7 +2090,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
     ${l.length > 1 && !w.oefen && !w.reis ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }, plus().verhuisAan ? `${w.id} rijdt naar ${postNaam(id)}.` : ''), 'Staat op') : html`<p>${w.reis ? 'Rijdt naar' : 'Staat op'} ${postNaam(w.post)}.</p>`}
     ${diensttijd(w)}
     ${naamblok(w)}
-    ${hangblok(k, w)}
+    ${bakblok(k, w, b)}${hangblok(k, w)}
     <div class="opdrachten"><button class="knop" ?disabled=${st.bezig || !!w.oefen} @click=${() => stuur({ d: 'uit', id: w.id, uit: !w.uit })}>${w.uit ? 'Zet weer in dienst' : 'Zet uit dienst'}</button>${
       b.mist && !w.uit && !w.oefen && !w.reis
         ? html`<button class="knop ${mistLes(w, b) ? '' : 'groen'}" @click=${() => {

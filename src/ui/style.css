@@ -4572,6 +4572,41 @@ h3.in2 {
     overflow-wrap: anywhere;
   }
 }
+/* Een andere bak kiezen: in het korps en tijdens een dienst. */
+.bakblok .klein {
+  margin: 0;
+}
+.bakblok .heeft {
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+.bakblok .heeft .opdrachten {
+  grid-column: 2;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .bakblok .hangrij {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .bakblok .hangrij > .knop {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+.bakkeuze {
+  display: grid;
+  gap: 6px;
+  padding: 0 0 12px;
+}
+.een + .bakkeuze {
+  padding: 8px 10px 12px;
+}
+.bakkeuze > span {
+  font-size: 14px;
+  color: var(--s);
+}
+.bakkeuze .opdrachten {
+  margin: 0;
+}
 .winkelkop {
   margin: 18px 0 8px;
   font-size: 17px;

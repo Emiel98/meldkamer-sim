@@ -15,7 +15,7 @@ import { HANG, isHang, type Hang } from './aanhanger';
 import { BEMAND, UITRUK } from './plus';
 import { heleMunten, verdient } from './munten';
 import { raapOp, telSeizoen, type Periode, type Seizoen, type Seizoenstand } from './seizoen';
-import { isKmar, isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
+import { type Bak, isBak, isHaakarm, isKmar, isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
 import { rollenVan } from './meenemen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
 import { afstandM, KMAARD, type Aard, type LL, type Plek } from './gebied';
@@ -106,7 +106,7 @@ const LATEREIS: Partial<Record<Uitvoering, { spec: Spec; met: 'icMet' | 'grootMe
 };
 /** Mag je dit voertuig nu kopen? */
 export const koopbaar = (rol: Rol, type?: Uitvoering): boolean =>
-  !!(type ? plus()[`${type}Aan`] : plus()[`koop${rol}`]);
+  !!(type ? !UITVOERING[type].bak && plus()[`${type}Aan`] : plus()[`koop${rol}`]);
 /** Wat een nieuw voertuig nodig heeft en kost, met alles wat het beheer heeft ingesteld. Voor een voertuig dat er al is: `eisVan()`. */
 export function wagenEis(
   rol: Rol,
@@ -197,6 +197,9 @@ export interface Wagen {
   /** welke uitvoering van zijn soort; ontbreekt het, dan de gewone */ type?: Uitvoering;
   /** aanhanger die erachter hangt, en wat die kostte */ hang?: Hang;
   hangPrijs?: number;
+  /** haakarmvoertuig: de andere bakken, die op de post staan; `type` is de bak die erop staat */ bakken?: Bak[];
+  /** wat de los gekochte bakken kostten */ bakPrijs?: Partial<Record<Bak, number>>;
+  /** als wat het haakarmvoertuig is gekocht; ontbreekt het, dan is dat `type` */ kocht?: Uitvoering;
   post: string;
   /** staat uit dienst */ uit?: boolean;
   /** rijdt alleen van dit uur tot dat uur; ontbreekt het, dan de hele dag */ uren?: [number, number];
@@ -316,6 +319,8 @@ export type KorpsActie =
   | { d: 'verkoop'; id: string }
   | /** koopt een aanhanger, of verkoopt hem met `null` */ { d: 'hang'; id: string; hang: Hang | null }
   | /** hangt de aanhanger achter een ander voertuig */ { d: 'hangnaar'; id: string; naar: string }
+  | /** een bak voor een haakarmvoertuig */ { d: 'bak'; id: string; bak: Bak; wat: 'koop' | 'zet' | 'verkoop' }
+  | /** zet een losse bak bij een ander haakarmvoertuig */ { d: 'baknaar'; id: string; bak: Bak; naar: string }
   | /** een eigen roepnummer */ { d: 'noem'; id: string; naam: string }
   | { d: 'uit'; id: string; uit: boolean }
   | /** de hele ploeg gaat oefenen */ { d: 'oefen'; id: string }
@@ -573,6 +578,12 @@ const volgorde = ({ rol, type, hang, eis }: Wagen): number => {
   if (eigen) return UITVOERING[type].met === UITVOERING[type].bemand ? 0 : 2;
   return WAGEN[rol].bemand === WAGEN[rol].met ? 0 : !WAGEN[rol].spec && rol !== 'ZA' ? 1 : rol === 'ZA' ? 3 : 2;
 };
+/** Op een haakarmvoertuig rijden het liefst mensen mee die ook met de andere bakken kunnen werken. */
+const nutVan = (w: Wagen): ((m: Mens) => number) | undefined => {
+  if (!w.bakken?.length) return undefined;
+  const l = new Set(w.bakken.flatMap((b) => wagenEis(UITVOERING[b].rol, b).spec ?? []));
+  return (m) => m.spec.filter((s) => l.has(s)).length;
+};
 /** Verdeelt de mensen per post over de voertuigen. Wie een vaste plek heeft, houdt die. Wie iets bijzonders kan, gaat eerst op zijn eigen voertuig. Wat in `eerst` staat, rijdt al en houdt zijn mensen. */
 export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
   const uit = new Map<string, Bezet>(),
@@ -581,10 +592,10 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
     const hier = k.mensen.filter((m) => m.post === post && !m.les && !oefent.has(m.id)),
       staat = new Set(k.wagens.filter((w) => w.post === post).map((w) => w.id)),
       vrij = new Set(hier.filter((m) => m.wagen !== '-' && !(m.wagen && staat.has(m.wagen)))),
-      pak = (n: number, mag: (m: Mens) => boolean): Mens[] =>
+      pak = (n: number, mag: (m: Mens) => boolean, nut?: (m: Mens) => number): Mens[] =>
         [...vrij]
           .filter(mag)
-          .sort((a, b) => telSpec(a) - telSpec(b))
+          .sort((a, b) => (nut ? nut(b) - nut(a) : 0) || telSpec(a) - telSpec(b))
           .slice(0, n),
       klaar: Wagen[] = [];
     for (const w of k.wagens
@@ -606,7 +617,10 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
         sv = x.spec ? vast.filter(kan).slice(0, x.met) : [],
         sp = [...sv, ...(x.spec ? pak(x.met - sv.length, (m) => m.d === ROLDIENST[w.rol] && kan(m)) : [])],
         rv = vast.filter((m) => !sp.includes(m)).slice(0, x.bemand - x.met),
-        rest = [...rv, ...pak(x.bemand - x.met - rv.length, (m) => m.d === ROLDIENST[w.rol] && !sp.includes(m))],
+        rest = [
+          ...rv,
+          ...pak(x.bemand - x.met - rv.length, (m) => m.d === ROLDIENST[w.rol] && !sp.includes(m), nutVan(w)),
+        ],
         deel = [...sv, ...vast.filter((m) => !sv.includes(m))].slice(0, x.plek);
       if (sp.length < x.met) {
         const n = x.met - sp.length;
@@ -632,7 +646,10 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
       for (const w of klaar) {
         const l = uit.get(w.id)!.mensen,
           d = ROLDIENST[w.rol];
-        for (const m of eigen ? hier.filter((x) => x.wagen === w.id && !l.includes(x)) : [...vrij]) {
+        const nut = nutVan(w);
+        for (const m of eigen
+          ? hier.filter((x) => x.wagen === w.id && !l.includes(x))
+          : [...vrij].sort((a, b) => (nut ? nut(b) - nut(a) : 0))) {
           if (l.length >= eisVan(w).plek) break;
           if (m.d !== d) continue;
           l.push(m);
@@ -769,12 +786,51 @@ export const hangPrijs = (h: Hang, nu: number): number => kost(plus()[`${h}Kost`
 /** Wat een aanhanger bij verkoop oplevert: nooit meer dan je ervoor gaf. */
 export const hangInruil = (w: Wagen): number =>
   w.hang ? Math.round((Math.min(w.hangPrijs ?? 0, plus()[`${w.hang}Kost`]) * plus().inruil) / 100) : 0;
+/** Alle bakken van dit haakarmvoertuig. Wat erop staat, is de eerste. */
+export const bakkenVan = (w: Pick<Wagen, 'type' | 'bakken'>): Bak[] => [
+  ...(isBak(w.type) ? [w.type] : []),
+  ...(w.bakken ?? []),
+];
+/** Wat een losse bak nu kost. */
+export const bakPrijs = (b: Bak, nu: number): number => kost(bakWaarde(b), nu);
+const bakWaarde = (b: Bak): number => (b === 'WB' || b === 'SH' ? plus()[`${b}Bak`] : plus()[`${b}Prijs`]);
+/** Wat een losse bak bij verkoop oplevert. Een bak die bij het voertuig hoorde, verkoop je niet los. */
+export const bakInruil = (w: Wagen, b: Bak): number =>
+  Math.round((Math.min(w.bakPrijs?.[b] ?? 0, bakWaarde(b)) * plus().inruil) / 100);
+/** Hoorde deze bak bij het voertuig toen je het kocht? */
+export const vasteBak = (w: Wagen, b: Bak): boolean => (w.kocht ?? w.type) === b;
+/** Zet een bak op het voertuig, of `HA` voor geen bak. De vorige gaat naar de post. */
+function zetBak(w: Wagen, b: Bak | 'HA'): void {
+  const rest = bakkenVan(w).filter((x) => x !== b);
+  w.kocht ??= w.type;
+  w.type = b;
+  w.rol = UITVOERING[b].rol;
+  if (rest.length) w.bakken = rest;
+  else delete w.bakken;
+}
+/** Haalt een bak weg bij dit voertuig. Stond hij erop, dan komt er een andere op. */
+function bakWeg(w: Wagen, b: Bak): void {
+  if (w.type === b) zetBak(w, w.bakken?.[0] ?? 'HA');
+  w.bakken = w.bakken?.filter((x) => x !== b);
+  if (!w.bakken?.length) delete w.bakken;
+  if (w.bakPrijs) delete w.bakPrijs[b];
+}
+/** Kan deze ploeg met deze bak op pad? Leeg als het kan. */
+export function bakMist(w: Wagen, b: Bak, ploeg: Mens[]): string {
+  const x = wagenEis(UITVOERING[b].rol, b, w.hang);
+  if (w.hang && !kanHang({ rol: UITVOERING[b].rol, type: b }, w.hang)) return 'Past niet samen met de aanhanger';
+  if (x.spec && ploeg.filter((m) => m.spec.includes(x.spec!)).length < x.met)
+    return `Nog ${x.met === 1 ? 'één persoon' : `${x.met} mensen`} met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()} nodig`;
+  return ploeg.length < x.bemand ? `Vraagt ${x.bemand} mensen` : '';
+}
+/** Wat dit voertuig zelf nieuw kost, zonder losse bakken. */
+const nieuwprijs = (w: Wagen): number => (w.kocht ? wagenEis(UITVOERING[w.kocht].rol, w.kocht).prijs : eisVan(w).prijs);
 /** Wat deze voertuigen kostten voor ze duurder werden. Zonder bekende aankoopprijs telt dit bij verkoop. */
 const VROEGER: Partial<Record<Rol | Uitvoering, number>> = { HEP: 60000, MMT: 60000, CT: 60000 };
 export const inruil = (w: Wagen): number =>
   w.gratis
     ? 0
-    : Math.round((Math.min(w.aankoop ?? VROEGER[w.type ?? w.rol] ?? Infinity, eisVan(w).prijs) * plus().inruil) / 100);
+    : Math.round((Math.min(w.aankoop ?? VROEGER[w.type ?? w.rol] ?? Infinity, nieuwprijs(w)) * plus().inruil) / 100);
 /** Het dichtstbijzijnde opleidingscentrum voor deze dienst. */
 export const schoolLokalen = (k: Korps, d: Dienst): number => Number(k.scholen?.[d] ?? 0);
 export const lokaalPrijs = (): number => regels().lokaalPrijs ?? LOKAALPRIJS;
@@ -931,7 +987,7 @@ export const pechKans = (w: Wagen): number => {
 };
 export const beurtPrijs = (w: Wagen, nu = Date.now()): number =>
   (w.slijt ?? 0) > 0
-    ? Math.max(50, kost(Math.round((eisVan(w).prijs * (plus().beurtPrijs / 100) * w.slijt!) / 1000) * 10, nu))
+    ? Math.max(50, kost(Math.round((nieuwprijs(w) * (plus().beurtPrijs / 100) * w.slijt!) / 1000) * 10, nu))
     : 0;
 export const moetNaGarage = (k: Korps): Wagen[] => k.wagens.filter((w) => (w.slijt ?? 0) >= plus().beurtNa);
 export const weekVan = (nu: number): number => Math.floor((nu / 86_400_000 + 3) / 7);
@@ -1349,7 +1405,13 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (w.oefen) return f(`${w.id} oefent nog.`);
       k.wagens = k.wagens.filter((x) => x !== w);
       for (const m of k.mensen) if (m.wagen === w.id) delete m.wagen;
-      boekt(k, nu, `Verkocht: ${w.id}`, inruil(w) + hangInruil(w), 'verkoop');
+      boekt(
+        k,
+        nu,
+        `Verkocht: ${w.id}`,
+        inruil(w) + hangInruil(w) + bakkenVan(w).reduce((a, b) => a + bakInruil(w, b), 0),
+        'verkoop',
+      );
       return { k };
     }
     case 'noem': {
@@ -1403,6 +1465,57 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (w.hangPrijs !== undefined) q.hangPrijs = w.hangPrijs;
       delete w.hang;
       delete w.hangPrijs;
+      return { k };
+    }
+    case 'bak': {
+      const w = k.wagens.find((x) => x.id === a.id);
+      if (!w) return f('Dit voertuig is niet van jou.');
+      if (!isHaakarm(w)) return f('Op dit voertuig past geen losse bak.');
+      if (!isBak(a.bak)) return f('Deze bak bestaat niet.');
+      const naam = UITVOERING[a.bak].naam,
+        heeft = bakkenVan(w).includes(a.bak);
+      if (a.wat === 'koop') {
+        if (heeft) return f(`${w.id} heeft deze bak al.`);
+        if (!plus()[`${a.bak}Aan`]) return f(`${naam} is nu niet te koop.`);
+        const wacht = nogTot(k, UITVOERING[a.bak].rol);
+        if (wacht) return f(`${naam} komt vrij na nog ${wacht} betaalde meldingen.`);
+        const b = bakPrijs(a.bak, nu);
+        if (k.geld < b) return arm(b);
+        w.bakken = [...(w.bakken ?? []), a.bak];
+        w.bakPrijs = { ...w.bakPrijs, [a.bak]: b };
+        boekt(k, nu, `${naam} voor ${w.id}`, -b, 'wagens');
+        // Op een lege wagen gaat de eerste bak er meteen op.
+        if (w.type === 'HA' && !w.oefen && !(w.hang && !kanHang({ rol: UITVOERING[a.bak].rol, type: a.bak }, w.hang)))
+          zetBak(w, a.bak);
+        return { k };
+      }
+      if (!heeft) return f(`${w.id} heeft deze bak niet.`);
+      if (w.oefen) return f(`${w.id} oefent nog.`);
+      if (a.wat === 'zet') {
+        if (w.type === a.bak) return f('Deze bak staat er al op.');
+        if (w.hang && !kanHang({ rol: UITVOERING[a.bak].rol, type: a.bak }, w.hang))
+          return f('Deze bak past niet samen met de aanhanger.');
+        zetBak(w, a.bak);
+        return { k };
+      }
+      if (a.wat !== 'verkoop') return f('Dit kan niet.');
+      if (vasteBak(w, a.bak)) return f('Deze bak hoort bij het voertuig.');
+      boekt(k, nu, `Verkocht: ${naam}`, bakInruil(w, a.bak), 'verkoop');
+      bakWeg(w, a.bak);
+      return { k };
+    }
+    case 'baknaar': {
+      const w = k.wagens.find((x) => x.id === a.id),
+        q = k.wagens.find((x) => x.id === a.naar);
+      if (!w || !isBak(a.bak) || !bakkenVan(w).includes(a.bak)) return f('Dit voertuig heeft deze bak niet.');
+      if (!q || q === w || !isHaakarm(q)) return f('Kies een ander haakarmvoertuig.');
+      if (q.post !== w.post) return f('Het andere voertuig staat op een andere post.');
+      if (bakkenVan(q).includes(a.bak)) return f(`${q.id} heeft deze bak al.`);
+      if (vasteBak(w, a.bak)) return f('Deze bak hoort bij het voertuig.');
+      if (w.oefen) return f(`${w.id} oefent nog.`);
+      q.bakken = [...(q.bakken ?? []), a.bak];
+      if (w.bakPrijs?.[a.bak] !== undefined) q.bakPrijs = { ...q.bakPrijs, [a.bak]: w.bakPrijs[a.bak] };
+      bakWeg(w, a.bak);
       return { k };
     }
     case 'uit': {
@@ -2181,6 +2294,11 @@ const postPlek = (p: Post): Plek => ({
   }),
   kanVan = (w: Wagen, ploeg: Mens[]): Vakles[] =>
     VAKLES.filter((s) => !(s === 'rij' && vliegt(w)) && ploeg.some((m) => m.spec.includes(s))),
+  /** De bakken waar deze ploeg tijdens de dienst uit kan kiezen. Leeg als er niets te kiezen is. */
+  wisselbaar = (w: Wagen, ploeg: Mens[]): Bak[] => {
+    const l = isHaakarm(w) && plus().HAWissel ? bakkenVan(w).filter((b) => b === w.type || !bakMist(w, b, ploeg)) : [];
+    return l.some((b) => b !== w.type) ? l : [];
+  },
   vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[], vak?: Vak): Vast => ({
     id: w.id,
     rol: w.rol,
@@ -2192,6 +2310,7 @@ const postPlek = (p: Post): Plek => ({
     uitruk: uitrukVan(w, ploeg),
     ...(ploeg.length > eisVan(w).bemand ? { extra: ploeg.length - eisVan(w).bemand } : {}),
     ...(kanVan(w, ploeg).length ? { kan: kanVan(w, ploeg) } : {}),
+    ...(wisselbaar(w, ploeg).length ? { bakken: wisselbaar(w, ploeg) } : {}),
     ...(pechKans(w) ? { pech: pechKans(w) } : {}),
     ...(w.uren ? { uren: w.uren } : {}),
     ...(vak ? { vak } : {}),

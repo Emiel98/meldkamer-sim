@@ -196,6 +196,10 @@ function stapGesprekken(s: Spel): void {
 function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): void {
   const i = s.incidenten.find((x) => x.id === e.incident),
     v = vast(e.id);
+  if (e.bakTijd !== undefined) {
+    e.bakTijd -= dt;
+    if (e.bakTijd <= 0) delete e.bakTijd;
+  }
   if (e.rit) {
     herijk(s, r, e);
     const p = opRit(r, e.rit, s.tijd);
@@ -252,7 +256,8 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
       if (q.goed)
         e.tot =
           s.tijd +
-          (e.rit || e.plek !== v.thuis ? 6 : i.plek ? uitrukNaar(v, i.plek) : v.uitruk) * vertrekMaal(i.prio ?? 2);
+          (e.rit || e.plek !== v.thuis ? 6 : i.plek ? uitrukNaar(v, i.plek) : v.uitruk) * vertrekMaal(i.prio ?? 2) +
+          (e.bakTijd ?? 0);
       else noteer(s, i, 'SYS', `Alarmering van ${e.id} is mislukt`);
     }
     if (i.plek && e.tot !== undefined && s.tijd >= e.tot) {

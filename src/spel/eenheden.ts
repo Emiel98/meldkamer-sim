@@ -1,5 +1,5 @@
 import type { Vakles } from './opleiding';
-import { rijdtAls, type Soortig, type Uitvoering } from './uitvoering';
+import { type Bak, rijdtAls, type Soortig, type Uitvoering } from './uitvoering';
 import type { Hang } from './aanhanger';
 import type { Vak } from './vak';
 import type { LL } from './gebied';
@@ -148,6 +148,7 @@ export interface Vast {
   /** weer terug bij zijn eigen korps */ weg?: boolean;
   /** zoveel mensen meer dan het minimum */ extra?: number;
   /** vakopleidingen aan boord, zie `vakles.ts` */ kan?: Vakles[];
+  /** bakken die op dit haakarmvoertuig kunnen, met deze ploeg; `type` is de bak die erop staat */ bakken?: Bak[];
   /** kans dat hij onderweg stilvalt, als het onderhoud blijft liggen */ pech?: number;
 }
 
@@ -296,5 +297,6 @@ export interface Eenheid {
   /** is al eens op pad geweest */ geweest?: boolean;
   /** valt op dit moment stil, als hij dan nog rijdt */ pech?: number;
   /** staat in de garage tot dan */ stuk?: number;
+  /** zoveel seconden duurt het nog tot de andere bak erop staat */ bakTijd?: number;
   /** oefent, of gaat oefenen zodra hij vrij is */ oefent?: true;
 }

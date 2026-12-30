@@ -216,6 +216,12 @@ const kast = (k: string, op: S, o: Vracht = {}): S => {
 /** Een vrachtwagen met een losse opbouw. */
 const haak = (k: string, op: S, o: Vracht = {}): S =>
   svg`${schaduw()}${vlak('M8 66H190V74H8z', '#33414d')}${lijn('M9 66.500H136', '#6d7b86', 1)}${vlak('M8 74H190V80H8z', '#151d24')}${vlak('M86 70h30v10h-30z', '#4a5762')}${vlak('M86 70h30v2.500h-30z', '#7f8d98')}${vlak('M8 66h4v7H8z', '#d3271c')}${op}${cabine(k, o)}${assen(o, [30, 60])}`;
+/** Een bak met een haak eraan, op een haakarmwagen. Hij staat los op de wagen, met rollen eronder. */
+const losseBak = (kleur: string, op: S): S =>
+  haak(
+    R,
+    svg`${vlak('M16 64h8v5h-8zM100 64h8v5h-8z', '#0a1016')}${vlak('M10 18H122V65H10z', kleur)}${op}${vlak('M10 18H122v3.500H10z', '#fff', 0.45)}${vlak('M10 61.500H122V65H10z', '#000', 0.28)}${lijn('M11.500 18V65M120.500 18V65', '#0a1016', 1.2, 0.5)}${lijn('M122 60H130V28H123', '#0a1016', 6)}${lijn('M122 60H130V28H123', '#f0b429', 3.6)}`,
+  );
 /** Een ladder die plat op het dak ligt. */
 const ladder = (van: number, tot: number): S => {
   let d = '';
@@ -390,9 +396,9 @@ const SOORT: Record<Uitvoering, S> = {
     )}<circle cx="32" cy="23" r="4.500" fill="#3a4853" />${vlak('M178-9h17V6h-17z', '#e8eef2')}${vlak('M178 1h17v5h-17z', R)}${lijn('M178-9v-7h17v7M186.500-16v7', '#cfd8df', 1.6)}`,
     { achter: [38] },
   ),
-  WB: haak(
-    R,
-    svg`${vlak('M10 20H124V66H10z', '#cfd8df')}${lijn('M22 22V64M36 22V64M98 22V64M112 22V64', '#8fa0ac', 1.6)}${vlak('M10 20H124v4H10z', '#fff', 0.6)}${golf(47, 42, 4, B)}${golf(47, 51, 4, B)}${lijn('M124 62V30h8', '#f0b429', 3.4)}`,
+  WB: losseBak(
+    '#cfd8df',
+    svg`${lijn('M22 22V61M34 22V61M98 22V61M110 22V61', '#8fa0ac', 1.6)}${golf(46, 39, 4, B)}${golf(46, 49, 4, B)}`,
   ),
   SL: haak(
     R,
@@ -451,15 +457,51 @@ const SOORT: Record<Uitvoering, S> = {
     RUITEN,
     { achter: false },
   ),
-  SH: haak(
-    R,
-    svg`${vlak('M10 20H124V66H10z', '#f3e9c0')}${lijn('M20 22V64M114 22V64', '#cdbf8b', 1.6)}${bel([
+  SH: losseBak(
+    '#f3e9c0',
+    svg`${lijn('M22 22V61M110 22V61', '#cdbf8b', 1.6)}${bel([
       [36, 50, 8],
       [52, 40, 7],
       [68, 50, 9],
       [85, 40, 7],
       [100, 50, 7],
-    ])}${lijn('M124 62V30h8', '#f0b429', 3.4)}`,
+    ])}`,
+  ),
+  // Zonder bak zie je de haakarm zelf liggen.
+  HA: haak(
+    R,
+    svg`${vlak('M12 60H132v6H12z', '#4a5762')}${vlak('M12 60H132v1.800H12z', '#8fa0ac')}${vlak('M14 56h10v5H14zM40 57h6v4h-6z', '#1d2830')}${lijn('M30 56H118Q126 56 126 48V24Q126 17 119 17', '#0a1016', 10.5)}${lijn('M30 56H118Q126 56 126 48V24Q126 17 119 17', '#f0b429', 7.5)}${lijn('M30 54H117Q123.500 54 124 47V25', '#ffd97a', 1.4)}${lijn('M119 17q-8 0-8 6.500 0 4.500 5 4.500', '#0a1016', 6)}${lijn('M119 17q-8 0-8 6.500 0 4.500 5 4.500', '#cfd8df', 3.4)}<circle cx="30" cy="56" r="5.500" fill="#1d2830" /><circle cx="30" cy="56" r="2.400" fill="#cfd8df" />`,
+  ),
+  // Lagen slang, heen en weer gevouwen.
+  BS: losseBak(
+    R,
+    svg`${vlak('M16 24H116V60H16z', '#1d2830')}${[18, 51, 84].map(
+      (x) =>
+        svg`${lijn(`M${x + 3} 57.500h24q3 0 3-2.600t-3-2.600h-21q-3 0-3-2.600t3-2.600h21q3 0 3-2.600t-3-2.600h-21q-3 0-3-2.600t3-2.600h21q3 0 3-2.600t-3-2.600h-21q-3 0-3-2.600t3-2.600h20`, '#efe2b8', 3.6)}${vlak(`M${x + 25} 26.500h6v5h-6z`, '#8fa0ac')}`,
+    )}${lijn('M49.500 24V60M82.500 24V60', R, 2.6)}`,
+  ),
+  // Een pomp met een dikke slang, en de drijvende pomp die het water in gaat.
+  BP: haak(
+    R,
+    svg`${vlak('M10 58H124v7H10z', '#33414d')}${vlak('M10 58H124v2H10z', '#8fa0ac')}${lijn('M12 58V20H60V58', '#f0b429', 3.4)}${vlak('M17 26H55V58H17z', '#dfe5e9')}${vlak('M17 26H55v4H17z', '#fff')}${lijn('M21 35h12M21 39h12M21 43h12M21 47h12', '#7f8d98', 1.6)}<circle cx="45" cy="42" r="7.500" fill="#1d2830" /><circle cx="45" cy="42" r="5" fill=${B} />${lijn('M45 38v8M41 42h8', '#dfe8ee', 1.6)}${lijn('M56 51H66Q74 51 74 43T82 35H96', '#0a1016', 9)}${lijn('M56 51H66Q74 51 74 43T82 35H96', '#3f7fd0', 6.4)}${vlak('M92 28h6v14h-6z', '#8fa0ac')}${vlak('M80 46H110Q118 46 118 51.500T110 57H80Q74 57 74 51.500T80 46z', '#ffa63d')}${vlak('M84 46h4v11h-4zM102 46h4v11h-4z', '#1d2830')}${vlak('M91 41h9v5h-9z', '#3a4853')}${lijn('M124 62H130V28H123', '#0a1016', 6)}${lijn('M124 62H130V28H123', '#f0b429', 3.6)}`,
+  ),
+  // Een open luik met een spreider en een schaar.
+  BH: losseBak(
+    R,
+    svg`${luik(15, 28, 34)}${luik(89, 28, 34)}${vlak('M47 24H85V58H47z', '#1d2830')}${vlak('M50 30h12v7H50z', '#f0b429')}${lijn('M62 33.500h6M68 33.500 80 28M68 33.500 80 39', '#dfe8ee', 3.2)}${vlak('M50 45h12v7H50z', '#f0b429')}${lijn('M62 48.500h5M67 46q7-4 13 1M67 51q7 4 13-1', '#dfe8ee', 2.8)}`,
+  ),
+  // Een rek vol luchtflessen.
+  BA: losseBak(
+    '#e8eef2',
+    svg`${vlak('M16 24H116V60H16z', '#22303a')}${Array.from({ length: 9 }, (_, i) => {
+      const x = 19 + i * 10.8;
+      return svg`${vlak(`M${x} 34q0-4 4-4t4 4V56H${x}z`, '#ffd43b')}${vlak(`M${x} 41h8v4h-8z`, '#1d2830')}${vlak(`M${x + 2.6} 26h2.800v4h-2.800z`, '#cfd8df')}${lijn(`M${x + 1.8} 35V55`, '#fff', 1, 0.7)}`;
+    })}${lijn('M16 48.500H116', '#8fa0ac', 1.8)}${vlak('M16 56H116v4H16z', '#5d6b76')}`,
+  ),
+  // Ramen, een deur met trap en een schotel op het dak.
+  BC: losseBak(
+    W,
+    svg`${vlak('M10 48H122v6H10z', R)}${vlak('M10 55.500H122v2H10z', B)}${ruit(16, 30, 26, 16)}${vlak('M52 25H70V61H52z', '#cfd8df')}${ruit(55, 12, 28, 14)}${lijn('M67 45v5', '#3a4853', 2)}${ruit(76, 38, 26, 16)}${lijn('M26 18V2', '#cfd8df', 2.2)}${lijn('M22 5h8M23.500 9h5', '#cfd8df', 1.6)}${lijn('M98 18v-7', '#8fa0ac', 3)}${vlak('M86 3Q90 15 106 14z', '#dfe8ee')}${lijn('M97 9l5-6', '#8fa0ac', 1.6)}`,
   ),
   AG: auto(HOOG, R, brand, gevaar(79, 52, 0.8)),
   OW: haak(

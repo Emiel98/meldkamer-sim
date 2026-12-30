@@ -1,6 +1,7 @@
 import { GROEP, groepenHier, groepVan, nodigGroep, type Groep } from '../spel/groep';
 import { waterTekst } from '../spel/tank';
 import { VUUR } from '../spel/water';
+import { bakkeuze, kanOok } from './bak';
 import { droneknop } from './drone';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -437,7 +438,7 @@ export function inzetDelen(
             l = kan.sort(
               (a, b) => Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) || tijd.get(a)! - tijd.get(b)!,
             );
-          return html`<div class="diensttitel ${d}">${GROEP[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || bekendeRoutes(e.plek, i.plek)) ? '' : '± '}${minuten(tijd.get(e)!)}` : ''}</span></button>`)}${bezet(x, i, d)}`;
+          return html`<div class="diensttitel ${d}">${GROEP[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}${!i.keuze.includes(e.id) && kanOok(x, e) ? html`<br />${kanOok(x, e)}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || bekendeRoutes(e.plek, i.plek)) ? '' : '± '}${minuten(tijd.get(e)!)}` : ''}</span></button>${i.keuze.includes(e.id) ? bakkeuze(x, e) : nothing}`)}${bezet(x, i, d)}`;
         })}`,
   };
 }

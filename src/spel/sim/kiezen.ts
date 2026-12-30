@@ -10,10 +10,19 @@ import { type Melding, melding, type Nodig, soort, type Waar } from '../meldinge
 import { bijElkaar } from '../nodig';
 import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } from '../route';
 import { eenheid, zaakVan } from './basis';
-import { kanRol } from './rooster';
+import { kanRol, metBak } from './rooster';
 import type { Incident, Spel, Zaak } from './types';
 
 export const vrij = (e: Eenheid): boolean => ['VR', 'OP', 'TR', 'SB'].includes(e.status);
+
+/** Kan er nu een andere bak op dit haakarmvoertuig? Alleen op zijn eigen post, en niet als zijn werk bij een open incident nog telt. */
+export const kanBak = (s: Spel, e: Eenheid): boolean =>
+  !!vast(e.id).bakken &&
+  e.status === 'OP' &&
+  e.plek === vast(e.id).thuis &&
+  !e.rit &&
+  !e.oefent &&
+  !s.incidenten.some((i) => i.status === 'open' && s.zaken[i.zaak]?.geweest.includes(e.id));
 
 export const mag = (s: Spel, e: Eenheid): boolean =>
   (vrij(e) && !e.oefent) ||
@@ -23,7 +32,7 @@ export const mag = (s: Spel, e: Eenheid): boolean =>
 /** Geschatte tijd tot aankomst, inclusief uitrukken. Met een echte route als die er is, en bij de gekozen prioriteit. */
 export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, rijtijd = 100): number {
   const v = vast(e.id),
-    op = (e.status === 'OP' || e.status === 'BD' ? uitrukNaar(v, naar) : 10) * vertrekMaal(prio),
+    op = (e.status === 'OP' || e.status === 'BD' ? uitrukNaar(v, naar) : 10) * vertrekMaal(prio) + (e.bakTijd ?? 0),
     ll = plek(naar).ll;
   if (vliegt(v)) return op + afstandM(e.ll, ll) / 61;
   const rt = r && !e.rit && e.plek !== naar ? r(e.plek, naar) : null;
@@ -64,7 +73,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): K
         s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && mag(s, e) && !op.has(e.id)),
       ander = VERVANGT[eigen],
       rol = !rollen && ander && !kan(eigen) && kan(ander) ? ander : eigen;
-    if (!rollen && !kanRol([rol])) continue;
+    if (!rollen && !kanRol([rol]) && !metBak(rol)) continue;
     const over = rollen
       ? 1
       : n -
@@ -82,7 +91,9 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): K
           id: x.id,
           tijd: schatting(x, waar, r, pr, rijMaal(s, vast(x.id)) * 100),
           echt: !!r && !x.rit && !!r(x.plek, waar),
-          uitruk: (x.status === 'OP' || x.status === 'BD' ? uitrukNaar(vast(x.id), waar) : 10) * vertrekMaal(pr),
+          uitruk:
+            (x.status === 'OP' || x.status === 'BD' ? uitrukNaar(vast(x.id), waar) : 10) * vertrekMaal(pr) +
+            (x.bakTijd ?? 0),
         }))
         // Voor watertransport gaat een wagen met een tank voor een slangenwagen of pomp.
         .sort((a, b) => (rol === 'WT' ? tank(b.id) - tank(a.id) : 0) || a.tijd - b.tijd);

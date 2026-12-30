@@ -1712,6 +1712,8 @@ const EIGENMODEL: Partial<Record<Uitvoering, [Model, string?]>> = {
   AL: ['ladder'],
   AG: ['suv', TINT.rood],
   OW: ['kraan'],
+  HA: ['kraan'],
+  BC: ['kraan'],
   HO: ['suv', TINT.rood],
   DB: ['bus', TINT.rood],
   DI: ['auto', TINT.rood],

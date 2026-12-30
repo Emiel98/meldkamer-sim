@@ -1,6 +1,6 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
 import { type AvondNu, keurAvondNu } from '../avond';
-import { heeftRol } from '../uitvoering';
+import { heeftRol, UITVOERING } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { extraDruk, kanNu } from '../bijzonder';
 import { type Eenheid, eigenVloot, heeftDienst, type Nodigrol, type Vast, vloot } from '../eenheden';
@@ -18,6 +18,7 @@ import {
   kmarHier,
   melding,
   type Melding,
+  type Nodig,
   MELDINGEN,
   vindMelding,
   VERS,
@@ -136,6 +137,34 @@ export const rust = (v: Vast): Eenheid['status'] => (v.dienst === 'po' ? 'VR' : 
 
 /** Alleen wat deze meldkamer kan sturen, telt als nodig. */
 export const kanRol = (l: Nodigrol[]): boolean => vloot().some((v) => heeftRol(v, l));
+/** Kan een haakarmvoertuig dit werk doen als er een andere bak op gaat? */
+export const metBak = (r: Nodigrol): boolean =>
+  vloot().some((v) => v.bakken?.some((b) => heeftRol({ ...v, rol: UITVOERING[b].rol, type: b }, [r])));
+/** Heb je genoeg, als je op de haakarmvoertuigen eerst de goede bak zet? Elk voertuig heeft er steeds één. */
+export function genoeg(
+  nodig: Nodig[],
+  heb: Nodigrol[],
+  // Meer dan vier probeert hij niet: dat kost te veel rekenwerk.
+  haak = eigenVloot()
+    .filter((v) => v.bakken && !v.uren)
+    .slice(0, 4),
+): boolean {
+  const mist = tekort(nodig, heb);
+  if (!mist.length) return true;
+  const [v, ...rest] = haak;
+  if (!v || !mist.every((n) => n.rol.some(metBak))) return false;
+  if (genoeg(nodig, heb, rest)) return true;
+  const zonder = [...heb];
+  for (const r of rollenVan(v)) {
+    const n = zonder.indexOf(r);
+    if (n >= 0) zonder.splice(n, 1);
+  }
+  return v.bakken!.some((b) => {
+    if (b === v.type) return false;
+    const kan = rollenVan({ ...v, rol: UITVOERING[b].rol, type: b });
+    return mist.some((n) => n.rol.some((r) => kan.includes(r))) && genoeg(nodig, [...zonder, ...kan], rest);
+  });
+}
 
 /** Is er in dit gebied een plek voor deze melding? */
 export const heeftPlek = (m: Melding): boolean =>
@@ -148,7 +177,7 @@ export const heeftPlek = (m: Melding): boolean =>
 
 /** Een melding komt vanzelf alleen als je de eerste inzet helemaal zelf kunt sturen. Het beheer mag hem ook geven als dat niet kan. */
 export const past = (m: Melding, heb = eigenVloot().flatMap(rollenVan)): boolean =>
-  !tekort(m.nodig, heb).length && heeftPlek(m);
+  genoeg(m.nodig, heb) && heeftPlek(m);
 
 /** Wat er op dat moment in dienst is. Een voertuig met diensttijden telt buiten die tijd niet mee. */
 export const heeftDan = (s: Spel, t = s.tijd): Nodigrol[] => {

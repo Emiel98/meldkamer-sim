@@ -14,7 +14,7 @@ import {
   type Spec,
 } from '../src/spel/korps';
 import { HANGERS } from '../src/spel/aanhanger';
-import { UITVOERING, UITVOERINGEN } from '../src/spel/uitvoering';
+import { BAKKEN, isHaakarm, UITVOERING, UITVOERINGEN } from '../src/spel/uitvoering';
 import { KAZERNES } from '../src/spel/kmar';
 import { NL } from '../src/spel/nederland';
 import type { Dienst, Rol } from '../src/spel/eenheden';
@@ -72,6 +72,18 @@ describe(
               { d: 'hangnaar', id: een(k.wagens.filter((w) => w.hang))?.id ?? '', naar: een(k.wagens)?.id ?? '' },
               ...(([type]) => [{ d: 'wagen', rol: UITVOERING[type].rol, type, post } as const])([een(UITVOERINGEN)!]),
               { d: 'verkoop', id: wagen },
+              {
+                d: 'bak',
+                id: een(k.wagens.filter(isHaakarm))?.id ?? wagen,
+                bak: een(BAKKEN)!,
+                wat: een(['koop', 'zet', 'verkoop'] as const)!,
+              },
+              {
+                d: 'baknaar',
+                id: een(k.wagens.filter((w) => w.bakken))?.id ?? '',
+                bak: een(BAKKEN)!,
+                naar: een(k.wagens.filter(isHaakarm))?.id ?? '',
+              },
               { d: 'ontsla', id: mens },
               { d: 'zet', wat: 'mens', id: mens, post },
               { d: 'zet', wat: 'wagen', id: wagen, post },

@@ -29,7 +29,7 @@ import {
   type SeizoenId,
   type Seizoenzet,
 } from './seizoen';
-import { UITVOERINGEN, type Uitvoering } from './uitvoering';
+import { UITVOERING, UITVOERINGEN, type Uitvoering } from './uitvoering';
 import {
   ARTIKELEN,
   artikelTekst,
@@ -120,7 +120,10 @@ export interface BeginRegels {
 }
 /** Een voertuig, of een andere uitvoering ervan. */
 export type Wagensoortnaam = Rol | Uitvoering;
-export const WAGENSOORTEN: Wagensoortnaam[] = [...(Object.keys(ROL) as Rol[]), ...UITVOERINGEN];
+export const WAGENSOORTEN: Wagensoortnaam[] = [
+  ...(Object.keys(ROL) as Rol[]),
+  ...UITVOERINGEN.filter((u) => !UITVOERING[u].bak),
+];
 /** Te groot of te bijzonder om mee te beginnen. */
 const NIETGRATIS = new Set<Wagensoortnaam>([
   'HEP',
@@ -147,6 +150,7 @@ const NIETGRATIS = new Set<Wagensoortnaam>([
   'DI',
   'VL',
   'OL',
+  'HA',
 ]);
 export const standaardGratis = (w: Wagensoortnaam): boolean => !NIETGRATIS.has(w);
 /** Mag een speler dit voertuig kiezen als er nog gratis voertuigen te goed zijn? */

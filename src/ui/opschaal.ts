@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30d';
+export const NIEUWS = '2026-12-30e';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Haakarmvoertuig met bakken',
+    'Koop een haakarmvoertuig en zet er een bak op: water, schuim, slangen, dompelpomp, hulpverlening, adembescherming of commando. In een dienst kies je bij het alarmeren welke bak meegaat. Dat kan alleen op de post, en het kost wat tijd. Heb je al een haakarmbak met water of schuim? Die kan nu ook wisselen.',
+  ],
   [
     'Dienstauto, voorlichter en officier vliegveld',
     'Drie nieuwe voertuigen voor de brandweer. Met elk is een grote inzet eerder klaar. De officier vliegveld telt ook als officier van dienst. Voor de voorlichter is er een nieuwe opleiding.',

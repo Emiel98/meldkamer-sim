@@ -698,6 +698,27 @@ export const PLUSVELD = {
             1,
             hooguit(x.plek),
           ),
+          ...(u === 'WB' || u === 'SH'
+            ? {
+                [`${u}Bak`]: getal(
+                  `${x.naam}: losse bak`,
+                  'Voor wie al een haakarmvoertuig heeft.',
+                  'euro',
+                  { WB: 5000, SH: 19000 }[u],
+                  0,
+                  1000000,
+                ),
+              }
+            : {}),
+          ...(u === 'HA'
+            ? {
+                HAWissel: aan(
+                  `${x.naam}: wisselen in een dienst`,
+                  'Uit: een andere bak kiezen kan alleen in het korps.',
+                ),
+                HASec: getal(`${x.naam}: bak wisselen`, 'Zoveel tijd kost het, op de post.', 'sec', 90, 0, 600),
+              }
+            : {}),
           [`${u}Uitruk`]: getal(`${x.naam}: uitrukken`, 'Bij prioriteit 1.', 'sec', x.uitruk, 5, 600),
         },
       ];
@@ -709,7 +730,10 @@ export const PLUSVELD = {
       | `${Natte}${'Water' | 'Meer'}`
       | `${Steun}${'Snel' | 'Vanaf'}`
       | `${Blauw}Cel`
-      | `${Ziek}Pat`,
+      | `${Ziek}Pat`
+      | `${'WB' | 'SH'}Bak`
+      | 'HAWissel'
+      | 'HASec',
       Plusveld
     >
   >),
