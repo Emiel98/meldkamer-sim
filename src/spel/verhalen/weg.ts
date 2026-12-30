@@ -409,8 +409,9 @@ gas!: Ik ruik nog niets.
 veilig!: Ik sta er vijftig meter vandaan.
 +afstand: Ik ga verder weg. Tegen de wind in, begrepen.
 waarmee: Aan de kant van de sloot.
-= RW ZB TS
+= RW ZB
 - De tank is heel. Eerst moet hij leeg, dan pas trekken wij hem recht.
+~ Er zit nog veel benzine in. Dat pompen wij niet over zonder brandweer. => TS
 ^ Er lekt benzine uit een luik. Iedereen moet achteruit. => TS2 VK2
 < Nu ruik ik het wel! Het stinkt naar benzine!
 1 De benzine zit in een andere wagen. De sloot is schoon.
