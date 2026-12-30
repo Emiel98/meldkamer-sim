@@ -3818,6 +3818,7 @@ small.klaar {
   margin-top: 16px;
 }
 .winkel h3 {
+  overflow-wrap: anywhere;
   font-size: 17px;
 }
 .winkel p {
@@ -3867,11 +3868,19 @@ b.water svg {
   height: 74px;
 }
 .grootwagen b {
+  overflow-wrap: anywhere;
   font-size: 18px;
 }
 .grootwagen small {
   display: block;
   font-size: 15px;
+}
+/* Zo past ook een lange naam ernaast. */
+@media (max-width: 380px) {
+  .grootwagen :is(svg, img).wagen {
+    width: 116px;
+    height: 58px;
+  }
 }
 [data-layout='werkplek'] dialog small.mist {
   color: #9a4a00 !important;

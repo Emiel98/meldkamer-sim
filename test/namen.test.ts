@@ -3,7 +3,7 @@ import { HANG } from '../src/spel/aanhanger';
 import { ROL, ROLVRAAG } from '../src/spel/eenheden';
 import { instellingen, wijzigingen } from '../src/spel/instellingen';
 import { GEWOON, wagenNaam } from '../src/spel/korps';
-import { fotoSoort, isFotoId, keurNamen, klein, NAAMSLEUTELS, naamVan, VASTENAAM } from '../src/spel/namen';
+import { breekbaar, fotoSoort, isFotoId, keurNamen, klein, NAAMSLEUTELS, naamVan, VASTENAAM } from '../src/spel/namen';
 import { NL } from '../src/spel/nederland';
 import { PLUSVELDEN } from '../src/spel/plus';
 import { doeRegels, STANDAARDREGELS, zetRegels, type RegelActie, type Regels } from '../src/spel/regels';
@@ -99,5 +99,14 @@ describe('eigen foto van een voertuig', () => {
     expect(p[3]).toBe(0);
     expect(p[6 * 4 + 3]).toBe(255);
     expect(p[12 * 4 + 3]).toBe(255);
+  });
+});
+
+describe('lange namen', () => {
+  it('mogen afbreken voor het laatste deel, en verder verandert er niets', () => {
+    expect(breekbaar('Hulpverleningsvoertuig')).toBe('Hulpverlenings\u00advoertuig');
+    expect(breekbaar('Waterongevallenvoertuig')).toBe('Waterongevallen\u00advoertuig');
+    for (const n of ['Tankautospuit terrein', 'Ambulancebus', 'Zorgambulance', 'Rapid responder (motor)'])
+      expect(breekbaar(n)).toBe(n);
   });
 });

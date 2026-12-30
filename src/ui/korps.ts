@@ -1,4 +1,4 @@
-import { klein } from '../spel/namen';
+import { breekbaar, klein } from '../spel/namen';
 import { meeTekst } from '../spel/meenemen';
 import { HANG, HANGERS } from '../spel/aanhanger';
 import { VAK, VAKKEN } from '../spel/vak';
@@ -1379,7 +1379,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
               wacht = nogTot(k, r),
               nee = vol(k, 'wagen', !magGratis(r, type));
-            return html`<article>${al ? html`<b class="albezit">${ic.ok}Je hebt er ${al}</b>` : nothing}${tekening(r, type)}<h3>${x.naam}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${bouw === undefined ? '' : ' Heeft een helikopterplatform nodig.'}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
+            return html`<article>${al ? html`<b class="albezit">${ic.ok}Je hebt er ${al}</b>` : nothing}${tekening(r, type)}<h3>${breekbaar(x.naam)}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${bouw === undefined ? '' : ' Heeft een helikopterplatform nodig.'}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
               wacht
                 ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
                 : p && bouw !== undefined
@@ -2008,7 +2008,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
       .map((id) => n.opPost.get(id)!)
       .filter((p) => p.id === w.post || (magOp(w, p.soort) && kanLanden(k, w.rol, p.id))),
     x = eisVan(w);
-  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${wagenNaam(w)}</b><small class=${b.mist ? 'mist' : 'klaar'}>${w.oefen ? `Oefent, ${klaarOm(w.oefen.klaar)}` : w.reis ? reisTekst(w.reis.klaar) : b.mist || klaarTekst(w)}</small></div></div>${mistLes(w, b) ? html`<div class="leidbalk">${leidknop(k, w, b)}</div>` : nothing}${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x, w.type)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. ${w.oefen ? 'De ploeg oefent nu.' : 'Tik op een plek om te kiezen wie er rijdt.'}</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
+  return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${breekbaar(wagenNaam(w))}</b><small class=${b.mist ? 'mist' : 'klaar'}>${w.oefen ? `Oefent, ${klaarOm(w.oefen.klaar)}` : w.reis ? reisTekst(w.reis.klaar) : b.mist || klaarTekst(w)}</small></div></div>${mistLes(w, b) ? html`<div class="leidbalk">${leidknop(k, w, b)}</div>` : nothing}${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x, w.type)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. ${w.oefen ? 'De ploeg oefent nu.' : 'Tik op een plek om te kiezen wie er rijdt.'}</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}
     ${oefenblok(k, w, bez)}
     ${l.length > 1 && !w.oefen && !w.reis ? postveld(l, w.post, (id) => void stuur({ d: 'zet', wat: 'wagen', id: w.id, post: id }, plus().verhuisAan ? `${w.id} rijdt naar ${postNaam(id)}.` : ''), 'Staat op') : html`<p>${w.reis ? 'Rijdt naar' : 'Staat op'} ${postNaam(w.post)}.</p>`}
