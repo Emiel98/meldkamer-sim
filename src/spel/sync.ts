@@ -110,7 +110,9 @@ export function betrouwbaar(s: Spel): boolean {
       (l) =>
         rij(l) &&
         l.every(
-          (c) => soms(c.rapport, keurRapport) && soms(c.over, (o) => rij(o) && o.every((n) => Number.isFinite(n))),
+          (c) =>
+            soms(c.rapport, keurRapport) &&
+            soms(c.over, (o) => Array.isArray(o) && o.length < 20 && o.every((n) => Number.isFinite(n))),
         ),
     )
   )
