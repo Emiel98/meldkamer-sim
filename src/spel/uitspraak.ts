@@ -80,6 +80,11 @@ const ROEP: Record<string, string> = {
   SB: 'schuimblusser',
   GS: 'verkenner',
   AGS: 'adviseur gevaarlijke stoffen',
+  ADB: 'adembescherming',
+  HOVD: 'hoofdofficier van dienst',
+  CVT: 'commandovoertuig',
+  DBS: 'dienstbus',
+  OPR: 'oppervlakteredding',
 };
 export function uitspraak(tekst: string): string {
   return tekst

@@ -199,6 +199,7 @@ export interface Incident {
   compleet?: number;
   klaarOp?: number;
   /** zoveel extra voertuigen helpen mee; `klaarOp` rekent daar al mee */ hulp?: number;
+  /** zoveel van het werk blijft over door ademlucht, extra mensen of leiding; `klaarOp` rekent daar al mee */ steun?: number;
   status: 'open' | 'afgehandeld' | 'gesloten';
   gesloten?: number;
   laatsteVraag?: number;

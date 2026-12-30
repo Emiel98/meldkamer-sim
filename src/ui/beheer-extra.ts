@@ -253,7 +253,9 @@ export function extrabeheer(): TemplateResult {
       open.has(id)
         ? html`<div class="wagenvelden"><p class="in2">${
             x.type
-              ? `${UITVOERING[x.type].uitleg} Telt bij een melding als ${[x.rol, ...(UITVOERING[x.type].ook ?? [])].map((q) => klein(ROL[q])).join(' en ')}.`
+              ? UITVOERING[x.type].los
+                ? `${UITVOERING[x.type].uitleg} Helpt alleen, en telt niet als een ander voertuig.`
+                : `${UITVOERING[x.type].uitleg} Telt bij een melding als ${[x.rol, ...(UITVOERING[x.type].ook ?? [])].map((q) => klein(ROL[q])).join(' en ')}.`
               : `Het basisvoertuig. Telt bij een melding als ${klein(ROL[x.rol])}.`
           }</p>${eigen(id, tekening(x.rol, x.type))}${velden.map((k) => html`${veld(k, veldnaam(k, x))}${k === `koop${x.rol}` ? prijsveld(x.rol) : nothing}`)}</div>`
         : nothing

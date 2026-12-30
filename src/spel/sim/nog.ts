@@ -1,4 +1,5 @@
 /** Hoe lang een melding ongeveer nog duurt. `nogDuur()` is alleen voor het beheer. Een speler ziet `voortgang()`, die niets verklapt. */
+import { steunMaal } from '../steun';
 import { stofMaal } from '../stof';
 import { droneMaal } from '../drone';
 import { waterMaal } from '../water';
@@ -59,6 +60,7 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
           ? 0
           : hooguit(m.duur * droneMaal(z) * handenMaal(ploeg) * waterMaal(z, m, ploeg) * stofMaal(m, ploeg)) *
             korter(s) *
+            steunMaal(m, ploeg) *
             hulpMaal(helpers(nodig, [...er, ...komen.map((e) => vast(e.id))]));
   const rest = Math.max(0, werk, patRest(s, z));
   return {

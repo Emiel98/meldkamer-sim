@@ -2,7 +2,8 @@
 import type { Ergermaat } from '../ergermaat';
 import { stapStof, stofMaal, stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
-import { basisRollen, heeftRol } from '../uitvoering';
+import { basisRollen, heeftRol, isLos } from '../uitvoering';
+import { steunMaal, steunt } from '../steun';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { watErWas } from '../afloop';
@@ -397,7 +398,8 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     // Wie zei dat hij teruggaat, voert het woord niet meer. Alleen als er niets meer nodig is, rondt hij het nog af.
     weg = (x: string): boolean => incs.some((q) => gaatWeg(q, x)) && nodigNu(z).length > 0,
     praters = ter.filter((x) => !weg(x)),
-    wie = praters.find(grond) ?? praters[0],
+    // Wie alleen helpt, laat het woord aan wie het werk doet.
+    wie = praters.find((x) => grond(x) && !isLos(vast(x))) ?? praters.find(grond) ?? praters[0],
     eerste = wie ? eenheid(s, wie) : undefined;
   const tijden = Object.entries(i.terplaatse).filter(([x]) => !weg(x)),
     beneden = tijden.filter(([x]) => grond(x)),
@@ -457,10 +459,15 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
           nodigNu(z),
           ter.map((id) => vast(id)),
         );
+  const steun = steunMaal(
+    m,
+    ter.map((id) => vast(id)),
+  );
   if (mist.length && !groeit) stapAlvast(s, r, i, z, m);
   if (!mist.length && i.compleet === undefined && !groeit) {
     i.compleet = s.tijd;
     i.hulp = hulp;
+    i.steun = steun;
     i.klaarOp =
       s.tijd +
       (alleenZorg || z.alvast !== undefined
@@ -473,6 +480,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
               stofMaal(m, aanwezigen(s, z)),
           ) *
           korter(s) *
+          steun *
           hulpMaal(hulp));
     // Wie er alleen is of zich net meldde, heeft al verteld wat er aan de hand is.
     const alGezegd = eerste && (ter.length < 2 || s.tijd - (i.terplaatse[eerste.id] ?? 0) < 90);
@@ -508,6 +516,10 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   if (i.klaarOp !== undefined && !i.zonder && i.klaarOp > s.tijd && hulp !== (i.hulp ?? 0)) {
     i.klaarOp = s.tijd + ((i.klaarOp - s.tijd) * hulpMaal(hulp)) / hulpMaal(i.hulp ?? 0);
     i.hulp = hulp;
+  }
+  if (i.klaarOp !== undefined && !i.zonder && i.klaarOp > s.tijd && steun !== (i.steun ?? 1)) {
+    i.klaarOp = s.tijd + ((i.klaarOp - s.tijd) * steun) / (i.steun ?? 1);
+    i.steun = steun;
   }
   const wachtPat = patienten(s, z.id).some((p) => p.status === 'plaats'),
     wachtExt = externen.some((x) => z.extern[x]?.er === undefined);
@@ -639,12 +651,14 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
     if (!kanHeli(s)) praat(s, e, 'Wij hangen boven het zoekgebied en zoeken mee.', { incident: i.id });
     return;
   }
-  const al = i.eenheden
+  const hier = i.eenheden
       .filter((id) => id !== e.id && i.terplaatse[id] !== undefined && eenheid(s, id).status === 'TP')
       // Wie zo weer weggaat, telt niet: de volgende vertelt dan wat er aan de hand is.
       .filter((id) => !gaatWeg(i, id))
       .map((id) => vast(id))
       .filter((x) => !boven(x)),
+    // Wie alleen helpt, vertelt niet wat er aan de hand is. Dat doet de eerste die het werk doet.
+    al = hier.filter((x) => !isLos(x)),
     pat = patienten(s, z.id),
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),
@@ -665,6 +679,15 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       praat(s, e, 'Wij helpen hier mee, dan is het werk eerder klaar.', { incident: i.id });
     else if (rol === 'AMB' && !m.rit && pat.some((p) => p.mee && p.status === 'plaats'))
       praat(s, e, 'Wij helpen hier mee met de patiënt, dan kan de ambulance eerder weg.', { incident: i.id });
+    else if (steunt(m, hier, ik))
+      praat(
+        s,
+        e,
+        steunMaal(m, [...hier, ik]) < steunMaal(m, hier)
+          ? 'Wij helpen hier mee, dan is het werk eerder klaar.'
+          : 'Wij staan klaar om te helpen.',
+        { incident: i.id },
+      );
     else if (!LEIDING.includes(rol) && rol !== 'RR') {
       i.overbodig++;
       (i.niets ??= []).push(e.id);

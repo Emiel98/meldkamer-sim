@@ -91,6 +91,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `901fb36` | Inzetlijst vraagt alleen routes voor voertuigen die dichtbij staan | Geslaagd | Geslaagd |
 | `6175ae3` | Langste wachters eerst, minder herhaling, rust bij een routestoring | Geslaagd | Geslaagd |
 | `3fd4845` | Duidelijkere uitleg bij de intensivecare-ambulance | Geslaagd | Geslaagd |
+| `d418c42` | Lange voertuignamen passen op een smalle telefoon | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

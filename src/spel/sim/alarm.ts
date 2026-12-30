@@ -1,6 +1,7 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
 import { stofMaal } from '../stof';
-import { heeftRol, type Soortig } from '../uitvoering';
+import { heeftRol, type Soortig, zelfdeWerk } from '../uitvoering';
+import { steunMaal } from '../steun';
 import { rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
@@ -186,6 +187,10 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
               ),
           ) *
             korter(s) *
+            steunMaal(
+              m,
+              mee.map((x) => vast(x.id)),
+            ) *
             hulpMaal(
               helpers(
                 nodigNu(z),
@@ -253,7 +258,7 @@ export function eerder(s: Spel, i: Incident): Eerder | null {
     const was = verwacht(s, w, i)?.aan;
     if (was === undefined) continue;
     for (const e of s.eenheden) {
-      if (e === w || vast(e.id).rol !== vast(w.id).rol || e.incident === i.id || hierna(s, e).length) continue;
+      if (e === w || !zelfdeWerk(vast(e.id), vast(w.id)) || e.incident === i.id || hierna(s, e).length) continue;
       const v = vrij(e),
         aan = v
           ? schatting(e, i.plek, undefined, i.prio, rijMaal(s, vast(e.id)) * 100)
@@ -316,7 +321,7 @@ export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefin
   if (!kanHierna(i, e) || l.length >= HIERNA) return;
   e.hierna = [...l, { i: i.id, wie }];
   // Is er niemand vrij, dan is dit het beste wat je kunt doen. Het wachten daarna telt niet mee voor je cijfer.
-  if (!s.eenheden.some((x) => vrij(x) && vast(x.id).rol === vast(e.id).rol)) i.gepland ??= s.tijd;
+  if (!s.eenheden.some((x) => vrij(x) && zelfdeWerk(vast(x.id), vast(e.id)))) i.gepland ??= s.tijd;
   roep(
     s,
     e,

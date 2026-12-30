@@ -78,6 +78,7 @@ export function voegSamen(s: Spel, r: Routes, i: Incident, j: Incident, wie = EE
     i.compleet = j.compleet;
     i.klaarOp = j.klaarOp;
     i.hulp = j.hulp;
+    i.steun = j.steun;
   }
 
   for (const e of s.eenheden) {

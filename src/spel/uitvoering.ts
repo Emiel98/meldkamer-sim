@@ -8,7 +8,10 @@ export type Natte = 'SI' | 'TT' | 'NB' | 'CT' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT'
 /** Voertuigen van de politie en de marechaussee. */
 export type Ziek = 'IC' | 'TA' | 'GB';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
-export type Uitvoering = Natte | Blauw | 'BB' | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW' | 'GB';
+/** Maken een grote inzet van de brandweer sneller, zie `steun.ts`. */
+export type Steun = 'AD' | 'HO' | 'CO' | 'DB';
+export type Uitvoering =
+  Natte | Blauw | Steun | 'OB' | 'BB' | 'MA' | 'RA' | 'OG' | 'IC' | 'TA' | 'PS' | 'SH' | 'AG' | 'OW' | 'GB';
 export interface Uitvoerdata {
   rol: Rol;
   naam: string;
@@ -28,6 +31,12 @@ export interface Uitvoerdata {
   /** van de Koninklijke Marechaussee; staat op een politiebureau en telt daar als politie */ kmar?: true;
   /** heeft op een gladde of natte weg de helft minder last van het weer */ terrein?: true;
   /** rijdt anders dan de gewone soort */ rijdt?: Wagensoort;
+  /** doet het werk van zijn soort niet, en vraagt dus ook die opleiding niet */ los?: true;
+  /** zoveel procent sneller klaar, vanaf zoveel brandweervoertuigen, bij brand en gevaarlijke stoffen of bij alles van de brandweer */ steun?: {
+    snel: number;
+    vanaf: number;
+    bij: 'vuur' | 'br';
+  };
 }
 export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
   SI: {
@@ -456,6 +465,79 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     plek: 5,
     uitruk: 140,
   },
+  AD: {
+    rol: 'HV',
+    naam: 'Adembeschermingsvoertuig',
+    kort: 'ADB',
+    uitleg: 'Brengt volle luchtflessen. Een grote brand is zo eerder klaar.',
+    prijs: 15000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 120,
+    los: true,
+    steun: { snel: 15, vanaf: 2, bij: 'vuur' },
+  },
+  HO: {
+    rol: 'OVD',
+    naam: 'Hoofdofficier van dienst',
+    kort: 'HOVD',
+    uitleg: 'Geeft leiding bij een grote inzet. Het werk is zo eerder klaar.',
+    prijs: 11000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 75,
+    steun: { snel: 5, vanaf: 3, bij: 'br' },
+  },
+  CO: {
+    rol: 'OVD',
+    naam: 'Commandovoertuig',
+    kort: 'CVT',
+    uitleg: 'Van hieruit leidt een officier een grote inzet. Het werk is zo eerder klaar.',
+    prijs: 28000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 5,
+    uitruk: 150,
+    spec: 'ovdb',
+    met: 1,
+    rijdt: 'zwaar',
+    steun: { snel: 10, vanaf: 3, bij: 'br' },
+  },
+  DB: {
+    rol: 'HV',
+    naam: 'Dienstbus',
+    kort: 'DBS',
+    uitleg: 'Brengt extra mensen naar een grote inzet. Het werk is zo eerder klaar.',
+    prijs: 9000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 9,
+    uitruk: 90,
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 10, vanaf: 2, bij: 'br' },
+  },
+  OB: {
+    rol: 'WO',
+    naam: 'Bus oppervlakteredding',
+    kort: 'OPR',
+    uitleg: 'Een kleine bus die snel vertrekt. Haalt mensen uit het water.',
+    prijs: 13000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 50,
+    spec: 'duik',
+    met: 1,
+    rijdt: 'licht',
+  },
 };
 export const UITVOERINGEN = Object.keys(UITVOERING) as Uitvoering[];
 export const isUitvoering = (v: unknown): v is Uitvoering => typeof v === 'string' && Object.hasOwn(UITVOERING, v);
@@ -467,11 +549,13 @@ export type Soortig = Rol | { rol: Rol; type?: Uitvoering; hang?: Hang };
 const hangVan = (v: Soortig): Hangdata | undefined => (typeof v === 'string' || !v.hang ? undefined : HANG[v.hang]);
 const data = (v: Soortig): Uitvoerdata | undefined =>
   typeof v === 'string' || !v.type ? undefined : UITVOERING[v.type];
-/** Alle taken die dit voertuig tegelijk doet. De eerste is zijn eigen soort. */
+/** Een voertuig dat alleen helpt en nooit het werk van zijn soort doet. */
+export const isLos = (v: Soortig): boolean => !!data(v)?.los;
+/** Alle taken die dit voertuig tegelijk doet. De eerste is zijn eigen soort; wie alleen helpt, heeft er geen. */
 export const basisRollen = (v: Soortig): Nodigrol[] => {
   const h = hangVan(v)?.ook;
   return [
-    typeof v === 'string' ? v : v.rol,
+    ...(isLos(v) ? [] : [typeof v === 'string' ? v : v.rol]),
     ...(data(v)?.ook ?? []),
     ...(h ? [h] : []),
     ...(isKmar(v) ? (['KM'] as const) : []),
@@ -479,6 +563,9 @@ export const basisRollen = (v: Soortig): Nodigrol[] => {
 };
 /** Doet dit voertuig een van deze taken? */
 export const heeftRol = (v: Soortig, l: Nodigrol[]): boolean => basisRollen(v).some((x) => l.includes(x));
+/** Doen deze twee hetzelfde werk, zodat de een voor de ander kan gaan? */
+export const zelfdeWerk = (a: Exclude<Soortig, string>, b: Exclude<Soortig, string>): boolean =>
+  a.rol === b.rol && (a.type === b.type || (!isLos(a) && !isLos(b)));
 /** Hoe dit voertuig rijdt, als dat anders is dan zijn soort. */
 export const rijdtAls = (v: Soortig): Wagensoort | undefined => (hangVan(v) ? 'zwaar' : data(v)?.rijdt);
 /** Is dit een voertuig van de marechaussee? */
@@ -493,6 +580,7 @@ export const isMotor = (v: Soortig): boolean =>
 /** Zoveel verdachten passen er gewoon in. Alleen politie neemt ze mee. */
 export const gewoonCel = (v: Soortig): number =>
   data(v)?.cel ?? (['NH', 'VK'].includes(typeof v === 'string' ? v : v.rol) ? 1 : 0);
+export const isSteun = (u: Uitvoering): u is Steun => !!UITVOERING[u].steun;
 export const isZiek = (u: Uitvoering): u is Ziek => UITVOERING[u].rol === 'AMB';
 /** Wie te paard gaat, zit er alleen op: zoveel mensen, zoveel paarden. */
 export const tePaard = (u?: Uitvoering): boolean => u === 'BB';

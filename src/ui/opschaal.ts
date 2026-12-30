@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30a';
+export const NIEUWS = '2026-12-30b';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Vijf nieuwe brandweervoertuigen',
+    'Koop een adembeschermingsvoertuig, commandovoertuig, hoofdofficier van dienst, dienstbus of een bus voor oppervlakteredding. Met de eerste vier is een grote inzet eerder klaar. De bus haalt mensen uit het water.',
+  ],
   [
     'Minder vaak dezelfde melding',
     'Speel je op hoge snelheid, dan kreeg je soms een paar keer achter elkaar hetzelfde vervoer. Er zitten nu veel meer andere meldingen tussen.',

@@ -374,6 +374,20 @@ const SOORT: Record<Uitvoering, S> = {
     R,
     svg`${vlak('M10 20H132V66H10z', '#e8eef2')}${vlak('M10 20H132v4H10z', O)}${vlak('M20 30H62V66H20z', '#3a4853')}${lijn('M41 33v5M33 40h16', '#cfd8df', 2.4)}${lijn('M34 45v4M34 54v4M41 45v4M41 54v4M48 45v4M48 54v4', '#9fd0ff', 2.2)}${gevaar(98, 45, 1.2)}`,
   ),
+  AD: haak(
+    R,
+    svg`${vlak('M10 20H132V66H10z', R)}${vlak('M16 26H126V60H16z', '#2b3944')}${[24, 40, 56, 72, 88, 104].map(
+      (x) =>
+        svg`<rect x=${x} y="33" width="11" height="25" rx="5" fill=${G} />${vlak(`M${x + 3} 29h5v5h-5z`, '#dfe8ee')}${lijn(`M${x + 3} 38v14`, '#fff', 1.4, 0.7)}`,
+    )}${lijn('M16 60H126', '#8fa0ac', 2)}`,
+  ),
+  HO: auto(HOOG, R, brand, svg`${vlak('M98 47h38v10H98z', W)}${lijn('M102 50.300h30M102 53.700h30', R, 1.6)}`),
+  CO: haak(
+    R,
+    svg`${vlak('M10 18H132V66H10z', R)}${vlak('M10 58H132v5H10z', W)}${ruit(18, 40, 26, 20)}${vlak('M66 24H86V66H66z', '#dfe5e9')}${ruit(70, 12, 28, 14)}${lijn('M81 48v5', '#3a4853', 2)}${ruit(94, 30, 26, 20)}${lijn('M24 18V-4M24 2l-7-5M24 2l7-5', '#cfd8df', 2)}${lijn('M108 18v-6', '#8fa0ac', 3)}${lijn('M98 8q10 9 20-2', '#dfe8ee', 3)}`,
+  ),
+  DB: bus(R, brand, RUITEN, { achter: false }),
+  OB: bus(R, brand, svg`${boei(36, 35)}${golf(62, 32, 3, W)}${golf(62, 42, 3, '#9fd0ff')}`, { achter: false }),
   KS: auto(SEDAN, M, marechaussee),
   KG: bus(M, marechaussee, RUITEN),
   KH: metHond(auto(STATION, M, marechaussee, rooster(21, 39, 28.5, 15.5))),

@@ -29,7 +29,9 @@ export const NAAMMIN = 2,
 
 /** Een lang woord mag op een smal scherm vóór het laatste deel afbreken. Alleen om te tonen. */
 export const breekbaar = (naam: string): string =>
-  naam.replace(/(\p{L}{9,})(voertuig|wagen|ambulance)/giu, '$1\u00ad$2');
+  naam
+    .replace(/(\p{L}{9,})(voertuig|wagen|ambulance)/giu, '$1\u00ad$2')
+    .replace(/(\p{L}{4,})(bescherming)/giu, '$1\u00ad$2');
 /** Midden in een zin: met kleine letters, maar een afkorting als SIV blijft staan. */
 export const klein = (naam: string): string =>
   naam.replace(/\p{L}+/gu, (w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));

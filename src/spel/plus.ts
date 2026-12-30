@@ -13,6 +13,7 @@ import {
   isBlauw,
   type Blauw,
   type Natte,
+  type Steun,
 } from './uitvoering';
 
 /** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
@@ -185,7 +186,7 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
       `soort${u}`,
       {
         naam: UITVOERING[u].naam,
-        uitleg: `${UITVOERING[u].uitleg} Telt bij een melding als ${ROL[UITVOERING[u].rol].toLowerCase()}.`,
+        uitleg: `${UITVOERING[u].uitleg} ${UITVOERING[u].los ? 'Helpt alleen, en telt niet als een ander voertuig.' : `Telt bij een melding als ${ROL[UITVOERING[u].rol].toLowerCase()}.`}`,
         blad: 'voertuigen',
       },
     ]),
@@ -650,6 +651,28 @@ export const PLUSVELD = {
                 ),
               }
             : {}),
+          ...(x.steun
+            ? {
+                [`${u}Snel`]: getal(
+                  `${x.naam}: sneller klaar`,
+                  x.steun.bij === 'vuur'
+                    ? 'Bij brand en gevaarlijke stoffen. Eén per melding telt.'
+                    : 'Bij werk van de brandweer. Eén per melding telt.',
+                  '%',
+                  x.steun.snel,
+                  0,
+                  50,
+                ),
+                [`${u}Vanaf`]: getal(
+                  `${x.naam}: helpt vanaf`,
+                  'Zoveel andere brandweervoertuigen moeten er zijn. De officier telt niet mee.',
+                  'stuks',
+                  x.steun.vanaf,
+                  1,
+                  20,
+                ),
+              }
+            : {}),
           [`${u}Ploeg`]: getal(
             `${x.naam}: minimaal aantal mensen`,
             'Zoveel mensen moeten erop.',
@@ -675,6 +698,7 @@ export const PLUSVELD = {
     Record<
       | `${Uitvoering}${'Aan' | 'Prijs' | 'Ploeg' | 'Plek' | 'Uitruk'}`
       | `${Natte}${'Water' | 'Meer'}`
+      | `${Steun}${'Snel' | 'Vanaf'}`
       | `${Blauw}Cel`
       | `${Ziek}Pat`,
       Plusveld

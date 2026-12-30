@@ -1,4 +1,5 @@
 /** Het valt mee: wie ter plaatse is, ziet dat niet iedereen nodig is, en de rest kan terug. */
+import { steunt } from '../steun';
 import { stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
 import { type Eenheid, LEIDING, type Rol, ROLDIENST, vast } from '../eenheden';
@@ -32,7 +33,8 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Rol[], n: 1 }] : []),
     ],
     nu = [...er, ...z.geweest].flatMap((x) => rollenVan(vast(x)));
-  const weg: string[] = [];
+  const weg: string[] = [],
+    bij: string[] = [];
   // Wie al rijdt, gaat voor op wie nog moet vertrekken.
   for (const x of komt.sort((a, b) => Number(rijdt(s, b)) - Number(rijdt(s, a)))) {
     const rol = rolVan(x);
@@ -42,6 +44,11 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
     // Elke patiënt heeft een eigen ambulance nodig, ook de tweede.
     if (pat.length && ['AMB', 'ZA'].includes(rol)) continue;
     const erbij = rollenVan(vast(x));
+    // Ademlucht en extra mensen zijn bij werk van de brandweer welkom, van elk één.
+    if (steunt(melding(z.m), [...er, ...bij].map(vast), vast(x))) {
+      bij.push(x);
+      continue;
+    }
     if (aantal(tekort(nodig, [...nu, ...erbij])) < aantal(tekort(nodig, nu))) nu.push(...erbij);
     else weg.push(x);
   }

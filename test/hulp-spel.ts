@@ -25,6 +25,7 @@ export interface Speler {
   /** zoveel seconden wachten met alarmeren */ wacht?: number;
   /** zet de prioriteit niet hoger als dat wordt gevraagd */ geenHaast?: boolean;
   /** stuurt deze eenheden meteen mee */ extra?: Rol[];
+  /** stuurt deze voertuigen meteen mee, op roepnummer */ bij?: string[];
   /** stuurt niemand terug als het meevalt */ laatKomen?: boolean;
   /** rondt de melding af zodra dat kan; telt hoe vaak */ rondAf?: { n: number };
   /** doet na het eerste alarm niets meer */ stil?: boolean;
@@ -101,6 +102,7 @@ export function goedeSpeler(id: string, R: Routes, o: Speler = {}): { s: Spel; i
     const e = s.eenheden.find((x) => vast(x.id).rol === rol && vrij(x) && !i.keuze.includes(x.id));
     if (e) doe(s, { d: 'keuze', incident: i.id, eenheid: e.id }, R);
   }
+  for (const eenheid of o.bij ?? []) doe(s, { d: 'keuze', incident: i.id, eenheid }, R);
   doe(s, { d: 'alarmeer', incident: i.id }, R);
   loop(o.stil ? 20000 : 9000, () => {
     if (!o.stil && Math.floor(s.tijd) % 5 === 0) antwoord(s, i, R, o);

@@ -114,8 +114,9 @@ export function wagenEis(
   hang?: Hang,
   /** van voor de extra opleiding, dus zonder die eis */ oud = false,
 ): { naam: string; prijs: number; bemand: number; plek: number; met: number; spec?: Spec; uitruk: number } {
-  const g = WAGEN[rol],
-    u = type && UITVOERING[type],
+  const u = type && UITVOERING[type],
+    // Wie alleen helpt, heeft de opleiding van zijn soort niet nodig.
+    g = u?.los ? { ...WAGEN[rol], spec: undefined, met: 0, bemand: u.bemand } : WAGEN[rol],
     h = hang && HANG[hang],
     l = !oud && type && plus().zorgLesAan ? LATEREIS[type] : undefined,
     x = l
@@ -565,6 +566,8 @@ export const zitOp = (k: Korps, w: Wagen, b = bemanning(k)): Mens[] => {
 const telSpec = (m: Mens): number => m.spec.filter((s) => !isVakles(s)).length;
 const volgorde = ({ rol, type, hang, eis }: Wagen): number => {
   if ((hang && HANG[hang].spec) || (eis && type && plus().zorgLesAan && LATEREIS[type])) return 2;
+  // Wie alleen helpt, krijgt pas mensen als de rest rijdt.
+  if (type && UITVOERING[type].los) return 4;
   const eigen = type && UITVOERING[type].spec;
   if (eigen) return UITVOERING[type].met === UITVOERING[type].bemand ? 0 : 2;
   return WAGEN[rol].bemand === WAGEN[rol].met ? 0 : !WAGEN[rol].spec && rol !== 'ZA' ? 1 : rol === 'ZA' ? 3 : 2;

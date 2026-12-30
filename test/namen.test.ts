@@ -105,6 +105,7 @@ describe('eigen foto van een voertuig', () => {
 describe('lange namen', () => {
   it('mogen afbreken voor het laatste deel, en verder verandert er niets', () => {
     expect(breekbaar('Hulpverleningsvoertuig')).toBe('Hulpverlenings\u00advoertuig');
+    expect(breekbaar('Adembeschermingsvoertuig')).toBe('Adem\u00adbeschermings\u00advoertuig');
     expect(breekbaar('Waterongevallenvoertuig')).toBe('Waterongevallen\u00advoertuig');
     for (const n of ['Tankautospuit terrein', 'Ambulancebus', 'Zorgambulance', 'Rapid responder (motor)'])
       expect(breekbaar(n)).toBe(n);

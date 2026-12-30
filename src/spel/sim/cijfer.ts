@@ -1,4 +1,5 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
+import { steunt } from '../steun';
 import { rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
 import { watErWas } from '../afloop';
@@ -492,12 +493,14 @@ export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
       ...(pat.some((p) => p.til) ? [{ rol: ['TS', 'HW'] as Nodigrol[], n: 1 }] : []),
     ];
   let mist = tekort(nodig, []).reduce((n, x) => n + x.n, 0);
-  const nu: Nodigrol[] = [];
+  const nu: Nodigrol[] = [],
+    gehad: Vast[] = [];
   for (const v of er) {
     const { rol } = v,
       na = tekort(nodig, [...nu, ...rollenVan(v)]).reduce((n, x) => n + x.n, 0);
     nu.push(...rollenVan(v));
     if (na < mist) mist = na;
+    else if (steunt(m, gehad, v)) gehad.push(v);
     else if (!LEIDING.includes(rol) && rol !== 'RR' && rol !== 'MMT' && rol !== 'HEP')
       uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
   }

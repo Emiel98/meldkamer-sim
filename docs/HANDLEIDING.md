@@ -109,6 +109,14 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Je posten op de kaart:** bij **Wat zie je?** zet je je eigen posten per dienst aan of uit.
 - **Post openen met credits:** is je korps vol voor je trede, dan kun je met credits toch een post openen.
 - **Uitvoeringen:** van de meeste voertuigen zijn er meer soorten te koop, elk met een eigen ploeg, prijs en tijd. Bij een melding telt zo'n voertuig als zijn gewone soort.
+- **Hulp bij een grote inzet:** vier voertuigen van de brandweer maken een grote inzet sneller klaar. Van elke soort telt er één.
+  - Adembeschermingsvoertuig: 15% sneller bij brand en gevaarlijke stoffen, vanaf twee andere brandweervoertuigen.
+  - Dienstbus: 10% sneller, vanaf twee.
+  - Commandovoertuig: 10% sneller, vanaf drie. Er rijdt een officier mee, dus het telt ook als officier van dienst.
+  - Hoofdofficier van dienst: 5% sneller, vanaf drie. Telt ook als officier van dienst.
+  - Een adembeschermingsvoertuig en een dienstbus blussen zelf niet, en komen nooit in een voorstel. Kies ze zelf erbij. Bij werk van de brandweer kosten ze niets extra.
+  - In het beheer stel je per voertuig het percentage en het aantal voertuigen in, bij **Acties, Extra, Voertuigen, Brandweer**.
+- **Bus oppervlakteredding:** telt als waterongevallenvoertuig. Hij vertrekt sneller en rijdt al met één duiker.
 - **Aanhangers:** tik in je korps op een voertuig om er een aanhanger voor te kopen: dompelpomp, motorspuit, schuim, boot of paardentrailer. Hij levert water of schuim, of geeft het voertuig er een taak bij. Aankoppelen kost tijd bij het vertrek. Je hangt hem op dezelfde post ook achter een ander voertuig, en verkoopt hem los.
 - **Schuim:** brandende brandstof blus je met schuim. Het schuimblusvoertuig, de schuimbak, de crashtender en de schuimaanhanger hebben schuim bij zich. Zonder schuim duurt het blussen langer.
 - **Gevaarlijke stoffen:** lekt er iets, dan vraagt de brandweer om een verkenner. Dat kan de verkenningswagen zijn, de adviseur of de ontsmettingswagen. Zonder meting duurt het werk langer.

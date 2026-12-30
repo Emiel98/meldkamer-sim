@@ -122,7 +122,23 @@ export interface BeginRegels {
 export type Wagensoortnaam = Rol | Uitvoering;
 export const WAGENSOORTEN: Wagensoortnaam[] = [...(Object.keys(ROL) as Rol[]), ...UITVOERINGEN];
 /** Te groot of te bijzonder om mee te beginnen. */
-const NIETGRATIS = new Set<Wagensoortnaam>(['HEP', 'MMT', 'MA', 'AT', 'KA', 'CT', 'NB', 'HT', 'OR', 'SH', 'IC', 'GB']);
+const NIETGRATIS = new Set<Wagensoortnaam>([
+  'HEP',
+  'MMT',
+  'MA',
+  'AT',
+  'KA',
+  'CT',
+  'NB',
+  'HT',
+  'OR',
+  'SH',
+  'IC',
+  'GB',
+  'CO',
+  'AD',
+  'DB',
+]);
 export const standaardGratis = (w: Wagensoortnaam): boolean => !NIETGRATIS.has(w);
 /** Mag een speler dit voertuig kiezen als er nog gratis voertuigen te goed zijn? */
 export const magGratis = (rol: Rol, type?: Uitvoering): boolean =>
