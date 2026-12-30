@@ -31,7 +31,7 @@ import {
 } from '../src/spel/sim';
 import { gebruik, STANDAARD } from '../src/spel/kamer';
 import { herkenBuiten, herkenGewoon, herkenInfo, INFOS, isAf, OVER, WIL } from '../src/spel/instantie';
-import { CATS, catVan, melding, isKm, MELDINGEN, soort } from '../src/spel/meldingen';
+import { CATS, catVan, melding, isBijz, isKm, MELDINGEN, soort } from '../src/spel/meldingen';
 import { bureaus, gevangenissen, plek, PLEKKEN } from '../src/spel/gebied';
 import { EXTERNBIJ, EXTERNEN } from '../src/spel/zorg';
 import { salaris } from '../src/spel/korps';
@@ -186,8 +186,8 @@ describe('verdachten vervoeren', () => {
     } finally {
       gebruik();
     }
-    // Wat voor de marechaussee is, staat in kmarmelding.test.ts.
-    for (const m of MELDINGEN) expect(past(m), m.id).toBe(!isKm(m));
+    // Wat voor de marechaussee en voor bijzondere voertuigen is, staat in kmarmelding.test.ts en instorting.test.ts.
+    for (const m of MELDINGEN) expect(past(m), m.id).toBe(!isKm(m) && !isBijz(m));
   });
 });
 

@@ -14,6 +14,7 @@ import {
   CATS,
   catVan,
   celKan,
+  isBijz,
   isKm,
   kmarHier,
   melding,
@@ -192,10 +193,11 @@ function keuzeOp(s: Spel, t: number, ook: (m: Melding) => boolean): Melding[] {
   const uur = uurNu(s, t),
     maand = dagNu(s, t).getUTCMonth() + 1,
     heb = heeftDan(s, t),
-    wilKm = plus().kmKans > 0;
+    { kmKans, bijzKans } = plus();
   return MELDINGEN.filter(
     (m) =>
-      (wilKm || !isKm(m)) &&
+      (kmKans > 0 || !isKm(m)) &&
+      (bijzKans > 0 || !isBijz(m)) &&
       ook(m) &&
       pastNu(m, uur, maand) &&
       kanNu(s, m) &&
@@ -316,15 +318,19 @@ function kies(s: Spel, cat: Cat, t: number): void {
     const ander = keuzeOp(
       s,
       t,
-      (m) => !pas(m) && !isKm(m) && !m.jacht && perUur(s.belasting, catVan(m), uurNu(s, t)) > 0,
+      (m) => !pas(m) && !isKm(m) && !isBijz(m) && !m.jacht && perUur(s.belasting, catVan(m), uurNu(s, t)) > 0,
     );
     if (ander.length) pot = ander;
   }
-  const km = pot.filter(isKm);
-  if (km.length) {
-    // Zo vaak als het beheer wil is het er een voor de marechaussee. Wie geen kazerne heeft, merkt hier niets van.
-    const gewoon = pot.filter((m) => !isKm(m));
-    pot = !gewoon.length || kans(s) < plus().kmKans / 100 ? km : gewoon;
+  // Zo vaak als het beheer wil is het er een voor de marechaussee of voor een bijzonder voertuig. Wie die niet heeft, merkt hier niets van.
+  for (const [is, deel] of [
+    [isBijz, plus().bijzKans],
+    [isKm, plus().kmKans],
+  ] as const) {
+    const eigen = pot.filter(is);
+    if (!eigen.length) continue;
+    const gewoon = pot.filter((m) => !is(m));
+    pot = !gewoon.length || kans(s) < deel / 100 ? eigen : gewoon;
   }
   const nu = pot.filter((m) => m.feest),
     weer = pot.filter((m) => m.weer);

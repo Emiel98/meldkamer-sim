@@ -2,12 +2,12 @@
 import { LEIDING, type Vast } from './eenheden';
 import { type Melding, soort } from './meldingen';
 import { plus } from './regels';
-import { isLos, isSteun, type Steun, type Steunbij, UITVOERING } from './uitvoering';
+import { helptAlleen, isSteun, type Steun, type Steunbij, UITVOERING } from './uitvoering';
 import { VUUR } from './water';
 
 type Wie = Pick<Vast, 'rol' | 'type' | 'dienst'>;
 const steunVan = (v: Wie): Steun | undefined => (v.type && isSteun(v.type) ? v.type : undefined);
-const doet = (v: Wie): boolean => !isLos(v) && !LEIDING.includes(v.rol);
+const doet = (v: Wie): boolean => !helptAlleen(v) && !LEIDING.includes(v.rol);
 type Soortsleutel = Melding['soort'][0];
 interface Werk {
   /** hierbij hoort het zeker */ soorten: (s: Soortsleutel) => boolean;
@@ -34,6 +34,7 @@ const WERK: Record<Steunbij, Werk> = {
     telt: (v) => v.rol === 'AMB' && doet(v),
   },
   natuur: { soorten: (s) => s === 'brandnatuur', telt: br },
+  puin: { soorten: (s) => s === 'instorting' || s === 'bedolven', telt: br },
 };
 /** Heeft dit voertuig hier iets te doen? Hangt alleen af van de soort en van wie erheen gaat, zodat het niets verklapt. */
 const past = (t: Steun, m: Melding, mee: Wie[]): boolean => {

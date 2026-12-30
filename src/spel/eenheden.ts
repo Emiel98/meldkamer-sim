@@ -28,8 +28,10 @@ export type Rol =
   | 'RB'
   | 'SB'
   | 'GS';
-/** Wat er bij een melding nodig kan zijn: een soort voertuig, of een voertuig van de marechaussee, welk dan ook. */
-export type Nodigrol = Rol | 'KM';
+/** Werk dat bij geen enkele soort hoort: alles van de marechaussee, en taken van bijzondere voertuigen (`taak` in `uitvoering.ts`). De sleutels staan in meldingen en opgeslagen instellingen; nooit wijzigen. */
+export type Extra = 'KM' | 'ST' | 'US';
+/** Wat er bij een melding nodig kan zijn: een soort voertuig, of een voertuig met zo'n taak. */
+export type Nodigrol = Rol | Extra;
 export const ROL: Record<Rol, string> = {
   NH: 'Noodhulp',
   VK: 'Verkeer',
@@ -105,14 +107,19 @@ export const ROLVRAAG: Record<Rol, string> = {
   SB: 'een schuimblusvoertuig',
   GS: 'een verkenner gevaarlijke stoffen',
 };
-const KMNAAM = 'Marechaussee',
-  KMVRAAG = 'een eenheid van de marechaussee';
-/** `ROL` en zijn broertjes gaan alleen over voertuigen. Deze drie kennen ook de marechaussee. */
-export const nodigNaam = (t: Nodigrol): string => (t === 'KM' ? KMNAAM : ROL[t]);
-export const nodigVraag = (t: Nodigrol): string => (t === 'KM' ? KMVRAAG : ROLVRAAG[t]);
-export const nodigDienst = (t: Nodigrol): Dienst => (t === 'KM' ? 'po' : ROLDIENST[t]);
+export const EXTRA: Record<Extra, { naam: string; vraag: string; dienst: Dienst }> = {
+  KM: { naam: 'Marechaussee', vraag: 'een eenheid van de marechaussee', dienst: 'po' },
+  ST: { naam: 'Technische redding', vraag: 'een team technische redding (STH)', dienst: 'br' },
+  US: { naam: 'Zoeken en redden', vraag: 'een zoek- en reddingsteam (USAR)', dienst: 'br' },
+};
+export const EXTRAS = Object.keys(EXTRA) as Extra[];
+export const isExtra = (t: Nodigrol): t is Extra => Object.hasOwn(EXTRA, t);
+/** `ROL` en zijn broertjes gaan alleen over voertuigen. Deze drie kennen ook de andere taken. */
+export const nodigNaam = (t: Nodigrol): string => (isExtra(t) ? EXTRA[t].naam : ROL[t]);
+export const nodigVraag = (t: Nodigrol): string => (isExtra(t) ? EXTRA[t].vraag : ROLVRAAG[t]);
+export const nodigDienst = (t: Nodigrol): Dienst => (isExtra(t) ? EXTRA[t].dienst : ROLDIENST[t]);
 /** Elke taak, in de volgorde van het scherm. */
-export const NODIGROLLEN: Nodigrol[] = [...ROLLEN, 'KM'];
+export const NODIGROLLEN: Nodigrol[] = [...ROLLEN, ...EXTRAS];
 export const isNodigrol = (v: unknown): v is Nodigrol => NODIGROLLEN.includes(v as Nodigrol);
 /** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, UG op de verzamelplek, AV achtervolgt, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, VV rijdt met verdachte, OV draagt de verdachte over, TR terug naar post, BD buiten dienst */
 export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'UG' | 'AV' | 'TP' | 'NZ' | 'AZ' | 'VV' | 'OV' | 'TR' | 'BD';

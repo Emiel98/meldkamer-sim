@@ -1,7 +1,9 @@
 /** De vaste meldkamer met een kazerne van de marechaussee erbij. Alleen om meldingen voor de marechaussee na te spelen, in het testcentrum en in de tests. */
-import type { Vast } from './eenheden';
+import { ROLDIENST, type Vast } from './eenheden';
 import { AARD, KMAARD, type Plek } from './gebied';
 import { STANDAARD, type Kamer } from './kamer';
+import { isBijz, isKm, type Melding } from './meldingen';
+import { UITVOERING, UITVOERINGEN } from './uitvoering';
 
 const THUIS: Plek = {
   id: 'proef-km',
@@ -47,3 +49,29 @@ export const KMKAMER: Kamer = {
     wagen(4, 'KS', 'NH', 'Surveillance 3'),
   ],
 };
+
+/** Dezelfde meldkamer met van elk voertuig dat bijzonder werk doet er twee. */
+export const BIJZKAMER: Kamer = {
+  ...STANDAARD,
+  id: 'proef-bijz',
+  naam: 'Proef met bijzondere voertuigen',
+  eenheden: [
+    ...STANDAARD.eenheden,
+    ...UITVOERINGEN.filter((u) => UITVOERING[u].taak).flatMap((u) =>
+      [1, 2].map((n): Vast => {
+        const { rol, naam, kort } = UITVOERING[u];
+        return {
+          id: `${kort} 24-9${n}`,
+          dienst: ROLDIENST[rol],
+          rol,
+          type: u,
+          naam,
+          thuis: 'post-arnhem',
+          uitruk: 60,
+        };
+      }),
+    ),
+  ],
+};
+/** Waar deze melding na te spelen is: wat voor de marechaussee of een bijzonder voertuig is, kan alleen in een meldkamer die dat heeft. */
+export const proefKamer = (m: Melding): Kamer | undefined => (isKm(m) ? KMKAMER : isBijz(m) ? BIJZKAMER : undefined);

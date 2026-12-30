@@ -1,6 +1,6 @@
 import type { Kamer } from '../src/spel/kamer';
-import { KMKAMER } from '../src/spel/kmproef';
-import { isKm, melding } from '../src/spel/meldingen';
+import { proefKamer } from '../src/spel/kmproef';
+import { melding } from '../src/spel/meldingen';
 /** Speelt één melding als een goede centralist, met wat je anders wilt doen. */
 import { INFOS } from '../src/spel/instantie';
 import { vast, type Rol } from '../src/spel/eenheden';
@@ -67,8 +67,7 @@ function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
     }
 }
 export function goedeSpeler(id: string, R: Routes, o: Speler = {}): { s: Spel; i: Incident } {
-  // Een melding voor de marechaussee komt alleen bij wie een kazerne heeft.
-  const kamer = o.kamer ?? (isKm(melding(id)) ? KMKAMER : undefined),
+  const kamer = o.kamer ?? proefKamer(melding(id)),
     s = nieuwSpel({ duur: 99999, drukte: 'rustig', opties: { weer: false }, ...(kamer ? { kamer } : {}) }, 5),
     loop = (t: number, klaar?: () => boolean): void => {
       for (let k = 0; k < t && !klaar?.(); k++) stap(s, 1, R);

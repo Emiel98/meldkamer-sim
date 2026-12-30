@@ -2061,6 +2061,7 @@ const BAKUITLEG: Record<Bak, string> = {
   BA: UITVOERING.BA.uitleg,
   BC: UITVOERING.BC.uitleg,
   BN: UITVOERING.BN.uitleg,
+  HS: UITVOERING.HS.uitleg,
 };
 /** Met de hele ploeg oefenen, voor ervaring. */
 function oefenblok(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult | typeof nothing {

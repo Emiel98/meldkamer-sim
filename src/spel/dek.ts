@@ -297,9 +297,9 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
     zet: (s: SoortId) => Doe,
   ): Blad => {
     const naar = (s: string): Doe => stand({ sbij: bij, soort: s, typ: '' }),
-      typ = (b: 2 | 4): Toets =>
+      typ = (b?: 2 | 4): Toets =>
         k(`srt:${bij}:typ`, 'Typ de soort', { i: 'zeg', k: 'blauw', b, typ: bij }, naar('typ')),
-      terug = (t: string, s: string, b: 2 | 4 = 2): Toets =>
+      terug = (t: string, s: string, b: 2 | 4 | undefined = 2): Toets =>
         k(`srt:${bij}:${s || 'weg'}`, t, { i: 'terug', b }, naar(s)),
       keus = (id: SoortId): Toets => {
         const w = zet(id);
@@ -325,23 +325,24 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         l: [...l.map(keus), terug('Terug naar de groepen', 'kies', 4)],
       };
     }
-    const groepen = SOORTGROEPEN.filter((q) => q.l.some(soortHier));
+    const groepen = SOORTGROEPEN.filter((q) => q.l.some(soortHier)),
+      // Met de marechaussee en bijzonder werk erbij moet alles nog steeds op één scherm passen.
+      vol = groepen.length > 10;
     if (groep)
       return {
         ...basis,
         groot: groep.naam,
         klein: 'Kies de soort',
-        l: [...groep.l.map(keus), terug('Andere groep', 'kies'), typ(2)],
+        l: [...groep.l.filter(soortHier).map(keus), terug('Andere groep', 'kies'), typ(2)],
       };
     return {
       ...basis,
       groot: 'Wat voor melding is het?',
       klein: nu ? `Nu: ${soort(nu).naam}` : 'Kies een groep, of typ een woord',
       l: [
-        // Met de groep van de marechaussee erbij moet alles nog steeds op één scherm passen.
-        typ(groepen.length > 9 ? 2 : 4),
+        ...(vol ? [] : [typ(groepen.length > 9 ? 2 : 4)]),
         ...groepen.map((q) => k(`srt:${bij}:${q.id}`, q.naam, { i: q.i, b: 2, lamp: q.lamp }, naar(q.id))),
-        terug('Terug', ''),
+        ...(vol ? [typ(), { ...terug('Terug', ''), b: undefined }] : [terug('Terug', '')]),
       ],
     };
   };

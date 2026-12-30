@@ -1,5 +1,5 @@
 import { AARD, bureaus, plekken, type Plek } from './gebied';
-import { isKm, MELDINGEN, SOORTEN, soortHier, type SoortId } from './meldingen';
+import { isBijz, isKm, MELDINGEN, SOORTEN, soortHier, type SoortId } from './meldingen';
 
 /** Andere woorden waarmee iemand een soort zoekt. De naam zelf staat er niet bij, die telt altijd mee. */
 const OOK: Partial<Record<SoortId, string>> = {
@@ -19,6 +19,8 @@ const OOK: Partial<Record<SoortId, string>> = {
   brandklein: 'huis keuken pan keukenbrand droger wasdroger',
   schuur: 'boerderij stalbrand schuurbrand',
   brandgebouw: 'loods hal winkel school industrie parkeergarage garage',
+  bedolven: 'puin sleuf geul zand silo balkon instorting ingestort',
+  instorting: 'ingestort puin gevel pand huis garage plafond',
   brandnatuur: 'heide bos bosbrand heidebrand duin natuurbrand',
   schoorsteen: 'kachel openhaard',
   vreugdevuur: 'kerstbomen banden oudjaar',
@@ -170,7 +172,7 @@ function woordenVan(): Map<string, Map<SoortId, number>> {
   if (verhalen?.n === MELDINGEN.length) return verhalen.bij;
   const bij = new Map<string, Map<SoortId, number>>();
   for (const m of MELDINGEN) {
-    if (m.geen || m.rit || isKm(m)) continue;
+    if (m.geen || m.rit || isKm(m) || isBijz(m)) continue;
     const s = m.soort[0];
     for (const w of new Set(vlak(`${m.feit.gebeurd ?? ''} ${m.opening}`).split(' '))) {
       if (w.length < 5) continue;

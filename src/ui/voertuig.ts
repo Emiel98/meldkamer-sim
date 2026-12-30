@@ -327,9 +327,15 @@ const gerei = svg`${[24, 34, 44].map(
   (y) =>
     svg`${vlak(`M88 ${y - 3}h13q2 0 2 2v7q0 2-2 2H88z`, O)}${lijn(`M90 ${y - 3}q5-5 11 0`, '#dfe8ee', 1.8)}${vlak(`M103 ${y}h18q3 2 0 4h-18z`, '#cfd8df')}`,
 )}`;
+/** Een muur die half is ingestort, met brokken ervoor. */
+const puin = (x: number, m = 1): S =>
+  svg`<g transform=${`translate(${x} 88) scale(${m})`}><ellipse cx="0" cy="1" rx="26" ry="2.600" fill="#000" opacity=".38" />${vlak('M-20 0V-34L-12-38-8-28-1-30 2-16 10-14V0z', '#b5714e')}${lijn('M-20-8H9M-20-16H1M-20-24H-6M-20-31H-12M-13 0v-8M-3 0v-8M-8-8v-8M-14-16v-8M-3-16v-8M-16-24v-7', '#6e3f28', 1.1)}${vlak('M-4 0 2-9 12-11 17-4 24 0z', '#aab4bc')}${vlak('M2-9 12-11 9-5z', '#dfe5e9')}${vlak('M12 0l4-6 7 1 3 5z', '#8fa0ac')}${lijn('M8-10l7-10M12-10l9-6', '#8a5a34', 2.4)}</g>`;
 const pion = (x: number): S =>
   svg`${vlak(`M${x - 6} 86h12v3h-12z`, '#0a1016')}${vlak(`M${x - 4.5} 86 ${x - 1.2} 71h2.400L${x + 4.5} 86z`, O)}${vlak(`M${x - 3.2} 80l.900-4h4.600l.900 4z`, '#fff')}`;
 
+/** Een quad met iemand erop: vier dikke banden en een rek voor en achter. */
+const quad = (k: string, baan: string): S =>
+  svg`${schaduw(103, 62)}${as(62, 16, true)}${as(146, 16, true)}${vlak('M74 66H134v10H74z', '#2b343c')}${lijn('M62 72 82 58M146 72 128 54', '#8fa0ac', 4.5)}${vlak('M40 58Q44 46 62 46H88L98 52H112L122 44H146Q162 46 166 58L152 54H134L124 66H88L78 56H56z', k)}${lijn('M50 50.500H82M130 48.500H154', baan, 3)}${lijn('M42 42H78M46 42V47M74 42V47M140 40H164M146 40V45M160 40V45', '#aab4bc', 2.4)}${vlak('M46 30H72V41H46z', k)}${vlak('M46 34H72v3.500H46z', baan)}${flits(54, 26)}${flits(150, 36)}${lijn('M126 46 118 32H112', '#1a232b', 3.4)}<circle cx="158" cy="51" r="3.200" fill="#f7fbff" stroke="#51616d" stroke-width=".8" />${lijn('M92 44 110 50 106 66 116 68', '#1a232b', 9)}${vlak('M82 46Q78 28 90 18L104 19Q108 32 104 46z', '#e4ec3a')}${vlak('M81 36 106 34v4L81 40z', '#dfe8ee')}${lijn('M99 24 108 34 116 32', '#e4ec3a', 6.5)}<circle cx="98" cy="9" r="9" fill="#f4f7f9" stroke="#8fa0ac" stroke-width=".8" />${vlak('M99 6h8.500q1 4-1 7H99z', RUIT)}`;
 const motor = (k: string, baan: string): S =>
   svg`${schaduw(103, 66)}${wiel(56, 15)}${wiel(150, 15)}${lijn('M56 73 84 62M150 73 134 34', '#8fa0ac', 4.5)}${vlak('M78 58h44l8 14q-6 8-20 8H90q-10 0-12-22z', '#2b343c')}${vlak('M96 62h18v12H96z', '#6d7b86')}${vlak('M88 78h-34v-4h34z', '#aab4bc')}${vlak('M62 50 98 48 112 38Q126 30 138 34L146 46Q148 56 138 62L112 64 98 58 66 57z', k)}${lijn('M72 53.500 100 53l14-7', baan, 4)}${lijn('M118 55l16-6', O, 3)}${vlak('M134 34 124 12q8 0 14 10l4 13z', '#8fb4cc', 0.75)}${vlak('M34 40h26q3 0 3 3v14q0 3-3 3H38q-4 0-4-4z', k)}${vlak('M34 47h29v5H34z', baan)}${flits(36, 34)}${flits(137, 28)}<path d="M143 44l6 3-2 7-6-2z" fill="#f7fbff" stroke="#51616d" stroke-width=".8" />${lijn('M88 45 106 52 100 70 110 72', '#1a232b', 9)}${vlak('M78 48Q74 30 86 20L100 21Q104 34 100 48z', '#e4ec3a')}${vlak('M77 38 102 36v4L77 42z', '#dfe8ee')}${lijn('M95 26 108 36 124 32', '#e4ec3a', 7)}${lijn('M122 32.500 127 32', '#1a232b', 6)}<circle cx="94" cy="11" r="9" fill="#f4f7f9" stroke="#8fa0ac" stroke-width=".8" />${vlak('M95 8h8.500q1 4-1 7H95z', RUIT)}`;
 const heli = (k: string, k2: string, op: S, zweeft = false): S =>
@@ -632,6 +638,33 @@ const SOORT: Record<Uitvoering, S> = {
   ),
   // De zak met water hangt eronder, en laat los.
   BL: svg`<g transform="translate(18 -2) scale(.82)">${heli('#5b6b4a', '#47553a', svg`${vlak('M60 60H200V63H60z', '#8d9c78')}`, true)}</g>${lijn('M102 60V71M102 71 90 79M102 71 114 79', '#cfd8df', 1.8)}${vlak('M88 78h28l-4 14q-10 4-20 0z', O)}${vlak('M88 78h28v3.500H88z', '#fff', 0.45)}${lijn('M94 94v5M102 95v5M110 94v5', '#5aa7e8', 2.6)}`,
+  // Het middelste luik staat open: stempels en een betonzaag.
+  TH: kast(
+    R,
+    svg`${luik(15, 24)}${luik(77, 24)}${vlak('M42 24H74V55H42z', '#0d141a')}${lijn('M42 25.500H74', '#8fa0ac', 3)}${lijn('M47 29V53M53 29V53', '#f0b429', 3.6)}${lijn('M44.500 29h5M50.500 29h5M44.500 53h5M50.500 53h5', '#dfe8ee', 2)}<circle cx="65" cy="37" r="6.500" fill="#cfd8df" stroke="#5d6b76" stroke-width="1.200" stroke-dasharray="1.600 1.200" /><circle cx="65" cy="37" r="2" fill="#3a4853" />${vlak('M58 46h14v7H58z', O)}${vlak('M16 8.500H98v3H16zM16 12.500H98v3H16z', '#c98d4b')}${lijn('M30 8v8M84 8v8', '#3a4853', 2)}`,
+    MAAT[67],
+  ),
+  HS: losseBak(
+    R,
+    svg`${vlak('M16 24H116V60H16z', '#1d2830')}${[27, 32.5, 38, 43.5].map((y) => vlak(`M20 ${y}H58v4.500H20z`, '#c98d4b'))}${lijn('M26 26V49M52 26V49', '#5d6b76', 1.6)}${vlak('M20 51H58v7H20z', O)}${lijn('M67 29V57M75 29V57M83 29V57', '#f0b429', 4)}${lijn('M64 29h6M72 29h6M80 29h6M64 57h6M72 57h6M80 57h6', '#dfe8ee', 2.2)}<circle cx="102" cy="37" r="9" fill="#cfd8df" stroke="#5d6b76" stroke-width="1.600" stroke-dasharray="2.200 1.600" /><circle cx="102" cy="37" r="3" fill="#3a4853" />${vlak('M92 49h20v8H92z', O)}`,
+  ),
+  UT: met(kast(R, svg`${luikenVan(67)}${ladder(20, 102)}`, MAAT[67]), puin(176, 0.85)),
+  // Achter het open zeil: kisten, een lamp en een betonboor.
+  UV: haak(
+    R,
+    svg`${vlak('M10 16H132V66H10z', '#c9b98d')}${lijn('M31 16V22M52 16V22M91 16V22M112 16V22', '#8f7f55', 1.6)}${vlak('M10 16H132v3.500H10z', '#fff', 0.35)}${vlak('M18 24H124V61H18z', '#1d2830')}${vlak('M22 45H42V60H22zM44 45H64V60H44zM33 29H53V44H33z', '#dfe5e9')}${vlak('M22 49H42v3H22zM44 49H64v3H44zM33 33H53v3H33z', R)}${lijn('M78 60V36', '#cfd8df', 2.4)}${vlak('M70 28H86v9H70z', '#ffe9a8')}${lijn('M73 32.500h10', '#fff', 2)}${vlak('M94 30h14q2 0 2 2v8q0 2-2 2H94z', O)}${lijn('M110 36H121', '#cfd8df', 3)}${lijn('M97 42v6h7', '#3a4853', 3)}${vlak('M92 51H120V60H92z', B)}`,
+  ),
+  UB: bus(
+    R,
+    brand,
+    svg`${RUITEN}${lijn('M18 11h78M26 11V7M88 11V7', '#5d6b76', 2)}${vlak('M34 5.500h40v5.500H34z', '#dfe5e9')}`,
+    {
+      achter: false,
+    },
+  ),
+  UM: motor(R, W),
+  UQ: quad(R, W),
+  UH: met(bus(R, brand, svg`${tralies(16, 38)}${ruit(62, 38)}`, { achter: false }), svg`${hond(152, 34, 0.95)}`),
   AG: auto(HOOG, R, brand, gevaar(79, 52, 0.8)),
   OW: haak(
     R,

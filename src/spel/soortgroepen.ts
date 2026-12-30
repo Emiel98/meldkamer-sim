@@ -110,5 +110,12 @@ export const SOORTGROEPEN: Soortgroep[] = [
       'kmbijstand',
     ],
   },
+  {
+    id: 'bijzonder',
+    naam: 'Bijzonder werk',
+    i: 'plus',
+    lamp: 'br',
+    l: ['bedolven', 'instorting'],
+  },
   { id: 'dieren', naam: 'Dieren', i: 'oog', lamp: 'po', l: ['dier', 'gewonddier', 'dierlos'] },
 ];

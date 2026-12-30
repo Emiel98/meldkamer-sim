@@ -1,5 +1,5 @@
 import { HANG, type Hang, type Hangdata } from './aanhanger';
-import type { Nodigrol, Rol } from './eenheden';
+import type { Extra, Nodigrol, Rol } from './eenheden';
 import type { Spec } from './korps';
 import type { Wagensoort } from './route';
 
@@ -23,6 +23,8 @@ export type Natte =
   | 'BS'
   | 'BP'
   | 'BL'
+  | 'TH'
+  | 'UT'
   | Crash;
 /** Crashtenders hebben water en schuim. */
 export type Crash = 'CT' | 'CK' | 'CX';
@@ -52,12 +54,18 @@ export type Steun =
   | 'HC'
   | 'NV'
   | 'BN'
-  | 'BL';
-/** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht, veel gewonden of een natuurbrand. */
-export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond' | 'natuur';
+  | 'BL'
+  | 'UB'
+  | 'UM'
+  | 'UQ'
+  | 'UH';
+/** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht, veel gewonden, een natuurbrand of een instorting. */
+export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond' | 'natuur' | 'puin';
 /** De bakken voor een haakarmvoertuig. */
-export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC' | 'BN';
+export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC' | 'BN' | 'HS';
 export type Uitvoering =
+  | Bak
+  | 'UV'
   | Natte
   | Blauw
   | Steun
@@ -88,6 +96,7 @@ export interface Uitvoerdata {
   /** zoveel mensen kunnen erop */ plek: number;
   /** seconden bij prioriteit 1 */ uitruk: number;
   /** doet er deze taken ook nog bij, tegelijk */ ook?: Rol[];
+  /** werk dat bij geen soort hoort; ook wie `los` is, kan zo'n taak doen */ taak?: Exclude<Extra, 'KM'>[];
   /** eigen opleiding, met hoeveel mensen; anders die van de gewone soort */ spec?: Spec;
   met?: number;
   /** zoveel patiënten kunnen er mee; anders één */ pat?: number;
@@ -1078,11 +1087,147 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     vliegt: true,
     steun: { snel: 15, vanaf: 2, bij: 'natuur' },
   },
+  TH: {
+    rol: 'TS',
+    naam: 'Tankautospuit STH',
+    kort: 'TSTH',
+    uitleg:
+      'Een tankautospuit van het specialisme technische hulpverlening. Stut een pand en haalt mensen uit een ingestort huis of een diepe sleuf.',
+    prijs: 24000,
+    water: 2000,
+    meer: 0,
+    bemand: 6,
+    plek: 6,
+    uitruk: 75,
+    ook: ['HV'],
+    taak: ['ST'],
+    spec: 'sth',
+    met: 2,
+  },
+  HS: {
+    rol: 'HV',
+    naam: 'Haakarmbak STH',
+    kort: 'HSTH',
+    uitleg: 'Met stempels, hout en betonzagen voor het specialisme technische hulpverlening.',
+    prijs: 9000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 130,
+    bak: true,
+    rijdt: 'zwaar',
+    los: true,
+    taak: ['ST'],
+    spec: 'sth',
+    met: 2,
+  },
+  UT: {
+    rol: 'TS',
+    naam: 'Tankautospuit USAR',
+    kort: 'TSU',
+    uitleg: 'Een tankautospuit met een ploeg die ook zoekt en redt onder zwaar puin.',
+    prijs: 26000,
+    water: 2000,
+    meer: 0,
+    bemand: 6,
+    plek: 6,
+    uitruk: 90,
+    taak: ['US'],
+    spec: 'usar',
+    met: 2,
+  },
+  UV: {
+    rol: 'HV',
+    naam: 'Vrachtwagen USAR',
+    kort: 'VWU',
+    uitleg: 'Zoekt en redt onder zwaar puin, met camera, geluidsmeter en betonboor.',
+    prijs: 28000,
+    water: 0,
+    meer: 0,
+    bemand: 3,
+    plek: 3,
+    uitruk: 150,
+    rijdt: 'zwaar',
+    los: true,
+    taak: ['US'],
+    spec: 'usar',
+    met: 2,
+  },
+  UB: {
+    rol: 'HV',
+    naam: 'Personeelsbus USAR',
+    kort: 'DBU',
+    uitleg: 'Brengt extra redders. Onder het puin zoeken gaat dan sneller.',
+    prijs: 8000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 8,
+    uitruk: 120,
+    rijdt: 'licht',
+    los: true,
+    spec: 'usar',
+    met: 1,
+    steun: { snel: 10, vanaf: 2, bij: 'puin' },
+  },
+  UM: {
+    rol: 'HV',
+    naam: 'Motor USAR',
+    kort: 'MTU',
+    uitleg: 'Rijdt vooruit en verkent waar mensen kunnen liggen.',
+    prijs: 6000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 1,
+    uitruk: 60,
+    rijdt: 'motor',
+    los: true,
+    spec: 'usar',
+    met: 1,
+    steun: { snel: 5, vanaf: 2, bij: 'puin' },
+  },
+  UQ: {
+    rol: 'HV',
+    naam: 'Quad USAR',
+    kort: 'QDU',
+    uitleg: 'Rijdt over puin en zand en brengt spullen tot vlak bij de redders.',
+    prijs: 6000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 90,
+    rijdt: 'licht',
+    los: true,
+    terrein: true,
+    spec: 'usar',
+    met: 1,
+    steun: { snel: 5, vanaf: 2, bij: 'puin' },
+  },
+  UH: {
+    rol: 'HV',
+    naam: 'Speurhondenbus USAR',
+    kort: 'HDU',
+    uitleg: 'Een reddingshond ruikt waar iemand onder het puin ligt.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 90,
+    rijdt: 'licht',
+    los: true,
+    spec: 'zoekhond',
+    met: 1,
+    steun: { snel: 15, vanaf: 2, bij: 'puin' },
+  },
 };
 export const UITVOERINGEN = Object.keys(UITVOERING) as Uitvoering[];
 export const isUitvoering = (v: unknown): v is Uitvoering => typeof v === 'string' && Object.hasOwn(UITVOERING, v);
 /** De bakken, in de volgorde van het scherm. */
-export const BAKKEN: Bak[] = ['WB', 'SH', 'BS', 'BP', 'BH', 'BA', 'BC', 'BN'];
+export const BAKKEN: Bak[] = ['WB', 'SH', 'BS', 'BP', 'BH', 'BA', 'BC', 'BN', 'HS'];
 export const isBak = (v: unknown): v is Bak => BAKKEN.includes(v as Bak);
 /** Een haakarmvoertuig, met of zonder bak. Zijn uitvoering is de bak die erop staat. */
 export const isHaakarm = (v: { type?: Uitvoering }): boolean => v.type === 'HA' || isBak(v.type);
@@ -1099,14 +1244,17 @@ export type Soortig = Rol | { rol: Rol; type?: Uitvoering; hang?: Hang };
 const hangVan = (v: Soortig): Hangdata | undefined => (typeof v === 'string' || !v.hang ? undefined : HANG[v.hang]);
 const data = (v: Soortig): Uitvoerdata | undefined =>
   typeof v === 'string' || !v.type ? undefined : UITVOERING[v.type];
-/** Een voertuig dat alleen helpt en nooit het werk van zijn soort doet. */
+/** Een voertuig dat nooit het werk van zijn soort doet. */
 export const isLos = (v: Soortig): boolean => !!data(v)?.los;
+/** Maakt alleen het werk van anderen sneller, en doet zelf niets. */
+export const helptAlleen = (v: Soortig): boolean => isLos(v) && !data(v)?.taak;
 /** Alle taken die dit voertuig tegelijk doet. De eerste is zijn eigen soort; wie alleen helpt, heeft er geen. */
 export const basisRollen = (v: Soortig): Nodigrol[] => {
   const h = hangVan(v)?.ook;
   return [
     ...(isLos(v) ? [] : [typeof v === 'string' ? v : v.rol]),
     ...(data(v)?.ook ?? []),
+    ...(data(v)?.taak ?? []),
     ...(h ? [h] : []),
     ...(isKmar(v) ? (['KM'] as const) : []),
   ];
@@ -1128,7 +1276,7 @@ export const isNat = (u: Uitvoering): u is Natte =>
 export const opTerrein = (v: Soortig): boolean => !!data(v)?.terrein;
 /** Rijdt er iemand op een motor? */
 export const isMotor = (v: Soortig): boolean =>
-  typeof v === 'string' ? v === 'RR' : v.type ? v.type === 'MO' : v.rol === 'RR';
+  typeof v === 'string' ? v === 'RR' : v.type ? data(v)?.rijdt === 'motor' : v.rol === 'RR';
 /** Zoveel verdachten passen er gewoon in. Alleen politie neemt ze mee. */
 export const gewoonCel = (v: Soortig): number =>
   data(v)?.cel ?? (['NH', 'VK'].includes(typeof v === 'string' ? v : v.rol) ? 1 : 0);

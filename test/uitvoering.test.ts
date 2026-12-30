@@ -175,7 +175,7 @@ describe('uitvoeringen van voertuigen', () => {
   it('elke uitvoering hoort bij een voertuig dat er al is, en heeft een eigen naam en roepnummer', () => {
     expect(uitvoeringenVan('TS')).toEqual([
       ...['TK', 'TX', 'SI', 'RK', 'TT', 'RX', 'NK', 'NB', 'NX', 'CK', 'CT', 'CX'],
-      ...['HT', 'OR'],
+      ...['HT', 'OR', 'TH', 'UT'],
     ]);
     expect(uitvoeringenVan('HEP')).toEqual([]);
     const l = Object.values(UITVOERING);

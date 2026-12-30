@@ -2,7 +2,7 @@
 import type { Ergermaat } from '../ergermaat';
 import { stapStof, stofMaal, stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
-import { basisRollen, heeftRol, isLos } from '../uitvoering';
+import { basisRollen, heeftRol, helptAlleen, isLos } from '../uitvoering';
 import { gewondMaal, steunMaal, steunt } from '../steun';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
@@ -404,7 +404,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     weg = (x: string): boolean => incs.some((q) => gaatWeg(q, x)) && nodigNu(z).length > 0,
     praters = ter.filter((x) => !weg(x)),
     // Wie alleen helpt, laat het woord aan wie het werk doet.
-    wie = praters.find((x) => grond(x) && !isLos(vast(x))) ?? praters.find(grond) ?? praters[0],
+    wie = praters.find((x) => grond(x) && !helptAlleen(vast(x))) ?? praters.find(grond) ?? praters[0],
     eerste = wie ? eenheid(s, wie) : undefined;
   const tijden = Object.entries(i.terplaatse).filter(([x]) => !weg(x)),
     beneden = tijden.filter(([x]) => grond(x)),
@@ -663,7 +663,7 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       .map((id) => vast(id))
       .filter((x) => !boven(x)),
     // Wie alleen helpt, vertelt niet wat er aan de hand is. Dat doet de eerste die het werk doet.
-    al = hier.filter((x) => !isLos(x)),
+    al = hier.filter((x) => !helptAlleen(x)),
     pat = patienten(s, z.id),
     nodig = [
       ...samen([...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra], z.id),

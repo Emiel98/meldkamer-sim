@@ -9,6 +9,7 @@ import { GROOTREEKS2 } from './groot2';
 import { KMBEWAKINGREEKS } from './kmar-bewaking';
 import { KMGRENSREEKS } from './kmar-grens';
 import { KMLUCHTREEKS } from './kmar-lucht';
+import { INSTORTREEKS } from './instort';
 import { KLEINREEKS } from './klein';
 import { NATUURREEKS } from './natuur';
 import { ONRUSTREEKS } from './onrust';
@@ -48,4 +49,5 @@ export const VERHALEN: Melding[] = [
   ...KMGRENSREEKS,
   ...KMBEWAKINGREEKS,
   ...NATUURREEKS,
+  ...INSTORTREEKS,
 ];

@@ -5,6 +5,8 @@ import { MELDINGEN, SOORTEN } from '../src/spel/meldingen';
 import { GROEPEN } from '../src/spel/vragen';
 import { SOORTGROEPEN } from '../src/spel/soortgroepen';
 import { STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
+import type { Kamer } from '../src/spel/kamer';
+import { BIJZKAMER, KMKAMER } from '../src/spel/kmproef';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, incidentNu, nieuwSpel, schatting, stap, zaakVan, type Spel } from '../src/spel/sim';
 
@@ -13,8 +15,9 @@ const R: Routes = (a, b) => schat(a, b),
   loop = (s: Spel, n: number): void => {
     for (let t = 0; t < n; t++) stap(s, 1, R);
   };
-const alleen = (...m: [string, number][]): Spel => {
-  const s = nieuwSpel({ duur: 1e6, drukte: 'rustig' }, 5);
+const alleen = (...m: [string, number][]): Spel => alleenIn(undefined, ...m);
+const alleenIn = (kamer: Kamer | undefined, ...m: [string, number][]): Spel => {
+  const s = nieuwSpel({ duur: 1e6, drukte: 'rustig', ...(kamer ? { kamer } : {}) }, 5);
   s.rooster = m.map(([id, t]) => ({ t, m: id, w: 0 }));
   s.gepland = 1e9;
   return s;
@@ -78,8 +81,8 @@ const heel = (d: Dek): void => {
 };
 
 describe('soort kiezen op het paneel', () => {
-  const inGesprek = (): { s: Spel; p: ReturnType<typeof kast>; bij: string } => {
-    const s = alleen(['hart', 1]),
+  const inGesprek = (kamer?: Kamer): { s: Spel; p: ReturnType<typeof kast>; bij: string } => {
+    const s = alleenIn(kamer, ['hart', 1]),
       p = kast(s);
     loop(s, 3);
     p.druk(zoek(p.dek(), 'bel', 'neem:').id);
@@ -90,11 +93,16 @@ describe('soort kiezen op het paneel', () => {
     expect([...l].sort()).toEqual(Object.keys(SOORTEN).sort());
     for (const g of SOORTGROEPEN) expect(g.l.length, g.naam).toBeLessThanOrEqual(10);
     const { p, bij } = inGesprek();
-    // Zonder kazerne staan de soorten van de marechaussee niet op het paneel.
+    // Zonder kazerne of bijzonder voertuig staan die soorten niet op het paneel.
+    const verborgen = ['kmar', 'bijzonder'];
     p.druk(`srt:${bij}`);
-    expect(p.dek().b.vraag.l.some((k) => k.id === `srt:${bij}:kmar`)).toBe(false);
+    for (const id of verborgen)
+      expect(
+        p.dek().b.vraag.l.some((k) => k.id === `srt:${bij}:${id}`),
+        id,
+      ).toBe(false);
     p.druk(`srt:${bij}:weg`);
-    for (const g of SOORTGROEPEN.filter((x) => x.id !== 'kmar')) {
+    for (const g of SOORTGROEPEN.filter((x) => !verborgen.includes(x.id))) {
       p.druk(`srt:${bij}`);
       p.druk(`srt:${bij}:${g.id}`);
       const d = p.dek();
@@ -104,6 +112,16 @@ describe('soort kiezen op het paneel', () => {
       p.druk(`srt:${bij}:weg`);
       zoek(p.dek(), 'vraag', 'vraag:adres');
     }
+  });
+  it('past ook met een kazerne en bijzondere voertuigen op één scherm', () => {
+    const { p, bij } = inGesprek({
+      ...KMKAMER,
+      eenheden: [...KMKAMER.eenheden, ...BIJZKAMER.eenheden.filter((e) => e.type)],
+    });
+    p.druk(`srt:${bij}`);
+    const d = p.dek();
+    heel(d);
+    for (const g of SOORTGROEPEN) zoek(d, 'vraag', `srt:${bij}:${g.id}`);
   });
   it('vindt een soort met typen, ook met een tikfout', () => {
     const { s, p, bij } = inGesprek();

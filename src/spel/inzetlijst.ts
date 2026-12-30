@@ -1,12 +1,12 @@
 import { groepBij, type Groep } from './groep';
 import { stofStraks } from './stof';
 import { GRIPROL, schaalInzet, schaalNaam } from './bijzonder';
-import type { Dienst, Nodigrol } from './eenheden';
+import { type Dienst, isExtra, type Nodigrol, nodigVraag } from './eenheden';
 import { kanKopie } from './eigen';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import { AARD, KMAARD, type Aard } from './gebied';
-import { isKm, MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
+import { isBijz, isBijztaak, isKm, MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
 import { TREDEN } from './niveau';
 import { bijElkaar, verschil } from './nodig';
 import { beginRegels, ergerRegels } from './regels';
@@ -141,6 +141,9 @@ function alleenVan(m: Melding): string[] {
     ...(m.weer ? [WEER[m.weer]] : []),
     ...(m.na ? [`Op dezelfde plek, na ${m.na.map((x) => soort(x).naam.toLowerCase()).join(' of ')}`] : []),
     ...(isKm(m) ? ['Als er een kazerne van de marechaussee is'] : []),
+    ...(isBijz(m)
+      ? [`Als er ${[...new Set(m.nodig.flatMap((x) => x.rol.filter(isBijztaak).map(nodigVraag)))].join(' en ')} is`]
+      : []),
     ...(KMAARD.some((a) => a === m.terrein)
       ? [`Als er een ${AARD[m.terrein as Aard].toLowerCase()} in het gebied is`]
       : []),
@@ -153,7 +156,7 @@ function alleenVan(m: Melding): string[] {
 /** Na hoeveel betaalde meldingen een speler al deze voertuigen mag kopen. */
 export const vrijNa = (l: Nodig[]): number => {
   const { vanaf } = beginRegels();
-  return Math.max(0, ...l.map((x) => Math.min(...x.rol.map((r) => (r === 'KM' ? 0 : vanaf[r]) ?? 0))));
+  return Math.max(0, ...l.map((x) => Math.min(...x.rol.map((r) => (isExtra(r) ? 0 : vanaf[r]) ?? 0))));
 };
 const verloopVan = (m: Melding): Verloop =>
   m.groot ? 'groot' : m.erger && ergerRegels().aan ? 'erger' : m.nodig.length ? 'gewoon' : 'geen';

@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30h';
+export const NIEUWS = '2026-12-30i';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Redden bij een instorting',
+    'Nieuw werk: een ingestorte gevel, een balkon, een sleuf of een heel huis. Koop een tankautospuit STH of een haakarmbak STH om te stutten en mensen te bevrijden, of een tankautospuit of vrachtwagen USAR om onder puin te zoeken. Pas als je er een hebt, krijg je deze meldingen. Met een speurhond, personeelsbus, motor of quad van USAR gaat het zoeken sneller.',
+  ],
   [
     'Extra hulp bij een natuurbrand',
     'Een landelijk adviseur, een handcrewbus, een vrachtwagen met gereedschap en een blushelikopter. Zijn er al twee brandweervoertuigen, dan is de brand met deze hulp eerder onder controle. De blushelikopter brengt ook 7.500 liter water en heeft een platform op je kazerne nodig. Voor je haakarmvoertuig is er een bak natuurbrand. Er zijn ook vijf nieuwe natuurbranden.',

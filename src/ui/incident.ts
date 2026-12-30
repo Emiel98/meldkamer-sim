@@ -5,7 +5,7 @@ import { bakkeuze, kanOok } from './bak';
 import { droneknop } from './drone';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, ROL, STATUS, vast, vloot, type Eenheid, type Nodigrol, nodigNaam } from '../spel/eenheden';
+import { DIENST, isExtra, ROL, STATUS, vast, vloot, type Eenheid, type Nodigrol, nodigNaam } from '../spel/eenheden';
 import { basisRollen, heeftRol } from '../spel/uitvoering';
 import { isKmsoort, soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
@@ -324,7 +324,7 @@ export function mistNu(x: Spel, i: Incident): Nodigrol[] {
   for (const r of komt) if (l.includes(r)) l.splice(l.indexOf(r), 1);
   return l.filter((r) => mijn.includes(nodigGroep(r)));
 }
-const kort = (r: Nodigrol): string => klein(r === 'KM' || eigenNaam(r) ? nodigNaam(r) : (KORT[r] ?? ROL[r]));
+const kort = (r: Nodigrol): string => klein(isExtra(r) || eigenNaam(r) ? nodigNaam(r) : (KORT[r] ?? ROL[r]));
 /** Voor de balk bij een nieuw incident: welke dienst van jou nu niemand vrij heeft. */
 export function tekortTekst(x: Spel, id: string): string {
   const i = x.incidenten.find((q) => q.id === id),

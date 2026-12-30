@@ -1742,6 +1742,10 @@ const EIGENMODEL: Partial<Record<Uitvoering, [Model, string?]>> = {
   LN: ['suv', TINT.rood],
   HC: ['bus', TINT.rood],
   BL: ['heli', '#5b6b4a'],
+  UB: ['bus', TINT.rood],
+  UM: ['motor', TINT.rood],
+  UQ: ['suv', TINT.rood],
+  UH: ['bus', TINT.rood],
   KS: ['auto', TINT.blauw],
 };
 export const modelVan = (v: Soortig): [Model, string?] =>

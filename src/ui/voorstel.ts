@@ -1,7 +1,7 @@
 import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { NODIGROLLEN, nodigNaam, nodigDienst, DIENST, DIENSTEN, vast, type Nodigrol } from '../spel/eenheden';
+import { isExtra, NODIGROLLEN, nodigNaam, nodigDienst, DIENST, DIENSTEN, vast, type Nodigrol } from '../spel/eenheden';
 import { basisRollen } from '../spel/uitvoering';
 import type { Korps } from '../spel/korps';
 import type { Inzet } from '../spel/meldingen';
@@ -195,7 +195,7 @@ export function voorstelbewerken(): TemplateResult {
           r = s.value as Nodigrol;
         s.value = '';
         if (r) zet([...v.rij, [r, 1]]);
-      }}><option value="">Voeg een voertuig toe</option>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${ROLLEN.filter((r) => nodigDienst(r) === d && (r !== 'KM' || heeft.has(r)) && !v.rij.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${nodigNaam(r)}</option>`)}</optgroup>`)}</select>
+      }}><option value="">Voeg een voertuig toe</option>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${ROLLEN.filter((r) => nodigDienst(r) === d && (!isExtra(r) || heeft.has(r)) && !v.rij.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${nodigNaam(r)}</option>`)}</optgroup>`)}</select>
       <div class="actierij los"><button class="knop groen" ?disabled=${v.bezig || !v.anders} @click=${() =>
         void bewaar(k, v.rij).then((ok) => {
           if (ok) {

@@ -27,6 +27,9 @@ export type Spec =
   | 'pers'
   | 'natuur'
   | 'blus'
+  | 'sth'
+  | 'usar'
+  | 'zoekhond'
   | Vakles;
 /** Een vakopleiding is voor geen voertuig nodig. Hij maakt je mensen beter in hun werk, zie `vakles.ts`. */
 export type Vakles = 'rij' | 'praat' | 'rea';
@@ -154,6 +157,33 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     voor: 'HV',
     zelf: 'BL',
   },
+  sth: {
+    naam: 'Technische redding',
+    titel: 'Specialist technische redding',
+    d: 'br',
+    prijs: 3500,
+    duur: 90 * MIN,
+    voor: 'HV',
+    zelf: 'TH',
+  },
+  usar: {
+    naam: 'Zoeken en redden onder puin',
+    titel: 'Redder USAR',
+    d: 'br',
+    prijs: 4000,
+    duur: 2 * UUR,
+    voor: 'HV',
+    zelf: 'UV',
+  },
+  zoekhond: {
+    naam: 'Zoeken met een reddingshond',
+    titel: 'Hondengeleider USAR',
+    d: 'br',
+    prijs: 3000,
+    duur: 90 * MIN,
+    voor: 'HV',
+    zelf: 'UH',
+  },
   praat: { naam: 'Onderhandelen', titel: 'Onderhandelaar', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'NH' },
   rij: {
     naam: 'Rijvaardigheid',
@@ -206,6 +236,9 @@ export const LESNUMMER: Spec[] = [
   'pers',
   'natuur',
   'blus',
+  'sth',
+  'usar',
+  'zoekhond',
 ];
 /** De marechaussee heeft meer rangen. Om en om een rang van hierboven en een tussenstap; de hoogste twee volgen elkaar op. */
 export const KMARRANG = [
@@ -231,4 +264,7 @@ export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
   ic: { rang: 1 },
   praat: { rang: 1 },
   blus: { rang: 2 },
+  sth: { les: 'hv' },
+  usar: { rang: 1 },
+  zoekhond: { les: 'usar' },
 };

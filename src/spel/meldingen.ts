@@ -11,7 +11,7 @@ import {
   type Aard,
   type Plek,
 } from './gebied';
-import type { Dienst, Nodigrol } from './eenheden';
+import { type Dienst, isExtra, type Nodigrol, type Vast, vloot } from './eenheden';
 import { ERGERBIJ } from './erger-lijst';
 import { GEPLAND, MEER, VERVOLG, ZELF } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
@@ -22,6 +22,7 @@ import { REEKSPO } from './meldingen-po';
 import { REEKSUIT } from './meldingen-uit';
 import { REEKS } from './reeks';
 import { VERHALEN } from './verhalen';
+import { heeftRol, UITVOERING } from './uitvoering';
 import type { ExternId, Sjabloon } from './zorg';
 
 export interface Soort {
@@ -355,6 +356,29 @@ export const SOORTEN = {
     ],
   },
   groep: { naam: 'Groep keert zich tegen hulpdiensten', dienst: 'po', prio: 1, inzet: [['NH', 3]] },
+  // Voor bijzondere voertuigen, zie `BIJZSOORT`.
+  bedolven: {
+    naam: 'Persoon bedolven of klem',
+    dienst: 'br',
+    prio: 1,
+    inzet: [
+      ['ST', 1],
+      ['TS', 1],
+      ['AMB', 1],
+    ],
+  },
+  instorting: {
+    naam: 'Gebouw ingestort',
+    dienst: 'br',
+    prio: 1,
+    inzet: [
+      ['ST', 1],
+      ['US', 1],
+      ['TS', 1],
+      ['AMB', 1],
+      ['OVD', 1],
+    ],
+  },
   // Voor de marechaussee, zie `kmarHier`.
   kmgrens: { naam: 'Grenscontrole', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
   kmpapier: { naam: 'Valse of gestolen papieren', dienst: 'po', prio: 3, inzet: [['KM', 1]] },
@@ -372,8 +396,15 @@ export const SOORTLIJST = Object.keys(SOORTEN) as SoortId[];
 /** Is er in dit gebied een kazerne van de marechaussee? */
 export const kmarHier = (): boolean => plekken().some((p) => p.kmar);
 export const isKmsoort = (k: SoortId): boolean => k.startsWith('km');
-/** Soorten voor de marechaussee staan alleen op het scherm bij wie een kazerne heeft. */
-export const soortHier = (k: SoortId): boolean => !isKmsoort(k) || kmarHier();
+/** Soorten voor de marechaussee staan alleen op het scherm bij wie een kazerne heeft. Voor ander bijzonder werk is een voertuig nodig. */
+export const soortHier = (k: SoortId): boolean =>
+  isKmsoort(k)
+    ? kmarHier()
+    : !BIJZSOORT[k] || vloot().some((v) => heeftRol(v, BIJZSOORT[k]!) || bakDoet(v, BIJZSOORT[k]!));
+/** Deze soorten staan er alleen bij wie een voertuig heeft dat dit werk doet. */
+const BIJZSOORT: Partial<Record<SoortId, Nodigrol[]>> = { bedolven: ['ST'], instorting: ['US', 'ST'] };
+const bakDoet = (v: Vast, l: Nodigrol[]): boolean =>
+  !!v.bakken?.some((b) => heeftRol({ rol: UITVOERING[b].rol, type: b }, l));
 export type Inzet = Partial<Record<SoortId, [Nodigrol, number][]>>;
 /** Een eigen meldkamer kan het inzetvoorstel per soort aanpassen. */
 let eigen: Inzet = {};
@@ -472,6 +503,9 @@ export interface Melding {
 }
 /** Is deze melding voor de marechaussee? */
 export const isKm = (m: Melding): boolean => m.nodig.some((x) => x.rol.includes('KM'));
+/** Een taak die alleen een bijzonder voertuig doet. */
+export const isBijztaak = (r: Nodigrol): boolean => isExtra(r) && r !== 'KM';
+export const isBijz = (m: Melding): boolean => m.nodig.some((x) => x.rol.some(isBijztaak));
 const n = (rol: Nodigrol | Nodigrol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
 
 export const MELDINGEN: Melding[] = [

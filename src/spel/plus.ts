@@ -375,6 +375,7 @@ const STEUNBIJ: Record<Steunbij, [string, string]> = {
   zoek: ['Bij een vermissing.', 'andere politievoertuigen'],
   gewond: ['Bij meldingen waar veel gewonden kunnen zijn.', 'ambulances'],
   natuur: ['Bij een natuurbrand.', 'andere brandweervoertuigen'],
+  puin: ['Bij een instorting of een bedolven persoon.', 'andere brandweervoertuigen'],
 };
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
@@ -824,6 +825,14 @@ export const PLUSVELD = {
       50,
     ),
     jachtKans: getal('Achtervolgingen', 'Deel van de meldingen voor de politie.', '%', 8, 0, 100),
+    bijzKans: getal(
+      'Meldingen voor bijzondere voertuigen',
+      'Zoals een instorting. Deel van de meldingen van die dienst, alleen bij wie zo een voertuig heeft.',
+      '%',
+      12,
+      0,
+      100,
+    ),
     lastigKans: getal('Lastige bellers', 'Alleen bij een speler op het hoogste niveau.', '%', 15, 0, 100),
     feestKans: getal('Meldingen die bij een feestdag horen', 'Als er zo een past bij die dag.', '%', 60, 0, 100),
     droneMeest: getal(

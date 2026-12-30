@@ -1,7 +1,7 @@
 import { gebruikEigen, type EigenMelding } from './eigen';
 import { gebruik, kamerNu } from './kamer';
-import { KMKAMER } from './kmproef';
-import { isKm, melding, type Melding } from './meldingen';
+import { proefKamer } from './kmproef';
+import { melding, type Melding } from './meldingen';
 import {
   kanRol,
   adresKeuzes,
@@ -79,11 +79,10 @@ function speelNa(mid: string, eigen: EigenMelding[]): Proef | { fout: string } {
   const was = regels(),
     kamer = kamerNu();
   gebruikEigen(eigen);
-  // Wat voor de marechaussee is, kan alleen in een meldkamer met een kazerne.
-  const km = isKm(melding(mid));
+  const proef = proefKamer(melding(mid));
   const s = nieuwSpel(
     {
-      ...(km ? { kamer: KMKAMER } : {}),
+      ...(proef ? { kamer: proef } : {}),
       duur: 1e8,
       drukte: 'rustig',
       eigen,

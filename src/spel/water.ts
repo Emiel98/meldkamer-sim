@@ -1,6 +1,6 @@
 import { rollenVan } from './meenemen';
 import { schaalInzet } from './bijzonder';
-import { vast, type Vast } from './eenheden';
+import { isExtra, vast, type Vast } from './eenheden';
 import type { Melding, Nodig, SoortId } from './meldingen';
 import { bijElkaar } from './nodig';
 import { plus } from './regels';
@@ -40,7 +40,7 @@ export function waterWagens(m: Melding, fase: number): number {
   const l: Nodig[] = [...m.nodig, ...(m.later?.nodig ?? [])];
   for (let x = 1; x <= fase; x++) l.push(...schaalInzet(x, m.soort[0]));
   const er = bijElkaar(l).reduce(
-    (n, x) => n + (x.rol[0] === 'WT' || x.rol[0] === 'KM' ? 0 : x.n * liters(x.rol[0])),
+    (n, x) => n + (x.rol[0] === 'WT' || isExtra(x.rol[0]) ? 0 : x.n * liters(x.rol[0])),
     0,
   );
   return Math.max(0, Math.ceil((wil - er) / plus().waterWT));
