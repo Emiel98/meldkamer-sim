@@ -373,6 +373,7 @@ const STEUNBIJ: Record<Steunbij, [string, string]> = {
   at: ['Bij gewapende verdachten, en waar een arrestatieteam ook heen gaat.', 'arrestatieteams'],
   weg: ['Bij een ongeval met letsel.', 'andere politievoertuigen'],
   zoek: ['Bij een vermissing.', 'andere politievoertuigen'],
+  gewond: ['Bij meldingen waar veel gewonden kunnen zijn.', 'ambulances'],
 };
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
@@ -670,6 +671,11 @@ export const PLUSVELD = {
                 ),
               }
             : {}),
+          ...(u === 'MD'
+            ? {
+                MDRood: getal(`${x.naam}: langer bezig`, 'Met een patiënt in levensgevaar.', '%', 50, 0, 200),
+              }
+            : {}),
           ...(x.steun
             ? {
                 [`${u}Snel`]: getal(
@@ -741,6 +747,7 @@ export const PLUSVELD = {
       | `${Ziek}Pat`
       | `${'WB' | 'SH'}Bak`
       | 'HAWissel'
+      | 'MDRood'
       | 'HASec',
       Plusveld
     >

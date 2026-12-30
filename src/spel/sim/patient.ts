@@ -2,6 +2,7 @@
 import { patPlek, rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
 import { type Eenheid, type Nodigrol, vast, type Vast } from '../eenheden';
+import { gewondMaal } from '../steun';
 import { reaMaal } from '../vakles';
 import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
 import { STANDAARD } from '../kamer';
@@ -127,8 +128,13 @@ export const terPlaatse = (s: Spel, zid: string): Vast[] =>
     .flatMap((x) => x.eenheden)
     .filter((x) => eenheid(s, x).status === 'TP')
     .map(vast);
-/** Met een ploeg die leerde reanimeren, is een patiënt eerder stabiel. */
-export const stabielMaal = (s: Spel, zid: string): number => reaMaal(terPlaatse(s, zid));
+/** Met een ploeg die leerde reanimeren of met extra zorg erbij, is een patiënt eerder stabiel. Een kwart van de tijd blijft altijd staan. */
+const zorgMaal = (m: Melding, l: Vast[]): number => Math.max(0.25, reaMaal(l) * gewondMaal(m, l));
+export const stabielMaal = (s: Spel, zid: string): number => zorgMaal(melding(s.zaken[zid].m), terPlaatse(s, zid));
+/** Een medium care-ambulance is langer bezig met iemand in levensgevaar. */
+export const roodMaal = (v: Vast | undefined, p: Pick<Patient, 'kleur'>): number =>
+  v?.type === 'MD' && p.kleur === 1 ? 1 + plus().MDRood / 100 : 1;
+const roodBij = (p: Patient): number => roodMaal(p.eenheid ? vast(p.eenheid) : undefined, p);
 /** Eerst kijken wat er is, dan pas helpen. */
 const kijkt = (): number => plus().zorgKijk;
 /** Hoe lang het helpen van een patiënt duurt, binnen wat het beheer toestaat. */
@@ -160,7 +166,9 @@ export const patRest = (s: Spel, z: Zaak): number =>
       .map((p) =>
         p.klaar !== undefined
           ? p.klaar - s.tijd
-          : kijkt() + behandel(p.kleur) * stabielMaal(s, z.id) - (p.sinds === undefined ? 0 : s.tijd - p.sinds),
+          : kijkt() +
+            behandel(p.kleur) * stabielMaal(s, z.id) * roodBij(p) -
+            (p.sinds === undefined ? 0 : s.tijd - p.sinds),
       ),
   );
 /** Zoveel ambulances staan er zonder eigen patiënt, terwijl iedereen al wordt geholpen. */
@@ -177,7 +185,10 @@ const straks = (s: Spel, incs: Incident[], rol: Nodigrol[]): boolean =>
 export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: Waar, incs: Incident[]): void {
   const daar = incs.flatMap((i) => i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP')),
     rit = !!m.rit,
-    rea = reaMaal(daar.map((e) => vast(e.id)));
+    rea = zorgMaal(
+      m,
+      daar.map((e) => vast(e.id)),
+    );
   for (const p of patienten(s, z.id)
     .filter((x) => x.status === 'plaats')
     .sort((a, b) => a.kleur - b.kleur)) {
@@ -262,7 +273,7 @@ export function verzorg(s: Spel, dt: number, r: Routes, z: Zaak, m: Melding, w: 
     if (p.bekend === undefined) {
       if (sinds < 50 * snel) continue;
       p.bekend = s.tijd;
-      p.klaar = s.tijd + behandel(p.kleur) * snel * korter(s) * rea;
+      p.klaar = s.tijd + behandel(p.kleur) * snel * korter(s) * rea * roodBij(p);
       if (rea !== 1) p.rea = rea;
       noteer(s, i, e.id, `Patiënt: ${p.sekse === 'm' ? 'man' : 'vrouw'}, ${p.oud} jaar. ${p.wat}. Urgentie ${p.kleur}`);
     }

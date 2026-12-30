@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30f';
+export const NIEUWS = '2026-12-30g';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Drie nieuwe voertuigen voor de ambulance',
+    'De medium care-ambulance doet spoed en gepland vervoer. Is iemand in levensgevaar, dan is de ploeg wel langer bezig dan een ambulance. Het calamiteitenvoertuig en het noodhulpteam van het Rode Kruis stuur je mee als er veel gewonden kunnen zijn. Patiënten zijn dan eerder geholpen.',
+  ],
   [
     'Zeven nieuwe politievoertuigen',
     'De biketeambus en de terreinwagen rijden als noodhulp. De biketeambus helpt ook bij een vermissing, de terreinwagen heeft minder last van slecht weer. Een commandovoertuig helpt de ME. Het arrestatieteam krijgt een commandant, een materiaalwagen en een operator. De verkeersongevallenanalyse helpt bij een ongeval. Met deze vijf is het werk eerder klaar.',

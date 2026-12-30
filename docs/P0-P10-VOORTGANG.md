@@ -96,6 +96,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `552696b` | Twaalf blusvoertuigen, en overal de tekeningen van het spel | Geslaagd | Geslaagd |
 | `0da7af0` | Dienstauto, voorlichter en officier vliegveld | Geslaagd | Geslaagd |
 | `daec5d2` | Haakarmvoertuig met wisselbare bakken | Geslaagd | Geslaagd |
+| `9f89e96` | Zeven nieuwe voertuigen voor de politie | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

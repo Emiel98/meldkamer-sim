@@ -19,7 +19,7 @@ import { handenMaal, helpers, hulpMaal } from './meehelpen';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
 import { goedePlek, laterVan, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
 import { bureauVoor } from './cel';
-import { behandel, helpRest, isRit, patienten, stabielMaal, ziekenhuisKeuzes } from './patient';
+import { behandel, helpRest, isRit, patienten, roodMaal, stabielMaal, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
 import { alvast } from './alvast';
@@ -82,7 +82,8 @@ function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; p
     if (m.rit) return w.naar ? weg(Math.max(op, 180), w.naar, 300) : { sec: hooguit(m.duur), plek: hier };
     const p = patienten(s, z.id).find((x) => x.status === 'plaats' && x.mee && (!x.eenheid || x.eenheid === e.id)),
       k = p && (p.naar?.plek ?? ziekenhuisKeuzes(s, p)[0]?.plek.id);
-    if (p && k) return weg(50 + behandel(p.kleur) * stabielMaal(s, z.id), k, p.kleur === 1 ? 420 : 540);
+    if (p && k)
+      return weg(50 + behandel(p.kleur) * stabielMaal(s, z.id) * roodMaal(vast(e.id), p), k, p.kleur === 1 ? 420 : 540);
   }
   if (m.verdacht && CELROL.includes(rol)) {
     const b = bureauVoor(s, plek(hier).ll).kies;
@@ -137,7 +138,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
       return weg(
         p.klaar !== undefined
           ? Math.max(0, p.klaar - s.tijd)
-          : Math.max(0, 50 - sinds) + behandel(p.kleur) * stabielMaal(s, z.id),
+          : Math.max(0, 50 - sinds) + behandel(p.kleur) * stabielMaal(s, z.id) * roodMaal(v, p),
         k,
         (p.kleur === 1 ? 420 : 540) * 0.6,
       );

@@ -1,4 +1,4 @@
-/** Voertuigen die een inzet sneller laten gaan: ademlucht, extra mensen, leiding, een analyse van het ongeval. */
+/** Voertuigen die een inzet sneller laten gaan: ademlucht, extra mensen, leiding, een analyse van het ongeval, extra zorg. */
 import { LEIDING, type Vast } from './eenheden';
 import { type Melding, soort } from './meldingen';
 import { plus } from './regels';
@@ -28,6 +28,11 @@ const WERK: Record<Steunbij, Werk> = {
     soorten: (s) => ['vermist', 'kindkwijt', 'zoekbos'].includes(s),
     telt: (v) => v.dienst === 'po' && doet(v) && !steunVan(v),
   },
+  gewond: {
+    soorten: (s) =>
+      ['meer', 'zwaar', 'bekneld', 'beklemd', 'brandgebouw', 'co', 'stof', 'vergift', 'water', 'boot'].includes(s),
+    telt: (v) => v.rol === 'AMB' && doet(v),
+  },
 };
 /** Heeft dit voertuig hier iets te doen? Hangt alleen af van de soort en van wie erheen gaat, zodat het niets verklapt. */
 const past = (t: Steun, m: Melding, mee: Wie[]): boolean => {
@@ -43,13 +48,23 @@ export const steunt = (m: Melding, al: Wie[], ik: Wie, mee = al): boolean => {
   const t = steunVan(ik);
   return !!t && past(t, m, mee) && !al.some((x) => steunVan(x) && werk(steunVan(x)!) === werk(t));
 };
-/** Zoveel van het werk blijft over. Het telt pas als er genoeg anderen aan het werk zijn. */
-export function steunMaal(m: Melding, l: Wie[]): number {
+/** Zoveel blijft er over. Het telt pas als er genoeg anderen aan het werk zijn. */
+function maal(m: Melding, l: Wie[], bij: (b: Steunbij) => boolean): number {
   const telt = new Map<Steun, number>();
   for (const v of l) {
     const t = steunVan(v);
-    if (!t || !past(t, m, l) || l.filter(WERK[UITVOERING[t].steun!.bij].telt).length < plus()[`${t}Vanaf`]) continue;
+    if (
+      !t ||
+      !bij(UITVOERING[t].steun!.bij) ||
+      !past(t, m, l) ||
+      l.filter(WERK[UITVOERING[t].steun!.bij].telt).length < plus()[`${t}Vanaf`]
+    )
+      continue;
     telt.set(werk(t), Math.max(telt.get(werk(t)) ?? 0, plus()[`${t}Snel`]));
   }
   return [...telt.values()].reduce((a, x) => a * (1 - x / 100), 1);
 }
+/** Voor het werk zelf. */
+export const steunMaal = (m: Melding, l: Wie[]): number => maal(m, l, (b) => b !== 'gewond');
+/** Voor het helpen van elke patiënt. */
+export const gewondMaal = (m: Melding, l: Wie[]): number => maal(m, l, (b) => b === 'gewond');

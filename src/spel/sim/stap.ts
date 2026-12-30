@@ -3,7 +3,7 @@ import type { Ergermaat } from '../ergermaat';
 import { stapStof, stofMaal, stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
 import { basisRollen, heeftRol, isLos } from '../uitvoering';
-import { steunMaal, steunt } from '../steun';
+import { gewondMaal, steunMaal, steunt } from '../steun';
 import { uitrukNaar } from '../vak';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { watErWas } from '../afloop';
@@ -695,12 +695,13 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       praat(
         s,
         e,
-        steunMaal(m, [...hier, ik]) < steunMaal(m, hier)
+        steunMaal(m, [...hier, ik]) < steunMaal(m, hier) ||
+          (pat.some((p) => p.status === 'plaats') && gewondMaal(m, [...hier, ik]) < gewondMaal(m, hier))
           ? 'Wij helpen hier mee, dan is het werk eerder klaar.'
           : 'Wij staan klaar om te helpen.',
         { incident: i.id },
       );
-    else if (!LEIDING.includes(rol) && rol !== 'RR') {
+    else if (!LEIDING.includes(rol) && (rol !== 'RR' || isLos(ik))) {
       i.overbodig++;
       (i.niets ??= []).push(e.id);
       e.tot = s.tijd + 300;

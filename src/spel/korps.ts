@@ -15,7 +15,7 @@ import { HANG, isHang, type Hang } from './aanhanger';
 import { BEMAND, UITRUK } from './plus';
 import { heleMunten, verdient } from './munten';
 import { raapOp, telSeizoen, type Periode, type Seizoen, type Seizoenstand } from './seizoen';
-import { type Bak, isBak, isHaakarm, isKmar, isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
+import { type Bak, isBak, isHaakarm, isKmar, isLos, isUitvoering, UITVOERING, type Uitvoering } from './uitvoering';
 import { rollenVan } from './meenemen';
 import { isVak, VAK, vakLoont, type Vak } from './vak';
 import { afstandM, KMAARD, type Aard, type LL, type Plek } from './gebied';
@@ -103,6 +103,7 @@ export const WAGEN: Record<Rol, { prijs: number; bemand: number; spec?: Spec; me
 const LATEREIS: Partial<Record<Uitvoering, { spec: Spec; met: 'icMet' | 'grootMet' }>> = {
   IC: { spec: 'ic', met: 'icMet' },
   GB: { spec: 'groot', met: 'grootMet' },
+  GG: { spec: 'groot', met: 'grootMet' },
 };
 /** Mag je dit voertuig nu kopen? */
 export const koopbaar = (rol: Rol, type?: Uitvoering): boolean =>
@@ -571,9 +572,9 @@ export const zitOp = (k: Korps, w: Wagen, b = bemanning(k)): Mens[] => {
 /** Een vakopleiding maakt iemand niet schaars voor een ander voertuig. */
 const telSpec = (m: Mens): number => m.spec.filter((s) => !isVakles(s)).length;
 const volgorde = ({ rol, type, hang, eis }: Wagen): number => {
-  if ((hang && HANG[hang].spec) || (eis && type && plus().zorgLesAan && LATEREIS[type])) return 2;
   // Wie alleen helpt, krijgt pas mensen als de rest rijdt.
   if (type && UITVOERING[type].los) return 4;
+  if ((hang && HANG[hang].spec) || (eis && type && plus().zorgLesAan && LATEREIS[type])) return 2;
   const eigen = type && UITVOERING[type].spec;
   if (eigen) return UITVOERING[type].met === UITVOERING[type].bemand ? 0 : 2;
   return WAGEN[rol].bemand === WAGEN[rol].met ? 0 : !WAGEN[rol].spec && rol !== 'ZA' ? 1 : rol === 'ZA' ? 3 : 2;
@@ -2121,7 +2122,10 @@ const DRUK = { rustig: 0.7, normaal: 1, druk: 1.5 },
 const deelVanBlok = (w: { uren?: [number, number] }, uur: number): number =>
   w.uren ? [0, 1, 2, 3, 4, 5].filter((n) => heeftDienst(w, uur + n)).length / 6 : 1;
 /** Zoveel meldingen per uur als je voertuigen aankunnen. Een groter korps krijgt het dus vanzelf drukker. */
-export function drukteVoor(l: { rol: Rol; uren?: [number, number] }[], x: Korps['drukte']): Belasting {
+export function drukteVoor(
+  l: { rol: Rol; type?: Uitvoering; uren?: [number, number] }[],
+  x: Korps['drukte'],
+): Belasting {
   const f = DRUK[x],
     per = [0, 6, 12, 18].map((uur) => perBlok(l, uur));
   return (Object.keys(per[0]) as (keyof (typeof per)[0])[]).flatMap((cat) =>
@@ -2132,9 +2136,9 @@ export function drukteVoor(l: { rol: Rol; uren?: [number, number] }[], x: Korps[
     })),
   );
 }
-function perBlok(l: { rol: Rol; uren?: [number, number] }[], uur: number) {
+function perBlok(l: { rol: Rol; type?: Uitvoering; uren?: [number, number] }[], uur: number) {
   const som = (q: typeof l): number => q.reduce((a, w) => a + deelVanBlok(w, uur), 0),
-    n = (...r: Rol[]): number => som(l.filter((w) => r.includes(w.rol)));
+    n = (...r: Rol[]): number => som(l.filter((w) => r.includes(w.rol) && !isLos(w)));
   return {
     am: n('AMB', 'RR') * 1.15,
     po: n('NH', 'VK', 'HG') * 1.1,

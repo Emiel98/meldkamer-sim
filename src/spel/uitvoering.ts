@@ -26,13 +26,13 @@ export type Natte =
 /** Crashtenders hebben water en schuim. */
 export type Crash = 'CT' | 'CK' | 'CX';
 /** Voertuigen van de politie en de marechaussee. */
-export type Ziek = 'IC' | 'TA' | 'GB';
+export type Ziek = 'IC' | 'TA' | 'GB' | 'MD';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BT' | 'TW' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
 /** Maken een inzet sneller, zie `steun.ts`. */
 export type Steun =
-  'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL' | 'BA' | 'BC' | 'BT' | 'MC' | 'AC' | 'AM' | 'AO' | 'VA';
-/** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval of een zoektocht. */
-export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek';
+  'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL' | 'BA' | 'BC' | 'BT' | 'MC' | 'AC' | 'AM' | 'AO' | 'VA' | 'GG' | 'NT';
+/** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht of veel gewonden. */
+export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond';
 /** De bakken voor een haakarmvoertuig. */
 export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC';
 export type Uitvoering =
@@ -51,6 +51,7 @@ export type Uitvoering =
   | 'AG'
   | 'OW'
   | 'GB'
+  | 'MD'
   | 'HA'
   | 'BH';
 export interface Uitvoerdata {
@@ -553,7 +554,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
   },
   OG: {
     rol: 'OVDG',
-    naam: 'Officier en snelle hulpverlener',
+    naam: 'Officier en rapid responder',
     kort: 'OVD-RR',
     uitleg: 'Geeft leiding en begint ook met de zorg.',
     prijs: 13000,
@@ -577,6 +578,50 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     uitruk: 45,
     ook: ['ZA'],
   },
+  MD: {
+    rol: 'AMB',
+    naam: 'Medium care-ambulance',
+    kort: 'MCA',
+    uitleg: 'Doet spoed en gepland vervoer. Is iemand in levensgevaar, dan is de ploeg langer bezig.',
+    prijs: 15000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 40,
+    ook: ['ZA'],
+  },
+  GG: {
+    rol: 'RR',
+    naam: 'Calamiteitenvoertuig GGB',
+    kort: 'GGB',
+    uitleg: 'Brengt tenten, brancards en verband bij veel gewonden. Patiënten zijn zo eerder geholpen.',
+    prijs: 20000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 120,
+    los: true,
+    rijdt: 'zwaar',
+    steun: { snel: 20, vanaf: 1, bij: 'gewond' },
+  },
+  NT: {
+    rol: 'RR',
+    naam: 'Noodhulpteam Rode Kruis',
+    kort: 'NHT',
+    uitleg: 'Vrijwilligers die helpen bij veel gewonden. Patiënten zijn zo eerder geholpen.',
+    prijs: 7000,
+    water: 0,
+    meer: 0,
+    bemand: 4,
+    plek: 8,
+    uitruk: 180,
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 10, vanaf: 1, bij: 'gewond' },
+  },
+
   TA: {
     rol: 'AMB',
     naam: 'Terreinambulance',

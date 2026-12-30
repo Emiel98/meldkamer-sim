@@ -1,4 +1,4 @@
-import { isKmar, type Uitvoering } from './uitvoering';
+import { isKmar, isLos, type Uitvoering } from './uitvoering';
 import { vast, type Rol, type Status } from './eenheden';
 import { adressen, afstandM, buiten, KMAARD, plek, type LL, type Plek } from './gebied';
 import type { Groep } from './groep';
@@ -30,7 +30,7 @@ export function bronnen(s: Spel, d: Groep, nu: boolean): Dekbron[] {
   return s.eenheden.flatMap((e): Dekbron[] => {
     const v = vast(e.id);
     // De marechaussee telt bij een melding ook mee als politie, andersom niet.
-    if (v.weg || !DEKROL[d].includes(v.rol) || (d === 'km' && !isKmar(v))) return [];
+    if (v.weg || isLos(v) || !DEKROL[d].includes(v.rol) || (d === 'km' && !isKmar(v))) return [];
     if (nu)
       return VRIJ.includes(e.status) && !e.incident
         ? [{ ll: e.ll, uitruk: (e.status === 'OP' ? v.uitruk : 10) * vertrekMaal(1), rol: v.rol, type: v.type }]

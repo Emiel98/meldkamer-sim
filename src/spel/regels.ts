@@ -149,6 +149,8 @@ const NIETGRATIS = new Set<Wagensoortnaam>([
   'SH',
   'IC',
   'GB',
+  'GG',
+  'NT',
   'CO',
   'AD',
   'DB',

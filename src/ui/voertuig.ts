@@ -296,6 +296,17 @@ const fiets = (x: number, y: number, k: string): S => {
     svg`<circle cx=${cx} cy="0" r="10" fill="none" stroke="#0a1016" stroke-width="4.200" /><circle cx=${cx} cy="0" r="10" fill="none" stroke="#55636f" stroke-width="1.200" />${lijn(`M${cx - 9} 0h18M${cx} -9v18M${cx - 6.4} -6.400l12.800 12.800M${cx + 6.4} -6.400l-12.800 12.800`, '#aab4bc', 0.7)}<circle cx=${cx} cy="0" r="1.800" fill="#dfe8ee" />`;
   return svg`<g transform=${`translate(${x} ${y}) scale(.9)`}><ellipse cx="15" cy="12.500" rx="28" ry="2.600" fill="#000" opacity=".38" />${band(0)}${band(31)}${lijn('M0 0 9-15 24-17M12 0 9-15M12 0 24-17M0 0H12', '#0a1016', 4.6)}${lijn('M0 0 9-15 24-17M12 0 9-15M12 0 24-17M0 0H12', k, 2.8)}${lijn('M31 0 23-22', '#8fa0ac', 2.6)}${lijn('M23-22q1-3 6-2.500', '#1a232b', 3)}${lijn('M9-15 7.500-20', '#8fa0ac', 2.4)}${lijn('M3-20.500h9', '#0a1016', 4)}<circle cx="12" cy="0" r="3.200" fill="#8fa0ac" />${lijn('M12 0l3 5M13 5.500h5', '#8fa0ac', 1.8)}${vlak('M-9-15h11q2 0 2 2v7q0 2-2 2H-9z', B)}${vlak('M-9-11.500H4v2.500H-9z', '#fff')}${flits(26, -20)}</g>`;
 };
+/** Het groen van eerste hulp. */
+const EHBO = '#2a9558';
+/** Een brancard die klaarstaat. */
+const brancard = (x: number, y = 0): S =>
+  svg`<g transform=${`translate(${x} ${y})`}><ellipse cx="0" cy="88.500" rx="25" ry="2.400" fill="#000" opacity=".38" />${lijn('M-15 63 13 84M13 63-15 84', '#0a1016', 4)}${lijn('M-15 63 13 84M13 63-15 84', '#c3ced6', 2.3)}<circle cx="-15" cy="85.500" r="3" fill="#0a1016" /><circle cx="14" cy="85.500" r="3" fill="#0a1016" />${lijn('M-21 62.500H20', '#0a1016', 5)}${lijn('M-21 62.500H20', '#8fa0ac', 2.6)}${vlak('M-20 55H2V61H-20zM2 55 17 44q3-1 3 2l-1 4L6 61H2z', '#f0b429')}${vlak('M-20 55H2v1.800H-20z', '#fff', 0.5)}${vlak('M8 48.500 15 43q4-1 4 3l-6 5z', '#f7fbff')}${lijn('M-12 54.500v7M-3 54.500v7', '#1a232b', 2)}</g>`;
+/** Een vouwtent met een groen kruis voor eerste hulp. */
+const tent = (x: number): S =>
+  svg`<ellipse cx=${x} cy="88.500" rx="27" ry="2.400" fill="#000" opacity=".38" />${lijn(`M${x - 22} 46V88M${x + 22} 46V88`, '#0a1016', 4)}${lijn(`M${x - 22} 46V88M${x + 22} 46V88`, '#c3ced6', 2.2)}${vlak(`M${x - 18} 48h36v26h-36z`, '#cfd8df')}${vlak(`M${x - 25} 47 ${x - 9} 31H${x + 9}L${x + 25} 47z`, '#f4f7f9')}${vlak(`M${x} 31H${x + 9}L${x + 25} 47H${x}z`, '#000', 0.09)}${vlak(`M${x - 25} 47h50v6h-50z`, R)}<g transform=${`translate(${x - 7.4} 55.500) scale(.7)`}>${kruis(0, 0, EHBO)}</g>`;
+/** Een tas of kist met een groen kruis. */
+const kist = (x: number, y: number, k: string): S =>
+  svg`${lijn(`M${x + 5} ${y}v-3h8v3`, '#0a1016', 2)}<rect x=${x} y=${y} width="18" height="13" rx="2" fill=${k} stroke="#0a1016" stroke-width=".8" />${vlak(`M${x + 7.4} ${y + 2.5}h3.200v2.600h2.600v3.200h-2.600v2.600h-3.200v-2.600h-2.600v-3.200h2.600z`, '#fff')}`;
 /** Een meetinstrument op drie poten. */
 const meter = (x: number): S =>
   svg`<ellipse cx=${x} cy="89" rx="15" ry="2.400" fill="#000" opacity=".38" />${lijn(`M${x} 52 ${x - 12} 88M${x} 52 ${x + 12} 88M${x} 52V86`, '#0a1016', 4)}${lijn(`M${x} 52 ${x - 12} 88M${x} 52 ${x + 12} 88M${x} 52V86`, '#f0b429', 2.4)}${vlak(`M${x - 6} 48h12v5h-12z`, '#3a4853')}<rect x=${x - 8} y="33" width="16" height="16" rx="3" fill="#f4f7f9" stroke="#0a1016" stroke-width="1" />${vlak(`M${x - 8} 38h16v3h-16z`, B)}<circle cx=${x + 6} cy="44.500" r="3.400" fill=${RUIT} stroke="#8fb4cc" stroke-width="1" />${lijn(`M${x - 4} 33v-4h8v4`, '#3a4853', 2)}`;
@@ -500,6 +511,25 @@ const SOORT: Record<Uitvoering, S> = {
     svg`${vlak('M98 47h38v10H98z', W)}${vlak('M115 48.500h4v2.500h2.500v3.500H119V56h-4v-1.500h-2.500V51h2.500z', R)}`,
   ),
   RA: auto(STATION, G, ambulance),
+  MD: met(bus(G, ambulance, svg`${ruit(66, 30)}${kruis(26)}${lijn('M20 11.500h76', '#8fa0ac', 2)}`), brancard(172)),
+  // De klep staat open: brancards, dekens en een opgerolde tent.
+  GG: kast(
+    G,
+    svg`${vlak('M16 20H128V55H16z', '#2b3944')}${lijn('M16 21H128', '#dfe8ee', 2)}${[27, 35, 43, 51].map(
+      (y) =>
+        svg`${lijn(`M20 ${y}h50`, '#aab4bc', 1.6)}${vlak(`M23 ${y - 4.5}h44v3.700H23z`, '#f0b429')}${vlak(`M59 ${y - 4.5}h8v3.700h-8z`, '#f7fbff')}`,
+    )}${lijn('M74 21V55', '#dfe8ee', 2)}${kist(79, 40, EHBO)}${kist(79, 25, EHBO)}<rect x="101" y="26" width="23" height="11" rx="5.500" fill="#dfe8ee" stroke="#0a1016" stroke-width=".8" />${lijn('M107 26v11M118 26v11', B, 2)}${lijn('M101 39.500h24', '#aab4bc', 1.6)}${vlak('M102 43h21v4h-21z', B)}${vlak('M102 47.500h21v3.500h-21z', '#e8eef2')}${vlak('M102 51.500h21v3.500h-21z', B)}`,
+    { baan: ambulance },
+  ),
+  NT: met(
+    bus(
+      W,
+      (y) => svg`${vlak(`M0 ${y}H200v6H0z`, R)}${vlak(`M0 ${y + 7.5}H200v2H0z`, '#6d7b86')}`,
+      svg`${ruit(16, 38)}${ruit(62, 38)}`,
+      { achter: false },
+    ),
+    svg`${tent(172)}${kist(154, 75, EHBO)}`,
+  ),
   OG: auto(STATION, G, ambulance, svg`${vlak('M98 54h38v10H98z', R)}${lijn('M102 59h30', '#fff', 1.6)}`),
   IC: bus(G, ambulance, svg`${kruis(22, 22)}${lijn('M50 34h12l5-10 8 19 6-13 3 4h14', R, 2.8)}`, { hoog: true }),
   TA: bus(G, ambulance, svg`${ruit(66, 30)}${kruis(26)}${stoot}`, { r: 15 }),

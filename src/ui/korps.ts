@@ -1657,6 +1657,8 @@ const lesTekst = (s: Spec): string => {
   if (s === 'rij') return `Je voertuig is ${p.rijSnel}% sneller ter plaatse.`;
   if (s === 'praat') return `${p.praatMin}% minder kans dat een melding uit de hand loopt.`;
   if (s === 'rea') return `Een patiënt is ${p.reaSnel}% sneller stabiel.`;
+  if (s === 'groot')
+    return `Nodig voor: ${(['GB', 'GG'] as const).map((type) => klein(wagenNaam({ rol: UITVOERING[type].rol, type }))).join(' en ')}.`;
   return `Nodig voor: ${s === 'drone' ? 'je eigen drone' : klein(wagenNaam({ rol: voorWat(s, 'am')[0], type: voorWat(s, 'am')[1] }))}.`;
 };
 /** Wat een opleiding eerst vraagt, in één regel. */

@@ -1,4 +1,5 @@
 /** Het valt mee: wie ter plaatse is, ziet dat niet iedereen nodig is, en de rest kan terug. */
+import { isLos } from '../uitvoering';
 import { steunt } from '../steun';
 import { stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
@@ -38,7 +39,7 @@ export function teveel(s: Spel, z: Zaak, incs: Incident[]): string[] {
   // Wie al rijdt, gaat voor op wie nog moet vertrekken.
   for (const x of komt.sort((a, b) => Number(rijdt(s, b)) - Number(rijdt(s, a)))) {
     const rol = rolVan(x);
-    if (LEIDING.includes(rol) || rol === 'RR') continue;
+    if (LEIDING.includes(rol) || (rol === 'RR' && !isLos(vast(x)))) continue;
     // De helikopter is bij een zoektocht altijd welkom.
     if (rol === 'HEP' && heliVondst(melding(z.m), !!z.erger?.n)) continue;
     // Elke patiënt heeft een eigen ambulance nodig, ook de tweede.

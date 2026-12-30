@@ -1,7 +1,7 @@
 /** Het cijfer na een melding. Verandert hier iets, pas dan ook `voorwaarden.ts` aan. */
 import { steunt } from '../steun';
 import { rollenVan } from '../meenemen';
-import { heeftRol } from '../uitvoering';
+import { heeftRol, isLos } from '../uitvoering';
 import { watErWas } from '../afloop';
 import { schaalNaam } from '../bijzonder';
 import { droneOordeel } from '../drone';
@@ -501,7 +501,7 @@ export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
     nu.push(...rollenVan(v));
     if (na < mist) mist = na;
     else if (steunt(m, gehad, v, er)) gehad.push(v);
-    else if (!LEIDING.includes(rol) && rol !== 'RR' && rol !== 'MMT' && rol !== 'HEP')
+    else if (!LEIDING.includes(rol) && (rol !== 'RR' || isLos(v)) && rol !== 'MMT' && rol !== 'HEP')
       uit[DIENSTEN.indexOf(ROLDIENST[rol])]++;
   }
   return uit;
