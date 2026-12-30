@@ -77,7 +77,7 @@ describe('alle instellingen', () => {
       blok = tekst.slice(tekst.indexOf('export interface Regels {'), tekst.indexOf('export const STANDAARDMIS')),
       velden = [...blok.matchAll(/^ {2}(?:\/\*\*.*?\*\/ )?(\w+)\??:/gm)].map((m) => m[1]),
       al = new Set(instellingen(STANDAARDREGELS, GEWOON).map((x) => x.id.split('.')[0]));
-    // Dit zijn geen waarden: `v` en `prijzen` houdt het spel zelf bij, de rest zijn lijsten met elk een eigen scherm.
+    // Dit zijn geen waarden: `v` en `prijzen` houdt het spel zelf bij, `fotosOud` ook, de rest zijn lijsten met elk een eigen scherm.
     const lijsten = [
       'v',
       'prijzen',
@@ -89,6 +89,7 @@ describe('alle instellingen', () => {
       'events',
       'seizoeneigen',
       'avondeigen',
+      'fotosOud',
     ];
     expect(velden.filter((x) => !al.has(x) && !lijsten.includes(x))).toEqual([]);
   });
@@ -159,7 +160,14 @@ describe('wat eerst vast in het spel zat', () => {
     ).toHaveProperty('fout');
   });
   it.each(['min', 'max'] as const)('blijft spelen met alles op %s', (kant) => {
-    zet({ ...Object.fromEntries(PLUSKEYS.map((k) => [k, PLUSVELDEN[k][kant]])), planAan: 1, celAan: 1 });
+    zet({
+      ...Object.fromEntries(PLUSKEYS.map((k) => [k, PLUSVELDEN[k][kant]])),
+      planAan: 1,
+      celAan: 1,
+      dienstPo: 1,
+      dienstBr: 1,
+      dienstAm: 1,
+    });
     for (const m of ['woningbrand', 'winkeldief', 'reanimatie']) {
       const { s, i } = goedeSpeler(m, R);
       expect(i.status, m).toBe('gesloten');

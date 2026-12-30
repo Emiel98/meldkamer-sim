@@ -1,5 +1,5 @@
 export { openStuur, stuurvenster } from './beheer-stuur';
-import { GROEP, GROEPEN, type Groep } from '../spel/groep';
+import { ELKE, type Elke, ELKENAAM } from '../spel/dienstaan';
 import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
@@ -136,7 +136,7 @@ const v = {
   begin: null as Record<string, string> | null,
   mzoek: '',
   meigen: false,
-  mdienst: '' as '' | Groep,
+  mdienst: '' as '' | Elke,
   actie: null as null | { soort: Actiesoort; naam: string; x: string; m: string; van: string; tot: string },
   tekst: '',
   uren: 24,
@@ -1144,7 +1144,7 @@ function meldingenlijst(): TemplateResult {
       ververs();
     }} /></label>${segment(
       'Welke dienst?',
-      [['', 'Alle'], ...GROEPEN.map((d) => [d, GROEP[d]] as ['' | Groep, string])],
+      [['', 'Alle'], ...ELKE.map((d) => [d, ELKENAAM[d]] as ['' | Elke, string])],
       v.mdienst,
       (x) => {
         v.mdienst = x;
@@ -1156,7 +1156,7 @@ function meldingenlijst(): TemplateResult {
           })} /><span>Alleen wat jij maakte of veranderde<small>${eigen.size} ${eigen.size === 1 ? 'melding' : 'meldingen'}</small></span></label>`
         : nothing
     }
-    <section class="vak meldinglijst">${l.map((m) => html`<details><summary><span><b class="d ${m.groep}">${m.naam}</b>${merk(m.id)}<small>Prio ${m.prio}. ${m.opening}</small></span><strong>${euro(m.max)}<small>bij een ${m.top === 10 ? '10' : getal(m.top)}</small></strong></summary><div class="eisen"><h3>Nodig voor 100%</h3><ul>${m.eis.map((x) => html`<li>${x}</li>`)}</ul>${m.extra.length ? html`<h3>Helpt ook</h3><ul>${m.extra.map((x) => html`<li>${x}</li>`)}</ul>` : nothing}<p>${euro(m.vol)} bij een 7,5 en ${euro(m.krap)} bij een 5,5.</p>${m.id === 'achtervolging' ? nothing : html`<button class="knop" @click=${() => bewerk(m.id)}>Pas deze melding aan</button>`}</div></details>`)}${l.length ? nothing : leeg('Geen melding gevonden.')}</section>`;
+    <section class="vak meldinglijst">${l.map((m) => html`<details><summary><span><b class="d ${m.groep}">${m.naam}</b>${m.uit && !eigen.has(m.id) ? html` <span class="kan dicht">Uit</span>` : merk(m.id)}<small>Prio ${m.prio}. ${m.opening}</small></span><strong>${euro(m.max)}<small>bij een ${m.top === 10 ? '10' : getal(m.top)}</small></strong></summary><div class="eisen"><h3>Nodig voor 100%</h3><ul>${m.eis.map((x) => html`<li>${x}</li>`)}</ul>${m.extra.length ? html`<h3>Helpt ook</h3><ul>${m.extra.map((x) => html`<li>${x}</li>`)}</ul>` : nothing}<p>${euro(m.vol)} bij een 7,5 en ${euro(m.krap)} bij een 5,5.</p>${m.id === 'achtervolging' ? nothing : html`<button class="knop" @click=${() => bewerk(m.id)}>Pas deze melding aan</button>`}</div></details>`)}${l.length ? nothing : leeg('Geen melding gevonden.')}</section>`;
 }
 
 /* ---------- Acties ---------- */

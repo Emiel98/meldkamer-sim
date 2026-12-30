@@ -1,6 +1,7 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
 import { type AvondNu, keurAvondNu } from '../avond';
 import { heeftRol, UITVOERING } from '../uitvoering';
+import { dienstAan, meldingAan } from '../dienstaan';
 import { rollenVan } from '../meenemen';
 import { extraDruk, kanNu } from '../bijzonder';
 import { type Eenheid, eigenVloot, heeftDienst, type Nodigrol, type Vast, vloot } from '../eenheden';
@@ -169,6 +170,7 @@ export function genoeg(
 
 /** Is er in dit gebied een plek voor deze melding? */
 export const heeftPlek = (m: Melding): boolean =>
+  meldingAan(m) &&
   (!isKm(m) || (!!plus().kmMeld && kmarHier())) &&
   (!VASTEAARD.some((a) => a === m.terrein) || plekken().some((p) => p.aard === m.terrein)) &&
   (m.terrein !== 'snelweg' || plekken().some((p) => /^[AN]\d/.test(p.straat))) &&
@@ -291,7 +293,12 @@ function kiesAvond(s: Spel, t: number): void {
   zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
 }
 function kies(s: Spel, cat: Cat, t: number): void {
-  if (cat === 'po' && kans(s) < plus().jachtKans / 100 && vloot().filter((v) => JAAGT.includes(v.rol)).length > 2) {
+  if (
+    cat === 'po' &&
+    dienstAan('po') &&
+    kans(s) < plus().jachtKans / 100 &&
+    vloot().filter((v) => JAAGT.includes(v.rol)).length > 2
+  ) {
     s.rooster.push({ t, m: 'achtervolging', w: 0 });
     return;
   }

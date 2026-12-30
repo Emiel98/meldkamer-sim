@@ -1,3 +1,4 @@
+import { dienstAan } from './dienstaan';
 import { ROLDIENST, type Dienst, type Rol } from './eenheden';
 import { kenmerken, type Tel } from './eretekens';
 
@@ -92,7 +93,7 @@ export function gekozen(week: number, wagens: { rol: Rol }[], aantal: number): s
   const l = BAK.map((o) => ({ o, k: kans() }))
       .sort((a, b) => a.k - b.k)
       .map((x) => x.o)
-      .filter((o) => o.bij.every((d) => kan.has(d))),
+      .filter((o) => o.bij.every((d) => kan.has(d) && dienstAan(d))),
     uit: Opdracht[] = [];
   for (const o of l) if (uit.length < aantal && !uit.some((x) => x.tel === o.tel)) uit.push(o);
   return uit.map((o) => o.id);
@@ -119,7 +120,9 @@ const lopend = (k: MetWeek, r: WeekRegels, week: number): Opdracht[] => {
     ...r.eigen,
     ...ids.slice(0, r.vanzelf).flatMap((id) => {
       const o = BAK.find((x) => x.id === id);
-      return o ? [{ id: o.id, tel: o.tel, n: o.n, min: o.min, geld: Math.round((o.geld * maal) / 1000) * 10 }] : [];
+      return o?.bij.every(dienstAan)
+        ? [{ id: o.id, tel: o.tel, n: o.n, min: o.min, geld: Math.round((o.geld * maal) / 1000) * 10 }]
+        : [];
     }),
   ];
 };

@@ -4,7 +4,7 @@ import { live } from 'lit-html/directives/live.js';
 import { DIENST, nodigDienst, nodigNaam, vast } from '../spel/eenheden';
 import { ERGERMAAT, erbijBij, matenBij, opMaat, type Ergermaat } from '../spel/ergermaat';
 import { plek } from '../spel/gebied';
-import { GROEP, GROEPEN, groepBij, type Groep } from '../spel/groep';
+import { ELKE, type Elke, ELKENAAM, meldingDienst } from '../spel/dienstaan';
 import { rollenVan } from '../spel/meenemen';
 import { type Melding, type Nodig, soort, stuurbaar, VERS, waarVan } from '../spel/meldingen';
 import { heeftPlek, past, tekort, vrij } from '../spel/sim';
@@ -15,7 +15,7 @@ import { segment, st, venster, ververs } from './staat';
 
 /** Zoveel rijen tegelijk; de rest vind je door te zoeken. */
 const RIJEN = 60;
-const leeg = (): { zoek: string; groep: Groep | ''; erger: boolean; m: string; w: number; maat: Ergermaat | '' } => ({
+const leeg = (): { zoek: string; groep: Elke | ''; erger: boolean; m: string; w: number; maat: Ergermaat | '' } => ({
   zoek: '',
   groep: '',
   erger: false,
@@ -70,7 +70,7 @@ function gevonden(): Melding[] {
   return stuurbaar()
     .filter(heeftPlek)
     .filter((m) => {
-      if ((keus.groep && groepBij(m) !== keus.groep) || (keus.erger && !m.erger)) return false;
+      if ((keus.groep && meldingDienst(m) !== keus.groep) || (keus.erger && !m.erger)) return false;
       const t = `${naam(m)} ${soort(m.soort[0]).naam} ${m.opening} ${m.id}`.toLowerCase();
       return woorden.every((x) => t.includes(x));
     })
@@ -110,12 +110,12 @@ function ergerUitleg(m: Melding): TemplateResult {
 }
 function gekozen(m: Melding): TemplateResult {
   const weinig = teWeinig(m),
-    g = groepBij(m);
+    g = meldingDienst(m);
   return html`<section class="stkeus" aria-label="Gekozen melding"><div class="stdeel"><button type="button" class="knop stterug" @click=${() => {
     keus.m = '';
     ververs();
   }}>${ic.terug} Andere melding</button>
-    <h3 class="d ${g}">${naam(m)}<small>${GROEP[g]}, prioriteit ${m.prio}</small></h3>
+    <h3 class="d ${g}">${naam(m)}<small>${ELKENAAM[g]}, prioriteit ${m.prio}</small></h3>
     ${m.opening ? html`<p class="stbel">${m.opening}</p>` : nothing}
     <dl class="stfeit"><div><dt>Nodig</dt><dd>${lijstje(m.jacht ? [{ rol: ['NH'], n: 1 }] : m.nodig) || 'Niemand'}</dd></div></dl>
     ${past(m) ? nothing : html`<p class="stlet">De speler mist een voertuig dat hier nodig is.</p>`}
@@ -158,12 +158,12 @@ export function stuurvenster(): TemplateResult {
         keus.zoek = (e.target as HTMLInputElement).value;
         ververs();
       }} /></label>
-      <div class="stgroep" role="group" aria-label="Dienst">${(['', ...GROEPEN] as (Groep | '')[]).map(
+      <div class="stgroep" role="group" aria-label="Dienst">${(['', ...ELKE] as (Elke | '')[]).map(
         (g) =>
           html`<button type="button" class="${g ? `d ${g}` : ''} ${keus.groep === g ? 'aan' : ''}" aria-pressed=${keus.groep === g} @click=${() => {
             keus.groep = g;
             ververs();
-          }}>${g ? GROEP[g] : 'Alles'}</button>`,
+          }}>${g ? ELKENAAM[g] : 'Alles'}</button>`,
       )}</div>
       <label class="stvink"><input type="checkbox" .checked=${live(keus.erger)} @change=${(e: Event) => {
         keus.erger = (e.target as HTMLInputElement).checked;
@@ -173,7 +173,7 @@ export function stuurvenster(): TemplateResult {
         .slice(0, RIJEN)
         .map(
           (x) =>
-            html`<li><button type="button" class="d ${groepBij(x)} ${x.id === keus.m ? 'aan' : ''}" aria-pressed=${x.id === keus.m} @click=${() => kies(x)}><b>${naam(x)}</b><small>${x.opening || 'Begint bij een politiewagen'}</small><span class="stlabels"><i class="prio${x.prio}">P${x.prio}</i>${x.erger ? html`<i>Kan erger</i>` : nothing}${past(x) ? nothing : html`<i class="mist">Mist voertuig</i>`}</span></button></li>`,
+            html`<li><button type="button" class="d ${meldingDienst(x)} ${x.id === keus.m ? 'aan' : ''}" aria-pressed=${x.id === keus.m} @click=${() => kies(x)}><b>${naam(x)}</b><small>${x.opening || 'Begint bij een politiewagen'}</small><span class="stlabels"><i class="prio${x.prio}">P${x.prio}</i>${x.erger ? html`<i>Kan erger</i>` : nothing}${past(x) ? nothing : html`<i class="mist">Mist voertuig</i>`}</span></button></li>`,
         )}</ul>
       ${l.length > RIJEN ? html`<p class="sthint">Nog ${l.length - RIJEN} meer. Zoek om ze te vinden.</p>` : l.length ? nothing : html`<p class="sthint">Niets gevonden.</p>`}
     </div>${m ? gekozen(m) : html`<p class="stkies">Kies een melding uit de lijst.</p>`}</div>`,

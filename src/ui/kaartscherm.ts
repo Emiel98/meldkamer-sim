@@ -57,7 +57,7 @@ let dekt: { sleutel: string; op: number; d: Dekking } | null = null;
 /** De dekking zoals die nu geldt. Vanaf de posten verandert er weinig; gaat het om nu, dan rekent hij elke vijf seconden opnieuw. */
 function dekkingNu(x: Spel): { sleutel: string; d: Dekking } | null {
   if (!ui.dek) return null;
-  if (!groepenHier(x).includes(ui.dek)) ui.dek = 'po';
+  if (!groepenHier(x).includes(ui.dek)) ui.dek = groepenHier(x)[0];
   const k = `${ui.dek}|${ui.dekNu}|${x.nr ?? ''}|${x.eenheden.length}|${x.kamer?.plekken.length ?? 0}|${x.weer?.soort ?? ''}`;
   if (!dekt || dekt.sleutel.split('#')[0] !== k || (ui.dekNu && Date.now() - dekt.op > 5000))
     dekt = { sleutel: `${k}#${Date.now()}`, op: Date.now(), d: dekking(x, ui.dek, ui.dekNu) };

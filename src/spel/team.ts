@@ -1,4 +1,5 @@
 /** Teams: een vaste groep met een eigen chat, een weekdoel en elke dag een grote inzet. De server bewaart en rekent; hier staat alleen hoe. */
+import { dienstAan } from './dienstaan';
 import type { SpelerInfo } from './account';
 import { DIENSTEN, type Dienst } from './eenheden';
 import { dagVan, dezeWeek, hash, weekVan } from './korps';
@@ -128,7 +129,11 @@ export function krijgenWeek(
 }
 
 /* ---------- De grote inzet van vandaag ---------- */
-export const heeft = (a: SpelerInfo | undefined): Aantal => ({ ...LEEG(), ...a?.korps?.soort });
+export const heeft = (a: SpelerInfo | undefined): Aantal => {
+  const n = { ...LEEG(), ...a?.korps?.soort };
+  for (const d of DIENSTEN) if (!dienstAan(d)) n[d] = 0;
+  return n;
+};
 /** Zoveel mag één speler hooguit sturen. Zo kan niemand het alleen. */
 export const hooguit = (totaal: number, p: Plus): number =>
   Math.max(1, Math.min(totaal - 1, Math.floor((totaal * p.inzetDeel) / 100)));

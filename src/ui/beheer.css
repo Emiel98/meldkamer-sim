@@ -563,71 +563,99 @@
   gap: 8px;
 }
 
-/* Alle instellingen op een rij */
-.instelrij {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 112px;
-  gap: 12px;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 12px;
-  border-top: 1px solid var(--lijn);
+/* Alle instellingen: per groep een vak, per instelling een regel die openklapt */
+.instelgroep summary {
+  cursor: pointer;
+  list-style: none;
 }
-.beheerin .instelrij .naar {
-  padding: 0;
+.instelgroep summary::-webkit-details-marker {
+  display: none;
+}
+.instelgroep > details > summary h2 {
+  padding: 4px 14px;
+  background: var(--kop);
+  font-size: 16px;
+  font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   min-height: 48px;
-  text-align: left;
+  margin: 0;
 }
-.instelrij .naar svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
+.instelgroep > details > summary h2 span {
+  margin-left: auto;
   color: var(--s);
+  font-size: 14px;
+  font-weight: 500;
 }
-.instelrij .naar:hover span {
-  text-decoration: underline;
+.instelgroep > details > summary h2::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 2px;
+  border: solid var(--s);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
-.instelrij .instelnu {
-  font-size: 16px;
-  text-align: right;
-  overflow-wrap: anywhere;
+.instelgroep > details[open] > summary h2::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
 }
-.instelrij .instelnu small {
+.instelrij {
+  border-top: 1px solid var(--lijn);
+}
+.instelrij summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+}
+.instelrij summary:hover,
+.instelrij[open] summary {
+  background: #1b3042;
+}
+.instelrij summary > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.instelrij summary b {
+  font-weight: 600;
+}
+.instelrij summary small {
   display: block;
   color: var(--s);
   font-size: 14px;
 }
-.instelrij > .knop {
-  padding: 0 10px;
+.instelrij summary strong {
+  max-width: 50%;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: var(--s);
 }
-.instelrij.anders {
-  box-shadow: inset 3px 0 0 #f2b134;
+.instelrij.anders summary strong {
+  font-weight: 700;
+  color: inherit;
 }
-.instelrij:not(.anders) .instelnu {
-  grid-column: 2 / 4;
+.instelrij .wagen {
+  flex: none;
+  object-fit: contain;
 }
-@media (max-width: 599px) {
-  .instelrij.anders {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 4px 10px;
-    gap: 2px 12px;
-  }
-  .instelrij.anders .naar {
-    grid-column: 1 / 3;
-  }
-  .instelrij.anders .instelnu {
-    text-align: left;
-  }
-  .instelrij:not(.anders) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .instelrij:not(.anders) .instelnu {
-    grid-column: 2;
-    max-width: 45vw;
-  }
+.instelknoppen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 14px;
+  background: #1b3042;
+}
+.instelknoppen p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--s);
+  font-size: 15px;
 }
 @media (max-width: 599px) {
   .alleskies select {

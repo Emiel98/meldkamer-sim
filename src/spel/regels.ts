@@ -250,6 +250,9 @@ export interface Regels {
   /** eigen plaatjes van voertuigen, elk met het nummer waaronder de server het bewaart */ fotos?: Partial<
     Record<Naamsleutel, string>
   >;
+  /** de foto die er het laatst stond; zo is hij na terugzetten nooit weg */ fotosOud?: Partial<
+    Record<Naamsleutel, string>
+  >;
   /** een meldkamer erbij kopen; ontbreekt het, dan geldt de standaard */ gebied?: GebiedRegels;
 }
 export const STANDAARDMIS: [number, number] = [25, 50];
@@ -471,8 +474,23 @@ export interface Gewoon {
   /** hoe posten en opleidingen heten */ naam: { post: Record<Postsoort, string>; les: Record<Spec, string> };
 }
 const euro = (n: number): string => `€ ${n.toLocaleString('nl-NL')}`;
+/** Haalt een wijziging een foto weg, dan onthoudt dit welke het was. */
+export function bewaarFotos(oud: Regels, r: Regels): Regels {
+  const uit = { ...oud.fotosOud };
+  for (const [k, id] of Object.entries(oud.fotos ?? {}) as [Naamsleutel, string][])
+    if (r.fotos?.[k] !== id) uit[k] = id;
+  for (const k of Object.keys(uit) as Naamsleutel[]) if (r.fotos?.[k] === uit[k]) delete uit[k];
+  const { fotosOud: _, ...rest } = r;
+  return Object.keys(uit).length ? { ...rest, fotosOud: uit } : rest;
+}
 /** Voert één wijziging van de beheerder uit. `wat` komt in het logboek. */
 export function doeRegels(
+  ...[oud, ...rest]: Parameters<typeof voerUit>
+): { r: Regels; wat: string } | { fout: string } {
+  const u = voerUit(oud, ...rest);
+  return 'fout' in u ? u : { ...u, r: bewaarFotos(oud, u.r) };
+}
+function voerUit(
   oud: Regels,
   a: RegelActie,
   nl: Nederland,

@@ -73,8 +73,15 @@ export type Plusgroep =
   | 'eigen'
   | 'seizoen'
   | 'verhuis'
+  | 'dienst'
   | 'heli';
 export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: Plusblad }> = {
+  dienst: {
+    naam: 'Diensten aan of uit',
+    uitleg:
+      'Zet je een dienst uit, dan komen zijn meldingen niet meer. Ook meldingen waar die dienst meteen bij nodig is, vallen weg. Spelers houden wat ze hebben, en alles komt terug als je hem weer aanzet.',
+    blad: 'delen',
+  },
   heli: {
     naam: 'Camera van de politiehelikopter',
     uitleg:
@@ -387,6 +394,15 @@ const STEUNBIJ: Record<Steunbij, [string, string]> = {
 };
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
+  dienst: {
+    dienstPo: aan('Politie', 'Met alle meldingen voor de politie.'),
+    dienstBr: aan('Brandweer', 'Met alle meldingen voor de brandweer.'),
+    dienstAm: aan('Ambulance', 'Met alle meldingen voor de ambulance.'),
+    dienstKm: aan('Marechaussee', 'Met alle meldingen voor de marechaussee.'),
+    dienstRw: aan('Rijkswaterstaat', 'Ook de bergers.'),
+    dienstRd: aan('Waterredding', 'Op het strand en open water.'),
+    dienstDf: aan('Defensie', 'Explosieven opruimen en duiken.'),
+  },
   heli: {
     heliAan: aan('Meekijken met de politiehelikopter', 'Uit: de helikopter helpt wel, maar zonder beeld.'),
     heliPremium: {
@@ -961,6 +977,8 @@ export function plusFout(p: Partial<PlusRegels>): string {
     for (let i = 1; i < l.length; i++)
       if (w[l[i]] <= w[l[i - 1]])
         return `${PLUSVELDEN[l[i]].naam} moet meer zijn dan ${w[l[i - 1]].toLocaleString('nl-NL')}.`;
+  if (!w.dienstPo && !w.dienstBr && !w.dienstAm)
+    return 'Laat politie, brandweer of ambulance aan. Zonder één van die drie kan niemand spelen.';
   if (!w.szMeld && !w.szKaart)
     return 'Seizoensacties: laat minstens één manier aan, met een melding of op de kaart. Een actie uitzetten kan bij Evenementen.';
   // Een kring van opleidingen kan niemand ooit beginnen.

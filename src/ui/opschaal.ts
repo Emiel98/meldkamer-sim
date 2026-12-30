@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30m';
+export const NIEUWS = '2026-12-30n';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Meer werk op de weg, op zee en met explosieven',
+    'Rijkswaterstaat, de waterredding en Defensie krijgen er samen ruim vijftig soorten meldingen bij. Veel daarvan kunnen uit de hand lopen als de hulp te laat is.',
+  ],
   [
     'Verzorging en logistiek',
     'De brandweer krijgt een verzorgingsvoertuig, een haakarmbak verzorging en een logistiek voertuig. Met eten, drinken, slangen en schone pakken ter plaatse is een grote inzet eerder klaar.',

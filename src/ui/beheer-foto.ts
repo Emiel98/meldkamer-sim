@@ -115,10 +115,15 @@ async function bewaar(q: Werk): Promise<void> {
 /** De regel in het blok van een voertuig: wat er nu te zien is, en de knoppen. */
 export function fotoveld(k: Naamsleutel, plaatje: TemplateResult): TemplateResult {
   const eigen = !!regels().fotos?.[k],
+    vorige = regels().fotosOud?.[k],
     [van, tekst] = fout.split('|');
   return html`<div class="prijsveld fotoveld">${plaatje}<span>Plaatje<small>${!eigen ? 'Nu de tekening van het spel.' : plus().fotoAan ? 'Nu een eigen foto.' : "Er is een foto, maar foto's staan uit. Nu zie je de tekening."}</small></span><div class="fotoknoppen"><label class="knop">${eigen ? 'Andere foto' : 'Kies een foto'}<input class="wis" type="file" accept="image/png,image/jpeg,image/webp" ?disabled=${beheer.bezig} @change=${(e: Event) => void kies(k, e)} /></label>${
     eigen
       ? html`<button class="knop" ?disabled=${beheer.bezig} @click=${() => void regel({ d: 'foto', w: k, foto: '' })}>Terug naar tekening</button>`
+      : nothing
+  }${
+    vorige
+      ? html`<button class="knop" ?disabled=${beheer.bezig} @click=${() => void regel({ d: 'foto', w: k, foto: vorige })}><img class="wagen" src=${`/api/wagenfoto/${vorige}`} alt="" width="64" height="32" />Vorige foto terug</button>`
       : nothing
   }</div>${van === k ? html`<p class="fout" role="alert">${tekst}</p>` : nothing}</div>`;
 }

@@ -1,4 +1,4 @@
-import { groepBij, type Groep } from './groep';
+import { type Elke, meldingAan, meldingDienst } from './dienstaan';
 import { klein } from './namen';
 import { schaalNaam } from './bijzonder';
 import { droneSoort, heliVondst } from './drone';
@@ -17,7 +17,7 @@ export interface Overzicht {
   naam: string;
   /** komt niet meer vanzelf */ uit: boolean;
   dienst: Dienst;
-  /** waar hij in de lijst onder staat; de marechaussee apart */ groep: Groep;
+  /** waar hij in de lijst onder staat; een dienst met eigen mensen apart */ groep: Elke;
   opening: string;
   soort: string;
   prio: 1 | 2 | 3;
@@ -152,9 +152,9 @@ export const overzicht = (): Overzicht[] =>
       return {
         id: m.id,
         naam: m.jacht ? 'Achtervolging' : (m.titel ?? s.naam),
-        uit: !!m.uit,
+        uit: !!m.uit || !meldingAan(m),
         dienst: s.dienst,
-        groep: groepBij(m),
+        groep: meldingDienst(m),
         opening: m.opening.replace('{detail}', '(Naam van het gebouw)'),
         soort: s.naam,
         prio: m.prio,

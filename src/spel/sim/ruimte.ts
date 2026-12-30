@@ -1,4 +1,5 @@
 /** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. De marechaussee telt apart. */
+import { meldingAan } from '../dienstaan';
 import { rollenVan } from '../meenemen';
 import { eigenVloot, type Nodigrol, vast } from '../eenheden';
 import { type Groep, GROEPEN, groepVan, nodigGroep } from '../groep';
@@ -151,6 +152,8 @@ export function ruimte(s: Spel, m: Melding, st = standNu(s)): boolean {
  * Kan er geen, dan komt er een andere die nu wel past. Is die er ook niet, dan wacht hij even.
  */
 export function volgende(s: Spel): Spel['rooster'][number] | undefined {
+  // Zette het beheer een dienst uit, dan bellen zijn meldingen ook in een lopende dienst niet meer.
+  if (!s.les) s.rooster = s.rooster.filter((x) => x.t > s.tijd + VOORUIT || meldingAan(melding(x.m)));
   if (!s.rooster.length || s.rooster[0].t > s.tijd) return undefined;
   const st = standNu(s),
     vol = !s.les && rijVol(s);

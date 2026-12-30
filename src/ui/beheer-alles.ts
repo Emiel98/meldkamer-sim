@@ -3,6 +3,7 @@ import { live } from 'lit-html/directives/live.js';
 import { instellingen, type Instelling } from '../spel/instellingen';
 import { GEWOON } from '../spel/korps';
 import { PLUSVELD, PLUSGROEP, type Plusblad, type Plusgroep } from '../spel/plus';
+import type { Naamsleutel } from '../spel/namen';
 import { vlak } from '../spel/zoek';
 import { beheer, mag, type Tab } from './beheer';
 import { eerst, melding, regel, zeker, terugblok } from './beheer-delen';
@@ -23,14 +24,22 @@ const bladVan = (x: Instelling): Wijzer['blad'] => {
   return PLUSGROEP[g].blad satisfies Plusblad;
 };
 const magZetten = (x: Instelling): boolean => mag(x.t === 'premium' ? 'premium' : 'regels');
+/** Bij een voertuig staat al boven de lijst of het om de naam of het plaatje gaat. */
+const kort = (x: Instelling): string => x.naam.replace(/^(Naam|Plaatje): /, '');
 const rij = (x: Instelling): TemplateResult => {
-  const blad = bladVan(x);
-  return html`<div class="instelrij ${x.anders ? 'anders' : ''}"><button class="naar" @click=${gaNaar({ t: x.t, naam: x.naam, bij: x.bij ?? x.naam, ...(blad ? { blad } : {}) })}><span>${x.naam}</span>${ic.verder}</button><span class="instelnu"><b>${x.nu}</b>${x.anders ? html`<small>Standaard ${x.gewoon}</small>` : nothing}</span>${
+  const blad = bladVan(x),
+    foto = x.id.startsWith('fotos.') ? beheer.regels.fotos?.[x.id.slice(6) as Naamsleutel] : undefined,
+    vraag = `terug ${x.id}`,
+    // Een foto kiezen en op maat maken is werk. Die haal je niet met één tik weg.
+    zet = (): void => void regel({ d: 'gewoon', id: x.id });
+  return html`<details class="instelrij ${x.anders ? 'anders' : ''}"><summary>${foto ? html`<img class="wagen" src=${`/api/wagenfoto/${foto}`} alt="" width="64" height="32" loading="lazy" />` : nothing}<span><b>${kort(x)}</b>${x.anders && !/^(namen|fotos)\./.test(x.id) ? html`<small>Standaard ${x.gewoon}</small>` : nothing}</span><strong>${x.nu}</strong></summary><div class="instelknoppen"><button class="knop" @click=${gaNaar({ t: x.t, naam: x.naam, bij: x.bij ?? x.naam, ...(blad ? { blad } : {}) })}>Aanpassen</button>${
     x.anders
-      ? html`<button class="knop" aria-label="Zet ${x.naam} terug op ${x.gewoon}" ?disabled=${beheer.bezig || !magZetten(x)} @click=${() => void regel({ d: 'gewoon', id: x.id })}>Zet terug</button>`
+      ? html`<button class="knop ${zeker(vraag) ? 'rood' : ''}" aria-label="Zet ${x.naam} terug op ${x.gewoon}" ?disabled=${beheer.bezig || !magZetten(x)} @click=${foto ? eerst(vraag, zet) : zet}>${zeker(vraag) ? 'Zeker? Haal de foto weg' : foto ? 'Terug naar tekening' : 'Zet terug'}</button>`
       : nothing
-  }</div>`;
+  }${foto ? html`<p>De foto blijft bewaard. Je zet hem terug via Aanpassen.</p>` : nothing}</div></details>`;
 };
+/** Zoveel regels staan er meteen open. Een langere groep klap je zelf uit. */
+const OPEN = 8;
 export function allesbeheer(): TemplateResult {
   const alle = instellingen(beheer.regels, GEWOON).filter((x) => zichtbaar(x.t)),
     anders = alle.filter((x) => x.anders),
@@ -45,7 +54,7 @@ export function allesbeheer(): TemplateResult {
     ),
     groepen = [...new Set(l.map((x) => x.groep))],
     terug = anders.filter((x) => x.t !== 'premium').length;
-  return html`<h2>Alle instellingen</h2>${melding()}<p class="in0">Alles wat je in het spel kunt instellen. Tik op een naam om hem te veranderen.</p>${beheer.goed ? nothing : terugblok()}
+  return html`<h2>Alle instellingen</h2>${melding()}<p class="in0">Alles wat je in het spel kunt instellen. Tik op een regel om hem aan te passen of terug te zetten.</p>${beheer.goed ? nothing : terugblok()}
     <label class="zoekveld">${ic.zoek}<span class="wis">Zoek een instelling</span><input type="search" autocomplete="off" placeholder="Zoek een instelling" .value=${live(v.zoek)} @input=${(
       e: Event,
     ) => {
@@ -66,7 +75,10 @@ export function allesbeheer(): TemplateResult {
       v.t = (e.target as HTMLSelectElement).value as Tab | '';
       ververs();
     }}><option value="" ?selected=${!v.t}>Alle onderdelen</option>${tabs.map((t) => html`<option value=${t} ?selected=${t === v.t}>${plekVan(t)}</option>`)}</select></div>
-    ${groepen.map((g) => html`<section class="vak"><h2>${g}</h2>${l.filter((x) => x.groep === g).map(rij)}</section>`)}
+    ${groepen.map((g) => {
+      const r = l.filter((x) => x.groep === g);
+      return html`<section class="vak instelgroep"><details ?open=${q.length > 0 || r.length <= OPEN}><summary><h2>${g}<span>${r.length}</span></h2></summary>${r.map(rij)}</details></section>`;
+    })}
     ${l.length ? nothing : html`<section class="vak"><p class="leeg">${q.length ? 'Niets gevonden.' : 'Alles staat op de standaardwaarde.'}</p></section>`}
     ${
       terug && mag('regels')

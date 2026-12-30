@@ -16,6 +16,7 @@ import { BEMAND, UITRUK } from './plus';
 import { heleMunten, verdient } from './munten';
 import { raapOp, telSeizoen, type Periode, type Seizoen, type Seizoenstand } from './seizoen';
 import { EIGEN, type Eigen, eigenMens, eigenPost, zetEigen } from './diensten';
+import { dienstAan, dienstBij, doetNiet, eigenenAan, type Elke } from './dienstaan';
 import {
   type Bak,
   eigenVan,
@@ -130,6 +131,7 @@ const LATEREIS: Partial<Record<Uitvoering, { spec: Spec; met: 'icMet' | 'grootMe
 };
 /** Mag je dit voertuig nu kopen? */
 export const koopbaar = (rol: Rol, type?: Uitvoering): boolean =>
+  dienstAan(dienstBij({ rol, ...(type ? { type } : {}) })) &&
   !!(type ? !UITVOERING[type].bak && plus()[`${type}Aan`] : plus()[`koop${rol}`]);
 /** Wat een nieuw voertuig nodig heeft en kost, met alles wat het beheer heeft ingesteld. Voor een voertuig dat er al is: `eisVan()`. */
 export function wagenEis(
@@ -205,7 +207,13 @@ export const magOp = (w: { rol: Rol; type?: Uitvoering }, p: Postsoort): boolean
 export const magWerken = (m: Pick<Mens, 'd' | 'km' | 'bij'>, p: Postsoort): boolean =>
   POSTSOORT[p].d === m.d && eigenMens(m) === eigenPost(p);
 /** Kan een speler deze soort post nu openen? */
-export const postOpen = (p: Postsoort): boolean => !eigenPost(p) || !!plus()[`${eigenPost(p)!}Aan`];
+export const postOpen = (p: Postsoort): boolean =>
+  dienstAan(postDienst(p)) && (!eigenPost(p) || !!plus()[`${eigenPost(p)!}Aan`]);
+export const postDienst = (p: Postsoort): Elke => eigenPost(p) ?? POSTSOORT[p].d;
+/** Bij welke dienst iemand hoort. */
+export const mensDienst = (m: Pick<Mens, 'd' | 'km' | 'bij'>): Elke => eigenMens(m) ?? m.d;
+/** Een opleidingscentrum is er ook voor de diensten met eigen mensen die eronder vallen. */
+export const schoolAan = (d: Dienst): boolean => dienstAan(d) || eigenenAan().some((e) => EIGEN[e].d === d);
 
 export interface Mens {
   id: string;
@@ -641,6 +649,10 @@ export function bemanning(k: Korps, eerst?: Set<string>): Map<string, Bezet> {
       )) {
       if (w.uit) {
         uit.set(w.id, { mensen: [], mist: 'Uit dienst' });
+        continue;
+      }
+      if (doetNiet(dienstBij(w))) {
+        uit.set(w.id, { mensen: [], mist: 'Deze dienst doet nu niet mee' });
         continue;
       }
       if (w.oefen) {
@@ -1323,7 +1335,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         };
       for (const s of ['po', 'am', 'br'] as const) {
         const p = op(s);
-        if (!p) continue;
+        if (!p || !dienstAan(s)) continue;
         while (k.gratis[s] > 0 && k.mensen.length < 300) {
           const kandidaat = k.soll[s].find((x) => x.spec) ??
             k.soll[s][0] ?? {
@@ -1352,6 +1364,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Deze post ligt buiten het gebied van je meldkamer.');
       if (k.posten.includes(a.id)) return f('Deze post is al van jou.');
       if (!nl.post.includes(p)) return f('Deze post is er niet meer.');
+      if (doetNiet(postDienst(p.soort))) return f(doetNiet(postDienst(p.soort)));
       if (!postOpen(p.soort)) return f(`Een ${EIGEN[eigenPost(p.soort)!].post} openen kan nu niet.`);
       if (vol(k, 'post') && !(ruim && k.posten.length < MAXPOSTEN)) return f(vol(k, 'post'));
       const b = postPrijs(p.soort, nu, k);
@@ -1419,6 +1432,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!p || !Object.hasOwn(WAGEN, a.rol)) return f('Kies eerst een post.');
       if (a.type !== undefined && (!isUitvoering(a.type) || UITVOERING[a.type].rol !== a.rol))
         return f('Deze uitvoering bestaat niet.');
+      if (doetNiet(dienstBij(a))) return f(doetNiet(dienstBij(a)));
       if (!koopbaar(a.rol, a.type)) return f(`${wagenNaam(a)} is nu niet te koop.`);
       if (!magOp(a, p.soort))
         return f(
@@ -1613,6 +1627,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (!s) return f('Deze sollicitant is er niet meer.');
       if (!p || POSTSOORT[p.soort].d !== a.dienst)
         return f(`Kies een post van de dienst ${DIENST[a.dienst].toLowerCase()}.`);
+      if (doetNiet(postDienst(p.soort))) return f(doetNiet(postDienst(p.soort)));
       if (s.spec && !pastBij(s.spec, eigenPost(p.soort)))
         return f(`Deze sollicitant kan niet op ${p.soort === 'km' ? 'een kazerne' : 'deze post'} werken.`);
       if (k.mensen.length >= 300) return f('Meer dan 300 mensen kan niet.');
@@ -1701,6 +1716,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
     }
     case 'school': {
       if (!(['po', 'br', 'am'] as Dienst[]).includes(a.dienst)) return f('Kies een geldige hulpdienst.');
+      if (!schoolAan(a.dienst)) return f(doetNiet(a.dienst));
       if (k.scholen?.[a.dienst]) return f('Je hebt al een opleidingscentrum voor deze dienst.');
       const plek = a.plek === undefined ? undefined : nl.school.find((s) => s.d === a.dienst && s.naam === a.plek);
       if (a.plek !== undefined && !plek) return f('Kies een opleidingscentrum van deze dienst.');
@@ -1714,6 +1730,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
     case 'schooluitbreid': {
       if (!(['po', 'br', 'am'] as Dienst[]).includes(a.dienst)) return f('Kies een geldige hulpdienst.');
       const n = schoolLokalen(k, a.dienst);
+      if (!schoolAan(a.dienst)) return f(doetNiet(a.dienst));
       if (!n || n >= schoolMaximum()) return f('Geen uitbreiding mogelijk.');
       const b = lokaalPrijs();
       if (k.geld < b) return arm(b);
@@ -1726,6 +1743,8 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         l = [...new Set(Array.isArray(a.ids) ? a.ids : [])].map((id) => k.mensen.find((m) => m.id === id));
       if (!o || !l.length) return f('Kies wie er naar de opleiding gaat.');
       if (!lesOpen(a.spec)) return f('Deze opleiding is er nu niet.');
+      const uit = l.find((m) => m && doetNiet(mensDienst(m)));
+      if (uit) return f(doetNiet(mensDienst(uit)));
       const d = l[0]?.d ?? o.d;
       if (
         l.some(

@@ -13,6 +13,7 @@ import { isDicht, naamSleutel, ranglijst, type Ranglijst, type SpelerInfo } from
 import { GEWOON, kortKorps, type Korps, type Korpskort } from '../spel/korps';
 import { NL } from '../spel/nederland';
 import {
+  bewaarFotos,
   doeRegels,
   nieuwePrijzen,
   STANDAARDREGELS,
@@ -265,6 +266,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
       nodig = new Set([
         id,
         ...Object.values((await this.regels()).fotos ?? {}),
+        ...Object.values((await this.regels()).fotosOud ?? {}),
         ...Object.values((await this.ctx.storage.get<Terugweg>('regels-terug'))?.r.fotos ?? {}),
       ]);
     for (const [k, f] of await this.ctx.storage.list<Foto>({ prefix: 'foto:' }))
@@ -372,7 +374,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
       if (!x || x.v !== nu.v) return json({ fout: 'Er is intussen iets anders veranderd. Zet het zelf terug.' }, 409);
       if (!mag(x.recht)) return MAGNIET;
       await this.ctx.storage.delete('regels-terug');
-      return this.bewaarRegels({ ...x.r, v: nu.v + 1 }, `Teruggedraaid: ${x.wat}`, log);
+      return this.bewaarRegels({ ...bewaarFotos(nu, x.r), v: nu.v + 1 }, `Teruggedraaid: ${x.wat}`, log);
     }
     if (pad === '/api/beheer/korps' && req.method === 'POST') {
       const d = (await req.json().catch(() => null)) as { sleutel?: string; actie?: BeheerActie } | null,

@@ -1,4 +1,4 @@
-import { GROEP, GROEPEN, type Groep } from '../spel/groep';
+import { ELKE, type Elke, ELKENAAM } from '../spel/dienstaan';
 import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -19,7 +19,7 @@ type Volgorde = 'weinig' | 'veel' | 'geld' | 'naam';
 const PERKEER = 60;
 const v = {
   zoek: '',
-  dienst: '' as '' | Groep,
+  dienst: '' as '' | Elke,
   soort: '' as '' | Verloop,
   volgorde: 'weinig' as Volgorde,
   tot: PERKEER,
@@ -123,7 +123,7 @@ export function inzetbeheer(): TemplateResult {
     }} /></label>
     <div class="inzetkies">${segment(
       'Welke dienst?',
-      [['', 'Alle'], ...GROEPEN.map((d) => [d, GROEP[d]] as ['' | Groep, string])],
+      [['', 'Alle'], ...ELKE.map((d) => [d, ELKENAAM[d]] as ['' | Elke, string])],
       v.dienst,
       (x) => {
         v.dienst = x;

@@ -6,6 +6,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { afstandM, type LL } from '../spel/gebied';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
+import { dienstAan, dienstBij, dienstenAan, doetNiet, eigenenAan } from '../spel/dienstaan';
 import { isEigen, EIGEN, type Eigen, EIGENEN, eigenMens, eigenPost, zetEigen } from '../spel/diensten';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
@@ -107,7 +108,10 @@ import {
   type Spec,
   type Wagen,
   kanHang,
+  mensDienst,
+  postDienst,
   postOpen,
+  schoolAan,
   hangPrijs,
   hangInruil,
 } from '../spel/korps';
@@ -152,11 +156,11 @@ function kostenoverzicht(k: Korps, n: Nederland): TemplateResult {
     html`<div class="doerij"><span>${naam}</span><em>${euro(prijs)}</em></div>`;
   return html`<section class="vak los2"><h2>Wat kost het nu?</h2>
     <p class="in2">Met korting en wat je nog gratis mag kiezen. Na een aankoop kan een prijs veranderen.</p>
-    <details><summary class="in2">Voertuigen</summary>${(Object.keys(WAGEN) as Rol[]).filter((r) => koopbaar(r)).map((r) => rij(ROL[r], wagenPrijs(k, r, nu)))}${UITVOERINGEN.filter((u) => plus()[`${u}Aan`]).map((u) => rij(UITVOERING[u].naam, wagenPrijs(k, UITVOERING[u].rol, nu, u)))}</details>
-    <details><summary class="in2">Gebouwen</summary>${(Object.keys(POSTSOORT) as Postsoort[]).map((p) => rij(POSTSOORT[p].naam, postPrijs(p, nu, k)))}</details>
-    <details><summary class="in2">Personeel</summary>${DIENSTEN.map((d) => rij(DIENST[d] + ' – basis', mensPrijs(k, d, { id: '', naam: '' }, nu)))}</details>
+    <details><summary class="in2">Voertuigen</summary>${(Object.keys(WAGEN) as Rol[]).filter((r) => koopbaar(r)).map((r) => rij(ROL[r], wagenPrijs(k, r, nu)))}${UITVOERINGEN.filter((u) => koopbaar(UITVOERING[u].rol, u)).map((u) => rij(UITVOERING[u].naam, wagenPrijs(k, UITVOERING[u].rol, nu, u)))}</details>
+    <details><summary class="in2">Gebouwen</summary>${(Object.keys(POSTSOORT) as Postsoort[]).filter(postOpen).map((p) => rij(POSTSOORT[p].naam, postPrijs(p, nu, k)))}</details>
+    <details><summary class="in2">Personeel</summary>${dienstenAan().map((d) => rij(DIENST[d] + ' – basis', mensPrijs(k, d, { id: '', naam: '' }, nu)))}</details>
     <details><summary class="in2">Opleidingen (per medewerker)</summary>${SPECS.filter(lesOpen).map((sp) => rij(OPLEIDING[sp].naam, lesPrijs(sp, nu, !!lesplek(k, OPLEIDING[sp].d)?.extern)))}</details>
-    <details><summary class="in2">Opleidingscentra en uitbreidingen</summary>${DIENSTEN.map((d) => rij(DIENST[d], schoolPrijs(d)))}${rij('Extra leslokaal', lokaalPrijs())}</details>
+    <details><summary class="in2">Opleidingscentra en uitbreidingen</summary>${DIENSTEN.filter(schoolAan).map((d) => rij(DIENST[d], schoolPrijs(d)))}${rij('Extra leslokaal', lokaalPrijs())}</details>
     <details><summary class="in2">Voertuigonderhoud</summary>${k.wagens.length ? k.wagens.map((w) => rij(w.id + ' – ' + wagenNaam(w), beurtPrijs(w, nu))) : html`<p class="in2">Nog geen voertuigen.</p>`}</details>
     <details><summary class="in2">Extra meldkamers</summary>${n.mk.map((m, i) => (meldkamersVan(k).includes(i) ? html`<div class="doerij"><span>${m.naam}</span><em>In bezit</em></div>` : html`<div class="doerij"><span>${m.naam}<small>${waaromNiet(k, i)}</small></span><em>${euro(mkPrijs(k, i, nu))}</em></div>`))}</details>
     <details><summary class="in2">Overig</summary>${rij('Drone', dronePrijs(nu))}</details>
@@ -583,7 +587,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
         },
         [
           { ll: pl.ll, klas: 'basis', tekst: pl.naam },
-          ...DIENSTEN.map((d) => {
+          ...dienstenAan().map((d) => {
             const p = n.opPost.get(stap.posten[d])!;
             return { ll: p.ll, klas: `mijn ${d}`, tekst: p.naam };
           }),
@@ -632,9 +636,9 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
             ? html`<p>Niets gevonden in dit gebied.</p>`
             : nothing
         }</div>`
-          : html`${kop('Je eerste drie posten', 'Deze krijg je gratis. Ze zijn nog leeg: voertuigen en mensen kies je straks zelf.')}${segment(
+          : html`${kop(`Je eerste ${['post', 'twee posten', 'drie posten'][dienstenAan().length - 1]}`, 'Deze krijg je gratis. Ze zijn nog leeg: voertuigen en mensen kies je straks zelf.')}${segment(
               'Tik op de kaart voor een andere post',
-              DIENSTEN.map((d) => [d, DIENST[d]] as [Dienst, string]),
+              dienstenAan().map((d) => [d, DIENST[d]] as [Dienst, string]),
               stap.soort,
               (d) => {
                 stap.soort = d;
@@ -642,7 +646,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
                 kaart.naar(p.ll, 12);
               },
             )}
-        ${DIENSTEN.map((d) => {
+        ${dienstenAan().map((d) => {
           const l = postenVan(d).slice(0, 25),
             nu = n.opPost.get(stap.posten[d])!;
           return html`<label class="naamveld ${d}">${POSTSOORT[d].naam}<select @change=${(e: Event) => {
@@ -668,7 +672,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
               'Verder',
               klik(() => {
                 stap.n = 3;
-                stap.soort = 'po';
+                stap.soort = dienstenAan()[0];
               }),
             )
           : voet(
@@ -679,6 +683,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
                   d: 'begin',
                   mk: stap.mk,
                   plaats: stap.plaats,
+                  // Ook voor een dienst die nu niet meedoet. Die staat dan klaar als hij aan gaat.
                   posten: DIENSTEN.map((d) => stap.posten[d]),
                 }).then((ok) => {
                   if (ok) {
@@ -737,6 +742,9 @@ export function korpsscherm(k: Korps, wat: Inhoud, terug?: () => void): Template
     wagens: k.gratis.w,
     mensen: k.gratis.po + k.gratis.br + k.gratis.am,
   };
+  // Het beheer kan een dienst uitzetten terwijl die hier openstaat.
+  if (st.eigen && !dienstAan(st.eigen)) st.eigen = undefined;
+  if (!st.eigen && !(st.tab === 'les' ? schoolAan(st.d) : dienstAan(st.d))) st.d = dienstenAan()[0];
   return html`<div class="korps ${terug ? 'indienst' : ''}"><header class="balk">${terug ? html`<button class="knop terugknop" @click=${terug}>${ic.terug} Terug naar je dienst</button>` : html`<h1>Meldkamer</h1>`}<div class="tabs" role="tablist">${TABS.map(([t, naam, i]) => html`<button role="tab" aria-selected=${st.tab === t} @click=${() => naarTab(t)}>${i}<span class="naamtab">${naam}</span>${aandacht[t] ? html`<span class="tel gratis" title="Nog gratis te kiezen">${aandacht[t]}</span>` : nothing}</button>`)}</div><span class="ruimte"></span><span class="geld" title="Wat je korps te besteden heeft">${ic.geld}<b>${euro(k.geld)}</b></span>${creditsaldo(
     () => {
       naarTab('start');
@@ -775,11 +783,11 @@ function berichten(k: Korps): TemplateResult {
 function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
   const rijdt = inzetbaar(k).length,
     les = k.mensen.filter((m) => m.les),
-    gratis = DIENSTEN.reduce((a, d) => a + k.gratis[d], 0),
+    gratis = dienstenAan().reduce((a, d) => a + k.gratis[d], 0),
     leeg = !k.wagens.length && !k.mensen.length && k.gratis.w > 0 && gratis > 0,
-    stil = k.wagens.filter((w) => !w.uit).length - rijdt,
+    stil = k.wagens.filter((w) => !w.uit && dienstAan(dienstBij(w))).length - rijdt,
     b = mijnBoek(),
-    kapot = moetNaGarage(k);
+    kapot = moetNaGarage(k).filter((w) => dienstAan(dienstBij(w)));
   const doen: [string, () => void][] = [
     ...(k.gratis.w
       ? [
@@ -811,16 +819,18 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
           ] as [string, () => void],
         ]
       : []),
-    ...DIENSTEN.filter((d) => k.gratis[d]).map(
-      (d) =>
-        [
-          `Neem nog ${mensen(k.gratis[d])} gratis aan bij ${DIENST[d].toLowerCase()}`,
-          () => {
-            st.d = d;
-            naarTab('mensen');
-          },
-        ] as [string, () => void],
-    ),
+    ...dienstenAan()
+      .filter((d) => k.gratis[d])
+      .map(
+        (d) =>
+          [
+            `Neem nog ${mensen(k.gratis[d])} gratis aan bij ${DIENST[d].toLowerCase()}`,
+            () => {
+              st.d = d;
+              naarTab('mensen');
+            },
+          ] as [string, () => void],
+      ),
     ...(stil > 0 && !leeg
       ? [
           [
@@ -848,10 +858,16 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
       deel === 'dienst'
         ? html`${berichten(k)}<div class="overzicht"><div><section class="startvak">${
             leeg
-              ? html`<h3>Vul eerst je posten</h3><p>Je mag ${k.gratis.w} ${k.gratis.w === 1 ? 'voertuig' : 'voertuigen'} gratis kiezen, en ${DIENSTEN.every((d) => k.gratis[d] === k.gratis.po) ? `${mensen(k.gratis.po)} per dienst` : `${mensen(k.gratis.po)} bij de politie, ${k.gratis.br} bij de brandweer en ${k.gratis.am} bij de ambulance`}. Doe het zelf, of begin met een korps dat meteen kan rijden.</p><div class="actierij los"><button class="knop groen groot" @click=${() => {
+              ? html`<h3>Vul eerst je posten</h3><p>Je mag ${k.gratis.w} ${k.gratis.w === 1 ? 'voertuig' : 'voertuigen'} gratis kiezen, en ${
+                  dienstenAan().every((d, _, l) => k.gratis[d] === k.gratis[l[0]])
+                    ? `${mensen(k.gratis[dienstenAan()[0]])} per dienst`
+                    : dienstenAan()
+                        .map((d) => `${mensen(k.gratis[d])} bij de ${DIENST[d].toLowerCase()}`)
+                        .join(' en ')
+                }. Doe het zelf, of begin met een korps dat meteen kan rijden.</p><div class="actierij los"><button class="knop groen groot" @click=${() => {
                   naarTab('wagens');
                   st.koop = true;
-                }}>Kies zelf</button><button class="knop groot" ?disabled=${st.bezig} @click=${() => stuur({ d: 'snel' }, k.gratis.w > 8 ? `Je posten zijn gevuld. Je hebt nog ${k.gratis.w - 8} gratis ${k.gratis.w === 9 ? 'voertuig' : 'voertuigen'} over.` : 'Je posten zijn gevuld.')}>Kies voor mij</button></div>`
+                }}>Kies zelf</button><button class="knop groot" ?disabled=${st.bezig} @click=${() => stuur({ d: 'snel' }, k.gratis.w > 8 && dienstenAan().length === DIENSTEN.length ? `Je posten zijn gevuld. Je hebt nog ${k.gratis.w - 8} gratis ${k.gratis.w === 9 ? 'voertuig' : 'voertuigen'} over.` : 'Je posten zijn gevuld.')}>Kies voor mij</button></div>`
               : wat.begin
           }</section>${wat.oefen ?? nothing}</div><div>
       ${doen.length && !leeg ? html`<section class="vak los2"><h2>Nog te doen</h2>${doen.map(([t, f]) => html`<button class="doerij" @click=${klik(f)}>${t}${ic.verder}</button>`)}</section>` : nothing}
@@ -889,7 +905,7 @@ function scholen(k: Korps, n: Nederland): Merk[] {
   // Zonder eigen centrum kun je elke plek van een dienst kopen. Daarna is alleen die van jou nog groot.
   const koop = new Set(n.school.filter((s) => !schoolLokalen(k, s.d) || schoolVoor(k, n, s.d) === s));
   return n.school.flatMap((s, i): Merk[] => {
-    if (!plus().kaartAan || !st.lagen.has(`les${s.d}`)) return [];
+    if (!plus().kaartAan || !schoolAan(s.d) || !st.lagen.has(`les${s.d}`)) return [];
     const groot = koop.has(s),
       eigen = groot && !!schoolLokalen(k, s.d);
     return [
@@ -937,6 +953,13 @@ function toonSchool(k: Korps, n: Nederland, d: Dienst): void {
   naarTab('kaart');
   kaart.naar(s.ll, 11);
 }
+/** Hoort deze laag bij een dienst die meedoet? */
+const laagAan = (l: Laag): boolean =>
+  l.startsWith('eig')
+    ? dienstAan(l.slice(3) as Dienst | Eigen)
+    : l.startsWith('les')
+      ? schoolAan(l.slice(3) as Dienst)
+      : !Object.hasOwn(POSTSOORT, l) || dienstAan(postDienst(l as Postsoort));
 function kaarttab(k: Korps, n: Nederland): TemplateResult {
   const q = st.zoek,
     pl = q ? zoekPlaats(n.plaats, q, 6) : [],
@@ -944,7 +967,7 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
   queueMicrotask(() =>
     tekenLand(
       gebiedenVan(k, n),
-      st.lagen,
+      new Set([...st.lagen].filter(laagAan)),
       (x) => {
         st.kies = x;
         ververs();
@@ -961,8 +984,9 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
         ...onderweg(k, n),
         ...k.posten.flatMap((id): Merk[] => {
           const p = n.opPost.get(id)!,
-            d = postKlas(p),
-            // Een kazerne is helemaal van de marechaussee. Een bureau kan er nog een oud voertuig van hebben.
+            d = postKlas(p);
+          if (!dienstAan(d)) return [];
+          const // Een kazerne is helemaal van de marechaussee. Een bureau kan er nog een oud voertuig van hebben.
             km = d !== 'km' && st.lagen.has('eigkm') && k.wagens.some((w) => w.post === id && isKmar(w.type));
           if (!km && !st.lagen.has(`eig${d}`)) return [];
           return [
@@ -1003,6 +1027,7 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
         st.toonLagen || !smal.matches
           ? html`<div class="laaglijst">${LAGEN.filter(
               (l) =>
+                laagAan(l) &&
                 EIGENEN.every((e) => (l !== `eig${e}` || kent(k, e)) && (l !== e || postOpen(e))) &&
                 (plus().kaartAan || !l.startsWith('les')) &&
                 // Kun je ze openen, dan staan ze er al als waterredding.
@@ -1025,13 +1050,15 @@ function kaarttab(k: Korps, n: Nederland): TemplateResult {
                   st.kies = { w: 'mks' };
                 })}><span>${k.extra?.length ? 'Jouw meldkamers' : k.gratis.mk ? 'Gratis meldkamer kiezen' : 'Meldkamer erbij kopen'}<small>${mkKort(k)}</small></span>${ic.verder}</button>`
               : nothing
-          }<h3>Jouw posten</h3>${k.posten.map((id) => {
-            const p = n.opPost.get(id)!;
-            return html`<button class="doerij" @click=${klik(() => {
-              st.kies = { w: 'post', id };
-              kaart.naar(p.ll, 13);
-            })}><span>${p.naam}<small>${k.vak?.[id] ? `${VAK[k.vak[id]].naam}, ` : ''}${adres(p)}</small></span>${ic.verder}</button>`;
-          })}${teOpenen(k, n)}`
+          }<h3>Jouw posten</h3>${k.posten
+            .filter((id) => dienstAan(postDienst(postSoort(id))))
+            .map((id) => {
+              const p = n.opPost.get(id)!;
+              return html`<button class="doerij" @click=${klik(() => {
+                st.kies = { w: 'post', id };
+                kaart.naar(p.ll, 13);
+              })}><span>${p.naam}<small>${k.vak?.[id] ? `${VAK[k.vak[id]].naam}, ` : ''}${adres(p)}</small></span>${ic.verder}</button>`;
+            })}${teOpenen(k, n)}`
     }</aside></main>`;
 }
 /** De dichtstbijzijnde posten die je nog kunt openen, met de prijs. */
@@ -1128,11 +1155,11 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     mijn = k.posten.includes(p.id),
     prijs = postPrijs(p.soort, undefined, k),
     mag = p.soort === 'he' || gebiedenVan(k, n).includes(p.regio);
-  if (!mijn && p.soort === 'km' && mag && (!plus().kmAan || !heeft('kazerne')))
+  if (!mijn && p.soort === 'km' && mag && dienstAan('km') && (!plus().kmAan || !heeft('kazerne')))
     return html`${kop(p.soort, p.naam, adres(p))}<p>${plus().kmAan ? 'Een marechausseekazerne openen hoort bij premium.' : 'Een marechausseekazerne openen kan nu niet.'}</p>${terug}`;
   const eigen = eigenPost(p.soort);
   if (!mijn && !postOpen(p.soort))
-    return html`${kop(p.soort, p.naam, adres(p))}<p>Een ${EIGEN[eigen!].post} openen kan nu niet.</p>${terug}`;
+    return html`${kop(p.soort, p.naam, adres(p))}<p>${eigen && dienstAan(eigen) ? `Een ${EIGEN[eigen].post} openen kan nu niet.` : doetNiet(postDienst(p.soort))}</p>${terug}`;
   if (!mijn)
     return html`${kop(p.soort, p.naam, adres(p))}${mag && eigen ? html`<p>${EIGEN[eigen].uitleg}</p>${eigen === 'km' && k.wagens.some((w) => isKmar(w.type) && n.opPost.get(w.post)?.soort === 'po') ? html`<p>Jouw voertuigen van de marechaussee rijden met hun ploeg vanzelf naar je eerste kazerne in dit gebied.</p>` : nothing}` : nothing}${mag ? html`<p>Een nieuwe post is leeg. Zet er daarna zelf voertuigen en mensen neer.</p>${volregel(k, 'post')}${vol(k, 'post') && boven('post') ? html`<p>Met credits kun je deze post nu al openen.</p>` : nothing}<div class="koopknoppen"><button class="knop groen groot" ?disabled=${st.bezig || k.geld < prijs || !!vol(k, 'post')} @click=${() => stuur({ d: 'post', id: p.id }, 'Deze post is nu van jou.')}>${prijs ? `Open deze post voor ${euro(prijs)}` : 'Open deze post gratis'}</button>${metCredits(k, { d: 'post', id: p.id }, `Post ${p.naam}`, 'Deze post is nu van jou.', 'Open', !!vol(k, 'post') && !boven('post'))}</div>${k.geld < prijs ? html`<p class="klein">Je hebt nog ${euro(prijs - k.geld)} te weinig.</p>` : nothing}` : html`<p>Deze post hoort bij meldkamer ${n.mk[mkBij(n, p.regio)].naam}. Je kunt hem niet openen.</p>${teKoop(k) ? html`<button class="knop" @click=${() => kiesMkOpKaart(mkBij(n, p.regio))}>Bekijk deze meldkamer</button>` : nothing}`}${terug}`;
   const w = k.wagens.filter((x) => x.post === p.id),
@@ -1195,7 +1222,12 @@ function vakkeuze(k: Korps, p: Post): TemplateResult | typeof nothing {
 }
 
 /** Diensten met eigen mensen krijgen een eigen knop, naast politie, brandweer en ambulance. */
-const dienstkeuze = (extra: (d: Dienst) => number, eigen: Eigen[] = []): TemplateResult => {
+const dienstkeuze = (
+  extra: (d: Dienst) => number,
+  eigen: Eigen[] = [],
+  hoofd: Dienst[] = dienstenAan(),
+  naam: (d: Dienst) => string = (d) => DIENST[d],
+): TemplateResult => {
   const nu = st.eigen && eigen.includes(st.eigen) ? st.eigen : undefined,
     kies = (d: Dienst, e?: Eigen): ((x: Event) => void) =>
       klik(() => {
@@ -1205,9 +1237,9 @@ const dienstkeuze = (extra: (d: Dienst) => number, eigen: Eigen[] = []): Templat
         st.spec = '';
         st.lessen.clear();
       });
-  return html`<div class="segment dienstrij ${eigen.length ? 'meer' : ''}" role="group" aria-label="Dienst">${DIENSTEN.map(
+  return html`<div class="segment dienstrij ${eigen.length ? 'meer' : ''}" role="group" aria-label="Dienst">${hoofd.map(
     (d) =>
-      html`<button class="knop ${d} ${st.d === d && !nu ? 'aan' : ''}" aria-pressed=${st.d === d && !nu} @click=${kies(d)}>${DIENST[d]}${extra(d) ? html` <span class="tel gratis" title="Nog gratis">${extra(d)}</span>` : nothing}</button>`,
+      html`<button class="knop ${d} ${st.d === d && !nu ? 'aan' : ''}" aria-pressed=${st.d === d && !nu} @click=${kies(d)}>${naam(d)}${extra(d) ? html` <span class="tel gratis" title="Nog gratis">${extra(d)}</span>` : nothing}</button>`,
   )}${eigen.map(
     (e) =>
       html`<button class="knop ${e} ${nu === e ? 'aan' : ''}" aria-pressed=${nu === e} @click=${kies(EIGEN[e].d, e)}>${EIGEN[e].naam}</button>`,
@@ -1225,9 +1257,10 @@ const postKlas = (p: Post): Dienst | Eigen => eigenPost(p.soort) ?? POSTSOORT[p.
 const mensKlas = (m: Mens): Dienst | Eigen => eigenMens(m) ?? m.d;
 /** Is er niets van deze dienst te koop en heb je er niets van, dan is er ook geen knop. Voor de marechaussee telt een voertuig op een bureau ook. */
 const kent = (k: Korps, e: Eigen): boolean =>
-  k.posten.some((x) => postSoort(x) === e) ||
-  k.wagens.some((w) => eigenVan(w) === e) ||
-  ((e === 'km' || postOpen(e)) && UITVOERINGEN.some((u) => eigenType(u) === e && !!plus()[`${u}Aan`]));
+  dienstAan(e) &&
+  (k.posten.some((x) => postSoort(x) === e) ||
+    k.wagens.some((w) => eigenVan(w) === e) ||
+    ((e === 'km' || postOpen(e)) && UITVOERINGEN.some((u) => eigenType(u) === e && !!plus()[`${u}Aan`])));
 const eigenType = (u?: Uitvoering): Eigen | undefined => u && eigenVan({ rol: UITVOERING[u].rol, type: u });
 const kentEigen = (k: Korps): Eigen[] => EIGENEN.filter((e) => kent(k, e));
 /** De dienst met eigen mensen die openstaat, als die er in dit korps ook is. */
@@ -1484,7 +1517,7 @@ function specialisten(k: Korps, p: Post): TemplateResult | typeof nothing {
     )}</section>`;
 }
 function menstab(k: Korps, n: Nederland): TemplateResult {
-  const eigenen = EIGENEN.filter(
+  const eigenen = eigenenAan().filter(
       (e) => postOpen(e) || k.mensen.some((m) => eigenMens(m) === e) || k.posten.some((x) => postSoort(x) === e),
     ),
     eigen = eigenNu(eigenen),
@@ -1570,7 +1603,7 @@ function plekken(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult {
   return html`<div class="plekken">${zit.map((m) => html`<button class="plek" ?disabled=${!!w.oefen} aria-label="${m.naam} rijdt op ${w.id}, tik om te wijzigen" @click=${kies(m.id)}><i class="hoofd ${mensKlas(m)}">${m.naam[0]}</i><span>${m.naam}<small>${w.oefen ? 'Oefent nog' : m.wagen === w.id ? 'Vaste plek' : 'Vanzelf'}${m.spec.length ? `, ${m.spec.map((s) => klein(OPLEIDING[s].titel)).join(', ')}` : ''}</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.bemand - zit.length) }, () => html`<button class="plek leeg" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Vrije plek<small>Kies iemand</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.plek - Math.max(x.bemand, zit.length)) }, () => html`<button class="plek leeg extra" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Extra plek<small>Hoeft niet</small></span></button>`)}</div>`;
 }
 function indeeltab(k: Korps, n: Nederland): TemplateResult {
-  const eigenen = EIGENEN.filter((e) => kent(k, e) || postOpen(e)),
+  const eigenen = eigenenAan().filter((e) => kent(k, e) || postOpen(e)),
     eigen = eigenNu(eigenen),
     l = postenVoor(k, n, st.d, eigen),
     bez = bemanning(k),
@@ -1723,13 +1756,19 @@ const lesVol = (w: Lesplek | null, n: number): string =>
       : w.extern
         ? `Er leren al ${mensen(w.plekken)} extern. Wacht tot er iemand klaar is, of koop een eigen centrum.`
         : 'Alle opleidingsplaatsen zijn bezet.';
+/** Doet de politie niet mee en de marechaussee wel, dan staat hier de marechaussee. */
+const lesNaam = (d: Dienst): string => {
+  const l = eigenenAan().filter((e) => EIGEN[e].d === d);
+  return dienstAan(d) ? DIENST[d] : l.length === 1 ? EIGEN[l[0]].naam : 'Overige diensten';
+};
 function lestab(k: Korps, n: Nederland): TemplateResult {
-  const eigen = k.mensen.filter((m) => m.d === st.d),
+  const eigen = k.mensen.filter((m) => m.d === st.d && dienstAan(mensDienst(m))),
+    onder = kentEigen(k).filter((e) => EIGEN[e].d === st.d),
     oefent = oefenaars(k),
-    ploegen = k.wagens.filter((w) => w.oefen && ROLDIENST[w.rol] === st.d),
+    ploegen = k.wagens.filter((w) => w.oefen && ROLDIENST[w.rol] === st.d && dienstAan(dienstBij(w))),
     waar = lesplek(k, st.d),
     extern = !!waar?.extern;
-  return html`<div class="tabkop"><h2>Opleiding</h2></div>${dienstkeuze(() => 0)}${centrum(k, n)}<p class="in2">De tijd loopt door als je het spel sluit. Wie leert, rijdt zolang niet mee. Een bericht als het klaar is, zet je aan bij Overzicht, onder Instellingen.</p>
+  return html`<div class="tabkop"><h2>Opleiding</h2></div>${dienstkeuze(() => 0, [], DIENSTEN.filter(schoolAan), lesNaam)}${centrum(k, n)}<p class="in2">De tijd loopt door als je het spel sluit. Wie leert, rijdt zolang niet mee. Een bericht als het klaar is, zet je aan bij Overzicht, onder Instellingen.</p>
     <section class="vak"><h2>Nu op opleiding</h2>
       ${
         eigen.some((m) => m.les)
@@ -1744,7 +1783,12 @@ function lestab(k: Korps, n: Nederland): TemplateResult {
       }
     </section>
     ${ploegen.length ? html`<section class="vak"><h2>Nu aan het oefenen</h2>${ploegen.map((w) => html`<div class="doerij"><span><b>${w.id}</b><small>${wagenNaam(w)}, met ${mensen(w.oefen!.wie.length)}</small></span><em>${klaarOm(w.oefen!.klaar)}</em>${metCredits(k, { d: 'oefen', id: w.id }, `De oefening van ${w.id} is dan meteen klaar`, `${w.id} is klaar met oefenen.`, 'Maak af')}</div>`)}</section>` : nothing}
-    ${[...lessenVoor(st.d), ...kentEigen(k).flatMap((e) => lessenVoor(st.d, e).filter((x) => OPLEIDING[x].bij === e))]
+    ${[
+      ...new Set([
+        ...(dienstAan(st.d) ? lessenVoor(st.d) : []),
+        ...onder.flatMap((e) => lessenVoor(st.d, e).filter((x) => !dienstAan(st.d) || OPLEIDING[x].bij === e)),
+      ]),
+    ]
       .filter((x) => x !== 'drone' || heeft('drone'))
       .map((x) => {
         const o = OPLEIDING[x],

@@ -1,4 +1,4 @@
-import { groepBij, type Groep } from './groep';
+import { type Elke, meldingAan, meldingDienst } from './dienstaan';
 import { stofStraks } from './stof';
 import { GRIPROL, schaalInzet, schaalNaam } from './bijzonder';
 import { type Dienst, isExtra, type Nodigrol, nodigVraag } from './eenheden';
@@ -28,7 +28,7 @@ export interface Inzetregel {
   naam: string;
   soort: string;
   dienst: Dienst;
-  /** waar hij in de lijst onder staat; de marechaussee apart */ groep: Groep;
+  /** waar hij in de lijst onder staat; een dienst met eigen mensen apart */ groep: Elke;
   prio: 1 | 2 | 3;
   opening: string;
   uit: boolean;
@@ -172,10 +172,10 @@ export function inzetregel(m: Melding): Inzetregel {
     naam: m.jacht ? 'Achtervolging' : (m.titel ?? m.feit?.gebeurd ?? s.naam),
     soort: s.naam,
     dienst: s.dienst,
-    groep: groepBij(m),
+    groep: meldingDienst(m),
     prio: m.prio,
     opening: m.opening.replace('{detail}', '(Naam van het gebouw)'),
-    uit: !!m.uit,
+    uit: !!m.uit || !meldingAan(m),
     kanErger: kanKopie(m) && !m.groot,
     verloop: m.jacht ? 'gewoon' : verloopVan(m),
     nodig,
