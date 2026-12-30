@@ -125,7 +125,7 @@ export function extrabeheer(): TemplateResult {
     hier = PLUSKEYS.filter((k) => {
       if (blad === 'voertuigen')
         return (
-          k === 'ploegSnel' ||
+          ['ploegSnel', 'naamAan', 'fotoAan'].includes(k) ||
           WAGENS.some((x) => vlootVan(x) === vloot && wagenVelden(x).includes(k)) ||
           HANGERS.some((h) => hangVloot(h) === vloot && HANGVELD(h).includes(k))
         );
@@ -256,7 +256,7 @@ export function extrabeheer(): TemplateResult {
               ? UITVOERING[x.type].los
                 ? `${UITVOERING[x.type].uitleg} Helpt alleen, en telt niet als een ander voertuig.`
                 : `${UITVOERING[x.type].uitleg} Telt bij een melding als ${[x.rol, ...(UITVOERING[x.type].ook ?? [])].map((q) => klein(ROL[q])).join(' en ')}.`
-              : `Het basisvoertuig. Telt bij een melding als ${klein(ROL[x.rol])}.`
+              : `${x.rol === 'TS' ? 'De standaard tankautospuit, met plaats voor zes of zeven mensen.' : 'Het basisvoertuig.'} Telt bij een melding als ${klein(ROL[x.rol])}.`
           }</p>${eigen(id, tekening(x.rol, x.type))}${velden.map((k) => html`${veld(k, veldnaam(k, x))}${k === `koop${x.rol}` ? prijsveld(x.rol) : nothing}`)}</div>`
         : nothing
     }</section>`;
@@ -294,7 +294,8 @@ export function extrabeheer(): TemplateResult {
       },
     )}>${alle ? 'Alles dicht' : 'Alles open'}</button></div>
     <div class="wagenlijst">${repeat(l, sleutel, blok)}</div>${hl.length ? html`<h3 class="winkelkop">Aanhangers</h3><div class="wagenlijst">${repeat(hl, (h) => h, hangblok)}</div>` : nothing}
-    <section class="vak"><h2>Voor alle diensten</h2><p class="in2">${PLUSGROEP.ploeg.uitleg}</p>${veld('ploegSnel')}</section>`;
+    <section class="vak"><h2>Voor alle diensten</h2><p class="in2">${PLUSGROEP.ploeg.uitleg}</p>${veld('ploegSnel')}</section>
+    ${(['naam', 'foto'] as const).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${veld(`${g}Aan`)}</section>`)}`;
   };
   return html`<h2>Extra onderdelen</h2>${melding()}<p class="in0">Hier zet je onderdelen van het spel aan of uit, en stel je ze in. Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>
     <nav class="bladen" aria-label="Onderdelen van Extra">${(Object.keys(PLUSBLAD) as Plusblad[]).map(

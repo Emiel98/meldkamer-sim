@@ -3,7 +3,7 @@ import type { Rol } from '../spel/eenheden';
 import type { Hang } from '../spel/aanhanger';
 import type { Uitvoering } from '../spel/uitvoering';
 import type { Naamsleutel } from '../spel/namen';
-import { regels } from '../spel/regels';
+import { plus, regels } from '../spel/regels';
 import { ververs } from './staat';
 
 /** Tekeningen van opzij, 200 bij 100, met de voorkant rechts en de wielen op 88. Vormen en strepen zijn van onszelf: geen merk en geen logo. */
@@ -164,25 +164,109 @@ const bus = (
 ): S =>
   svg`${schaduw()}${lijf(o.hoog ? 'hoogvan' : 'van', o.hoog ? HOOGVAN : VAN, k, o.hoog ? 5 : 12, 74.5, svg`${baan(54)}${lijn('M9 8v77', '#000', 3, 0.25)}`)}${vlak('M127 22.500 150 46H127zM106 22.500H123V46H106z', RUIT)}${vlak('M109 44 118 23.500h4L113 44zM131 44l-1.500-14 3 3 4 11z', '#8fb4cc', 0.45)}${naad(`M125 20V74M103.500 ${o.hoog ? 11 : 18}V74M58 ${o.hoog ? 11 : 18}V74M103.500 48H125M59 49.500H103`)}${greep([107, 52], [95, 52])}${spiegel(131, 37)}${koplamp(174, 51.5)}${vlak('M9 46h4.500v15H9z', '#d3271c')}${vlak('M9 51h4.500v3H9z', '#ffb13b')}${vlak('M186 68h6v6h-6z', '#0d151b')}${op}${o.zwaai === false ? flits(116, 37) : svg`${balk(100, o.hoog ? 1 : 7.5, o.hoog ? 24 : 30)}${o.achter === false ? '' : balk(14, o.hoog ? 1 : 7.5, 18)}`}${wiel(43, o.r)}${wiel(154, o.r)}`;
 
-const CABINE = 'M136 78V22Q136 15 143 15H172Q180 15 183 22L190 44Q192 48 192 54V78Z',
-  BAK = 'M8 78V21Q8 17 12 17H134V78Z';
-const luik = (x: number, b: number, h = 31): S => {
+/** Een rolluik met een greep onderaan. */
+const luik = (x: number, b: number, h = 31, y = 24): S => {
   let d = '';
-  for (let y = 28.5; y < 24 + h; y += 4.5) d += `M${x + 1} ${y}h${b - 2}`;
-  return svg`<rect x=${x} y="24" width=${b} height=${h} rx="1.500" fill=${STAAL} />${lijn(d, '#7f8d98', 0.9)}<rect x=${x} y="24" width=${b} height=${h} rx="1.500" fill="none" stroke="#000" opacity=".35" />`;
+  for (let q = y + 4; q < y + h - 4; q += 3.6) d += `M${x + 1} ${q}h${b - 2}`;
+  return svg`<rect x=${x} y=${y} width=${b} height=${h} rx="1.500" fill=${STAAL} />${vlak(`M${x} ${y}h${b}v5h${-b}z`, '#fff', 0.35)}${lijn(d, '#7f8d98', 0.8)}${vlak(`M${x + 1} ${y + h - 4}h${b - 2}v2.600h${2 - b}z`, '#5d6b76')}<rect x=${x} y=${y} width=${b} height=${h} rx="1.500" fill="none" stroke="#000" opacity=".4" />`;
 };
-/** De cabine van een vrachtwagen, met wielen en onderstel. */
-const cabine = (k: string, baan: Baan, r: number, achter: number[]): S =>
-  svg`${lijf('cabine', CABINE, k, 12, 73, baan(58))}${vlak('M140 22h17v24h-17zM161 22h11q4 0 5.500 4L184 46H161z', RUIT)}${vlak('M142 45l9-23h4l-9 23zM164 45l5-22 4 .500L168 45z', '#8fb4cc', 0.42)}${naad('M159 18v55M138.500 18v55')}${greep([151, 51], [173, 51])}<path d="M181 24h7q2 0 2 2v11q0 2-2 2h-4z" fill="#2b3944" stroke="#0a1016" stroke-width=".8" /><path d="M183 58h9v7h-8q-1-3-1-7z" fill="#f7fbff" stroke="#51616d" stroke-width=".8" />${balk(145, 7.5, 28)}${achter.map((x) => wiel(x, r))}${wiel(160, r)}`;
+/** Een rij van `n` rolluiken tussen twee plekken. */
+const luiken = (van: number, tot: number, n: number, h = 31, y = 24): S => {
+  const b = (tot - van - 3 * (n - 1)) / n;
+  return svg`${Array.from({ length: n }, (_, i) => luik(van + i * (b + 3), b, h, y))}`;
+};
+interface Vracht {
+  baan?: Baan;
+  /** straal van de wielen */ r?: number;
+  achter?: number[];
+  voor?: number[];
+  /** hier begint de cabine; hoe verder naar achteren, hoe meer mensen erin passen */ c?: number;
+  /** hier begint het voertuig */ x?: number;
+  /** zoveel hoger op zijn wielen */ til?: number;
+  /** grof profiel op de banden */ grof?: boolean;
+  /** zonder zwaailicht, als er iets overheen komt dat zelf een licht draagt */ kaal?: boolean;
+}
+/** Een wiel met de rand van het spatbord erboven. */
+const as = (x: number, r: number, grof = false): S =>
+  svg`${lijn(`M${x - r - 4.5} ${88 - r + 3}a${r + 4.6} ${r + 4.6} 0 0 1 ${2 * r + 9} 0`, '#0a1016', 3)}${wiel(x, r)}${grof ? svg`<circle cx=${x} cy=${88 - r} r=${r + 0.8} fill="none" stroke="#3a434b" stroke-width="2.600" stroke-dasharray="2.200 2.600" />` : svg``}`;
+/** De cabine van een vrachtwagen. Staat hij verder naar achteren, dan komen er deuren bij voor de ploeg. */
+const cabine = (k: string, o: Vracht): S => {
+  const c = o.c ?? 136,
+    n = c >= 136 ? 0 : c >= 98 ? 1 : 2,
+    b = (148 - c) / (n || 1),
+    dak = n === 2 ? 11 : 14,
+    v = n ? 151 : 141;
+  return svg`${lijf(`cab${c}`, `M${c} 78V${dak + 6}Q${c} ${dak} ${c + 6} ${dak}H171Q178 ${dak} 181 ${dak + 5}L190 43Q192 48 192 54V78Z`, k, dak - 3, 73, (o.baan ?? brand)(58))}${vlak(`M179 ${dak + 5}Q182 ${dak + 5} 183 ${dak + 9}L191.500 45.500H187z`, RUIT)}${vlak(`M${v} 21H174Q176 21 177 23.500L184.500 45H${v}z`, RUIT)}${vlak(`M${v + 4} 45l9-24h7l-9 24zM${v + 18} 45l7-19 2 5-5 14z`, '#8fb4cc', 0.42)}${Array.from(
+    { length: n },
+    (_, i) => svg`${ruit(c + i * b + 4, b - 7, 21, 24)}${greep([c + i * b + 5, 51])}`,
+  )}${naad(`M${n ? 148 : 138.5} 18V73M${Array.from({ length: n }, (_, i) => `${c + i * b + 1.5} 18V73`).join('M')}M186 47V58`)}${greep([v + 1, 51])}${lijn(`M${v - 3} 27v16`, '#dfe8ee', 1.3, 0.8)}<path d="M183 23h6q2 0 2 2v13q0 2-2 2h-4z" fill="#2b3944" stroke="#0a1016" stroke-width=".8" />${vlak('M176 67H194Q196 67 196 69V76Q196 79 193 79H176z', '#2b3944')}${vlak('M184 58h8.500v7H186q-2-2-2-7z', '#f7fbff')}${lijn('M187 60.500h4.500', '#9fd0ff', 1.5)}${vlak('M189 70h5v3h-5z', '#ffd98a')}${o.kaal ? '' : balk(147, dak - 6.5, 26)}`;
+};
+const assen = (o: Vracht, achter: number[]): S =>
+  svg`${[...(o.achter ?? achter), ...(o.voor ?? [160])].map((x) => as(x, o.r ?? 13, o.grof))}`;
+const hoog = (til: number | undefined, t: S): S => (til ? svg`<g transform=${`translate(0 ${-til})`}>${t}</g>` : t);
 /** Een brandweerwagen met een vaste kast. */
-const kast = (k: string, op: S, o: { baan?: Baan; r?: number; achter?: number[] } = {}): S =>
-  svg`${schaduw()}${vlak('M8 72H190V80H8z', '#151d24')}${lijf('bak', BAK, k, 14, 73, (o.baan ?? brand)(58))}${lijn('M135 18v56', '#000', 2.2, 0.5)}${vlak('M8 60h4v9H8z', '#d3271c')}${op}${cabine(k, o.baan ?? brand, o.r ?? 13, o.achter ?? [36])}`;
+const kast = (k: string, op: S, o: Vracht = {}): S => {
+  const x = o.x ?? 8,
+    c = o.c ?? 136;
+  return svg`${schaduw((x + 194) / 2, (200 - x) / 2 - 1)}${vlak(`M${x} 70H190V80H${x}z`, '#151d24')}${hoog(
+    o.til,
+    svg`${lijf(`bak${x}-${c}`, `M${x} 78V20Q${x} 16.500 ${x + 4} 16.500H${c - 1.5}V78Z`, k, 13.5, 73, (o.baan ?? brand)(58))}${vlak(`M${x + 1} 15h${c - x - 3}v3.500h${x + 3 - c}z`, STAAL)}${lijn(`M${c - 0.7} 18v56`, '#0a1016', 2)}${vlak(`M${x} 59h4v10h-4z`, '#d3271c')}${vlak(`M${x} 62.500h4v3h-4z`, '#ffb13b')}${op}${flits(x + 2, 12)}${cabine(k, o)}`,
+  )}${assen(o, [38])}`;
+};
 /** Een vrachtwagen met een losse opbouw. */
-const haak = (k: string, op: S, o: { baan?: Baan; achter?: number[] } = {}): S =>
-  svg`${schaduw()}${vlak('M8 66H190V74H8z', '#26323c')}${vlak('M8 74H190V80H8z', '#151d24')}${vlak('M8 66h4v7H8z', '#d3271c')}${op}${cabine(k, o.baan ?? brand, 13, o.achter ?? [30, 60])}`;
-const LUIKEN = svg`${luik(16, 34)}${luik(54, 34)}${luik(92, 34)}`,
-  LADDER = svg`${lijn('M14 14.500h100M14 9.500h100', '#cfd8df', 1.5)}${lijn('M22 9.500v5M34 9.500v5M46 9.500v5M58 9.500v5M70 9.500v5M82 9.500v5M94 9.500v5M106 9.500v5M26 14.500V18M100 14.500V18', '#cfd8df', 1.2)}`,
-  golf = (x: number, y: number, n: number, k: string): S => lijn(`M${x} ${y}q5-6 10 0${'t10 0'.repeat(n - 1)}`, k, 2.6),
+const haak = (k: string, op: S, o: Vracht = {}): S =>
+  svg`${schaduw()}${vlak('M8 66H190V74H8z', '#33414d')}${lijn('M9 66.500H136', '#6d7b86', 1)}${vlak('M8 74H190V80H8z', '#151d24')}${vlak('M86 70h30v10h-30z', '#4a5762')}${vlak('M86 70h30v2.500h-30z', '#7f8d98')}${vlak('M8 66h4v7H8z', '#d3271c')}${op}${cabine(k, o)}${assen(o, [30, 60])}`;
+/** Een ladder die plat op het dak ligt. */
+const ladder = (van: number, tot: number): S => {
+  let d = '';
+  for (let x = van + 5; x < tot - 2; x += 9) d += `M${x} 7.500v4.500`;
+  return svg`${lijn(`M${van + 8} 12v4M${tot - 12} 12v4`, '#8fa0ac', 2)}${lijn(`M${van} 12H${tot}M${van} 7.500H${tot}`, '#dfe8ee', 1.5)}${lijn(d, '#dfe8ee', 1.2)}`;
+};
+/** De ploeg van een tankautospuit: klein, standaard of groot. */
+type Maat = 45 | 67 | 89;
+const MAAT: Record<Maat, Vracht & { x: number; c: number }> = {
+  45: { x: 34, c: 120, achter: [62] },
+  67: { x: 8, c: 106, achter: [38] },
+  89: { x: 4, c: 78, achter: [36] },
+};
+const luikenVan = (m: Maat): S => luiken(MAAT[m].x + 7, MAAT[m].c - 5, m === 67 ? 3 : 2);
+/** De kleine is korter, dus die schuift op naar het midden. */
+const midden = (m: Maat, t: S): S => (m === 45 ? svg`<g transform="translate(-13 0)">${t}</g>` : t);
+/** Een tankautospuit voor op straat. */
+const spuit = (m: Maat, op: S = svg``): S =>
+  midden(m, kast(R, svg`${luikenVan(m)}${ladder(MAAT[m].x + 12, MAAT[m].c - 4)}${op}`, MAAT[m]));
+/** Hoog op grote wielen, met een beugel voor en een luchthapper naast de cabine. */
+const terrein = (m: Maat): S =>
+  midden(
+    m,
+    svg`${kast(
+      R,
+      svg`${luikenVan(m)}${vlak(`M${MAAT[m].x + 14} 8h24v7h-24z`, '#c99a2e')}${lijn(`M${MAAT[m].x + 22} 8v7M${MAAT[m].x + 30} 8v7`, '#7a5a14', 1.2)}${lijn(`M${MAAT[m].c + 3} 47V9h5`, '#0a1016', 5)}${lijn(`M${MAAT[m].c + 3} 47V9h5`, '#8fa0ac', 2.6)}`,
+      { ...MAAT[m], r: 15.5, til: 5, grof: true },
+    )}${stoot}`,
+  );
+/** Met buizen om de cabine tegen takken, een waterkanon en een tank. */
+const natuur = (m: Maat): S => {
+  const { x, c } = MAAT[m],
+    b = c - x;
+  return midden(
+    m,
+    svg`${kast(
+      R,
+      svg`${vlak(`M${x} 57h${b - 2}v10h${2 - b}z`, G)}${schuin(x + 2, c - 12, 57, 10, R, 14, 7)}${luik(x + 6, 24, 29)}<rect x=${x + 35} y="22" width=${b - 42} height="32" rx="9" fill="#dfe5e9" />${vlak(`M${x + 41} 24.500h${b - 54}q4 1 5 5h${48 - b}q0-4 1-5z`, '#fff', 0.8)}${golf(x + 35 + ((b - 42) % 10) / 2 + 5, 42, Math.floor((b - 42) / 10) - 1, B)}${kanon(x + 34, 15)}`,
+      { ...MAAT[m], r: 15.5, til: 5, grof: true, kaal: true },
+    )}${lijn(`M${c + 2} 72V6H172L181 12 196 44V72M148 6V20M${c + 2} 47H148`, '#0a1016', 3.8)}${lijn(`M${c + 2} 72V6H172L181 12 196 44V72M148 6V20M${c + 2} 47H148`, '#c3ced6', 2.2)}${balk(152, -1.5, 22)}${stoot}`,
+  );
+};
+/** De blusser van een vliegveld: laag glas voorop, dikke banden en een kanon op het dak en op de neus. */
+const crash = (n: 4 | 6 | 8): S => {
+  const x = { 4: 44, 6: 20, 8: 4 }[n],
+    achter = { 4: [70], 6: [44, 78], 8: [26, 58, 120] }[n],
+    K = '#c6d921';
+  return svg`<g transform=${`translate(${-x / 2 + 2} 0)`}>${schaduw((x + 196) / 2, (200 - x) / 2)}${vlak(`M${x + 4} 66H186V78H${x + 4}z`, '#151d24')}${lijf(`crash${n}`, `M${x} 72V28Q${x} 23 ${x + 5} 22L${x + 24} 18H138L144 13H172Q178 13 181 18L195 48Q197 52 197 57V72Z`, K, 10, 68, svg`${vlak('M0 55H200V63H0z', R)}${lijn('M0 53.500H200', W, 1.4)}`)}${vlak('M148 18H165V50H148z', RUIT)}${vlak('M168.500 18h4q3 0 4.500 3L191 50H168.500z', RUIT)}${vlak('M151 50l8-32h4l-8 32zM172 50l5-20 4 8-3 12z', '#8fb4cc', 0.45)}${naad('M145.500 16V68M166.800 16V68')}${greep([148.5, 53.5])}${rooster(x + 6, 20, 30, 18)}${luiken(x + 32, 116, n === 4 ? 1 : n === 6 ? 2 : 3, 26, 26)}${vlak('M120 26h20v26h-20z', '#2b3944')}<circle cx="130" cy="34" r="4" fill="#dfe8ee" />${lijn('M125 44h10M125 48h10', B, 2)}${vlak(`M${x} 56h4v9h-4z`, '#7c120c')}${flits(x + 4, 19)}${balk(148, 6, 22)}${vlak('M112 18v-6h14v6z', '#3a4853')}${lijn('M120 11 138 5', '#cfd8df', 4.5)}${vlak('M137 2l8-2.500 1.500 6-8 2.500z', R)}${vlak('M178 62H197Q199 62 199 64V71Q199 74 196 74H178z', '#2b3944')}${lijn('M187 60 198 55', '#cfd8df', 3.6)}${vlak('M185 63h7v4h-7z', '#f7fbff')}${[...achter, n === 8 ? 152 : 154].map((q) => as(q, 15, true))}</g>`;
+};
+const golf = (x: number, y: number, n: number, k: string): S =>
+    lijn(`M${x} ${y}q5-6 10 0${'t10 0'.repeat(n - 1)}`, k, 2.6),
   kanon = (x: number, y: number): S =>
     svg`${vlak(`M${x} ${y}h9v-6h-9z`, STAAL)}${lijn(`M${x + 4} ${y - 6}l20-5`, '#cfd8df', 3.4)}${vlak(`M${x + 23} ${y - 14}l6-1 1 6-6 1z`, R)}`,
   bel = (l: [number, number, number][]): S =>
@@ -222,15 +306,15 @@ const TEKENING: Record<Rol, S> = {
   ),
   HG: metHond(auto(STATION, W, politie, rooster(21, 39, 28.5, 15.5))),
   OVDP: auto(SEDAN, W, politie, svg`${vlak('M98 54h38v10H98z', R)}${lijn('M102 59h30', '#fff', 1.6)}`),
-  TS: kast(R, svg`${LUIKEN}${LADDER}`),
+  TS: spuit(67),
   HW: haak(
     R,
-    svg`${vlak('M10 56H132V66H10z', R)}${vlak('M36 40h22l4 16H32z', '#dfe5e9')}<circle cx="47" cy="44" r="6" fill="#3a4853" />${lijn('M46 40 150 8M46 34 150 2', '#cfd8df', 2.6)}${lijn('M58 36.500v-6M74 31.500v-6M90 26.500v-6M106 21.700v-6M122 16.800v-6M138 12v-6', '#cfd8df', 1.6)}${vlak('M150-2h24v11h-24z', '#e8eef2')}${lijn('M150-2v-6h24v6M162-8v6', '#cfd8df', 1.6)}`,
-    { achter: [38] },
+    svg`${vlak('M10 46H132V66H10z', R)}${vlak('M10 60H132v3H10z', W)}${luiken(46, 128, 3, 12, 47)}${vlak('M98 40h28l3 6H95z', '#3a4853')}${vlak('M102 26h20v15h-20z', '#dfe5e9')}${lijn('M112 30 26 16', '#8fa0ac', 9)}${lijn('M112 29.500 26 15.500', W, 6.5)}${lijn('M106 32 34 20.300', R, 2)}<circle cx="112" cy="31" r="5" fill="#3a4853" /><circle cx="112" cy="31" r="1.800" fill="#dfe8ee" />${lijn('M26 16v14', '#8fa0ac', 4)}${vlak('M12 28h26v14H12z', '#e8eef2')}${schuin(12, 30, 36, 6, R, 9, 5)}${lijn('M12 28V18h26v10M12 23h26M20.500 18v10M29.500 18v10', '#cfd8df', 1.6)}`,
+    { achter: [30, 60] },
   ),
   HV: kast(
     R,
-    svg`${LUIKEN}${vlak('M20 11h14v6H20z', '#3a4853')}${lijn('M27 11 92 4 116 12', '#f0b429', 5)}${lijn('M116 13v4', '#cfd8df', 1.6)}`,
+    svg`${luiken(16, 131, 3)}${vlak('M20 11h14v6H20z', '#3a4853')}${lijn('M27 11 92 4 116 12', '#f0b429', 5)}${lijn('M116 13v4', '#cfd8df', 1.6)}`,
   ),
   WO: bus(
     R,
@@ -282,22 +366,28 @@ const RUITEN = svg`${ruit(16, 38)}${ruit(62, 38)}`;
 /** Wat er anders uitziet dan de gewone soort. */
 const SOORT: Record<Uitvoering, S> = {
   SI: bus(R, brand, svg`${luik(16, 38, 24)}${luik(62, 38, 24)}`, { achter: false }),
-  TT: kast(R, svg`${LUIKEN}${LADDER}${stoot}`, { r: 16, achter: [38] }),
-  NB: kast('#c98a16', svg`${luik(16, 34)}${luik(54, 34)}${luik(92, 34)}${kanon(60, 17)}${stoot}`, {
-    r: 16,
-    achter: [38],
-  }),
-  CT: kast(
-    '#9fbf1f',
-    svg`${luik(16, 34)}${luik(54, 34)}${vlak('M94 28h34v22H94z', '#dfe5e9')}${golf(99, 41, 2, B)}${kanon(100, 17)}`,
-    {
-      r: 15,
-      achter: [30, 66],
-    },
-  ),
+  TK: spuit(45),
+  TX: spuit(89),
+  TT: terrein(67),
+  RK: terrein(45),
+  RX: terrein(89),
+  NB: natuur(67),
+  NK: natuur(45),
+  NX: natuur(89),
+  CT: crash(6),
+  CK: crash(4),
+  CX: crash(8),
   AL: haak(
     R,
-    svg`${vlak('M10 48H132V66H10z', R)}${vlak('M10 58H132v5H10z', W)}${vlak('M22 28h22l4 20H18z', '#dfe5e9')}${lijn('M14 24H186M14 16H186M20 20H180', '#cfd8df', 2)}${lijn('M24 24v-8M38 24v-8M52 24v-8M66 24v-8M80 24v-8M94 24v-8M108 24v-8M122 24v-8M136 24v-8', '#cfd8df', 1.5)}`,
+    svg`${vlak('M10 46H132V66H10z', R)}${vlak('M10 60H132v3H10z', W)}${luiken(58, 128, 3, 12, 47)}${vlak('M16 40h34l4 6H12z', '#3a4853')}${vlak('M20 22h24l3 18H18z', '#dfe5e9')}${vlak('M49 30h13v14H49z', '#dfe5e9')}${vlak('M51.500 32h8v6h-8z', RUIT)}${lijn('M12 21 178 1M13 13.500 178-6.500', '#6d7b86', 3.4)}${lijn('M12 21 178 1M13 13.500 178-6.500', '#e8eef2', 2)}${lijn(
+      Array.from({ length: 13 }, (_, i) => {
+        const x = 18 + i * 12.5,
+          y = 20.3 - i * 1.506;
+        return `M${x} ${y}l6.250-8.200 6.250 6.700`;
+      }).join(''),
+      '#cfd8df',
+      1.4,
+    )}<circle cx="32" cy="23" r="4.500" fill="#3a4853" />${vlak('M178-9h17V6h-17z', '#e8eef2')}${vlak('M178 1h17v5h-17z', R)}${lijn('M178-9v-7h17v7M186.500-16v7', '#cfd8df', 1.6)}`,
     { achter: [38] },
   ),
   WB: haak(
@@ -317,11 +407,13 @@ const SOORT: Record<Uitvoering, S> = {
   ),
   HT: kast(
     R,
-    svg`${LUIKEN}${lijn('M118 17V-2', '#cfd8df', 3)}${vlak('M106-6h24v6h-24z', '#ffe9a8')}${lijn('M112-3h12', '#fff', 2.4)}${vlak('M20 11h60v6H20z', '#f0b429')}`,
+    svg`${luikenVan(67)}${lijn('M92 16V-2', '#cfd8df', 3)}${vlak('M80-6h24v6h-24z', '#ffe9a8')}${lijn('M86-3h12', '#fff', 2.4)}${vlak('M18 8h52v7H18z', '#f0b429')}${lijn('M30 8v7M58 8v7', '#8a6412', 1.4)}`,
+    MAAT[67],
   ),
   OR: kast(
     R,
-    svg`${luik(16, 34)}${luik(54, 34)}${boei(110, 38)}<path d="M20 9H96L112 4Q108 17 96 17H28Q20 17 20 9z" fill="#e2661a" stroke=${RUIT} stroke-width=".8" />`,
+    svg`${luiken(15, 74, 2)}${boei(89, 39)}<path d="M16 7H82L98 2Q94 15 82 15H24Q16 15 16 7z" fill="#e2661a" stroke=${RUIT} stroke-width=".8" />`,
+    MAAT[67],
   ),
   MO: motor(W, B),
   WA: auto(KLEIN, W, politie),
@@ -424,9 +516,9 @@ const beeld = (t: S): S =>
   svg`<svg class="wagen" viewBox="0 0 200 100" width="64" height="32" aria-hidden="true">${t}</svg>`;
 /** Foto's die niet laden. Daarvoor komt de tekening terug. */
 const kapot = new Set<string>();
-/** Koos het beheer een eigen foto, dan die, en anders de tekening. */
+/** Koos het beheer een eigen foto en staan foto's aan, dan die, en anders de tekening. */
 const plaatje = (k: Naamsleutel, t: S): S => {
-  const id = regels().fotos?.[k];
+  const id = plus().fotoAan ? regels().fotos?.[k] : undefined;
   return id && !kapot.has(id)
     ? html`<img class="wagen" src=${`/api/wagenfoto/${id}`} alt="" width="64" height="32" @error=${() => {
         kapot.add(id);

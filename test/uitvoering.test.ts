@@ -83,7 +83,7 @@ describe('uitvoeringen van voertuigen', () => {
     zet({ NBWater: 7000, NBPrijs: 100, NBPloeg: 6, NBUitruk: 33, ploegTS: 6, ploegHG: 2, ploegWO: 1 });
     expect(liters({ rol: 'TS', type: 'NB' })).toBe(7000);
     expect(wagenPrijs(k, 'TS', NU, 'NB')).toBe(100);
-    expect(wagenEis('TS', 'NB')).toMatchObject({ bemand: 6, uitruk: 33, naam: 'Natuurbrandwagen' });
+    expect(wagenEis('TS', 'NB')).toMatchObject({ bemand: 6, uitruk: 33, naam: 'Tankautospuit natuurbrand 6/7' });
     expect(wagenEis('TS').bemand).toBe(6);
     // Wie alleen met opgeleide mensen rijdt, houdt dat. En er zijn nooit meer opgeleiden nodig dan er plek is.
     expect(wagenEis('HG')).toMatchObject({ bemand: 2, met: 2 });
@@ -102,8 +102,8 @@ describe('uitvoeringen van voertuigen', () => {
       w = k.wagens.find((x) => x.rol === 'TS')!,
       n = (q: Korps): number => bemanning(q).get(w.id)!.mensen.length;
     for (let i = 0; i < 12; i++) k = goed(k, { d: 'aanname', dienst: 'br', id: BASIS_AANNAME, post: br });
-    expect(n(k)).toBe(6);
-    expect(inDienst([w], NL, k)[0].extra).toBe(2);
+    expect(n(k)).toBe(7);
+    expect(inDienst([w], NL, k)[0].extra).toBe(3);
     zet({ plekTS: 4 });
     expect(n(k)).toBe(4);
     expect(inDienst([w], NL, k)[0].extra).toBeUndefined();
@@ -125,7 +125,7 @@ describe('uitvoeringen van voertuigen', () => {
   it('het maximum mag niet onder het minimum, en extra handen maken het werk korter', () => {
     expect(plusFout({ ploegTS: 5, plekTS: 4 })).toMatch(/minimum van 5/);
     expect(keurPlus({ ploegTS: 5, plekTS: 5 })).toEqual({ ploegTS: 5, plekTS: 5 });
-    expect(plusFout({ NBPloeg: 7 })).toMatch(/Natuurbrandwagen/);
+    expect(plusFout({ NBPloeg: 8 })).toMatch(/Tankautospuit natuurbrand/);
     const u = doeRegels(regels(), { d: 'plus', plus: { ploegTS: 5, plekTS: 4 } }, NL, {} as never, NU, 'n');
     expect(u).toHaveProperty('fout');
     expect(handenMaal([{ rol: 'TS' }])).toBe(1);
@@ -136,13 +136,27 @@ describe('uitvoeringen van voertuigen', () => {
     zet({ ploegSnel: 0 });
     expect(handenMaal([{ rol: 'TS', extra: 5 }])).toBe(1);
   });
+  it('een grotere tankautospuit neemt meer mensen mee, en een kleine is eerder weg', () => {
+    for (const [klein, midden, groot] of [
+      ['TK', undefined, 'TX'],
+      ['RK', 'TT', 'RX'],
+      ['NK', 'NB', 'NX'],
+    ] as const) {
+      const [a, b, c] = [klein, midden, groot].map((t) => wagenEis('TS', t));
+      expect([a, b, c].map((x) => x.plek)).toEqual([5, 7, 9]);
+      expect(a.prijs).toBeLessThan(b.prijs);
+      expect(b.prijs).toBeLessThan(c.prijs);
+      expect(a.uitruk).toBeLessThan(b.uitruk);
+      expect(b.uitruk).toBeLessThan(c.uitruk);
+    }
+  });
   it('gaat mee de dienst in, met naam en tank', () => {
     const k = korps(),
       w = k.wagens.find((x) => x.rol === 'TS')!;
     w.type = 'NB';
     const v: Vast = inDienst(k.wagens, NL, k).find((x) => x.id === w.id)!;
     expect(v).toMatchObject({ rol: 'TS', type: 'NB' });
-    expect(v.naam).toMatch(/^Natuurbrandwagen /);
+    expect(v.naam).toMatch(/^Tankautospuit natuurbrand 6\/7 /);
     expect(waterTekst(v)).toBe('4.000 liter');
   });
   it('slangen en pompen maken meer van het water dat er is, maar zijn zelf geen water', () => {
@@ -156,7 +170,10 @@ describe('uitvoeringen van voertuigen', () => {
     expect(waterMaal({} as never, m, ['TS', { rol: 'TS', type: 'NB' }])).toBe(1);
   });
   it('elke uitvoering hoort bij een voertuig dat er al is, en heeft een eigen naam en roepnummer', () => {
-    expect(uitvoeringenVan('TS')).toEqual(['SI', 'TT', 'NB', 'CT', 'HT', 'OR']);
+    expect(uitvoeringenVan('TS')).toEqual([
+      ...['TK', 'TX', 'SI', 'RK', 'TT', 'RX', 'NK', 'NB', 'NX', 'CK', 'CT', 'CX'],
+      ...['HT', 'OR'],
+    ]);
     expect(uitvoeringenVan('HEP')).toEqual([]);
     const l = Object.values(UITVOERING);
     expect(new Set([...l.map((x) => x.naam), ...Object.values(ROL)]).size).toBe(l.length + Object.keys(ROL).length);

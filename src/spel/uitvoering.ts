@@ -4,7 +4,10 @@ import type { Spec } from './korps';
 import type { Wagensoort } from './route';
 
 /** Een andere uitvoering van een voertuig. Hij telt bij een melding als zijn gewone soort (`rol`), maar heeft een eigen tank, ploeg, prijs en tijd. De sleutels staan in opgeslagen korpsen en diensten; nooit wijzigen. */
-export type Natte = 'SI' | 'TT' | 'NB' | 'CT' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT' | 'OR';
+export type Natte =
+  'SI' | 'TT' | 'NB' | 'AL' | 'WB' | 'SL' | 'DP' | 'HT' | 'OR' | 'TK' | 'TX' | 'RK' | 'RX' | 'NK' | 'NX' | Crash;
+/** Crashtenders hebben water en schuim. */
+export type Crash = 'CT' | 'CK' | 'CX';
 /** Voertuigen van de politie en de marechaussee. */
 export type Ziek = 'IC' | 'TA' | 'GB';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
@@ -39,6 +42,30 @@ export interface Uitvoerdata {
   };
 }
 export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
+  TK: {
+    rol: 'TS',
+    naam: 'Tankautospuit 4/5',
+    kort: 'TSK',
+    uitleg: 'Kleiner en sneller weg, met minder water.',
+    prijs: 17000,
+    water: 1500,
+    meer: 0,
+    bemand: 4,
+    plek: 5,
+    uitruk: 75,
+  },
+  TX: {
+    rol: 'TS',
+    naam: 'Tankautospuit 8/9',
+    kort: 'TSG',
+    uitleg: 'Neemt de meeste mensen mee.',
+    prijs: 25000,
+    water: 2000,
+    meer: 0,
+    bemand: 4,
+    plek: 9,
+    uitruk: 95,
+  },
   SI: {
     rol: 'TS',
     naam: 'Snelle blusauto',
@@ -51,42 +78,116 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     plek: 3,
     uitruk: 60,
   },
+  RK: {
+    rol: 'TS',
+    naam: 'Tankautospuit terrein 4/5',
+    kort: 'TSTK',
+    uitleg: 'Kleiner en sneller weg, en minder last van gladheid en regen.',
+    prijs: 22000,
+    water: 2000,
+    meer: 0,
+    bemand: 4,
+    plek: 5,
+    uitruk: 75,
+    terrein: true,
+  },
   TT: {
     rol: 'TS',
-    naam: 'Terreinspuit',
+    naam: 'Tankautospuit terrein 6/7',
     kort: 'TST',
     uitleg: 'Een grotere tank, en minder last van gladheid en regen.',
     prijs: 26000,
     water: 3000,
     meer: 0,
     bemand: 4,
-    plek: 6,
+    plek: 7,
     uitruk: 90,
     terrein: true,
   },
+  RX: {
+    rol: 'TS',
+    naam: 'Tankautospuit terrein 8/9',
+    kort: 'TSTG',
+    uitleg: 'Neemt veel mensen mee, en heeft minder last van gladheid en regen.',
+    prijs: 31000,
+    water: 3000,
+    meer: 0,
+    bemand: 4,
+    plek: 9,
+    uitruk: 95,
+    terrein: true,
+  },
+  NK: {
+    rol: 'TS',
+    naam: 'Tankautospuit natuurbrand 4/5',
+    kort: 'NBK',
+    uitleg: 'Kleiner en sneller weg, met veel water voor een natuurbrand.',
+    prijs: 28000,
+    water: 3000,
+    meer: 0,
+    bemand: 4,
+    plek: 5,
+    uitruk: 75,
+  },
   NB: {
     rol: 'TS',
-    naam: 'Natuurbrandwagen',
+    naam: 'Tankautospuit natuurbrand 6/7',
     kort: 'NB',
     uitleg: 'Neemt veel water mee, handig bij een natuurbrand.',
     prijs: 32000,
     water: 4000,
     meer: 0,
     bemand: 4,
-    plek: 6,
+    plek: 7,
     uitruk: 90,
+  },
+  NX: {
+    rol: 'TS',
+    naam: 'Tankautospuit natuurbrand 8/9',
+    kort: 'NBG',
+    uitleg: 'Neemt veel water en veel mensen mee naar een natuurbrand.',
+    prijs: 38000,
+    water: 4000,
+    meer: 0,
+    bemand: 4,
+    plek: 9,
+    uitruk: 95,
+  },
+  CK: {
+    rol: 'TS',
+    naam: 'Crashtender 4x4',
+    kort: 'CTK',
+    uitleg: 'Een kleinere blusser van een vliegveld, met water en schuim.',
+    prijs: 55000,
+    water: 6000,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 65,
   },
   CT: {
     rol: 'TS',
-    naam: 'Crashtender',
+    naam: 'Crashtender 6x6',
     kort: 'CT',
-    uitleg: 'De grote blusser van een vliegveld.',
+    uitleg: 'De grote blusser van een vliegveld, met water en schuim.',
     prijs: 75000,
     water: 10000,
     meer: 0,
     bemand: 3,
     plek: 4,
     uitruk: 75,
+  },
+  CX: {
+    rol: 'TS',
+    naam: 'Crashtender 8x8',
+    kort: 'CTG',
+    uitleg: 'De grootste blusser van een vliegveld, met water en schuim.',
+    prijs: 98000,
+    water: 13000,
+    meer: 0,
+    bemand: 3,
+    plek: 4,
+    uitruk: 85,
   },
   AL: {
     rol: 'HW',
@@ -580,6 +681,7 @@ export const isMotor = (v: Soortig): boolean =>
 /** Zoveel verdachten passen er gewoon in. Alleen politie neemt ze mee. */
 export const gewoonCel = (v: Soortig): number =>
   data(v)?.cel ?? (['NH', 'VK'].includes(typeof v === 'string' ? v : v.rol) ? 1 : 0);
+export const isCrash = (u: Uitvoering): u is Crash => u === 'CT' || u === 'CK' || u === 'CX';
 export const isSteun = (u: Uitvoering): u is Steun => !!UITVOERING[u].steun;
 export const isZiek = (u: Uitvoering): u is Ziek => UITVOERING[u].rol === 'AMB';
 /** Wie te paard gaat, zit er alleen op: zoveel mensen, zoveel paarden. */

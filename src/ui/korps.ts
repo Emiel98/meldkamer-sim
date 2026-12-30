@@ -1,4 +1,4 @@
-import { breekbaar, klein } from '../spel/namen';
+import { breekbaar, eigenNaam, klein } from '../spel/namen';
 import { meeTekst } from '../spel/meenemen';
 import { HANG, HANGERS } from '../spel/aanhanger';
 import { VAK, VAKKEN } from '../spel/vak';
@@ -1321,6 +1321,9 @@ function dronevak(k: Korps): TemplateResult | typeof nothing {
         : nothing
   }</div></section>`;
 }
+/** In de winkel staat bij de standaard tankautospuit ook hoeveel mensen erin passen, net als bij de andere. */
+const winkelnaam = (r: Rol, type?: Uitvoering): string =>
+  `${wagenEis(r, type).naam}${r === 'TS' && !type && !eigenNaam('TS') ? ' 6/7' : ''}`;
 const duurKort = (s: number): string => (s < 90 ? `${s} seconden` : `${Math.round(s / 60)} minuten`);
 function wagentab(k: Korps, n: Nederland): TemplateResult {
   const bez = bemanning(k),
@@ -1360,8 +1363,12 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
       ${((): TemplateResult => {
         const soorten = rollen
           .flatMap((r): [Rol, Uitvoering | undefined][] => [
+            // Bij de tankautospuiten staat de kleinste vooraan.
+            ...(r === 'TS' ? ([[r, 'TK']] as [Rol, Uitvoering][]) : []),
             [r, undefined],
-            ...uitvoeringenVan(r).map((u): [Rol, Uitvoering] => [r, u]),
+            ...uitvoeringenVan(r)
+              .filter((u) => u !== 'TK')
+              .map((u): [Rol, Uitvoering] => [r, u]),
           ])
           .filter(([r, u]) => koopbaar(r, u) && isKmar(u) === km);
         if (!soorten.length) return html`<p class="in2">Er is nu niets te koop.</p>`;
@@ -1379,7 +1386,7 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
               wacht = nogTot(k, r),
               nee = vol(k, 'wagen', !magGratis(r, type));
-            return html`<article>${al ? html`<b class="albezit">${ic.ok}Je hebt er ${al}</b>` : nothing}${tekening(r, type)}<h3>${breekbaar(x.naam)}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : ''}${bouw === undefined ? '' : ' Heeft een helikopterplatform nodig.'}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
+            return html`<article>${al ? html`<b class="albezit">${ic.ok}Je hebt er ${al}</b>` : nothing}${tekening(r, type)}<h3>${breekbaar(winkelnaam(r, type))}</h3><p>${ploegTekst(x, type)}${x.spec ? html`, ${x.met === x.bemand ? '' : `${x.met} `}met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}` : nothing}.${type ? ` ${UITVOERING[type].uitleg}` : r === 'TS' ? ' De standaard voor elke brand.' : ''}${bouw === undefined ? '' : ' Heeft een helikopterplatform nodig.'}${water ? html`<b class="water">${ic.water}${water}</b>` : nothing}${mee ? html`<b class="water">${ic.mens}${mee}</b>` : nothing}</p>${
               wacht
                 ? html`<p class="klein">Vrij na nog ${wacht} betaalde ${wacht === 1 ? 'melding' : 'meldingen'}.</p>`
                 : p && bouw !== undefined

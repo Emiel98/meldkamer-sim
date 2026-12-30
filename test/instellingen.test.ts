@@ -173,7 +173,7 @@ describe('nakijken voordat het bewaard wordt', () => {
     wijzigingen(oud, { ...oud, plus: { ...oud.plus, ...plus } }, GEWOON);
   it('laat zien wat er verandert, met de oude en de nieuwe waarde', () => {
     expect(zet({})).toEqual([]);
-    expect(zet({ plekTS: 7 })).toEqual([{ naam: 'Tankautospuit: maximaal aantal mensen', oud: '6', nu: '7' }]);
+    expect(zet({ plekTS: 8 })).toEqual([{ naam: 'Tankautospuit: maximaal aantal mensen', oud: '7', nu: '8' }]);
   });
   it('waarschuwt bij een sprong die op een typefout lijkt', () => {
     const vreemd = (plus: Record<string, number>, oud?: Regels): boolean => zet(plus, oud).some((x) => x.opvallend);
@@ -191,7 +191,7 @@ describe('nakijken voordat het bewaard wordt', () => {
   });
   it('laat per voertuig hooguit twee mensen meer toe dan gewoon', () => {
     expect([PLUSVELDEN.plekTS.max, PLUSVELDEN.PBPlek.max, PLUSVELDEN.PBCel.max, PLUSVELDEN.patAMB.max]).toEqual([
-      8, 8, 4, 3,
+      9, 8, 4, 3,
     ]);
     expect(keurPlus({ PBCel: 9 })).toMatchObject({ fout: expect.stringMatching(/kies 0 tot 4/) });
   });

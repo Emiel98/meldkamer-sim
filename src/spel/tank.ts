@@ -1,5 +1,5 @@
 import { plus } from './regels';
-import { isNat, type Soortig } from './uitvoering';
+import { isCrash, isNat, type Soortig } from './uitvoering';
 
 /** Wat er aan water in een voertuig zit. Alles is in te stellen bij Acties, Extra, Voertuigen. */
 export type Bron = Soortig;
@@ -40,7 +40,7 @@ export function schuim(b: Bron): number {
   const { rol, type, hang } = deel(b),
     p = plus();
   return (
-    (type === 'CT' ? p.CTSchuim : type === 'SH' ? p.SHSchuim : rol === 'SB' && !type ? p.schuimSB : 0) +
+    (type && isCrash(type) ? p[`${type}Schuim`] : type === 'SH' ? p.SHSchuim : rol === 'SB' && !type ? p.schuimSB : 0) +
     (hang === 'SA' ? p.SASchuim : 0)
   );
 }

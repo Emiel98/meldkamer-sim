@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { MAXFOTO, naamVan, type Naamsleutel } from '../spel/namen';
-import { regels } from '../spel/regels';
+import { plus, regels } from '../spel/regels';
 import { zonderWit } from '../spel/zonderwit';
 import { beheer, LATENLOS } from './beheer';
 import { doe, regel } from './beheer-delen';
@@ -116,7 +116,7 @@ async function bewaar(q: Werk): Promise<void> {
 export function fotoveld(k: Naamsleutel, plaatje: TemplateResult): TemplateResult {
   const eigen = !!regels().fotos?.[k],
     [van, tekst] = fout.split('|');
-  return html`<div class="prijsveld fotoveld">${plaatje}<span>Plaatje<small>${eigen ? 'Nu een eigen foto.' : 'Nu de tekening van het spel.'}</small></span><div class="fotoknoppen"><label class="knop">${eigen ? 'Andere foto' : 'Kies een foto'}<input class="wis" type="file" accept="image/png,image/jpeg,image/webp" ?disabled=${beheer.bezig} @change=${(e: Event) => void kies(k, e)} /></label>${
+  return html`<div class="prijsveld fotoveld">${plaatje}<span>Plaatje<small>${!eigen ? 'Nu de tekening van het spel.' : plus().fotoAan ? 'Nu een eigen foto.' : "Er is een foto, maar foto's staan uit. Nu zie je de tekening."}</small></span><div class="fotoknoppen"><label class="knop">${eigen ? 'Andere foto' : 'Kies een foto'}<input class="wis" type="file" accept="image/png,image/jpeg,image/webp" ?disabled=${beheer.bezig} @change=${(e: Event) => void kies(k, e)} /></label>${
     eigen
       ? html`<button class="knop" ?disabled=${beheer.bezig} @click=${() => void regel({ d: 'foto', w: k, foto: '' })}>Terug naar tekening</button>`
       : nothing

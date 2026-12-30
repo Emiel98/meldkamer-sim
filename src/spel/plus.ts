@@ -40,6 +40,7 @@ export const PLUSBLAD: Record<Plusblad, string> = {
 };
 export type Plusgroep =
   | 'plan'
+  | 'foto'
   | 'team'
   | 'vak'
   | 'delen'
@@ -139,6 +140,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   naam: {
     naam: 'Eigen roepnummers',
     uitleg: 'Een speler geeft een voertuig een eigen nummer, zoals PO 06-01.',
+    blad: 'voertuigen',
+  },
+  foto: {
+    naam: "Foto's van voertuigen",
+    uitleg: "Zelf gekozen foto's in plaats van de tekeningen van het spel. Ze blijven bewaard als je dit uitzet.",
     blad: 'voertuigen',
   },
   plan: {
@@ -292,7 +298,7 @@ export const PLEK: Record<Rol, number> = {
   VK: 3,
   HG: 2,
   OVDP: 2,
-  TS: 6,
+  TS: 7,
   HW: 3,
   HV: 4,
   WO: 6,
@@ -377,6 +383,7 @@ export const PLUSVELD = {
     heliSnel: getal('Helikopter: sneller klaar', 'Als de speler alles heeft doorgegeven.', '%', 20, 0, 80),
   },
   naam: { naamAan: aan('Roepnummer aanpassen', 'Uit: wie al een eigen nummer koos, houdt het.') },
+  foto: { fotoAan: aan("Foto's gebruiken", 'Uit: overal de tekeningen van het spel.') },
   extern: {
     externAan: aan('Extern opleiden', 'Uit: eerst een eigen centrum kopen.'),
     externPrijs: getal('Extern: prijs per persoon', 'Vergeleken met een eigen centrum.', '%', 200, 10, 1000),
@@ -558,7 +565,9 @@ export const PLUSVELD = {
   },
   tank: {
     schuimSB: getal('Schuim in een schuimblusvoertuig', 'Zoveel heeft hij bij zich.', 'liter', 3000, 0, 20000),
-    CTSchuim: getal('Schuim in een crashtender', 'Zoveel heeft hij bij zich.', 'liter', 800, 0, 20000),
+    CKSchuim: getal('Schuim in een crashtender 4x4', 'Zoveel heeft hij bij zich.', 'liter', 600, 0, 20000),
+    CTSchuim: getal('Schuim in een crashtender 6x6', 'Zoveel heeft hij bij zich.', 'liter', 800, 0, 20000),
+    CXSchuim: getal('Schuim in een crashtender 8x8', 'Zoveel heeft hij bij zich.', 'liter', 1600, 0, 20000),
     SHSchuim: getal('Schuim in een schuimbak', 'Zoveel heeft hij bij zich.', 'liter', 8000, 0, 20000),
     SASchuim: getal('Schuim in een schuimaanhanger', 'Zoveel zit erin.', 'liter', 1000, 0, 20000),
     waterTS: getal('In een tankautospuit', 'Zoveel heeft hij bij zich.', 'liter', 2000, 500, 20000),

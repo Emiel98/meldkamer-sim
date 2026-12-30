@@ -20,14 +20,16 @@ describe('schuim en gevaarlijke stoffen', () => {
     const l = [
       { rol: 'SB' },
       { rol: 'SB', type: 'SH' },
+      { rol: 'TS', type: 'CK' },
       { rol: 'TS', type: 'CT' },
+      { rol: 'TS', type: 'CX' },
       { rol: 'TS', hang: 'SA' },
       'TS',
     ] as const;
-    expect(l.map((x) => schuim(x))).toEqual([3000, 8000, 800, 1000, 0]);
+    expect(l.map((x) => schuim(x))).toEqual([3000, 8000, 600, 800, 1600, 1000, 0]);
     expect(waterTekst({ rol: 'SB' })).toMatch(/3\.000 liter schuim/);
-    zet({ schuimSB: 500, CTSchuim: 0 });
-    expect(schuimSom([...l])).toBe(9500);
+    zet({ schuimSB: 500, CTSchuim: 0, CXSchuim: 0 });
+    expect(schuimSom([...l])).toBe(10100);
   });
   it('zonder schuim of meting duurt het langer, en uit is uit', () => {
     zet();
