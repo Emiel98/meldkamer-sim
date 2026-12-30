@@ -34,6 +34,9 @@ export type Ziek = 'IC' | 'TA' | 'GB' | 'MD';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BT' | 'TW' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
 /** Maken een inzet sneller, zie `steun.ts`. */
 export type Steun =
+  | 'VZ'
+  | 'LV'
+  | 'BK'
   | 'EH'
   | 'TV'
   | 'ER'
@@ -67,7 +70,7 @@ export type Steun =
 /** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht, veel gewonden, een natuurbrand of een instorting. */
 export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond' | 'natuur' | 'puin' | 'bom';
 /** De bakken voor een haakarmvoertuig. */
-export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC' | 'BN' | 'HS';
+export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC' | 'BN' | 'HS' | 'BK';
 export type Uitvoering =
   | Bak
   | 'UV'
@@ -1147,6 +1150,52 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     spec: 'sth',
     met: 2,
   },
+  VZ: {
+    rol: 'HV',
+    naam: 'Verzorgingsvoertuig',
+    kort: 'VZV',
+    uitleg: 'Brengt eten, drinken en een droge plek voor de ploegen. Zo houden ze een lange inzet vol.',
+    prijs: 9000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 4,
+    uitruk: 240,
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 5, vanaf: 3, bij: 'br' },
+  },
+  BK: {
+    rol: 'HV',
+    naam: 'Haakarmbak verzorging',
+    kort: 'HBV',
+    uitleg: 'Met een keuken en banken. Doet hetzelfde als een verzorgingsvoertuig.',
+    prijs: 5000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 240,
+    los: true,
+    bak: true,
+    rijdt: 'zwaar',
+    steun: { snel: 5, vanaf: 3, bij: 'br' },
+  },
+  LV: {
+    rol: 'HV',
+    naam: 'Logistiek voertuig',
+    kort: 'LOG',
+    uitleg: 'Een vrachtwagen met laadklep. Brengt rolcontainers met slangen, pompen en schone pakken.',
+    prijs: 12000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 180,
+    los: true,
+    rijdt: 'zwaar',
+    steun: { snel: 10, vanaf: 3, bij: 'vuur' },
+  },
   UT: {
     rol: 'TS',
     naam: 'Tankautospuit USAR',
@@ -1595,7 +1644,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
 export const UITVOERINGEN = Object.keys(UITVOERING) as Uitvoering[];
 export const isUitvoering = (v: unknown): v is Uitvoering => typeof v === 'string' && Object.hasOwn(UITVOERING, v);
 /** De bakken, in de volgorde van het scherm. */
-export const BAKKEN: Bak[] = ['WB', 'SH', 'BS', 'BP', 'BH', 'BA', 'BC', 'BN', 'HS'];
+export const BAKKEN: Bak[] = ['WB', 'SH', 'BS', 'BP', 'BH', 'BA', 'BC', 'BN', 'HS', 'BK'];
 export const isBak = (v: unknown): v is Bak => BAKKEN.includes(v as Bak);
 /** Een haakarmvoertuig, met of zonder bak. Zijn uitvoering is de bak die erop staat. */
 export const isHaakarm = (v: { type?: Uitvoering }): boolean => v.type === 'HA' || isBak(v.type);

@@ -709,6 +709,25 @@ const SOORT: Record<Uitvoering, S> = {
     { kaal: true },
   ),
   UQ: quad(R, W),
+  // De zijklep staat open: een toonbank met een pan soep, bekers en een luifel.
+  VZ: bus(
+    R,
+    brand,
+    svg`${vlak('M16 28H84V53H16z', '#2b3843')}${vlak('M16 28H84V32H16z', '#ffd9a0')}${vlak('M42 40H58V51H42z', '#cfd8df')}${lijn('M40 40H60M50 39V37', '#8fa0ac', 2.2)}${lijn('M45 34q-3-3 0-6M51 34q-3-3 0-6', '#fff', 1.6, 0.7)}${vlak('M22 44h7l-1 7h-5zM31 44h7l-1 7h-5zM66 44h7l-1 7h-5z', W)}${vlak('M12 51H88V55H12z', '#c98d4b')}${[0, 1, 2, 3, 4, 5].map((n) => vlak(`M${12 + n * 13} 19h13l-2 9h-13z`, n % 2 ? W : O))}`,
+    { achter: false, hoog: true },
+  ),
+  BK: losseBak(
+    R,
+    svg`${vlak('M16 26H96V56H16z', '#2b3843')}${vlak('M16 26H96V30H16z', '#ffd9a0')}${vlak('M24 40H42V54H24z', '#cfd8df')}${lijn('M22 40H44M33 39V37', '#8fa0ac', 2.2)}${lijn('M28 35q-3-3 0-6M35 35q-3-3 0-6', '#fff', 1.6, 0.7)}${lijn('M52 45H90M56 45V55M86 45V55', '#c98d4b', 3)}${vlak('M58 36h7l-1 7h-5zM70 36h7l-1 7h-5z', W)}${luik(100, 18, 32, 25)}`,
+  ),
+  // Zonder zijwand, zodat je de rolcontainers ziet staan. Achter hangt de laadklep.
+  LV: kast(
+    R,
+    svg`${vlak('M16 20H124V60H16z', '#22303b')}${[20, 55, 90].map(
+      (x, n) =>
+        svg`${vlak(`M${x} 27h30v27H${x}z`, [B, O, '#5aa777'][n])}${lijn(`M${x} 27h30v27H${x}zM${x + 10} 27v27M${x + 20} 27v27M${x} 40h30`, '#dfe5e9', 1.8)}<circle cx=${x + 6} cy="57" r="2.800" fill="#dfe5e9" /><circle cx=${x + 24} cy="57" r="2.800" fill="#dfe5e9" />`,
+    )}${vlak('M4 66h14v4H4z', '#8fa0ac')}${lijn('M10 44V66', '#8fa0ac', 3)}`,
+  ),
   EA: auto(HOOG, LEGER, leger, bom(117, 51, 0.85)),
   EB: bus(LEGER, leger, svg`${bom(40, 36, 1.1)}${tralies(62, 34)}`, { achter: false }),
   EV: kast(

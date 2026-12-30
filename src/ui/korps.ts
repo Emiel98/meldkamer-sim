@@ -1519,7 +1519,7 @@ function menstab(k: Korps, n: Nederland): TemplateResult {
         prijs = mensPrijs(k, st.d, s ?? { id: '', naam: '', ...(spec ? { spec } : {}) }),
         beschikbaar = !spec || !!s,
         kan = beschikbaar && k.mensen.length < 300 && prijs <= k.geld && !st.bezig;
-      return html`<div class="mensrij"><i class="hoofd ${kl}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? `${OPLEIDING[spec].naam} · ${kandidaten.length} beschikbaar` : 'Basisopleiding · Altijd beschikbaar'}</small></span><button class="knop ${kan ? 'groen' : ''}" ?disabled=${!kan} aria-label="Neem ${titel.toLowerCase()} aan" @click=${() => {
+      return html`<div class="mensrij"><i class="hoofd ${kl}">${ic.mens}</i><span><b>${titel}</b><small>${spec ? `${OPLEIDING[spec].naam} · ${kandidaten.length} beschikbaar` : 'Basisopleiding · Altijd beschikbaar'}</small></span><button class="knop ${kan ? 'groen' : ''}" ?disabled=${!kan} aria-label="Neem ${klein(titel)} aan" @click=${() => {
         if (!spec)
           stuur(
             { d: 'aanname', dienst: st.d, id: BASIS_AANNAME, post: p.id },
@@ -1567,7 +1567,7 @@ function plekken(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult {
         st.zitNu = nu;
         st.wagen = st.mens = st.fout = st.goed = '';
       });
-  return html`<div class="plekken">${zit.map((m) => html`<button class="plek" ?disabled=${!!w.oefen} aria-label="${m.naam} rijdt op ${w.id}, tik om te wijzigen" @click=${kies(m.id)}><i class="hoofd ${mensKlas(m)}">${m.naam[0]}</i><span>${m.naam}<small>${w.oefen ? 'Oefent nog' : m.wagen === w.id ? 'Vaste plek' : 'Vanzelf'}${m.spec.length ? `, ${m.spec.map((s) => OPLEIDING[s].titel.toLowerCase()).join(', ')}` : ''}</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.bemand - zit.length) }, () => html`<button class="plek leeg" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Vrije plek<small>Kies iemand</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.plek - Math.max(x.bemand, zit.length)) }, () => html`<button class="plek leeg extra" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Extra plek<small>Hoeft niet</small></span></button>`)}</div>`;
+  return html`<div class="plekken">${zit.map((m) => html`<button class="plek" ?disabled=${!!w.oefen} aria-label="${m.naam} rijdt op ${w.id}, tik om te wijzigen" @click=${kies(m.id)}><i class="hoofd ${mensKlas(m)}">${m.naam[0]}</i><span>${m.naam}<small>${w.oefen ? 'Oefent nog' : m.wagen === w.id ? 'Vaste plek' : 'Vanzelf'}${m.spec.length ? `, ${m.spec.map((s) => klein(OPLEIDING[s].titel)).join(', ')}` : ''}</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.bemand - zit.length) }, () => html`<button class="plek leeg" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Vrije plek<small>Kies iemand</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.plek - Math.max(x.bemand, zit.length)) }, () => html`<button class="plek leeg extra" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Extra plek<small>Hoeft niet</small></span></button>`)}</div>`;
 }
 function indeeltab(k: Korps, n: Nederland): TemplateResult {
   const eigenen = EIGENEN.filter((e) => kent(k, e) || postOpen(e)),
@@ -2091,6 +2091,7 @@ const BAKUITLEG: Record<Bak, string> = {
   BA: UITVOERING.BA.uitleg,
   BC: UITVOERING.BC.uitleg,
   BN: UITVOERING.BN.uitleg,
+  BK: UITVOERING.BK.uitleg,
   HS: UITVOERING.HS.uitleg,
 };
 /** Met de hele ploeg oefenen, voor ervaring. */

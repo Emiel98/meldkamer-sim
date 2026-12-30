@@ -33,9 +33,9 @@ export const breekbaar = (naam: string): string =>
     .replace(/(\p{L}{8,})(voertuig|wagen|ambulance)/giu, '$1\u00ad$2')
     .replace(/(\p{L}{4,})(bescherming)/giu, '$1\u00ad$2')
     .replace(/(\p{L}{4,})(ongevallen)(analyse)/giu, '$1\u00ad$2\u00ad$3');
-/** Midden in een zin: met kleine letters, maar een afkorting als SIV blijft staan. */
+/** Midden in een zin: met kleine letters, maar een afkorting als SIV en de naam Defensie blijven staan. */
 export const klein = (naam: string): string =>
-  naam.replace(/\p{L}+/gu, (w) => (w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()));
+  naam.replace(/\p{L}+/gu, (w) => ((w.length > 1 && w === w.toUpperCase()) || w === 'Defensie' ? w : w.toLowerCase()));
 
 let nu: Namen = {},
   stand = 0;

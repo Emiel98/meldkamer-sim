@@ -109,7 +109,7 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Je posten op de kaart:** bij **Wat zie je?** zet je je eigen posten per dienst aan of uit.
 - **Post openen met credits:** is je korps vol voor je trede, dan kun je met credits toch een post openen.
 - **Uitvoeringen:** van de meeste voertuigen zijn er meer soorten te koop, elk met een eigen ploeg, prijs en tijd. Bij een melding telt zo'n voertuig als zijn gewone soort.
-- **Hulp bij een grote inzet:** zeven voertuigen van de brandweer maken een grote inzet sneller klaar. Van elke soort telt er één.
+- **Hulp bij een grote inzet:** negen voertuigen van de brandweer maken een grote inzet sneller klaar. Van elke soort telt er één.
   - Adembeschermingsvoertuig: 15% sneller bij brand en gevaarlijke stoffen, vanaf twee andere brandweervoertuigen.
   - Dienstbus: 10% sneller, vanaf twee.
   - Commandovoertuig: 10% sneller, vanaf drie. Er rijdt een officier mee, dus het telt ook als officier van dienst.
@@ -117,7 +117,9 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
   - Officier vliegveld: 5% sneller bij brand en gevaarlijke stoffen, vanaf twee. Telt ook als officier van dienst.
   - Dienstauto: 5% sneller, vanaf twee.
   - Voorlichter: 5% sneller, vanaf vier. Er rijdt iemand mee met de opleiding Voorlichting bij incidenten. Die leid je zelf op.
-  - Een adembeschermingsvoertuig, dienstbus, dienstauto en voorlichter blussen zelf niet, en komen nooit in een voorstel. Kies ze zelf erbij. Bij werk van de brandweer kosten ze niets extra.
+  - Verzorgingsvoertuig of haakarmbak verzorging: 5% sneller, vanaf drie. Samen tellen ze één keer.
+  - Logistiek voertuig met rolcontainers: 10% sneller bij brand en gevaarlijke stoffen, vanaf drie.
+  - Een adembeschermingsvoertuig, dienstbus, dienstauto, voorlichter, verzorgingsvoertuig en logistiek voertuig blussen zelf niet, en komen nooit in een voorstel. Kies ze zelf erbij. Bij werk van de brandweer kosten ze niets extra.
   - In het beheer stel je per voertuig het percentage en het aantal voertuigen in, bij **Acties, Extra, Voertuigen, Brandweer**.
 - **Natuurbrand:** vijf voertuigen maken een natuurbrand sneller klaar, vanaf twee andere brandweervoertuigen. Van elke soort telt er één.
   - Landelijk adviseur natuurbrand (5%), handcrewbus (15%), vrachtwagen natuurbrand of haakarmbak natuurbrand (10%, samen één keer) en blushelikopter (15%).
@@ -166,7 +168,7 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
     - Natuurbrand 4/5 (3.000), 6/7 en 8/9 (4.000).
     - Crashtender 4x4 (6.000), 6x6 (10.000) en 8x8 (13.000). Hebben ook schuim: 600, 800 en 1.600 liter.
   - Telt als hoogwerker: autoladder.
-  - **Haakarmvoertuig met bakken:** het haakarmvoertuig doet zonder bak niets. In het venster van het voertuig koop je er bakken bij: water, schuim, slangen, dompelpomp, hulpverlening, adembescherming, commando, natuurbrand en STH. Daar kies je ook welke bak er standaard op staat, en verkoop of verplaats je een bak naar een ander haakarmvoertuig op dezelfde post. Een haakarmbak met water of schuim die je als heel voertuig hebt, kan ook wisselen; de bak die erbij hoorde, verkoop je niet los. In een dienst kies je de bak bij het alarmeren of bij het voertuig zelf. Dat kan alleen op de eigen post, met een ploeg die de opleiding heeft, en het kost standaard 90 seconden. In het beheer staat elke bak bij **Voertuigen, Brandweer**, met prijs, ploeg en uitruktijd. Bij het haakarmvoertuig zet je het wisselen in de dienst uit en stel je de tijd in.
+  - **Haakarmvoertuig met bakken:** het haakarmvoertuig doet zonder bak niets. In het venster van het voertuig koop je er bakken bij: water, schuim, slangen, dompelpomp, hulpverlening, adembescherming, commando, natuurbrand, STH en verzorging. Daar kies je ook welke bak er standaard op staat, en verkoop of verplaats je een bak naar een ander haakarmvoertuig op dezelfde post. Een haakarmbak met water of schuim die je als heel voertuig hebt, kan ook wisselen; de bak die erbij hoorde, verkoop je niet los. In een dienst kies je de bak bij het alarmeren of bij het voertuig zelf. Dat kan alleen op de eigen post, met een ploeg die de opleiding heeft, en het kost standaard 90 seconden. In het beheer staat elke bak bij **Voertuigen, Brandweer**, met prijs, ploeg en uitruktijd. Bij het haakarmvoertuig zet je het wisselen in de dienst uit en stel je de tijd in.
   - Telt als watertankwagen: haakarmbak water (10.000 liter), slangenwagen (15% meer water) en dompelpomp (25% meer water). De laatste twee hebben zelf geen water; ze halen meer uit wat er al is.
   - Telt als noodhulp: biketeambus en terreinwagen. Met een biketeambus is een vermissing 10% eerder klaar, als er ook een andere politieauto is. De terreinwagen heeft minder last van slecht weer.
   - **Helpt de politie:** deze vijf vervangen geen ander voertuig, nemen geen verdachte mee en komen niet in een voorstel. Kies ze zelf erbij.

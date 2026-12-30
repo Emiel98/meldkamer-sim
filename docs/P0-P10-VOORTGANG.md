@@ -102,6 +102,7 @@ In test betekent: gebouwd, automatisch getest en grotendeels in de browser nages
 | `161ad44` | Technische redding en USAR | Geslaagd | Geslaagd |
 | `504c03e` | Rijkswaterstaat en bergers | Geslaagd | Geslaagd |
 | `0d0ffa9` | Waterredding | Geslaagd | Geslaagd |
+| `a387e64` | Defensie | Geslaagd | Geslaagd |
 
 ## Overgenomen
 `5317f67` van `makkelijk-bedienen` (typen, zoeken, kladblok en teksten) zit nu ook in `staging`.

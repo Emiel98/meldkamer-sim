@@ -48,7 +48,7 @@ const past = (t: Steun, m: Melding, mee: Wie[]): boolean => {
   return w.soorten(s) || (!!w.volgt && soort(s).dienst === 'po' && mee.some(w.telt));
 };
 /** Een bak doet hetzelfde als het hele voertuig, dus samen tellen ze één keer. */
-const GELIJK: Partial<Record<Steun, Steun>> = { BA: 'AD', BC: 'CO', BN: 'NV' };
+const GELIJK: Partial<Record<Steun, Steun>> = { BA: 'AD', BC: 'CO', BN: 'NV', BK: 'VZ' };
 const werk = (t: Steun): Steun => GELIJK[t] ?? t;
 /** Is dit voertuig hier op zijn plaats? Van elke soort helpt er één. `mee` is iedereen die bij de melding hoort. */
 export const steunt = (m: Melding, al: Wie[], ik: Wie, mee = al): boolean => {
