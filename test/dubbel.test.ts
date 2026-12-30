@@ -116,6 +116,19 @@ describe('politie: motor, arrestantenbus en meer', () => {
     zetRegels({ ...STANDAARDREGELS, plus: { ABCel: 3 } });
     expect(celPlek(vast(a))).toBe(3);
   });
+  it('extra politie bij een arrestantenrit is weer vrij als de verdachte in de cel zit', () => {
+    const [a, b, c] = van('NH'),
+      s = dienst({ [a]: 'AB' }),
+      i = maak(s, 'overval');
+    erheen(s, i, [a, b]);
+    loop(s, 9000, () => vervolg(s).length > 0);
+    const v = vervolg(s)[0];
+    doe(s, { d: 'keuze', incident: v.id, eenheid: c }, R);
+    doe(s, { d: 'alarmeer', incident: v.id }, R);
+    expect(eenheid0(s, c).incident).toBe(v.id);
+    loop(s, 9000, () => v.status === 'gesloten');
+    expect([v.status, eenheid0(s, c).incident, v.eenheden]).toEqual(['gesloten', undefined, []]);
+  });
   it('een arrestantenbus neemt alle verdachten in één keer mee', () => {
     const [a, b, c] = van('NH'),
       s = dienst({ [a]: 'AB' }),

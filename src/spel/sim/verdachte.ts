@@ -150,9 +150,11 @@ export function haalOp(s: Spel, r: Routes, z: Zaak, w: Waar, incs: Incident[]): 
   metVerdachte(s, r, i, e, w.naar!, i.prio ?? 3);
 }
 
-/** Een vervolgmelding sluit zichzelf. */
-export function zelfDicht(s: Spel, i: Incident, tekst: string): void {
+/** Een vervolgmelding sluit zichzelf. Wie er nog bij staat of onderweg is, gaat terug. */
+export function zelfDicht(s: Spel, r: Routes, i: Incident, tekst: string): void {
   if (i.status === 'gesloten') return;
+  for (const e of i.eenheden.map((x) => eenheid(s, x)))
+    if (['AL', 'AR', 'UG', 'AV', 'TP'].includes(e.status)) los(s, r, i, e);
   i.status = 'gesloten';
   i.gesloten = s.tijd;
   i.keuze = [];
@@ -174,7 +176,7 @@ export function afgeleverd(s: Spel, r: Routes, e: Eenheid, i: Incident | undefin
   if (z.vervolg) {
     inCel(s, e.plek, i);
     los(s, r, i, e);
-    zelfDicht(s, i, `Verdachte zit in de cel bij ${waar}. Incident gesloten`);
+    zelfDicht(s, r, i, `Verdachte zit in de cel bij ${waar}. Incident gesloten`);
   } else if (i.status === 'open') klaar(s, r, i, melding(z.m));
   else los(s, r, i, e);
 }

@@ -116,7 +116,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
   if (wat === 'terugzet') {
     if (i) i.eenheden = i.eenheden.filter((x) => x !== e.id);
     if (i && (e.status === 'VV' || e.status === 'OV')) {
-      if (s.zaken[i.zaak].vervolg) zelfDicht(s, i, 'Met de hand gesloten');
+      if (s.zaken[i.zaak].vervolg) zelfDicht(s, r, i, 'Met de hand gesloten');
       else if (i.status === 'open') klaar(s, r, i, melding(s.zaken[i.zaak].m));
     }
     if (p && ['plaats', 'onderweg'].includes(p.status)) {
