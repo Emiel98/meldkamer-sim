@@ -143,17 +143,22 @@ describe('opschalen', () => {
     expect(schaalNaam(1, 'stof')).toBe('Middel gevaarlijke stoffen');
     expect(schaalNaam(0)).toBe('');
   });
-  it('elk groot incident komt af als je doet wat er wordt gevraagd', () => {
-    for (const m of MELDINGEN.filter((x) => x.groot)) {
-      const s = met(m.id);
-      s.opties.meldt = 100;
-      if (m.weer) s.weer = { soort: m.weer, temp: 10, wind: 10, regen: 0, tekst: '' };
-      const i = begin(s, m.sleutel);
-      loop(s, 1);
-      maakAf(s, i, 15000);
-      expect(s.cijfers[0].cijfer, m.id).toBeGreaterThan(5.5);
-    }
-  }, 20_000);
+  // In twee helften, zodat elke helft ruim binnen de tijd blijft.
+  it.each([0, 1])(
+    'elk groot incident komt af als je doet wat er wordt gevraagd, helft %i',
+    (helft) => {
+      for (const m of MELDINGEN.filter((x) => x.groot).filter((_, n) => n % 2 === helft)) {
+        const s = met(m.id);
+        s.opties.meldt = 100;
+        if (m.weer) s.weer = { soort: m.weer, temp: 10, wind: 10, regen: 0, tekst: '' };
+        const i = begin(s, m.sleutel);
+        loop(s, 1);
+        maakAf(s, i, 15000);
+        expect(s.cijfers[0].cijfer, m.id).toBeGreaterThan(5.5);
+      }
+    },
+    20_000,
+  );
 });
 
 describe('hulp van anderen', () => {

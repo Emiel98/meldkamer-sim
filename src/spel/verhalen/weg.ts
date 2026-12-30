@@ -258,9 +258,9 @@ leeftijd: Tachtig, schat ik.
 veilig!: Hij zit er nog in. Hij kijkt om zich heen.
 +afstand: Ik wenk hem naar de kant. Hij komt, heel langzaam.
 waarmee: Iedereen staat al stil, met alarmlichten aan.
-= RW BG VK
+= RW BG
 - De weg is dicht. De man zit bij ons in de auto.
-~ Hij weet niet meer welke dag het is. Graag een ambulance. => AMB
+~ Hij weet niet meer welke dag het is. => AMB VK
 * Verward en geschrokken/TRAUMA/SEH/3/75-88
 1 Zijn dochter haalde hem op. Zijn rijbewijs ligt nu bij haar in de la.
 2 Drie auto's botsten in de file erachter.
