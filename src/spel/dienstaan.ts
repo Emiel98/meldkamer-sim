@@ -1,6 +1,6 @@
 import { type Eigen, EIGEN, EIGENEN } from './diensten';
 import { DIENST, DIENSTEN, type Dienst, type Extra, isExtra, type Nodigrol, ROLDIENST } from './eenheden';
-import { isBijztaak, isKm, isKmsoort, type Melding, soort } from './meldingen';
+import { isBijztaak, isKm, isKmsoort, type Melding, soort, type SoortId } from './meldingen';
 import { plus } from './regels';
 import { eigenVan, type Soortig } from './uitvoering';
 
@@ -51,5 +51,8 @@ export function meldingDienst(m: Melding): Elke {
 /** Mag deze melding komen? Zijn eigen dienst doet mee, en alles wat er meteen nodig is ook. */
 export const meldingAan = (m: Melding): boolean =>
   dienstAan(meldingDienst(m)) && m.nodig.every((x) => x.rol.some((r) => dienstAan(taakDienst(r))));
+/** Een soort avond waar alleen uitgezette diensten bij horen, heeft geen zin. */
+export const avondDoet = (a: { soorten: SoortId[] }): boolean =>
+  !a.soorten.length || a.soorten.some((s) => dienstAan(soort(s).dienst));
 /** Leeg als deze dienst meedoet, anders de uitleg voor een speler. */
 export const doetNiet = (x: Elke): string => (dienstAan(x) ? '' : `${ELKENAAM[x]} doet nu niet mee in het spel.`);

@@ -1365,6 +1365,14 @@ legend {
 .segment .knop {
   min-height: 48px;
 }
+/* Een lange rij keuzes loopt door op de volgende regel */
+.segment.veel {
+  display: flex;
+  flex-wrap: wrap;
+}
+.segment.veel .knop {
+  flex: 1 1 auto;
+}
 .begin .groot {
   min-height: 58px;
   font-size: 19px;
@@ -5794,6 +5802,9 @@ b.pin {
 }
 .meldinglijst summary b.am {
   border-color: #ffd43b;
+}
+.meldinglijst summary b:is(.km, .rw, .rd, .df) {
+  border-color: var(--eigen);
 }
 .eisen {
   padding: 4px 12px 14px;

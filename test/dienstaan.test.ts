@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { dienstAan, ELKE, type Elke, meldingAan, meldingDienst, taakDienst } from '../src/spel/dienstaan';
+import { STANDAARDAVOND } from '../src/spel/avond';
+import { avondDoet, dienstAan, ELKE, type Elke, meldingAan, meldingDienst, taakDienst } from '../src/spel/dienstaan';
 import { groepenHier } from '../src/spel/groep';
 import { gebruik } from '../src/spel/kamer';
 import { BIJZKAMER, KMKAMER } from '../src/spel/kmproef';
@@ -117,6 +118,12 @@ describe('een korps met een uitgezette dienst', () => {
     expect(k.wagens.length).toBeGreaterThan(0);
     expect(k.wagens.some((w) => w.rol === 'TS')).toBe(false);
     expect(k.mensen.some((m) => m.d === 'br')).toBe(false);
+  });
+  it('kan geen avond kiezen die alleen om een uitgezette dienst draait', () => {
+    uitzetten('br');
+    expect(avondDoet(STANDAARDAVOND.brand)).toBe(false);
+    for (const id of ['oudnieuw', 'uitgaan', 'verkeer', 'zorg'] as const)
+      expect(avondDoet(STANDAARDAVOND[id]), id).toBe(true);
   });
   it('krijgt geen weekopdracht voor een dienst die uit staat', () => {
     uitzetten('am');

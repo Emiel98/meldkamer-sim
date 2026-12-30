@@ -112,7 +112,7 @@ export const segment = <T extends string | number>(
   zet: (x: T) => void,
   stil = false,
 ): TemplateResult =>
-  html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment">${opties.map(
+  html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment ${opties.length > 5 ? 'veel' : ''}">${opties.map(
     ([w, t]) =>
       html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => {
         zet(w);
