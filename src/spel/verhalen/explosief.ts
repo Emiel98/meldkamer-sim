@@ -179,8 +179,9 @@ gebouw: Er wonen mensen boven.
 veilig!: Ik kijk uit mijn raam, ertegenover.
 +afstand: Ik ga aan de achterkant van mijn huis zitten.
 waarmee: Het lampje brandt nog.
-= PO2 EO
+= PO EO
 - De lading zit er nog in. De bewoners moeten eruit.
+~ Wij krijgen de bewoners niet alleen naar buiten. => PO2
 ^ De mannen komen terug. => PO4
 < De motor is terug! Ze stoppen!
 1 Het geld zit er nog in, en de woningen staan er nog.
@@ -288,7 +289,7 @@ veilig!: De band speelt nog.
 +afstand: Muziek uit. Iedereen naar de andere kant van het veld.
 dader: Er hing een man rond met een pet. Die is weg.
 waarmee: Achter het podium, bij de kabels.
-= PO2 EO
+= PO EO
 - Het veld loopt leeg.
 ~ Er is iemand onder de voet gelopen. => AMB
 ^ Er ontstaat paniek bij de uitgang. => PO4
@@ -347,8 +348,9 @@ rook: Er hangt een witte damp.
 veilig!: Hij is weer naar beneden gegaan.
 +afstand: Ik ga naar buiten. Hij wil niet mee.
 waarmee: Ik sta op blote voeten op de stoep.
-= PO2 EO AMB
+= PO EO
 - Hij is boven. Zijn vingers zijn verbrand.
+~ Hij heeft een ambulance nodig, en de trap moet dicht. => AMB PO2
 ^ Het poeder wordt warm. Dit kan elk moment afgaan. => PO3 TS2
 < Er komt nu rook uit het kelderraam!
 * Brandwonden aan handen/TRAUMA/SEH/2/24-28
@@ -385,8 +387,9 @@ aantal!: Elf man aan boord.
 veilig!: Wij zijn nog aan boord.
 +afstand: Iedereen gaat de kade op, en verder.
 waarmee: Loods zeven.
-= PO ED
+= ED
 - De kade is leeg. De duikers bekijken het pakket.
+~ Er komen kijkers. Wij hebben politie op de kade nodig. => PO
 ^ Er zit een tweede aan de andere kant. => PO3 ED2
 < Onze duiker zegt dat hij er nog een zag!
 1 Tachtig kilo drugs. Het schip vertrok met vertraging.
@@ -404,8 +407,9 @@ leeftijd: Hij is acht.
 veilig!: Hij heeft hem weer laten vallen, in het ondiepe.
 +afstand: Iedereen gaat uit het water en achter de bomen.
 waarmee: De badmeester staat te fluiten.
-= PO ED
+= ED
 - Het strandje is leeg. De duikers gaan het ondiepe af.
+~ Iedereen wil zijn spullen halen. Wij hebben politie nodig. => PO
 ^ Er ligt een hele kist. En er ligt nog iemand in het water. => PO2 ED2
 < Er ligt nog een luchtbed met iemand erop! Die slaapt!
 1 Zes granaten eruit. Volgende week mag er weer worden gezwommen.
@@ -423,8 +427,9 @@ gebouw!: Er rijden treinen over deze brug.
 veilig!: Wij liggen er nog boven.
 +afstand: Wij varen langzaam weg en laten geen anker vallen.
 waarmee: Bij de derde pijler.
-= ED VK
+= ED
 - De brug is dicht. De duikers binden er een ballon aan.
+~ Er staan auto’s voor de brug. Wij hebben politie nodig. => VK
 ^ De stroom trekt hem los. => ED2 PO
 < Hij beweegt! Ik zie het op de camera!
 1 Hij is stroomafwaarts gesleept en ontploft. Er bleef een dode snoek over.
@@ -442,8 +447,9 @@ aantal!: Drie man.
 veilig!: Wij durven niet te bewegen.
 +afstand: Wij gaan heel zachtjes van boord. Op onze sokken.
 waarmee: Ik lig aan het eind, alleen.
-= PO ED
+= ED
 - De steiger is dicht. De mijn mag niet uitdrogen, dus wij houden hem nat.
+~ De bemanning wil weer aan boord. Wij hebben politie nodig. => PO
 ^ Er breekt een punt af. => PO3
 < Er drupt iets uit! Een van die punten is eraf!
 1 De mijn is op zee ontploft. De vangst van die dag was toch niets.

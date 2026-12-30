@@ -214,8 +214,9 @@ leeftijd!: Negen.
 veilig!: Wij graven met onze handen.
 +afstand: Oké, niemand meer op de rand. Alleen wij tweeën graven.
 waarmee: Iedereen gilt hier.
-= RD AMB
+= RD
 - Wij hebben zijn gezicht vrij. Hij ademt.
+~ Hij ademt, maar hij is erg suf. => AMB
 ^ Het zand schuift opnieuw. Wij krijgen hem er niet uit. => TS HV
 < Het zakt weer in! Wij zijn hem kwijt!
 * Bedolven, zuurstoftekort/HART/IC/1/9-9
@@ -307,8 +308,9 @@ afstand!: Vlak bij de stenen. De golven slaan hem ertegenaan.
 veilig!: Ik kan er net niet bij.
 +afstand: Ik ga een stuk naar achteren. Ik gooi hem de koelbox toe.
 waarmee: Aan het eind van de pier.
-= RD AMB
+= RD
 - Hij houdt de koelbox vast. Wij komen er van de zeekant bij.
+~ Hij heeft pijn in zijn been en is door en door koud. => AMB
 ^ Hij is tussen de stenen geslagen en beweegt niet meer. => RD2
 < Hij heeft de koelbox losgelaten!
 * Botbreuken en onderkoeld/TRAUMA/SEH/1/59-59
