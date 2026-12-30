@@ -22,6 +22,7 @@ export type Natte =
   | 'NX'
   | 'BS'
   | 'BP'
+  | 'BL'
   | Crash;
 /** Crashtenders hebben water en schuim. */
 export type Crash = 'CT' | 'CK' | 'CX';
@@ -30,11 +31,32 @@ export type Ziek = 'IC' | 'TA' | 'GB' | 'MD';
 export type Blauw = 'MO' | 'WA' | 'PB' | 'OA' | 'SV' | 'AB' | 'AE' | 'BT' | 'TW' | 'KS' | 'KG' | 'KH' | 'KB' | 'KA';
 /** Maken een inzet sneller, zie `steun.ts`. */
 export type Steun =
-  'AD' | 'HO' | 'CO' | 'DB' | 'DI' | 'VL' | 'OL' | 'BA' | 'BC' | 'BT' | 'MC' | 'AC' | 'AM' | 'AO' | 'VA' | 'GG' | 'NT';
-/** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht of veel gewonden. */
-export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond';
+  | 'AD'
+  | 'HO'
+  | 'CO'
+  | 'DB'
+  | 'DI'
+  | 'VL'
+  | 'OL'
+  | 'BA'
+  | 'BC'
+  | 'BT'
+  | 'MC'
+  | 'AC'
+  | 'AM'
+  | 'AO'
+  | 'VA'
+  | 'GG'
+  | 'NT'
+  | 'LN'
+  | 'HC'
+  | 'NV'
+  | 'BN'
+  | 'BL';
+/** Bij welk werk zo'n voertuig helpt: brand en gevaarlijke stoffen, alles van de brandweer, de ME, het arrestatieteam, een ongeval, een zoektocht, veel gewonden of een natuurbrand. */
+export type Steunbij = 'vuur' | 'br' | 'me' | 'at' | 'weg' | 'zoek' | 'gewond' | 'natuur';
 /** De bakken voor een haakarmvoertuig. */
-export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC';
+export type Bak = 'WB' | 'SH' | 'BS' | 'BP' | 'BH' | 'BA' | 'BC' | 'BN';
 export type Uitvoering =
   | Natte
   | Blauw
@@ -73,6 +95,7 @@ export interface Uitvoerdata {
   /** van de Koninklijke Marechaussee; staat op een politiebureau en telt daar als politie */ kmar?: true;
   /** heeft op een gladde of natte weg de helft minder last van het weer */ terrein?: true;
   /** rijdt anders dan de gewone soort */ rijdt?: Wagensoort;
+  /** een helikopter, ook als zijn soort rijdt */ vliegt?: true;
   /** doet het werk van zijn soort niet, en vraagt dus ook die opleiding niet */ los?: true;
   /** alleen als losse bak te koop, niet als heel voertuig */ bak?: true;
   /** zoveel procent sneller klaar, vanaf zoveel voertuigen die het werk doen */ steun?: {
@@ -971,11 +994,95 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     met: 1,
     steun: { snel: 10, vanaf: 3, bij: 'br' },
   },
+  LN: {
+    rol: 'HV',
+    naam: 'Landelijk adviseur natuurbrand',
+    kort: 'LAN',
+    uitleg: 'Weet hoe vuur door bos en heide trekt. Een natuurbrand is zo eerder onder controle.',
+    prijs: 9000,
+    water: 0,
+    meer: 0,
+    bemand: 1,
+    plek: 2,
+    uitruk: 90,
+    spec: 'natuur',
+    met: 1,
+    los: true,
+    rijdt: 'licht',
+    terrein: true,
+    steun: { snel: 5, vanaf: 2, bij: 'natuur' },
+  },
+  HC: {
+    rol: 'HV',
+    naam: 'Handcrewbus',
+    kort: 'HCB',
+    uitleg: 'Een ploeg die te voet met schep en hark een strook vrijmaakt. Daar stopt het vuur.',
+    prijs: 14000,
+    water: 0,
+    meer: 0,
+    bemand: 4,
+    plek: 8,
+    uitruk: 120,
+    spec: 'natuur',
+    met: 2,
+    los: true,
+    rijdt: 'licht',
+    steun: { snel: 15, vanaf: 2, bij: 'natuur' },
+  },
+  NV: {
+    rol: 'HV',
+    naam: 'Vrachtwagen natuurbrand',
+    kort: 'VNB',
+    uitleg: 'Brengt gereedschap en slangen het bos in. Een natuurbrand is zo eerder onder controle.',
+    prijs: 13000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 130,
+    los: true,
+    rijdt: 'zwaar',
+    terrein: true,
+    steun: { snel: 10, vanaf: 2, bij: 'natuur' },
+  },
+  BN: {
+    rol: 'HV',
+    naam: 'Haakarmbak natuurbrand',
+    kort: 'HBN',
+    uitleg: 'Met gereedschap en slangen voor bos en heide. Doet hetzelfde als een vrachtwagen natuurbrand.',
+    prijs: 6000,
+    water: 0,
+    meer: 0,
+    bemand: 2,
+    plek: 3,
+    uitruk: 130,
+    bak: true,
+    rijdt: 'zwaar',
+    los: true,
+    steun: { snel: 10, vanaf: 2, bij: 'natuur' },
+  },
+  BL: {
+    rol: 'HV',
+    naam: 'Blushelikopter',
+    kort: 'BLH',
+    uitleg: 'Laat uit een grote zak water op een natuurbrand vallen.',
+    prijs: 160000,
+    water: 7500,
+    meer: 0,
+    bemand: 3,
+    plek: 4,
+    uitruk: 240,
+    spec: 'blus',
+    met: 1,
+    los: true,
+    vliegt: true,
+    steun: { snel: 15, vanaf: 2, bij: 'natuur' },
+  },
 };
 export const UITVOERINGEN = Object.keys(UITVOERING) as Uitvoering[];
 export const isUitvoering = (v: unknown): v is Uitvoering => typeof v === 'string' && Object.hasOwn(UITVOERING, v);
 /** De bakken, in de volgorde van het scherm. */
-export const BAKKEN: Bak[] = ['WB', 'SH', 'BS', 'BP', 'BH', 'BA', 'BC'];
+export const BAKKEN: Bak[] = ['WB', 'SH', 'BS', 'BP', 'BH', 'BA', 'BC', 'BN'];
 export const isBak = (v: unknown): v is Bak => BAKKEN.includes(v as Bak);
 /** Een haakarmvoertuig, met of zonder bak. Zijn uitvoering is de bak die erop staat. */
 export const isHaakarm = (v: { type?: Uitvoering }): boolean => v.type === 'HA' || isBak(v.type);
@@ -1011,10 +1118,12 @@ export const zelfdeWerk = (a: Exclude<Soortig, string>, b: Exclude<Soortig, stri
   a.rol === b.rol && (a.type === b.type || (!isLos(a) && !isLos(b)));
 /** Hoe dit voertuig rijdt, als dat anders is dan zijn soort. */
 export const rijdtAls = (v: Soortig): Wagensoort | undefined => (hangVan(v) ? 'zwaar' : data(v)?.rijdt);
+/** Een helikopter die zelf bij een soort hoort die rijdt. */
+export const vliegtZelf = (v: Soortig): boolean => !!data(v)?.vliegt;
 /** Is dit een voertuig van de marechaussee? */
 export const isKmar = (v: Soortig): boolean => !!data(v)?.kmar;
 export const isNat = (u: Uitvoering): u is Natte =>
-  UITVOERING[u].rol === 'TS' || UITVOERING[u].rol === 'HW' || UITVOERING[u].rol === 'WT';
+  UITVOERING[u].rol === 'TS' || UITVOERING[u].rol === 'HW' || UITVOERING[u].rol === 'WT' || u === 'BL';
 /** Kan dit voertuig goed tegen slecht weer? */
 export const opTerrein = (v: Soortig): boolean => !!data(v)?.terrein;
 /** Rijdt er iemand op een motor? */

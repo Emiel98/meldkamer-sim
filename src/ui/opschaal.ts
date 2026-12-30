@@ -175,13 +175,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30g';
+export const NIEUWS = '2026-12-30h';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Extra hulp bij een natuurbrand',
+    'Een landelijk adviseur, een handcrewbus, een vrachtwagen met gereedschap en een blushelikopter. Zijn er al twee brandweervoertuigen, dan is de brand met deze hulp eerder onder controle. De blushelikopter brengt ook 7.500 liter water en heeft een platform op je kazerne nodig. Voor je haakarmvoertuig is er een bak natuurbrand. Er zijn ook vijf nieuwe natuurbranden.',
+  ],
   [
     'Drie nieuwe voertuigen voor de ambulance',
     'De medium care-ambulance doet spoed en gepland vervoer. Is iemand in levensgevaar, dan is de ploeg wel langer bezig dan een ambulance. Het calamiteitenvoertuig en het noodhulpteam van het Rode Kruis stuur je mee als er veel gewonden kunnen zijn. Patiënten zijn dan eerder geholpen.',

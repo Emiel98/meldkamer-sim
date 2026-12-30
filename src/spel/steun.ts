@@ -33,6 +33,7 @@ const WERK: Record<Steunbij, Werk> = {
       ['meer', 'zwaar', 'bekneld', 'beklemd', 'brandgebouw', 'co', 'stof', 'vergift', 'water', 'boot'].includes(s),
     telt: (v) => v.rol === 'AMB' && doet(v),
   },
+  natuur: { soorten: (s) => s === 'brandnatuur', telt: br },
 };
 /** Heeft dit voertuig hier iets te doen? Hangt alleen af van de soort en van wie erheen gaat, zodat het niets verklapt. */
 const past = (t: Steun, m: Melding, mee: Wie[]): boolean => {
@@ -41,7 +42,7 @@ const past = (t: Steun, m: Melding, mee: Wie[]): boolean => {
   return w.soorten(s) || (!!w.volgt && soort(s).dienst === 'po' && mee.some(w.telt));
 };
 /** Een bak doet hetzelfde als het hele voertuig, dus samen tellen ze één keer. */
-const GELIJK: Partial<Record<Steun, Steun>> = { BA: 'AD', BC: 'CO' };
+const GELIJK: Partial<Record<Steun, Steun>> = { BA: 'AD', BC: 'CO', BN: 'NV' };
 const werk = (t: Steun): Steun => GELIJK[t] ?? t;
 /** Is dit voertuig hier op zijn plaats? Van elke soort helpt er één. `mee` is iedereen die bij de melding hoort. */
 export const steunt = (m: Melding, al: Wie[], ik: Wie, mee = al): boolean => {

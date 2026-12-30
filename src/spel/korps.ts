@@ -147,6 +147,7 @@ export const eisVan = (w: Pick<Wagen, 'rol' | 'type' | 'hang' | 'eis'>): ReturnT
 /** Past deze aanhanger achter dit voertuig? Wie al een eigen opleiding vraagt, kan er geen tweede bij hebben. */
 export const kanHang = (w: { rol: Rol; type?: Uitvoering }, h: Hang): boolean =>
   HANG[h].voor.includes(w.rol) &&
+  !vliegt(w) &&
   // De marechaussee heeft geen paardentrailer.
   !(h === 'PA' && w.type && UITVOERING[w.type].kmar) &&
   !(HANG[h].spec && wagenEis(w.rol, w.type).spec) &&
@@ -238,7 +239,7 @@ export interface Korps {
   /** welk opleidingscentrum het is, op naam; ontbreekt het, dan het dichtstbijzijnde */ schoolplek?: Partial<
     Record<Dienst, string>
   >;
-  /** politiebureaus met een helikopterplatform */ platform?: string[];
+  /** politiebureaus en kazernes met een helikopterplatform */ platform?: string[];
   mensen: Mens[];
   wagens: Wagen[];
   gratis: Record<Dienst, number> & {
@@ -451,7 +452,7 @@ const SPECVAN: Record<Dienst, Spec[]> = {
 };
 /** Komt iemand met deze opleiding wel eens solliciteren? De rest leid je zelf op. */
 export const solliciteert = (s: Spec): boolean =>
-  !OPLEIDING[s].alle && !isVakles(s) && s !== 'ic' && s !== 'groot' && s !== 'pers';
+  !OPLEIDING[s].alle && !isVakles(s) && s !== 'ic' && s !== 'groot' && !OPLEIDING[s].zelf;
 function sollicitant(d: Dienst, zaad: number, blok: number, nr: number): Sollicitant {
   const r = hash(zaad, blok, nr, d.charCodeAt(0)),
     naam = `${VOOR[Math.floor(r() * VOOR.length)]} ${ACHTER[Math.floor(r() * ACHTER.length)]}`,
@@ -502,13 +503,15 @@ export function werkBij(k: Korps, nu: number): Korps {
 }
 
 /* ---------- Helikopterplatform en verhuizen ---------- */
-export const GEENPLATFORM = 'Bouw eerst een helikopterplatform op dit bureau.';
-/** Alleen een politiehelikopter vraagt een platform. Waar hij al staat, mag hij blijven. */
-export const kanLanden = (k: Pick<Korps, 'platform'>, rol: Rol, post: string): boolean =>
-  rol !== 'HEP' || !plus().platformAan || !!k.platform?.includes(post);
+export const GEENPLATFORM = 'Bouw eerst een helikopterplatform op deze post.';
+/** Een politiehelikopter en een blushelikopter vragen een platform; de traumahelikopter heeft een eigen basis. Waar hij al staat, mag hij blijven. */
+export const kanLanden = (k: Pick<Korps, 'platform'>, w: { rol: Rol; type?: Uitvoering }, post: string): boolean =>
+  !vliegt(w) || w.rol === 'MMT' || !plus().platformAan || !!k.platform?.includes(post);
+/** Op deze posten kan een platform komen. */
+export const platformOp = (p: Postsoort): boolean => p === 'po' || (p === 'br' && !!plus().BLAan);
 export const platformPrijs = (nu = Date.now()): number => kost(plus().platformPrijs, nu);
 /** Zoveel minuten doet dit voertuig over de weg naar een andere post. Een weg is langer dan een rechte lijn. */
-export function reisMin(w: Pick<Wagen, 'rol'>, van: LL, naar: LL): number {
+export function reisMin(w: Pick<Wagen, 'rol' | 'type'>, van: LL, naar: LL): number {
   const p = plus(),
     km = afstandM(van, naar) / 1000,
     uur = vliegt(w) ? km / (p.verhuisKm * 3) : (km * 1.3) / p.verhuisKm;
@@ -1388,7 +1391,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
             ? 'Een voertuig van de marechaussee staat op een marechausseekazerne. Open er eerst één.'
             : `${ROL[a.rol]} kan niet op deze post staan.`,
         );
-      if (!kanLanden(k, a.rol, p.id)) return f(GEENPLATFORM);
+      if (!kanLanden(k, a, p.id)) return f(GEENPLATFORM);
       if (nogTot(k, a.rol)) return f(`${ROL[a.rol]} komt vrij na nog ${nogTot(k, a.rol)} betaalde meldingen.`);
       const b = wagenPrijs(k, a.rol, nu, a.type),
         nee = vol(k, 'wagen', !magGratis(a.rol, a.type));
@@ -1596,7 +1599,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         if (w.post === p.id) return { k };
         if (w.oefen) return f(`${w.id} oefent nog.`);
         if (w.reis) return f(`${w.id} is nog onderweg.`);
-        if (!kanLanden(k, w.rol, p.id)) return f(GEENPLATFORM);
+        if (!kanLanden(k, w, p.id)) return f(GEENPLATFORM);
         verhuis(nl, w, p, zitOp(k, w), nu);
       } else {
         const m = k.mensen.find((x) => x.id === a.id);
@@ -1648,9 +1651,9 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
     }
     case 'platform': {
       const p = post(a.id);
-      if (!p || p.soort !== 'po') return f('Kies een politiebureau van jezelf.');
+      if (!p || !platformOp(p.soort)) return f('Kies een politiebureau of kazerne van jezelf.');
       if (!plus().platformAan) return f('Een platform is nu niet nodig.');
-      if (k.platform?.includes(p.id)) return f('Dit bureau heeft al een helikopterplatform.');
+      if (k.platform?.includes(p.id)) return f('Deze post heeft al een helikopterplatform.');
       const b = platformPrijs(nu);
       if (k.geld < b) return arm(b);
       k.platform = [...(k.platform ?? []), p.id];

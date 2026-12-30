@@ -1,4 +1,5 @@
 import type { Dienst, Rol } from './eenheden';
+import type { Uitvoering } from './uitvoering';
 
 /** Alle opleidingen en rangen. Los van `korps.ts`, zodat ook `plus.ts` ze kent. */
 export type Spec =
@@ -24,6 +25,8 @@ export type Spec =
   | 'ic'
   | 'groot'
   | 'pers'
+  | 'natuur'
+  | 'blus'
   | Vakles;
 /** Een vakopleiding is voor geen voertuig nodig. Hij maakt je mensen beter in hun werk, zie `vakles.ts`. */
 export type Vakles = 'rij' | 'praat' | 'rea';
@@ -35,6 +38,7 @@ export interface Opleiding {
   prijs: number;
   /** seconden echte tijd */ duur: number;
   voor: Rol;
+  /** alleen voor dit voertuig, en soms nog een paar andere. Niemand solliciteert ermee; je leidt zelf op */ zelf?: Uitvoering;
 }
 const MIN = 60,
   UUR = 3600;
@@ -130,6 +134,25 @@ export const OPLEIDING: Record<Spec, Opleiding> = {
     prijs: 2000,
     duur: 45 * MIN,
     voor: 'HV',
+    zelf: 'VL',
+  },
+  natuur: {
+    naam: 'Natuurbrand bestrijden',
+    titel: 'Bestrijder natuurbrand',
+    d: 'br',
+    prijs: 1500,
+    duur: 45 * MIN,
+    voor: 'HV',
+    zelf: 'HC',
+  },
+  blus: {
+    naam: 'Vliegen met een blushelikopter',
+    titel: 'Vlieger blushelikopter',
+    d: 'br',
+    prijs: 8000,
+    duur: 3 * UUR,
+    voor: 'HV',
+    zelf: 'BL',
   },
   praat: { naam: 'Onderhandelen', titel: 'Onderhandelaar', d: 'po', prijs: 2500, duur: 1 * UUR, voor: 'NH' },
   rij: {
@@ -181,6 +204,8 @@ export const LESNUMMER: Spec[] = [
   'rij',
   'rea',
   'pers',
+  'natuur',
+  'blus',
 ];
 /** De marechaussee heeft meer rangen. Om en om een rang van hierboven en een tussenstap; de hoogste twee volgen elkaar op. */
 export const KMARRANG = [
@@ -205,4 +230,5 @@ export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
   mmt: { les: 'solo' },
   ic: { rang: 1 },
   praat: { rang: 1 },
+  blus: { rang: 2 },
 };

@@ -158,6 +158,10 @@ const NIETGRATIS = new Set<Wagensoortnaam>([
   'VL',
   'OL',
   'HA',
+  'LN',
+  'HC',
+  'NV',
+  'BL',
 ]);
 export const standaardGratis = (w: Wagensoortnaam): boolean => !NIETGRATIS.has(w);
 /** Mag een speler dit voertuig kiezen als er nog gratis voertuigen te goed zijn? */

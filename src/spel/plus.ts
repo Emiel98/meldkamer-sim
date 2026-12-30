@@ -124,7 +124,7 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   },
   platform: {
     naam: 'Helikopterplatform',
-    uitleg: 'Een politiehelikopter kan alleen staan op een politiebureau met een platform.',
+    uitleg: 'Een politiehelikopter of blushelikopter kan alleen staan op een post met een platform.',
     blad: 'voertuigen',
   },
   verhuis: {
@@ -374,6 +374,7 @@ const STEUNBIJ: Record<Steunbij, [string, string]> = {
   weg: ['Bij een ongeval met letsel.', 'andere politievoertuigen'],
   zoek: ['Bij een vermissing.', 'andere politievoertuigen'],
   gewond: ['Bij meldingen waar veel gewonden kunnen zijn.', 'ambulances'],
+  natuur: ['Bij een natuurbrand.', 'andere brandweervoertuigen'],
 };
 const hooguit = (gewoon: number): number => Math.min(9, gewoon + 2);
 export const PLUSVELD = {
@@ -468,8 +469,8 @@ export const PLUSVELD = {
     szDag: getal('Kaart: keer per dag', 'Hooguit, per speler.', 'stuks', 8, 1, 1000),
   },
   platform: {
-    platformAan: aan('Platform nodig', 'Uit: een politiehelikopter kan op elk politiebureau staan.'),
-    platformPrijs: getal('Prijs', 'Voor één bureau.', 'euro', 25000, 0, 1000000),
+    platformAan: aan('Platform nodig', 'Uit: een helikopter kan op elk bureau of elke kazerne van zijn dienst staan.'),
+    platformPrijs: getal('Prijs', 'Voor één post.', 'euro', 25000, 0, 1000000),
   },
   verhuis: {
     verhuisAan: aan('Echt erheen rijden', 'Uit: een voertuig staat er meteen.'),

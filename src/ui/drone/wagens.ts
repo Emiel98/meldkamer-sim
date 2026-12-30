@@ -1739,6 +1739,9 @@ const EIGENMODEL: Partial<Record<Uitvoering, [Model, string?]>> = {
   RA: ['suv', TINT.geel],
   GG: ['ambulance'],
   NT: ['bus', TINT.wit],
+  LN: ['suv', TINT.rood],
+  HC: ['bus', TINT.rood],
+  BL: ['heli', '#5b6b4a'],
   KS: ['auto', TINT.blauw],
 };
 export const modelVan = (v: Soortig): [Model, string?] =>

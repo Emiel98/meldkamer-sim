@@ -1,5 +1,5 @@
 import type { Vakles } from './opleiding';
-import { type Bak, rijdtAls, type Soortig, type Uitvoering } from './uitvoering';
+import { type Bak, rijdtAls, type Soortig, type Uitvoering, vliegtZelf } from './uitvoering';
 import type { Hang } from './aanhanger';
 import type { Vak } from './vak';
 import type { LL } from './gebied';
@@ -80,7 +80,7 @@ export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
 /** Vliegt in een rechte lijn en staat nooit in het verkeer. */
 export const vliegt = (v: Soortig): boolean =>
-  !rijdtAls(v) && ['MMT', 'HEP'].includes(typeof v === 'string' ? v : v.rol);
+  vliegtZelf(v) || (!rijdtAls(v) && ['MMT', 'HEP'].includes(typeof v === 'string' ? v : v.rol));
 export const LEIDING: Nodigrol[] = ['OVD', 'OVDP', 'OVDG'];
 export const ROLVRAAG: Record<Rol, string> = {
   NH: 'politie',

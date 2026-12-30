@@ -44,9 +44,15 @@ describe('helikopterplatform', () => {
     k = doe(k, { d: 'platform', id: een });
     expect(k.geld).toBe(geld - 25_000);
     expect(fout(k, { d: 'platform', id: een })).toContain('al een');
-    expect(fout(k, { d: 'platform', id: k.posten.find((x) => NL.opPost.get(x)!.soort === 'br')! })).toContain(
-      'politiebureau',
+    expect(fout(k, { d: 'platform', id: k.posten.find((x) => NL.opPost.get(x)!.soort === 'am')! })).toContain(
+      'politiebureau of kazerne',
     );
+    // Een kazerne kan er een krijgen voor de blushelikopter.
+    const br = k.posten.find((x) => NL.opPost.get(x)!.soort === 'br')!;
+    expect(fout(k, { d: 'platform', id: br })).toBe('');
+    zet({ BLAan: 0 });
+    expect(fout(k, { d: 'platform', id: br })).toContain('Kies een');
+    zet({});
     k = doe(k, koop);
     const w = k.wagens.find((x) => x.rol === 'HEP')!;
     expect(fout(k, { d: 'zet', wat: 'wagen', id: w.id, post: twee })).toContain('helikopterplatform');

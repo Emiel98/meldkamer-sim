@@ -75,6 +75,7 @@ import {
   eisVan,
   isVoor,
   kanLanden,
+  platformOp,
   platformPrijs,
   klaarTijden,
   lesOpen,
@@ -1136,13 +1137,14 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
       : nothing
   }</div>${platformblok(k, p)}${vakkeuze(k, p)}${terug}`;
 }
-/** Plek voor een politiehelikopter. */
+/** Plek voor een politiehelikopter of een blushelikopter. */
 function platformblok(k: Korps, p: Post): TemplateResult | typeof nothing {
-  if (p.soort !== 'po' || !plus().platformAan) return nothing;
+  if (!platformOp(p.soort) || !plus().platformAan) return nothing;
+  const wat = p.soort === 'po' ? 'politiehelikopter' : 'blushelikopter';
   if (k.platform?.includes(p.id))
-    return html`<h3>Helikopterplatform</h3><p class="goed">Hier kan een politiehelikopter opstijgen.</p>`;
+    return html`<h3>Helikopterplatform</h3><p class="goed">Hier kan een ${wat} opstijgen.</p>`;
   const b = platformPrijs();
-  return html`<h3>Helikopterplatform</h3><p>Met een platform kan hier een politiehelikopter staan.</p><button class="knop" ?disabled=${st.bezig || k.geld < b} @click=${() => stuur({ d: 'platform', id: p.id }, 'Het helikopterplatform is klaar.')}>Bouw een platform${b ? ` voor ${euro(b)}` : ''}</button>${k.geld < b ? html`<p class="klein">Je hebt nog ${euro(b - k.geld)} te weinig.</p>` : nothing}`;
+  return html`<h3>Helikopterplatform</h3><p>Met een platform kan hier een ${wat} staan.</p><button class="knop" ?disabled=${st.bezig || k.geld < b} @click=${() => stuur({ d: 'platform', id: p.id }, 'Het helikopterplatform is klaar.')}>Bouw een platform${b ? ` voor ${euro(b)}` : ''}</button>${k.geld < b ? html`<p class="klein">Je hebt nog ${euro(b - k.geld)} te weinig.</p>` : nothing}`;
 }
 /** Waar deze post zich op toelegt. */
 function vakkeuze(k: Korps, p: Post): TemplateResult | typeof nothing {
@@ -1394,9 +1396,9 @@ function wagentab(k: Korps, n: Nederland): TemplateResult {
               water = waterTekst(wat),
               mee = meeTekst(wat),
               p =
-                doelpost(koopop, (q) => magOp(wat, q.soort) && kanLanden(k, r, q.id)) ??
+                doelpost(koopop, (q) => magOp(wat, q.soort) && kanLanden(k, wat, q.id)) ??
                 doelpost(koopop, (q) => magOp(wat, q.soort)),
-              bouw = p && !kanLanden(k, r, p.id) ? platformPrijs() : undefined,
+              bouw = p && !kanLanden(k, wat, p.id) ? platformPrijs() : undefined,
               prijs = wagenPrijs(k, r, Date.now(), type),
               al = k.wagens.filter((w) => w.rol === r && w.type === type).length,
               wacht = nogTot(k, r),
@@ -1556,7 +1558,7 @@ function indeeltab(k: Korps, n: Nederland): TemplateResult {
         const b = bez.get(x.id)!,
           mag = k.posten
             .map((q) => n.opPost.get(q)!)
-            .filter((q) => q.id === x.post || (magOp(x, q.soort) && kanLanden(k, x.rol, q.id)));
+            .filter((q) => q.id === x.post || (magOp(x, q.soort) && kanLanden(k, x, q.id)));
         return html`<div class="indeel"><div class="wagenkop">${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${klein(HANG[x.hang].naam)}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(x)}</small></span>${
           mag.length > 1
             ? html`<label>Staat op<select .value=${live(x.post)} ?disabled=${st.bezig} @change=${(e: Event) => {
@@ -1648,8 +1650,8 @@ const voorWat = (s: Spec, d: Dienst): [Rol, Uitvoering?] =>
     ? ['AMB', 'IC']
     : s === 'groot'
       ? ['AMB', 'GB']
-      : s === 'pers'
-        ? ['HV', 'VL']
+      : OPLEIDING[s].zelf
+        ? [UITVOERING[OPLEIDING[s].zelf].rol, OPLEIDING[s].zelf]
         : [OPLEIDING[s].alle ? ({ po: 'NH', br: 'TS', am: 'AMB' } as const)[d] : OPLEIDING[s].voor];
 /** Waar een opleiding goed voor is. */
 const lesTekst = (s: Spec): string => {
@@ -1659,6 +1661,12 @@ const lesTekst = (s: Spec): string => {
   if (s === 'rea') return `Een patiënt is ${p.reaSnel}% sneller stabiel.`;
   if (s === 'groot')
     return `Nodig voor: ${(['GB', 'GG'] as const).map((type) => klein(wagenNaam({ rol: UITVOERING[type].rol, type }))).join(' en ')}.`;
+  const eigen = OPLEIDING[s].zelf && UITVOERINGEN.filter((u) => UITVOERING[u].spec === s && !UITVOERING[u].bak);
+  if (eigen)
+    return `Nodig voor: ${eigen
+      .map((type) => klein(wagenNaam({ rol: UITVOERING[type].rol, type })))
+      .join(', ')
+      .replace(/, ([^,]*)$/, ' en $1')}.`;
   return `Nodig voor: ${s === 'drone' ? 'je eigen drone' : klein(wagenNaam({ rol: voorWat(s, 'am')[0], type: voorWat(s, 'am')[1] }))}.`;
 };
 /** Wat een opleiding eerst vraagt, in één regel. */
@@ -2052,6 +2060,7 @@ const BAKUITLEG: Record<Bak, string> = {
   BH: UITVOERING.BH.uitleg,
   BA: UITVOERING.BA.uitleg,
   BC: UITVOERING.BC.uitleg,
+  BN: UITVOERING.BN.uitleg,
 };
 /** Met de hele ploeg oefenen, voor ervaring. */
 function oefenblok(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult | typeof nothing {
@@ -2084,7 +2093,7 @@ function wagenvenster(k: Korps, n: Nederland, w: Wagen): TemplateResult {
     b = bez.get(w.id)!,
     l = k.posten
       .map((id) => n.opPost.get(id)!)
-      .filter((p) => p.id === w.post || (magOp(w, p.soort) && kanLanden(k, w.rol, p.id))),
+      .filter((p) => p.id === w.post || (magOp(w, p.soort) && kanLanden(k, w, p.id))),
     x = eisVan(w);
   return html`<div class="grootwagen">${tekening(w.rol, w.type)}<div><b>${breekbaar(wagenNaam(w))}</b><small class=${b.mist ? 'mist' : 'klaar'}>${w.oefen ? `Oefent, ${klaarOm(w.oefen.klaar)}` : w.reis ? reisTekst(w.reis.klaar) : b.mist || klaarTekst(w)}</small></div></div>${mistLes(w, b) ? html`<div class="leidbalk">${leidknop(k, w, b)}</div>` : nothing}${st.fout ? html`<p class="fout" role="alert">${st.fout}</p>` : nothing}<p>Hierop ${x.plek === 1 ? 'rijdt één persoon' : `rijden ${ploegTekst(x, w.type)}`}${x.spec ? `, met de opleiding ${OPLEIDING[x.spec].naam.toLowerCase()}${x.met < x.bemand ? ` voor ${x.met} van hen` : ''}` : ''}. ${w.oefen ? 'De ploeg oefent nu.' : 'Tik op een plek om te kiezen wie er rijdt.'}</p>${waterTekst(w) ? html`<p>${plus().stofAan && schuim(w) ? 'Water en schuim' : 'Water'}: ${waterTekst(w)}.</p>` : nothing}${plekken(k, w, bez)}
     ${slijtbalk(w)}${b.mist ? nothing : html`<p class="klein">Vertrekt na ongeveer ${uitrukVan(w, b.mensen)} seconden. Met ervaren mensen gaat het sneller${(w.slijt ?? 0) >= plus().beurtNa ? ', na onderhoud ook' : ''}.</p>`}

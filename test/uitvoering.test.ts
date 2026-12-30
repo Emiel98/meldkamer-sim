@@ -47,6 +47,8 @@ describe('uitvoeringen van voertuigen', () => {
   it('kopen: eigen prijs, roepnummer en tank, en ze tellen als hun gewone soort', () => {
     let k = korps();
     k.posten = [...k.posten, NL.post.find((p) => p.soort === 'he')!.id, KAZERNES[0].id];
+    // Voor de blushelikopter.
+    k.platform = [k.posten[1]];
     // Losse bakken koop je bij een haakarmvoertuig; zie haakarm.test.ts.
     for (const type of UITVOERINGEN.filter((u) => !UITVOERING[u].bak)) {
       const x = UITVOERING[type],
