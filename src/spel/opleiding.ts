@@ -349,7 +349,7 @@ export const KMARRANG = [
   'Opperwachtmeester',
   'Adjudant',
 ];
-/** Gewone leerlijn: eerst deze opleiding, of eerst deze rang (0 is de laagste). In te stellen bij Extra, blad Opleiding. */
+/** Gewone leerlijn: eerst deze opleiding, of eerst deze rang (0 is de laagste). In te stellen bij Opleiding. */
 export const LEERLIJN: Partial<Record<Spec, { les?: Spec; rang?: number }>> = {
   at: { les: 'me' },
   heli: { rang: 2 },

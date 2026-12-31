@@ -4,6 +4,7 @@ import { duurder, STANDAARDGROEI, TREDENAAM, type GroeiRegels } from '../spel/gr
 import { euro, POSTSOORT } from '../spel/korps';
 import { beheer, LATENLOS } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
+import { extrabeheer } from './beheer-extra';
 import { gebiedbeheer } from './beheer-gebied';
 import { segment, ververs } from './staat';
 
@@ -30,8 +31,8 @@ const terug = (w: Vorm): unknown => ({
 const proef = (prijs: number, procent: string): string =>
   [0, 5, 20, 40].map((n) => euro(duurder(prijs, n, Number(procent) || 0))).join(', ');
 
-/** Groei heeft twee bladen, zodat niet alles onder elkaar staat. */
-export type Groeiblad = 'treden' | 'gebied';
+/** Groei heeft drie bladen, zodat niet alles onder elkaar staat. */
+export type Groeiblad = 'treden' | 'gebied' | 'niveau';
 let blad: Groeiblad = 'treden';
 export const zetGroeiblad = (b: Groeiblad): void => {
   blad = b;
@@ -39,6 +40,7 @@ export const zetGroeiblad = (b: Groeiblad): void => {
 const BLADEN: [Groeiblad, string][] = [
   ['treden', 'Treden en prijzen'],
   ['gebied', 'Meldkamers kopen'],
+  ['niveau', 'Niveaus'],
 ];
 export const groeibeheer = (): TemplateResult =>
   html`<h2>Groei</h2><nav class="bladen" aria-label="Onderdelen van Groei">${BLADEN.map(
@@ -47,7 +49,7 @@ export const groeibeheer = (): TemplateResult =>
         blad = b;
         beheer.fout = beheer.goed = '';
       })}>${naam}</button>`,
-  )}</nav>${blad === 'gebied' ? gebiedbeheer() : tredenbeheer()}`;
+  )}</nav>${blad === 'gebied' ? gebiedbeheer() : blad === 'niveau' ? html`${melding()}${extrabeheer('niveau', false)}` : tredenbeheer()}`;
 function tredenbeheer(): TemplateResult {
   const nu = uit(beheer.regels.groei ?? STANDAARDGROEI),
     gewoon = uit(STANDAARDGROEI),

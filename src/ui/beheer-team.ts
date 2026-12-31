@@ -5,6 +5,7 @@ import { gestuurd, GROOT, type Teaminfo } from '../spel/team';
 import { vraagServer } from './net';
 import { beheer, mag } from './beheer';
 import { doe, eerst, melding, zeker } from './beheer-delen';
+import { extrabeheer } from './beheer-extra';
 import { ic } from './icons';
 import { ververs } from './staat';
 
@@ -55,11 +56,11 @@ function een(t: Teaminfo): TemplateResult {
   </div>`;
 }
 export const teambeheer = (): TemplateResult =>
-  html`<h2>Teams</h2>${melding()}<p class="in0">Het weekdoel, de grote inzet en de beloningen stel je in bij Extra.</p><section class="vak">${beheer.teams.map(
+  html`<h2>Teams</h2>${melding()}<section class="vak">${beheer.teams.map(
     (t) =>
       html`<button class="doerij" aria-expanded=${f.open === t.id} @click=${() => {
         f.open = f.open === t.id ? '' : t.id;
         f.naam = '';
         ververs();
       }}><span>${t.naam}<small>${t.leden.length} ${t.leden.length === 1 ? 'speler' : 'spelers'}, ${t.n} van ${t.doel} meldingen deze week</small></span>${f.open === t.id ? ic.min : ic.plus}</button>${f.open === t.id ? een(t) : nothing}`,
-  )}${beheer.teams.length ? nothing : html`<p class="leeg">Er zijn nog geen teams.</p>`}</section>`;
+  )}${beheer.teams.length ? nothing : html`<p class="leeg">Er zijn nog geen teams.</p>`}</section>${mag('regels') ? extrabeheer('team', false) : nothing}`;

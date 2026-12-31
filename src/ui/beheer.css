@@ -977,14 +977,14 @@
     margin: 8px 12px 12px;
   }
 }
-.linkrij {
+.linkinstel {
   display: grid;
   grid-template-columns: minmax(140px, 1fr) minmax(200px, 2fr) auto;
   gap: 10px;
   align-items: end;
 }
 @media (max-width: 600px) {
-  .linkrij {
+  .linkinstel {
     grid-template-columns: 1fr;
   }
 }
@@ -996,4 +996,29 @@
 }
 .avondkiezer .knop {
   min-height: 46px;
+}
+
+/* Op een breed scherm staan losse vakken met instellingen in twee kolommen. */
+.vakken {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+@media (min-width: 1240px) {
+  .beheerin:has(> .vakken > .vak + .vak) {
+    width: min(1480px, 100%);
+  }
+  .vakken:has(> .vak + .vak) {
+    display: block;
+    columns: 2;
+    column-gap: 14px;
+  }
+  .vakken:has(> .vak + .vak) > .vak {
+    break-inside: avoid;
+    margin-bottom: 14px;
+  }
+}
+/* Een lange naam van een voertuig breekt af in plaats van het scherm breder te maken. */
+.wagenblok .wagenkop b {
+  overflow-wrap: anywhere;
 }

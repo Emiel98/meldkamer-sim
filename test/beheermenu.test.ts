@@ -43,10 +43,16 @@ describe('indeling van het beheer', () => {
       prijzen: 'regels',
       begin: 'regels',
       groei: 'regels',
-      drone: 'regels',
       erger: 'regels',
       realisme: 'regels',
-      extra: 'regels',
+      avond: 'regels',
+      seizoen: 'regels',
+      diensten: 'regels',
+      voertuigen: 'regels',
+      rijden: 'regels',
+      opleiding: 'regels',
+      verloop: 'regels',
+      salaris: 'regels',
       alles: 'regels',
       test: 'regels',
       inzet: 'regels',
@@ -63,12 +69,12 @@ describe('zoeken in het beheer', () => {
   it.each<[string, Tab]>([
     ['prijzen', 'prijzen'],
     ['ambulance', 'prijzen'],
-    ['salaris', 'prijzen'],
-    ['verkeerde prio', 'prijzen'],
+    ['salaris', 'salaris'],
+    ['verkeerde prio', 'salaris'],
     ['welkom', 'begin'],
     ['startgeld', 'begin'],
     ['treden', 'groei'],
-    ['drone', 'drone'],
+    ['drone', 'voertuigen'],
     ['premium', 'premium'],
     ['uitnodigen', 'toegang'],
     ['wachtwoord', 'toegang'],
@@ -76,7 +82,7 @@ describe('zoeken in het beheer', () => {
     ['klachten', 'inbox'],
     ['evenemnt', 'evenementen'],
     ['weekopdracht', 'week'],
-    ['uitgaansavond', 'evenementen'],
+    ['uitgaansavond', 'avond'],
     ['logboek', 'log'],
     ['beginscherm', 'berichten'],
   ])('%s komt uit bij %s', (q, t) => {
@@ -97,7 +103,7 @@ describe('zoeken in het beheer', () => {
   });
   it('zegt waar iets staat', () => {
     expect(plekVan('prijzen')).toBe('Geld en groei, Prijzen');
-    expect(plekVan('acties')).toBe('Acties');
+    expect(plekVan('acties')).toBe('Avonden en acties, Acties');
   });
   it('wijst alleen naar teksten die echt op het scherm staan', () => {
     const scherm = readdirSync(new URL('../src/ui', import.meta.url))

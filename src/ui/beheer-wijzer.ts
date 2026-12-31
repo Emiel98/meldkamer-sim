@@ -2,13 +2,13 @@ import { klein, namenStand } from '../spel/namen';
 import type { Recht } from '../spel/beheerders';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
 import { OPLEIDING, POSTSOORT, SPECS, WAGEN } from '../spel/korps';
-import { PLUSGROEP, PLUSVELD, type Plusblad, type Plusgroep, type Plusveld } from '../spel/plus';
+import { BLADTAB, PLUSGROEP, PLUSVELD, type Plusblad, type Plusgroep, type Plusveld } from '../spel/plus';
 import type { Postsoort } from '../spel/nederland';
 import { past, vlak } from '../spel/zoek';
 import type { Tab } from './beheer';
 
-/** De indeling van het beheer: zes delen, elk met een paar tabbladen. Zonder scherm, zodat een test hem kan nagaan. */
-export type Deel = 'vandaag' | 'spelers' | 'meldingen' | 'acties' | 'geld' | 'systeem';
+/** De indeling van het beheer: zeven delen, elk met een paar tabbladen. Zonder scherm, zodat een test hem kan nagaan. */
+export type Deel = 'vandaag' | 'spelers' | 'meldingen' | 'acties' | 'korps' | 'geld' | 'systeem';
 export interface Tabblad {
   t: Tab;
   /** op het tabblad */ naam: string;
@@ -21,7 +21,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     tabs: [
       { t: 'nu', naam: 'Overzicht' },
       { t: 'inbox', naam: 'Problemen' },
-      { t: 'status', naam: 'Status' },
+      { t: 'cijfers', naam: 'Cijfers' },
     ],
   },
   {
@@ -30,7 +30,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     tabs: [
       { t: 'spelers', naam: 'Lijst', vol: 'Spelers' },
       { t: 'kaart', naam: 'Kaart', vol: 'Kaart met korpsen' },
-      { t: 'cijfers', naam: 'Cijfers' },
+      { t: 'teams', naam: 'Teams' },
       { t: 'berichten', naam: 'Berichten en links' },
     ],
   },
@@ -40,20 +40,31 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     tabs: [
       { t: 'meldingen', naam: 'Meldingen', vol: 'Alle meldingen' },
       { t: 'inzet', naam: 'Inzetlijst' },
+      { t: 'verloop', naam: 'Verloop', vol: 'Verloop van een melding' },
       { t: 'erger', naam: 'Erger', vol: 'Erger worden' },
-      { t: 'drone', naam: 'Drone' },
       { t: 'realisme', naam: 'Realisme', vol: 'Realisme en beoordeling' },
     ],
   },
   {
     deel: 'acties',
-    naam: 'Acties',
+    naam: 'Avonden en acties',
     tabs: [
-      { t: 'acties', naam: 'Acties' },
+      { t: 'avond', naam: 'Soort avond' },
       { t: 'evenementen', naam: 'Evenementen' },
-      { t: 'week', naam: 'Weekopdrachten' },
-      { t: 'teams', naam: 'Teams' },
-      { t: 'extra', naam: 'Extra', vol: 'Extra onderdelen' },
+      { t: 'acties', naam: 'Acties' },
+      { t: 'seizoen', naam: 'Seizoen', vol: 'Seizoensacties' },
+      { t: 'week', naam: 'Week', vol: 'Weekopdrachten' },
+    ],
+  },
+  {
+    deel: 'korps',
+    naam: 'Diensten en voertuigen',
+    tabs: [
+      { t: 'diensten', naam: 'Diensten', vol: 'Diensten aan of uit' },
+      { t: 'posten', naam: 'Posten' },
+      { t: 'voertuigen', naam: 'Voertuigen' },
+      { t: 'rijden', naam: 'Rijden', vol: 'Rijden en onderhoud' },
+      { t: 'opleiding', naam: 'Opleiding', vol: 'Opleiding en ervaring' },
     ],
   },
   {
@@ -61,9 +72,9 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     naam: 'Geld en groei',
     tabs: [
       { t: 'prijzen', naam: 'Prijzen' },
+      { t: 'salaris', naam: 'Salaris' },
       { t: 'begin', naam: 'Begin', vol: 'Begin van een speler' },
       { t: 'groei', naam: 'Groei' },
-      { t: 'posten', naam: 'Posten' },
       { t: 'premium', naam: 'Premium en credits' },
     ],
   },
@@ -72,6 +83,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
     naam: 'Systeem',
     tabs: [
       { t: 'alles', naam: 'Instellingen', vol: 'Alle instellingen' },
+      { t: 'status', naam: 'Status' },
       { t: 'toegang', naam: 'Beheerders' },
       { t: 'log', naam: 'Logboek' },
       { t: 'test', naam: 'Testcentrum' },
@@ -93,10 +105,16 @@ export const NODIG: Partial<Record<Tab, Recht>> = {
   prijzen: 'regels',
   begin: 'regels',
   groei: 'regels',
-  drone: 'regels',
   erger: 'regels',
   realisme: 'regels',
-  extra: 'regels',
+  avond: 'regels',
+  seizoen: 'regels',
+  diensten: 'regels',
+  voertuigen: 'regels',
+  rijden: 'regels',
+  opleiding: 'regels',
+  verloop: 'regels',
+  salaris: 'regels',
   alles: 'regels',
   inzet: 'regels',
   test: 'regels',
@@ -120,7 +138,7 @@ export interface Wijzer {
   t: Tab;
   naam: string;
   bij?: string;
-  /** blad binnen het tabblad dat eerst open moet */ blad?: 'treden' | 'gebied' | Plusblad;
+  /** blad binnen het tabblad dat eerst open moet */ blad?: 'treden' | 'gebied' | 'loon' | Plusblad;
   /** andere woorden waarmee iemand dit zoekt */ ook?: string;
 }
 const w = (t: Tab, naam: string, bij = '', ook = ''): Wijzer => ({ t, naam, ...(bij ? { bij } : {}), ook });
@@ -173,34 +191,48 @@ const VAST: Wijzer[] = [
   w('realisme', 'Berichten over de porto', 'Eenheden', 'portofoon dringend situatierapport afstemming samenwerking'),
   w('realisme', 'Onverwachte gebeurtenissen', 'Eenheden', 'pech tweede beller dynamisch toeval'),
   w('realisme', 'Hoe streng het cijfer is', 'Beoordeling', 'reactietijd tijd weging criteria punten'),
-  w('drone', 'Drone: extra tijd zonder hulp', 'Extra tijd zonder hulp', 'procent percentage langer'),
-  w('drone', 'Drone: tijden', 'Tijden, in seconden', 'reageren regio minuut seconden'),
-  w('drone', 'Drone: prijs en kopen', 'Prijs van een eigen drone', 'geld kosten'),
+  {
+    ...w('voertuigen', 'Drone: extra tijd zonder hulp', 'Extra tijd zonder hulp', 'procent percentage langer'),
+    blad: 'drone',
+  },
+  { ...w('voertuigen', 'Drone: tijden', 'Tijden, in seconden', 'reageren regio minuut seconden'), blad: 'drone' },
+  { ...w('voertuigen', 'Drone: prijs en kopen', 'Prijs van een eigen drone', 'geld kosten'), blad: 'drone' },
   w('acties', 'Actie of korting maken', '', 'dubbel salaris gratis cadeau weekend aanbieding feestdag'),
   w('evenementen', 'Evenement plannen', '', 'storm avond aankondiging'),
   w(
-    'evenementen',
+    'avond',
     'Soort avond en extra meldingen',
     'Wat voor avond is het nu?',
     'oud en nieuw uitgaansavond uitgaan voetbal vuurwerk drukte kiezen',
   ),
   w(
-    'evenementen',
+    'seizoen',
     'Seizoensacties',
     'Seizoensacties',
     'kerst pasen koningsdag sinterklaas halloween carnaval zomer verzamelen oliebollen beloning credits premium',
   ),
   {
-    ...w('extra', 'Seizoensacties: hoe spelers iets vinden', 'Seizoensacties', 'oliebollen cijfer kaart tijd per dag'),
-    blad: 'verdienen',
+    ...w(
+      'seizoen',
+      'Seizoensacties: hoe spelers iets vinden',
+      'Seizoensacties',
+      'oliebollen cijfer kaart tijd per dag',
+    ),
+    blad: 'seizoen',
   },
   w('teams', 'Teams bekijken of aanpassen', '', 'groep chat berichten naam leden verwijderen lezen'),
   w('week', 'Weekopdrachten en beloning', '', 'doelen opdracht geld maandag'),
-  w('prijzen', 'Salaris dat overblijft', 'Salaris dat minstens overblijft', 'aftrek te veel eenheden minimum'),
-  w('prijzen', 'Kosten van te veel eenheden', 'Te veel eenheden', 'extra voertuigen overbodig aftrek boete euro'),
-  w('prijzen', 'Salaris per melding', 'Salaris per melding', 'loon verdienen geld procent'),
+  {
+    ...w('salaris', 'Salaris dat overblijft', 'Salaris dat minstens overblijft', 'aftrek te veel eenheden minimum'),
+    blad: 'loon',
+  },
+  {
+    ...w('salaris', 'Kosten van te veel eenheden', 'Te veel eenheden', 'extra voertuigen overbodig aftrek boete euro'),
+    blad: 'loon',
+  },
+  { ...w('salaris', 'Salaris per melding', 'Salaris per melding', 'loon verdienen geld procent'), blad: 'loon' },
   w('prijzen', 'Duur van opleidingen', 'Duur van opleidingen', 'lestijd leren school'),
-  w('prijzen', 'Verkeerde prioriteit', 'Prioriteit één ernaast', 'prio fout straf boete korting'),
+  { ...w('salaris', 'Verkeerde prioriteit', 'Prioriteit één ernaast', 'prio fout straf boete korting'), blad: 'loon' },
   w('prijzen', 'Iemand aannemen', 'Iemand aannemen', 'personeel mensen kosten prijs'),
   w('begin', 'Startgeld en gratis voertuigen', 'Wat krijgt een speler?', 'begin nieuw euro posten'),
   w(
@@ -251,9 +283,9 @@ const VAST: Wijzer[] = [
     'Alle instellingen',
     'terugzetten gewoon standaard herstellen reset overzicht wijzigingen',
   ),
-  { ...w('extra', 'Namen van voertuigen', 'Politie', 'naam wijzigen hernoemen heten'), blad: 'voertuigen' },
+  { ...w('voertuigen', 'Namen van voertuigen', 'Politie', 'naam wijzigen hernoemen heten'), blad: 'voertuigen' },
   {
-    ...w('extra', 'Eigen foto van een voertuig', 'Politie', 'foto afbeelding plaatje tekening uploaden'),
+    ...w('voertuigen', 'Eigen foto van een voertuig', 'Politie', 'foto afbeelding plaatje tekening uploaden'),
     blad: 'voertuigen',
   },
   w('toegang', 'Beheerder uitnodigen', '', 'rechten toegang nieuw'),
@@ -283,9 +315,9 @@ const prijs = (): Wijzer[] => [
 const extra = (): Wijzer[] =>
   (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) =>
     [
-      w('extra', PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
+      w(BLADTAB[PLUSGROEP[g].blad], PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
       ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) =>
-        w('extra', q.naam, q.kies ? q.naam.split(':')[0] : q.naam, PLUSGROEP[g].naam),
+        w(BLADTAB[PLUSGROEP[g].blad], q.naam, q.kies ? q.naam.split(':')[0] : q.naam, PLUSGROEP[g].naam),
       ),
     ].map((x) => ({ ...x, blad: PLUSGROEP[g].blad })),
   );

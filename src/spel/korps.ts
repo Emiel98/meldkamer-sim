@@ -990,7 +990,7 @@ export const afTeveel = (bruto: number, over?: readonly number[]): number =>
 export const euro = (n: number): string => `€ ${Math.round(n).toLocaleString('nl-NL')}`;
 
 /* ---------- Ervaring en onderhoud ---------- */
-/** Punten waarmee iemand een rang krijgt, van laag naar hoog. In te stellen bij Extra. */
+/** Punten waarmee iemand een rang krijgt, van laag naar hoog. In te stellen bij Opleiding. */
 export const rangXp = (): number[] => {
   const p = plus();
   return [0, p.rang1, p.rang2, p.rang3, p.rang4];

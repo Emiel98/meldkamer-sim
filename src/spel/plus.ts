@@ -17,7 +17,7 @@ import {
   type Steunbij,
 } from './uitvoering';
 
-/** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. Aan te passen in het beheer bij Extra. */
+/** Getallen van de extra onderdelen. Ze staan bij elkaar, zodat scherm, server en beheer dezelfde naam en grens gebruiken. In het beheer staat elk getal op het blad van zijn groep. */
 export type Eenheidsoort =
   'liter' | 'keus' | 'aan' | 'stuks' | 'sec' | 'min' | 'meter' | 'km' | '%' | 'euro' | 'cijfer';
 export interface Plusveld {
@@ -29,16 +29,42 @@ export interface Plusveld {
   max: number;
   /** bij `keus`: de waarden waaruit je kiest, met hun naam */ kies?: [number, string][];
 }
-/** Elk blad van het tabblad Extra, zodat niet alles onder elkaar staat. */
-export type Plusblad = 'delen' | 'voertuigen' | 'eenheden' | 'opleiding' | 'meldingen' | 'verdienen';
-export const PLUSBLAD: Record<Plusblad, string> = {
-  delen: 'Onderdelen',
-  voertuigen: 'Voertuigen',
-  eenheden: 'Eenheden',
-  opleiding: 'Opleiding',
-  meldingen: 'Meldingen',
-  verdienen: 'Verdienen',
+/** Elke groep getallen hoort bij één blad in het beheer, en elk blad staat op één tabblad (`BLADTAB`). */
+export type Plusblad =
+  'diensten' | 'voertuigen' | 'rijden' | 'opleiding' | 'verloop' | 'drone' | 'salaris' | 'niveau' | 'seizoen' | 'team';
+export const PLUSBLAD: Record<Plusblad, { naam: string; uitleg: string }> = {
+  diensten: { naam: 'Diensten', uitleg: 'Welke diensten meedoen, en wat hun posten kunnen.' },
+  voertuigen: { naam: 'Voertuigen', uitleg: 'Naam, foto, prijs en mensen van elk voertuig.' },
+  rijden: {
+    naam: 'Rijden en onderhoud',
+    uitleg: 'Hoe snel een voertuig vertrekt en rijdt, en wanneer het naar de garage moet.',
+  },
+  opleiding: {
+    naam: 'Opleiding en ervaring',
+    uitleg: 'Wat mensen kunnen leren. De prijzen en de duur staan bij Prijzen.',
+  },
+  verloop: { naam: 'Verloop van een melding', uitleg: 'Welke meldingen er komen en wat er ter plaatse nodig is.' },
+  drone: { naam: 'Politiehelikopter', uitleg: '' },
+  salaris: {
+    naam: 'Salaris per melding',
+    uitleg: 'Wat een melding oplevert. Het algemene percentage staat bij Prijzen.',
+  },
+  niveau: { naam: 'Niveaus', uitleg: '' },
+  seizoen: { naam: 'Vinden', uitleg: '' },
+  team: { naam: 'Teams instellen', uitleg: '' },
 };
+export const BLADTAB = {
+  diensten: 'diensten',
+  voertuigen: 'voertuigen',
+  rijden: 'rijden',
+  opleiding: 'opleiding',
+  verloop: 'verloop',
+  drone: 'voertuigen',
+  salaris: 'salaris',
+  niveau: 'groei',
+  seizoen: 'seizoen',
+  team: 'teams',
+} as const satisfies Record<Plusblad, string>;
 export type Plusgroep =
   | 'plan'
   | 'foto'
@@ -80,18 +106,18 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
     naam: 'Diensten aan of uit',
     uitleg:
       'Zet je een dienst uit, dan komen zijn meldingen niet meer. Ook meldingen waar die dienst meteen bij nodig is, vallen weg. Spelers houden wat ze hebben, en alles komt terug als je hem weer aanzet.',
-    blad: 'delen',
+    blad: 'diensten',
   },
   heli: {
     naam: 'Camera van de politiehelikopter',
     uitleg:
       'Hangt de politiehelikopter boven een zoektocht naar een vermiste of een voortvluchtige, dan kan een speler meekijken. Niet meekijken kost geen extra tijd.',
-    blad: 'delen',
+    blad: 'drone',
   },
   voortgang: {
     naam: 'Voortgang van een melding',
     uitleg: 'Een balk bij elk incident laat zien hoever de eenheden zijn.',
-    blad: 'meldingen',
+    blad: 'verloop',
   },
   extern: {
     naam: 'Extern opleiden',
@@ -121,20 +147,20 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   },
   seizoen: {
     naam: 'Seizoensacties',
-    uitleg: 'Hoe een speler iets vindt, zoals oliebollen. De dagen, het doel en de beloning staan bij Evenementen.',
-    blad: 'verdienen',
+    uitleg: 'Hoe een speler iets vindt, zoals oliebollen. De dagen, het doel en de beloning staan hierboven.',
+    blad: 'seizoen',
   },
   eigen: {
     naam: 'Diensten met een eigen post',
     uitleg:
       'Een speler opent een eigen post met eigen mensen. De prijzen van post, voertuigen en opleidingen staan bij Prijzen.',
-    blad: 'delen',
+    blad: 'diensten',
   },
   kmar: {
     naam: 'Marechaussee',
     uitleg:
       'Een speler opent een marechausseekazerne met eigen mensen. De prijs staat bij Prijzen, en of het bij premium hoort bij Premium.',
-    blad: 'delen',
+    blad: 'diensten',
   },
   platform: {
     naam: 'Helikopterplatform',
@@ -165,37 +191,37 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   plan: {
     naam: 'Geplande inzetten',
     uitleg: 'Een wedstrijd, markt of concert waar de speler vooraf eenheden voor klaarzet.',
-    blad: 'delen',
+    blad: 'verloop',
   },
   team: {
     naam: 'Teams',
     uitleg: 'Een vaste groep spelers met een eigen chat, een doel per week en elke dag een grote inzet.',
-    blad: 'delen',
+    blad: 'team',
   },
   vak: {
     naam: 'Gespecialiseerde posten',
     uitleg: 'Een speler maakt van een post een waterpost, natuurpost of snelwegpost.',
-    blad: 'delen',
+    blad: 'diensten',
   },
   delen: {
     naam: 'Inzetvoorstellen delen',
     uitleg: 'Een speler deelt zijn eigen voorstellen met een link. Er wordt niets extra bewaard.',
-    blad: 'delen',
+    blad: 'verloop',
   },
   cellen: {
     naam: 'Cellen op het bureau',
     uitleg: 'Een bureau kan vol zitten. Dan rijdt de politie door naar een bureau waar nog plek is.',
-    blad: 'delen',
+    blad: 'diensten',
   },
   water: {
     naam: 'Water bij brand',
     uitleg: 'Een grote brand of natuurbrand vraagt meer water dan de eerste wagens bij zich hebben.',
-    blad: 'delen',
+    blad: 'verloop',
   },
   stof: {
     naam: 'Schuim en gevaarlijke stoffen',
     uitleg: 'Brandende brandstof blus je met schuim. Lekt er iets gevaarlijks, dan moet eerst een verkenner meten.',
-    blad: 'delen',
+    blad: 'verloop',
   },
   tank: {
     naam: 'Water in de tank',
@@ -224,39 +250,39 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   rijden: {
     naam: 'Rijden',
     uitleg: 'Hoe lang een rit duurt. 100% is standaard, bij 200% duurt het twee keer zo lang.',
-    blad: 'eenheden',
+    blad: 'rijden',
   },
   uitruk: {
     naam: 'Uitrukken',
     uitleg:
       'Zo lang duurt het van het alarm tot het voertuig wegrijdt. Voertuigen in een lopende dienst houden hun tijd.',
-    blad: 'eenheden',
+    blad: 'rijden',
   },
   ervaring: {
     naam: 'Ervaring van je mensen',
     uitleg: 'Elke melding geeft punten: het cijfer dat de speler ervoor kreeg.',
-    blad: 'eenheden',
+    blad: 'opleiding',
   },
   onderhoud: {
     naam: 'Slijtage en pech',
     uitleg: 'Een voertuig slijt van 0 tot 100% en moet dan naar de garage.',
-    blad: 'eenheden',
+    blad: 'rijden',
   },
-  kansen: { naam: 'Welke meldingen er komen', uitleg: 'Hoe vaak iets bijzonders voorkomt.', blad: 'meldingen' },
+  kansen: { naam: 'Welke meldingen er komen', uitleg: 'Hoe vaak iets bijzonders voorkomt.', blad: 'verloop' },
   zorg: {
     naam: 'Patiënten',
     uitleg: 'Hoe lang de ambulance bezig is en hoeveel plek de ziekenhuizen hebben.',
-    blad: 'meldingen',
+    blad: 'verloop',
   },
   loon: {
     naam: 'Salaris per melding',
     uitleg: 'Het bedrag bij een 7,5. Een melding met een eigen bedrag houdt dat.',
-    blad: 'verdienen',
+    blad: 'salaris',
   },
   niveau: {
     naam: 'Niveaus van spelers',
     uitleg: 'Wanneer een speler een niveau hoger komt. Wie een niveau heeft, houdt het.',
-    blad: 'verdienen',
+    blad: 'niveau',
   },
 };
 /** Zoveel seconden na het alarm rijdt een voertuig gewoon weg. */
@@ -283,7 +309,7 @@ export const UITRUK: Record<Rol, number> = {
   SB: 120,
   GS: 100,
 };
-/** Zoveel mensen zitten er gewoon op een voertuig. In te stellen bij Extra, Voertuigen. */
+/** Zoveel mensen zitten er gewoon op een voertuig. In te stellen bij Voertuigen. */
 export const BEMAND: Record<Rol, number> = {
   NH: 2,
   VK: 2,
@@ -976,7 +1002,7 @@ export function plusFout(p: Partial<PlusRegels>): string {
   if (!w.dienstPo && !w.dienstBr && !w.dienstAm)
     return 'Laat politie, brandweer of ambulance aan. Zonder één van die drie kan niemand spelen.';
   if (!w.szMeld && !w.szKaart)
-    return 'Seizoensacties: laat minstens één manier aan, met een melding of op de kaart. Een actie uitzetten kan bij Evenementen.';
+    return 'Seizoensacties: laat minstens één manier aan, met een melding of op de kaart. Een actie uitzetten kan hierboven.';
   // Een kring van opleidingen kan niemand ooit beginnen.
   for (const s of LESNUMMER) {
     const langs: Spec[] = [s];

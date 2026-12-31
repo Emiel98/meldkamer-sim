@@ -112,7 +112,7 @@ export function realismebeheer(): TemplateResult {
       },
     )}</div>`;
   return html`<h2>Realisme en beoordeling</h2>${melding()}<p class="in0">Hier bepaal je hoe bellers en eenheden zich gedragen, en hoe het cijfer wordt berekend. Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>
-    <section class="vak"><h2>Moeilijkheid</h2><div class="blok">${segment<Niveau | ''>(
+    <div class="vakken"><section class="vak"><h2>Moeilijkheid</h2><div class="blok">${segment<Niveau | ''>(
       'Begin met een van deze drie',
       (Object.keys(NIVEAU) as Niveau[]).map((n): [Niveau, string] => [n, NIVEAUNAAM[n]]),
       niveau ?? '',
@@ -127,7 +127,7 @@ export function realismebeheer(): TemplateResult {
     <section class="vak"><h2>Bellers</h2>${(['emotie', 'spontaan', 'wegval', 'ophang', 'wacht', 'terugbel'] as const).map(veld)}</section>
     <section class="vak"><h2>Hoe lang een melding duurt</h2>${(['werk', 'hulp', 'extra', 'duur'] as const).map(veld)}${duurtabel(w)}</section>
     <section class="vak"><h2>Eenheden</h2>${(['porto', 'dringend', 'onverwacht'] as const).map(veld)}${aanUit('sitrep', 'Tussendoor vertellen hoe het gaat')}${aanUit('samen', 'Vertellen dat diensten samen afstemmen')}<p class="in2">Of een melding erger wordt, stel je in bij Erger.</p></section>
-    <section class="vak"><h2>Beoordeling</h2>${veld('tijd')}<p class="in2">Hieronder staat hoe zwaar elk onderdeel telt. Bij 100% telt het één keer mee, bij 200% dubbel en bij 0% niet. ${som ? '' : 'Laat minstens drie onderdelen meetellen.'}</p>${DELEN.map(weging)}</section>
+    <section class="vak"><h2>Beoordeling</h2>${veld('tijd')}<p class="in2">Hieronder staat hoe zwaar elk onderdeel telt. Bij 100% telt het één keer mee, bij 200% dubbel en bij 0% niet. ${som ? '' : 'Laat minstens drie onderdelen meetellen.'}</p>${DELEN.map(weging)}</section></div>
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || !goed(w) || beheer.bezig} @click=${() =>
       void regel({ d: 'realisme', realisme: terug(w) }).then((ok) => {
         if (ok) f = null;

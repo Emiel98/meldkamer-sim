@@ -18,7 +18,7 @@ export const TREDEN: Record<Niveau, Pick<Trede, 'naam' | 'wat'>> = {
   },
 };
 export const NIVEAUS: Niveau[] = [1, 2, 3];
-/** Een niveau met wat ervoor nodig is. In te stellen bij Extra. */
+/** Een niveau met wat ervoor nodig is. In te stellen bij Groei, Niveaus. */
 export const trede = (x: Niveau): Trede => {
   const p = plus();
   return {

@@ -116,7 +116,7 @@ export function maakPatienten(s: Spel, z: Zaak): void {
   }
 }
 
-/** Zo lang duurt het helpen, in seconden. In te stellen bij Extra. */
+/** Zo lang duurt het helpen, in seconden. In te stellen bij Verloop. */
 const helpen = (kleur: 1 | 2 | 3): number => {
   const p = plus();
   return 60 * (kleur === 1 ? p.zorgRood : kleur === 2 ? p.zorgGeel : p.zorgGroen);

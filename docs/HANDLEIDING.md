@@ -4,7 +4,7 @@
 1. Maak een account met een naam en een wachtwoord. Bewaar de herstelcode goed: daarmee kies je een nieuw wachtwoord als je het oude vergeet.
 2. Kies een meldkamer en een stad of dorp als basis.
 3. Vul je posten. Met **Kies voor mij** kun je meteen rijden.
-4. Volg de leerdienst als je nieuw bent. Kies daarna **Begin alleen** of **Begin samen**.
+4. Volg de leerdienst als je nieuw bent. Die staat bij **Overzicht, Instellingen**. Kies daarna **Begin alleen** of **Begin samen**.
 
 ## Een melding afhandelen
 1. **Neem op.** Je ziet alleen het gebied van de beller, niet het adres of nummer.
@@ -47,15 +47,15 @@ Acht keer per jaar verzamelen spelers iets: oliebollen, serpentines, paaseieren,
 
 Wie ze allemaal heeft, krijgt een ereteken van dat jaar en een beloning: euro, credits, dagen premium of een mix. Elke beloning krijg je één keer per actie per jaar. Credits en premium horen er alleen bij zolang ze aan staan. Carnaval en Pasen schuiven vanzelf mee.
 
-In het beheer staan ze bij Acties, Evenementen. Daar zet je een actie uit, kies je andere dagen, een ander doel of een andere beloning, of maak je er zelf een. Hoe spelers iets vinden, stel je in bij Extra, Verdienen: het cijfer, het aantal, de tijd ertussen en het maximum per dag.
+In het beheer staan ze bij Avonden en acties, Seizoen. Daar zet je een actie uit, kies je andere dagen, een ander doel of een andere beloning, of maak je er zelf een. Hoe spelers iets vinden, stel je daar onderaan in: het cijfer, het aantal, de tijd ertussen en het maximum per dag.
 
 ## Soort avond
-Bij het begin van je dienst kies je wat voor avond het wordt: standaard, oud en nieuw, een uitgaansavond, een voetbalavond, drukte op de weg, bij de brandweer of bij de ambulance. De meldingen van die avond komen boven op de standaardmeldingen. Tijdens de dienst verander je het bij Instellingen, onder Drukte, of door op de naam van de avond bij de klok te tikken. Op 31 december begint oud en nieuw vanzelf om zes uur.
+Het beheer bepaalt wat voor avond het is: standaard, oud en nieuw, een uitgaansavond, een voetbalavond, drukte op de weg, bij de brandweer of bij de ambulance. De meldingen van die avond komen boven op de standaardmeldingen. Een speler ziet het bij de klok, maar kiest het niet zelf. Op 31 december begint oud en nieuw vanzelf om zes uur.
 
-In het beheer staat het bij Acties, Evenementen, onder Soort avond. Per avond kies je of spelers hem kunnen kiezen, de naam, welke soorten meldingen erbij komen en hoeveel procent extra. Je maakt er zelf tot acht bij. Een dienst die al loopt, houdt wat hij had.
+In het beheer staat het bij Avonden en acties, Soort avond. Kies er een of twee, voor iedereen. Het geldt meteen, ook in een dienst die al loopt. Open een speler om alleen voor hem iets anders te kiezen. Op hetzelfde blad pas je de naam aan, welke soorten meldingen erbij komen en hoeveel procent extra. Je maakt er zelf tot acht bij.
 
 ## Inzetvoorstellen delen
-Open Jouw inzetvoorstel en kies Deel alle voorstellen. Je krijgt een link. Wie hem opent, ziet wat er zou veranderen en kiest zelf wat hij overneemt. Alles zit in de link: de server bewaart er niets van. Uitzetten kan in het beheer bij Acties, Extra.
+Open Jouw inzetvoorstel en kies Deel alle voorstellen. Je krijgt een link. Wie hem opent, ziet wat er zou veranderen en kiest zelf wat hij overneemt. Alles zit in de link: de server bewaart er niets van. Uitzetten kan in het beheer bij Meldingen, Verloop.
 
 ## Gespecialiseerde posten
 Tik bij Kaart op een eigen post en kies een specialisatie:
@@ -63,7 +63,7 @@ Tik bij Kaart op een eigen post en kies een specialisatie:
 - **Natuurpost:** in de natuur en op campings.
 - **Snelwegpost:** op snelwegen en grote wegen.
 
-Voertuigen van die post zijn eerder weg naar zulke plekken. Doet er een mee aan zo'n melding, dan verdien je meer. Het telt vanaf je volgende dienst. Weer een gewone post maken is gratis. De getallen staan in het beheer bij Acties, Extra. Het beheer kan een specialisatie ook geven, bij Spelers, Korps.
+Voertuigen van die post zijn eerder weg naar zulke plekken. Doet er een mee aan zo'n melding, dan verdien je meer. Het telt vanaf je volgende dienst. Weer een gewone post maken is gratis. De getallen staan in het beheer bij Diensten en voertuigen, Diensten. Het beheer kan een specialisatie ook geven, bij Spelers, Korps.
 
 ## Teams
 Bij Overzicht, Samen maak je een team of ga je erbij met een teamcode. Een team heeft:
@@ -71,7 +71,7 @@ Bij Overzicht, Samen maak je een team of ga je erbij met een teamcode. Een team 
 - Een **grote inzet**, elke dag een andere. Kies hoeveel voertuigen je stuurt. Niemand kan het alleen. Je voertuigen blijven gewoon in dienst.
 - Een **chat** en een **ranglijst** van alle teams.
 
-De leider kan iemand uit het team halen, de code vernieuwen en het team openzetten voor iedereen. In het beheer staan de teams bij Acties, Teams. De getallen staan bij Extra.
+De leider kan iemand uit het team halen, de code vernieuwen en het team openzetten voor iedereen. In het beheer staan de teams bij Spelers, Teams, met de getallen eronder.
 
 ## Eigen kleur per voertuigsoort
 Bij Instellingen, Voor jou kies je een kleur per soort voertuig. Die staat als streep voor het voertuig, in de lijst en op de kaart. Met een account geldt hij op elk toestel.
@@ -120,7 +120,7 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
   - Verzorgingsvoertuig of haakarmbak verzorging: 5% sneller, vanaf drie. Samen tellen ze één keer.
   - Logistiek voertuig met rolcontainers: 10% sneller bij brand en gevaarlijke stoffen, vanaf drie.
   - Een adembeschermingsvoertuig, dienstbus, dienstauto, voorlichter, verzorgingsvoertuig en logistiek voertuig blussen zelf niet, en komen nooit in een voorstel. Kies ze zelf erbij. Bij werk van de brandweer kosten ze niets extra.
-  - In het beheer stel je per voertuig het percentage en het aantal voertuigen in, bij **Acties, Extra, Voertuigen, Brandweer**.
+  - In het beheer stel je per voertuig het percentage en het aantal voertuigen in, bij **Diensten en voertuigen, Voertuigen, Brandweer**.
 - **Natuurbrand:** vijf voertuigen maken een natuurbrand sneller klaar, vanaf twee andere brandweervoertuigen. Van elke soort telt er één.
   - Landelijk adviseur natuurbrand (5%), handcrewbus (15%), vrachtwagen natuurbrand of haakarmbak natuurbrand (10%, samen één keer) en blushelikopter (15%).
   - De adviseur en de handcrewbus vragen de opleiding Natuurbrand bestrijden. De blushelikopter vraagt Vliegen met een blushelikopter, en een helikopterplatform op de kazerne. Hij brengt 7.500 liter water mee.
@@ -129,24 +129,24 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
   - Technische redding: tankautospuit STH (telt ook als tankautospuit en hulpverleningsvoertuig) en haakarmbak STH. Zij vragen de opleiding Technische redding.
   - Zoeken en redden: tankautospuit USAR (telt ook als tankautospuit) en vrachtwagen USAR. Zij vragen de opleiding Zoeken en redden onder puin.
   - Sneller klaar, vanaf twee andere brandweervoertuigen: speurhondenbus (15%), personeelsbus (10%), motor (5%) en quad (5%).
-  - In het beheer stel je bij **Acties, Extra** in hoe vaak zulke meldingen komen: **Meldingen voor bijzondere voertuigen**, standaard 12% van de meldingen van die dienst.
+  - In het beheer stel je bij **Meldingen, Verloop** in hoe vaak zulke meldingen komen: **Meldingen voor bijzondere voertuigen**, standaard 12% van de meldingen van die dienst.
 - **Rijkswaterstaat en bergers:** open op de kaart een steunpunt van Rijkswaterstaat. Daar werken eigen mensen, met eigen rangen. Zij doen geen politiewerk.
   - Weginspecteur, in een auto of op een motor: zet een rijstrook dicht en ruimt op. Vraagt de opleiding Weginspecteur.
   - Bergingsvoertuig: voor auto's en busjes. Zware berger: ook voor vrachtwagens en bussen. Beide vragen de opleiding Voertuigen bergen.
   - Signalisatievoertuig: werk op de weg is 15% sneller klaar, vanaf twee andere voertuigen van politie of Rijkswaterstaat.
-  - Meldingen voor hen komen alleen als je er de voertuigen voor hebt. In het beheer zet je de steunpunten aan of uit bij **Acties, Extra**. De prijs staat bij **Prijzen**.
+  - Meldingen voor hen komen alleen als je er de voertuigen voor hebt. In het beheer zet je de steunpunten aan of uit bij **Diensten en voertuigen, Diensten**. De prijs staat bij **Prijzen**.
 - **Waterredding:** open op de kaart een reddingsstation aan de kust of aan een groot meer. Daar werken eigen mensen, met eigen rangen. Niet elke meldkamer heeft er een in zijn gebied.
   - Op de kant: Reddingsbrigade, Kusthulpverleningsvoertuig en Quad waterredding. Vraagt de opleiding Waterredding.
   - Reddingsboot klein: aan de kant en op open water. Vraagt de opleiding Waterredding.
   - Reddingsboot groot en Kustwachtboot: op open water. Vraagt het Groot vaarbewijs.
   - SAR-helikopter: op open water. Vraagt een helikopterplatform bij het station en een eigen opleiding.
   - Een boot vaart in een rechte lijn en gaat alleen naar het water. Een auto kan niet naar open water. Alarmeer je hem toch, dan blijft hij staan en zie je dat in het logboek.
-  - In het beheer staan bij **Acties, Extra** de schakelaar, de afstand en het aantal plekken.
+  - In het beheer staan bij **Diensten en voertuigen, Diensten** de schakelaar, de afstand en het aantal plekken.
 - **Defensie:** open op de kaart een kazerne van Defensie. Daar werken eigen mensen, met eigen rangen. Zij doen geen politiewerk.
   - Verkenner EOD, Bus EOD en Vrachtwagen EOD: ruimen explosieven op. Vraagt de opleiding Explosieven opruimen.
   - Duikbus Defensie: haalt explosieven uit het water. Vraagt de opleiding Duiker Defensie.
   - Bij explosieven is het werk sneller klaar met een Explosievenrobot (20%), een Explosievenhond Defensie (15%) of een Bus TEV (10%). Ze helpen alleen als er al iemand is die opruimt of duikt.
-  - Meldingen voor hen komen alleen als je er de voertuigen voor hebt. De schakelaar staat bij **Acties, Extra**.
+  - Meldingen voor hen komen alleen als je er de voertuigen voor hebt. De schakelaar staat bij **Diensten en voertuigen, Diensten**.
 - **Bus oppervlakteredding:** telt als waterongevallenvoertuig. Hij vertrekt sneller en rijdt al met één duiker.
 - **Aanhangers:** tik in je korps op een voertuig om er een aanhanger voor te kopen: dompelpomp, motorspuit, schuim, boot of paardentrailer. Hij levert water of schuim, of geeft het voertuig er een taak bij. Aankoppelen kost tijd bij het vertrek. Je hangt hem op dezelfde post ook achter een ander voertuig, en verkoopt hem los.
 - **Schuim:** brandende brandstof blus je met schuim. Het schuimblusvoertuig, de haakarmbak met schuim, de crashtenders en de schuimaanhanger hebben schuim bij zich. Zonder schuim duurt het blussen langer.
@@ -158,10 +158,10 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
 - **Veel gewonden:** het calamiteitenvoertuig GGB (20% korter) en het noodhulpteam van het Rode Kruis (10%) maken het helpen van elke patiënt korter, zolang er een ambulance is. Van elke soort telt er één per melding.
   - Ze helpen bij een ongeval met beknelling, veel of zwaargewonden, een brand in een gebouw, koolmonoxide, gevaarlijke stoffen, vergiftiging en op het water. Blussen of bevrijden gaat er niet sneller van.
   - Ze nemen geen patiënt mee, vervangen geen ambulance en komen nooit in een voorstel. Kies ze zelf erbij.
-  - De percentages stel je in bij het voertuig, in het beheer onder **Acties, Extra, Voertuigen, Ambulance**.
+  - De percentages stel je in bij het voertuig, in het beheer onder **Diensten en voertuigen, Voertuigen, Ambulance**.
 - **Te weinig plek:** zijn er meer verdachten dan plekken, dan vraagt de politie één keer om nog een auto. In het beheer stel je per voertuig in hoeveel er mee kunnen, en in de inzetlijst staat hoeveel mensen er bij een melding mee moeten.
-- **Koninklijke Marechaussee:** staat op een eigen kazerne, met eigen mensen, en telt bij een melding als politie. Een speler opent een kazerne op de kaart. Bij Voertuigen, Personeel, Indeling en in het beheer heeft de marechaussee een eigen knop. Voertuigen die nog op een politiebureau staan, blijven rijden. Ze gaan met hun ploeg naar de eerste kazerne die de speler in dat gebied opent. De prijs staat bij **Prijzen, Politie**. Of een kazerne openen bij premium hoort, kies je bij **Premium**. Wie zijn premium verliest, houdt zijn kazernes. Bij **Acties, Extra, Spelonderdelen, Marechaussee** zet je kazernes helemaal uit; de voertuigen kunnen dan weer op een politiebureau staan. Bij **Posten** voeg je zelf een kazerne toe of verberg je er een.
-- **Meldingen voor de marechaussee:** er zijn er 200: luchthaven 45, grens 35, defensie 30, havens en treinen 25, bewaakte gebouwen 25, bijstand aan de politie 25 en valse papieren 15. Ze kunnen allemaal erger worden. Een speler krijgt ze alleen met een kazerne en een voertuig van de marechaussee. Bij **Acties, Extra, Onderdelen, Marechaussee** zet je ze aan of uit en stel je in hoe vaak ze komen, hoe ver van de kazerne de plekken liggen en hoeveel plekken er per soort meedoen.
+- **Koninklijke Marechaussee:** staat op een eigen kazerne, met eigen mensen, en telt bij een melding als politie. Een speler opent een kazerne op de kaart. Bij Voertuigen, Personeel, Indeling en in het beheer heeft de marechaussee een eigen knop. Voertuigen die nog op een politiebureau staan, blijven rijden. Ze gaan met hun ploeg naar de eerste kazerne die de speler in dat gebied opent. De prijs staat bij **Prijzen, Politie**. Of een kazerne openen bij premium hoort, kies je bij **Premium**. Wie zijn premium verliest, houdt zijn kazernes. Bij **Diensten en voertuigen, Diensten, Marechaussee** zet je kazernes helemaal uit; de voertuigen kunnen dan weer op een politiebureau staan. Bij **Posten** voeg je zelf een kazerne toe of verberg je er een.
+- **Meldingen voor de marechaussee:** er zijn er 200: luchthaven 45, grens 35, defensie 30, havens en treinen 25, bewaakte gebouwen 25, bijstand aan de politie 25 en valse papieren 15. Ze kunnen allemaal erger worden. Een speler krijgt ze alleen met een kazerne en een voertuig van de marechaussee. Bij **Diensten en voertuigen, Diensten, Marechaussee** zet je ze aan of uit en stel je in hoe vaak ze komen, hoe ver van de kazerne de plekken liggen en hoeveel plekken er per soort meedoen.
   - Telt als tankautospuit: snelle blusauto (500 liter, twee mensen) en de drie maten hieronder.
     - Tankautospuit 4/5 (1.500 liter), 6/7 (2.000, dit is het basisvoertuig) en 8/9 (2.000).
     - Terrein 4/5 (2.000), 6/7 en 8/9 (3.000). Minder last van gladheid en regen.
@@ -176,13 +176,13 @@ Bovenin staat een agenda zodra er iets gepland is, zoals een wedstrijd, markt of
     - Commandant (10%), materiaalwagen (10%) en operator (5%) van het arrestatieteam: als er een arrestatieteam is. Vragen de opleiding van het arrestatieteam.
     - Verkeersongevallenanalyse: 10% eerder klaar bij een ongeval met letsel, als er een politieauto is. Vraagt de opleiding verkeer.
     - Van elke soort telt er één per melding. De percentages en vanaf hoeveel voertuigen ze helpen, stel je in bij het voertuig.
-- **Voertuigen instellen:** bij **Acties, Extra, Voertuigen** staan de voertuigen per dienst: politie, brandweer, ambulance en marechaussee. Tik op een voertuig om het aan te passen. Je stelt in hoeveel liter erin zit, hoeveel verdachten er mee kunnen, en van alle voertuigen hoeveel mensen er minimaal en maximaal op zitten. Met minder dan het minimum rijdt een voertuig niet. Wie over is op de post, rijdt mee tot het maximum; het werk is dan iets eerder klaar. Van elke uitvoering stel je ook de prijs en de uitruktijd in, en of hij te koop is. De prijs van de gewone voertuigen staat bij **Geld en groei, Prijzen**.
+- **Voertuigen instellen:** bij **Diensten en voertuigen, Voertuigen** staan de voertuigen per dienst: politie, brandweer, ambulance en marechaussee. Tik op een voertuig om het aan te passen. Je stelt in hoeveel liter erin zit, hoeveel verdachten er mee kunnen, en van alle voertuigen hoeveel mensen er minimaal en maximaal op zitten. Met minder dan het minimum rijdt een voertuig niet. Wie over is op de post, rijdt mee tot het maximum; het werk is dan iets eerder klaar. Van elke uitvoering stel je ook de prijs en de uitruktijd in, en of hij te koop is. De prijs van de gewone voertuigen staat bij **Geld en groei, Prijzen**.
 - **Prijs en te koop:** elk voertuig heeft in zijn blok een prijs en de keuze **Te koop**, ook het basisvoertuig. De prijs van een basisvoertuig is dezelfde als bij **Geld en groei, Prijzen**. Wie een voertuig al heeft, houdt het.
-- **Camera van de politiehelikopter:** hangt de politiehelikopter boven een zoektocht naar een vermiste of een voortvluchtige, dan kijkt de speler mee. Bij **Acties, Extra, Onderdelen** stel je in of het aan staat, hoeveel tijd iemand heeft en hoeveel sneller het werk klaar is. Of het bij premium hoort, kies je bij **Geld en groei, Premium en credits**.
+- **Camera van de politiehelikopter:** hangt de politiehelikopter boven een zoektocht naar een vermiste of een voortvluchtige, dan kijkt de speler mee. Bij **Diensten en voertuigen, Voertuigen, Drone en helikopter** stel je in of het aan staat, hoeveel tijd iemand heeft en hoeveel sneller het werk klaar is. Of het bij premium hoort, kies je bij **Geld en groei, Premium en credits**.
 - **Marechaussee apart:** bij Meldingen, de inzetlijst, de posten van een speler, de eenheden, de kaart en Dekking is de marechaussee een eigen keuze. Voor de porto, de taken en het geld hoort die bij de politie.
 - **Diensttijden:** open een voertuig en kies van hoe laat tot hoe laat het rijdt. Er moet altijd één voertuig de hele dag rijden.
-- **Naam en foto van een voertuig:** bij **Acties, Extra, Voertuigen** open je een voertuig of aanhanger. Bij **Naam** typ je hoe het heet, 2 tot 32 tekens. Twee voertuigen kunnen niet hetzelfde heten. Bij **Plaatje** kies je een eigen foto (jpg, png of webp, tot 20 MB). Je maakt hem groter of kleiner, schuift hem op zijn plek, spiegelt hem en haalt een witte achtergrond weg. Met **Terug naar tekening** komt de tekening van het spel terug. Met **Vorige foto terug** haal je je laatste foto weer op. Spelers zien het binnen een halve minuut. De korte uitleg bij een voertuig verandert niet mee. Onderaan het blad zet je bij **Foto's van voertuigen** alle foto's tegelijk uit. Overal staan dan de tekeningen van het spel. De foto's blijven bewaard.
-- **Te veel eenheden:** extra voertuigen van de juiste soort maken het werk eerder klaar, maar per eenheid te veel gaat er iets van je salaris af. Het beheer stelt het bedrag per dienst in bij **Prijzen**.
+- **Naam en foto van een voertuig:** bij **Diensten en voertuigen, Voertuigen** open je een voertuig of aanhanger. Bij **Naam** typ je hoe het heet, 2 tot 32 tekens. Twee voertuigen kunnen niet hetzelfde heten. Bij **Plaatje** kies je een eigen foto (jpg, png of webp, tot 20 MB). Je maakt hem groter of kleiner, schuift hem op zijn plek, spiegelt hem en haalt een witte achtergrond weg. Met **Terug naar tekening** komt de tekening van het spel terug. Met **Vorige foto terug** haal je je laatste foto weer op. Spelers zien het binnen een halve minuut. De korte uitleg bij een voertuig verandert niet mee. Onderaan het blad zet je bij **Foto's van voertuigen** alle foto's tegelijk uit. Overal staan dan de tekeningen van het spel. De foto's blijven bewaard.
+- **Te veel eenheden:** extra voertuigen van de juiste soort maken het werk eerder klaar, maar per eenheid te veel gaat er iets van je salaris af. Het beheer stelt het bedrag per dienst in bij **Salaris**.
 - **Geld:** bij **Overzicht**, **Voortgang** zie je je saldo en je laatste inkomsten en uitgaven.
 
 ## Samen spelen
@@ -195,15 +195,17 @@ Kies **Begin samen** en deel de code. In het venster **Samen spelen** kies je wi
 
 ## Voor beheerders
 Ga naar `/beheer`.
-- **Vandaag:** wie speelt er, problemen van spelers, en bij **Status** of alles werkt en welke versie er draait.
+- **Vandaag:** wie speelt er, problemen van spelers en cijfers. Of alles werkt en welke versie er draait, staat bij **Systeem, Status**.
 - **Spelers:** een korps aanpassen, waarschuwen, blokkeren, overal uitloggen of een reservekopie terugzetten.
 - **GRIP en NL-Alert bij erger worden:** pas een melding aan en kies bij een stap of de eenheid dan om GRIP 1, 2 of 3 vraagt, en om een NL-Alert met welk advies. In de Inzetlijst staan die stappen er los bij.
 - **Post van een andere dienst geven:** open een speler, kies **Korps** en dan de dienst, ook als hij daar nog niets van heeft. Onderaan staan alleen de posten van die dienst.
 - **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon, cijfers en hoe lang een melding duurt: de werktijd, hoeveel extra voertuigen schelen, hoeveel er meehelpen en een maximum. Kijk je mee met een speler, dan staat bij een open incident hoe lang het ongeveer nog duurt. De speler ziet dat niet.
-- **Acties, Extra:** onderdelen van het spel aan of uit zetten en instellen, zoals de cellen. Hier staan ook rijtijden, uitruktijden, ervaring, onderhoud, kansen, patiënten, salaris per prioriteit en niveaus.
-- **Diensten aan of uit:** bovenaan bij **Acties, Extra, Onderdelen** zet je politie, brandweer, ambulance, marechaussee, Rijkswaterstaat, waterredding en Defensie elk aan of uit. Uit betekent: de dienst verdwijnt bij spelers en zijn meldingen komen niet meer, ook niet in een dienst die al loopt. Meldingen waar die dienst meteen bij nodig is, vallen ook weg. Spelers houden wat ze hebben, en alles komt terug als je de dienst weer aanzet. Politie, brandweer of ambulance moet altijd aan blijven.
+- **Avonden en acties:** de soort avond, evenementen, acties zoals dubbel salaris, seizoensacties en weekopdrachten.
+- **Diensten en voertuigen:** diensten en hun posten, voertuigen met naam, foto en prijs, rijtijden en onderhoud, en opleidingen.
+- **Diensten aan of uit:** bovenaan bij **Diensten en voertuigen, Diensten** zet je politie, brandweer, ambulance, marechaussee, Rijkswaterstaat, waterredding en Defensie elk aan of uit. Uit betekent: de dienst verdwijnt bij spelers en zijn meldingen komen niet meer, ook niet in een dienst die al loopt. Meldingen waar die dienst meteen bij nodig is, vallen ook weg. Spelers houden wat ze hebben, en alles komt terug als je de dienst weer aanzet. Politie, brandweer of ambulance moet altijd aan blijven.
 - **Systeem, Instellingen:** alle instellingen op een rij, per onderwerp. Je ziet wat er nu geldt en wat standaard is. Tik op een regel voor **Aanpassen** of **Zet terug**. Onderaan zet je alles in één keer terug. Een eigen foto haal je pas na een tweede tik weg, en hij blijft bewaard: bij het voertuig zet je hem terug met **Vorige foto terug**.
 - **Nakijken:** bewaar je een instelling, dan zie je eerst wat er verandert, met de oude en de nieuwe waarde. Een getal dat veel afwijkt, valt op en moet je apart bevestigen. Daarna kun je de laatste wijziging terugdraaien, zolang er niets anders is veranderd.
-- **Geld en groei:** prijzen, begin, groei en premium. Bij **Begin** kies je per voertuig of een speler het gratis mag kiezen.
+- **Geld en groei:** prijzen, salaris en aftrek, begin, groei met niveaus, en premium. Bij **Begin** kies je per voertuig of een speler het gratis mag kiezen.
+- **Links voor spelers:** bij **Spelers, Berichten en links** zet je hooguit vijf links neer, zoals je Discord. Ze staan op het beginscherm en bij het korps.
 - **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw. Met **Melding versturen** zoek je een melding, kies je de plaats en, als dat bij die melding kan, of het erger wordt: toeval, nee, een beetje, erger of veel erger. Je ziet meteen wat er dan bij moet.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.

@@ -3,6 +3,7 @@ import { DIENST, DIENSTEN, ROL, type Rol } from './eenheden';
 import { AANTALMK, keurGebied, MKNAAM, STANDAARDGEBIED } from './gebieden';
 import { keurGroei, STANDAARDGROEI, TREDENAAM } from './groei';
 import {
+  BLADTAB,
   PLUSGROEP,
   PLUSKEYS,
   plusFout,
@@ -10,6 +11,7 @@ import {
   PLUSVELD,
   PLUSVELDEN,
   STANDAARDPLUS,
+  type Plusblad,
   type Plusgroep,
   type Pluskey,
 } from './plus';
@@ -58,7 +60,7 @@ import type { Spec } from './korps';
 
 /** Het tabblad van het beheer waar je deze instelling verandert. */
 export type Instelplek =
-  'prijzen' | 'begin' | 'groei' | 'week' | 'evenementen' | 'drone' | 'erger' | 'realisme' | 'extra' | 'premium';
+  'prijzen' | 'begin' | 'week' | 'realisme' | 'erger' | 'avond' | 'premium' | (typeof BLADTAB)[Plusblad];
 export interface Instelling {
   /** pad in de regels, met punten */ id: string;
   t: Instelplek;
@@ -126,20 +128,26 @@ const haal = (b: Boom, pad: string): unknown =>
 type Rij = [id: string, naam: string, toon: Toon, bij?: string];
 const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
   {
-    t: 'prijzen',
-    groep: 'Salaris en personeel',
+    t: 'salaris',
+    groep: 'Salaris en aftrek',
     rijen: [
       ['loon', 'Salaris per melding', pct],
-      ['lestijd', 'Duur van opleidingen', pct],
       ['mis.0', 'Prioriteit één ernaast', pct],
       ['mis.1', 'Prioriteit twee ernaast', pct],
+      ...DIENSTEN.map((d): Rij => [`teveel.${d}`, `${DIENST[d]} te veel, per eenheid`, euro]),
+      ['blijft', 'Salaris dat minstens overblijft', pct],
+    ],
+  },
+  {
+    t: 'prijzen',
+    groep: 'Personeel en opleiding',
+    rijen: [
+      ['mens', 'Iemand aannemen', euro],
+      ['lestijd', 'Duur van opleidingen', pct],
       ['lokaalPrijs', 'Prijs extra leslokaal', euro],
       ['lokaalCapaciteit', 'Leerlingen per leslokaal', tel],
       ['schoolMaximum', 'Maximum leslokalen per centrum', tel],
       ['sollicitatieMinuten', 'Verversing specialistisch personeel', achter(' minuten')],
-      ['mens', 'Iemand aannemen', euro],
-      ...DIENSTEN.map((d): Rij => [`teveel.${d}`, `${DIENST[d]} te veel, per eenheid`, euro]),
-      ['blijft', 'Salaris dat minstens overblijft', pct],
     ],
   },
   {
@@ -261,7 +269,7 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     ],
   },
   {
-    t: 'evenementen',
+    t: 'seizoen',
     groep: 'Seizoensacties',
     rijen: SEIZOENEN.flatMap((k): Rij[] => {
       const n = SEIZOEN[k].naam;
@@ -277,7 +285,7 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     }),
   },
   {
-    t: 'evenementen',
+    t: 'avond',
     groep: 'Soort avond',
     rijen: VASTEAVOND.flatMap((k): Rij[] => {
       const n = STANDAARDAVOND[k].naam;
@@ -326,7 +334,7 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     ],
   },
   {
-    t: 'drone',
+    t: 'voertuigen',
     groep: 'Drone',
     rijen: [
       ['drone.aan', 'Drones vliegen', aan, 'Kopen'],
@@ -343,7 +351,7 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     ],
   },
   ...(Object.keys(PLUSGROEP) as Plusgroep[]).map((p) => ({
-    t: 'extra' as const,
+    t: BLADTAB[PLUSGROEP[p].blad],
     groep: PLUSGROEP[p].naam,
     rijen: PLUSKEYS.filter((k) => k in PLUSVELD[p]).map(
       (k): Rij =>
@@ -356,12 +364,12 @@ const alle = (g: Gewoon): { t: Instelplek; groep: string; rijen: Rij[] }[] => [
     ),
   })),
   {
-    t: 'extra',
+    t: 'voertuigen',
     groep: 'Namen van voertuigen',
     rijen: NAAMSLEUTELS.map((k): Rij => [`namen.${k}`, `Naam: ${VASTENAAM[k]}`, String, naamVan(k)]),
   },
   {
-    t: 'extra',
+    t: 'voertuigen',
     groep: 'Plaatjes van voertuigen',
     rijen: NAAMSLEUTELS.map((k): Rij => [`fotos.${k}`, `Plaatje: ${VASTENAAM[k]}`, plaatje, naamVan(k)]),
   },

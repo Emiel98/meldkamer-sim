@@ -25,7 +25,7 @@ export function linkbeheer(): TemplateResult {
     vol = w.every((x) => x.naam.trim().length > 1 && x.url.trim());
   return html`<section class="vak"><h2>Links voor spelers<span>${w.length} van ${MAXLINKS}</span></h2><p class="in2">Ze staan op het beginscherm, ook voor wie nog niet is ingelogd, en bovenin bij het korps. Een link naar Discord krijgt vanzelf een spraakwolk.</p>${w.map(
     (x, i) =>
-      html`<div class="blok linkrij">${veld(x, 'naam', 'Naam op de knop', 'Discord', 24)}${veld(x, 'url', 'Adres', 'https://discord.gg/...', 300)}<button class="knop" aria-label="Haal ${x.naam || 'deze link'} weg" @click=${klik(
+      html`<div class="blok linkinstel">${veld(x, 'naam', 'Naam op de knop', 'Discord', 24)}${veld(x, 'url', 'Adres', 'https://discord.gg/...', 300)}<button class="knop" aria-label="Haal ${x.naam || 'deze link'} weg" @click=${klik(
         () => {
           l = w.filter((_, j) => j !== i);
         },

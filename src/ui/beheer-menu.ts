@@ -5,7 +5,7 @@ import { loopt } from '../spel/regels';
 import { vlak } from '../spel/zoek';
 import { beheer, haalAccounts, mag, type Tab } from './beheer';
 import { PLUSBLAD, type Plusblad } from '../spel/plus';
-import { zetExtrablad } from './beheer-extra';
+import { zetExtrablad, zetLoonblad } from './beheer-extra';
 import { zetGroeiblad } from './beheer-groei';
 import { naarTab, openSpeler, toonMelding } from './beheer-delen';
 import { delenVoor, NODIG, ONDERIN, plekVan, zoekWijzer, type Deel, type Tabblad, type Wijzer } from './beheer-wijzer';
@@ -13,12 +13,13 @@ import { ic } from './icons';
 import { ververs } from './staat';
 import './beheer.css';
 
-/* Het menu van het beheer: zes delen, de tabbladen van een deel, en zoeken. */
+/* Het menu van het beheer: zeven delen, de tabbladen van een deel, en zoeken. */
 const ICOON: Record<Deel, TemplateResult> = {
   vandaag: ic.huis,
   spelers: ic.mensen,
   meldingen: ic.bel,
   acties: ic.ster,
+  korps: ic.wagen,
   geld: ic.geld,
   systeem: ic.schild,
 };
@@ -31,24 +32,30 @@ const TABICOON: Record<Tab, TemplateResult> = {
   cijfers: ic.balken,
   berichten: ic.belbel,
   meldingen: ic.uitleg,
-  drone: ic.drone,
   erger: ic.vuur,
   realisme: ic.schuif,
-  extra: ic.plus,
+  avond: ic.maan,
+  seizoen: ic.vlag,
+  diensten: ic.schild,
+  voertuigen: ic.wagen,
+  rijden: ic.stuur,
+  opleiding: ic.school,
+  verloop: ic.balken,
+  salaris: ic.geld,
   teams: ic.mensen,
   inzet: ic.lijst,
   acties: ic.ster,
   evenementen: ic.klok,
-  week: ic.ok,
+  week: ic.agenda,
   prijzen: ic.geld,
-  begin: ic.speel,
+  begin: ic.huis,
   groei: ic.groei,
   posten: ic.gebouw,
   premium: ic.kroon,
   alles: ic.schuif,
   toegang: ic.mens,
   log: ic.lijst,
-  test: ic.speel,
+  test: ic.ok,
 };
 export const zichtbaar = (t: Tab): boolean => (t === 'log' ? !!beheer.ik?.hoofd : !NODIG[t] || mag(NODIG[t]));
 const delen = (): ReturnType<typeof delenVoor> => delenVoor(zichtbaar, !!beheer.ik?.hoofd);
@@ -106,7 +113,8 @@ function wijsAan(tekst: string, keer = 0): void {
 }
 export const gaNaar = (x: Wijzer) =>
   klaar(() => {
-    if (x.blad === 'treden' || x.blad === 'gebied') zetGroeiblad(x.blad);
+    if (x.blad === 'treden' || x.blad === 'gebied' || x.blad === 'niveau') zetGroeiblad(x.blad);
+    else if (x.blad === 'loon') zetLoonblad();
     else if (x.blad && x.blad in PLUSBLAD) zetExtrablad(x.blad satisfies Plusblad, x.bij);
     naarTab(x.t);
     if (x.bij) setTimeout(() => wijsAan(x.bij!), 60);

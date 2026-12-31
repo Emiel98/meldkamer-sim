@@ -16,9 +16,10 @@ import { segment, ververs } from './staat';
 const v = { zoek: '', wat: 'anders' as 'anders' | 'alles', t: '' as Tab | '' };
 /** Op welk blad van zijn tabblad een instelling staat. */
 const bladVan = (x: Instelling): Wijzer['blad'] => {
-  if (x.t === 'groei') return x.id.startsWith('gebied') ? 'gebied' : 'treden';
-  if (x.t !== 'extra') return undefined;
   if (/^(namen|fotos)\./.test(x.id)) return 'voertuigen';
+  if (x.id.startsWith('drone.')) return 'drone';
+  if (x.t === 'salaris' && !x.id.startsWith('plus.')) return 'loon';
+  if (!x.id.startsWith('plus.')) return x.t === 'groei' ? (x.id.startsWith('gebied') ? 'gebied' : 'treden') : undefined;
   const k = x.id.slice('plus.'.length),
     g = (Object.keys(PLUSVELD) as Plusgroep[]).find((q) => k in PLUSVELD[q])!;
   return PLUSGROEP[g].blad satisfies Plusblad;

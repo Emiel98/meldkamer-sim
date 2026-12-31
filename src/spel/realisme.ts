@@ -135,7 +135,7 @@ export const REALISMEVELD: Record<
   },
   onverwacht: {
     naam: 'Onverwachte gebeurtenissen',
-    uitleg: 'Een tweede beller of een melding die meevalt. Bij 0 nooit, 100 is standaard. Pech stel je in bij Extra.',
+    uitleg: 'Een tweede beller of een melding die meevalt. Bij 0 nooit, 100 is standaard. Pech stel je in bij Rijden.',
     eenheid: '%',
     min: 0,
     max: 300,

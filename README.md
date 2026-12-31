@@ -61,7 +61,7 @@ Elke push naar `main` gaat direct online.
 
 ## Beheer
 
-Op `/beheer` staan onder meer deze onderdelen:
+`/beheer` heeft zeven delen: Vandaag, Spelers, Meldingen, Avonden en acties, Diensten en voertuigen, Geld en groei en Systeem. Daarin staan onder meer:
 
 - **Overzicht:** wie er nu speelt en de laatste diensten. Meekijken op alle schermen kan zodra de speler zijn eigen service-pin doorgeeft; die typ je per speler één keer.
 - **Problemen:** wat spelers melden, met de gegevens erbij. Zet het op nieuw, bezig of klaar en stuur een antwoord.
@@ -71,11 +71,13 @@ Op `/beheer` staan onder meer deze onderdelen:
 - **Meldingen:** alle meldingen met bedragen en voorwaarden. Je maakt zelf nieuwe, verandert bestaande of zet ze uit. Het beheer speelt een melding na voordat hij wordt bewaard.
 - **Kaart:** alle korpsen in Nederland, groen als iemand speelt.
 - **Posten:** een post toevoegen op de kaart, of een foute verbergen.
-- **Prijzen:** alle prijzen, het startgeld, het salaris en de lestijd.
+- **Prijzen en Salaris:** wat alles kost, wat een melding oplevert en wat eraf gaat.
+- **Diensten, Voertuigen, Rijden en Opleiding:** welke diensten meedoen en hoe hun posten, voertuigen en mensen werken.
+- **Soort avond:** wat voor avond het nu is, een of twee tegelijk, voor iedereen of voor één speler.
 - **Acties:** meer salaris, korting, snellere opleidingen, geld voor iedereen of een grote melding, met begin en einde.
 - **Evenementen:** een avond voor iedereen, zoals storm, met begin, einde en een aankondiging vooraf.
 - **Premium:** kiezen wat alleen voor premium is en een speler premium geven, met of zonder einddatum. Staat standaard uit; betalen kan nog niet.
-- **Berichten:** een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
+- **Berichten en links:** links voor spelers, zoals Discord, een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
 - **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Alleen voor de hoofdbeheerder.
 - **Beheerders:** accounts, uitnodigingen en rechten.
 

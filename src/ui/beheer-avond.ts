@@ -16,7 +16,7 @@ import { MELDINGEN, SOORTEN, type SoortId } from '../spel/meldingen';
 import { SOORTGROEPEN } from '../spel/soortgroepen';
 import { beheer, haalAccounts, LATENLOS, mag } from './beheer';
 import { vraagServer } from './net';
-import { doe, eerst, klik, naarTab, openSpeler, regel, zeker } from './beheer-delen';
+import { doe, eerst, klik, melding, naarTab, openSpeler, regel, zeker } from './beheer-delen';
 import { ic } from './icons';
 import { segment, ververs } from './staat';
 
@@ -166,7 +166,7 @@ export function avondbeheer(): TemplateResult {
     };
   const nu = beheer.regels.avondkeus ?? [],
     apart = beheer.accounts.filter((a) => a.avond);
-  return html`<section class="vak"><h2>Wat voor avond is het nu?<span>${keusTekst(beheer.regels, nu)}</span></h2><div class="blok"><p>Dit geldt voor alle spelers, ook in een dienst die al loopt. Kies er hooguit ${MAXKEUS} tegelijk.</p>${avondkiezer(nu, (ids) => void regel({ d: 'avondkeus', ids }))}</div></section>
+  return html`<h2>Soort avond</h2>${melding()}<section class="vak"><h2>Wat voor avond is het nu?<span>${keusTekst(beheer.regels, nu)}</span></h2><div class="blok"><p>Dit geldt voor alle spelers, ook in een dienst die al loopt. Kies er hooguit ${MAXKEUS} tegelijk.</p>${avondkiezer(nu, (ids) => void regel({ d: 'avondkeus', ids }))}</div></section>
     <section class="vak"><h2>Spelers met een eigen avond<span>${apart.length || 'Geen'}</span></h2>${apart.map(
       (a) =>
         html`<button class="doerij" @click=${() => {

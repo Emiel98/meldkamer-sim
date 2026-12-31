@@ -85,6 +85,8 @@ describe('alle instellingen', () => {
       'bij',
       'weg',
       'bericht',
+      'links',
+      'avondkeus',
       'eigen',
       'events',
       'seizoeneigen',

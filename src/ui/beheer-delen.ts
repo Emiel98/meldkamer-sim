@@ -4,7 +4,8 @@ import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
 import { VAK, VAKKEN, type Vak } from '../spel/vak';
-import { spelerAvond } from './beheer-avond';
+import { avondbeheer, spelerAvond } from './beheer-avond';
+import { seizoenbeheer } from './beheer-seizoen';
 import { linkbeheer } from './beheer-links';
 import { teambeheer } from './beheer-team';
 import { html, nothing, type TemplateResult } from 'lit-html';
@@ -78,7 +79,7 @@ import { bewerk, bewerkt, meldingvorm, merk, nieuweMelding } from './beheer-meld
 import { inzetbeheer } from './beheer-inzet';
 import { ergerbeheer } from './beheer-erger';
 import { allesbeheer } from './beheer-alles';
-import { extrabeheer } from './beheer-extra';
+import { extrabeheer, loonbeheer, voertuigbeheer } from './beheer-extra';
 import { realismebeheer } from './beheer-realisme';
 import { testcentrum } from './beheer-test';
 import { groeibeheer } from './beheer-groei';
@@ -288,7 +289,7 @@ export function naarTab(t: Tab): void {
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu',
     wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined;
-  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'extra' ? extrabeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${fotovenster()}${navenster()}
+  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'voertuigen' ? voertuigbeheer(drone) : t === 'diensten' || t === 'rijden' || t === 'opleiding' || t === 'verloop' ? extrabeheer(t) : t === 'salaris' ? loonbeheer(() => prijzen(true)) : t === 'avond' ? avondbeheer() : t === 'seizoen' ? seizoenbeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${fotovenster()}${navenster()}
     ${
       beheer.open
         ? venster(
@@ -889,7 +890,8 @@ const GEWONE = {
               : k.startsWith('s.')
                 ? SCHOOLPRIJS
                 : GEWONE[k];
-function prijzen(): TemplateResult {
+/** Prijzen en het algemene salaris staan op twee tabbladen, maar worden samen bewaard. */
+function prijzen(loon = false): TemplateResult {
   const p = (v.prijs ??= uitRegels(beheer.regels)),
     nu = uitRegels(beheer.regels),
     anders = Object.keys(p).filter((k) => p[k] !== nu[k]).length,
@@ -908,10 +910,16 @@ function prijzen(): TemplateResult {
     }} /></label>`;
   const lesveld = (s: Spec): TemplateResult =>
     html`${veld(`l.${s}`, `Opleiding: ${klein(OPLEIDING[s].naam)}`)}${veld(`t.${s}`, 'Duur in minuten', `0 = standaard (${OPLEIDING[s].duur / 60} minuten). De algemene duurfactor blijft gelden.`)}`;
-  return html`<h2>Prijzen en salaris</h2>${melding()}<p class="in0">Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, verandert niet.</p><section class="vak"><h2>Salaris en personeel</h2>${PCT.map(([k, naam, u]) => veld(k, `${naam}, in %`, u))}${veld('lokaalPrijs', 'Prijs extra leslokaal')}${veld('lokaalCapaciteit', 'Leerlingen per leslokaal')}${veld('schoolMaximum', 'Maximum leslokalen per centrum')}${veld('sollicitatieMinuten', 'Verversing specialistisch personeel, in minuten', 'Standaard 180 minuten. Basis blijft altijd beschikbaar.')}${veld('mens', 'Iemand aannemen', 'Met een specialisatie komt daar de prijs van de opleiding bij, keer 1,3.')}</section>
-    <section class="vak"><h2>Te veel eenheden</h2><p class="in2">Komt er meer ter plaatse dan nodig is, dan gaat dit bedrag per extra eenheid van het salaris voor die melding af. Bij 0 kost het niets.</p>${DIENSTEN.map((d) => veld(`e.${d}`, `${DIENST[d]} te veel, per eenheid`))}${veld('blijft', 'Salaris dat minstens overblijft, in %', BLIJFT)}</section>
+  const procent = (l: string[]): TemplateResult[] =>
+    PCT.filter(([k]) => l.includes(k)).map(([k, naam, u]) => veld(k, `${naam}, in %`, u));
+  const salaris =
+    (): TemplateResult => html`<h2>Salaris en aftrek</h2>${melding()}<p class="in0">Een wijziging geldt meteen voor iedereen.</p><div class="vakken"><section class="vak"><h2>Salaris</h2>${procent(['loon', 'mis1', 'mis2'])}</section>
+    <section class="vak"><h2>Te veel eenheden</h2><p class="in2">Komt er meer ter plaatse dan nodig is, dan gaat dit bedrag per extra eenheid van het salaris voor die melding af. Bij 0 kost het niets.</p>${DIENSTEN.map((d) => veld(`e.${d}`, `${DIENST[d]} te veel, per eenheid`))}${veld('blijft', 'Salaris dat minstens overblijft, in %', BLIJFT)}</section></div>`;
+  const kosten =
+    (): TemplateResult => html`<h2>Prijzen</h2>${melding()}<p class="in0">Een wijziging geldt meteen voor iedereen. Wat iemand al kocht, verandert niet.</p><div class="vakken"><section class="vak"><h2>Personeel en opleiding</h2>${veld('mens', 'Iemand aannemen', 'Met een specialisatie komt daar de prijs van de opleiding bij, keer 1,3.')}${procent(['lestijd'])}${veld('lokaalPrijs', 'Prijs extra leslokaal')}${veld('lokaalCapaciteit', 'Leerlingen per leslokaal')}${veld('schoolMaximum', 'Maximum leslokalen per centrum')}${veld('sollicitatieMinuten', 'Verversing specialistisch personeel, in minuten', 'Standaard 180 minuten. Basis blijft altijd beschikbaar.')}</section>
     ${DIENSTEN.map((d) => html`<section class="vak"><h2 class="d ${d}">${DIENST[d]}</h2>${veld(`s.${d}`, 'Aankoopprijs opleidingscentrum')}${(Object.keys(POSTSOORT) as Postsoort[]).filter((s) => POSTSOORT[s].d === d).map((s) => veld(`p.${s}`, POSTSOORT[s].naam))}${(Object.keys(WAGEN) as Rol[]).filter((r) => ROLDIENST[r] === d).map((r) => veld(`w.${r}`, ROL[r]))}${SPECS.filter((s) => OPLEIDING[s].d === d && !OPLEIDING[s].alle).map(lesveld)}</section>`)}
-    <section class="vak"><h2>Voor alle diensten</h2>${SPECS.filter((s) => OPLEIDING[s].alle).map(lesveld)}</section>
+    <section class="vak"><h2>Voor alle diensten</h2>${SPECS.filter((s) => OPLEIDING[s].alle).map(lesveld)}</section></div>`;
+  return html`${loon ? salaris() : kosten()}
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!anders || beheer.bezig} @click=${() =>
       regel({
         d: 'prijzen',

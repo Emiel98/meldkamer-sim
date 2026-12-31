@@ -29,14 +29,16 @@ import { segment, ververs } from './staat';
 import { tekening, tekenHang } from './voertuig';
 import { fotoveld } from './beheer-foto';
 
-/** De extra onderdelen van het spel in het beheer. Elk veld in `PLUSVELD` komt hier vanzelf bij te staan. */
+/** De getallen uit `PLUSVELD` in het beheer. Een nieuw veld komt vanzelf op het blad van zijn groep te staan. */
 type Vorm = Record<Pluskey, string>;
 let f: Vorm | null = null,
   /** prijzen van de basisvoertuigen die nu anders in de velden staan; ze worden bewaard bij Prijzen */ fp: Partial<
     Record<Rol, string>
   > = {},
   /** namen zoals ze nu in de velden staan */ fn: Partial<Record<Naamsleutel, string>> = {},
-  blad: Plusblad = 'delen',
+  blad: Plusblad = 'diensten',
+  /** het tabblad Voertuigen heeft twee bladen, net als de winkel van een speler */ wagenblad: 'voertuigen' | 'drone' =
+    'voertuigen',
   vloot: Vloot = 'po';
 LATENLOS.push(() => {
   f = null;
@@ -77,9 +79,11 @@ const HANGVELD = (h: Hang): Pluskey[] =>
   hangVloot = (h: Hang): Vloot => ROLDIENST[HANG[h].voor[0]];
 /** Welke voertuigen er open staan. */
 const open = new Set<string>();
-/** Opent het blad, en bij een voertuig ook het tabblad en het blok waar dit onder staat. */
+let loonblad: 'loon' | 'salaris' = 'loon';
+/** Opent bij een voertuig ook de dienst en het blok waar dit onder staat. */
 export const zetExtrablad = (b: Plusblad, naam = ''): void => {
-  blad = b;
+  if (b === 'voertuigen' || b === 'drone') wagenblad = b;
+  if (b === 'salaris') loonblad = b;
   if (b !== 'voertuigen' || !naam) return;
   const h = HANGERS.find((x) => HANG[x].naam === naam || HANGVELD(x).some((k) => PLUSVELDEN[k].naam === naam));
   if (h) {
@@ -117,7 +121,9 @@ function veldkort(k: Pluskey, van: string): string {
   return kort[0].toUpperCase() + kort.slice(1);
 }
 
-export function extrabeheer(): TemplateResult {
+/** Eén blad met zijn eigen knop om te bewaren. Zonder kop staat het onder een ander scherm. */
+export function extrabeheer(b: Plusblad, kop = true): TemplateResult {
+  blad = b;
   const nu = alsTekst(plus()),
     gewoon = alsTekst(STANDAARDPLUS),
     w = (f ??= { ...nu }),
@@ -212,7 +218,7 @@ export function extrabeheer(): TemplateResult {
       fn[k] = (e.target as HTMLInputElement).value;
       ververs();
     }} /></label>${fotoveld(k, plaatje)}`;
-  /** De prijs van een basisvoertuig. Het is dezelfde als bij Geld en groei, Prijzen. */
+  /** De prijs van een basisvoertuig. Het is dezelfde als bij Prijzen. */
   const prijsveld = (r: Rol): TemplateResult => {
     const nuPrijs = fp[r] ?? rolprijs(r);
     return html`<label class="prijsveld ${prijzen.includes(r) ? 'anders' : ''}"><span>Prijs<small>Een nieuwe kost dit. 0 tot 1.000.000 euro.${Number(nuPrijs) === GEWOON.wagen[r] ? '' : ` Standaard ${GEWOON.wagen[r].toLocaleString('nl-NL')}.`}</small></span><span class="procent"><input inputmode="numeric" maxlength="7" autocomplete="off" aria-label="${ROL[r]}: prijs" .value=${live(nuPrijs)} @input=${(
@@ -301,14 +307,8 @@ export function extrabeheer(): TemplateResult {
     <section class="vak"><h2>Voor alle diensten</h2><p class="in2">${PLUSGROEP.ploeg.uitleg}</p>${veld('ploegSnel')}</section>
     ${(['naam', 'foto'] as const).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${veld(`${g}Aan`)}</section>`)}`;
   };
-  return html`<h2>Extra onderdelen</h2>${melding()}<p class="in0">Hier zet je onderdelen van het spel aan of uit, en stel je ze in. Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>
-    <nav class="bladen" aria-label="Onderdelen van Extra">${(Object.keys(PLUSBLAD) as Plusblad[]).map(
-      (b) =>
-        html`<button aria-current=${b === blad ? 'page' : 'false'} @click=${klik(() => {
-          blad = b;
-        })}>${PLUSBLAD[b]}</button>`,
-    )}</nav>
-    ${blad === 'voertuigen' ? wagens() : (Object.keys(PLUSGROEP) as Plusgroep[]).filter((g) => PLUSGROEP[g].blad === blad).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${(Object.keys(PLUSVELD[g]) as Pluskey[]).map((k) => veld(k))}</section>`)}
+  return html`${kop ? html`<h2>${PLUSBLAD[blad].naam}</h2>${melding()}<p class="in0">${PLUSBLAD[blad].uitleg} Een wijziging geldt voor iedereen, ook in een dienst die al loopt.</p>` : nothing}
+    ${blad === 'voertuigen' ? wagens() : html`<div class="vakken">${(Object.keys(PLUSGROEP) as Plusgroep[]).filter((g) => PLUSGROEP[g].blad === blad).map((g) => html`<section class="vak"><h2>${PLUSGROEP[g].naam}</h2><p class="in2">${PLUSGROEP[g].uitleg}</p>${(Object.keys(PLUSVELD[g]) as Pluskey[]).map((k) => veld(k))}</section>`)}</div>`}
     <div class="bewaarbalk"><button class="knop groen groot" ?disabled=${!aantal || !goed || beheer.bezig} @click=${() =>
       void regel({
         d: 'plus',
@@ -339,3 +339,34 @@ export function extrabeheer(): TemplateResult {
           )}>Zet dit blad op standaard</button>`
     }${goed ? '' : html`<p class="fout" role="alert">${samen || 'Een van de getallen valt buiten de grens die erbij staat.'}</p>`}</div>`;
 }
+
+const WAGENBLADEN = [
+  ['voertuigen', 'Alle voertuigen'],
+  ['drone', 'Drone en helikopter'],
+] as const;
+/** Twee of meer bladen boven één tabblad. */
+const bladen = <T extends string>(naam: string, l: readonly (readonly [T, string])[], nu: T, zet: (b: T) => void) =>
+  html`<nav class="bladen" aria-label="Onderdelen van ${naam}">${l.map(
+    ([b, tekst]) =>
+      html`<button aria-current=${b === nu ? 'page' : 'false'} @click=${klik(() => {
+        zet(b);
+        beheer.fout = beheer.goed = '';
+      })}>${tekst}</button>`,
+  )}</nav>`;
+/** Het tabblad Voertuigen. `drone` tekent de drone zelf; de camera van de helikopter staat eronder. */
+export const voertuigbeheer = (drone: () => TemplateResult): TemplateResult =>
+  html`${bladen('Voertuigen', WAGENBLADEN, wagenblad, (b) => {
+    wagenblad = b;
+  })}${wagenblad === 'drone' ? html`${drone()}${extrabeheer('drone', false)}` : extrabeheer('voertuigen')}`;
+const LOONBLADEN = [
+  ['loon', 'Salaris en aftrek'],
+  ['salaris', 'Per melding'],
+] as const;
+export const zetLoonblad = (): void => {
+  loonblad = 'loon';
+};
+/** Het tabblad Salaris. `loon` tekent wat voor elke melding geldt. */
+export const loonbeheer = (loon: () => TemplateResult): TemplateResult =>
+  html`${bladen('Salaris', LOONBLADEN, loonblad, (b) => {
+    loonblad = b;
+  })}${loonblad === 'loon' ? loon() : extrabeheer('salaris')}`;

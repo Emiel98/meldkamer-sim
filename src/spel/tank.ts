@@ -1,7 +1,7 @@
 import { plus } from './regels';
 import { isCrash, isNat, type Soortig } from './uitvoering';
 
-/** Wat er aan water in een voertuig zit. Alles is in te stellen bij Acties, Extra, Voertuigen. */
+/** Wat er aan water in een voertuig zit. Alles is in te stellen bij Voertuigen. */
 export type Bron = Soortig;
 const deel = (b: Bron): Exclude<Bron, string> => (typeof b === 'string' ? { rol: b } : b);
 /** Zoveel liter heeft dit voertuig bij zich. */

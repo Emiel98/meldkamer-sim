@@ -14,13 +14,13 @@ import {
   type SeizoenId,
 } from '../spel/seizoen';
 import { beheer, LATENLOS } from './beheer';
-import { gaNaar } from './beheer-menu';
-import { eerst, klik, regel, zeker } from './beheer-delen';
+import { eerst, klik, regel, zeker, melding } from './beheer-delen';
+import { extrabeheer } from './beheer-extra';
 import { seizoenpenning } from './eretekens';
 import { ic } from './icons';
 import { segment, ververs } from './staat';
 
-/** Seizoensacties in het beheer: de vaste aanpassen, en zelf een maken. Staat onder Evenementen. */
+/** Seizoensacties in het beheer: de vaste aanpassen, en zelf een maken. Staat bij Seizoen. */
 interface Vorm {
   id: string;
   naam: string;
@@ -141,7 +141,7 @@ export function seizoenbeheer(): TemplateResult {
     eigen = beheer.regels.seizoeneigen?.length ?? 0,
     stand = (s: Seizoen, p: (typeof l)[number]): string =>
       `${!s.aan ? 'Uit. ' : p.nu ? 'Loopt nu. ' : ''}${periodeTekst(p)}. ${s.doel} ${s.ding}, ${beloning(s) || 'alleen een ereteken'}`;
-  return html`<section class="vak"><h2>Seizoensacties<span>Komen elk jaar terug</span></h2><p class="in2">Spelers verzamelen iets, voor een ereteken dat er alleen dan is.</p><button class="doerij" @click=${gaNaar({ naam: '', t: 'extra', bij: 'Seizoensacties', blad: 'verdienen' })}><span>Hoe spelers iets vinden<small>${hoe()}</small></span>${ic.verder}</button>${l.map(
+  return html`<h2>Seizoen</h2>${melding()}<section class="vak"><h2>Seizoensacties<span>Komen elk jaar terug</span></h2><p class="in2">Spelers verzamelen iets, voor een ereteken dat er alleen dan is. Nu vinden ze het ${hoe().toLowerCase()}.</p>${l.map(
     (p) => {
       const s = p.s,
         open = !!f && f.id === s.id,
@@ -176,5 +176,5 @@ export function seizoenbeheer(): TemplateResult {
             };
             beheer.fout = beheer.goed = '';
           })}><span>Maak zelf een seizoensactie</span>${ic.verder}</button>`
-  }</section>`;
+  }</section>${extrabeheer('seizoen', false)}`;
 }
