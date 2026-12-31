@@ -171,7 +171,7 @@ option {
   padding: 4px 10px;
   min-height: 48px;
 }
-.balk h1:has(.logo),
+.balk h1,
 .beheerkop h1 {
   display: flex;
   align-items: center;
@@ -4171,7 +4171,7 @@ h3.in2 {
     min-height: 52px;
   }
   .korps .balk h1 {
-    display: block;
+    display: flex;
     margin: 0 auto 0 8px;
     font-size: 18px;
   }
@@ -5425,6 +5425,17 @@ b.pin {
 @media (max-width: 1250px) {
   .weerknop i {
     display: none;
+  }
+}
+@media (max-width: 1460px) {
+  /* De naam van de avond staat dan in het venster eronder. */
+  .weerknop .avond span {
+    display: none;
+  }
+  .weerknop .avond svg {
+    display: block;
+    width: 20px;
+    height: 20px;
   }
 }
 @media (max-width: 920px) {
