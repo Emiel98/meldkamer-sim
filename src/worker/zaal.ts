@@ -25,6 +25,7 @@ import {
 } from '../spel/regels';
 import type { Kamer } from '../spel/kamer';
 import { magDit, type Recht } from '../spel/beheerders';
+import { rechtenVoor } from '../spel/beheerrecht';
 import type { TeamActie, Teambeeld } from '../spel/team';
 import { Teams } from './teams';
 import type { Speler } from './account';
@@ -109,7 +110,7 @@ interface Terugweg {
   r: Regels;
   v: number;
   wat: string;
-  recht: Recht;
+  /** was vroeger één recht */ recht: Recht | Recht[];
 }
 
 interface ZaalEnv extends StatusEnv {
@@ -325,13 +326,13 @@ export class Zaal extends DurableObject<ZaalEnv> {
       MAGNIET = json({ fout: 'Dit mag je niet. Vraag het aan de hoofdbeheerder.' }, 403),
       log = (wat: string): Promise<void> => this.log(toestelVan(req), wat, ik.naam);
     if (pad === '/api/beheer/log' && req.method === 'GET')
-      return !ik.hoofd
+      return !mag('log')
         ? MAGNIET
         : json({
             log: [...(await this.ctx.storage.list<Logregel>({ prefix: 'log:', reverse: true, limit: 200 })).values()],
           });
     if (pad === '/api/beheer/wagenfoto' && req.method === 'POST') {
-      if (!mag('regels')) return MAGNIET;
+      if (!mag('diensten')) return MAGNIET;
       const t = await req.text();
       if (t.length > MAXFOTO * 1.4) return json({ fout: 'Deze foto is te groot.' }, 413);
       const id = await this.bergFoto(t);
@@ -348,14 +349,9 @@ export class Zaal extends DurableObject<ZaalEnv> {
       } catch {
         return json({ fout: 'Onleesbaar' }, 400);
       }
-      const recht: Recht =
-          a?.d === 'bericht' || a?.d === 'links'
-            ? 'berichten'
-            : a?.d === 'premium' || a?.d === 'munten' || (a?.d === 'gewoon' && /^(premium|munten)/.test(String(a.id)))
-              ? 'premium'
-              : 'regels',
-        oud = await this.regels();
-      if (!mag(recht)) return MAGNIET;
+      const oud = await this.regels(),
+        recht = rechtenVoor(a, oud, GEWOON);
+      if (!recht.every(mag)) return MAGNIET;
       const u = doeRegels(oud, a, NL, GEWOON, Date.now(), b64(crypto.getRandomValues(new Uint8Array(6))));
       if ('fout' in u) return json(u, 400);
       if (a.d === 'foto' && a.foto && !(await this.ctx.storage.get(`foto:${String(a.foto)}`)))
@@ -374,7 +370,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
       const x = await this.ctx.storage.get<Terugweg>('regels-terug'),
         nu = await this.regels();
       if (!x || x.v !== nu.v) return json({ fout: 'Er is intussen iets anders veranderd. Zet het zelf terug.' }, 409);
-      if (!mag(x.recht)) return MAGNIET;
+      if (![x.recht].flat().every(mag)) return MAGNIET;
       await this.ctx.storage.delete('regels-terug');
       return this.bewaarRegels({ ...bewaarFotos(nu, x.r), v: nu.v + 1 }, `Teruggedraaid: ${x.wat}`, log);
     }

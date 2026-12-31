@@ -8,7 +8,16 @@ import { PLUSBLAD, type Plusblad } from '../spel/plus';
 import { zetExtrablad, zetLoonblad } from './beheer-extra';
 import { zetGroeiblad } from './beheer-groei';
 import { naarTab, openSpeler, toonMelding } from './beheer-delen';
-import { delenVoor, NODIG, ONDERIN, plekVan, zoekWijzer, type Deel, type Tabblad, type Wijzer } from './beheer-wijzer';
+import {
+  delenVoor,
+  zietTab,
+  ONDERIN,
+  plekVan,
+  zoekWijzer,
+  type Deel,
+  type Tabblad,
+  type Wijzer,
+} from './beheer-wijzer';
 import { ic } from './icons';
 import { ververs } from './staat';
 import './beheer.css';
@@ -57,7 +66,7 @@ const TABICOON: Record<Tab, TemplateResult> = {
   log: ic.lijst,
   test: ic.ok,
 };
-export const zichtbaar = (t: Tab): boolean => (t === 'log' ? !!beheer.ik?.hoofd : !NODIG[t] || mag(NODIG[t]));
+export const zichtbaar = (t: Tab): boolean => zietTab(t, mag);
 const delen = (): ReturnType<typeof delenVoor> => delenVoor(zichtbaar, !!beheer.ik?.hoofd);
 
 /** Getallen bij een tabblad. Oranje vraagt aandacht, groen loopt nu. */

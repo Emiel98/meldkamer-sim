@@ -209,3 +209,4 @@ Ga naar `/beheer`.
 - **Links voor spelers:** bij **Spelers, Berichten en links** zet je hooguit vijf links neer, zoals je Discord. Ze staan op het beginscherm en bij het korps.
 - **Meekijken:** kies Kijk mee bij een speler. Ongezien merkt de speler er niets van. Met een service-pin wel; die pin vraag je elke keer opnieuw. Met **Melding versturen** zoek je een melding, kies je de plaats en, als dat bij die melding kan, of het erger wordt: toeval, nee, een beetje, erger of veel erger. Je ziet meteen wat er dan bij moet.
 - **Systeem:** beheerders, het logboek en het **Testcentrum**. Speel daar meldingen na als je iets hebt veranderd.
+- **Een nieuwe beheerder:** ga naar **Systeem, Beheerders** en kies **Nieuwe beheerder**. Typ een naam en kies een snelle keuze: Helpt spelers, Stelt het spel in of Alles. Daarna zet je elk recht nog los aan of uit. Je krijgt een link die een week werkt; daarmee kiest de ander zelf een wachtwoord.

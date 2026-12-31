@@ -1018,7 +1018,22 @@
     margin-bottom: 14px;
   }
 }
-/* Een lange naam van een voertuig breekt af in plaats van het scherm breder te maken. */
-.wagenblok .wagenkop b {
-  overflow-wrap: anywhere;
+/* Een lange naam van een voertuig maakt het scherm nooit breder. */
+.wagenblok .wagenkop {
+  overflow: clip;
+}
+.rechten h3 {
+  margin: 12px 0 2px;
+  font-size: 16px;
+}
+.rechten > .klein {
+  margin-top: 8px;
+}
+@media (min-width: 900px) {
+  .rechtgroep {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    align-items: start;
+  }
 }

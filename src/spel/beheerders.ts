@@ -1,17 +1,65 @@
 /** Regels voor beheeraccounts die scherm en server delen. Er is altijd precies één hoofdbeheerder; die mag alles. */
 export type Recht =
-  'meekijken' | 'ongezien' | 'berichten' | 'problemen' | 'cijfers' | 'spelers' | 'regels' | 'premium' | 'wissen';
+  | 'meekijken'
+  | 'ongezien'
+  | 'spelers'
+  | 'problemen'
+  | 'berichten'
+  | 'wissen'
+  | 'meldingen'
+  | 'acties'
+  | 'diensten'
+  | 'regels'
+  | 'premium'
+  | 'cijfers'
+  | 'log';
 export const RECHT: Record<Recht, { naam: string; uitleg: string }> = {
-  meekijken: { naam: 'Meekijken', uitleg: 'Live meekijken met een speler' },
-  ongezien: { naam: 'Ongezien meekijken', uitleg: 'Zonder service-pin meekijken, zonder dat de speler het ziet' },
-  berichten: { naam: 'Berichten', uitleg: 'Berichten en meldingen naar spelers sturen' },
-  problemen: { naam: 'Problemen', uitleg: 'Problemen van spelers lezen en beantwoorden' },
+  meekijken: { naam: 'Meekijken', uitleg: 'Live meekijken met een speler die zijn service-pin geeft' },
+  ongezien: { naam: 'Ongezien meekijken', uitleg: 'Zonder service-pin, en zonder dat de speler het ziet' },
+  spelers: {
+    naam: 'Spelers en teams',
+    uitleg: 'Korpsen aanpassen, waarschuwen, blokkeren, herstelcodes maken en een eigen soort avond geven',
+  },
+  problemen: { naam: 'Problemen', uitleg: 'Lezen en beantwoorden wat spelers melden' },
+  berichten: {
+    naam: 'Berichten en links',
+    uitleg: 'Berichten en meldingen naar spelers sturen, en de links zoals Discord',
+  },
+  wissen: { naam: 'Verwijderen', uitleg: 'Spelers en teams voorgoed verwijderen' },
+  meldingen: { naam: 'Meldingen', uitleg: 'Meldingen maken en aanpassen, erger worden, realisme en het testcentrum' },
+  acties: { naam: 'Avonden en acties', uitleg: 'Soort avond, evenementen, acties, seizoen en weekopdrachten' },
+  diensten: { naam: 'Diensten en voertuigen', uitleg: 'Diensten, posten, voertuigen, rijden en opleidingen' },
+  regels: { naam: 'Geld en groei', uitleg: 'Prijzen, salaris, het begin van een speler, groei en teams instellen' },
+  premium: { naam: 'Premium en credits', uitleg: 'Kiezen wat erbij hoort, en premium of credits geven' },
   cijfers: { naam: 'Cijfers en status', uitleg: 'Zien hoeveel er wordt gespeeld en of alles werkt' },
-  spelers: { naam: 'Spelers', uitleg: 'Korpsen aanpassen en herstellen, waarschuwen, blokkeren en herstelcodes maken' },
-  regels: { naam: 'Spelregels', uitleg: 'Prijzen, meldingen, acties, evenementen en posten wijzigen' },
-  premium: { naam: 'Premium', uitleg: 'Spelers premium geven en kiezen wat erbij hoort' },
-  wissen: { naam: 'Verwijderen', uitleg: 'Accounts van spelers voorgoed verwijderen' },
+  log: { naam: 'Logboek', uitleg: 'Zien wat elke beheerder heeft gedaan' },
 };
+/** Zo staan de rechten bij elkaar, in dezelfde volgorde als het menu. */
+export const RECHTGROEP: { naam: string; l: Recht[] }[] = [
+  { naam: 'Spelers', l: ['meekijken', 'ongezien', 'spelers', 'problemen', 'berichten', 'wissen'] },
+  { naam: 'Het spel instellen', l: ['meldingen', 'acties', 'diensten', 'regels', 'premium'] },
+  { naam: 'Systeem', l: ['cijfers', 'log'] },
+];
+/** Een snelle keuze om mee te beginnen. Daarna kan elk recht nog los aan of uit. */
+export const ROLKEUZE: { naam: string; l: Recht[] }[] = [
+  { naam: 'Helpt spelers', l: ['meekijken', 'spelers', 'problemen', 'berichten', 'cijfers'] },
+  { naam: 'Stelt het spel in', l: ['meldingen', 'acties', 'diensten', 'regels', 'cijfers'] },
+  { naam: 'Alles', l: RECHTGROEP.flatMap((g) => g.l) },
+];
+/** Zet één recht om. Ongezien meekijken kan niet zonder meekijken. */
+export function wisselRecht(l: Recht[], r: Recht): Recht[] {
+  const s = new Set(l);
+  if (s.delete(r)) {
+    if (r === 'meekijken') s.delete('ongezien');
+  } else {
+    s.add(r);
+    if (r === 'ongezien') s.add('meekijken');
+  }
+  return keurRechten([...s]);
+}
+/** Vroeger gaf `regels` ook alles van meldingen, acties en voertuigen. Wie het toen kreeg, houdt dat. */
+export const oudeRechten = (l: Recht[]): Recht[] =>
+  l.includes('regels') ? keurRechten([...l, 'meldingen', 'acties', 'diensten']) : l;
 export const RECHTEN = Object.keys(RECHT) as Recht[],
   MINBEHEERWACHTWOORD = 12;
 /** Een service-pin is vier tot acht cijfers, en niet 1111 of 1234. */

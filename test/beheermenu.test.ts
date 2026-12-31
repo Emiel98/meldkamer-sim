@@ -5,7 +5,7 @@ import { proefbaar, proefId } from '../src/spel/proef';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '../src/ui/beheer';
-import { DELEN, delenVoor, NODIG, ONDERIN, plekVan, WIJZERS, zoekWijzer } from '../src/ui/beheer-wijzer';
+import { DELEN, delenVoor, NODIG, ONDERIN, plekVan, WIJZERS, zietTab, zoekWijzer } from '../src/ui/beheer-wijzer';
 
 const ALLES = (): boolean => true;
 const lees = (naam: string): string => readFileSync(new URL(`../src/ui/${naam}.ts`, import.meta.url), 'utf8');
@@ -26,41 +26,23 @@ describe('indeling van het beheer', () => {
     for (const d of DELEN) expect(d.tabs.length, d.naam).toBeLessThanOrEqual(5);
   });
   it('laat een beheerder zonder rechten alleen zien wat hij mag', () => {
-    const l = delenVoor((t) => t !== 'log' && !NODIG[t], false);
+    const l = delenVoor((t) => zietTab(t, () => false), false);
     expect(l.flatMap((d) => d.tabs.map((x) => x.t)).sort()).toEqual(['kaart', 'nu', 'spelers', 'toegang']);
     // één tabblad over: dan heet het deel zoals dat tabblad
     expect(l.map((d) => d.naam)).toEqual(['Overzicht', 'Spelers', 'Mijn account']);
   });
-  it('houdt de rechten zoals ze waren', () => {
-    expect(NODIG).toEqual({
-      inbox: 'problemen',
-      cijfers: 'cijfers',
-      status: 'cijfers',
-      evenementen: 'regels',
-      week: 'regels',
-      premium: 'premium',
-      posten: 'regels',
-      prijzen: 'regels',
-      begin: 'regels',
-      groei: 'regels',
-      erger: 'regels',
-      realisme: 'regels',
-      avond: 'regels',
-      seizoen: 'regels',
-      diensten: 'regels',
-      voertuigen: 'regels',
-      rijden: 'regels',
-      opleiding: 'regels',
-      verloop: 'regels',
-      salaris: 'regels',
-      alles: 'regels',
-      test: 'regels',
-      inzet: 'regels',
-      meldingen: 'regels',
-      acties: 'regels',
-      berichten: 'berichten',
-      teams: 'spelers',
-    });
+  it('geeft elk deel van het spel zijn eigen recht', () => {
+    const van = (deel: string): string[] => [
+      ...new Set(DELEN.find((d) => d.deel === deel)!.tabs.map((x) => NODIG[x.t] ?? '')),
+    ];
+    expect(van('meldingen')).toEqual(['meldingen']);
+    expect(van('acties')).toEqual(['acties']);
+    expect(van('korps')).toEqual(['diensten']);
+    expect(van('geld')).toEqual(['regels', 'premium']);
+  });
+  it('toont alle instellingen aan wie er een mag aanpassen', () => {
+    expect(zietTab('alles', (r) => r === 'acties')).toBe(true);
+    expect(zietTab('alles', (r) => r === 'spelers')).toBe(false);
   });
 });
 

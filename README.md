@@ -78,12 +78,12 @@ Elke push naar `main` gaat direct online.
 - **Evenementen:** een avond voor iedereen, zoals storm, met begin, einde en een aankondiging vooraf.
 - **Premium:** kiezen wat alleen voor premium is en een speler premium geven, met of zonder einddatum. Staat standaard uit; betalen kan nog niet.
 - **Berichten en links:** links voor spelers, zoals Discord, een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
-- **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Alleen voor de hoofdbeheerder.
+- **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Voor de hoofdbeheerder en wie dat recht heeft.
 - **Beheerders:** accounts, uitnodigingen en rechten.
 
 De speler ziet altijd dat je meekijkt en krijgt bericht als je iets aan zijn korps verandert. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
 
-Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, problemen, cijfers, spelers, spelregels, premium en verwijderen.
+Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag. De rechten volgen het menu: spelers (meekijken, ongezien meekijken, spelers en teams, problemen, berichten en links, verwijderen), het spel (meldingen, avonden en acties, diensten en voertuigen, geld en groei, premium en credits) en systeem (cijfers en status, logboek).
 
 Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al was ingelogd. Zo'n code zet de eigenaar klaar in KV `OPSLAG`: sleutel `beheercode:<sha256 van de code in hoofdletters zonder streepjes, base64url>`, met een verlooptijd. Is het wachtwoord én de herstelcode van de hoofdbeheerder kwijt, dan werkt zo'n code ook als herstelcode.
 

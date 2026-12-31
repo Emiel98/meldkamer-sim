@@ -2,6 +2,7 @@ import { klein, namenStand } from '../spel/namen';
 import type { Recht } from '../spel/beheerders';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
 import { OPLEIDING, POSTSOORT, SPECS, WAGEN } from '../spel/korps';
+import { PLEKRECHT, SPELRECHT } from '../spel/beheerrecht';
 import { BLADTAB, PLUSGROEP, PLUSVELD, type Plusblad, type Plusgroep, type Plusveld } from '../spel/plus';
 import type { Postsoort } from '../spel/nederland';
 import { past, vlak } from '../spel/zoek';
@@ -86,7 +87,7 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
       { t: 'status', naam: 'Status' },
       { t: 'toegang', naam: 'Beheerders' },
       { t: 'log', naam: 'Logboek' },
-      { t: 'test', naam: 'Testcentrum' },
+      { t: 'test', naam: 'Testen', vol: 'Testcentrum' },
     ],
   },
 ];
@@ -94,34 +95,23 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
 export const ONDERIN: Deel[] = ['vandaag', 'spelers', 'meldingen', 'acties'];
 /** Onderdelen die je alleen ziet als je er iets mag. */
 export const NODIG: Partial<Record<Tab, Recht>> = {
+  ...PLEKRECHT,
   inbox: 'problemen',
   cijfers: 'cijfers',
   status: 'cijfers',
-  evenementen: 'regels',
-  week: 'regels',
   teams: 'spelers',
-  premium: 'premium',
-  posten: 'regels',
-  prijzen: 'regels',
-  begin: 'regels',
-  groei: 'regels',
-  erger: 'regels',
-  realisme: 'regels',
-  avond: 'regels',
-  seizoen: 'regels',
-  diensten: 'regels',
-  voertuigen: 'regels',
-  rijden: 'regels',
-  opleiding: 'regels',
-  verloop: 'regels',
-  salaris: 'regels',
-  alles: 'regels',
-  inzet: 'regels',
-  test: 'regels',
-  meldingen: 'regels',
-  acties: 'regels',
   berichten: 'berichten',
+  meldingen: 'meldingen',
+  inzet: 'meldingen',
+  test: 'meldingen',
+  evenementen: 'acties',
+  acties: 'acties',
+  posten: 'diensten',
+  log: 'log',
 };
+/** Of iemand met deze rechten een tabblad ziet. Alle instellingen ziet wie er minstens één mag aanpassen. */
+export const zietTab = (t: Tab, mag: (r: Recht) => boolean): boolean =>
+  t === 'alles' ? [...SPELRECHT, 'premium' as const].some(mag) : !NODIG[t] || mag(NODIG[t]);
 /** Wat een beheerder ziet. Een deel met maar één tabblad krijgt de naam van dat tabblad. */
 export const delenVoor = (zichtbaar: (t: Tab) => boolean, hoofd: boolean): typeof DELEN =>
   DELEN.map((d) => ({

@@ -4,7 +4,10 @@ import {
   keurBeheernaam,
   MINBEHEERWACHTWOORD,
   RECHT,
-  RECHTEN,
+  keurRechten,
+  RECHTGROEP,
+  ROLKEUZE,
+  wisselRecht,
   type BeheerderInfo,
   type Recht,
 } from '../spel/beheerders';
@@ -32,7 +35,7 @@ const t = {
   open: '',
   link: '',
   linkVoor: '',
-  maak: null as null | { naam: string; rechten: Set<Recht> },
+  maak: null as null | { naam: string; rechten: Recht[] },
   mijn: '' as '' | 'ww' | 'code' | 'twee' | 'tweeuit',
   /** de server vraagt om de code uit de app */ stap2: false,
   zes: '',
@@ -257,14 +260,16 @@ const wijzig = (d: Record<string, unknown>, goed: string, naam = ''): Promise<bo
     await haalBeheerders();
     return goed;
   });
-const rechtvinken = (aan: (r: Recht) => boolean, zet: (r: Recht) => void): TemplateResult =>
-  html`<fieldset class="rechten"><legend>Wat mag deze beheerder?</legend>${RECHTEN.map((r) => html`<label class="vink"><input type="checkbox" ?disabled=${beheer.bezig} .checked=${live(aan(r))} @change=${() => zet(r)} /><span>${RECHT[r].naam}<small>${RECHT[r].uitleg}</small></span></label>`)}</fieldset>`;
+const zelfdeRechten = (a: Recht[], b: Recht[]): boolean => a.length === b.length && a.every((r) => b.includes(r));
+/** De rechten per groep, met bovenaan een snelle keuze. */
+const rechtvinken = (l: Recht[], zet: (l: Recht[]) => void): TemplateResult =>
+  html`<fieldset class="rechten"><legend>Wat mag deze beheerder?</legend><div class="opdrachten">${ROLKEUZE.map((k) => html`<button type="button" class="knop ${zelfdeRechten(k.l, l) ? 'aan' : ''}" aria-pressed=${zelfdeRechten(k.l, l)} ?disabled=${beheer.bezig} @click=${() => zet(keurRechten(k.l))}>${k.naam}</button>`)}</div>${RECHTGROEP.map((g) => html`<h3>${g.naam}</h3><div class="rechtgroep">${g.l.map((r) => html`<label class="vink"><input type="checkbox" ?disabled=${beheer.bezig} .checked=${live(l.includes(r))} @change=${() => zet(wisselRecht(l, r))} /><span>${RECHT[r].naam}<small>${RECHT[r].uitleg}</small></span></label>`)}</div>`)}<p class="klein">Zonder vinkje kan iemand alleen zien wie er speelt en welke spelers er zijn. Beheerders maken en hun rechten kiezen kan alleen jij.</p></fieldset>`;
 export function toegang(): TemplateResult {
   const ik = beheer.ik!;
   return html`<div class="tabkop"><h2>${ik.hoofd ? 'Beheerders' : 'Mijn account'}</h2>${
     ik.hoofd
       ? html`<button class="knop ${t.maak ? '' : 'groen'}" @click=${klik(() => {
-          t.maak = t.maak ? null : { naam: '', rechten: new Set<Recht>(['meekijken', 'berichten', 'spelers']) };
+          t.maak = t.maak ? null : { naam: '', rechten: [...ROLKEUZE[0].l] };
           t.link = '';
           beheer.fout = beheer.goed = '';
         })}>${t.maak ? 'Toch niet' : html`${ic.plus} Nieuwe beheerder`}</button>`
@@ -288,23 +293,24 @@ function beheerders(): TemplateResult {
         ? html`<section class="vak"><h2>Nieuwe beheerder</h2><form class="blok" @submit=${(e: Event) => {
             e.preventDefault();
             const naam = m.naam.trim();
-            void wijzig(
-              { doe: 'maak', naam, rechten: [...m.rechten] },
-              `Het account van ${naam} is gemaakt.`,
-              naam,
-            ).then((ok) => {
-              if (ok) {
-                t.maak = null;
-                scrollTo({ top: 0 });
-                ververs();
-              }
-            });
+            void wijzig({ doe: 'maak', naam, rechten: m.rechten }, `Het account van ${naam} is gemaakt.`, naam).then(
+              (ok) => {
+                if (ok) {
+                  t.maak = null;
+                  scrollTo({ top: 0 });
+                  ververs();
+                }
+              },
+            );
           }}><label class="naamveld">Naam<input maxlength="20" autocomplete="off" spellcheck="false" .value=${live(m.naam)} @input=${(
             e: Event,
           ) => {
             m.naam = (e.target as HTMLInputElement).value;
             ververs();
-          }} /></label>${rechtvinken((r) => m.rechten.has(r), klikRecht(m.rechten))}<button class="knop groen groot" ?disabled=${!keurBeheernaam(m.naam) || beheer.bezig}>Maak account</button></form></section>`
+          }} /></label>${rechtvinken(m.rechten, (l) => {
+            m.rechten = l;
+            ververs();
+          })}<button class="knop groen groot" ?disabled=${!keurBeheernaam(m.naam) || beheer.bezig}>Maak account</button></form></section>`
         : nothing
     }
     <section class="vak"><h2>Wie er in het beheer kan<span>${t.lijst.length || ''}</span></h2>${t.lijst.map((b) => {
@@ -316,34 +322,16 @@ function beheerders(): TemplateResult {
       )}><div><b>${b.naam}</b>${b.hoofd ? html` <span class="kan speelt">Hoofdbeheerder</span>` : b.dicht ? html` <span class="kan dicht">Geblokkeerd</span>` : b.wacht ? html` <span class="kan">Nog geen wachtwoord</span>` : nothing}<small>${b.hoofd ? 'Mag alles' : b.rechten.length ? b.rechten.map((r) => RECHT[r].naam).join(', ') : 'Alleen bekijken'}${b.gezien ? `. Gezien ${datum(b.gezien)}` : ''}</small></div><span></span>${b.hoofd ? html`<span></span>` : ic.verder}</button>
       ${
         o
-          ? html`<div class="blok">${rechtvinken(
-              (r) => b.rechten.includes(r),
-              (r) =>
-                void wijzig(
-                  {
-                    doe: 'rechten',
-                    sleutel: b.sleutel,
-                    rechten: b.rechten.includes(r) ? b.rechten.filter((x) => x !== r) : [...b.rechten, r],
-                  },
-                  `De rechten van ${b.naam} zijn gewijzigd.`,
-                ),
-            )}<div class="opdrachten"><button class="knop ${zeker(`c${b.sleutel}`) ? 'aan' : ''}" ?disabled=${beheer.bezig} @click=${b.wacht ? () => nieuwe(b) : eerst(`c${b.sleutel}`, () => nieuwe(b))}>${zeker(`c${b.sleutel}`) ? 'Het oude wachtwoord vervalt. Doorgaan?' : 'Nieuwe uitnodiging'}</button><button class="knop" ?disabled=${beheer.bezig} @click=${() => wijzig({ doe: b.dicht ? 'open' : 'dicht', sleutel: b.sleutel }, b.dicht ? `${b.naam} mag weer inloggen.` : `${b.naam} is geblokkeerd en meteen uitgelogd.`)}>${b.dicht ? 'Haal de blokkade weg' : 'Blokkeer'}</button><button class="knop ${zeker(`w${b.sleutel}`) ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(`w${b.sleutel}`, () => void wijzig({ doe: 'weg', sleutel: b.sleutel }, `${b.naam} is verwijderd.`))}>${zeker(`w${b.sleutel}`) ? 'Zeker?' : 'Verwijder'}</button></div></div>`
+          ? html`<div class="blok">${rechtvinken(b.rechten, (l) => void wijzig({ doe: 'rechten', sleutel: b.sleutel, rechten: l }, `De rechten van ${b.naam} zijn gewijzigd.`))}<div class="opdrachten"><button class="knop ${zeker(`c${b.sleutel}`) ? 'aan' : ''}" ?disabled=${beheer.bezig} @click=${b.wacht ? () => nieuwe(b) : eerst(`c${b.sleutel}`, () => nieuwe(b))}>${zeker(`c${b.sleutel}`) ? 'Het oude wachtwoord vervalt. Doorgaan?' : 'Nieuwe uitnodiging'}</button><button class="knop" ?disabled=${beheer.bezig} @click=${() => wijzig({ doe: b.dicht ? 'open' : 'dicht', sleutel: b.sleutel }, b.dicht ? `${b.naam} mag weer inloggen.` : `${b.naam} is geblokkeerd en meteen uitgelogd.`)}>${b.dicht ? 'Haal de blokkade weg' : 'Blokkeer'}</button><button class="knop ${zeker(`w${b.sleutel}`) ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(`w${b.sleutel}`, () => void wijzig({ doe: 'weg', sleutel: b.sleutel }, `${b.naam} is verwijderd.`))}>${zeker(`w${b.sleutel}`) ? 'Zeker?' : 'Verwijder'}</button></div></div>`
           : nothing
       }</div>`;
     })}</section>`;
 }
-const klikRecht =
-    (s: Set<Recht>) =>
-    (r: Recht): void => {
-      if (s.has(r)) s.delete(r);
-      else s.add(r);
-      ververs();
-    },
-  nieuwe = (b: BeheerderInfo): void => {
-    void wijzig({ doe: 'code', sleutel: b.sleutel }, `Er is een nieuwe uitnodiging voor ${b.naam}.`, b.naam).then(() =>
-      scrollTo({ top: 0 }),
-    );
-  };
+const nieuwe = (b: BeheerderInfo): void => {
+  void wijzig({ doe: 'code', sleutel: b.sleutel }, `Er is een nieuwe uitnodiging voor ${b.naam}.`, b.naam).then(() =>
+    scrollTo({ top: 0 }),
+  );
+};
 const cijfers = (label: string, uitleg: string): TemplateResult =>
   html`<label class="los">${label}<input name="pin" class="zes" inputmode="numeric" autocomplete="off" maxlength="7" autofocus .value=${live(t.pin)} @input=${(
     e: Event,

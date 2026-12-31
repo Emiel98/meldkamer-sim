@@ -1,3 +1,4 @@
+import { PLEKRECHT, SPELRECHT } from '../spel/beheerrecht';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { instellingen, type Instelling } from '../spel/instellingen';
@@ -24,7 +25,7 @@ const bladVan = (x: Instelling): Wijzer['blad'] => {
     g = (Object.keys(PLUSVELD) as Plusgroep[]).find((q) => k in PLUSVELD[q])!;
   return PLUSGROEP[g].blad satisfies Plusblad;
 };
-const magZetten = (x: Instelling): boolean => mag(x.t === 'premium' ? 'premium' : 'regels');
+const magZetten = (x: Instelling): boolean => mag(PLEKRECHT[x.t]);
 /** Bij een voertuig staat al boven de lijst of het om de naam of het plaatje gaat. */
 const kort = (x: Instelling): string => x.naam.replace(/^(Naam|Plaatje): /, '');
 const rij = (x: Instelling): TemplateResult => {
@@ -82,7 +83,7 @@ export function allesbeheer(): TemplateResult {
     })}
     ${l.length ? nothing : html`<section class="vak"><p class="leeg">${q.length ? 'Niets gevonden.' : 'Alles staat op de standaardwaarde.'}</p></section>`}
     ${
-      terug && mag('regels')
+      terug && SPELRECHT.every(mag)
         ? html`<section class="vak"><h2>Alles terugzetten</h2><div class="blok"><p>Zet ${terug === 1 ? 'de aangepaste instelling' : `alle ${terug} aangepaste instellingen`} terug op de standaardwaarde. Je acties, evenementen, posten en eigen meldingen blijven staan.${anders.length > terug ? ' Premium ook.' : ''}</p><button class="knop ${zeker('allesgewoon') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst('allesgewoon', () => void regel({ d: 'gewoon', id: 'alles' }))}>${zeker('allesgewoon') ? 'Zeker? Zet alles terug' : 'Zet alles op standaard'}</button></div></section>`
         : nothing
     }`;
