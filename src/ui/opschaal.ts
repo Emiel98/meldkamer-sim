@@ -575,7 +575,7 @@ export const NIEUW: [string, string][] = [
   ],
   [
     'Leerdienst',
-    'Een begeleide dienst van tien minuten, met uitleg bij elke stap. Je vindt hem op het beginscherm bij Oefenen.',
+    'Een begeleide dienst van tien minuten, met uitleg bij elke stap. Je vindt hem bij je korps, onder Instellingen.',
   ],
   [
     'Eretekens',

@@ -259,7 +259,7 @@ export function inlogscherm(code: string): TemplateResult {
   const v = acc.vorm as Vormin,
     [t, x] = vormIn(v);
   return html`<main class="welkom"><img class="welkomfoto" src="/werkplek.webp" srcset="/werkplek-klein.webp 960w, /werkplek.webp 1600w" sizes="100vw" alt="" />
-    <header><span class="merk"><img src="/icon.svg" alt="" width="34" height="34" />Meldkamer</span>${linkknoppen(links)}</header>
+    <header><span class="merk"><img src="/logo.webp" alt="" width="52" height="52" />Meldkamer</span>${linkknoppen(links)}</header>
     <div class="welkomvak"><h1>Jij neemt op.<br />Jij stuurt de hulp.</h1><p>Bouw je eigen korps, ergens in Nederland, en zet politie, brandweer en ambulance in.</p>
     <section class="inlog">${acc.bericht ? html`<p class="hint">${acc.bericht}</p>` : nothing}${code ? html`<p class="hint">Je bent uitgenodigd voor een dienst. Log in of maak een account om mee te doen.</p>` : nothing}${v === 'in' || v === 'maak' ? html`<div class="segment" role="group" aria-label="Account"><button class="knop ${v === 'maak' ? 'aan' : ''}" aria-pressed=${v === 'maak'} @click=${() => open('maak')}>Nieuw account</button><button class="knop ${v === 'in' ? 'aan' : ''}" aria-pressed=${v === 'in'} @click=${() => open('in')}>Log in</button></div>` : html`<h2>${t}</h2>`}${x}</section></div>
     <footer><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.</p>${regellinks()}</footer></main>`;

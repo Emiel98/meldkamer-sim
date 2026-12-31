@@ -92,7 +92,7 @@ export function balk(x: Spel): TemplateResult {
       4: x.eenheden.filter((e) => e.mislukt && mijn.includes(groepVan(vast(e.id)))).length,
       5: l.filter((p) => p.soort === 'ziekenhuis').length,
     };
-  return html`<header class="balk"><h1>Meldkamer</h1>${
+  return html`<header class="balk"><h1><img class="logo" src="/logo.webp" alt="" width="36" height="36" /><span>Meldkamer</span></h1>${
     opWerkplek() && HOOFD && ruim.matches
       ? html`<button class="knop terugwand" @click=${() => {
           ui.groot = false;

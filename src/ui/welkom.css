@@ -40,9 +40,6 @@
   font-size: 22px;
   font-weight: 700;
 }
-.merk img {
-  border-radius: 8px;
-}
 .welkomvak {
   width: min(460px, 100%);
   align-self: center;
@@ -204,6 +201,10 @@
 @media (max-width: 480px) {
   .welkom .merk {
     font-size: 19px;
+  }
+  .welkom .merk img {
+    width: 40px;
+    height: 40px;
   }
   .welkomvak h1 {
     font-size: 27px;

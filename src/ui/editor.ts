@@ -22,7 +22,12 @@ import { ic } from './icons';
 import { optieVinken, vink } from './instel';
 import { vraagServer } from './net';
 import { ACCOUNT, bewaarKeur, keur, lees, schrijf, venster, ververs } from './staat';
-import { mijnKamers, type KamerInfo, type Mijn } from './start';
+import type { KamerInfo } from './start';
+interface Mijn {
+  id: string;
+  naam: string;
+}
+const mijnKamers = (): Mijn[] => lees('meldkamer-eigen', { lijst: [] as Mijn[] }).lijst;
 
 type Tab = 'algemeen' | 'plaatsen' | 'eenheden' | 'inzet' | 'zorg' | 'drukte' | 'regels';
 const TABS: [Tab, string][] = [

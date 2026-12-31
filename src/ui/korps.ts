@@ -700,7 +700,6 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
 /** Wat het begin of een lopende dienst zelf in het overzicht zet. */
 export interface Inhoud {
   begin: TemplateResult;
-  oefen?: TemplateResult;
   mee?: TemplateResult;
   instel?: TemplateResult;
   voet?: TemplateResult;
@@ -746,7 +745,7 @@ export function korpsscherm(k: Korps, wat: Inhoud, terug?: () => void): Template
   // Het beheer kan een dienst uitzetten terwijl die hier openstaat.
   if (st.eigen && !dienstAan(st.eigen)) st.eigen = undefined;
   if (!st.eigen && !(st.tab === 'les' ? schoolAan(st.d) : dienstAan(st.d))) st.d = dienstenAan()[0];
-  return html`<div class="korps ${terug ? 'indienst' : ''}"><header class="balk">${terug ? html`<button class="knop terugknop" @click=${terug}>${ic.terug} Terug naar je dienst</button>` : html`<h1>Meldkamer</h1>`}<div class="tabs" role="tablist">${TABS.map(([t, naam, i]) => html`<button role="tab" aria-selected=${st.tab === t} @click=${() => naarTab(t)}>${i}<span class="naamtab">${naam}</span>${aandacht[t] ? html`<span class="tel gratis" title="Nog gratis te kiezen">${aandacht[t]}</span>` : nothing}</button>`)}</div><span class="ruimte"></span><span class="geld" title="Wat je korps te besteden heeft">${ic.geld}<b>${euro(k.geld)}</b></span>${creditsaldo(
+  return html`<div class="korps ${terug ? 'indienst' : ''}"><header class="balk">${terug ? html`<button class="knop terugknop" @click=${terug}>${ic.terug} Terug naar je dienst</button>` : html`<h1><img class="logo" src="/logo.webp" alt="" width="36" height="36" /><span>Meldkamer</span></h1>`}<div class="tabs" role="tablist">${TABS.map(([t, naam, i]) => html`<button role="tab" aria-selected=${st.tab === t} @click=${() => naarTab(t)}>${i}<span class="naamtab">${naam}</span>${aandacht[t] ? html`<span class="tel gratis" title="Nog gratis te kiezen">${aandacht[t]}</span>` : nothing}</button>`)}</div><span class="ruimte"></span><span class="geld" title="Wat je korps te besteden heeft">${ic.geld}<b>${euro(k.geld)}</b></span>${creditsaldo(
     () => {
       naarTab('start');
       naarDeel('geld');
@@ -870,7 +869,7 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
                   st.koop = true;
                 }}>Kies zelf</button><button class="knop groot" ?disabled=${st.bezig} @click=${() => stuur({ d: 'snel' }, k.gratis.w > 8 && dienstenAan().length === DIENSTEN.length ? `Je posten zijn gevuld. Je hebt nog ${k.gratis.w - 8} gratis ${k.gratis.w === 9 ? 'voertuig' : 'voertuigen'} over.` : 'Je posten zijn gevuld.')}>Kies voor mij</button></div>`
               : wat.begin
-          }</section>${wat.oefen ?? nothing}</div><div>
+          }</section></div><div>
       ${doen.length && !leeg ? html`<section class="vak los2"><h2>Nog te doen</h2>${doen.map(([t, f]) => html`<button class="doerij" @click=${klik(f)}>${t}${ic.verder}</button>`)}</section>` : nothing}
       <section class="stand vier"><div><b>${rijdt}</b><small>${rijdt === 1 ? 'voertuig klaar' : 'voertuigen klaar'}</small></div><div><b>${k.mensen.length}</b><small>mensen</small></div><div><b>${k.posten.length}</b><small>${k.posten.length === 1 ? 'post' : 'posten'}</small></div><div><b>${k.missies}</b><small>meldingen betaald</small></div></section>
       ${leeg ? nothing : html`${seizoenregel(k, () => naarDeel('voortgang'))}${weekregel(k, () => naarDeel('voortgang'))}`}

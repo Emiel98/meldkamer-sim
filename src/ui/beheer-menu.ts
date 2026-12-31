@@ -228,7 +228,7 @@ function menuOpen(zoek = false): void {
 const staatIn = (t: Tab, tabs: Tabblad[]): boolean => tabs.some((x) => x.t === t);
 const nuHier = (ja: boolean): 'page' | 'false' => (ja ? 'page' : 'false');
 export function beheerkop(): TemplateResult {
-  return html`<header class="beheerkop"><h1 aria-label="Meldkamer beheer"><span class="lang">Meldkamer beheer</span><span class="kort">Beheer</span></h1>${zoekvak('kop')}<div class="opdrachten"><button class="knop dof bzoekknop" aria-label="Zoek in het beheer" @click=${() => menuOpen(true)}>${ic.zoek}</button><button class="knop dof" title="Je account" @click=${() => {
+  return html`<header class="beheerkop"><h1 aria-label="Meldkamer beheer"><img class="logo" src="/logo.webp" alt="" width="36" height="36" /><span class="lang">Meldkamer beheer</span><span class="kort">Beheer</span></h1>${zoekvak('kop')}<div class="opdrachten"><button class="knop dof bzoekknop" aria-label="Zoek in het beheer" @click=${() => menuOpen(true)}>${ic.zoek}</button><button class="knop dof" title="Je account" @click=${() => {
     naarTab('toegang');
     setTimeout(() => wijsAan('Jouw account'), 60);
   }}>${ic.mens}<span>${beheer.ik?.naam}</span></button><a class="knop dof" href="/">Naar het spel</a></div></header>`;

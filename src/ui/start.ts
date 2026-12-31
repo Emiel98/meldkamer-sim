@@ -1,6 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { STANDAARD } from '../spel/kamer';
 import { type Korps } from '../spel/korps';
 import type { Openbaar } from '../spel/live';
 import { regellinks } from './inloggen';
@@ -13,7 +12,7 @@ import { klein } from '../spel/namen';
 import { avondkeuze, gekozenAvond } from './avond';
 import { topTempo } from './premium';
 import { smal } from './basis';
-import { ACCOUNT, bewaarKeur, keur, lees, samen, segment, st, ui, venster, ververs } from './staat';
+import { ACCOUNT, bewaarKeur, keur, samen, segment, st, ui, venster, ververs } from './staat';
 import { jouwKleuren, jouwVinken, layoutkeuze, stemkeuze } from './instel';
 import { stemmen } from './spraak';
 import { kijkPush, pushkeuze, pushTekst } from './push';
@@ -37,7 +36,6 @@ export interface KamerInfo {
 }
 const LINK = (new URLSearchParams(location.search).get('code') ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 5);
 const lijst = {
-  kamers: [] as KamerInfo[],
   sessies: [] as Openbaar[],
   op: 0,
   meer: '',
@@ -69,20 +67,10 @@ function linkkaart(): TemplateResult | typeof nothing {
 }
 async function haal(): Promise<void> {
   lijst.op = Date.now();
-  const [k, s] = await Promise.allSettled([
-    vraagServer<{ kamers: KamerInfo[] }>('/api/kamers'),
-    vraagServer<{ sessies: Openbaar[] }>('/api/sessies'),
-  ]);
-  if (k.status === 'fulfilled') lijst.kamers = k.value.kamers;
-  if (s.status === 'fulfilled') lijst.sessies = s.value.sessies;
+  const s = await vraagServer<{ sessies: Openbaar[] }>('/api/sessies').catch(() => null);
+  if (s) lijst.sessies = s.sessies;
   ververs();
 }
-export interface Mijn {
-  id: string;
-  naam: string;
-}
-export const mijnKamers = (): Mijn[] => lees('meldkamer-eigen', { lijst: [] as Mijn[] }).lijst;
-
 async function doe(f: () => Promise<void>): Promise<void> {
   if (lijst.bezig) return;
   lijst.bezig = true;
@@ -122,7 +110,6 @@ function eerstVragen(f: () => Promise<void>): void {
   ververs();
 }
 const leer = (): void => eerstVragen(() => begin(null, { les: true })),
-  oefen = (): void => eerstVragen(() => begin(null)),
   dienst = (samen: boolean): void =>
     eerstVragen(async () => {
       const { kamer, dienst: nr } = await kamerVoorDienst();
@@ -179,29 +166,6 @@ function meedoen(): TemplateResult {
     ververs();
   }} /><button class="knop ${lijst.code ? 'groen' : ''}">Doe mee</button></form>${lijst.sessies.map((s) => html`<div class="spelerrij"><div><b>${s.titel}</b><small>${s.leden} ${s.leden === 1 ? 'speler' : 'spelers'}, ${s.kamer}</small></div><button class="knop" @click=${() => doeMee(s.code)}>Doe mee</button></div>`)}</section>`;
 }
-/** Een losse dienst in een vaste of eigen meldkamer. Die staat los van je korps en levert niets op. */
-function oefenen(): TemplateResult {
-  const mijn = mijnKamers(),
-    ander = lijst.kamers.filter((k) => !mijn.some((m) => m.id === k.id));
-  if (
-    keur.kamer &&
-    lijst.kamers.length &&
-    !mijn.some((m) => m.id === keur.kamer) &&
-    !lijst.kamers.some((k) => k.id === keur.kamer)
-  ) {
-    keur.kamer = '';
-    bewaarKeur();
-  }
-  return html`<p>Met de leerdienst leer je in tien minuten hoe alles werkt.</p><button class="knop" ?disabled=${lijst.bezig} @click=${leer}>Begin de leerdienst</button><p>Of oefen zelf. Alle voertuigen staan klaar. Je verdient er niets mee.</p><label class="naamveld">Meldkamer<select @change=${(
-    e: Event,
-  ) => {
-    keur.kamer = (e.target as HTMLSelectElement).value;
-    bewaarKeur();
-    ververs();
-  }}><option value="" ?selected=${!keur.kamer}>${STANDAARD.naam}</option>${mijn.length ? html`<optgroup label="Van jou">${mijn.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}</option>`)}</optgroup>` : nothing}${ander.length ? html`<optgroup label="Van anderen">${ander.map((k) => html`<option value=${k.id} ?selected=${keur.kamer === k.id}>${k.naam}, door ${k.maker}</option>`)}</optgroup>` : nothing}</select></label>
-    ${snelheid()}${avondkeuze()}
-    <button class="knop groot" ?disabled=${lijst.bezig} @click=${oefen}>Begin met oefenen</button><a class="knop" href="/meldkamers">Maak of bekijk eigen meldkamers</a>`;
-}
 const avondsom = (): string => {
   const a = gekozenAvond(new Date());
   return a ? `, ${klein(a.naam)}` : '';
@@ -247,7 +211,6 @@ export function beginscherm(): TemplateResult {
   }
   return html`${korpsscherm(k, {
     begin: dienstblok(k),
-    oefen: html`<div class="vouwen">${vouw('oefen', 'Oefenen', 'Zonder salaris, los van je korps', oefenen)}</div>`,
     mee: samenmet(),
     wacht: wachtend() + teamNieuw(),
     instel: html`<div class="vouwen">${vouw('layout', 'Layout', keur.layout === 'werkplek' ? 'Werkplek' : 'Klassiek', layoutkeuze)}${vouw('stem', 'Stemmen van bellers en eenheden', !keur.voorlezen ? 'Uit' : stemmen.stand === 'klaar' ? 'Natuurlijk' : stemmen.stand === 'laadt' ? `Ophalen, ${Math.round(stemmen.deel * 100)}%` : 'Van dit toestel', stemkeuze)}${metToetsen() ? vouw('toetsen', 'Sneltoetsen', toetsTekst(), toetskeuze) : nothing}${vouw('kleur', 'Kleuren', Object.keys(keur.kleuren).length + Object.keys(keur.wagenkleur).length ? 'Eigen kleuren' : 'Standaard', jouwKleuren)}${vouw('paneel', 'Telefoon als bedieningspaneel', paneelTekst(), koppelvak)}${vouw('push', 'Berichten op je telefoon', pushTekst(), pushkeuze)}${vouw(
@@ -263,7 +226,7 @@ export function beginscherm(): TemplateResult {
             keur.zorg = x;
           }),
         )}${jouwVinken()}`,
-    )}${vouw('probleem', 'Probleem melden', 'De beheerder leest mee en laat iets weten', () => html`<p>Loopt er iets vast of klopt er iets niet? Schrijf het op, dan kijkt de beheerder ernaar. Hier zie je ook wat er met je eerdere meldingen is gebeurd.</p>${probleemknop('', 'vast', 'Meld een probleem')}`)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>`,
+    )}${vouw('les', 'Leerdienst', 'Tien minuten, met uitleg bij elke stap', () => html`<p>Alle voertuigen staan klaar en je korps verandert er niet door. Je verdient er niets mee.</p><button class="knop" ?disabled=${lijst.bezig} @click=${leer}>Begin de leerdienst</button>`)}${vouw('probleem', 'Probleem melden', 'De beheerder leest mee en laat iets weten', () => html`<p>Loopt er iets vast of klopt er iets niet? Schrijf het op, dan kijkt de beheerder ernaar. Hier zie je ook wat er met je eerdere meldingen is gebeurd.</p>${probleemknop('', 'vast', 'Meld een probleem')}`)}${vouw('opnieuw', 'Opnieuw beginnen', '', () => html`<p>Kies een andere meldkamer en basis. Je korps en geld gaan dan verloren.</p><button class="knop" @click=${vraagOpnieuw}>Begin opnieuw</button>`)}</div>`,
     voet: html`<div class="korpsvoet"><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.${ui.deel === 'instel' ? ' De adressen zijn echt, maar wat er gebeurt, de namen, prijzen en aantallen zijn verzonnen. Een beheerder kan meekijken met je dienst. Geef je hem je service-pin, dan zie je dat hij kijkt. Hij kan ook zonder pin meekijken, en dat zie je niet.' : ''}</p>${regellinks()}</div>`,
   })}${accountvenster()}${probleemvenster()}${waarschuwing()}${wilNieuw()}`;
 }

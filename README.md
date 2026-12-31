@@ -37,7 +37,6 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Dekking:** de kaart kleurt waar je op tijd bent en waar niet, vanaf de posten of met wie nu vrij is.
 - **Zoeken door te typen:** plaats en soort melding vind je met een stuk van het woord, ook met een tikfout.
 - **Probleem melden:** met de gegevens van het incident erbij, en met antwoord van het beheer.
-- **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
 - **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
 - **Berichten op je telefoon:** als een opleiding klaar is, of als iemand met wie je eerder speelde een dienst begint. Je zet het zelf aan, per toestel.
 - **Layout:** elke speler kiest zelf. Werkplek is een echte meldkamer: zes schermen aan de wand, met een telefoon en porto op je bureau. Een kleur zegt meteen hoe een incident of eenheid ervoor staat. Klassiek is één scherm tegelijk. Je wisselt met een knop bovenin of bij de instellingen, ook tijdens een dienst.

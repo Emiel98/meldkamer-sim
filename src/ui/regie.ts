@@ -1370,17 +1370,7 @@ export async function begin(
     for (const k of ['code', 'sid', 'basis', 'los'] as const) delete oud[k];
     neemStand(oud);
   } else {
-    let kamer = opts.korps;
-    if (!kamer && keur.kamer && !opts.les)
-      try {
-        kamer = (await vraagServer<{ kamer: Kamer }>(`/api/kamer?id=${encodeURIComponent(keur.kamer)}&speel`)).kamer;
-      } catch (e) {
-        ui.fout = e instanceof Error ? e.message : '';
-        keur.kamer = '';
-        bewaarKeur();
-        ververs();
-        return;
-      }
+    const kamer = opts.korps;
     await nieuweDienst();
     const d = new Date(),
       avond = gekozenAvond(d),
