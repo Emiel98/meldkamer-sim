@@ -489,9 +489,10 @@ const vraagDeel = (v: string): Deel =>
 export function teVeel(s: Spel, z: Zaak, m: Melding, pat: Patient[]): number[] {
   const uit = [0, 0, 0];
   if (m.geen || m.buiten || m.cel || m.jacht) return uit;
-  const er = [...new Set(s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => Object.keys(x.terplaatse)))].map(
-      (x) => vast(x),
-    ),
+  // Wie maar één taak kan, telt eerst. Anders kost een gewone tankautospuit geld als een met twee taken toevallig eerder was.
+  const er = [...new Set(s.incidenten.filter((x) => x.zaak === z.id).flatMap((x) => Object.keys(x.terplaatse)))]
+      .map((x) => vast(x))
+      .sort((a, b) => rollenVan(a).length - rollenVan(b).length),
     // Elke patiënt mag een eigen ambulance hebben, en een arts of tilhulp als dat nodig was.
     altijd = [...m.nodig, ...(m.later?.nodig ?? []), ...(m.erger ?? []).flatMap((x) => x.nodig), ...z.extra],
     mee = pat.filter((p) => p.mee).length,
