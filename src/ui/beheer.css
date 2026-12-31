@@ -1058,3 +1058,11 @@
     display: none;
   }
 }
+/* Op een telefoon staan de labels onder de melding, zodat de naam leesbaar blijft. */
+@media (max-width: 700px) {
+  .stlabels {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+}

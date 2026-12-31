@@ -1,6 +1,6 @@
 /** Stuurt het beheer een melding, dan kan het kiezen of die erger wordt, en hoeveel. */
-import type { Erger, Melding } from './meldingen';
-import { erbovenop, verschil } from './nodig';
+import { burgertip, type Erger, type Melding } from './meldingen';
+import { bijElkaar, erbovenop, verschil } from './nodig';
 
 export type Ergermaat = 'nee' | 'licht' | 'erg' | 'zwaar';
 export const ERGERMAAT: Record<Ergermaat, string> = {
@@ -43,8 +43,16 @@ export const erbijBij = (m: Melding, maat: Ergermaat): Melding['nodig'] =>
     ? []
     : verschil(
         [...m.nodig, ...(m.later?.nodig ?? [])],
-        (m.erger ?? []).flatMap((e) => opMaat(m, e, maat).nodig),
+        bijElkaar((m.erger ?? []).flatMap((e) => opMaat(m, e, maat).nodig)),
       );
+/** Of de omgeving erbij komt: een NL-Alert, de hoogste GRIP, en of Burgernet een tip kan opleveren. */
+export function omgevingBij(m: Melding): { nl: boolean; grip: number; burger: boolean } {
+  return {
+    nl: !!m.groot?.alert || !!m.erger?.some((e) => e.alert),
+    grip: Math.max(m.groot?.grip ?? 0, ...(m.erger ?? []).map((e) => e.grip ?? 0)),
+    burger: burgertip(m),
+  };
+}
 /** Welke keuzes bij deze melding verschil maken. */
 export const matenBij = (m: Melding): Ergermaat[] => {
   const hoe = (x: Ergermaat): string => JSON.stringify((m.erger ?? []).map((e) => opMaat(m, e, x)));

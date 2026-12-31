@@ -981,9 +981,10 @@
   .kaartknoppen .knop:nth-child(-n + 3) {
     display: none;
   }
+  /* Boven de vermelding van het Kadaster, die altijd leesbaar moet zijn. */
   .kaartknoppen {
     left: 5px;
-    bottom: 5px;
+    bottom: 22px;
     gap: 3px;
   }
   .leaflet-bar a {

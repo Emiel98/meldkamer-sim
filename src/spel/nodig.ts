@@ -15,6 +15,9 @@ export function bijElkaar(l: Nodig[]): Nodig[] {
   }
   return [...m.values()];
 }
+/** `a, b en c`. */
+export const metEn = (l: string[]): string =>
+  l.length > 1 ? `${l.slice(0, -1).join(', ')} en ${l[l.length - 1]}` : (l[0] ?? '');
 const sleutel = (x: Nodig): string => (x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join());
 /** Hoeveel er van elk voertuig bij komt, als `eerst` er al is. */
 export function verschil(eerst: Nodig[], daarna: Nodig[]): Nodig[] {

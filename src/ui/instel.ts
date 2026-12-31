@@ -311,7 +311,7 @@ export function vraagStop(): void {
 }
 /** Stoppen kan altijd. Staat er nog iets open, dan zegt het venster wat je daarmee misloopt. */
 export function stopvenster(x: Spel, dicht: () => void): TemplateResult {
-  const n = x.incidenten.filter((i) => i.status !== 'gesloten' && !x.zaken[i.zaak].vervolg).length;
+  const n = x.incidenten.filter((i) => i.status === 'open' && !x.zaken[i.zaak].vervolg).length;
   return html`<p>${n ? `Er ${n === 1 ? 'staat nog 1 incident' : `staan nog ${n} incidenten`} open. Stop je nu, dan krijg je daar geen cijfer${x.loon ? ' en geen salaris' : ''} voor.` : 'Je hebt alles afgerond. Je ziet meteen hoe het ging.'}</p><div class="actierij los"><button class="knop" @click=${() => {
     dicht();
     ververs();

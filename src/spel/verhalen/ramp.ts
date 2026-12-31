@@ -447,7 +447,7 @@ waarmee: In de eetzaal!
 - Hier is meer aan de hand. Wij zien zeker zes zieke mensen.
 ^ Het zijn er nu elf. Ook het personeel wordt ziek. => AMB3 OVDG PO2 grip1
 < Er vallen er nu ook aan de andere tafel om!
-^ Dezelfde keuken kookte vandaag voor vijf andere huizen. => AMB4 PO3 OVD grip3 alert:binnen
+^ Dezelfde keuken kookte vandaag voor vijf andere huizen. => AMB4 PO3 OVD grip3 alert:eten
 1 Er zat een schoonmaakmiddel in de soep. Iedereen is weer thuis.
 2 Vijf bewoners liggen op de intensive care.
 3 Drie bewoners zijn overleden.

@@ -1136,7 +1136,9 @@ button.een:hover:not(:disabled) {
 .belbalk.gaat {
   background: #1c6b40;
 }
+/* Een bericht houdt nooit een knop tegen die eronder ligt; alleen zijn eigen knop is te tikken. */
 .toast {
+  pointer-events: none;
   position: fixed;
   right: 12px;
   bottom: 70px;
@@ -1170,6 +1172,7 @@ button.een:hover:not(:disabled) {
   background: #ff8d7e;
 }
 .toast button {
+  pointer-events: auto;
   text-decoration: underline;
   min-height: 32px;
   padding: 0;
@@ -3106,8 +3109,11 @@ a.knop {
   .heeftbel {
     padding-bottom: calc(120px + env(safe-area-inset-bottom));
   }
+  /* Onderin staan op een telefoon de knoppen, dus een bericht komt bovenin. */
   .toast {
-    bottom: calc(126px + env(safe-area-inset-bottom));
+    top: calc(122px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 12px;
   }
   .r1 .wachtrij {
     order: 0;

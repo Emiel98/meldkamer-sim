@@ -196,6 +196,7 @@
 - Vindt alleen de politiehelikopter iemand (`Zaak.vond`), dan meldt hij dat en wacht hij op een eenheid op de grond. Een helikopter rondt een zoektocht nooit zelf af.
 - Zegt een eenheid dat hij teruggaat (`Incident.niets`), dan voert hij het woord niet meer en telt hij niet als eerste. Is hij later toch nodig, dan blijft hij.
 - Stuurt het beheer een melding (`src/ui/beheer-stuur.ts`), dan bepaalt `Zaak.maat` (`src/spel/ergermaat.ts`) of die erger wordt. Dat veld is geheim voor medespelers.
+- Of bij een melding een NL-Alert, GRIP of Burgernet hoort, zegt `omgevingBij()` (`src/spel/ergermaat.ts`). Stopt een speler, dan krijgt alleen wat klaar is een cijfer (`looptNog()` in `cijfer.ts`).
 - Het scherm na de dienst staat in `src/ui/rapport.ts`. De knop terug blijft bovenaan staan, hoeveel meldingen er ook zijn.
 - Het testcentrum in het beheer (`src/ui/beheer-test.ts`) speelt meldingen na met `proefId()` en stuurt niets naar spelers. Een melding met een eigen verloop hoort niet bij `proefbaar()`.
 - Een knop moet ook leesbaar zijn met de muis erop, in beide layouts. De werkplek heeft lichte knoppen: zet bij een donkere knop daar ook de kleur voor `:hover`.

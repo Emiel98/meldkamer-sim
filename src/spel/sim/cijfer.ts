@@ -526,6 +526,11 @@ function kortHouden(s: Spel): void {
   if (oud) delete oud.rapport;
 }
 
+/** Of er voor deze zaak nog iets moet gebeuren: een beller aan de lijn of die terugbelt, of een incident dat openstaat. */
+export const looptNog = (s: Spel, zid: string): boolean =>
+  s.zaken[zid].terugOp !== undefined ||
+  s.incidenten.some((i) => i.zaak === zid && i.status === 'open') ||
+  s.gesprekken.some((g) => g.zaak === zid && !g.extern && ['belt', 'gesprek', 'wacht'].includes(g.status));
 export function beoordeel(s: Spel, zid: string): void {
   const { z, m, w } = zaakVan(s, zid);
   if (z.klaar) return;

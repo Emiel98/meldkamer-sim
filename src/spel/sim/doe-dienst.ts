@@ -16,7 +16,7 @@ import { type Routes } from '../route';
 import { UITVOERING } from '../uitvoering';
 import { keurTaken } from '../taken';
 import { eenheid, EERST, EINDELOOS, logt, looptAf, uurNu, VAART } from './basis';
-import { beoordeel } from './cijfer';
+import { beoordeel, looptNog } from './cijfer';
 import { doe } from './doen';
 import { vrij } from './kiezen';
 import { zend } from './porto';
@@ -313,7 +313,8 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       break;
     }
     case 'stop':
-      for (const z of Object.keys(s.zaken)) beoordeel(s, z);
+      // Wat nog loopt, telt niet mee: stoppen mag altijd, en kost dus nooit een slecht cijfer.
+      for (const z of Object.keys(s.zaken)) if (!looptNog(s, z)) beoordeel(s, z);
       s.afgelopen = true;
       break;
     default:
