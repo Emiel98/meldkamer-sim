@@ -1,0 +1,33 @@
+name: Stemmen opnemen (proef)
+on:
+  push:
+    branches: [stemmen-proef]
+    paths: ['scripts/stemmen/proef.json', 'scripts/stemmen/maak.mjs', '.github/workflows/stemmen-proef.yml']
+permissions:
+  contents: write
+concurrency: stemmen-proef
+jobs:
+  opnemen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Opnemen
+        id: opnemen
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/stemmen/maak.mjs
+      - name: Bewaren op deze branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/stemmen/proef
+          git diff --cached --quiet || git commit -m "Proefopnames van de stemmen"
+          git push origin HEAD:stemmen-proef
+      - if: steps.opnemen.outcome == 'failure'
+        run: exit 1

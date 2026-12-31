@@ -1,0 +1,57 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "stem": { "m": "Cruz", "v": "Tova" },
+  "basis": "Spreekt Nederlands zonder accent, als een gewone Nederlander die 112 belt. Praat, leest niet voor.",
+  "bellers": [
+    {
+      "id": "reanimatie",
+      "stem": "m",
+      "stijl": "Man van 35 in paniek. Buiten adem, trillende stem, gehaast.",
+      "zinnen": {
+        "opening": "<gasp> Er is iemand in elkaar gezakt! Hij doet niks meer!",
+        "ademt": "Volgens mij niet. Hij snakt een beetje, heel raar.",
+        "reanimeer": "Oké, ik begin! Een, twee, drie, vier!"
+      }
+    },
+    {
+      "id": "valtrap",
+      "stem": "v",
+      "stijl": "Vrouw van 76, bang en bezorgd. Zachte, oudere stem die een beetje trilt.",
+      "zinnen": {
+        "opening": "Mijn man is van de trap gevallen. Hij kan niet meer opstaan.",
+        "letsel": "Zijn heup doet heel erg pijn. Zijn been ligt een beetje raar.",
+        "nietbewegen": "Goed. Ik pak een deken voor hem."
+      }
+    },
+    {
+      "id": "overlast",
+      "stem": "v",
+      "stijl": "Vrouw van 63, boos en geërgerd. Luid en kortaf.",
+      "zinnen": {
+        "opening": "Dit is nu al de derde dag! Mijn hele vloer staat te trillen van die muziek!",
+        "gebeurd": "Keiharde muziek, geschreeuw, en ze doen de deur niet open.",
+        "onderweg": "<sigh> Dat zeiden jullie gisteren ook!"
+      }
+    },
+    {
+      "id": "oudstel",
+      "stem": "m",
+      "stijl": "Man van 80, verward en verdrietig. Langzaam, oudere stem, zoekt naar woorden.",
+      "zinnen": {
+        "opening": "Mijn vrouw slaat mij met haar wandelstok. Ze denkt dat ik een inbreker ben.",
+        "gebeurd": "Ze werd wakker en ze kent me niet meer. We zijn zestig jaar getrouwd.",
+        "rustig": "Ik zing ons liedje. Soms helpt dat."
+      }
+    },
+    {
+      "id": "winkeldief",
+      "stem": "m",
+      "stijl": "Man van 38, beveiliger. Kalm en zakelijk, belt vaker.",
+      "zinnen": {
+        "opening": "Hallo, met de beveiliging. Wij hebben een winkeldief vast.",
+        "wapens": "Hij had een mesje in zijn zak. Dat hebben we afgepakt.",
+        "onderweg": "Dank je, wij wachten."
+      }
+    }
+  ]
+}
