@@ -1037,3 +1037,24 @@
     align-items: start;
   }
 }
+/* Een lange naam van een beheerder breekt de kop op een telefoon niet. */
+@media (max-width: 480px) {
+  .beheerkop,
+  .beheerkop .opdrachten {
+    gap: 2px;
+    min-width: 0;
+  }
+  .beheerkop .opdrachten > .knop {
+    padding-inline: 8px;
+  }
+  .beheerkop [title='Je account'] {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .beheerkop [title='Je account'] svg {
+    display: none;
+  }
+}
