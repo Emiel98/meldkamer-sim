@@ -198,11 +198,6 @@
     display: none;
   }
 }
-@media (max-width: 560px) {
-  .welkomvak h1 {
-    font-size: 27px;
-  }
-}
 @media (max-width: 480px) {
   .welkom .merk {
     font-size: 19px;
@@ -228,5 +223,11 @@
 @media (max-width: 480px) and (max-height: 680px) {
   .welkom .buitenlinks .knop {
     min-height: 40px;
+  }
+}
+/* De kop blijft altijd binnen het scherm: op een smalle telefoon wordt hij kleiner. */
+@media (max-width: 560px) {
+  .welkomvak h1 {
+    font-size: min(27px, 6.2vw);
   }
 }
