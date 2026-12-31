@@ -53,7 +53,7 @@ export function schrijfPak(pad, l) {
   writeFileSync(pad, Buffer.concat([n, kop, ...l.values()]));
 }
 
-async function vraag(pad, body) {
+export async function vraag(pad, body) {
   for (let i = 1; ; i++) {
     const r = await fetch(SITE + pad, {
       method: body ? 'POST' : 'GET',
@@ -83,7 +83,7 @@ function stemId(naam) {
 const map = mkdtempSync(join(tmpdir(), 'stem-'));
 let teller = 0;
 /** Neemt één zin op. Geeft de mp3 en hoeveel seconden Google maakte. */
-async function neemOp({ pak, tekst, eerste }) {
+export async function neemOp({ pak, tekst, eerste, stemnaam }) {
   const soort = pak.spreker.slice(0, 2),
     antwoord = await vraag('interactions', {
       model: stem.model,
@@ -105,7 +105,9 @@ async function neemOp({ pak, tekst, eerste }) {
         },
       ],
       response_format: { type: 'audio' },
-      generation_config: { speech_config: [{ voice: await stemId(stem.stem[soort][Number(pak.spreker[2])]) }] },
+      generation_config: {
+        speech_config: [{ voice: await stemId(stemnaam ?? stem.stem[soort][Number(pak.spreker[2])]) }],
+      },
     }),
     data = antwoord.steps
       ?.filter((x) => x.type === 'model_output')

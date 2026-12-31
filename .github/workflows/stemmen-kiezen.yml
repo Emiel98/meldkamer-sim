@@ -1,0 +1,31 @@
+# Proefzinnen om stemmen te kiezen. Begint alleen als scripts/stemmen/kies.json verandert.
+name: Stemmen kiezen
+on:
+  push:
+    branches: [stemmen-proef]
+    paths: ['scripts/stemmen/kies.json']
+permissions:
+  contents: write
+concurrency: stemmen-opnemen
+jobs:
+  kiezen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/stemmen/kies.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/stemmen/kies
+          git diff --cached --quiet || git commit -m "Proefstemmen"
+          git pull --rebase origin stemmen-proef
+          git push origin HEAD:stemmen-proef
