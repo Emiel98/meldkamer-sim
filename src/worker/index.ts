@@ -491,6 +491,9 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
           })
         : json({ fout: 'Niet gevonden' }, 404);
     }
+    // Het inlogscherm staat open voor iedereen en krijgt daarom alleen de links, niet alle regels.
+    if (pad === '/api/links' && req.method === 'GET')
+      return json({ links: (JSON.parse(await haalRegels(env)) as Regels).links ?? [] });
     if (url.pathname === '/api/regels' && req.method === 'GET')
       return json({ regels: openbaar(JSON.parse(await haalRegels(env)) as Regels, Date.now()) });
     if (pad === '/api/straten') {

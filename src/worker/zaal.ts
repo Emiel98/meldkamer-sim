@@ -348,7 +348,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
         return json({ fout: 'Onleesbaar' }, 400);
       }
       const recht: Recht =
-          a?.d === 'bericht'
+          a?.d === 'bericht' || a?.d === 'links'
             ? 'berichten'
             : a?.d === 'premium' || a?.d === 'munten' || (a?.d === 'gewoon' && /^(premium|munten)/.test(String(a.id)))
               ? 'premium'

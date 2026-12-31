@@ -4,6 +4,7 @@ import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
 import { VAK, VAKKEN, type Vak } from '../spel/vak';
+import { linkbeheer } from './beheer-links';
 import { teambeheer } from './beheer-team';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -1299,7 +1300,8 @@ function acties(): TemplateResult {
 function berichten(): TemplateResult {
   const b = beheer.regels.bericht,
     n = beheer.spelers.length;
-  return html`<h2>Berichten</h2>${melding()}
+  return html`<h2>Berichten en links</h2>${melding()}
+    ${linkbeheer()}
     <section class="vak"><h2>Op het beginscherm</h2><div class="blok">${b && b.tot > Date.now() ? html`<p class="mededeling">${b.tekst}</p><p class="klein">Staat er tot ${datum(b.tot)}.</p><button class="knop links" ?disabled=${beheer.bezig} @click=${() => regel({ d: 'bericht', tekst: '', uren: 1 })}>Haal dit bericht weg</button>` : nothing}<label class="naamveld">${b && b.tot > Date.now() ? 'Vervang door' : 'Bericht voor alle spelers'}<textarea rows="3" maxlength="300" .value=${live(v.tekst)} @input=${(
       e: Event,
     ) => {

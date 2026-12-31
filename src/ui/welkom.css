@@ -1,0 +1,226 @@
+/* Het beginscherm: de meldkamer vult het hele scherm, inloggen staat ervoor. Alles past zonder schuiven. */
+.welkom {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  padding: 20px clamp(16px, 4vw, 64px) 12px;
+  background: #0b1620;
+}
+.welkomfoto {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 40%;
+}
+.welkom::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #0b1620 0, #0b1620f2 30%, #0b162080 58%, #0b162026 100%);
+}
+.welkom > header,
+.welkom > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+.merk {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.merk img {
+  border-radius: 8px;
+}
+.welkomvak {
+  width: min(460px, 100%);
+  align-self: center;
+  display: grid;
+  gap: 16px;
+}
+.welkomvak h1 {
+  font-size: clamp(34px, 6.2vh, 58px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.welkomvak > p {
+  max-width: 42ch;
+  color: #d5e2eb;
+  font-size: 18px;
+}
+.welkom .echt {
+  color: #d5e2eb;
+  font-size: 14px;
+}
+.welkom .regellinks a {
+  color: #fff;
+}
+/* Links van het beheer */
+.buitenlinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.buitenlinks .knop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  background: #16283ae6;
+}
+.buitenlinks .knop.discord {
+  background: #4650d8;
+  border-color: #6f78ee;
+  color: #fff;
+}
+/* Inloggen */
+.inlog {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: #16283af5;
+  border: 1px solid var(--rand);
+}
+.inlog h2 {
+  font-size: 20px;
+}
+.inlog .segment .knop {
+  min-height: 46px;
+}
+.inlog .account {
+  gap: 12px;
+}
+.account .los {
+  display: block;
+  color: var(--s);
+}
+.account .los label {
+  display: block;
+  margin-bottom: 4px;
+}
+.account .invoer {
+  position: relative;
+}
+.account .invoer input {
+  width: 100%;
+  min-height: 48px;
+  color: var(--t);
+}
+.account .invoer input:has(+ .toonww) {
+  padding-right: 92px;
+}
+.toonww {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 84px;
+  padding: 0 12px;
+  color: #9fd0ff;
+  font-weight: 600;
+}
+.ww-regels {
+  margin-top: -6px;
+  color: var(--s);
+  font-size: 14px;
+}
+.ww-regels ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ww-regels li > span[aria-hidden] {
+  display: inline-block;
+  width: 14px;
+  font-weight: 700;
+}
+.ww-regels small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.ww-regels .voldaan {
+  color: #83e6a4;
+}
+.ww-regels .onvoldaan {
+  color: #ffada3;
+}
+@media (max-width: 920px) {
+  .welkom {
+    gap: 10px;
+    padding: 12px 14px 6px;
+  }
+  .welkom::before {
+    background: linear-gradient(#0b1620e6, #0b1620b3 40%, #0b1620f2);
+  }
+  .welkomvak {
+    justify-self: center;
+  }
+}
+/* Een laag scherm of een telefoon: het formulier gaat voor. */
+@media (max-height: 800px) {
+  .welkom {
+    gap: 8px;
+    padding-block: 10px 4px;
+  }
+  .welkomvak {
+    gap: 12px;
+  }
+  .welkomvak h1 {
+    font-size: clamp(24px, 4.6vh, 34px);
+  }
+  .welkomvak h1 br {
+    display: none;
+  }
+  .welkomvak > p {
+    display: none;
+  }
+  .inlog {
+    gap: 10px;
+    padding: 12px;
+  }
+  .inlog .account {
+    gap: 9px;
+  }
+}
+@media (max-height: 680px) {
+  .welkomvak h1 {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .welkom .merk {
+    font-size: 19px;
+  }
+  .welkomvak h1 {
+    font-size: 27px;
+  }
+  .welkom > footer {
+    gap: 0 18px;
+  }
+  .welkom .echt {
+    font-size: 13px;
+  }
+  .welkom .regellinks a {
+    min-height: 36px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 480px) and (max-height: 680px) {
+  .welkom .buitenlinks .knop {
+    min-height: 40px;
+  }
+}

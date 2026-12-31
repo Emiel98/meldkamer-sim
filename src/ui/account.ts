@@ -44,7 +44,6 @@ import {
   knop,
   link,
   melding,
-  oog,
   open,
   sleutel,
   SYNC,
@@ -435,17 +434,17 @@ function vorm(v: Exclude<Vorm, ''>): [string, TemplateResult] {
     case 'wachtwoord':
       return [
         'Wijzig je wachtwoord',
-        html`<form class="account" @submit=${beveilig}><input class="wis" name="gebruiker" autocomplete="username" tabindex="-1" aria-hidden="true" .value=${ACCOUNT} readonly />${veld('Huidig wachtwoord', 'ww', 'current-password')}${veld('Nieuw wachtwoord', 'nieuw', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${melding()}<div class="opdrachten">${knop('Wijzig wachtwoord')}${terug}</div></form>`,
+        html`<form class="account" @submit=${beveilig}><input class="wis" name="gebruiker" autocomplete="username" tabindex="-1" aria-hidden="true" .value=${ACCOUNT} readonly />${veld('Huidig wachtwoord', 'ww', 'current-password')}${veld('Nieuw wachtwoord', 'nieuw', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${melding()}<div class="opdrachten">${knop('Wijzig wachtwoord')}${terug}</div></form>`,
       ];
     case 'nieuwecode':
       return [
         'Nieuwe herstelcode',
-        html`<form class="account" @submit=${beveilig}><p>Je oude herstelcode werkt daarna niet meer.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Maak een nieuwe code')}${terug}</div></form>`,
+        html`<form class="account" @submit=${beveilig}><p>Je oude herstelcode werkt daarna niet meer.</p>${veld('Wachtwoord', 'ww', 'current-password')}${melding()}<div class="opdrachten">${knop('Maak een nieuwe code')}${terug}</div></form>`,
       ];
     case 'wis':
       return [
         'Verwijder je account',
-        html`<form class="account" @submit=${beveilig}><p>Je korps, geld, cijfers, instellingen, lopende dienst en eigen meldkamers worden voorgoed verwijderd. Dit kan niet worden teruggedraaid.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Verwijder voorgoed', 'rood')}${terug}</div></form>`,
+        html`<form class="account" @submit=${beveilig}><p>Je korps, geld, cijfers, instellingen, lopende dienst en eigen meldkamers worden voorgoed verwijderd. Dit kan niet worden teruggedraaid.</p>${veld('Wachtwoord', 'ww', 'current-password')}${melding()}<div class="opdrachten">${knop('Verwijder voorgoed', 'rood')}${terug}</div></form>`,
       ];
     default: {
       const s = samenvatting(mijnBoek());

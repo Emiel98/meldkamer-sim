@@ -1,3 +1,4 @@
+import { keurLinks, type Link } from './links';
 import { EIGENEN } from './diensten';
 import type { Vak } from './vak';
 import {
@@ -225,6 +226,7 @@ export interface Regels {
   bij: Post[];
   weg: string[];
   bericht: Mededeling | null;
+  /** links naar buiten op het beginscherm, zoals een Discord */ links?: Link[];
   /** ontbreekt bij regels van voor dit onderdeel */ erger?: ErgerRegels;
   /** hoe echt bellers en eenheden doen en hoe zwaar elk deel van het cijfer telt; ontbreekt het, dan geldt de standaard */ realisme?: RealismeRegels;
   /** ontbreekt bij regels van voor de drone */ drone?: DroneRegels;
@@ -407,6 +409,7 @@ export type RegelActie =
   | { d: 'post'; soort: Postsoort; naam: string; straat: string; ll: [number, number] }
   | { d: 'verberg'; id: string; weg: boolean }
   | { d: 'bericht'; tekst: string; uren: number }
+  | { d: 'links'; links: unknown }
   | {
       d: 'drone';
       aan?: unknown;
@@ -668,6 +671,13 @@ function voerUit(
       r.weg = r.weg.filter((x) => x !== p.id);
       if (a.weg) r.weg.push(p.id);
       return { r, wat: `Post ${a.weg ? 'verborgen' : 'weer zichtbaar'}: ${p.naam}, ${p.plaats}` };
+    }
+    case 'links': {
+      const l = keurLinks(a.links);
+      if ('fout' in l) return l;
+      if (JSON.stringify(l) === JSON.stringify(oud.links ?? [])) return { fout: 'Er is niets veranderd.' };
+      r.links = l;
+      return { r, wat: l.length ? `Links: ${l.map((x) => `${x.naam} (${x.url})`).join(', ')}` : 'Links weggehaald' };
     }
     case 'bericht': {
       const t = net(a.tekst, 300),

@@ -123,6 +123,7 @@ import { loopt, metPosten, regels, type Actie } from '../spel/regels';
 import { niveauvak } from './niveau';
 import { acc, mijnBoek, open, uitgezet, vraag } from './account';
 import { ic } from './icons';
+import { linkknoppen } from './links';
 import { STANDAARDSNEL } from '../spel/nummers';
 import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { EIGENTEKEN, POSTTEKEN } from './kaart';
@@ -750,7 +751,7 @@ export function korpsscherm(k: Korps, wat: Inhoud, terug?: () => void): Template
       naarTab('start');
       naarDeel('geld');
     },
-  )}${terug ? nothing : html`<button class="knop" aria-label="Account van ${ACCOUNT}" @click=${() => open('ik')}>${ic.mens}<span class="tekst">${ACCOUNT}</span></button>`}</header>
+  )}${terug ? nothing : html`${linkknoppen(regels().links)}<button class="knop" aria-label="Account van ${ACCOUNT}" @click=${() => open('ik')}>${ic.mens}<span class="tekst">${ACCOUNT}</span></button>`}</header>
     ${st.tab === 'kaart' ? kaarttab(k, n) : html`<main class="korpsin">${melding()}${st.tab === 'start' ? overzicht(k, n, wat) : st.tab === 'wagens' ? wagentab(k, n) : st.tab === 'mensen' ? menstab(k, n) : st.tab === 'indeling' ? indeeltab(k, n) : lestab(k, n)}</main>`}</div>${dialoog(k, n)}${vondsttoast()}`;
 }
 const totTekst = (t: number): string => {

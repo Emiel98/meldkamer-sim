@@ -2,6 +2,9 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { keurBoek, MINWACHTWOORD, wachtwoordControle, wachtwoordFout, type Dienstcijfer } from '../spel/wachtwoord';
 import type { AccountInfo } from '../spel/account';
+import type { Link } from '../spel/links';
+import { linkknoppen } from './links';
+import './welkom.css';
 import { ACCOUNT, BEWAAR, BOEK, keur, leesGast, MERK, schrijfBij, ververs, wisGast } from './basis';
 
 /** Je account op de server. Zonder account kun je niet spelen; ermee staat alles op elk toestel gelijk. */
@@ -177,27 +180,33 @@ export const stuurIn = (e: Event): void => {
 };
 
 /* ---------- Schermen ---------- */
+/** Bij een nieuw wachtwoord staat er meteen bij waar het aan moet voldoen. */
+function wwregels(k: 'ww' | 'nieuw', naam: string): TemplateResult {
+  const c = wachtwoordControle(acc[k], naam),
+    regel = (goed: boolean, t: string): TemplateResult =>
+      html`<li class=${!acc[k] ? '' : goed ? 'voldaan' : 'onvoldaan'}><span aria-hidden="true">${acc[k] && goed ? '✓' : '○'}</span> ${t}<span class="wis">${acc[k] ? (goed ? ', voldoet' : ', nog niet') : ''}</span></li>`;
+  return html`<div class="ww-regels" id=${`ww-regels-${k}`} aria-live="polite"><ul>${regel(c.lengte, `${MINWACHTWOORD} tekens`)}${regel(c.variatie, '5 verschillende')}${regel(c.onvoorspelbaar, 'Lastig te raden')}</ul>${acc[k] && c.lengte && !c.onvoorspelbaar ? html`<small>${c.bevatNaam ? 'Je spelnaam telt niet mee.' : 'Bekende woorden, jaartallen en cijferreeksen tellen niet mee.'}</small>` : nothing}</div>`;
+}
 export const veld = (label: string, k: 'naam' | 'ww' | 'nieuw' | 'code', auto: string, uitleg = ''): TemplateResult => {
   const geheim = k === 'ww' || k === 'nieuw',
-    nieuw = auto === 'new-password',
-    naam = k === 'nieuw' ? ACCOUNT : acc.naam,
-    c = nieuw ? wachtwoordControle(acc[k], naam) : undefined,
-    check = (goed: boolean, t: string) =>
-      html`<li class=${!acc[k] ? '' : goed ? 'voldaan' : 'onvoldaan'}><span aria-hidden="true">${!acc[k] ? '○' : goed ? '✓' : '×'}</span> ${t}${acc[k] ? (goed ? ' — voldoet' : ' — nog niet') : ''}</li>`;
-  return html`<label class="los">${label}<input name=${k} type=${geheim && !acc.toon ? 'password' : 'text'} autocomplete=${auto} autocapitalize=${k === 'code' ? 'characters' : 'none'} spellcheck="false" maxlength=${geheim ? 200 : 40} aria-describedby=${nieuw ? `ww-regels-${k}` : nothing} aria-invalid=${nieuw && acc[k] ? String(!c?.geldig) : nothing} .value=${live(acc[k])} @input=${(
+    nieuw = geheim && auto === 'new-password',
+    naam = k === 'nieuw' ? ACCOUNT : acc.naam;
+  return html`<div class="los"><label for="acc-${k}">${label}</label><div class="invoer"><input id="acc-${k}" name=${k} type=${geheim && !acc.toon ? 'password' : 'text'} autocomplete=${auto} autocapitalize=${k === 'code' ? 'characters' : 'none'} spellcheck="false" maxlength=${geheim ? 200 : 40} aria-describedby=${nieuw ? `ww-regels-${k}` : nothing} aria-invalid=${nieuw && acc[k] ? String(!wachtwoordControle(acc[k], naam).geldig) : nothing} .value=${live(acc[k])} @input=${(
     e: Event,
   ) => {
     acc[k] = (e.target as HTMLInputElement).value;
     const herteken = !!acc.fout || nieuw || (k === 'naam' && (acc.vorm === 'maak' || acc.vorm === 'herstel'));
     acc.fout = '';
     if (herteken) ververs();
-  }} />${uitleg && !nieuw ? html`<small>${uitleg}</small>` : nothing}</label>${c ? html`<div class="ww-regels" id=${`ww-regels-${k}`} aria-live="polite"><ul>${check(c.lengte, `Minstens ${MINWACHTWOORD} tekens`)}${check(c.variatie, 'Minstens 5 verschillende tekens')}${check(c.onvoorspelbaar, 'Voldoende onvoorspelbare tekens')}</ul><small>Je spelnaam, bekende woorden, jaartallen en cijferreeksen tellen niet mee bij de sterktecontrole.${c.bevatNaam && !c.onvoorspelbaar ? ' Je wachtwoord bevat je spelnaam.' : ''}</small>${acc[k] && c.geldig ? html`<small class="voldaan">Je wachtwoord voldoet aan de eisen.</small>` : nothing}</div>` : nothing}`;
+  }} />${
+    geheim
+      ? html`<button type="button" class="toonww" aria-pressed=${acc.toon} aria-label="Laat het wachtwoord zien" @click=${() => {
+          acc.toon = !acc.toon;
+          ververs();
+        }}>${acc.toon ? 'Verberg' : 'Toon'}</button>`
+      : nothing
+  }</div>${uitleg && !nieuw ? html`<small>${uitleg}</small>` : nothing}</div>${nieuw ? wwregels(k as 'ww' | 'nieuw', naam) : nothing}`;
 };
-export const oog = (): TemplateResult =>
-  html`<label class="vink"><input type="checkbox" .checked=${live(acc.toon)} @change=${(e: Event) => {
-    acc.toon = (e.target as HTMLInputElement).checked;
-    ververs();
-  }} /><span>Laat het wachtwoord zien</span></label>`;
 export const melding = (): TemplateResult =>
   html`${acc.fout ? html`<p class="fout" role="alert">${acc.fout}</p>` : nothing}${acc.gelukt ? html`<p class="goed" role="status">${acc.gelukt}</p>` : nothing}`;
 export const knop = (t: string, klas = 'groen'): TemplateResult =>
@@ -227,17 +236,33 @@ export const dicht = (): void => {
 };
 export const regellinks = (): TemplateResult =>
   html`<p class="regellinks"><a href="/spelregels">Spelregels</a><a href="/privacy">Privacy</a></p>`;
+let links: Link[] | undefined;
+/** De links van het beheer, één keer per bezoek. Lukt dat niet, dan staan ze er gewoon niet. */
+function haalLinks(): void {
+  if (links) return;
+  links = [];
+  void vraag<{ links: Link[] }>('/api/links').then(
+    (r) => {
+      links = r.links;
+      ververs();
+    },
+    () => {},
+  );
+}
 /** Het eerste scherm: zonder account begint het spel niet. */
 export function inlogscherm(code: string): TemplateResult {
   if (!acc.vorm) {
     acc.naam ||= eerder;
     open(eerder ? 'in' : 'maak');
   }
+  haalLinks();
   const v = acc.vorm as Vormin,
     [t, x] = vormIn(v);
-  return html`<main class="begin"><div class="links"><h1>Meldkamer</h1><p>Kies waar in Nederland je begint. Open posten, neem mensen aan en stuur politie, brandweer en ambulance de weg op.</p>${acc.bericht ? html`<p class="hint">${acc.bericht}</p>` : nothing}${code ? html`<p class="hint">Je bent uitgenodigd voor een dienst. Log in of maak een account om mee te doen.</p>` : nothing}
-    <section class="inlog">${v === 'in' || v === 'maak' ? html`<div class="segment" role="group" aria-label="Account"><button class="knop ${v === 'maak' ? 'aan' : ''}" aria-pressed=${v === 'maak'} @click=${() => open('maak')}>Nieuw account</button><button class="knop ${v === 'in' ? 'aan' : ''}" aria-pressed=${v === 'in'} @click=${() => open('in')}>Log in</button></div>` : html`<h2>${t}</h2>`}${x}</section>
-    <p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.</p>${regellinks()}</div><figure><img src="/werkplek.webp" srcset="/werkplek-klein.webp 960w, /werkplek.webp 1600w" sizes="(max-width: 920px) 100vw, 65vw" alt="Een centralist aan een bureau met drie schermen" /></figure></main>`;
+  return html`<main class="welkom"><img class="welkomfoto" src="/werkplek.webp" srcset="/werkplek-klein.webp 960w, /werkplek.webp 1600w" sizes="100vw" alt="" />
+    <header><span class="merk"><img src="/icon.svg" alt="" width="34" height="34" />Meldkamer</span>${linkknoppen(links)}</header>
+    <div class="welkomvak"><h1>Jij neemt op.<br />Jij stuurt de hulp.</h1><p>Bouw je eigen korps, ergens in Nederland, en zet politie, brandweer en ambulance in.</p>
+    <section class="inlog">${acc.bericht ? html`<p class="hint">${acc.bericht}</p>` : nothing}${code ? html`<p class="hint">Je bent uitgenodigd voor een dienst. Log in of maak een account om mee te doen.</p>` : nothing}${v === 'in' || v === 'maak' ? html`<div class="segment" role="group" aria-label="Account"><button class="knop ${v === 'maak' ? 'aan' : ''}" aria-pressed=${v === 'maak'} @click=${() => open('maak')}>Nieuw account</button><button class="knop ${v === 'in' ? 'aan' : ''}" aria-pressed=${v === 'in'} @click=${() => open('in')}>Log in</button></div>` : html`<h2>${t}</h2>`}${x}</section></div>
+    <footer><p class="echt">Dit is een spel. Heb je echt hulp nodig? Bel 112.</p>${regellinks()}</footer></main>`;
 }
 export type Vormin = 'in' | 'maak' | 'herstel' | 'code';
 export function vormIn(v: Vormin): [string, TemplateResult] {
@@ -245,17 +270,17 @@ export function vormIn(v: Vormin): [string, TemplateResult] {
     case 'in':
       return [
         'Log in',
-        html`<form class="account" @submit=${stuurIn}>${veld('Spelnaam', 'naam', 'username')}${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${meeVink()}${melding()}${knop('Log in')}<div class="opdrachten">${link('Wachtwoord vergeten', 'herstel')}</div></form>`,
+        html`<form class="account" @submit=${stuurIn}>${veld('Spelnaam', 'naam', 'username')}${veld('Wachtwoord', 'ww', 'current-password')}${meeVink()}${melding()}${knop('Log in')}<div class="opdrachten">${link('Wachtwoord vergeten', 'herstel')}</div></form>`,
       ];
     case 'maak':
       return [
         'Maak een account',
-        html`<form class="account" @submit=${stuurIn}><p>Je korps, geld en diensten staan dan op elk toestel waar je inlogt.</p>${veld('Spelnaam', 'naam', 'username', '3 tot 20 letters, cijfers, - of _. Andere spelers zien deze naam.')}${veld('Wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${meeVink()}${melding()}${knop('Maak account')}<p class="klein">We vragen geen e-mailadres. Je wachtwoord wordt nooit opgestuurd of bewaard. De beheerder ziet je spelnaam, je gemiddelde cijfer en wanneer je speelde. Hij kan ook meekijken met je dienst, zonder dat je dat altijd ziet.</p></form>`,
+        html`<form class="account" @submit=${stuurIn}>${veld('Spelnaam', 'naam', 'username', 'Andere spelers zien deze naam.')}${veld('Wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${meeVink()}${melding()}${knop('Maak account')}<p class="klein">Geen e-mailadres nodig. De beheerder ziet je spelnaam, cijfers en speeltijd, en kan meekijken met je dienst zonder dat je dat altijd ziet.</p></form>`,
       ];
     case 'herstel':
       return [
         'Kies een nieuw wachtwoord',
-        html`<form class="account" @submit=${stuurIn}>${veld('Spelnaam', 'naam', 'username')}${veld('Herstelcode', 'code', 'off', 'Die kreeg je toen je het account maakte. Ben je hem kwijt? Vraag de beheerder om een nieuwe.')}${veld('Nieuw wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${melding()}${knop('Wijzig en log in')}<div class="opdrachten">${link('Terug naar inloggen', 'in')}</div></form>`,
+        html`<form class="account" @submit=${stuurIn}>${veld('Spelnaam', 'naam', 'username')}${veld('Herstelcode', 'code', 'off', 'Die kreeg je toen je het account maakte. Ben je hem kwijt? Vraag de beheerder om een nieuwe.')}${veld('Nieuw wachtwoord', 'ww', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${melding()}${knop('Wijzig en log in')}<div class="opdrachten">${link('Terug naar inloggen', 'in')}</div></form>`,
       ];
     case 'code':
       return [

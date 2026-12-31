@@ -2,6 +2,8 @@ import { svg, type TemplateResult } from 'lit-html';
 const i = (d: TemplateResult): TemplateResult =>
   svg`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ic = {
+  wolk: i(svg`<path d="M4 5h16v11h-8l-5 4v-4H4zM9 10.500v.01M12 10.500v.01M15 10.500v.01"/>`),
+  uitlink: i(svg`<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>`),
   bel: i(svg`<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>`),
   op: i(svg`<path d="M3 14c5-5 13-5 18 0l-2.5 3-4-1.5v-3a10 10 0 0 0-5 0v3l-4 1.5z"/>`),
   mic: i(svg`<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>`),

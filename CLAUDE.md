@@ -211,3 +211,4 @@
 - Geplande inzetten staan in `src/spel/sim/agenda.ts`, het scherm in `src/ui/agenda.ts`. Een eenheid staat daar via `voorpost` en blijft dus vrij voor spoed. Het cijfer hoort bij een zaak met melding `gepland`. Een melding op een vaste plek geef je mee met `waar` in het rooster.
 - Een eigen route (`src/spel/ronde.ts`, scherm `src/ui/rondes.ts`) bewaart punten, geen id's van straten: `haltes()` zoekt per dienst de straat die er nu bij ligt.
 - Draai `npm run ci:build` voor elke push. `main` gaat direct online.
+- Het beginscherm (`inlogscherm()`, `welkom.css`) past op elk scherm zonder schuiven, ook op 360 bij 620 en met alle vormen (nieuw, inloggen, herstel). Links naar buiten staan in `Regels.links` (`src/spel/links.ts`), aan te passen in het beheer; `/api/links` geeft ze zonder login en verder niets.

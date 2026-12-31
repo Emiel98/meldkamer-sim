@@ -1305,44 +1305,7 @@ dialog .in {
   font-variant-numeric: tabular-nums;
 }
 
-/* Begin en rapport */
-.begin {
-  min-height: 100%;
-  display: grid;
-  grid-template-columns: minmax(340px, 500px) 1fr;
-}
-.begin .links {
-  padding: clamp(20px, 4vw, 52px);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  justify-content: center;
-}
-.begin h1 {
-  font-size: clamp(38px, 5vw, 60px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-.begin .links > p {
-  font-size: 18px;
-  color: #d5e2eb;
-  max-width: 40ch;
-}
-.begin img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 55% 50%;
-  display: block;
-  min-height: 0;
-  position: absolute;
-  inset: 0;
-}
-.begin figure {
-  margin: 0;
-  position: relative;
-  overflow: hidden;
-}
+/* Rapport */
 .keuzes {
   display: grid;
   gap: 12px;
@@ -1372,14 +1335,6 @@ legend {
 }
 .segment.veel .knop {
   flex: 1 1 auto;
-}
-.begin .groot {
-  min-height: 58px;
-  font-size: 19px;
-}
-.begin .echt {
-  font-size: 14px !important;
-  color: var(--s) !important;
 }
 .rapport {
   max-width: 940px;
@@ -3309,16 +3264,6 @@ a.knop {
   .r5 .rol {
     overflow-x: auto;
   }
-  .begin {
-    grid-template-columns: 1fr;
-  }
-  .begin figure {
-    height: 34dvh;
-    order: -1;
-  }
-  .begin .links {
-    justify-content: flex-start;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .gaat {
@@ -3487,24 +3432,6 @@ a.knop {
   .uitleg td {
     border-color: #999;
   }
-}
-
-/* Inloggen */
-.inlog {
-  display: grid;
-  gap: 14px;
-  background: var(--vak);
-  border: 1px solid var(--lijn);
-  padding: 14px;
-}
-.inlog h2 {
-  font-size: 20px;
-}
-.inlog .segment .knop {
-  min-height: 46px;
-}
-.inlog .account input:not([type='checkbox']) {
-  min-height: 48px;
 }
 
 /* Je korps */
@@ -8225,36 +8152,6 @@ select.koppel {
 }
 
 /* Directe, toegankelijke feedback bij een nieuw wachtwoord. */
-.ww-regels {
-  margin: -4px 0 12px;
-  color: var(--s);
-  font-size: 13px;
-}
-.ww-regels ul {
-  list-style: none;
-  margin: 0 0 5px;
-  padding: 0;
-}
-.ww-regels li {
-  margin: 3px 0;
-}
-.ww-regels li span {
-  display: inline-block;
-  width: 15px;
-  font-weight: 700;
-}
-.ww-regels small {
-  display: block;
-  margin-top: 5px;
-  line-height: 1.4;
-}
-.ww-regels .voldaan {
-  color: #83e6a4;
-}
-.ww-regels .onvoldaan {
-  color: #ffada3;
-}
-
 /* Klassieke telefoonwachtrij: vaste kolommen en een afzonderlijke scrollzone. */
 .r1 .wachtrij .rol {
   flex: 1 1 0;

@@ -199,10 +199,13 @@ describe('zonder AI', () => {
       };
     loop('src/ui/deur.ts');
     expect([...gezien].sort()).toEqual([
+      'src/spel/links.ts',
       'src/spel/wachtwoord.ts',
       'src/ui/basis.ts',
       'src/ui/deur.ts',
+      'src/ui/icons.ts',
       'src/ui/inloggen.ts',
+      'src/ui/links.ts',
       'src/ui/versie.ts',
     ]);
   });

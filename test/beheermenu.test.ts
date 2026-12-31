@@ -2,7 +2,7 @@ import { MELDINGEN } from '../src/spel/meldingen';
 import { MUNTGROEP } from '../src/spel/munten';
 import { PLUSGROEP, PLUSVELDEN } from '../src/spel/plus';
 import { proefbaar, proefId } from '../src/spel/proef';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '../src/ui/beheer';
 import { DELEN, delenVoor, NODIG, ONDERIN, plekVan, WIJZERS, zoekWijzer } from '../src/ui/beheer-wijzer';
@@ -100,24 +100,9 @@ describe('zoeken in het beheer', () => {
     expect(plekVan('acties')).toBe('Acties');
   });
   it('wijst alleen naar teksten die echt op het scherm staan', () => {
-    const scherm = [
-      'beheer-delen',
-      'beheer-meer',
-      'beheer-groei',
-      'beheer-gebied',
-      'beheer-erger',
-      'beheer-realisme',
-      'beheer-inzet',
-      'beheer-premium',
-      'beheer-munten',
-      'beheer-toegang',
-      'beheer-week',
-      'beheer-seizoen',
-      'beheer-avond',
-      'beheer-test',
-      'beheer-alles',
-      'beheer-stuur',
-    ]
+    const scherm = readdirSync(new URL('../src/ui', import.meta.url))
+      .filter((x) => /^beheer-.*\.ts$/.test(x) && x !== 'beheer-wijzer.ts')
+      .map((x) => x.slice(0, -3))
       .map(lees)
       .join('\n')
       .concat(
