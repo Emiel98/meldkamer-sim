@@ -88,7 +88,7 @@ export function controleer(env: StatusEnv): Promise<Controle[]> {
       () => env.ASSETS.fetch(new Request(`https://meldkamer${adresbestand(elst)}`)),
       async (r) => (await r.text()).length > 100,
     ),
-    kijk('zoek', 'Adressen zoeken', 'Eigen meldkamers kunnen geen straten opzoeken.', () =>
+    kijk('zoek', 'Adressen zoeken', 'Spelers vinden geen straten die nog niet in hun dienst zitten.', () =>
       haal(`${env.PDOK ?? 'https://api.pdok.nl/bzk/locatieserver/search/v3_1'}/free?q=elst&rows=1`),
     ),
     kijk('buiten', 'Water, bos en campings', 'Plaatsen die nog niet zijn opgehaald, wachten.', () =>

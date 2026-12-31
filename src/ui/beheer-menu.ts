@@ -37,7 +37,6 @@ const TABICOON: Record<Tab, TemplateResult> = {
   extra: ic.plus,
   teams: ic.mensen,
   inzet: ic.lijst,
-  kamers: ic.schermen,
   acties: ic.ster,
   evenementen: ic.klok,
   week: ic.ok,

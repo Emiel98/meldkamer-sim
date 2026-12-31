@@ -23,17 +23,6 @@ import { koppelvak, paneelTekst } from './bord';
 import { probleemknop, probleemvenster } from './probleem';
 import { metToetsen, toetskeuze, toetsTekst } from './sneltoetsen';
 
-export interface KamerInfo {
-  id: string;
-  naam: string;
-  uitleg: string;
-  maker: string;
-  eenheden: number;
-  plekken: number;
-  openbaar: boolean;
-  op: number;
-  keer: number;
-}
 const LINK = (new URLSearchParams(location.search).get('code') ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 5);
 const lijst = {
   sessies: [] as Openbaar[],

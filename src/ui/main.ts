@@ -23,7 +23,6 @@ import { balk } from './balk';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
 import { euro } from '../spel/korps';
 import { acc, pinTekst, waarschuwing } from './account';
-import { editor, startEditor } from './editor';
 import { eenheidvenster, overzicht } from './eenheden';
 import { ic } from './icons';
 import { vast } from '../spel/eenheden';
@@ -65,10 +64,8 @@ import {
   ruim,
   zetLayout,
   BEHEER,
-  ACCOUNT,
   cijferKlas,
   duurTekst,
-  EDITOR,
   getal,
   HOOFD,
   keur,
@@ -386,16 +383,6 @@ function teken(): void {
     werkDroneBij(st.s);
     if (droneOpen()) return;
   }
-  if (EDITOR) {
-    render(
-      ACCOUNT
-        ? editor()
-        : html`<main class="korpsin smalvak"><h2>Eigen meldkamers</h2><p>Log eerst in, dan staan je meldkamers op elk toestel.</p><a class="knop groen" href="/">Naar het beginscherm</a></main>`,
-      app,
-    );
-    modaal();
-    return;
-  }
   if (BEHEER && (!st.s || !beheer.kijkt)) {
     render(beheerscherm(), app);
     modaal();
@@ -513,9 +500,7 @@ export function open(): void {
   smal.addEventListener('change', ververs);
   ruim.addEventListener('change', ververs);
   alsWeg(() => void kijkVersie());
-  if (EDITOR) {
-    if (ACCOUNT) startEditor();
-  } else if (BEHEER) void startBeheer();
+  if (BEHEER) void startBeheer();
   else {
     if (HOOFD) {
       beginStemmen();

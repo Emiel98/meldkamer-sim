@@ -27,7 +27,7 @@ describe('indeling van het beheer', () => {
   });
   it('laat een beheerder zonder rechten alleen zien wat hij mag', () => {
     const l = delenVoor((t) => t !== 'log' && !NODIG[t], false);
-    expect(l.flatMap((d) => d.tabs.map((x) => x.t)).sort()).toEqual(['kaart', 'kamers', 'nu', 'spelers', 'toegang']);
+    expect(l.flatMap((d) => d.tabs.map((x) => x.t)).sort()).toEqual(['kaart', 'nu', 'spelers', 'toegang']);
     // één tabblad over: dan heet het deel zoals dat tabblad
     expect(l.map((d) => d.naam)).toEqual(['Overzicht', 'Spelers', 'Mijn account']);
   });

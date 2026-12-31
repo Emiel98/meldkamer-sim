@@ -76,7 +76,6 @@ Op `/beheer` staan onder meer deze onderdelen:
 - **Evenementen:** een avond voor iedereen, zoals storm, met begin, einde en een aankondiging vooraf.
 - **Premium:** kiezen wat alleen voor premium is en een speler premium geven, met of zonder einddatum. Staat standaard uit; betalen kan nog niet.
 - **Berichten:** een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
-- **Meldkamers:** eigen meldkamers van spelers.
 - **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Alleen voor de hoofdbeheerder.
 - **Beheerders:** accounts, uitnodigingen en rechten.
 

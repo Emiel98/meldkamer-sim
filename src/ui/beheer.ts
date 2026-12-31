@@ -13,7 +13,6 @@ import { STANDAARDREGELS, zetRegels, type Logregel, type Regels } from '../spel/
 import { vraagServer } from './net';
 import { neemStand } from './regie';
 import { rolTekst, st, ui, ververs } from './staat';
-import type { KamerInfo } from './start';
 
 /* ---------- Beheer ---------- */
 export type Tab =
@@ -40,7 +39,6 @@ export type Tab =
   | 'meldingen'
   | 'acties'
   | 'berichten'
-  | 'kamers'
   | 'teams'
   | 'log'
   | 'toegang';
@@ -55,7 +53,6 @@ export const beheer = {
   diensten: [] as Klus[],
   kijkt: null as string | null,
   open: null as Klus | null,
-  kamers: [] as KamerInfo[],
   teams: [] as Teaminfo[],
   accounts: [] as SpelerInfo[],
   regels: STANDAARDREGELS as Regels,
@@ -122,12 +119,6 @@ export async function wieBenIk(): Promise<void> {
   ververs();
 }
 const ontvanger = new Ontvanger();
-export async function haalKamers(): Promise<void> {
-  beheer.kamers = (
-    await vraagServer<{ kamers: KamerInfo[] }>('/api/beheer/kamers').catch(() => ({ kamers: beheer.kamers }))
-  ).kamers;
-  ververs();
-}
 export async function haalTeams(): Promise<void> {
   beheer.teams = (
     await vraagServer<{ teams: Teaminfo[] }>('/api/beheer/teams').catch(() => ({ teams: beheer.teams }))
@@ -170,7 +161,6 @@ async function haalBeheerregels(): Promise<void> {
 /** De schermen van het beheer laden pas als je er bent. Zo hoeft een speler ze niet op te halen. */
 let delen: typeof import('./beheer-delen') | null = null;
 function verbindBeheer(): void {
-  void haalKamers();
   void haalAccounts();
   void haalBeheerregels();
   regie?.sluit();

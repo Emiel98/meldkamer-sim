@@ -57,7 +57,6 @@ import { REDEN } from '../spel/controle';
 import {
   beheer,
   haalAccounts,
-  haalKamers,
   haalTeams,
   haalLog,
   haalProblemen,
@@ -279,7 +278,6 @@ export function naarTab(t: Tab): void {
   }
   if (t === 'cijfers') void haalCijfers();
   if (t === 'status') void haalStatus();
-  if (t === 'kamers') void haalKamers();
   if (t === 'teams') void haalTeams();
   if (t === 'toegang' && beheer.ik?.hoofd) void haalBeheerders();
   scrollTo({ top: 0 });
@@ -289,7 +287,7 @@ export function naarTab(t: Tab): void {
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu',
     wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined;
-  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'extra' ? extrabeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'kamers' ? kamers() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${fotovenster()}${navenster()}
+  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'drone' ? drone() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'extra' ? extrabeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${fotovenster()}${navenster()}
     ${
       beheer.open
         ? venster(
@@ -1342,24 +1340,6 @@ function berichten(): TemplateResult {
       v.direct = (e.target as HTMLInputElement).value;
       ververs();
     }} /></label><button class="knop groen groot" ?disabled=${!v.direct.trim() || !n}>${n ? 'Stuur nu' : 'Er speelt nu niemand'}</button></form></section>`;
-}
-function kamers(): TemplateResult {
-  return html`<h2>Eigen meldkamers</h2>${melding()}<p class="in0">Gemaakt door spelers, om mee te oefenen.</p><section class="vak">${beheer.kamers.map(
-    (k) =>
-      html`<div class="spelerrij"><div><b>${k.naam}</b><small>Door ${k.maker}, ${k.eenheden} eenheden, ${k.openbaar ? 'openbaar' : 'niet openbaar'}, ${k.keer} keer gespeeld</small></div><span></span>${
-        !mag('wissen')
-          ? html`<span></span>`
-          : html`<button class="knop ${v.zeker === k.id ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(
-              k.id,
-              () =>
-                void doe(async () => {
-                  await vraagServer('/api/beheer/kamerweg', { id: k.id });
-                  await haalKamers();
-                  return `${k.naam} is verwijderd.`;
-                }),
-            )}>${v.zeker === k.id ? 'Zeker?' : 'Verwijder'}</button>`
-      }</div>`,
-  )}${beheer.kamers.length ? nothing : leeg('Nog niemand heeft een eigen meldkamer gemaakt.')}</section>`;
 }
 function logboek(): TemplateResult {
   return html`<h2>Logboek</h2>${melding()}<section class="vak"><h2>Wat er in het beheer is gedaan</h2>${beheer.log.map((l) => html`<div class="doerij"><span>${l.wat}<small>${datum(l.t)}${l.wie ? `, door ${l.wie}` : ''}${l.toestel ? `, op ${l.toestel}` : ''}</small></span></div>`)}${beheer.log.length ? nothing : leeg('Hier komt te staan wat je in het beheer doet.')}</section>`;

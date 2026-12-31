@@ -32,7 +32,6 @@ export const DELEN: { deel: Deel; naam: string; tabs: Tabblad[] }[] = [
       { t: 'kaart', naam: 'Kaart', vol: 'Kaart met korpsen' },
       { t: 'cijfers', naam: 'Cijfers' },
       { t: 'berichten', naam: 'Berichten en links' },
-      { t: 'kamers', naam: 'Meldkamers', vol: 'Eigen meldkamers' },
     ],
   },
   {
@@ -177,7 +176,6 @@ const VAST: Wijzer[] = [
   w('drone', 'Drone: extra tijd zonder hulp', 'Extra tijd zonder hulp', 'procent percentage langer'),
   w('drone', 'Drone: tijden', 'Tijden, in seconden', 'reageren regio minuut seconden'),
   w('drone', 'Drone: prijs en kopen', 'Prijs van een eigen drone', 'geld kosten'),
-  w('kamers', 'Eigen meldkamers van spelers', '', 'gemaakt verwijderen oefenen'),
   w('acties', 'Actie of korting maken', '', 'dubbel salaris gratis cadeau weekend aanbieding feestdag'),
   w('evenementen', 'Evenement plannen', '', 'storm avond aankondiging'),
   w(

@@ -3285,50 +3285,6 @@ a.knop {
   }
 }
 
-/* Eigen meldkamers */
-.editor {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 18px 16px 90px;
-  display: grid;
-  gap: 14px;
-}
-.editor header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.editor header h1 {
-  font-size: 28px;
-  margin-right: auto;
-}
-.editor .tabrij {
-  overflow-x: auto;
-}
-.editor .tabrij button {
-  white-space: nowrap;
-  padding: 4px 14px;
-}
-.editor .vak {
-  overflow: visible;
-}
-.editor .inhoud {
-  padding: 12px;
-  display: grid;
-  gap: 12px;
-}
-.editor textarea {
-  background: #2c4d68;
-  color: inherit;
-  border: 1px solid var(--rand);
-  font: inherit;
-  font-size: 16px;
-  padding: 9px 10px;
-  width: 100%;
-  min-height: 76px;
-  resize: vertical;
-}
 .tabel {
   overflow-x: auto;
 }
@@ -3344,11 +3300,6 @@ a.knop {
 }
 .tabel .smalveld {
   width: 74px;
-}
-.editor .kaartklein {
-  height: 340px;
-  position: relative;
-  isolation: isolate;
 }
 .bewaarbalk {
   position: fixed;

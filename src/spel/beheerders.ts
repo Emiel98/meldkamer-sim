@@ -10,7 +10,7 @@ export const RECHT: Record<Recht, { naam: string; uitleg: string }> = {
   spelers: { naam: 'Spelers', uitleg: 'Korpsen aanpassen en herstellen, waarschuwen, blokkeren en herstelcodes maken' },
   regels: { naam: 'Spelregels', uitleg: 'Prijzen, meldingen, acties, evenementen en posten wijzigen' },
   premium: { naam: 'Premium', uitleg: 'Spelers premium geven en kiezen wat erbij hoort' },
-  wissen: { naam: 'Verwijderen', uitleg: 'Accounts en eigen meldkamers verwijderen' },
+  wissen: { naam: 'Verwijderen', uitleg: 'Accounts van spelers voorgoed verwijderen' },
 };
 export const RECHTEN = Object.keys(RECHT) as Recht[],
   MINBEHEERWACHTWOORD = 12;

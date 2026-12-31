@@ -13,7 +13,7 @@ import type { Kamer } from '../spel/kamer';
 import { leesLimieten, type RouteData } from '../spel/route';
 import { Sessie } from './sessie';
 import { kanMeer, ontleed, plaatsenBij, plekVan, type Regelstraat, zoekRegels } from '../spel/straatzoek';
-import { adresbestand, adressenVoor, zoekNummers } from './straten';
+import { adresbestand, adressenVoor } from './straten';
 import { buitenVoor, isVol, LEEG, vulVerder, type Vulstand } from './buiten';
 import type { Straat } from '../spel/korps';
 import { NL, type Plaats } from '../spel/nederland';
@@ -436,7 +436,7 @@ async function wagenfoto(env: Env, id: string): Promise<Wagenfoto | null> {
 
 /** Dit mag een beheerder ook, zonder zelf speler te zijn: wie meekijkt, tekent routes en meldt fouten. */
 const OOKBEHEER = /^\/api\/(route|fout)$/;
-const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|weer|ranglijst|live|sessies?|kamers?|kamer\/weg)$/;
+const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|weer|ranglijst|live|sessies?)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => {
   const r = new Request(adres, req);
@@ -447,11 +447,14 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   // Een ontbrekend bestand is echt een 404. Zou hier de startpagina komen, dan blijft een browser op een kapot script hangen.
   if (!url.pathname.startsWith('/api/'))
-    return /^\/(beheer|meldkamers)\/?$/.test(url.pathname)
-      ? env.ASSETS.fetch(new Request(new URL('/', url), req))
-      : url.pathname.includes('.')
-        ? new Response('Niet gevonden', { status: 404, headers: { 'cache-control': 'no-store' } })
-        : Response.redirect(`${url.origin}/`, 302);
+    // Eigen meldkamers zijn er niet meer. Een oude link komt op het beginscherm uit.
+    return /^\/meldkamers\/?$/.test(url.pathname)
+      ? Response.redirect(url.origin, 302)
+      : /^\/beheer\/?$/.test(url.pathname)
+        ? env.ASSETS.fetch(new Request(new URL('/', url), req))
+        : url.pathname.includes('.')
+          ? new Response('Niet gevonden', { status: 404, headers: { 'cache-control': 'no-store' } })
+          : Response.redirect(`${url.origin}/`, 302);
   const ip = bezoeker(req.headers.get('cf-connecting-ip'));
   if (env.RATE && !(await env.RATE.limit({ key: ip })).success)
     return json({ fout: 'Dat gaat te snel. Wacht een minuut.' }, 429, { 'retry-after': '60' });
@@ -606,26 +609,6 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         alsSpeler(req, `${url.origin}/api/sessie?code=${code}`, ik!),
       );
     }
-    if (url.pathname === '/api/kamers' && req.method === 'GET') return json({ kamers: await zaal(env).lijstKamers() });
-    if (url.pathname === '/api/kamer' && req.method === 'GET') {
-      const id = url.searchParams.get('id') ?? '',
-        x = /^[\w-]{4,40}$/.test(id) ? await zaal(env).kamer(id, url.searchParams.has('speel')) : null;
-      if (!x) return json({ fout: 'Deze meldkamer bestaat niet meer.' }, 404);
-      // Straten zonder echt huisnummer krijgen er een, één keer per meldkamer.
-      if (
-        url.searchParams.has('speel') &&
-        x.plekken.some((p) => p.soort === 'adres' && !p.nrs?.length && !/^[AN]\d/.test(p.straat)) &&
-        (await mag('straten')())
-      ) {
-        const l = await zoekNummers(env, x.plekken as Plek[]),
-          erbij = Object.fromEntries(l.filter((p, i) => p !== x.plekken[i]).map((p) => [p.id, p.nrs!]));
-        if (Object.keys(erbij).length) {
-          await zaal(env).zetNummers(id, erbij);
-          return json({ kamer: { ...x, plekken: l } });
-        }
-      }
-      return json({ kamer: x });
-    }
     if (req.method === 'POST') {
       const o = req.headers.get('origin');
       if (o !== url.origin) return json({ fout: 'Niet toegestaan' }, 403);
@@ -655,28 +638,6 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
         if (!(await mag('probleem')())) return json({ fout: 'Je hebt al veel gemeld. Probeer het later weer.' }, 429);
         await zaal(env).meldProbleem(ik!, JSON.stringify(p));
         return json({ lijst: await zaal(env).mijnProblemen(ik!) });
-      }
-      if (url.pathname === '/api/kamer' || url.pathname === '/api/kamer/weg') {
-        if (Number(req.headers.get('content-length') ?? 0) > 120_000)
-          return json({ fout: 'Deze meldkamer is te groot.' }, 413);
-        if (!(await mag('kamer')())) return json({ fout: 'Je bewaart te snel. Wacht een minuut.' }, 429);
-        const t = await req.text();
-        if (t.length > 120_000) return json({ fout: 'Deze meldkamer is te groot.' }, 413);
-        const d = leesJson(t) as {
-          kamer?: unknown;
-          id?: string;
-          sleutel?: string;
-          maker?: string;
-          openbaar?: boolean;
-        } | null;
-        if (!d || typeof d !== 'object') return json({ fout: 'Onleesbaar' }, 400);
-        if (url.pathname.endsWith('/weg'))
-          return (await zaal(env).wisKamer(String(d.id), String(d.sleutel)))
-            ? json({ ok: true })
-            : json({ fout: 'Dit is niet jouw meldkamer.' }, 403);
-        const u = await zaal(env).bewaarKamer(d.kamer, String(d.sleutel), String(d.maker ?? ''), !!d.openbaar);
-        if ('id' in u) kamers.delete(u.id);
-        return json(u, 'fout' in u ? 400 : 200);
       }
     }
     return json({ fout: 'Niet gevonden' }, 404);

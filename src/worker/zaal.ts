@@ -23,7 +23,7 @@ import {
   type RegelActie,
   type Regels,
 } from '../spel/regels';
-import { keurKamer, type Kamer } from '../spel/kamer';
+import type { Kamer } from '../spel/kamer';
 import { magDit, type Recht } from '../spel/beheerders';
 import type { TeamActie, Teambeeld } from '../spel/team';
 import { Teams } from './teams';
@@ -404,18 +404,6 @@ export class Zaal extends DurableObject<ZaalEnv> {
       if ('fout' in r) return json(r, 400);
       await log(r.wat);
       return json({ teams: await this.teams.voorBeheer(), wat: r.wat });
-    }
-    if (pad === '/api/beheer/kamers' && req.method === 'GET')
-      return json({ kamers: (await this.kamers()).map(({ slot: _s, ...k }) => k) });
-    if (pad === '/api/beheer/kamerweg' && req.method === 'POST') {
-      if (!mag('wissen')) return MAGNIET;
-      const d = (await req.json().catch(() => null)) as { id?: string } | null;
-      const m = typeof d?.id === 'string' ? await this.ctx.storage.get<Bewaard>(`kamer:${d.id}`) : undefined;
-      if (m) {
-        await this.ctx.storage.delete([`kamer:${m.id}`, `kdata:${m.id}`]);
-        await log(`Eigen meldkamer verwijderd: ${m.naam}, van ${m.maker}`);
-      }
-      return json({ ok: true });
     }
     if (pad === '/api/beheer/spelers' && req.method === 'GET') return json({ spelers: await this.accounts() });
     if (pad === '/api/beheer/speler' && req.method === 'POST') {
@@ -822,17 +810,11 @@ export class Zaal extends DurableObject<ZaalEnv> {
     return uit;
   }
 
-  /* Eigen meldkamers. Alleen wie de sleutel heeft, kan er een wijzigen. */
+  /* Eigen meldkamers zijn er niet meer. Wat bewaard is, blijft alleen voor een dienst die er nog in loopt, en gaat weg met het account. */
   private async kamers(): Promise<Bewaard[]> {
     return [...(await this.ctx.storage.list<Bewaard>({ prefix: 'kamer:', limit: 500 })).values()].sort(
       (a, b) => b.keer - a.keer || b.op - a.op,
     );
-  }
-  async lijstKamers(): Promise<KamerInfo[]> {
-    return (await this.kamers())
-      .filter((k) => k.openbaar)
-      .slice(0, 200)
-      .map(({ slot: _s, ...k }) => k);
   }
   async kamer(id: string, tel = false): Promise<Kamer | null> {
     const k = await this.ctx.storage.get<Kamer>(`kdata:${id}`);
@@ -842,57 +824,6 @@ export class Zaal extends DurableObject<ZaalEnv> {
     }
     return k ?? null;
   }
-  /** Zet gevonden huisnummers bij een zelfgemaakte meldkamer. De rest blijft zoals de maker hem bewaarde. */
-  async zetNummers(id: string, nrs: Record<string, string[]>): Promise<void> {
-    const k = await this.ctx.storage.get<Kamer>(`kdata:${id}`);
-    if (k)
-      await this.ctx.storage.put(`kdata:${id}`, {
-        ...k,
-        plekken: k.plekken.map((p) => (nrs[p.id] && !p.nrs?.length ? { ...p, nrs: nrs[p.id] } : p)),
-      });
-  }
-  async bewaarKamer(
-    ruw: unknown,
-    sleutel: string,
-    maker: string,
-    openbaar: boolean,
-  ): Promise<{ id: string } | { fout: string }> {
-    const k = keurKamer(ruw);
-    if ('fout' in k) return k;
-    if (!/^[\w-]{24,80}$/.test(sleutel)) return { fout: 'De sleutel van dit toestel klopt niet.' };
-    const slot = await sha(sleutel),
-      oud = k.kamer.id === 'nieuw' ? undefined : await this.ctx.storage.get<Bewaard>(`kamer:${k.kamer.id}`);
-    if (oud && oud.slot !== slot) return { fout: 'Deze meldkamer is van iemand anders. Maak eerst een kopie.' };
-    if (!oud) {
-      const alle = await this.kamers();
-      if (alle.length >= 500) return { fout: 'Er zijn nu te veel meldkamers.' };
-      if (alle.filter((x) => x.slot === slot).length >= 10)
-        return { fout: 'Je hebt al tien meldkamers. Verwijder er eerst een.' };
-    }
-    const id = oud?.id ?? b64(crypto.getRandomValues(new Uint8Array(9))),
-      kamer: Kamer = { ...k.kamer, id };
-    await this.ctx.storage.put(`kdata:${id}`, kamer);
-    await this.ctx.storage.put(`kamer:${id}`, {
-      id,
-      naam: kamer.naam,
-      uitleg: kamer.uitleg,
-      maker: naamVan(maker),
-      eenheden: kamer.eenheden.length,
-      plekken: kamer.plekken.length,
-      openbaar,
-      op: Date.now(),
-      keer: oud?.keer ?? 0,
-      slot,
-    } satisfies Bewaard);
-    return { id };
-  }
-  async wisKamer(id: string, sleutel: string): Promise<boolean> {
-    const m = await this.ctx.storage.get<Bewaard>(`kamer:${id}`);
-    if (!m || m.slot !== (await sha(sleutel))) return false;
-    await this.ctx.storage.delete([`kamer:${id}`, `kdata:${id}`]);
-    return true;
-  }
-
   /* Accounts: een lijst voor beheer. De gegevens zelf staan bij de speler, in `Speler`. */
   private async accounts(): Promise<SpelerInfo[]> {
     const nu = Date.now();

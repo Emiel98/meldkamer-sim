@@ -26,8 +26,7 @@ const q = new URLSearchParams(location.search),
 export type RolHier = 'leider' | 'gast' | 'venster' | 'beheer';
 export const VENSTER = (Number(q.get('scherm')) || 0) as Scherm | 0,
   BEHEER = pad === '/beheer',
-  EDITOR = pad === '/meldkamers',
-  HOOFD = !VENSTER && !BEHEER && !EDITOR;
+  HOOFD = !VENSTER && !BEHEER;
 export const st: { s: Spel | null; rol: RolHier; /** nummer van jouw werkplek */ ik: string } = {
   s: null,
   rol: BEHEER ? 'beheer' : VENSTER ? 'venster' : 'leider',
@@ -242,8 +241,8 @@ export const smal = matchMedia('(max-width: 920px)'),
   ruim = matchMedia('(min-width: 1180px) and (min-height: 620px)');
 /** Speel je in de layout Werkplek? */
 /** Speel je op een telefoon? Dan gelden de schermen uit `gsm.ts`. */
-export const opGsm = (): boolean => HOOFD && !BEHEER && !EDITOR && smal.matches;
-export const opWerkplek = (): boolean => keur.layout === 'werkplek' && !BEHEER && !EDITOR;
+export const opGsm = (): boolean => HOOFD && !BEHEER && smal.matches;
+export const opWerkplek = (): boolean => keur.layout === 'werkplek' && !BEHEER;
 /** Staan alle zes de schermen in beeld? Op een klein scherm of telefoon past dat niet. */
 export const aanDeWand = (): boolean => opWerkplek() && HOOFD && ruim.matches && !ui.groot;
 export const zetLayout = (): void => {
