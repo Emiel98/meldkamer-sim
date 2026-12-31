@@ -146,6 +146,7 @@ interface Mens {
   /** tijdelijke blokkade tot */ tot?: number;
   reden?: string;
   /** gegeven door het beheer */ premium?: Premium;
+  /** soorten avond die het beheer koos */ avond?: string[];
 }
 interface Stand {
   versie: number;
@@ -670,6 +671,7 @@ export class Speler extends DurableObject<AccountEnv> {
       korps: await this.korpsTekst(regels),
       waarschuwing: (await this.waarsch()).filter((x) => !x.gelezen).map(({ t, tekst }) => ({ t, tekst }))[0] ?? null,
       premium: m.premium ?? null,
+      avond: m.avond ?? null,
       niveau,
     };
   }
@@ -922,6 +924,12 @@ export class Speler extends DurableObject<AccountEnv> {
     if (!m) return;
     const { premium: _p, ...rest } = m;
     await this.ctx.storage.put('mens', { ...rest, ...(p ? { premium: p } : {}) });
+  }
+  async beheerAvond(l: string[] | null): Promise<void> {
+    const m = await this.mens();
+    if (!m) return;
+    const { avond: _a, ...rest } = m;
+    await this.ctx.storage.put('mens', { ...rest, ...(l ? { avond: l } : {}) });
   }
   /* ---------- Munten ---------- */
   private async beurs(): Promise<Beurs> {

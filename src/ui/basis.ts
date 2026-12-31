@@ -91,7 +91,6 @@ export const keur = lees(KEUR, {
   id: '',
   sleutel: '',
   donker: false,
-  /** soort avond van de volgende dienst; leeg is standaard */ avond: '',
   /** laatste nieuws dat je zag */ nieuws: '',
   /** de leerdienst is een keer afgemaakt, of overgeslagen */ les: false,
   /** hoe het spel eruitziet; leeg is nog niet gekozen, en dat is klassiek */ layout: '' as '' | Layout,

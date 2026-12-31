@@ -8,10 +8,7 @@ import * as geluid from './geluid';
 import { kamerVoorDienst, kiesscherm, korpsNu, dienstplek, korpsscherm, snelheid, vraagOpnieuw } from './korps';
 import { vraagServer } from './net';
 import { begin, doeMee, wasBezig } from './regie';
-import { klein } from '../spel/namen';
-import { avondkeuze, gekozenAvond } from './avond';
-import { topTempo } from './premium';
-import { smal } from './basis';
+import { avondregel } from './avond';
 import { ACCOUNT, bewaarKeur, keur, samen, segment, st, ui, venster, ververs } from './staat';
 import { jouwKleuren, jouwVinken, layoutkeuze, stemkeuze } from './instel';
 import { stemmen } from './spraak';
@@ -155,12 +152,6 @@ function meedoen(): TemplateResult {
     ververs();
   }} /><button class="knop ${lijst.code ? 'groen' : ''}">Doe mee</button></form>${lijst.sessies.map((s) => html`<div class="spelerrij"><div><b>${s.titel}</b><small>${s.leden} ${s.leden === 1 ? 'speler' : 'spelers'}, ${s.kamer}</small></div><button class="knop" @click=${() => doeMee(s.code)}>Doe mee</button></div>`)}</section>`;
 }
-const avondsom = (): string => {
-  const a = gekozenAvond(new Date());
-  return a ? `, ${klein(a.naam)}` : '';
-};
-const keuzes = (): TemplateResult => html`${snelheid()}${avondkeuze()}`,
-  keuzesom = (): string => `${Math.min(keur.vaart, topTempo())}x${avondsom()}`;
 function dienstblok(k: Korps): TemplateResult {
   const { n, keuze, bezig } = dienstplek(k),
     dicht = lijst.bezig || bezig || !n,
@@ -173,7 +164,7 @@ function dienstblok(k: Korps): TemplateResult {
           ververs();
         }}>Sla over</button></div>`
       : nothing
-  }${keuze}${smal.matches ? html`<div class="vouwen">${vouw('duur', 'Drukte', keuzesom(), keuzes)}</div>` : html`<div class="keuzes">${keuzes()}</div>`}<div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${dicht} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${dicht} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.` : k.extra?.length ? 'In deze meldkamer staat nog geen voertuig klaar. Koop er een, of verplaats er een met zijn bemanning.' : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
+  }${keuze}${avondregel()}<div class="keuzes">${snelheid()}</div><div class="actierij los"><button class="knop ${kan ? '' : 'groen'} groot" ?disabled=${dicht} @click=${() => dienst(false)}>${lijst.bezig ? 'Even wachten' : 'Begin alleen'}</button><button class="knop groot" ?disabled=${dicht} @click=${() => dienst(true)}>Begin samen</button></div><p class="klein">${n ? `Je begint met ${n} ${n === 1 ? 'voertuig' : 'voertuigen'}. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.` : k.extra?.length ? 'In deze meldkamer staat nog geen voertuig klaar. Koop er een, of verplaats er een met zijn bemanning.' : 'Nog geen voertuig heeft genoeg mensen. Neem eerst personeel aan.'}</p>`;
 }
 const samenmet = (): TemplateResult => html`${uitnodigingBijSamen()}${vriendenvak()}${teamvak()}${meedoen()}`;
 export function beginscherm(): TemplateResult {

@@ -33,6 +33,7 @@ import { nieuweVapid, type Vapid } from './push';
 import { Rem, toestelVan } from './veilig';
 import { Beheerders, type Wie } from './beheerders';
 import { munten } from '../spel/munten';
+import { keurKeus, keusTekst } from '../spel/avond';
 import { heeftPremium, keurTot, type Premium } from '../spel/premium';
 import { netjes, STAND, type MijnProbleem, type Probleem, type Stand } from '../spel/probleem';
 import { dagUur, legeDag, spelcijfers, telMinuten, type Dagtel } from '../spel/cijfers';
@@ -415,6 +416,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
           id?: string;
           tot?: unknown;
           aantal?: unknown;
+          ids?: unknown;
         } | null,
         a = typeof d?.sleutel === 'string' ? await this.ctx.storage.get<SpelerInfo>(`account:${d.sleutel}`) : undefined;
       if (!a) return json({ fout: 'Deze speler bestaat niet meer.' }, 404);
@@ -487,6 +489,20 @@ export class Zaal extends DurableObject<ZaalEnv> {
           weg ? '' : 'Je hebt premium',
         );
         await log(`${a.naam}: ${weg ? 'premium gestopt' : `premium${eind || ' zonder einddatum'}`}`);
+        await this.seintje(a.naam);
+        return json({ ok: true });
+      }
+      if (d!.doe === 'avond') {
+        const r = await this.regels(),
+          l = d!.ids === null ? null : keurKeus(r, d!.ids);
+        if (l && 'fout' in l) return json(l, 400);
+        const { avond: _a, ...rest } = a;
+        await s.beheerAvond(l);
+        await this.ctx.storage.put(`account:${a.sleutel}`, {
+          ...rest,
+          ...(l ? { avond: l } : {}),
+        } satisfies SpelerInfo);
+        await log(`${a.naam}: soort avond ${l ? keusTekst(r, l).toLowerCase() : 'weer zoals iedereen'}`);
         await this.seintje(a.naam);
         return json({ ok: true });
       }
@@ -857,6 +873,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
       dicht: !x.gemaakt && !!oud?.dicht,
       ...(oud?.stil ? { stil: true } : {}),
       ...(!x.gemaakt && oud?.premium ? { premium: oud.premium } : {}),
+      ...(!x.gemaakt && oud?.avond ? { avond: oud.avond } : {}),
       ...(!x.gemaakt && oud?.tot ? { tot: oud.tot } : {}),
       ...(!x.gemaakt && oud?.reden ? { reden: oud.reden } : {}),
       ...(!x.gemaakt && oud?.waarsch ? { waarsch: oud.waarsch } : {}),

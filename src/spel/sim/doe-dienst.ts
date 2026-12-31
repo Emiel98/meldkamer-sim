@@ -4,7 +4,7 @@ import { keurExtra, MEERSTRATEN } from '../straatzoek';
 import { keurWeer } from '../bijzonder';
 import { heeftDienst, keurUren, vast } from '../eenheden';
 import { gebruikEigen, keurLijst, metLopend } from '../eigen';
-import { keurAvondNu } from '../avond';
+import { keurAvondNu, metOudNieuw } from '../avond';
 import { keurEventNu } from '../event';
 import { plek, plekNaam } from '../gebied';
 import { gebruik, keurInzet } from '../kamer';
@@ -249,7 +249,7 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     case 'avond': {
       const n = a.a ? keurAvondNu(a.a) : null;
       if (a.a && !n) break;
-      if (n?.id === 'oudnieuw') s.feest = 'oudnieuw';
+      if (metOudNieuw(n)) s.feest = 'oudnieuw';
       else delete s.feest;
       if (n) s.avond = n;
       else delete s.avond;

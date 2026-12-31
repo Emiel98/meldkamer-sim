@@ -181,7 +181,7 @@ const VAST: Wijzer[] = [
   w(
     'evenementen',
     'Soort avond en extra meldingen',
-    'Soort avond',
+    'Wat voor avond is het nu?',
     'oud en nieuw uitgaansavond uitgaan voetbal vuurwerk drukte kiezen',
   ),
   w(

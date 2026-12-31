@@ -3,6 +3,8 @@ import { EIGENEN } from './diensten';
 import type { Vak } from './vak';
 import {
   avonden,
+  keurKeus,
+  keusTekst,
   type Avond,
   type AvondId,
   type Avondzet,
@@ -246,6 +248,7 @@ export interface Regels {
   /** seizoensacties die het beheer maakte */ seizoeneigen?: EigenSeizoen[];
   /** wat het beheer aan een vaste soort avond veranderde */ avond?: Partial<Record<AvondId, Avondzet>>;
   /** soorten avonden die het beheer maakte */ avondeigen?: Avond[];
+  /** soorten avond die nu voor iedereen gelden; leeg of afwezig is standaard */ avondkeus?: string[];
   /** hoe snel een korps groeit; ontbreekt het, dan geldt de standaard */ groei?: GroeiRegels;
   /** wat afwijkt bij de extra onderdelen; ontbreekt iets, dan geldt de gewone waarde */ plus?: Partial<PlusRegels>;
   /** hoe voertuigen en aanhangers heten, alleen wat afwijkt */ namen?: Namen;
@@ -384,6 +387,7 @@ export type RegelActie =
   | { d: 'seizoenweg'; id: string }
   | /** met `id` past het een avond aan, zonder komt er een bij */ { d: 'avond'; avond: unknown; id?: string }
   | { d: 'avondweg'; id: string }
+  | /** welke avonden er nu gelden, voor iedereen */ { d: 'avondkeus'; ids: unknown }
   | {
       d: 'prijzen';
       wagen?: unknown;
@@ -985,7 +989,15 @@ function voerUit(
       const e = oud.avondeigen?.find((x) => x.id === a.id);
       if (!e) return { fout: 'Deze avond is al weg.' };
       r.avondeigen = oud.avondeigen!.filter((x) => x !== e);
+      if (oud.avondkeus) r.avondkeus = oud.avondkeus.filter((x) => x !== a.id);
       return { r, wat: `Soort avond weg: ${e.naam}` };
+    }
+    case 'avondkeus': {
+      const l = keurKeus(oud, a.ids);
+      if ('fout' in l) return l;
+      if (l.join() === (oud.avondkeus ?? []).join()) return { fout: 'Er is niets veranderd.' };
+      r.avondkeus = l;
+      return { r, wat: `Avond voor iedereen: ${keusTekst(oud, l)}` };
     }
     case 'premium': {
       const o = volledig(oud.premium),

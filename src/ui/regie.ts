@@ -1,7 +1,6 @@
 import { groepenHier, groepVan } from '../spel/groep';
-import { avondVoor } from '../spel/avond';
-import { gekozenAvond } from './avond';
-import { isOudNieuw, type Weer } from '../spel/bijzonder';
+import { avondNu } from './avond';
+import { type Weer } from '../spel/bijzonder';
 import { drukteNaar, gebruik, kamerNu, STANDAARD, type Kamer } from '../spel/kamer';
 import { weeklijst } from '../spel/opdrachten';
 import { loopt } from '../spel/seizoen';
@@ -1088,7 +1087,7 @@ function beheerAvond(s: Spel, nu: number): boolean {
   }
   return true;
 }
-/** Het echte weer in het midden van je gebied, elk kwartier opnieuw. Oud en nieuw begint en stopt vanzelf, tenzij de speler zelf koos. */
+/** Het echte weer in het midden van je gebied, elk kwartier opnieuw, en de soort avond van het beheer. */
 function buiten(nu: number): void {
   const s = st.s;
   if (!s || st.rol !== 'leider' || s.afgelopen) return;
@@ -1099,11 +1098,17 @@ function buiten(nu: number): void {
     const lastig = niveau() === 3 && !s.les;
     if (lastig !== !!s.lastig) voerUit({ d: 'lastig', aan: lastig }, st.ik);
   }
-  const avond = isOudNieuw(new Date());
-  if (avond && !s.feest && !s.avond && !s.feestDoor) {
-    const a = avondVoor(regels(), 'oudnieuw');
-    if (a) voerUit({ d: 'avond', a, vanzelf: true }, st.ik);
-  } else if (!avond && s.feest && s.feestDoor === 'klok') voerUit({ d: 'avond', a: null, vanzelf: true }, st.ik);
+  // Het beheer kiest de soort avond, en op 31 december komt oud en nieuw er vanzelf bij. Een lopende dienst volgt dat meteen.
+  if (samen.baas && acc.info && !s.les) {
+    const a = avondNu();
+    if (JSON.stringify(a) !== JSON.stringify(s.avond ?? null) || (!a && s.feest)) {
+      const had = s.avond?.naam ?? (s.feest ? 'Oud en nieuw' : '');
+      voerUit({ d: 'avond', a, vanzelf: true }, st.ik);
+      nieuws(
+        a ? `${a.naam}: je krijgt nu extra meldingen.` : `${had} is voorbij. Je krijgt weer de standaardmeldingen.`,
+      );
+    }
+  }
   if (beheerAvond(s, nu)) return;
   if (s.opties.weer === false) {
     weerOp = -1e9;
@@ -1373,7 +1378,7 @@ export async function begin(
     const kamer = opts.korps;
     await nieuweDienst();
     const d = new Date(),
-      avond = gekozenAvond(d),
+      avond = avondNu(d),
       inst: Instelling = {
         duur: EINDELOOS,
         drukte: 'normaal',
@@ -1390,8 +1395,6 @@ export async function begin(
     neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0));
     if (kamer) gebruikt = kamer;
     if (opts.korps) Object.assign(st.s!, { nr: opts.nr ?? crypto.randomUUID(), loon: true });
-    if (isOudNieuw(d) && avond?.id === 'oudnieuw') st.s!.feestDoor = 'klok';
-    keur.avond = '';
   }
   const s = st.s!;
   st.rol = 'leider';

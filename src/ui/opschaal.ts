@@ -282,8 +282,8 @@ export const NIEUW: [string, string][] = [
     'Elk punt van je surveillanceroute blijft precies waar je tikt. Je kunt het verslepen, de lijn volgt de weg en een bestaande route kun je aanpassen.',
   ],
   [
-    'Kies wat voor avond het wordt',
-    'Een uitgaansavond, een voetbalavond of drukte op de weg: je krijgt dan extra meldingen die daarbij horen, boven op de standaardmeldingen. Kies het bij het begin van je dienst, of tijdens je dienst bij Instellingen, onder Drukte.',
+    'Bijzondere avonden',
+    'Soms is het een uitgaansavond, een voetbalavond of druk op de weg, of twee daarvan tegelijk. Je krijgt dan extra meldingen die daarbij horen. Bij het begin van je dienst zie je wat voor avond het is.',
   ],
   [
     'Zoek mee op de kaart',

@@ -988,3 +988,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.avondkiezer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.avondkiezer .knop {
+  min-height: 46px;
+}

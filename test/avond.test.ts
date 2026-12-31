@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { avonden, avondVoor, keurAvond, keurAvondNu, soortTekst, STANDAARDAVOND, VASTEAVOND } from '../src/spel/avond';
+import {
+  avonden,
+  avondVan,
+  avondVoor,
+  keurAvond,
+  keurAvondNu,
+  samenAvond,
+  soortTekst,
+  STANDAARDAVOND,
+  VASTEAVOND,
+} from '../src/spel/avond';
 import { GEWOON } from '../src/spel/korps';
 import { NL } from '../src/spel/nederland';
 import { melding, MELDINGEN, SOORTEN } from '../src/spel/meldingen';
@@ -116,5 +126,48 @@ describe('soort avond', () => {
   it('zegt in woorden welke soorten het zijn', () => {
     expect(soortTekst([])).toBe('');
     expect(soortTekst(uitgaan.soorten)).toMatch(/ en nog \d+$/);
+  });
+  it('het beheer kiest voor iedereen of voor één speler, ook twee tegelijk', () => {
+    const zet = (r: Regels, ids: unknown) => pas(r, { d: 'avondkeus', ids });
+    const u = zet(STANDAARDREGELS, ['uitgaan', 'voetbal']);
+    if ('fout' in u) throw new Error(u.fout);
+    const a = avondVan(u.r, null, false)!;
+    expect(a).toMatchObject({ id: 'uitgaan+voetbal', naam: 'Uitgaansavond en voetbalavond', extra: 100 });
+    expect(a.delen).toHaveLength(2);
+    expect(keurAvondNu(a)).toEqual(a);
+    // Eén speler kan iets anders krijgen, ook niets.
+    expect(avondVan(u.r, ['zorg'], false)!.id).toBe('zorg');
+    expect(avondVan(u.r, [], false)).toBeNull();
+    expect(zet(STANDAARDREGELS, ['uitgaan', 'voetbal', 'zorg'])).toHaveProperty('fout');
+    expect(zet(STANDAARDREGELS, ['weg'])).toHaveProperty('fout');
+    expect(zet(STANDAARDREGELS, [])).toHaveProperty('fout');
+  });
+  it('op 31 december komt oud en nieuw er vanzelf bij, tenzij dat uitstaat', () => {
+    const r = { ...STANDAARDREGELS, avondkeus: ['uitgaan'] };
+    const a = avondVan(r, null, true)!;
+    expect(a.id).toBe('oudnieuw+uitgaan');
+    expect(nieuwSpel({ duur: 7200, drukte: 'druk', avond: a }, 3).feest).toBe('oudnieuw');
+    expect(avondVan({ ...r, avond: { oudnieuw: { ...STANDAARDAVOND.oudnieuw, aan: false } } }, null, true)!.id).toBe(
+      'uitgaan',
+    );
+  });
+  it('van twee avonden komt er van elk zoveel bij als ingesteld, en nooit te veel', () => {
+    const a = samenAvond([
+      { id: 'a', aan: true, naam: 'Eerste', soorten: ['val'], extra: 20 },
+      { id: 'b', aan: true, naam: 'Tweede', soorten: ['vechten'], extra: 180 },
+    ])!;
+    let val = 0,
+      vecht = 0;
+    for (let z = 1; z < 40; z++)
+      for (const x of nieuwSpel({ duur: 7200, drukte: 'druk', begin: 22 * 3600, avond: a }, z * 77).rooster) {
+        if (melding(x.m).soort[0] === 'val') val++;
+        if (melding(x.m).soort[0] === 'vechten') vecht++;
+      }
+    expect(vecht).toBeGreaterThan(val * 2);
+    const vol = samenAvond([
+      { id: 'a', aan: true, naam: 'Een', soorten: ['val'], extra: 300 },
+      { id: 'b', aan: true, naam: 'Twee', soorten: ['onwel'], extra: 300 },
+    ])!;
+    expect(vol.extra).toBe(300);
   });
 });

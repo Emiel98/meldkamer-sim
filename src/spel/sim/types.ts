@@ -309,7 +309,7 @@ export interface Instelling {
   opties?: Partial<Opties>;
   kamer?: Kamer;
   /** bijzondere avond */ feest?: 'oudnieuw';
-  /** soort avond die de speler koos */ avond?: AvondNu;
+  /** soort avond die het beheer koos */ avond?: AvondNu;
   /** leerdienst met uitleg */ les?: boolean;
   /** meldingen van het beheer */ eigen?: EigenMelding[];
   /** wat zonder premium niet kan */ grens?: Grens;

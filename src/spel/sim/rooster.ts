@@ -1,5 +1,5 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
-import { type AvondNu, keurAvondNu } from '../avond';
+import { type AvondNu, delenVan, keurAvondNu, metOudNieuw } from '../avond';
 import { heeftRol, UITVOERING } from '../uitvoering';
 import { dienstAan, meldingAan } from '../dienstaan';
 import { rollenVan } from '../meenemen';
@@ -61,7 +61,7 @@ export function nieuwSpel(inst: Instelling, zaad: number): Spel {
       ...(kamer ? { kamer } : {}),
       ...(kamer?.rondes?.length ? { rondes: kamer.rondes } : {}),
       ...(eigen?.length && !les ? { eigen } : {}),
-      ...(inst.feest === 'oudnieuw' || avond?.id === 'oudnieuw' ? { feest: 'oudnieuw' as const } : {}),
+      ...(inst.feest === 'oudnieuw' || metOudNieuw(avond) ? { feest: 'oudnieuw' as const } : {}),
       ...(avond ? { avond } : {}),
       opties: { ...OPTIES, ...k.opties, ...inst.opties },
       belasting: inst.belasting ?? (kamer ? kamer.belasting : drukteNaar(inst.drukte)),
@@ -218,11 +218,13 @@ export function perUurNu(s: Spel, cat: Cat): number {
     ([0, 6].includes(dagNu(s).getUTCDay()) ? s.opties.weekend / 100 : 1);
   return vast(cat) + (s.avond ? extraDeel(s, s.avond, cat) * CATS.reduce((n, c) => n + vast(c), 0) : 0);
 }
-const bijAvond = (a: AvondNu, m: Melding): boolean => a.soorten.includes(m.soort[0]);
+const bijAvond = (a: Pick<AvondNu, 'soorten'>, m: Melding): boolean => a.soorten.includes(m.soort[0]);
 /** Welk deel van de standaardmeldingen er in deze categorie extra bij komt door de soort avond. */
 function extraDeel(s: Spel, a: AvondNu, cat: Cat): number {
-  const l = a.extra ? keuzeOp(s, s.tijd, (m) => bijAvond(a, m)) : [];
-  return l.length ? ((a.extra / 100) * l.filter((m) => catVan(m) === cat).length) / l.length : 0;
+  return delenVan(a).reduce((som, x) => {
+    const l = x.extra ? keuzeOp(s, s.tijd, (m) => bijAvond(x, m)) : [];
+    return som + (l.length ? ((x.extra / 100) * l.filter((m) => catVan(m) === cat).length) / l.length : 0);
+  }, 0);
 }
 
 /** De snelheid die bij een andere verdeling minstens zoveel meldingen geeft als de speler nu had ingesteld. */
@@ -286,8 +288,15 @@ export function opnieuwPlannen(s: Spel): void {
   plan(s, s.tijd + 20);
 }
 
+/** Bij twee avonden komt er van elk zoveel bij als het beheer bij die avond instelde. */
+function deelNu(s: Spel, a: AvondNu): Pick<AvondNu, 'soorten'> {
+  if (!a.delen) return a;
+  let rest = kans(s) * a.extra;
+  return a.delen.find((x) => (rest -= x.extra) < 0) ?? a;
+}
 function kiesAvond(s: Spel, t: number): void {
-  const pot = keuzeOp(s, t, (m) => bijAvond(s.avond!, m));
+  const deel = deelNu(s, s.avond!),
+    pot = keuzeOp(s, t, (m) => bijAvond(deel, m));
   if (!pot.length) return;
   const lijst = langstGeleden(s, pot);
   zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);

@@ -4,6 +4,7 @@ import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
 import { VAK, VAKKEN, type Vak } from '../spel/vak';
+import { spelerAvond } from './beheer-avond';
 import { linkbeheer } from './beheer-links';
 import { teambeheer } from './beheer-team';
 import { html, nothing, type TemplateResult } from 'lit-html';
@@ -525,7 +526,7 @@ function kortblad(a: SpelerInfo, k: Korps | null, n: ReturnType<typeof laadNL>, 
           }} /></label><div class="opdrachten"><button class="knop groen" ?disabled=${!b || beheer.bezig} @click=${geef(b)}>Geef ${b ? euro(b) : 'geld'}</button><button class="knop" ?disabled=${!b || beheer.bezig} @click=${geef(-b)}>Neem ${b ? euro(b) : 'geld'} af</button></div></form></section>`
         : nothing
     }
-      <section class="vak"><h2>Laatste diensten<span>${a.n ? `${a.n} in totaal` : ''}</span></h2>${d.map(
+      ${spelerAvond(a)}<section class="vak"><h2>Laatste diensten<span>${a.n ? `${a.n} in totaal` : ''}</span></h2>${d.map(
         (x) =>
           html`<button class="spelerrij" @click=${klik(() => {
             beheer.open = x;

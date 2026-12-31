@@ -1,10 +1,22 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { type Avond, avonden, isVast, MAXAVONDEIGEN, MAXEXTRA, soortTekst, STANDAARDAVOND } from '../spel/avond';
+import {
+  type Avond,
+  avonden,
+  isVast,
+  keusTekst,
+  MAXAVONDEIGEN,
+  MAXEXTRA,
+  MAXKEUS,
+  soortTekst,
+  STANDAARDAVOND,
+} from '../spel/avond';
+import type { SpelerInfo } from '../spel/account';
 import { MELDINGEN, SOORTEN, type SoortId } from '../spel/meldingen';
 import { SOORTGROEPEN } from '../spel/soortgroepen';
-import { beheer, LATENLOS } from './beheer';
-import { eerst, klik, regel, zeker } from './beheer-delen';
+import { beheer, haalAccounts, LATENLOS, mag } from './beheer';
+import { vraagServer } from './net';
+import { doe, eerst, klik, naarTab, openSpeler, regel, zeker } from './beheer-delen';
 import { ic } from './icons';
 import { segment, ververs } from './staat';
 
@@ -69,26 +81,30 @@ function vorm(w: Vorm): TemplateResult {
   const n = aantallen(),
     som = [...w.soorten].reduce((a, s) => a + (n.get(s) ?? 0), 0),
     pct = Number(w.extra) || 0;
-  return html`<div class="blok seizoenvorm">${segment<number>(
-    'Kan een speler deze avond kiezen?',
-    [
-      [1, 'Ja'],
-      [0, 'Nee'],
-    ],
-    w.aan ? 1 : 0,
-    (x) => {
-      w.aan = !!x;
-    },
-  )}<div class="tweevak">${veld('Naam', w.naam, (t) => (w.naam = t), false, 30)}${veld('Extra meldingen, in %', w.extra, (t) => (w.extra = t), true, 3)}</div><p class="klein">${
+  return html`<div class="blok seizoenvorm">${
+    w.id === 'oudnieuw'
+      ? segment<number>(
+          'Begint deze avond vanzelf op 31 december?',
+          [
+            [1, 'Ja, om zes uur'],
+            [0, 'Nee'],
+          ],
+          w.aan ? 1 : 0,
+          (x) => {
+            w.aan = !!x;
+          },
+        )
+      : nothing
+  }<div class="tweevak">${veld('Naam', w.naam, (t) => (w.naam = t), false, 30)}${veld('Extra meldingen, in %', w.extra, (t) => (w.extra = t), true, 3)}</div><p class="klein">${
     pct
       ? `Op elke 10 standaardmeldingen komen er ongeveer ${(pct / 10).toLocaleString('nl-NL')} bij.`
       : 'Bij 0 komt er niets bij.'
-  } Hooguit ${MAXEXTRA}%.${w.id === 'oudnieuw' ? ' De meldingen over vuurwerk horen er altijd bij. Op 31 december begint deze avond vanzelf om zes uur, als hij aanstaat.' : ''}</p></div>
+  } Hooguit ${MAXEXTRA}%.${w.id === 'oudnieuw' ? ' De meldingen over vuurwerk horen er altijd bij.' : ''}</p></div>
     <p class="in2"><b>Welke meldingen komen erbij?</b> ${w.soorten.size ? `Uit ${som} meldingen.` : 'Nog niets gekozen.'}</p>${SOORTGROEPEN.map((g) => groep(w, g, n))}
     <div class="blok seizoenvorm"><div class="actierij los"><button class="knop groen" ?disabled=${beheer.bezig || !w.extra || w.naam.trim().length < 3 || (!w.soorten.size && w.id !== 'oudnieuw')} @click=${() =>
       void regel({
         d: 'avond',
-        avond: { aan: w.aan, naam: w.naam, extra: w.extra, soorten: [...w.soorten] },
+        avond: { aan: w.id !== 'oudnieuw' || w.aan, naam: w.naam, extra: w.extra, soorten: [...w.soorten] },
         ...(w.id ? { id: w.id } : {}),
       }).then((ok) => {
         if (ok) f = null;
@@ -105,7 +121,42 @@ function vorm(w: Vorm): TemplateResult {
     })}>Toch niet</button></div></div>`;
 }
 const stand = (a: Avond): string =>
-  `${a.aan ? '' : 'Uit. '}${a.id === 'oudnieuw' ? 'Vuurwerk en branden op straat. ' : ''}${a.extra && a.soorten.length ? `${a.extra}% extra: ${soortTekst(a.soorten)}` : ''}`;
+  `${a.id === 'oudnieuw' ? `Vuurwerk en branden op straat. Begint op 31 december ${a.aan ? 'vanzelf' : 'niet vanzelf'}. ` : ''}${a.extra && a.soorten.length ? `${a.extra}% extra: ${soortTekst(a.soorten)}` : ''}`;
+/** Tik een avond aan of uit. Zit het vol, dan gaat de eerste eruit. */
+function avondkiezer(nu: string[], zet: (ids: string[]) => void): TemplateResult {
+  const dicht = beheer.bezig;
+  return html`<div class="avondkiezer" role="group" aria-label="Soort avond"><button type="button" class="knop ${nu.length ? '' : 'aan'}" aria-pressed=${!nu.length} ?disabled=${dicht} @click=${() => {
+    if (nu.length) zet([]);
+  }}>Standaard</button>${avonden(beheer.regels).map((a) => {
+    const is = nu.includes(a.id);
+    return html`<button type="button" class="knop ${is ? 'aan' : ''}" aria-pressed=${is} ?disabled=${dicht} @click=${() => zet(is ? nu.filter((x) => x !== a.id) : [...nu, a.id].slice(-MAXKEUS))}>${a.naam}</button>`;
+  })}</div>`;
+}
+/** Bij één speler: zoals iedereen, of een eigen keuze. */
+export function spelerAvond(a: SpelerInfo): TemplateResult | typeof nothing {
+  if (!mag('spelers')) return nothing;
+  const iedereen = beheer.regels.avondkeus ?? [],
+    zet = (ids: string[] | null): void =>
+      void doe(async () => {
+        await vraagServer('/api/beheer/speler', { sleutel: a.sleutel, doe: 'avond', ids });
+        await haalAccounts();
+        return ids
+          ? `${a.naam} krijgt nu: ${keusTekst(beheer.regels, ids)}.`
+          : `${a.naam} krijgt weer dezelfde avond als iedereen.`;
+      });
+  return html`<section class="vak"><h2>Soort avond<span>${a.avond ? 'Eigen keuze' : 'Zoals iedereen'}</span></h2><div class="blok">${segment<number>(
+    'Welke avond krijgt deze speler?',
+    [
+      [0, `Zoals iedereen: ${keusTekst(beheer.regels, iedereen).toLowerCase()}`],
+      [1, 'Eigen keuze'],
+    ],
+    a.avond ? 1 : 0,
+    (x) => {
+      if (!!x !== !!a.avond) zet(x ? [...iedereen] : null);
+    },
+    true,
+  )}${a.avond ? html`<p>Hooguit ${MAXKEUS} tegelijk. Een dienst die al loopt, volgt meteen.</p>${avondkiezer(a.avond, zet)}` : nothing}</div></section>`;
+}
 export function avondbeheer(): TemplateResult {
   const l = avonden(beheer.regels),
     zet = (v: Vorm | null): void => {
@@ -113,20 +164,30 @@ export function avondbeheer(): TemplateResult {
       open = '';
       beheer.fout = beheer.goed = '';
     };
-  return html`<section class="vak"><h2>Soort avond<span>${l.filter((a) => a.aan).length} te kiezen</span></h2><p class="in2">Een speler kiest er een bij zijn dienst. Deze meldingen komen boven op de standaardmeldingen. Een dienst die al loopt, houdt wat hij had.</p>${l.map(
-    (a) => {
-      const is = f?.id === a.id;
-      return html`<div class="seizoenrij ${a.aan ? '' : 'uit'}"><span><b>${a.naam}</b><small>${stand(a)}</small></span><button class="knop ${is ? 'aan' : ''}" aria-expanded=${is} @click=${klik(() => zet(is ? null : uit(a)))}>${is ? 'Sluit' : 'Pas aan'}</button>${
-        isVast(a.id)
+  const nu = beheer.regels.avondkeus ?? [],
+    apart = beheer.accounts.filter((a) => a.avond);
+  return html`<section class="vak"><h2>Wat voor avond is het nu?<span>${keusTekst(beheer.regels, nu)}</span></h2><div class="blok"><p>Dit geldt voor alle spelers, ook in een dienst die al loopt. Kies er hooguit ${MAXKEUS} tegelijk.</p>${avondkiezer(nu, (ids) => void regel({ d: 'avondkeus', ids }))}</div></section>
+    <section class="vak"><h2>Spelers met een eigen avond<span>${apart.length || 'Geen'}</span></h2>${apart.map(
+      (a) =>
+        html`<button class="doerij" @click=${() => {
+          naarTab('spelers');
+          openSpeler(a.sleutel);
+        }}><span>${a.naam}<small>${keusTekst(beheer.regels, a.avond!)}</small></span>${ic.verder}</button>`,
+    )}${apart.length ? nothing : html`<p class="in2">Open een speler om alleen voor hem iets anders te kiezen.</p>`}</section>
+    <section class="vak"><h2>Soorten avond<span>${l.length}</span></h2><p class="in2">Deze meldingen komen boven op de standaardmeldingen. Pas hier aan wat er bij een avond hoort, of maak er zelf een.</p>${l.map(
+      (a) => {
+        const is = f?.id === a.id;
+        return html`<div class="seizoenrij"><span><b>${a.naam}</b><small>${stand(a)}</small></span><button class="knop ${is ? 'aan' : ''}" aria-expanded=${is} @click=${klik(() => zet(is ? null : uit(a)))}>${is ? 'Sluit' : 'Pas aan'}</button>${
+          isVast(a.id)
+            ? nothing
+            : html`<button class="knop ${zeker(a.id) ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(a.id, () => void regel({ d: 'avondweg', id: a.id }))}>${zeker(a.id) ? 'Zeker?' : 'Haal weg'}</button>`
+        }</div>${is ? vorm(f!) : nothing}`;
+      },
+    )}${
+      f && !f.id
+        ? vorm(f)
+        : (beheer.regels.avondeigen?.length ?? 0) >= MAXAVONDEIGEN
           ? nothing
-          : html`<button class="knop ${zeker(a.id) ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(a.id, () => void regel({ d: 'avondweg', id: a.id }))}>${zeker(a.id) ? 'Zeker?' : 'Haal weg'}</button>`
-      }</div>${is ? vorm(f!) : nothing}`;
-    },
-  )}${
-    f && !f.id
-      ? vorm(f)
-      : (beheer.regels.avondeigen?.length ?? 0) >= MAXAVONDEIGEN
-        ? nothing
-        : html`<button class="doerij" @click=${klik(() => zet({ id: '', aan: true, naam: '', extra: '50', soorten: new Set() }))}><span>Maak zelf een soort avond</span>${ic.verder}</button>`
-  }</section>`;
+          : html`<button class="doerij" @click=${klik(() => zet({ id: '', aan: true, naam: '', extra: '50', soorten: new Set() }))}><span>Maak zelf een soort avond</span>${ic.verder}</button>`
+    }</section>`;
 }
