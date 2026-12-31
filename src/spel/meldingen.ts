@@ -463,7 +463,12 @@ export interface Erger {
   /** nieuwe prioriteit, als er meer haast bij is */ prio?: 1 | 2;
   /** wat de beller zegt als er te lang niemand komt; dan wordt het al erger voordat er iemand is */ beller?: string;
   /** de patiënt gaat achteruit: dit heeft hij dan */ slechter?: string;
+  /** zo ver moet er dan overlegd worden; de eenheid vraagt erom */ grip?: Griptrap;
+  /** de omgeving moet een NL-Alert krijgen, met dit advies */ alert?: Alertadvies;
 }
+export type Griptrap = 1 | 2 | 3;
+/** Wat mensen in de buurt moeten doen; de teksten staan in `omgeving.ts`. */
+export type Alertadvies = 'rook' | 'weg' | 'water' | 'binnen';
 /** Omstandigheden waarin een melding vaker voorkomt. Zonder dat weer komt hij niet. */
 export type Weertype = 'storm' | 'regen' | 'glad' | 'mist' | 'droog';
 export interface Nodig {

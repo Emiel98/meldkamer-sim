@@ -16,7 +16,17 @@ import {
 import { ergerVan, MAXSOORTEN, MAXSTAPPEN, naarErger, NAGEWOON } from '../spel/eigen-erger';
 import { AARD } from '../spel/gebied';
 import { euro, salaris } from '../spel/korps';
-import { soort, SOORTEN, VASTE, type Melding, type Nodig, type SoortId } from '../spel/meldingen';
+import {
+  type Alertadvies,
+  type Griptrap,
+  soort,
+  SOORTEN,
+  VASTE,
+  type Melding,
+  type Nodig,
+  type SoortId,
+} from '../spel/meldingen';
+import { ALERTADVIES } from '../spel/omgeving';
 import { bijElkaar } from '../spel/nodig';
 import { proefMelding, type Proef } from '../spel/proef';
 import { VRAGEN } from '../spel/vragen';
@@ -37,6 +47,8 @@ interface Ergervorm {
   prio: 0 | 1 | 2;
   beller: string;
   slechter: string;
+  grip: 0 | Griptrap;
+  alert: '' | Alertadvies;
 }
 interface Vorm {
   id: string;
@@ -103,6 +115,8 @@ function vul(e: EigenMelding): Vorm {
       prio: x.prio ?? 0,
       beller: x.beller ?? '',
       slechter: x.slechter ?? '',
+      grip: x.grip ?? 0,
+      alert: x.alert ?? '',
     })),
     goed: m.goed,
     matig: m.matig,
@@ -183,6 +197,8 @@ function lees(f: Vorm): EigenMelding | { fout: string } {
                   ...(x.prio ? { prio: x.prio } : {}),
                   beller: x.beller,
                   slechter: f.pat.some((p) => p.mee) ? x.slechter : '',
+                  ...(x.grip ? { grip: x.grip } : {}),
+                  ...(x.alert ? { alert: x.alert } : {}),
                 })),
               }
             : {}),
@@ -343,6 +359,15 @@ function ergerdeel(f: Vorm, zet: (k: string, g: () => void) => () => void): Temp
               })()}><option value="0" ?selected=${!x.prio || x.prio >= voor}>Nee, blijft prioriteit ${voor}</option>${([2, 1] as const).filter((p) => p < voor).map((p) => html`<option value=${p} ?selected=${x.prio === p}>Ja, wordt prioriteit ${p}</option>`)}</select></label>`
           : nothing
       }</div>
+      <div class="tweevak"><label class="naamveld">Vraagt de eenheid om GRIP?<select @change=${(e: Event) =>
+        zet('erger', () => {
+          x.grip = Number((e.target as HTMLSelectElement).value) as 0 | Griptrap;
+        })()}><option value="0" ?selected=${!x.grip}>Nee</option>${([1, 2, 3] as const).map((n) => html`<option value=${n} ?selected=${x.grip === n}>GRIP ${n}</option>`)}</select></label><label class="naamveld">Vraagt de eenheid om een NL-Alert?<select @change=${(
+        e: Event,
+      ) =>
+        zet('erger', () => {
+          x.alert = (e.target as HTMLSelectElement).value as '' | Alertadvies;
+        })()}><option value="" ?selected=${!x.alert}>Nee</option>${(Object.keys(ALERTADVIES) as Alertadvies[]).map((k) => html`<option value=${k} ?selected=${x.alert === k}>${ALERTADVIES[k].naam}</option>`)}</select></label></div>
       ${
         f.pat.some((p) => p.mee)
           ? invoer(
@@ -367,7 +392,10 @@ function ergerdeel(f: Vorm, zet: (k: string, g: () => void) => () => void): Temp
   })}<div class="blok"><button class="knop links" ?disabled=${f.erger.length >= MAXSTAPPEN} @click=${zet(
     'erger',
     () => {
-      f.erger = [...f.erger, { tekst: '', erbij: [], na: minuten(NAGEWOON), prio: 0, beller: '', slechter: '' }];
+      f.erger = [
+        ...f.erger,
+        { tekst: '', erbij: [], na: minuten(NAGEWOON), prio: 0, beller: '', slechter: '', grip: 0, alert: '' },
+      ];
     },
   )}>${ic.plus} ${f.erger.length ? 'Nog een stap erbij' : 'Laat hem erger worden'}</button></div></section>`;
 }

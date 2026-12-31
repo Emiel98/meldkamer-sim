@@ -28,7 +28,7 @@ export function opMaat(m: Melding, e: Erger, maat?: Ergermaat): Erger {
       prio: 1,
       na: Math.min(e.na ?? 90, 30),
     };
-  const { prio: _prio, slechter: _slechter, ...rest } = e;
+  const { prio: _prio, slechter: _slechter, grip: _grip, alert: _alert, ...rest } = e;
   return {
     ...rest,
     nodig: erbovenop(

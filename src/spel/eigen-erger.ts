@@ -1,5 +1,5 @@
 import type { Nodigrol } from './eenheden';
-import type { Erger, Melding, Nodig } from './meldingen';
+import type { Alertadvies, Erger, Griptrap, Melding, Nodig } from './meldingen';
 import { bijElkaar, erbovenop, verschil } from './nodig';
 
 /** Wat het beheer kiest als een melding erger wordt. Hier staat wat er bij komt; het spel rekent met wat er dan in totaal moet zijn. */
@@ -10,6 +10,8 @@ export interface EigenErger {
   prio?: 1 | 2;
   /** wat de beller zegt als er te lang niemand komt */ beller?: string;
   /** dit heeft de patiënt dan */ slechter?: string;
+  /** de eenheid vraagt dan om deze GRIP */ grip?: Griptrap;
+  /** de eenheid vraagt dan om een NL-Alert met dit advies */ alert?: Alertadvies;
 }
 export const MAXSTAPPEN = 3,
   /** zoveel soorten voertuigen per stap; vraagt een eenheid om meer, dan duurt het te lang */ MAXSOORTEN = 4,
@@ -31,6 +33,8 @@ export function ergerVan(m: Melding): EigenErger[] {
       ...(x.prio ? { prio: x.prio } : {}),
       ...(x.beller ? { beller: x.beller } : {}),
       ...(x.slechter ? { slechter: x.slechter } : {}),
+      ...(x.grip ? { grip: x.grip } : {}),
+      ...(x.alert ? { alert: x.alert } : {}),
     };
   });
 }
@@ -50,6 +54,8 @@ export function naarErger(l: EigenErger[], m: Melding): Erger[] {
       ...(haast ? { prio: haast } : {}),
       ...(x.beller ? { beller: x.beller } : {}),
       ...(x.slechter ? { slechter: x.slechter } : {}),
+      ...(x.grip ? { grip: x.grip } : {}),
+      ...(x.alert ? { alert: x.alert } : {}),
     };
   });
 }

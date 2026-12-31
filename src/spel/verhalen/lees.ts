@@ -10,7 +10,7 @@
  * = TS2 PO AMB             wat er nodig is; PO is politie of verkeerspolitie
  * - Wat de eerste eenheid ziet.
  * ~ Wat later nodig blijkt => AMB
- * ^ Het wordt erger => TS3 HW prio1 na60 slechter:Hartstilstand
+ * ^ Het wordt erger => TS3 HW prio1 na60 grip2 alert:weg slechter:Hartstilstand
  * < Wat de beller dan zegt als er nog niemand is.
  * * wat/CODE/AFD/kleur/20-30[/blijft]
  * x net gemeente           instanties
@@ -20,8 +20,9 @@
  * 1 goed  2 matig  3 slecht
  */
 import type { Nodigrol } from '../eenheden';
-import type { Erger, Gemoed, Geluid, Melding, Nodig, SoortId } from '../meldingen';
+import type { Alertadvies, Erger, Gemoed, Griptrap, Geluid, Melding, Nodig, SoortId } from '../meldingen';
 import { M } from '../nog';
+import { isAdvies, isTrap } from '../omgeving';
 import { leeftijdVan, sekseVan, wieIs } from '../persoon';
 import { VRAGEN } from '../vragen';
 import type { ExternId, Sjabloon } from '../zorg';
@@ -76,12 +77,18 @@ function erger(id: string, t: string): Erger {
       return x ? Number(x.slice(k.length)) : undefined;
     },
     na = getal('na'),
-    prio = getal('prio');
+    prio = getal('prio'),
+    grip = getal('grip'),
+    alert = woorden.find((w) => w.startsWith('alert:'))?.slice(6);
+  if (grip !== undefined && !isTrap(grip)) fout(id, `grip${grip}`);
+  if (alert !== undefined && !isAdvies(alert)) fout(id, `alert:${alert}`);
   return {
     tekst: tekst.trim(),
-    nodig: rollen(id, woorden.filter((w) => !/^(na|prio)\d/.test(w)).join(' ')),
+    nodig: rollen(id, woorden.filter((w) => !/^((na|prio|grip)\d|alert:)/.test(w)).join(' ')),
     ...(na ? { na } : {}),
     ...(prio ? { prio: prio as 1 | 2 } : {}),
+    ...(grip ? { grip: grip as Griptrap } : {}),
+    ...(alert ? { alert: alert as Alertadvies } : {}),
     ...(slechter ? { slechter: slechter.trim(), na: na ?? 60 } : {}),
   };
 }

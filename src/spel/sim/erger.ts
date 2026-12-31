@@ -37,7 +37,12 @@ function gebeurt(s: Spel, z: Zaak, e: Erger, laat: boolean): void {
     ...(laat || z.erger?.laat ? { laat: true as const } : {}),
   };
   z.extra.push(...e.nodig);
-  for (const i of s.incidenten) if (i.zaak === z.id && i.status === 'open') i.compleet = i.klaarOp = undefined;
+  for (const i of s.incidenten)
+    if (i.zaak === z.id && i.status === 'open') {
+      i.compleet = i.klaarOp = undefined;
+      // Er is iets nieuws aan de hand, dus de eenheid begint opnieuw met vragen voordat hij het opgeeft.
+      i.keer = 0;
+    }
   if (e.slechter)
     for (const p of patienten(s, z.id).slice(0, 1))
       if (p.status === 'plaats') {

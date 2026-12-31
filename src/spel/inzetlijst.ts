@@ -9,6 +9,7 @@ import { AARD, VASTEAARD, type Aard } from './gebied';
 import { isBijz, isBijztaak, isKm, MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
 import { TREDEN } from './niveau';
 import { bijElkaar, verschil } from './nodig';
+import { ALERTADVIES } from './omgeving';
 import { beginRegels, ergerRegels } from './regels';
 import { waterWagens } from './water';
 import { wanneer } from './wanneer';
@@ -103,7 +104,21 @@ function stappenVan(m: Melding): Stap[] {
     stap('Arts gevraagd', 'De ambulance vraagt om een arts.', [los('MMT')]);
   const e = ergerRegels();
   if (e.aan)
-    m.erger?.forEach((x, k) => stap(k ? `Wordt nog erger, stap ${k + 1}` : 'Wordt erger', x.tekst, x.nodig, x.prio));
+    m.erger?.forEach((x, k) => {
+      stap(k ? `Wordt nog erger, stap ${k + 1}` : 'Wordt erger', x.tekst, x.nodig, x.prio);
+      if (x.alert)
+        stap(
+          'NL-Alert',
+          `De eenheid vraagt erom. De speler moet hier een NL-Alert versturen. Advies: ${ALERTADVIES[x.alert].naam.toLowerCase()}.`,
+          [],
+        );
+      if (x.grip)
+        stap(
+          `GRIP ${x.grip}`,
+          `De eenheid vraagt erom. De speler moet hier GRIP ${x.grip} afkondigen, zodat de officieren kunnen overleggen.`,
+          GRIPROL.map(los),
+        );
+    });
   if (m.groot) {
     const { schaal, grip, alert } = m.groot;
     for (let x = 1; x <= schaal; x++) {

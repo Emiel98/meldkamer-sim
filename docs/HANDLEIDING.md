@@ -197,6 +197,8 @@ Kies **Begin samen** en deel de code. In het venster **Samen spelen** kies je wi
 Ga naar `/beheer`.
 - **Vandaag:** wie speelt er, problemen van spelers, en bij **Status** of alles werkt en welke versie er draait.
 - **Spelers:** een korps aanpassen, waarschuwen, blokkeren, overal uitloggen of een reservekopie terugzetten.
+- **GRIP en NL-Alert bij erger worden:** pas een melding aan en kies bij een stap of de eenheid dan om GRIP 1, 2 of 3 vraagt, en om een NL-Alert met welk advies. In de Inzetlijst staan die stappen er los bij.
+- **Post van een andere dienst geven:** open een speler, kies **Korps** en dan de dienst, ook als hij daar nog niets van heeft. Onderaan staan alleen de posten van die dienst.
 - **Meldingen:** meldingen maken en aanpassen, hoe ze erger worden, en **Realisme** voor bellers, portofoon, cijfers en hoe lang een melding duurt: de werktijd, hoeveel extra voertuigen schelen, hoeveel er meehelpen en een maximum. Kijk je mee met een speler, dan staat bij een open incident hoe lang het ongeveer nog duurt. De speler ziet dat niet.
 - **Acties, Extra:** onderdelen van het spel aan of uit zetten en instellen, zoals de cellen. Hier staan ook rijtijden, uitruktijden, ervaring, onderhoud, kansen, patiënten, salaris per prioriteit en niveaus.
 - **Diensten aan of uit:** bovenaan bij **Acties, Extra, Onderdelen** zet je politie, brandweer, ambulance, marechaussee, Rijkswaterstaat, waterredding en Defensie elk aan of uit. Uit betekent: de dienst verdwijnt bij spelers en zijn meldingen komen niet meer, ook niet in een dienst die al loopt. Meldingen waar die dienst meteen bij nodig is, vallen ook weg. Spelers houden wat ze hebben, en alles komt terug als je de dienst weer aanzet. Politie, brandweer of ambulance moet altijd aan blijven.

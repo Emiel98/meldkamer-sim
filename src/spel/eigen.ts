@@ -1,5 +1,6 @@
 import { isNodigrol, type Nodigrol } from './eenheden';
 import { ergerVan, MAXSOORTEN, MAXSTAPPEN, naarErger, type EigenErger } from './eigen-erger';
+import { isAdvies, isTrap } from './omgeving';
 import { isAard } from './gebied';
 import { SOORTEN, VASTE, wortelSoort, zetMeldingen, type Melding, type Nodig, type SoortId } from './meldingen';
 import { vraag } from './vragen';
@@ -203,6 +204,8 @@ function keurErger(v: unknown, m: Melding): { stappen: EigenErger[] } | { fout: 
     const na = heel(x.na, 30, 1200);
     if (na === null) return fout('kies een halve minuut tot 20 minuten na aankomst.');
     if (x.prio !== undefined && ![1, 2].includes(x.prio)) return fout('kies prioriteit 1 of 2.');
+    if (x.grip !== undefined && !isTrap(x.grip)) return fout('kies GRIP 1, 2 of 3.');
+    if (x.alert !== undefined && !isAdvies(x.alert)) return fout('kies een advies voor het NL-Alert.');
     const haast = x.prio && x.prio < prio ? x.prio : undefined;
     if (haast) prio = haast;
     stappen.push({
@@ -212,6 +215,8 @@ function keurErger(v: unknown, m: Melding): { stappen: EigenErger[] } | { fout: 
       ...(haast ? { prio: haast } : {}),
       ...(beller ? { beller } : {}),
       ...(slechter ? { slechter } : {}),
+      ...(x.grip ? { grip: x.grip } : {}),
+      ...(x.alert ? { alert: x.alert } : {}),
     });
   }
   return { stappen };

@@ -6,6 +6,7 @@ import { rechtuit, type Eenheid, type Rit, type Rol, type Vast, vast } from './e
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
 import { burgertip, wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
+import { ALERTADVIES } from './omgeving';
 import { plus } from './regels';
 import { haltes } from './ronde';
 import { duur as ritDuur, opRit, type Routes } from './route';
@@ -306,11 +307,14 @@ export function groei(
   }
   return false;
 }
-const beantwoord = (s: Spel, i: Incident, soort: string): void => {
-  for (const p of s.porto) if (p.incident === i.id && p.soort === soort) p.antwoord ??= s.tijd;
+/** `tot` is hoe ver er is opgeschaald: vroeg een eenheid om meer, dan blijft die vraag staan. */
+const beantwoord = (s: Spel, i: Incident, soort: string, tot = 9): void => {
+  const klaar = (q: { soort?: string; incident?: string; x?: number }): boolean =>
+    q.soort === soort && q.incident === i.id && (q.x ?? 1) <= tot;
+  for (const p of s.porto) if (klaar(p)) p.antwoord ??= s.tijd;
   for (const e of s.eenheden)
-    if (e.sa?.some((q) => q.soort === soort && q.incident === i.id)) {
-      e.sa = e.sa.filter((q) => !(q.soort === soort && q.incident === i.id));
+    if (e.sa?.some(klaar)) {
+      e.sa = e.sa.filter((q) => !klaar(q));
       if (!e.sa.length) e.sa = undefined;
     }
 };
@@ -346,9 +350,9 @@ export function gripOp(s: Spel, i: Incident, x: number, wie: string): void {
   if (i.status !== 'open' || !(x in GRIP) || x <= (i.grip ?? 0)) return;
   i.grip = x;
   noteer(s, i, wieNr(wie), `GRIP ${x} afgekondigd`);
-  beantwoord(s, i, 'grip');
+  beantwoord(s, i, 'grip', x);
   const z = s.zaken[i.zaak];
-  if (z.groot?.grip !== undefined) {
+  if (z.groot?.grip !== undefined || z.breed?.trap) {
     const l = GRIPROL.filter((q) => kanRol([q])).map((q) => ({ rol: [q], n: 1 }));
     z.extra.push(...l);
     for (const q of tekort(
@@ -380,7 +384,7 @@ export function waarschuw(s: Spel, i: Incident, soort: 'burgernet' | 'nl', wie: 
       s,
       i,
       wieNr(wie),
-      `NL-Alert verstuurd: ${waar.straat} in ${waar.plaats}, blijf uit de rook, sluit ramen en deuren en zet de ventilatie uit`,
+      `NL-Alert verstuurd: ${waar.straat} in ${waar.plaats}, ${ALERTADVIES[z.breed?.advies ?? 'rook'].tekst}`,
     );
     beantwoord(s, i, 'alert');
     return;

@@ -11,7 +11,7 @@ import type { Buitenvraag, Info } from '../instantie';
 import type { Belasting, Kamer, Opties } from '../kamer';
 import type { Lastigstand } from '../lastig';
 import type { Les } from '../les';
-import type { Inzet, Nodig, SoortId, Waar } from '../meldingen';
+import type { Alertadvies, Griptrap, Inzet, Nodig, SoortId, Waar } from '../meldingen';
 import type { Snel } from '../nummers';
 import type { Grens } from '../premium';
 import type { Deel } from '../realisme';
@@ -75,6 +75,12 @@ export interface Zaak {
     op: number;
     alert?: number;
     grip?: number;
+  };
+  /** het werd zo erg dat een eenheid om een NL-Alert of GRIP vroeg: wanneer, en welke trap */ breed?: {
+    /** laatste vraag */ op: number;
+    alert?: number;
+    advies?: Alertadvies;
+    trap?: Griptrap;
   };
   /** voor welke maat al naar water is gekeken, en hoeveel liter er dan nodig is */ water?: {
     fase: number;

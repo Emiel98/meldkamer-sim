@@ -121,6 +121,9 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     for (const x of m.erger) if (x.nodig.length) eis.push(`Wordt het erger, stuur dan ook ${wie(x.nodig)}`);
     const p = m.erger.find((x) => x.prio)?.prio;
     if (p) eis.push(`Zet het incident dan op prioriteit ${p}`);
+    if (m.erger.some((x) => x.alert)) eis.push('Verstuur dan een NL-Alert als de eenheid erom vraagt');
+    const g = Math.max(...m.erger.map((x) => x.grip ?? 0));
+    if (g) eis.push(`Kondig GRIP ${g} af als de eenheid erom vraagt`);
   }
   if (m.groot) {
     eis.push(`Schaal op tot ${schaalNaam(m.groot.schaal, m.soort[0]).toLowerCase()}`);

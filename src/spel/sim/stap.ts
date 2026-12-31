@@ -39,6 +39,7 @@ import { noteert } from './buiten';
 import { beoordeel, hoeOpTijd, wachtTot } from './cijfer';
 import { vrijeCellen } from './cel';
 import { doe } from './doen';
+import { stapBreed } from './breed';
 import { stapErger, teLaat } from './erger';
 import { stapAlvast } from './alvast';
 import { stapMeevaller } from './meevaller';
@@ -426,9 +427,10 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
   }
   if (later && z.laterGemeld === undefined) return;
   const loopt = incs[0] === i && stapErger(s, i, z, m, eerste, sinds),
+    breed = incs[0] === i && stapBreed(s, i, z, m, eerste),
     dorst = incs[0] === i && stapWater(s, i, z, m, sinds, komers(s, i, z)),
     kijkt = incs[0] === i && stapStof(s, i, z, m, sinds, komers(s, i, z)),
-    groeit = groei(s, i, z, m, eerste, sinds) || loopt || dorst || kijkt;
+    groeit = groei(s, i, z, m, eerste, sinds) || loopt || breed || dorst || kijkt;
   if (incs[0] === i) stapMeevaller(s, z, m, w, incs, sinds);
   const externen = externBij(m);
   if (eerste && sinds !== undefined && s.tijd - sinds > 200)

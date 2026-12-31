@@ -18,6 +18,7 @@ import { NATUURREEKS } from './natuur';
 import { ONRUSTREEKS } from './onrust';
 import { PLEKKENREEKS } from './plekken';
 import { POLITIEREEKS2 } from './politie2';
+import { RAMPREEKS } from './ramp';
 import { REDDINGREEKS } from './redding';
 import { RUZIEREEKS } from './ruzie';
 import { DAARNAREEKS } from './daarna';
@@ -56,4 +57,5 @@ export const VERHALEN: Melding[] = [
   ...WEGREEKS,
   ...KUSTREEKS,
   ...EXPLOSIEF,
+  ...RAMPREEKS,
 ];

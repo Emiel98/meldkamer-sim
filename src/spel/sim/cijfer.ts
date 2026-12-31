@@ -418,8 +418,20 @@ function cijferVerder(f: Feiten, b: Oordeel): void {
     b.punt(i?.alert !== undefined ? 10 : 4, 1, 'veiligheid', 'Omwonenden zijn niet gewaarschuwd');
     if (i?.alert !== undefined) b.goed.push('Omwonenden gewaarschuwd met NL-Alert');
   }
+  const { trap, alert } = z.breed ?? {};
+  if (trap) {
+    const had = i?.grip ?? 0;
+    b.punt(had >= trap ? 10 : had ? 6 : 4, 1, 'samenwerking', `De eenheden vroegen om GRIP ${trap}`);
+    if (had >= trap) b.goed.push(`GRIP ${had} afgekondigd`);
+  }
+  if (alert !== undefined) {
+    b.punt(i?.alert !== undefined ? 10 : 4, 1, 'veiligheid', 'Omwonenden zijn niet gewaarschuwd');
+    if (i?.alert !== undefined) b.goed.push('Omwonenden gewaarschuwd met NL-Alert');
+  }
   if (i?.schaal && !m.groot) b.punt(6, 1, 'samenwerking', 'Opschalen was hier niet nodig');
-  if (i?.alert !== undefined && !m.groot?.alert) b.punt(5, 1, 'samenwerking', 'Een NL-Alert was hier niet nodig');
+  // Wie op tijd waarschuwt voor iets dat uit de hand kan lopen, krijgt daar geen straf voor.
+  if (i?.alert !== undefined && !m.groot?.alert && !m.erger?.some((e) => e.alert))
+    b.punt(5, 1, 'samenwerking', 'Een NL-Alert was hier niet nodig');
   if (z.burgernet) {
     if (z.burgernet.uit === 'tip') {
       b.punt(10, 1, 'samenwerking');

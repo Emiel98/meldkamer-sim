@@ -119,8 +119,15 @@ export function opschalen(x: Spel, i: Incident): TemplateResult {
   const z = x.zaken[i.zaak],
     j = jaagt(x, i),
     s = i.soort ? soort(i.soort) : undefined,
-    wil = (soort: string): boolean =>
-      x.porto.some((p) => p.incident === i.id && p.soort === soort && p.vraag && p.antwoord === undefined),
+    wil = (soort: string, n?: number): boolean =>
+      x.porto.some(
+        (p) =>
+          p.incident === i.id &&
+          p.soort === soort &&
+          p.vraag &&
+          p.antwoord === undefined &&
+          (n === undefined || (p.x ?? 1) === n),
+      ),
     b = z.burgernet;
   if (j) {
     const n = [...new Set(i.eenheden)].filter((id) => {
@@ -136,11 +143,11 @@ export function opschalen(x: Spel, i: Incident): TemplateResult {
     ${waterblok(x, z)}
     ${blok(
       'Waarschuw de omgeving',
-      html`<div class="grootrij">${knop('NL-Alert', i.alert !== undefined ? `Verstuurd om ${klok(x, i.alert, false)}` : 'Iedereen in de buurt krijgt een bericht: ramen en deuren dicht', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' }), { klaar: i.alert !== undefined, wil: wil('alert') })}
+      html`<div class="grootrij">${knop('NL-Alert', i.alert !== undefined ? `Verstuurd om ${klok(x, i.alert, false)}` : 'Iedereen in de buurt krijgt een bericht met wat ze moeten doen', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'nl' }), { klaar: i.alert !== undefined, wil: wil('alert') })}
       ${knop('Burgernet', b ? (b.uit === 'tip' ? 'Er kwam een tip binnen' : b.uit ? 'Niemand heeft iets gezien' : `Loopt sinds ${klok(x, b.t, false)}`) : 'Buurtbewoners kijken uit. Werkt alleen met een signalement of voertuig', () => stuur({ d: 'waarschuw', incident: i.id, soort: 'burgernet' }), { klaar: !!b })}
       ${s?.dienst === 'am' || z.aed ? knop('Burgerhulp met AED', z.aed ? (z.aed.er ? 'Is ter plaatse' : 'Onderweg') : 'Buren met een AED bij een reanimatie', () => stuur({ d: 'aed', incident: i.id }), { klaar: !!z.aed }) : nothing}</div>`,
     )}
-    ${blok('Overleg (GRIP)', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(`GRIP ${n}`, GRIP[n], () => stuur({ d: 'grip', incident: i.id, x: n }), { klaar: n <= (i.grip ?? 0), wil: wil('grip') && n === 1 }))}</div>`, i.grip ? `GRIP ${i.grip}` : nothing)}
+    ${blok('Overleg (GRIP)', html`<div class="grootrij">${[1, 2, 3].map((n) => knop(`GRIP ${n}`, GRIP[n], () => stuur({ d: 'grip', incident: i.id, x: n }), { klaar: n <= (i.grip ?? 0), wil: wil('grip', n) }))}</div>`, i.grip ? `GRIP ${i.grip}` : nothing)}
     ${blok('Veilig aanrijden', i.ugs ? html`<p>Brandweer en ambulance wachten bij de ${plek(i.ugs).straat} in ${plek(i.ugs).plaats}. De politie rijdt door.</p><button class="knop groen" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: false })}>Het is veilig, rijd door</button>` : html`<p>Is het nog niet veilig? Laat brandweer en ambulance dan om de hoek wachten. De politie gaat voor.</p><button class="knop" @click=${() => stuur({ d: 'ugs', incident: i.id, aan: true })}>Kies een verzamelplek</button>`)}</div>`;
 }
 
@@ -175,13 +182,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-30n';
+export const NIEUWS = '2026-12-31a';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Van klein naar heel groot',
+    'Er zijn 25 nieuwe meldingen die flink uit de hand kunnen lopen: op de weg, aan zee, met explosieven en bij politie, brandweer en ambulance. Een eenheid kan dan vragen om een NL-Alert of om GRIP 1, 2 of 3. Dat doe je bij het incident, onder Opschalen.',
+  ],
   [
     'Meer werk op de weg, op zee en met explosieven',
     'Rijkswaterstaat, de waterredding en Defensie krijgen er samen ruim vijftig soorten meldingen bij. Veel daarvan kunnen uit de hand lopen als de hulp te laat is.',

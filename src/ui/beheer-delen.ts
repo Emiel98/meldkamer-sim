@@ -1,5 +1,5 @@
 export { openStuur, stuurvenster } from './beheer-stuur';
-import { ELKE, type Elke, ELKENAAM } from '../spel/dienstaan';
+import { dienstAan, ELKE, type Elke, ELKENAAM } from '../spel/dienstaan';
 import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
 import { HANG } from '../spel/aanhanger';
@@ -545,13 +545,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
         ververs();
       }}><option value="" ?selected=${!v.geef[id]}>${leegtekst}</option>${opties.map(([w, t]) => html`<option value=${w} ?selected=${v.geef[id] === w}>${t}</option>`)}</select>`;
   const weg = (id: string, a: BeheerActie, wat: string, tekst = 'Weg') =>
-      html`<button class="knop klein2 links ${v.zeker === id ? 'rood' : ''}" aria-label="${tekst}: ${wat}" ?disabled=${beheer.bezig} @click=${eerst(id, () => void pas(a))}>${v.zeker === id ? 'Zeker?' : tekst}</button>`,
-    rijk = n.post
-      .filter((p) => !k.posten.includes(p.id) && (p.soort === 'he' || gebied.includes(p.regio)))
-      .map((p) => ({ p, d: Math.min(...[k, ...(k.extra ?? [])].map((x) => afstandM(p.ll, x.basis.ll))) }))
-      .sort((x, y) => x.d - y.d)
-      .map((x) => x.p)
-      .slice(0, 60);
+    html`<button class="knop klein2 links ${v.zeker === id ? 'rood' : ''}" aria-label="${tekst}: ${wat}" ?disabled=${beheer.bezig} @click=${eerst(id, () => void pas(a))}>${v.zeker === id ? 'Zeker?' : tekst}</button>`;
   const posten = k.posten.map((id) => {
       const p = n.opPost.get(id)!;
       return {
@@ -562,25 +556,31 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
         m: k.mensen.filter((x) => x.post === id),
       };
     }),
-    per = [...DIENSTEN, ...EIGENEN].filter((d) => posten.some((x) => x.d === d)),
-    dienst = per.find((d) => d === v.kdienst) ?? '';
+    // Ook een dienst zonder post staat erbij, anders kan het beheer er hier geen geven.
+    per = ELKE.filter((d) => dienstAan(d) || posten.some((x) => x.d === d)),
+    dienst = per.find((d) => d === v.kdienst) ?? '',
+    rijk = n.post
+      .filter((p) => !k.posten.includes(p.id) && (p.soort === 'he' || gebied.includes(p.regio)))
+      .filter((p) => !dienst || (eigenPost(p.soort) ?? POSTSOORT[p.soort].d) === dienst)
+      .map((p) => ({ p, d: Math.min(...[k, ...(k.extra ?? [])].map((x) => afstandM(p.ll, x.basis.ll))) }))
+      .sort((x, y) => x.d - y.d)
+      .map((x) => x.p)
+      .slice(0, 60);
   return html`${kan ? nothing : weiger}${
     per.length > 1
       ? segment<'' | Dienst | Eigen>(
           'Welke dienst?',
-          [
-            ['', 'Alles'],
-            ...per.map((d) => [d, isEigen(d) ? EIGEN[d].naam : DIENST[d]] as ['' | Dienst | Eigen, string]),
-          ],
+          [['', 'Alles'], ...per.map((d): ['' | Dienst | Eigen, string] => [d, ELKENAAM[d]])],
           dienst,
           (x) => {
             v.kdienst = x;
-            v.wijzig = '';
+            v.wijzig = v.nieuwePost = '';
           },
           true,
         )
       : nothing
   }
+    ${dienst && !posten.some((x) => x.d === dienst) ? leeg(`Deze speler heeft nog geen post van ${ELKENAAM[dienst]}.${kan && rijk.length ? ' Geef er hieronder een.' : ''}`) : nothing}
     ${posten
       .filter((x) => !dienst || x.d === dienst)
       .map(({ id, p, d, w, m }) => {
@@ -638,7 +638,7 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
           ) => {
             v.nieuwePost = (e.target as HTMLSelectElement).value;
             ververs();
-          }}><option value="" ?selected=${!v.nieuwePost}>Kies een post in de buurt</option>${rijk.map((p) => html`<option value=${p.id} ?selected=${v.nieuwePost === p.id}>${p.naam}, ${p.plaats}</option>`)}</select><button class="knop" ?disabled=${!v.nieuwePost || beheer.bezig} @click=${() =>
+          }}><option value="" ?selected=${!v.nieuwePost}>${rijk.length ? 'Kies een post in de buurt' : 'Geen post meer in dit gebied'}</option>${rijk.map((p) => html`<option value=${p.id} ?selected=${v.nieuwePost === p.id}>${p.naam}, ${p.plaats}</option>`)}</select><button class="knop" ?disabled=${!v.nieuwePost || beheer.bezig} @click=${() =>
             pas({ d: 'post', id: v.nieuwePost }).then(() => {
               v.nieuwePost = '';
               ververs();
