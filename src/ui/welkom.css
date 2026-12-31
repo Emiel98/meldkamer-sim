@@ -225,3 +225,9 @@
     min-height: 40px;
   }
 }
+/* De kop blijft altijd binnen het scherm: op een smalle telefoon wordt hij kleiner. */
+@media (max-width: 560px) {
+  .welkomvak h1 {
+    font-size: min(27px, 6.2vw);
+  }
+}

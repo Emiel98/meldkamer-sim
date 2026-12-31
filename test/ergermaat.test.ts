@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { erbijBij, type Ergermaat, isMaat, matenBij, opMaat } from '../src/spel/ergermaat';
+import { erbijBij, type Ergermaat, isMaat, matenBij, omgevingBij, opMaat } from '../src/spel/ergermaat';
 import { vast } from '../src/spel/eenheden';
 import { splits, vulAan } from '../src/spel/geheim';
-import { MELDINGEN, stuurbaar } from '../src/spel/meldingen';
+import { melding, MELDINGEN, stuurbaar } from '../src/spel/meldingen';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, eenheid, incidentNu, nieuwSpel, nodigNu, stap, zaakVan, type Spel } from '../src/spel/sim';
 import { aankomst } from '../src/spel/sim/stap';
@@ -103,5 +103,20 @@ describe('hoe erg een gestuurde melding wordt', () => {
   });
   it('alleen bekende keuzes tellen', () => {
     for (const x of ['', 'heel erg', 'toString', 3, null]) expect(isMaat(x)).toBe(false);
+  });
+});
+
+describe('omgeving bij een melding van het beheer', () => {
+  it('zegt of er een NL-Alert, GRIP of Burgernet bij komt', () => {
+    expect(omgevingBij(melding('rampwinkel'))).toMatchObject({ nl: true, grip: 2 });
+    const met = (k: 'nl' | 'burger'): number => MELDINGEN.filter((m) => omgevingBij(m)[k]).length;
+    expect(met('nl')).toBeGreaterThan(20);
+    expect(met('burger')).toBeGreaterThan(20);
+  });
+  it('telt elk voertuig één keer, ook als meer stappen erom vragen', () => {
+    for (const m of MELDINGEN.filter((x) => x.erger)) {
+      const l = erbijBij(m, 'zwaar').map((x) => (x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join()));
+      expect(new Set(l).size, m.id).toBe(l.length);
+    }
   });
 });

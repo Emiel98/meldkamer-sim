@@ -171,7 +171,7 @@ option {
   padding: 4px 10px;
   min-height: 48px;
 }
-.balk h1:has(.logo),
+.balk h1,
 .beheerkop h1 {
   display: flex;
   align-items: center;
@@ -1136,7 +1136,9 @@ button.een:hover:not(:disabled) {
 .belbalk.gaat {
   background: #1c6b40;
 }
+/* Een bericht houdt nooit een knop tegen die eronder ligt; alleen zijn eigen knop is te tikken. */
 .toast {
+  pointer-events: none;
   position: fixed;
   right: 12px;
   bottom: 70px;
@@ -1170,6 +1172,7 @@ button.een:hover:not(:disabled) {
   background: #ff8d7e;
 }
 .toast button {
+  pointer-events: auto;
   text-decoration: underline;
   min-height: 32px;
   padding: 0;
@@ -3106,8 +3109,11 @@ a.knop {
   .heeftbel {
     padding-bottom: calc(120px + env(safe-area-inset-bottom));
   }
+  /* Onderin staan op een telefoon de knoppen, dus een bericht komt bovenin. */
   .toast {
-    bottom: calc(126px + env(safe-area-inset-bottom));
+    top: calc(122px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 12px;
   }
   .r1 .wachtrij {
     order: 0;
@@ -4171,7 +4177,7 @@ h3.in2 {
     min-height: 52px;
   }
   .korps .balk h1 {
-    display: block;
+    display: flex;
     margin: 0 auto 0 8px;
     font-size: 18px;
   }
@@ -5425,6 +5431,17 @@ b.pin {
 @media (max-width: 1250px) {
   .weerknop i {
     display: none;
+  }
+}
+@media (max-width: 1460px) {
+  /* De naam van de avond staat dan in het venster eronder. */
+  .weerknop .avond span {
+    display: none;
+  }
+  .weerknop .avond svg {
+    display: block;
+    width: 20px;
+    height: 20px;
   }
 }
 @media (max-width: 920px) {

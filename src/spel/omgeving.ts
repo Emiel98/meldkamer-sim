@@ -22,6 +22,11 @@ export const ALERTADVIES: Record<Alertadvies, { naam: string; vraag: string; tek
     vraag: 'Het is buiten niet veilig. Graag een NL-Alert, met het advies om binnen te blijven.',
     tekst: 'blijf binnen, blijf weg bij de ramen en doe de deur op slot',
   },
+  eten: {
+    naam: 'Eet of drink het niet',
+    vraag: 'Anderen kunnen dit nog eten of drinken. Graag een NL-Alert, met het advies om dat niet te doen.',
+    tekst: 'eet en drink niets van deze plek, bewaar het apart en bel de huisarts als je ziek wordt',
+  },
 };
 export const GRIPVRAAG: Record<Griptrap, string> = {
   1: 'Wij willen hier overleggen met politie, brandweer en ambulance. Graag GRIP 1.',

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   avonden,
@@ -141,6 +142,10 @@ describe('soort avond', () => {
     expect(zet(STANDAARDREGELS, ['uitgaan', 'voetbal', 'zorg'])).toHaveProperty('fout');
     expect(zet(STANDAARDREGELS, ['weg'])).toHaveProperty('fout');
     expect(zet(STANDAARDREGELS, [])).toHaveProperty('fout');
+  });
+  it('een keuze voor één speler komt ook aan in een dienst die al loopt', () => {
+    const t = readFileSync(new URL('../src/ui/account.ts', import.meta.url), 'utf8');
+    expect(t).toContain('acc.info.avond = a.avond;');
   });
   it('op 31 december komt oud en nieuw er vanzelf bij, tenzij dat uitstaat', () => {
     const r = { ...STANDAARDREGELS, avondkeus: ['uitgaan'] };

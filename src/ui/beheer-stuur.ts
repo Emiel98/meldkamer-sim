@@ -2,9 +2,10 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, nodigDienst, nodigNaam, vast } from '../spel/eenheden';
-import { ERGERMAAT, erbijBij, matenBij, opMaat, type Ergermaat } from '../spel/ergermaat';
+import { ERGERMAAT, erbijBij, matenBij, omgevingBij, opMaat, type Ergermaat } from '../spel/ergermaat';
 import { plek } from '../spel/gebied';
 import { ELKE, type Elke, ELKENAAM, meldingDienst } from '../spel/dienstaan';
+import { metEn } from '../spel/nodig';
 import { rollenVan } from '../spel/meenemen';
 import { type Melding, type Nodig, soort, stuurbaar, VERS, waarVan } from '../spel/meldingen';
 import { heeftPlek, past, tekort, vrij } from '../spel/sim';
@@ -15,10 +16,15 @@ import { segment, st, venster, ververs } from './staat';
 
 /** Zoveel rijen tegelijk; de rest vind je door te zoeken. */
 const RIJEN = 60;
-const leeg = (): { zoek: string; groep: Elke | ''; erger: boolean; m: string; w: number; maat: Ergermaat | '' } => ({
+/** Wat je bij elkaar wilt zien: alles, wat erger kan worden, of waar de omgeving bij komt. */
+const WAT = { '': 'Alles', erger: 'Kan erger', nl: 'NL-Alert', grip: 'GRIP', burger: 'Burgernet' };
+type Wat = keyof typeof WAT;
+const hoort = (m: Melding, wat: Wat): boolean =>
+  wat === '' || (wat === 'erger' ? !!m.erger || !!m.groot : !!omgevingBij(m)[wat]);
+const leeg = (): { zoek: string; groep: Elke | ''; wat: Wat; m: string; w: number; maat: Ergermaat | '' } => ({
   zoek: '',
   groep: '',
-  erger: false,
+  wat: '',
   m: '',
   w: -1,
   maat: '',
@@ -70,8 +76,10 @@ function gevonden(): Melding[] {
   return stuurbaar()
     .filter(heeftPlek)
     .filter((m) => {
-      if ((keus.groep && meldingDienst(m) !== keus.groep) || (keus.erger && !m.erger)) return false;
-      const t = `${naam(m)} ${soort(m.soort[0]).naam} ${m.opening} ${m.id}`.toLowerCase();
+      if ((keus.groep && meldingDienst(m) !== keus.groep) || !hoort(m, keus.wat)) return false;
+      const o = omgevingBij(m),
+        ook = `${o.nl ? 'nl-alert nl alert' : ''} ${o.grip ? `grip ${o.grip}` : ''} ${o.burger ? 'burgernet' : ''}`,
+        t = `${naam(m)} ${soort(m.soort[0]).naam} ${m.opening} ${m.id} ${ook}`.toLowerCase();
       return woorden.every((x) => t.includes(x));
     })
     .sort((a, b) => +inNaam(b) - +inNaam(a) || naam(a).localeCompare(naam(b), 'nl'));
@@ -100,13 +108,21 @@ function stuur(m: Melding): void {
 }
 /** Wat er gebeurt bij deze keuze: wat de eenheid ziet, wat er bij moet en hoe snel. */
 function ergerUitleg(m: Melding): TemplateResult {
-  if (!keus.maat) return html`<p class="sthint">Het spel bepaalt het zelf, zoals bij elke melding.</p>`;
+  if (!keus.maat)
+    return html`<p class="sthint">Het spel bepaalt het zelf, zoals bij elke melding.${omgevingKan(m)}</p>`;
   if (keus.maat === 'nee') return html`<p class="sthint">Het blijft zoals het is, ook als de hulp laat komt.</p>`;
   const maat = keus.maat;
   return html`<ol class="sterger">${m.erger!.map((x) => {
-    const e = opMaat(m, x, maat);
-    return html`<li><q>${e.tekst}</q><small>Ongeveer ${e.na ?? 90} seconden na aankomst${e.prio ? `, dan prioriteit ${e.prio}` : ''}</small></li>`;
+    const e = opMaat(m, x, maat),
+      vraagt = [e.grip ? `GRIP ${e.grip}` : '', e.alert ? 'een NL-Alert' : ''].filter(Boolean);
+    return html`<li><q>${e.tekst}</q><small>Ongeveer ${e.na ?? 90} seconden na aankomst${e.prio ? `, dan prioriteit ${e.prio}` : ''}</small>${vraagt.length ? html`<small><b>De eenheid vraagt dan om ${metEn(vraagt)}</b></small>` : nothing}</li>`;
   })}</ol><p class="stbij"><span>Er moet dan bij</span><b>${lijstje(erbijBij(m, maat)) || 'Niets extra'}</b></p>`;
+}
+/** Wat er kan komen als het erger wordt. */
+function omgevingKan(m: Melding): string {
+  const { nl, grip } = omgevingBij(m),
+    l = [grip ? `GRIP ${grip}` : '', nl ? 'een NL-Alert' : ''].filter(Boolean);
+  return l.length ? ` Wordt het erger, dan vraagt de eenheid om ${metEn(l)}. Kies Erger om dat zeker te weten.` : '';
 }
 function gekozen(m: Melding): TemplateResult {
   const weinig = teWeinig(m),
@@ -141,9 +157,16 @@ function gekozen(m: Melding): TemplateResult {
               keus.maat = x;
             },
           )}${ergerUitleg(m)}</div>`
-        : html`<p class="sthint">Deze melding kan niet erger worden.</p>`
+        : html`<p class="sthint">${m.groot ? `Dit wordt vanzelf een groot incident${omgevingBij(m).nl ? ', met een NL-Alert' : ''}${m.groot.grip ? ` en GRIP ${m.groot.grip}` : ''}.` : 'Deze melding kan niet erger worden.'}</p>`
     }
+    ${omgevingBij(m).burger ? html`<p class="sthint">Burgernet kan hier een tip opleveren, als de speler eerst naar het signalement of het voertuig vraagt.</p>` : nothing}
     </div><button type="button" class="knop groen stgo" ?disabled=${keus.w < 0 || !isOpen()} @click=${() => stuur(m)}>${ic.stuur} Stuur melding</button></section>`;
+}
+function labels(m: Melding): TemplateResult {
+  const o = omgevingBij(m),
+    l = [o.grip ? `GRIP ${o.grip}` : '', o.nl ? 'NL-Alert' : '', o.burger ? 'Burgernet' : ''].filter(Boolean);
+  if (!o.grip && !o.nl && m.erger) l.unshift('Kan erger');
+  return html`${l.map((x) => html`<i>${x}</i>`)}`;
 }
 export function stuurvenster(): TemplateResult {
   const l = gevonden(),
@@ -165,15 +188,19 @@ export function stuurvenster(): TemplateResult {
             ververs();
           }}>${g ? ELKENAAM[g] : 'Alles'}</button>`,
       )}</div>
-      <label class="stvink"><input type="checkbox" .checked=${live(keus.erger)} @change=${(e: Event) => {
-        keus.erger = (e.target as HTMLInputElement).checked;
-        ververs();
-      }} /><span>Kan erger worden</span><small>${l.length} ${l.length === 1 ? 'melding' : 'meldingen'}</small></label>
+      <div class="stgroep" role="group" aria-label="Wat komt erbij?">${(Object.keys(WAT) as Wat[]).map(
+        (x) =>
+          html`<button type="button" class=${keus.wat === x ? 'aan' : ''} aria-pressed=${keus.wat === x} @click=${() => {
+            keus.wat = x;
+            ververs();
+          }}>${WAT[x]}</button>`,
+      )}</div>
+      <p class="stvink"><small>${l.length} ${l.length === 1 ? 'melding' : 'meldingen'}</small></p>
       <ul class="strijen">${l
         .slice(0, RIJEN)
         .map(
           (x) =>
-            html`<li><button type="button" class="d ${meldingDienst(x)} ${x.id === keus.m ? 'aan' : ''}" aria-pressed=${x.id === keus.m} @click=${() => kies(x)}><b>${naam(x)}</b><small>${x.opening || 'Begint bij een politiewagen'}</small><span class="stlabels"><i class="prio${x.prio}">P${x.prio}</i>${x.erger ? html`<i>Kan erger</i>` : nothing}${past(x) ? nothing : html`<i class="mist">Mist voertuig</i>`}</span></button></li>`,
+            html`<li><button type="button" class="d ${meldingDienst(x)} ${x.id === keus.m ? 'aan' : ''}" aria-pressed=${x.id === keus.m} @click=${() => kies(x)}><b>${naam(x)}</b><small>${x.opening || 'Begint bij een politiewagen'}</small><span class="stlabels"><i class="prio${x.prio}">P${x.prio}</i>${labels(x)}${past(x) ? nothing : html`<i class="mist">Mist voertuig</i>`}</span></button></li>`,
         )}</ul>
       ${l.length > RIJEN ? html`<p class="sthint">Nog ${l.length - RIJEN} meer. Zoek om ze te vinden.</p>` : l.length ? nothing : html`<p class="sthint">Niets gevonden.</p>`}
     </div>${m ? gekozen(m) : html`<p class="stkies">Kies een melding uit de lijst.</p>`}</div>`,

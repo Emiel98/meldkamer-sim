@@ -7,7 +7,7 @@ import { liters } from '../tank';
 import { type Eenheid, eigenVloot, type Nodigrol, vast, type Vast, rechtuit, vliegt, nodigVraag } from '../eenheden';
 import { afstandM, plek } from '../gebied';
 import { type Melding, melding, type Nodig, soort, type Waar } from '../meldingen';
-import { bijElkaar } from '../nodig';
+import { bijElkaar, metEn } from '../nodig';
 import { type Prio, ritSec, type Routes, schatRit, VAART, vertrekMaal, VLIEGT, wagensoort } from '../route';
 import { eenheid, zaakVan } from './basis';
 import { kanRol, metBak } from './rooster';
@@ -175,7 +175,7 @@ export const NOGNODIG = 'Wij hebben hier nog';
 /** Een zin waarin een eenheid om hulp vraagt. */
 const VRAAGT = /\bgraag\b|\bnodig\b|\bkan\b/i;
 export const opsomming = (l: Nodig[]): string =>
-  l.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + nodigVraag(x.rol[0])).join(' en ');
+  metEn(l.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + nodigVraag(x.rol[0])));
 /** Wat een eenheid later nog meldt. Hij vraagt alleen om wat jij zelf hebt of voor deze melding leende. */
 export function laterTekst(z: Zaak): string {
   const { tekst: gewoon, weg, nodig } = melding(z.m).later!,

@@ -330,6 +330,8 @@ function bericht(x: Spel, p: Porto): TemplateResult {
     i = x.incidenten.find((k) => k.id === p.incident && k.status !== 'gesloten'),
     naar = () => {
       if (i) stuur({ d: 'kies', incident: i.id });
+      // Op een telefoon kan de lijst nog openstaan, of een ander deel van dit incident.
+      ui.inclijst = false;
       naarScherm(2);
     };
   return html`<article class="bericht ${p.dienst} ${p.van === 'm' ? 'zelf' : ''} ${wacht ? 'vraagt' : ''}"><header><button class="naam" @click=${() => openEenheid(p.eenheid)}>${p.van === 'm' ? html`${opWerkplek() && (p.door ?? '1') === st.ik ? 'Jij' : x.plekken[p.door ?? '1']?.naam || 'Jij'} aan <span>${p.eenheid}</span>` : p.eenheid}</button>${klok(x, p.t, false)}</header>${p.tekst}${
@@ -345,6 +347,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
         : p.rol && i && mijnTaken(x).includes(nodigGroep(p.rol[0]))
           ? html`<button class="knop groen" @click=${() => {
               stuur({ d: 'voorstel', incident: i.id, rol: p.rol });
+              ui.inctel = 'inzet';
               naar();
             }}>Kies ${nodigVraag(p.rol[0])}</button>`
           : p.extern && i

@@ -159,6 +159,7 @@ export async function ververRegels(ookKorps = false, v = 0): Promise<void> {
         acc.info.regels = a.regels;
         acc.info.waarschuwing = a.waarschuwing;
         acc.info.premium = a.premium;
+        acc.info.avond = a.avond;
       }
       zetRegels(a.regels);
     } else {

@@ -468,7 +468,7 @@ export interface Erger {
 }
 export type Griptrap = 1 | 2 | 3;
 /** Wat mensen in de buurt moeten doen; de teksten staan in `omgeving.ts`. */
-export type Alertadvies = 'rook' | 'weg' | 'water' | 'binnen';
+export type Alertadvies = 'rook' | 'weg' | 'water' | 'binnen' | 'eten';
 /** Omstandigheden waarin een melding vaker voorkomt. Zonder dat weer komt hij niet. */
 export type Weertype = 'storm' | 'regen' | 'glad' | 'mist' | 'droog';
 export interface Nodig {
