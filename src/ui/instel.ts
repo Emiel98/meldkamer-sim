@@ -171,16 +171,12 @@ function druktetab(x: Spel): TemplateResult {
     som = Math.round(l.reduce((a, q) => a + q.n, 0));
   return html`${segment<number>('Hoe snel komen er meldingen?', [[0, 'Pauze'], ...VAART.filter((q) => q <= (x.grens?.max ?? 8)).map((q): [number, string] => [q, `${q}x`])], v, (q) => stuur({ d: 'vaart', x: q }))}<p class="klein">Dit zijn dezelfde knoppen als bovenin. Je keuze geldt meteen.${x.grens?.max ? ` Sneller dan ${x.grens.max}x hoort bij premium.` : ''}</p>
     <h3>${looptAf(x) ? 'Je dienst zit er bijna op, er komt niets nieuws meer' : v ? `Nu ongeveer ${som} ${som === 1 ? 'melding' : 'meldingen'} per uur` : 'Er komen nu geen nieuwe meldingen'}</h3>${v && !looptAf(x) ? html`<p class="klein">Zijn je eenheden bezet, dan komen er minder. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.</p>` : nothing}<div class="balken">${l.map(({ c, n }) => html`<div><span>${CAT[c]}</span><i><b style="width:${(n / top) * 100}%"></b></i><strong>${n.toLocaleString('nl-NL')}</strong></div>`)}</div>
-    ${avondVinken(x)}${segment<number>(
-      'Hoe lang duurt je dienst nog?',
-      [
-        [0, 'Tot ik stop'],
-        [1800, 'Half uur erbij'],
-        [3600, 'Uur erbij'],
-      ],
-      x.inst.duur >= EINDELOOS ? 0 : -1,
-      (q) => stuur({ d: 'langer', x: q }),
-    )}${x.inst.duur < EINDELOOS && !looptAf(x) ? html`<p class="klein">Je dienst duurt tot ${klok(x, x.inst.duur, false)}.</p>` : nothing}
+    ${avondVinken(x)}${
+      // Alleen een dienst van voor deze versie kan nog een einde hebben.
+      x.inst.duur < EINDELOOS && !looptAf(x)
+        ? html`<p class="klein">Je dienst duurt tot ${klok(x, x.inst.duur, false)}.</p><button class="knop" @click=${() => stuur({ d: 'langer', x: 0 })}>Speel door tot je zelf stopt</button>`
+        : nothing
+    }
     <p class="klein">${x.loon ? 'Heb je meer voertuigen, dan komen er vanzelf meer meldingen.' : 'De verdeling hoort bij deze meldkamer.'}</p>`;
 }
 export const optieVinken = (

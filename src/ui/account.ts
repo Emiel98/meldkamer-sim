@@ -64,7 +64,6 @@ export interface Bewaarde extends Spel {
 const DEEL = [
   'layout',
   'hulp',
-  'lengte',
   'vaart',
   'zorg',
   'kamer',

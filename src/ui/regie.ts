@@ -1385,7 +1385,7 @@ export async function begin(
     const d = new Date(),
       avond = gekozenAvond(d),
       inst: Instelling = {
-        duur: keur.lengte || EINDELOOS,
+        duur: EINDELOOS,
         drukte: 'normaal',
         vaart: Math.min(keur.vaart, topTempo()),
         begin: Math.floor(echteTijd()),
@@ -1395,7 +1395,7 @@ export async function begin(
         ...(kamer ? { kamer } : {}),
         ...(mijnGrens() ? { grens: mijnGrens()! } : {}),
         ...(niveau() === 3 && !opts.les ? { lastig: true as const } : {}),
-        ...(opts.les ? { les: true, duur: EINDELOOS } : avond ? { avond } : {}),
+        ...(opts.les ? { les: true } : avond ? { avond } : {}),
       };
     neemStand(nieuwSpel(inst, (Date.now() ^ (Math.random() * 1e9)) | 0));
     if (kamer) gebruikt = kamer;

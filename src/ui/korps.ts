@@ -2260,21 +2260,6 @@ export const snelheid = (): TemplateResult =>
       bewaarKeur();
     },
   );
-export const korpsduur = (): TemplateResult =>
-  segment(
-    'Hoe lang duurt je dienst?',
-    [
-      [0, 'Tot ik stop'],
-      [1800, 'Half uur'],
-      [3600, 'Eén uur'],
-      [7200, 'Twee uur'],
-    ],
-    keur.lengte,
-    (x) => {
-      keur.lengte = x;
-      bewaarKeur();
-    },
-  );
 setInterval(() => {
   const k = acc.info?.korps;
   if (k && (klaarTijden(k).length || k.wagens.some((w) => w.reis))) ververs();

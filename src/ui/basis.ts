@@ -85,7 +85,6 @@ export const keur = lees(KEUR, {
   hulp: true,
   /** het scherm blijft aan tijdens een dienst */ wakker: true,
   /** trillen als er iemand belt */ tril: true,
-  /** seconden, 0 is zonder einde */ lengte: 0,
   /** hoe snel meldingen komen aan het begin van een dienst */ vaart: 1,
   zorg: 'samen' as Opties['zorg'],
   kamer: '',
