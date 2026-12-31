@@ -1,7 +1,26 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+const gehoord = vi.hoisted(() => ({ berichten: [] as [string, { pak: string; tekst: string }[]][] }));
+/** Luistert mee met alles wat een eenheid zegt. */
+vi.mock('../src/spel/sim/porto', async (echt) => {
+  const m = await echt<typeof import('../src/spel/sim/porto')>();
+  return {
+    ...m,
+    bezorg: (s: Spel) => {
+      const al = new Set(s.porto.map((p) => p.id));
+      m.bezorg(s);
+      for (const p of s.porto)
+        if (p.van === 'e' && !al.has(p.id)) gehoord.berichten.push([p.tekst, opnamesPorto(s, p)]);
+    },
+  };
+});
 import { MELDINGEN } from '../src/spel/meldingen';
 import { allePakken, opnamesPorto, opnamesVoor, pakkenVoor } from '../src/spel/opname';
-import { doe, nieuwSpel, stap, type Spel } from '../src/spel/sim';
+import { adresKeuzes, doe, gesprekNu, nieuwSpel, stap, type Spel } from '../src/spel/sim';
+import { losseZinnen, portoPakVan, portoZin } from '../src/spel/opname-porto';
+import { proefbaar, proefId } from '../src/spel/proef';
+import { BUITENVRAGEN, INFOS } from '../src/spel/instantie';
+import { eigenTekst, geefInfo, noteert, vraagBuiten } from '../src/spel/sim/buiten';
+import { externBij, EXTERNEN } from '../src/spel/zorg';
 import { schat, type Routes } from '../src/spel/route';
 import { proefKamer } from '../src/spel/kmproef';
 import { VRAGEN } from '../src/spel/vragen';
@@ -67,18 +86,70 @@ test('een opname bevat nooit een gat, en wat wisselt wordt een vaste zin', () =>
   expect(opnamesVoor(s, g, 'Dit zegt deze beller nooit.')).toBeNull();
 });
 
-test('wat een eenheid vertelt over een melding staat ook op de lijst', () => {
-  const s = belt('valtrap'),
-    m = MELDINGEN.find((x) => x.id === 'valtrap')!,
-    zaak = s.gesprekken[0].zaak;
-  s.incidenten.push({ id: 'i1', zaak } as never);
-  const l = opnamesPorto(s, { incident: 'i1', tekst: m.eerste } as never)!;
-  expect(pakken.get(l[0].pak)!.has(l[0].tekst)).toBe(true);
-  expect(opnamesPorto(s, { incident: 'i1', tekst: 'Iets anders.' } as never)).toBeNull();
+test('alles wat een eenheid zegt, bestaat uit opnames', () => {
+  let berichten = 0;
+  const mis: string[] = [],
+    rest: string[] = [];
+  for (const m of MELDINGEN.filter(proefbaar).filter((_, i) => i % 12 === 0)) proefId(m.id);
+  for (const [tekst, l] of gehoord.berichten) {
+    berichten++;
+    if (!l.length || l.some((x) => !pakken.get(x.pak)?.has(x.tekst))) mis.push(tekst);
+    if (l.some((x) => /in het scherm/.test(x.tekst))) rest.push(tekst);
+  }
+  expect(berichten).toBeGreaterThan(100);
+  expect(mis).toEqual([]);
+  // Dit zijn zinnen die nog niet op de lijst in `opname-porto.ts` staan.
+  expect(rest).toEqual([]);
+});
+
+test('een vraag om hulp noemt elk voertuig, en een tijd blijft een tijd', () => {
+  expect(portoZin('Wij hebben hier nog een tankautospuit, 2 keer een ambulance en politie nodig.')).toEqual([
+    'Graag een tankautospuit.',
+    'En 2 keer een ambulance.',
+    'En politie.',
+  ]);
+  expect(portoZin('Wij rijden nog 7 minuten.')).toEqual(['Wij zijn onderweg.', 'Nog ongeveer 7 minuten.']);
+  expect(portoZin('Begrepen, Rijnstate.')).toEqual(['Begrepen.']);
+  for (const [pak, l] of losseZinnen()) for (const x of l) expect(portoPakVan(x), x).toBe(pak);
+});
+
+test('elke instantie heeft voor elk gesprek opnames', () => {
+  for (const x of EXTERNEN) {
+    const m = MELDINGEN.find((q) => externBij(q).includes(x))!,
+      t = belt(m.id),
+      g = t.gesprekken[0];
+    doe(t, { d: 'neemop', id: g.id }, R);
+    for (const v of ['adres', 'plaats', ...m.sleutel]) {
+      doe(t, { d: 'vraag', id: v }, R);
+      for (let n = 0; n < 3; n++) stap(t, 1, R);
+    }
+    const k = adresKeuzes(t, g)[0];
+    doe(t, { d: 'voor', veld: { plek: k.plek, nr: k.nr, soort: m.soort[0], prio: m.prio } }, R);
+    doe(t, { d: 'maak' }, R);
+    doe(t, { d: 'ophangen' }, R);
+    doe(t, { d: 'bel', wie: x, incident: t.incidenten[0].id }, R);
+    const b = gesprekNu(t)!;
+    for (const v of BUITENVRAGEN) vraagBuiten(t, b, v);
+    for (const w of INFOS) geefInfo(t, b, [w], '');
+    for (const v of BUITENVRAGEN) vraagBuiten(t, b, v);
+    for (const w of ['hallo', 'dank u', 'geen idee', 'De lucht is blauw vandaag, toch wel mooi?']) {
+      eigenTekst(t, b, w, '');
+      if (b.bezig) noteert(t, b);
+    }
+    const zei = b.regels.filter((r) => r.w === 'b');
+    expect(zei.length).toBeGreaterThan(8);
+    for (const r of zei) {
+      const l = opnamesVoor(t, b, r.t);
+      expect(
+        l?.every((q) => pakken.get(q.pak)?.has(q.tekst)),
+        `${x}: ${r.t}`,
+      ).toBe(true);
+    }
+  }
 });
 
 test('het spel leest een pak zoals het opneemscript het schrijft', async () => {
-  const { schrijfPak } = await import('../scripts/stemmen/neem-op.mjs'),
+  const { schrijfPak, leesPak: leesTerug } = await import('../scripts/stemmen/neem-op.mjs'),
     { leesPak } = await import('../src/ui/opname-speler'),
     { mkdtempSync, readFileSync } = await import('node:fs'),
     { join } = await import('node:path'),
@@ -90,7 +161,11 @@ test('het spel leest een pak zoals het opneemscript het schrijft', async () => {
       ['Eén zin.', Buffer.from([1, 2, 3])],
       ['Nog een.', Buffer.from([4, 5])],
     ]),
+    'stem-a',
   );
+  expect(leesTerug(pad, 'stem-a').size).toBe(2);
+  // Met een andere stem moet alles opnieuw.
+  expect(leesTerug(pad, 'stem-b').size).toBe(0);
   const b = readFileSync(pad),
     p = leesPak(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer)!,
     [van, lang] = p.lijst['Nog een.'];

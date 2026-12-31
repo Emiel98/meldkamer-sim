@@ -1,7 +1,9 @@
 /** Welke opgenomen zinnen bij wat een beller of eenheid zegt horen. Het opnemen zelf staat in `scripts/stemmen`. */
 import { type Gemoed, JA, melding, MELDINGEN, type Melding, vul, type Waar, WEETNIET } from './meldingen';
 import { GEWOONWEG, NIETBEGREPEN } from './praat';
+import { instantieZin, instantieZinnen, losseZinnen, portoPakVan, portoZin, zinnenIn } from './opname-porto';
 import type { Gesprek, Porto, Spel } from './sim/types';
+import { EXTERNEN, type ExternId } from './zorg';
 import { beller, dubbelVan, GERUST } from './sim/bellers';
 import { zaakVan } from './sim/basis';
 
@@ -10,7 +12,7 @@ export type Spreker = string;
 export interface Pak {
   /** bestandsnaam in `public/opname` */ id: string;
   spreker: Spreker;
-  gemoed: Gemoed | 'porto';
+  gemoed: Gemoed | 'porto' | 'instantie';
   regels: string[];
 }
 /** Eén stukje geluid: de zin `tekst` uit pak `pak`. */
@@ -136,9 +138,17 @@ export function allePakken(): Pak[] {
     const porto = [...new Set(portoZinnen(m).filter((x) => x && !/\{/.test(x)))];
     if (porto.length) uit.push({ id: portoPak(m), spreker: portoSpreker(m), gemoed: 'porto', regels: porto });
   }
+  for (const stem of ['v', 'm'] as const)
+    for (const [naam, regels] of losseZinnen())
+      uit.push({ id: `o-${stem}-${naam}`, spreker: `p${stem}0`, gemoed: 'porto', regels });
+  for (const x of EXTERNEN)
+    uit.push({ id: `x-${x}`, spreker: instantieSpreker(x), gemoed: 'instantie', regels: instantieZinnen(x) });
   return [...vast.values(), ...uit];
 }
-const portoSpreker = (m: Melding): Spreker => sprekerVan(`p${m.id}`, getal(m.id) % 3 ? 'm' : 'v', 40);
+/** Over de porto klinken er twee: een man en een vrouw. Bij één melding is het steeds dezelfde. */
+const portoStem = (m: Melding): 'v' | 'm' => (getal(m.id) % 3 ? 'm' : 'v'),
+  portoSpreker = (m: Melding): Spreker => `p${portoStem(m)}0`,
+  instantieSpreker = (x: ExternId): Spreker => `${/^[bcd]/.test(x) ? 'm' : 'v'}m${getal(x) % PERSOORT}`;
 
 const plat = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
   /** plaatshouder voor een tijd, want die weet alleen de dienst */ TIJD = '@@';
@@ -174,7 +184,9 @@ const vorm = (tekst: string, stukken: Stuk[]): Vorm => ({
 
 /** De pakken die bij deze beller horen, om vast op te halen. */
 export function pakkenVoor(s: Spel, g: Gesprek): string[] {
-  if (g.extern || g.chat || g.lijn === 'oms') return [];
+  if (g.chat) return [];
+  if (g.extern) return [`x-${g.extern}`];
+  if (g.lijn === 'oms') return [];
   const { m } = zaakVan(s, g.zaak),
     dubbel = !!dubbelVan(g, m),
     stem = beller(s, g).stem;
@@ -187,6 +199,10 @@ export function pakkenVoor(s: Spel, g: Gesprek): string[] {
 export function opnamesVoor(s: Spel, g: Gesprek, tekst: string): Stuk[] | null {
   const [eigen, vast] = pakkenVoor(s, g);
   if (!eigen) return null;
+  if (g.extern) {
+    const l = zinnenIn(tekst).map((x) => instantieZin(g.extern!, x));
+    return l.every((x) => x !== null) ? l.flat().map((x) => ({ pak: eigen, tekst: x! })) : null;
+  }
   const { m, w } = zaakVan(s, g.zaak),
     naam = beller(s, g).naam,
     vormen = vormenVan(m, w, naam, !!dubbelVan(g, m), eigen, vast);
@@ -212,17 +228,26 @@ function vormenVan(m: Melding, w: Waar, naam: string, dubbel: boolean, eigen: st
   laatst = { sleutel, vormen };
   return vormen;
 }
-/** Het pak van een bericht over de porto, en de opnames erbij. */
-export function opnamesPorto(s: Spel, p: Porto): Stuk[] | null {
+/** De opnames bij een bericht over de porto. Wat over de melding zelf gaat, is voor die melding opgenomen. */
+export function opnamesPorto(s: Spel, p: Porto): Stuk[] {
   const i = s.incidenten.find((x) => x.id === p.incident),
-    z = i && s.zaken[i.zaak];
-  if (!z) return null;
-  const m = melding(z.m),
-    pak = portoPak(melding(m.van ?? m.id));
-  return past(
-    p.tekst,
-    portoZinnen(m)
-      .filter(Boolean)
-      .map((t) => vorm(t, [{ pak, tekst: t }])),
-  );
+    z = i && s.zaken[i.zaak],
+    m = z && melding(z.m),
+    bron = m && melding(m.van ?? m.id),
+    stem = bron ? portoStem(bron) : /[1469]$/.test(p.eenheid) ? 'v' : 'm',
+    eigen = m ? portoZinnen(m).filter((x) => x && !/\{/.test(x)) : [],
+    uit: Stuk[] = [];
+  for (let rest = p.tekst; rest;) {
+    const heel = eigen.filter((x) => rest === x || rest.startsWith(`${x} `)).sort((a, b) => b.length - a.length)[0];
+    if (heel) {
+      uit.push({ pak: portoPak(bron!), tekst: heel });
+      rest = rest.slice(heel.length).trimStart();
+      continue;
+    }
+    const zin = zinnenIn(rest)[0] ?? rest;
+    for (const tekst of portoZin(zin))
+      if (uit[uit.length - 1]?.tekst !== tekst) uit.push({ pak: `o-${stem}-${portoPakVan(tekst)}`, tekst });
+    rest = rest.slice(rest.indexOf(zin) + zin.length).trimStart();
+  }
+  return uit;
 }

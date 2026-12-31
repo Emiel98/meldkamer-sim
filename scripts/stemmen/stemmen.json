@@ -2,12 +2,14 @@
   "model": "gemini-3.8-flash-tts",
   "basis": "Spreekt Nederlands zonder accent, als een gewone Nederlander. Praat vanzelf en leest niet voor.",
   "stem": {
-    "mj": ["Cruz", "Cruz"],
-    "mm": ["Cruz", "Cruz"],
-    "mo": ["Cruz", "Cruz"],
-    "vj": ["Tova", "Tova"],
-    "vm": ["Tova", "Tova"],
-    "vo": ["Tova", "Tova"]
+    "mj": ["nl-nl-tutor-8", "nl-nl-advisor-4"],
+    "mm": ["nl-nl-techagent-2", "nl-nl-assistant-7"],
+    "mo": ["nl-nl-assistant-1", "nl-nl-assistant-5"],
+    "vj": ["nl-nl-tutor-6", "nl-nl-techagent-3"],
+    "vm": ["nl-nl-techagent-5", "nl-nl-tutor-1"],
+    "vo": ["nl-nl-storyteller-3", "nl-nl-storyteller-1"],
+    "pm": ["nl-nl-techagent-6"],
+    "pv": ["nl-nl-techagent-1"]
   },
   "leeftijd": {
     "j": "Jonge stem van begin twintig.",
@@ -22,6 +24,7 @@
     "fluister": "Belt 112 en mag niet gehoord worden. Fluistert, heel zacht en gespannen.",
     "verward": "Belt 112 en is in de war. Langzaam, zoekt naar woorden.",
     "gehaast": "Belt 112 en heeft haast. Snel en gespannen, maar goed te volgen.",
-    "porto": "Hulpverlener die over de portofoon aan de meldkamer vertelt wat hij ziet. Zakelijk, vlot en duidelijk."
+    "porto": "Hulpverlener die over de portofoon aan de meldkamer vertelt wat hij ziet. Zakelijk, vlot en duidelijk.",
+    "instantie": "Neemt de telefoon op bij een instantie en praat met de meldkamer. Zakelijk, vriendelijk en vlot."
   }
 }

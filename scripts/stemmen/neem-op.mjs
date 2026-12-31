@@ -31,17 +31,20 @@ const meld = (t) => {
 };
 class Stop extends Error {}
 
-export function leesPak(pad) {
+/** De sleutel `#` in een pak zegt met welke stem het is gemaakt. Is dat nu een andere, dan telt het pak als leeg. */
+export function leesPak(pad, stemnaam) {
   const l = new Map();
   if (!existsSync(pad)) return l;
   const b = readFileSync(pad),
     n = b.readUInt32LE(0),
     lijst = JSON.parse(b.subarray(4, 4 + n).toString('utf8'));
+  if (stemnaam && lijst['#'] !== stemnaam) return l;
+  delete lijst['#'];
   for (const [t, [van, lang]] of Object.entries(lijst)) l.set(t, b.subarray(4 + n + van, 4 + n + van + lang));
   return l;
 }
-export function schrijfPak(pad, l) {
-  const lijst = {};
+export function schrijfPak(pad, l, stemnaam) {
+  const lijst = stemnaam ? { '#': stemnaam } : {};
   let van = 0;
   for (const [t, b] of l) {
     lijst[t] = [van, b.length];
@@ -69,7 +72,8 @@ export async function vraag(pad, body) {
     await wacht(8000 * i);
   }
 }
-const gevonden = new Map();
+const stemVan = (pak) => stem.stem[pak.spreker.slice(0, 2)][Number(pak.spreker[2])],
+  gevonden = new Map();
 function stemId(naam) {
   if (!gevonden.has(naam))
     gevonden.set(
@@ -106,7 +110,7 @@ export async function neemOp({ pak, tekst, eerste, stemnaam }) {
       ],
       response_format: { type: 'audio' },
       generation_config: {
-        speech_config: [{ voice: await stemId(stemnaam ?? stem.stem[soort][Number(pak.spreker[2])]) }],
+        speech_config: [{ voice: await stemId(stemnaam ?? stemVan(pak)) }],
       },
     }),
     data = antwoord.steps
@@ -146,7 +150,7 @@ const kost = (sec, tekens) => (sec * 25 * PRIJS.uit + (tekens / 3 + STIJLTOKENS)
 async function alles(doen, dollar) {
   const { module } = await runnerImport('/src/spel/opname.ts', { configFile: false, logLevel: 'error' }),
     pakken = module.allePakken(),
-    klaar = new Map(pakken.map((p) => [p.id, leesPak(`${UIT}/${p.id}.bin`)])),
+    klaar = new Map(pakken.map((p) => [p.id, leesPak(`${UIT}/${p.id}.bin`, stemVan(p))])),
     /** openingszinnen eerst, dan de vaste reacties, dan de antwoorden en als laatste de porto */
     rang = (p, i) => (p.gemoed === 'porto' ? 3 : p.id.startsWith('r-') ? 1 : i ? 2 : 0),
     werk = pakken
@@ -169,7 +173,7 @@ async function alles(doen, dollar) {
     gelukt = 0,
     mis = 0,
     stop = '';
-  const bewaar = (id) => schrijfPak(`${UIT}/${id}.bin`, klaar.get(id));
+  const bewaar = (pak) => schrijfPak(`${UIT}/${pak.id}.bin`, klaar.get(pak.id), stemVan(pak));
   async function hand() {
     for (let x = over.shift(); x && !stop; x = over.shift()) {
       // Ook wat nu nog bezig is telt mee, zodat het nooit over het maximum gaat.
@@ -180,7 +184,7 @@ async function alles(doen, dollar) {
         const r = await neemOp(x);
         uitgegeven += kost(r.sec, x.tekst.length);
         klaar.get(x.pak.id).set(x.tekst, r.mp3);
-        bewaar(x.pak.id);
+        bewaar(x.pak);
         gelukt++;
       } catch (e) {
         if (e instanceof Stop) stop ||= e.message;
