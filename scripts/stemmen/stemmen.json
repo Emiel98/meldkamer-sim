@@ -1,0 +1,27 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "basis": "Spreekt Nederlands zonder accent, als een gewone Nederlander. Praat vanzelf en leest niet voor.",
+  "stem": {
+    "mj": ["Cruz", "Cruz"],
+    "mm": ["Cruz", "Cruz"],
+    "mo": ["Cruz", "Cruz"],
+    "vj": ["Tova", "Tova"],
+    "vm": ["Tova", "Tova"],
+    "vo": ["Tova", "Tova"]
+  },
+  "leeftijd": {
+    "j": "Jonge stem van begin twintig.",
+    "m": "Stem van rond de veertig.",
+    "o": "Oudere stem van in de zeventig."
+  },
+  "gemoed": {
+    "paniek": "Belt 112 in paniek. Buiten adem, trillende stem, gehaast.",
+    "bang": "Belt 112 en is bang. Zachte stem die een beetje trilt.",
+    "boos": "Belt de meldkamer en is boos en geërgerd. Luid en kortaf.",
+    "kalm": "Belt de meldkamer. Rustig en duidelijk.",
+    "fluister": "Belt 112 en mag niet gehoord worden. Fluistert, heel zacht en gespannen.",
+    "verward": "Belt 112 en is in de war. Langzaam, zoekt naar woorden.",
+    "gehaast": "Belt 112 en heeft haast. Snel en gespannen, maar goed te volgen.",
+    "porto": "Hulpverlener die over de portofoon aan de meldkamer vertelt wat hij ziet. Zakelijk, vlot en duidelijk."
+  }
+}

@@ -56,6 +56,8 @@ import {
 import { vast, vloot } from '../spel/eenheden';
 import { beginscherm, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import type { Stem } from '../spel/uitspraak';
+import { opnamesPorto, opnamesVoor, pakkenVoor, type Stuk } from '../spel/opname';
+import { geluidVan, pakket } from './opname-speler';
 import { vulAan } from '../spel/geheim';
 import { type Gekozen, houdOpen, Ontvanger, Zender, type Lap } from '../spel/sync';
 import { LEIDERACTIES, vat, type Kort, type NaarLid, type NaarSpeler, type VanLid, type VanSpeler } from '../spel/live';
@@ -224,6 +226,8 @@ function stemmenBij(s: Spel, t: Taak[]): void {
   }
   const g = gesprekNu(s, st.ik),
     belt = !g && t.includes('bel') ? s.gesprekken.find((x) => x.status === 'belt') : undefined;
+  if (keur.stem !== 'toestel')
+    for (const x of g ? [g] : belt ? [belt] : []) for (const id of pakkenVoor(s, x)) void pakket(id);
   for (const x of g ? [g] : belt ? [belt] : [])
     if (metToestel !== x.id)
       for (const z of straksGezegd(s, x)) spraak.zetKlaar(z, stemBij(s, x), toonVan(s, x, melding(s.zaken[x.zaak].m)));
@@ -239,11 +243,33 @@ function stemmenBij(s: Spel, t: Taak[]): void {
   portoRij = portoRij.filter((p) => s.tijd - p.t < (p.urgent ? 300 : p.vraag ? 180 : 60));
   portoRij.sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent) || Number(b.vraag) - Number(a.vraag) || a.t - b.t);
   portoRij = portoRij.slice(0, 20);
-  if (g || ui.neemt || ui.hoort || !portoRij.length || spraak.praatNu() || geluid.toestelPraat()) return;
+  if (g || ui.neemt || ui.hoort || !portoRij.length || opnameBezig || spraak.praatNu() || geluid.toestelPraat()) return;
   const p = portoRij.shift()!;
-  if (spraak.kanEcht())
-    spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
-  else geluid.leesVoor(p.tekst, /[1469]$/.test(p.eenheid), true, 'porto');
+  speelOpname(
+    opnamesPorto(s, p),
+    'porto',
+    () => !spraak.praatNu() && !(st.s && gesprekNu(st.s, st.ik)),
+    () => {
+      if (spraak.kanEcht())
+        spraak.zeg(p.tekst, spraak.stemVoor(/[1469]$/.test(p.eenheid), 36, p.eenheid), 'gehaast', 'porto');
+      else geluid.leesVoor(p.tekst, /[1469]$/.test(p.eenheid), true, 'porto');
+    },
+  );
+}
+let opnameBezig = false;
+/** Speelt de opname af. Is die er niet, dan spreekt de gewone stem. `nog` zegt of het intussen nog aan de orde is. */
+function speelOpname(l: Stuk[] | null, soort: geluid.Lijnklank, nog: () => boolean, anders: () => void): void {
+  if (!l || keur.stem === 'toestel') {
+    anders();
+    return;
+  }
+  opnameBezig = true;
+  void geluidVan(l).then((w) => {
+    opnameBezig = false;
+    if (!nog()) return;
+    if (w) spraak.zegOpname(w, soort);
+    else anders();
+  });
 }
 /** Laat de nieuwste zin van jouw beller horen. */
 function spreek(voor: number): void {
@@ -271,7 +297,8 @@ function spreek(voor: number): void {
       metEcht = g.id;
       spraak.zeg(r.t, stemBij(s, g), gemoed, 'telefoon');
     };
-  zelf();
+  if (!keur.voorlezen) return;
+  speelOpname(opnamesVoor(s, g, r.t), 'telefoon', () => gezegd === r.id, zelf);
 }
 
 /* ---------- Losse vensters ---------- */

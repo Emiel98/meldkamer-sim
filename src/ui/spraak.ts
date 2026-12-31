@@ -176,6 +176,18 @@ export function zeg(tekst: string, stem: Stem, gemoed: Gemoed, soort: geluid.Lij
   naar({ t: 'eerst', id: z.id });
   speelVerder(z);
 }
+/** Speelt opgenomen zinnen af, in plaats van ze op dit toestel te maken. */
+export function zegOpname(delen: Float32Array[], soort: geluid.Lijnklank): void {
+  zwijg();
+  nu = {
+    id: '',
+    delen,
+    stem: { a: 0, b: 0, f: 0, toon: 1 },
+    gemoed: 'kalm',
+    speelt: { soort, volgende: 0, op: 0 },
+  };
+  speelVerder(nu);
+}
 function speelVerder(z: Zin): void {
   const s = z.speelt;
   if (!s) return;

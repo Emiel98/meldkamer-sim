@@ -169,7 +169,7 @@ waarmee: Bij onze auto.
 2 Ze zijn gevonden, maar hij moet een paar dagen blijven.
 3 Ze zijn pas de volgende ochtend gevonden.
 
-# dakvlucht inbraak 1 m45 fluistert stil uur=21-5
+# dakvlucht inbraak 1 m45 fluister stil uur=21-5
 > Er lopen mannen over het dak van de winkels. Ze komen net uit het gat bij de telefoonwinkel.
 ? Inbrekers op dak van winkels
 gebeurd: Ze hebben een gat in het dak gezaagd. Ik hoorde het zagen.

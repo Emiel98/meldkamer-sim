@@ -40,7 +40,7 @@ v 2 Twee mannen van rond de 30, met spullen uit het pand matig=1 slecht=0
 2 Eén man is aangehouden. Een deel van de spullen is kwijt.
 3 Iemand zakte door de vloer.
 
-# terugvoorbuit inbraak 1 v47 fluistert stil na=inbraak,inbraakna
+# terugvoorbuit inbraak 1 v47 fluister stil na=inbraak,inbraakna
 > De politie is net weg en ze zijn terug! Ik hoor weer glas!
 ? Inbrekers komen terug
 gebeurd: Er is hier net ingebroken. Volgens mij komen ze halen wat ze lieten staan.
