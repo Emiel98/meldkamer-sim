@@ -1,0 +1,226 @@
+/* Je korps vult de hele breedte. Het deel Dienst past op een computer en tablet in één scherm, zonder schuiven. */
+.korpsin:not(.smalvak) {
+  width: 100%;
+  min-height: calc(100dvh - 52px);
+  padding: 20px clamp(12px, 2.4vw, 48px) 10px;
+}
+.korpsin:has(> .korpsvoet) {
+  display: flex;
+  flex-direction: column;
+}
+.korpsin > .korpsvoet {
+  margin-top: auto;
+}
+.korpsin > .deeltabs {
+  flex: none;
+}
+.vlootvak .doerij em {
+  min-width: 96px;
+  text-align: right;
+}
+.vlootvak .doerij > span {
+  flex: 1 1 auto;
+}
+.meter {
+  flex: 0 1 180px;
+  height: 8px;
+  background: #0e1a25;
+}
+.meter b {
+  display: block;
+  height: 100%;
+  background: #7fe3a6;
+}
+.korpskop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+}
+.stand.kort {
+  grid-template-columns: repeat(4, minmax(112px, 1fr));
+}
+.stand.kort div {
+  background: var(--vak);
+  border: 1px solid #35546c;
+  padding: 8px 14px;
+}
+.overzicht.drie {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+.overzicht.drie > div:empty {
+  display: none;
+}
+.startvak {
+  align-content: start;
+}
+.startvak .actierij.los {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.korpsvoet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+}
+@media (min-width: 1500px) {
+  .overzicht:not(.drie) {
+    gap: 20px;
+  }
+}
+@media (max-width: 1100px) {
+  .overzicht.drie {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .overzicht.drie > div:first-child {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 700px) {
+  .korpsin:not(.smalvak) {
+    padding: 12px 12px 6px;
+  }
+  .korpsin {
+    gap: 10px;
+  }
+  .overzicht.drie {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .overzicht.drie > div:first-child {
+    grid-row: auto;
+  }
+  .stand.kort {
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .stand.kort div {
+    padding: 5px 2px;
+  }
+  .stand.kort b {
+    font-size: 19px;
+  }
+  .stand.kort small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .startvak {
+    padding: 12px;
+    gap: 10px;
+  }
+}
+/* Een lage laptop of tablet: alles wat dichter op elkaar */
+@media (max-height: 800px) and (min-width: 701px) {
+  .korpsin:not(.smalvak) {
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+  .korpsin .korpskop h2 {
+    font-size: 21px;
+  }
+  .korpskop p {
+    font-size: 15px;
+  }
+  .stand.kort div {
+    padding: 3px 12px;
+  }
+  .stand.kort b {
+    font-size: 19px;
+  }
+  .deeltabs button {
+    min-height: 40px;
+  }
+  .startvak {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .startvak h3 {
+    font-size: 18px;
+  }
+  .startvak .groot,
+  .startvak .segment .knop {
+    min-height: 46px;
+  }
+  .korpsvoet .regellinks a {
+    min-height: 36px;
+  }
+}
+@media (max-width: 1100px) {
+  .vlootvak {
+    display: none;
+  }
+}
+@media (max-width: 920px) {
+  .korpsin:not(.smalvak) {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+/* De balk bovenin: eerst de woorden van de links weg, dan de naam van het spel, dan die van je account. */
+@media (max-width: 1360px) {
+  .korps > .balk .buitenlinks span,
+  .korps > .balk h1 span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 1160px) {
+  .korps > .balk .tekst {
+    display: none;
+  }
+  .korps > .balk .tabs button {
+    padding-inline: 8px;
+  }
+}
+.korps > .balk .buitenlinks {
+  flex-wrap: nowrap;
+}
+.korps > .balk .buitenlinks .knop.discord {
+  min-height: 40px;
+  background: #4650d8;
+}
+/* Op een telefoon staan de knoppen om te beginnen meteen in beeld. De rest staat eronder. */
+@media (max-width: 480px) {
+  .stand.kort,
+  .korpsvoet .echt {
+    display: none;
+  }
+  .korpskop p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .korpskop > div {
+    min-width: 0;
+  }
+  .startvak h3 {
+    display: none;
+  }
+  .startvak .groot {
+    min-height: 48px;
+  }
+}
+/* Lijsten met voertuigen, mensen en opleidingen staan op een breed scherm in twee kolommen. */
+@media (min-width: 1400px) {
+  .korpsin.lijsten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .korpsin.lijsten > * {
+    grid-column: 1 / -1;
+  }
+  .korpsin.lijsten > .vak,
+  .korpsin.lijsten > .wagenvak,
+  .korpsin.lijsten > .leskaart {
+    grid-column: auto;
+  }
+}

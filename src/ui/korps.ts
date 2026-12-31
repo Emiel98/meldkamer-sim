@@ -6,7 +6,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { afstandM, type LL } from '../spel/gebied';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
-import { dienstAan, dienstBij, dienstenAan, doetNiet, eigenenAan } from '../spel/dienstaan';
+import { dienstAan, dienstBij, dienstenAan, doetNiet, eigenenAan, ELKE, ELKENAAM } from '../spel/dienstaan';
 import { isEigen, EIGEN, type Eigen, EIGENEN, eigenMens, eigenPost, zetEigen } from '../spel/diensten';
 import { VAART } from '../spel/sim';
 import { eventBekend, eventTekst } from '../spel/event';
@@ -123,13 +123,14 @@ import { loopt, metPosten, regels, type Actie } from '../spel/regels';
 import { niveauvak } from './niveau';
 import { acc, mijnBoek, open, uitgezet, vraag } from './account';
 import { ic } from './icons';
+import './overzicht.css';
 import { linkknoppen } from './links';
 import { STANDAARDSNEL } from '../spel/nummers';
 import { beginBewerken, bewerkt, snelbewerken } from './toestel';
 import { EIGENTEKEN, POSTTEKEN } from './kaart';
 import { vondsttoast } from './vondst';
 import { Landkaart, type Merk, type Punt } from './landkaart';
-import { ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, type Deel } from './staat';
+import { cijferKlas, ACCOUNT, bewaarKeur, getal, keur, segment, smal, ui, venster, ververs, type Deel } from './staat';
 import { tekening, tekenHang } from './voertuig';
 import { koopvak, magKopen, mkLijst, mkRegel, teKoop, werkkeuze } from './gebieden';
 import { geldvak } from './geld';
@@ -700,6 +701,7 @@ export function kiesscherm(boven: TemplateResult | typeof nothing): TemplateResu
 /** Wat het begin of een lopende dienst zelf in het overzicht zet. */
 export interface Inhoud {
   begin: TemplateResult;
+  /** wat voor avond het is */ avond?: unknown;
   mee?: TemplateResult;
   instel?: TemplateResult;
   voet?: TemplateResult;
@@ -751,7 +753,7 @@ export function korpsscherm(k: Korps, wat: Inhoud, terug?: () => void): Template
       naarDeel('geld');
     },
   )}${terug ? nothing : html`${linkknoppen(regels().links)}<button class="knop" aria-label="Account van ${ACCOUNT}" @click=${() => open('ik')}>${ic.mens}<span class="tekst">${ACCOUNT}</span></button>`}</header>
-    ${st.tab === 'kaart' ? kaarttab(k, n) : html`<main class="korpsin">${melding()}${st.tab === 'start' ? overzicht(k, n, wat) : st.tab === 'wagens' ? wagentab(k, n) : st.tab === 'mensen' ? menstab(k, n) : st.tab === 'indeling' ? indeeltab(k, n) : lestab(k, n)}</main>`}</div>${dialoog(k, n)}${vondsttoast()}`;
+    ${st.tab === 'kaart' ? kaarttab(k, n) : html`<main class="korpsin ${st.tab === 'start' ? '' : 'lijsten'}">${melding()}${st.tab === 'start' ? overzicht(k, n, wat) : st.tab === 'wagens' ? wagentab(k, n) : st.tab === 'mensen' ? menstab(k, n) : st.tab === 'indeling' ? indeeltab(k, n) : lestab(k, n)}</main>`}</div>${dialoog(k, n)}${vondsttoast()}`;
 }
 const totTekst = (t: number): string => {
   const d = new Date(t),
@@ -779,6 +781,23 @@ function berichten(k: Korps): TemplateResult {
   return html`${premiumeinde()}${b ? html`<p class="mededeling" role="status">${b.tekst}</p>` : nothing}${r.acties.filter((a) => loopt(a, nu) && !(a.soort === 'cadeau' && k.gehad?.includes(a.id))).map((a) => html`<p class="actiestrook"><b>${a.naam}</b><span>${actieTekst(a)}, tot ${totTekst(a.tot)}.</span></p>`)}
     ${(r.events ?? []).filter((e) => eventBekend(e, nu)).map((e) => html`<p class="actiestrook avond"><b>${e.naam}</b><span>${e.tekst ? `${e.tekst} ` : ''}${eventTekst(e)}. ${e.van > nu ? `Begint ${totTekst(e.van)}, tot ${totTekst(e.tot)}` : `Bezig tot ${totTekst(e.tot)}`}.</span></p>`)}
     ${k.nieuws?.length ? html`<section class="vak los2 nieuws"><h2>${k.nieuws.every((n) => n.buur) ? 'Van andere spelers' : k.nieuws.some((n) => n.buur || n.spel) ? 'Nieuws' : 'Van de beheerder'}</h2>${k.nieuws.map((n) => html`<div class="doerij"><span>${n.tekst}</span></div>`)}<div class="actierij"><button class="knop" ?disabled=${st.bezig} @click=${() => stuur({ d: 'gelezen' })}>Gelezen</button></div></section>` : nothing}`;
+}
+/** Per dienst hoeveel voertuigen er klaarstaan. Tikken brengt je naar die voertuigen. */
+function vlootvak(k: Korps): TemplateResult | typeof nothing {
+  const klaar = new Set(inzetbaar(k).map((w) => w.id)),
+    rijen = ELKE.filter(dienstAan).flatMap((d) => {
+      const l = k.wagens.filter((w) => dienstBij(w) === d);
+      return l.length ? [{ d, al: l.length, n: l.filter((w) => klaar.has(w.id)).length }] : [];
+    });
+  if (!rijen.length) return nothing;
+  return html`<section class="vak los2 vlootvak"><h2>Je voertuigen</h2>${rijen.map(
+    ({ d, al, n }) =>
+      html`<button class="doerij" @click=${klik(() => {
+        naarTab('wagens');
+        st.eigen = isEigen(d) ? d : undefined;
+        st.d = isEigen(d) ? EIGEN[d].d : d;
+      })}><span>${ELKENAAM[d]}</span><i class="meter" aria-hidden="true"><b style="width:${(n / al) * 100}%"></b></i><em>${n} van ${al} klaar</em>${ic.verder}</button>`,
+  )}</section>`;
 }
 function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
   const rijdt = inzetbaar(k).length,
@@ -852,11 +871,11 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
       : []),
   ];
   const deel = leeg && (ui.deel === 'voortgang' || ui.deel === 'geld') ? 'dienst' : ui.deel;
-  return html`<div class="korpskop"><div><h2>Korps ${k.basis.naam}</h2><p>${mkRegel(k, n)}</p></div></div>
+  return html`<div class="korpskop"><div><h2>Korps ${k.basis.naam}</h2><p>${mkRegel(k, n)}</p></div>${deel === 'dienst' ? html`<section class="stand kort"><div><b>${rijdt}</b><small>${rijdt === 1 ? 'voertuig klaar' : 'voertuigen klaar'}</small></div><div><b>${k.mensen.length}</b><small>mensen</small></div><div><b>${k.posten.length}</b><small>${k.posten.length === 1 ? 'post' : 'posten'}</small></div><div><b>${k.missies}</b><small>meldingen betaald</small></div></section>` : nothing}</div>
     <div class="deeltabs" role="tablist" aria-label="Overzicht">${DELEN.filter(([d]) => !leeg || (d !== 'voortgang' && d !== 'geld')).map(([d, naam]) => html`<button role="tab" aria-selected=${deel === d} @click=${() => naarDeel(d)}>${naam}${d === 'samen' && wat.wacht ? html`<span class="tel">${wat.wacht}</span>` : nothing}</button>`)}</div>
     ${
       deel === 'dienst'
-        ? html`${berichten(k)}<div class="overzicht"><div><section class="startvak">${
+        ? html`${berichten(k)}<div class="overzicht drie"><div><section class="startvak">${
             leeg
               ? html`<h3>Vul eerst je posten</h3><p>Je mag ${k.gratis.w} ${k.gratis.w === 1 ? 'voertuig' : 'voertuigen'} gratis kiezen, en ${
                   dienstenAan().every((d, _, l) => k.gratis[d] === k.gratis[l[0]])
@@ -870,10 +889,8 @@ function overzicht(k: Korps, n: Nederland, wat: Inhoud): TemplateResult {
                 }}>Kies zelf</button><button class="knop groot" ?disabled=${st.bezig} @click=${() => stuur({ d: 'snel' }, k.gratis.w > 8 && dienstenAan().length === DIENSTEN.length ? `Je posten zijn gevuld. Je hebt nog ${k.gratis.w - 8} gratis ${k.gratis.w === 9 ? 'voertuig' : 'voertuigen'} over.` : 'Je posten zijn gevuld.')}>Kies voor mij</button></div>`
               : wat.begin
           }</section></div><div>
-      ${doen.length && !leeg ? html`<section class="vak los2"><h2>Nog te doen</h2>${doen.map(([t, f]) => html`<button class="doerij" @click=${klik(f)}>${t}${ic.verder}</button>`)}</section>` : nothing}
-      <section class="stand vier"><div><b>${rijdt}</b><small>${rijdt === 1 ? 'voertuig klaar' : 'voertuigen klaar'}</small></div><div><b>${k.mensen.length}</b><small>mensen</small></div><div><b>${k.posten.length}</b><small>${k.posten.length === 1 ? 'post' : 'posten'}</small></div><div><b>${k.missies}</b><small>meldingen betaald</small></div></section>
-      ${leeg ? nothing : html`${seizoenregel(k, () => naarDeel('voortgang'))}${weekregel(k, () => naarDeel('voortgang'))}`}
-      ${les.length ? html`<section class="vak los2"><h2>Op opleiding</h2>${les.map((m) => html`<div class="doerij"><span>${m.naam}<small>${OPLEIDING[m.les!.spec].naam}</small></span><em>${klaarOm(m.les!.klaar)}</em></div>`)}</section>` : nothing}</div></div>`
+      ${wat.avond ?? nothing}${doen.length && !leeg ? html`<section class="vak los2"><h2>Nog te doen</h2>${doen.map(([t, f]) => html`<button class="doerij" @click=${klik(f)}>${t}${ic.verder}</button>`)}</section>` : nothing}
+      ${les.length ? html`<section class="vak los2"><h2>Op opleiding</h2>${les.map((m) => html`<div class="doerij"><span>${m.naam}<small>${OPLEIDING[m.les!.spec].naam}</small></span><em>${klaarOm(m.les!.klaar)}</em></div>`)}</section>` : nothing}</div><div>${leeg ? nothing : html`${seizoenregel(k, () => naarDeel('voortgang'))}${weekregel(k, () => naarDeel('voortgang'))}${vlootvak(k)}`}${b.length && !leeg ? html`<section class="vak los2"><h2>Je laatste dienst</h2><div class="doerij"><span>Gemiddeld cijfer<small>Je beste is een ${getal(Math.max(...b.map((x) => x.gem)))}</small></span><em class="cijfer ${cijferKlas(b[b.length - 1].gem)}">${getal(b[b.length - 1].gem)}</em></div></section>` : nothing}</div></div>`
         : deel === 'samen'
           ? html`<div class="overzicht">${wat.mee ? html`<div>${wat.mee}</div>` : nothing}<div>${ranglijstvak()}</div></div>`
           : deel === 'voortgang'
