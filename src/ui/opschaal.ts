@@ -182,13 +182,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2027-01-01c';
+export const NIEUWS = '2027-01-01d';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Sleep je indeling',
+    'Bij Indeling sleep je mensen naar een ander voertuig of een andere post, en voertuigen naar een andere post. Op een telefoon houd je eerst even vast.',
+  ],
   [
     'Specialisaties doen meer',
     'Maak je van een post een waterpost, natuurpost of snelwegpost, dan krijg je nu ook vaker zulke meldingen en gaat het werk daar sneller. Voor een waterpost tellen het strand en de zee nu ook mee.',

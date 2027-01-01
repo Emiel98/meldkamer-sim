@@ -35,6 +35,7 @@
 - Een nieuwe instantie krijgt teksten in `src/spel/instantie.ts` en minstens één melding in `EXTERNBIJ`. Bellen en chatten gebruiken dezelfde `geefInfo()`.
 - Vraagt een eenheid om hulp, geef dan naast `rol` ook `hulp` mee met alles wat hij vraagt. De knop bij het bericht kiest dat in één keer (`voorstelBij()`, tekst uit `kiesTekst()`).
 - Vraagt een eenheid om meer diensten tegelijk (`hulp`), dan ziet elke uitgifte met zo'n voertuig dat (`kanSturen()`, `portoVoor()`). `beantwoord()` houdt de vraag open met wat er nog mist, zodat bij samen spelen niemand iets misloopt.
+- Slepen in de indeling: wat er gebeurt, staat in `sleepActie()` (`src/spel/indelen.ts`), die elke stap eerst proefdraait met `doeKorps()`. Het slepen zelf (muis, vinger, meeschuiven) staat in `src/ui/slepen.ts`. Alles wat met slepen kan, moet ook met tikken kunnen.
 - Past een paneel niet op de wand, dan opent `naarScherm()` het groot (`nietAanDeWand()`). Een knop die ergens heen brengt, gebruikt dus altijd `naarScherm()`.
 - Eigen tekst aan bellers, eenheden en instanties krijgt na een of twee tellen antwoord in `stap()` (`zegtBeller()`, `noteert()`, `zegtEenheid()`); een bericht blijft nooit zonder antwoord.
 - Nieuwe voertuigen tijdens een dienst komen erbij via de actie `erbij`. Wat een speler verkoopt of verplaatst, rijdt die dienst nog mee.

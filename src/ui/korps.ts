@@ -19,6 +19,8 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { afstandM, type LL } from '../spel/gebied';
 import { DIENST, DIENSTEN, ROL, ROLDIENST, type Dienst, type Rol } from '../spel/eenheden';
+import { sleepActie, type Gepakt, type Sleepdoel } from '../spel/indelen';
+import { zetSlepen, type Keuring } from './slepen';
 import { dienstAan, dienstBij, dienstenAan, doetNiet, eigenenAan, ELKE, ELKENAAM } from '../spel/dienstaan';
 import { isEigen, EIGEN, type Eigen, EIGENEN, eigenMens, eigenPost, zetEigen } from '../spel/diensten';
 import { VAART } from '../spel/sim';
@@ -1773,26 +1775,45 @@ function plekken(k: Korps, w: Wagen, bez: Map<string, Bezet>): TemplateResult {
         st.zitNu = nu;
         st.wagen = st.mens = st.fout = st.goed = '';
       });
-  return html`<div class="plekken">${zit.map((m) => html`<button class="plek" ?disabled=${!!w.oefen} aria-label="${m.naam} rijdt op ${w.id}, tik om te wijzigen" @click=${kies(m.id)}><i class="hoofd ${mensKlas(m)}">${m.naam[0]}</i><span>${m.naam}<small>${w.oefen ? 'Oefent nog' : m.wagen === w.id ? 'Vaste plek' : 'Vanzelf'}${m.spec.length ? `, ${m.spec.map((s) => klein(OPLEIDING[s].titel)).join(', ')}` : ''}</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.bemand - zit.length) }, () => html`<button class="plek leeg" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Vrije plek<small>Kies iemand</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.plek - Math.max(x.bemand, zit.length)) }, () => html`<button class="plek leeg extra" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Extra plek<small>Hoeft niet</small></span></button>`)}</div>`;
+  return html`<div class="plekken">${zit.map((m) => html`<button class="plek" data-sleepmens=${m.id} data-naam=${m.naam} ?disabled=${!!w.oefen} aria-label="${m.naam} rijdt op ${w.id}, tik om te wijzigen" @click=${kies(m.id)}><i class="hoofd ${mensKlas(m)}">${m.naam[0]}</i><span>${m.naam}<small>${w.oefen ? 'Oefent nog' : m.wagen === w.id ? 'Vaste plek' : 'Vanzelf'}${m.spec.length ? `, ${m.spec.map((s) => klein(OPLEIDING[s].titel)).join(', ')}` : ''}</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.bemand - zit.length) }, () => html`<button class="plek leeg" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Vrije plek<small>Kies iemand</small></span></button>`)}${Array.from({ length: w.oefen ? 0 : Math.max(0, x.plek - Math.max(x.bemand, zit.length)) }, () => html`<button class="plek leeg extra" @click=${kies('')}><i class="hoofd">${ic.plus}</i><span>Extra plek<small>Hoeft niet</small></span></button>`)}</div>`;
 }
+/** Slepen in de indeling: dezelfde regels als tikken, en de reden staat erbij als iets niet kan. */
+const sleepregie = {
+  keur: (wat: Gepakt, doel: Sleepdoel): Keuring => {
+    const k = korpsNu();
+    if (!k || !nl || st.bezig) return null;
+    const r = sleepActie(k, nl, wat, doel);
+    return r && ('fout' in r ? { kan: false, tekst: r.fout } : { kan: true, tekst: r.kort });
+  },
+  los: (wat: Gepakt, doel: Sleepdoel): void => {
+    const k = korpsNu(),
+      r = k && nl && !st.bezig ? sleepActie(k, nl, wat, doel) : null;
+    if (!r) return;
+    if (!('fout' in r)) return void stuur(r.a, r.goed);
+    st.fout = r.fout;
+    st.goed = '';
+    ververs();
+  },
+};
 function indeeltab(k: Korps, n: Nederland): TemplateResult {
+  zetSlepen(sleepregie);
   const eigenen = eigenenAan().filter((e) => kent(k, e) || postOpen(e)),
     eigen = eigenNu(eigenen),
     l = postenVoor(k, n, st.d, eigen),
     bez = bemanning(k),
     rijdt = new Set(k.wagens.flatMap((w) => zitOp(k, w, bez).map((m) => m.id)));
-  return html`<div class="tabkop"><h2>Indeling</h2></div>${dienstkeuze(() => 0, eigenen)}<p class="in2">Kies zelf wie waar rijdt en op welke post een voertuig staat. Doe je niets, dan verdeelt het spel je mensen. Verplaats je een voertuig, dan verhuist de bemanning mee.</p>${eigen && !l.length ? geenEigenPost(eigen) : nothing}
+  return html`<div class="tabkop"><h2>Indeling</h2></div>${dienstkeuze(() => 0, eigenen)}<p class="in2">Kies zelf wie waar rijdt en op welke post een voertuig staat. Doe je niets, dan verdeelt het spel je mensen. Verplaats je een voertuig, dan verhuist de bemanning mee.</p><p class="in2 klein">Sleep iemand naar een plek, een ander voertuig of een andere post. Een voertuig sleep je naar een andere post. Op een telefoon houd je eerst even vast. Tikken kan ook.</p>${eigen && !l.length ? geenEigenPost(eigen) : nothing}
     ${l.map((p) => {
       const hier = k.wagens.filter((x) => x.post === p.id),
         w = hier.filter((x) => eigenType(x.type) === eigen),
         los = k.mensen.filter((m) => m.post === p.id && !rijdt.has(m.id));
-      return html`<section class="vak los2"><h2 class="d ${postKlas(p)}">${p.naam}<span>${p.plaats}</span></h2>
+      return html`<section class="vak los2" data-opost=${p.id}><h2 class="d ${postKlas(p)}">${p.naam}<span>${p.plaats}</span></h2>
       ${w.map((x) => {
         const b = bez.get(x.id)!,
           mag = k.posten
             .map((q) => n.opPost.get(q)!)
             .filter((q) => q.id === x.post || (magOp(x, q.soort) && kanLanden(k, x, q.id) && !postVol(k, q)));
-        return html`<div class="indeel"><div class="wagenkop">${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${klein(HANG[x.hang].naam)}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(x)}</small></span>${
+        return html`<div class="indeel" data-owagen=${x.id}><div class="wagenkop" data-sleepwagen=${x.id} data-naam=${x.id}>${tekening(x.rol, x.type)}<span><b>${x.id}</b> ${wagenNaam(x)}${x.hang ? ` met ${klein(HANG[x.hang].naam)}` : ''}<small class=${b.mist ? 'mist' : 'klaar'}>${b.mist || klaarTekst(x)}</small></span>${
           mag.length > 1
             ? html`<label>Staat op<select .value=${live(x.post)} ?disabled=${st.bezig} @change=${(e: Event) => {
                 const q = (e.target as HTMLSelectElement).value;
@@ -1805,7 +1826,7 @@ function indeeltab(k: Korps, n: Nederland): TemplateResult {
         los.length
           ? html`<h3 class="tussenkop">Niet op een voertuig</h3><div class="plekken">${los.map(
               (m) =>
-                html`<button class="plek" @click=${klik(() => {
+                html`<button class="plek" data-sleepmens=${m.id} data-naam=${m.naam} @click=${klik(() => {
                   st.mens = m.id;
                   st.fout = '';
                 })}><i class="hoofd ${mensKlas(m)}">${m.naam[0]}</i><span>${m.naam}<small>${m.les ? `Op opleiding, ${klaarOm(m.les.klaar)}` : m.wagen === '-' ? 'Op reserve' : 'Vrij'}</small></span></button>`,

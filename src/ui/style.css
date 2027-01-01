@@ -4981,7 +4981,7 @@ img.wagen {
 }
 .plekken {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 8px;
 }
 .plek {
@@ -5002,6 +5002,48 @@ img.wagen {
   display: block;
   color: var(--s);
   font-size: 13px;
+}
+.korpsin [data-sleepmens],
+.korpsin [data-sleepwagen] {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.opgepakt {
+  opacity: 0.45;
+}
+body.sleept,
+body.sleept * {
+  cursor: grabbing !important;
+}
+.sleepgoed {
+  outline: 3px solid #5fd38a;
+  outline-offset: -3px;
+}
+.sleepfout {
+  outline: 3px solid #ff7a6b;
+  outline-offset: -3px;
+}
+.sleepbeeld {
+  position: fixed;
+  z-index: 999;
+  top: 0;
+  left: 0;
+  max-width: 260px;
+  padding: 8px 12px;
+  pointer-events: none;
+  color: #fff;
+  background: #1d6b3f;
+  border: 1px solid #fff;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+}
+.sleepbeeld.nee {
+  background: #9b2c20;
+}
+.sleepbeeld b,
+.sleepbeeld small {
+  display: block;
 }
 .plek.leeg {
   border-style: dashed;
