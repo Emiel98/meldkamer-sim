@@ -111,7 +111,7 @@ export const ROLVRAAG: Record<Rol, string> = {
   GS: 'een verkenner gevaarlijke stoffen',
 };
 export const EXTRA: Record<Extra, { naam: string; vraag: string; dienst: Dienst }> = {
-  KM: { naam: 'Marechaussee', vraag: 'marechaussee of politie', dienst: 'po' },
+  KM: { naam: 'Marechaussee', vraag: 'een eenheid van de marechaussee', dienst: 'po' },
   ST: { naam: 'Technische redding', vraag: 'een team technische redding (STH)', dienst: 'br' },
   US: { naam: 'Zoeken en redden', vraag: 'een zoek- en reddingsteam (USAR)', dienst: 'br' },
   RW: { naam: 'Weginspecteur', vraag: 'een weginspecteur van Rijkswaterstaat', dienst: 'po' },

@@ -2897,10 +2897,10 @@ a.knop {
 .k-post b {
   --d: #3d5160;
   position: absolute;
-  left: -6px;
-  top: -6px;
-  width: 12px;
-  height: 12px;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
   display: grid;
   place-items: center;
   background: var(--d);
@@ -2912,7 +2912,7 @@ a.knop {
     0 2px 4px #0006;
 }
 .k-post.naast {
-  margin-left: -14px !important;
+  margin-left: -20px !important;
 }
 .kleinkaart .k-post.naast {
   margin-left: -10px !important;
@@ -2921,7 +2921,7 @@ a.knop {
 .k-post b::after {
   content: '';
   position: absolute;
-  inset: -12px;
+  inset: -9px;
 }
 .kleinkaart .k-post b::after {
   display: none;
@@ -2948,23 +2948,23 @@ a.knop {
   outline-offset: 1px;
 }
 .k-post b svg {
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
 }
 .k-post i {
   position: absolute;
-  left: 3px;
-  top: -12px;
-  min-width: 10px;
-  height: 10px;
-  padding: 0 2px;
+  left: 4px;
+  top: -15px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
   box-sizing: border-box;
-  border-radius: 5px;
+  border-radius: 7px;
   background: #101d29;
   color: #fff;
   border: 0;
   font:
-    700 8.5px/10px 'IBM Plex Sans',
+    700 10px/13px 'IBM Plex Sans',
     sans-serif;
   text-align: center;
 }
@@ -9561,4 +9561,17 @@ html main.gsm.inc .iprio .prio button:hover {
   .mon .kopknoppen.drie .woord {
     display: none;
   }
+}
+
+/* Kaart van het korps: kleine tekens, zodat posten dicht bij elkaar los te zien zijn. Je hoeft niet precies te mikken. */
+.m-merk:is(.mijn, .basis, .rijdt, .lesplaats) b {
+  scale: 0.5;
+}
+.m-merk:is(.mijn, .lesplaats) b > i {
+  scale: 1.35;
+}
+.m-merk:is(.mijn, .rijdt, .lesplaats) > div::before {
+  content: '';
+  position: absolute;
+  inset: -15px;
 }

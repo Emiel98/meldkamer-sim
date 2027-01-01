@@ -55,8 +55,8 @@ export const deeltDienst = (s: Spel, taken: Taak[]): boolean => {
 /** Gaat dit incident over jouw dienst? Alles waar jij iemand heen stuurde, waar je om gevraagd wordt, of waar jouw dienst bij de soort hoort. Weet niemand de soort nog, dan zie je het ook. */
 export function voorMij(s: Spel, i: Incident, zelf: Taak[]): boolean {
   if (!i.soort) return true;
-  // Politie en marechaussee doen hetzelfde werk.
-  const taken: Taak[] = zelf.includes('po') || zelf.includes('km') ? [...zelf, 'po', 'km'] : zelf;
+  // De marechaussee mag ook politiemeldingen doen. Andersom niet.
+  const taken: Taak[] = zelf.includes('km') ? [...zelf, 'po'] : zelf;
   const mijn = (id: string): boolean => taken.includes(groepVan(vast(id)));
   if ([...i.eenheden, ...i.ingezet, ...i.keuze].some(mijn) || wachtOp(s, i).some((e) => mijn(e.id))) return true;
   if (s.porto.some((p) => p.incident === i.id && p.vraag && p.antwoord === undefined && portoVoor(p, taken)))

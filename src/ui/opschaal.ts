@@ -182,7 +182,7 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2027-01-01e';
+export const NIEUWS = '2027-01-01f';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
@@ -195,7 +195,7 @@ export const NIEUW: [string, string][] = [
   ],
   [
     'Politie, marechaussee en arrestantenbus',
-    'Politie en marechaussee kunnen nu hetzelfde werk doen, dus het maakt niet uit wie je stuurt. De arrestantenbus haalt alleen nog verdachten op en gaat niet mee naar andere meldingen.',
+    'De marechaussee mag ook politiemeldingen doen. Meldingen voor de marechaussee zelf doet de politie niet. De arrestantenbus haalt alleen nog verdachten op en gaat niet mee naar andere meldingen.',
   ],
   [
     'Met acht spelers, en alleen jouw dienst',

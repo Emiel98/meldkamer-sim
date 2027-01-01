@@ -21,9 +21,8 @@ export const metEn = (l: string[]): string =>
   l.length > 1 ? `${l.slice(0, -1).join(', ')} en ${l[l.length - 1]}` : (l[0] ?? '');
 const sleutel = (x: Nodig): string =>
   x.rol[0] === 'KM' ? 'KM' : x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join();
-/** Wie dit werk ook mag doen. Waar de marechaussee nodig is, mag de politie ook heen; andersom telt elk voertuig van de marechaussee al als politie. */
-export const metVervanger = (r: Nodigrol, politie = true): Nodigrol[] =>
-  r === 'KM' ? ['KM', 'NH'] : r === 'NH' && politie ? ['NH', 'VK'] : [r];
+/** Wie dit werk mag doen. De marechaussee telt al als politie, dus die mag overal heen waar politie nodig is. Andersom niet. */
+export const metVervanger = (r: Nodigrol, politie = true): Nodigrol[] => (r === 'NH' && politie ? ['NH', 'VK'] : [r]);
 /** Waar een regel vooral om vraagt. */
 export const hoofdrol = (x: Nodig): Nodigrol => (x.rol[0] === 'KM' ? 'KM' : x.rol.includes('NH') ? 'NH' : x.rol[0]);
 /** Hoeveel er van elk voertuig bij komt, als `eerst` er al is. */

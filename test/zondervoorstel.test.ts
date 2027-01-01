@@ -1,3 +1,5 @@
+import { rollenVan } from '../src/spel/meenemen';
+import { isKmar } from '../src/spel/uitvoering';
 import { describe, expect, it } from 'vitest';
 import { vast } from '../src/spel/eenheden';
 import { adressen } from '../src/spel/gebied';
@@ -18,7 +20,6 @@ import {
   zaakVan,
   type Spel,
 } from '../src/spel/sim';
-import type { Taak } from '../src/spel/taken';
 
 const R: Routes = (a, b) => schat(a, b);
 const loop = (s: Spel, t: number, klaar?: () => boolean): void => {
@@ -81,16 +82,18 @@ describe('zonder voorstel van het spel', () => {
 });
 
 describe('politie en marechaussee', () => {
-  it('kunnen voor elkaar gaan', () => {
-    const km = [{ rol: metVervanger('KM'), n: 1 }];
-    expect(tekort(km, ['NH'])).toEqual([]);
-    expect(tekort(km, ['KM'])).toEqual([]);
-    // Eén politieauto telt niet voor allebei.
-    expect(tekort([...km, { rol: ['NH'], n: 1 }], ['NH'])).toHaveLength(1);
+  it('de marechaussee mag politiewerk doen, maar andersom niet', () => {
+    const km = KMKAMER.eenheden.find((v) => isKmar(v))!,
+      politie = KMKAMER.eenheden.find((v) => v.rol === 'NH' && !v.type)!;
+    expect(tekort([{ rol: metVervanger('NH'), n: 1 }], rollenVan(km))).toEqual([]);
+    expect(tekort([{ rol: metVervanger('KM'), n: 1 }], rollenVan(km))).toEqual([]);
+    expect(tekort([{ rol: metVervanger('KM'), n: 1 }], rollenVan(politie))).toHaveLength(1);
   });
-  it('zien elkaars vraag om hulp', () => {
-    for (const rol of [metVervanger('KM'), metVervanger('NH')])
-      for (const t of ['po', 'km'] as Taak[]) expect(kanSturen({ rol }, [t])).toBe(true);
+  it('de marechaussee ziet een vraag om politie, maar andersom niet', () => {
+    expect(kanSturen({ rol: metVervanger('NH') }, ['km'])).toBe(true);
+    expect(kanSturen({ rol: metVervanger('NH') }, ['po'])).toBe(true);
+    expect(kanSturen({ rol: metVervanger('KM') }, ['km'])).toBe(true);
+    expect(kanSturen({ rol: metVervanger('KM') }, ['po'])).toBe(false);
     expect(kanSturen({ rol: ['TS'] }, ['po', 'km'])).toBe(false);
   });
 });
@@ -135,9 +138,13 @@ describe('alleen mijn dienst in de lijst', () => {
     expect(voorMij(s, val, ['br'])).toBe(false);
     expect(voorMij(s, brand, ['br'])).toBe(true);
     expect(voorMij(s, leeg, ['br'])).toBe(true);
-    // Politie en marechaussee zien hetzelfde.
-    const ruzie = maak('vechten');
-    expect(voorMij(s, ruzie, ['km'])).toBe(voorMij(s, ruzie, ['po']));
+    // De marechaussee ziet ook politiemeldingen, maar andersom niet.
+    const ruzie = maak('vechten'),
+      grens = maak('kmgrens');
+    expect(voorMij(s, ruzie, ['km'])).toBe(true);
+    expect(voorMij(s, ruzie, ['po'])).toBe(true);
+    expect(voorMij(s, grens, ['km'])).toBe(true);
+    expect(voorMij(s, grens, ['po'])).toBe(false);
     s.porto.push({
       id: 'q',
       eenheid: s.eenheden[0].id,

@@ -62,7 +62,7 @@ export interface Keus {
 }
 
 /** Heb je een soort voertuig niet, of is er geen vrij, dan doet een ander het ook. */
-export const VERVANGT: Partial<Record<Nodigrol, Nodigrol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH', KM: 'NH' };
+export const VERVANGT: Partial<Record<Nodigrol, Nodigrol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
 
 /** Voor hoeveel voertuigen van deze soort dit voertuig telt. */
 const telt = (id: string, rol: Nodigrol): number => rollenVan(vast(id)).filter((x) => x === rol).length;
