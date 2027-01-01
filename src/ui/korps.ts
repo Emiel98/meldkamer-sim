@@ -1255,7 +1255,7 @@ function uitbreidvak(k: Korps, p: Post): TemplateResult | typeof nothing {
       top = trapMax(d),
       b = bouwPrijs(k, p.id, d),
       nee = bouwMist(k, p, d);
-    return html`<article><div><b>${BOUWBIJ[p.soort][d]}</b><em>${al} van ${top}</em></div><p>${al ? `${doetTekst(d, al)}.` : d === 'stal' ? `${doetTekst(d, 0)}.` : BOUWUITLEG[d]}${al < top ? html`<small>Hierna: ${doetTekst(d, al + 1).replace(/^./, (c) => c.toLowerCase())}</small>` : nothing}</p>${
+    return html`<article><div><b>${BOUWBIJ[p.soort][d]}</b><em>Stap ${al} van ${top}</em></div><p>${d === 'cel' ? html`<b>Nu ${klein(doetTekst(d, al))}.</b> ${BOUWUITLEG[d]}` : al ? `${doetTekst(d, al)}.` : d === 'stal' ? `${doetTekst(d, 0)}.` : BOUWUITLEG[d]}${al < top ? html`<small>Hierna: ${doetTekst(d, al + 1).replace(/^./, (c) => c.toLowerCase())}</small>` : nothing}</p>${
       al >= top
         ? html`<p class="goed">Helemaal uitgebreid.</p>`
         : html`<button class="knop ${!nee && k.geld >= b ? 'groen' : ''}" ?disabled=${st.bezig || !!nee || k.geld < b} @click=${() => stuur({ d: 'bouw', id: p.id, deel: d }, `De bouw is begonnen: ${klein(BOUWBIJ[p.soort][d]!)} op ${p.naam}.`)}><span>Bouw${b ? ` voor ${euro(b)}` : ' gratis'}</span><small>${duur(trapTijd(d, al) * 60)}</small></button>`

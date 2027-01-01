@@ -67,7 +67,9 @@ export function doetTekst(d: Bouwdeel, n: number): string {
     case 'stal':
       return `Plek voor ${plus().postPlek + n * plus().stalPlek} voertuigen`;
     case 'cel':
-      return n ? `${n * plus().celBij} extra cellen voor verdachten` : 'Geen extra cellen';
+      return ((c) => (c === 1 ? 'Eén cel op dit bureau' : `${c} cellen op dit bureau`))(
+        plus().celAantal + n * plus().celBij,
+      );
     case 'uitruk':
       return n ? `Voertuigen vertrekken ${procentVan(d, n)}% sneller` : 'Voertuigen vertrekken sneller';
     case 'beurt':

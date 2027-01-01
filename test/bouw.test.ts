@@ -72,6 +72,11 @@ function rijk(): Korps {
 const op = (k: Korps, soort: Postsoort): string => k.posten.find((id) => NL.opPost.get(id)!.soort === soort)!;
 
 describe('posten uitbreiden', () => {
+  it('zegt hoeveel cellen er in totaal zijn', () => {
+    met({ celAantal: 4, celBij: 2 });
+    expect(doetTekst('cel', 0)).toBe('4 cellen op dit bureau');
+    expect(doetTekst('cel', 1)).toBe('6 cellen op dit bureau');
+  });
   it('elke soort post kan iets, en elke tekst klopt', () => {
     for (const s of Object.keys(BOUWBIJ) as Postsoort[]) {
       expect(delenBij(s).length, s).toBeGreaterThanOrEqual(2);
