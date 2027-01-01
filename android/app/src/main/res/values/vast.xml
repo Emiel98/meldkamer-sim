@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="naam">Meldkamer</string>
+    <color name="achter">#0b1620</color>
+    <color name="icoonachter">#16283a</color>
+    <style name="Spel" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/achter</item>
+        <item name="android:statusBarColor">@color/achter</item>
+        <item name="android:navigationBarColor">@color/achter</item>
+        <item name="android:colorAccent">#4f9dff</item>
+    </style>
+</resources>

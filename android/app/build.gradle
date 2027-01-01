@@ -1,0 +1,64 @@
+plugins { id 'com.android.application' }
+
+/** De server voor account, samen spelen en routes. Voor een proef: -Pserver=een.ander.adres */
+def server = findProperty('server') ?: 'meldkamer-sim.planningb.workers.dev'
+def pakket = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+/** De sleutel staat nooit in de repo, zie android/README.md. */
+def sleutel = new Properties()
+def sleutelbestand = file(System.getenv('MELDKAMER_SLEUTEL') ?: '../sleutel.properties')
+if (sleutelbestand.exists()) sleutelbestand.withInputStream { sleutel.load(it) }
+
+android {
+    namespace 'dev.workers.planningb.meldkamer'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.workers.planningb.meldkamer'
+        minSdk 26
+        targetSdk 34
+        // Uren sinds 2020: elke nieuwe versie heeft een hoger nummer, anders wil Android hem niet installeren.
+        versionCode((int) ((System.currentTimeMillis() - 1577836800000L) / 3600000L))
+        versionName pakket.version
+        resValue 'string', 'server', server
+    }
+    signingConfigs {
+        uitgave {
+            if (!sleutel.isEmpty()) {
+                storeFile new File(sleutelbestand.parentFile, sleutel.getProperty('bestand'))
+                storePassword sleutel.getProperty('wachtwoord')
+                keyAlias sleutel.getProperty('naam')
+                keyPassword sleutel.getProperty('wachtwoord')
+                enableV3Signing true
+            }
+        }
+    }
+    buildTypes {
+        release { signingConfig sleutel.isEmpty() ? null : signingConfigs.uitgave }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources { noCompress += ['bin', 'woff', 'woff2'] }
+    lint { checkReleaseBuilds false }
+}
+
+/** Het gebouwde spel gaat in zijn geheel mee. De adreslijsten leest alleen de server, dus die blijven thuis. */
+abstract class Spel extends Sync {
+    @OutputDirectory abstract DirectoryProperty getUit()
+}
+def spel = tasks.register('spel', Spel) {
+    uit = layout.buildDirectory.dir('spel')
+    from('../../dist') {
+        into 'web'
+        exclude 'adres/**', 'sw.js', 'deel.jpg', '_headers'
+    }
+    // Het inpakken slaat namen met een streep vooraan soms over.
+    from('../../dist/_headers') { rename { 'koppen.txt' } }
+    into uit
+    doFirst {
+        if (!file('../../dist/index.html').exists()) throw new GradleException('Draai eerst npm run build.')
+    }
+}
+androidComponents {
+    onVariants(selector().all()) { v -> v.sources.assets.addGeneratedSourceDirectory(spel, { it.uit }) }
+}

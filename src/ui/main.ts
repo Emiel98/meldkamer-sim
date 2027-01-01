@@ -24,6 +24,7 @@ import { ic } from './icons';
 import { vast } from '../spel/eenheden';
 import { incidenten, inzetlijst, sluitvenster, uitlegvenster } from './incident';
 import { instellingen, layoutkeuze, schermenvenster, stopvenster, vraagStop, vraagtLayout } from './instel';
+import { APP } from './app';
 import { beginStemmen, proefzin, STEMMB, stemmen } from './spraak';
 import { kaart, tekenKaart } from './kaartscherm';
 import { opRoute, routes } from './net';
@@ -149,7 +150,7 @@ function hintbalk(x: Spel): TemplateResult {
   if (allesVol(x) && !metStappen() && !vol && !wachtrij(x).length)
     return html`<div class="hint" role="status">Al je diensten hebben het druk. Een nieuwe melding komt pas als er iets klaar is.</div>`;
   if (HOOFD && !keur.stem && stemmen.stand === 'uit' && !vol)
-    return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. Eén keer ${STEMMB} MB ophalen.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Nieuw: bellers en eenheden met een natuurlijke stem. ${APP ? 'Ze zitten al in de app.' : `Eén keer ${STEMMB} MB ophalen.`}</span><button @click=${() => {
       ui.venster = 'instel';
       ui.instelTab = 'jij';
       ververs();

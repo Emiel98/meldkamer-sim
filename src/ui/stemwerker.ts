@@ -17,7 +17,7 @@ interface Ort {
   Tensor: new (t: string, d: unknown, s: number[]) => Tensor;
 }
 export type NaarStem =
-  | { t: 'laad' }
+  | { t: 'laad'; /** zit al in de app */ bij?: boolean }
   | { t: 'zeg'; id: string; stukken: string[]; a: number; b: number; f: number; tempo: number }
   | { t: 'stop'; id: string }
   | { t: 'eerst'; id: string };
@@ -64,12 +64,13 @@ let ort: Ort,
   stappen = 8,
   laden: Promise<void> | null = null,
   bezig = false,
+  alBij = false,
   huidig = '';
 const rij: Extract<NaarStem, { t: 'zeg' }>[] = [];
 
 /** Haalt een bestand op, of leest het uit de bewaarplek van de browser. */
 async function haal(pad: string, meld: (n: number) => void): Promise<Uint8Array> {
-  const kast = await caches.open(KAST).catch(() => null),
+  const kast = alBij ? null : await caches.open(KAST).catch(() => null),
     al = await kast?.match(pad);
   if (al) {
     const b = new Uint8Array(await al.arrayBuffer());
@@ -273,13 +274,15 @@ async function werk(): Promise<void> {
 const gestopt = new Set<string>();
 w.onmessage = (e) => {
   const d = e.data;
-  if (d.t === 'laad')
+  if (d.t === 'laad') {
+    alBij = !!d.bij;
     laden ??= laad()
       .then(werk)
       .catch((x: unknown) => {
         laden = null;
         w.postMessage({ t: 'fout', tekst: x instanceof Error ? x.message : String(x) });
       });
+  }
   if (d.t === 'zeg') {
     rij.push(d);
     void werk();

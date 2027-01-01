@@ -23,10 +23,10 @@ const Soort = ((): (new () => Luisteraar) | undefined => {
 export const kanPraten = !!Soort;
 const FOUT: Record<string, string> = {
   'not-allowed': 'De microfoon mag niet worden gebruikt. Geef toestemming, of typ wat je wilt zeggen.',
-  'service-not-allowed': 'Deze browser staat praten hier niet toe. Typ wat je wilt zeggen.',
+  'service-not-allowed': 'Dit toestel staat praten niet toe. Typ wat je wilt zeggen.',
   'audio-capture': 'Er is geen microfoon gevonden. Typ wat je wilt zeggen.',
-  network: 'Praten lukt nu niet, omdat de browser geen verbinding krijgt. Typ wat je wilt zeggen.',
-  'language-not-supported': 'Deze browser verstaat geen Nederlands. Typ wat je wilt zeggen.',
+  network: 'Praten lukt nu niet, omdat er geen verbinding is. Typ wat je wilt zeggen.',
+  'language-not-supported': 'Dit toestel verstaat geen Nederlands. Typ wat je wilt zeggen.',
 };
 /** Voegt samen wat de browser hoorde. Op Android komt dezelfde zin soms een paar keer, steeds iets langer. */
 export function samen(l: string[]): string {
@@ -44,7 +44,7 @@ export class Opname {
   private fout = '';
   private af: Promise<void> = Promise.resolve();
   begin(): void {
-    if (!Soort) throw new Error('Deze browser kan niet meeluisteren. Typ wat je wilt zeggen.');
+    if (!Soort) throw new Error('Dit toestel kan niet meeluisteren. Typ wat je wilt zeggen.');
     this.l?.abort();
     const l = (this.l = new Soort());
     this.tekst = this.fout = '';

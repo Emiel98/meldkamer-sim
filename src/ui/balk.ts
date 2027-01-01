@@ -1,3 +1,4 @@
+import { APP } from './app';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { HOOGSTE } from '../spel/premium';
 import { dagNu, klok, punten, VAART, wachtrij, type Spel } from '../spel/sim';
@@ -66,10 +67,14 @@ export function knoppen(x: Spel): TemplateResult {
         ? html`<button class="knop alleenbreed" aria-label="Wissel van layout" title=${opWerkplek() ? 'Speel op één scherm, zoals klassiek' : 'Speel op de werkplek, zoals in een meldkamer'} @click=${() => kiesLayout(opWerkplek() ? 'klassiek' : 'werkplek')}>${ic.layout}</button><button class="knop ${samen.code && samen.verbonden ? 'live' : ''}" aria-label="Samen spelen" title="Samen spelen" @click=${() => {
             ui.venster = 'samen';
             ververs();
-          }}>${ic.mensen}${samen.leden.length > 1 ? html`<span class="tekst">${samen.leden.length}</span>` : nothing}</button><button class="knop alleenbreed" aria-label="Schermen verdelen" title="Schermen verdelen" @click=${() => {
-            ui.venster = 'schermen';
-            ververs();
-          }}>${ic.schermen}</button>${paneelknop()}<button class="knop" aria-label="Instellingen" title="Instellingen" @click=${() => {
+          }}>${ic.mensen}${samen.leden.length > 1 ? html`<span class="tekst">${samen.leden.length}</span>` : nothing}</button>${
+            APP
+              ? nothing
+              : html`<button class="knop alleenbreed" aria-label="Schermen verdelen" title="Schermen verdelen" @click=${() => {
+                  ui.venster = 'schermen';
+                  ververs();
+                }}>${ic.schermen}</button>`
+          }${paneelknop()}<button class="knop" aria-label="Instellingen" title="Instellingen" @click=${() => {
             ui.venster = 'instel';
             ververs();
           }}>${ic.meer}</button>`

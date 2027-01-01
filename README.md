@@ -60,6 +60,10 @@ npm run ci:build   # controle, tests en bouwen
 
 Elke push naar `main` gaat direct online.
 
+## Android-app
+
+In `android` staat een app voor Android waar het hele spel in zit, met de stemmen erbij. Je account, korps en samen spelen lopen via dezelfde server, dus je hebt internet nodig. Bouwen en ondertekenen staat in `android/README.md`.
+
 ## Beheer
 
 Op `/beheer` staan onder meer deze onderdelen:

@@ -6,6 +6,7 @@ import { EINDELOOS, klok, looptAf, perUurNu, VAART, type Spel } from '../spel/si
 import { eersteDienstKlaar } from '../spel/account';
 import { accountregel, mijnBoek, pinblok } from './account';
 import * as geluid from './geluid';
+import { APP } from './app';
 import { KLEIN, kiesStemsoort, STEMMB, stemmen, stemVoor, zeg, zwijg } from './spraak';
 import { GELUIDSOORT, haalGeluid, zetGeluid, type Geluidsoort } from './opslag';
 import { bewaarIndeling, drieSchermen, klaarMelden, openScherm, zetIndeling } from './regie';
@@ -113,7 +114,7 @@ export function stemkeuze(): TemplateResult {
     <button aria-pressed=${echt} @click=${() => {
       geluid.start();
       kiesStemsoort('echt');
-    }}><b>Natuurlijke stemmen</b><small>Iedereen klinkt anders: jong, oud, bang of boos. ${stemmen.stand === 'klaar' ? 'Ze staan klaar op dit toestel.' : `Eén keer ${STEMMB} MB ophalen${KLEIN ? ', liefst via wifi' : ''}.`}</small></button>
+    }}><b>Natuurlijke stemmen</b><small>Iedereen klinkt anders: jong, oud, bang of boos. ${stemmen.stand === 'klaar' ? 'Ze staan klaar op dit toestel.' : APP ? 'Ze zitten al in de app.' : `Eén keer ${STEMMB} MB ophalen${KLEIN ? ', liefst via wifi' : ''}.`}</small></button>
     <button aria-pressed=${keur.voorlezen && keur.stem === 'toestel'} @click=${() => kiesStemsoort('toestel')}><b>Stem van dit toestel</b><small>Meteen klaar, maar klinkt meer als een robot.</small></button>
     <button aria-pressed=${!keur.voorlezen} @click=${() => {
       keur.voorlezen = false;

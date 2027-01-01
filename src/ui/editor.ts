@@ -1,3 +1,4 @@
+import { bewaarBestand } from './app';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import L from 'leaflet';
@@ -563,9 +564,11 @@ function uitvoer(k: Kamer): void {
         ].join(';'),
       ),
     ].join('\n'),
-    a = document.createElement('a');
+    naam = `${slug(k.naam)}-eenheden.csv`;
+  if (bewaarBestand(naam, `\ufeff${t}`)) return;
+  const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([`\ufeff${t}`], { type: 'text/csv' }));
-  a.download = `${slug(k.naam)}-eenheden.csv`;
+  a.download = naam;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }

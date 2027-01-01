@@ -1,3 +1,5 @@
+// De brug van de app moet er zijn voordat de rest van het spel laadt.
+import './app';
 import { render } from 'lit-html';
 import './style.css';
 import { ACCOUNT, HOOFD, MERK, opTeken, ververs, zetLayout } from './basis';

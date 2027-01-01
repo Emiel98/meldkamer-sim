@@ -1,5 +1,6 @@
 import type { Gemoed } from '../spel/meldingen';
 import { kiesStem, menselijk, stukken, TOON, type Stem } from '../spel/uitspraak';
+import { APP } from './app';
 import * as geluid from './geluid';
 import type { NaarStem, VanStem } from './stemwerker';
 import { bewaarKeur, keur, ververs } from './staat';
@@ -94,7 +95,7 @@ export function laadStemmen(): void {
       }
     }
   };
-  naar({ t: 'laad' });
+  naar({ t: 'laad', bij: APP });
   ververs();
 }
 function mislukt(tekst: string): void {

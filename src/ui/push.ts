@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
+import { APP } from './app';
 import type { PushStand, Wil } from '../spel/bericht';
 import { uitgezet, vraag } from './account';
 import { samen, st, ui, ververs } from './staat';
@@ -92,7 +93,7 @@ export function pushkeuze(): TemplateResult {
     KAN
       ? html`<p>${p.aan ? 'Je krijgt berichten op dit toestel, ook als het spel dicht is.' : 'Krijg een bericht op dit toestel, ook als het spel dicht is.'}</p>
     <div class="opdrachten">${p.aan ? html`<button class="knop" ?disabled=${p.bezig} @click=${proef}>Stuur een proefbericht</button><button class="knop" ?disabled=${p.bezig} @click=${uit}>Zet uit op dit toestel</button>` : html`<button class="knop groen" ?disabled=${p.bezig} @click=${aan}>${p.bezig ? 'Even wachten' : 'Zet berichten aan'}</button>`}</div>`
-      : html`<p>${IOS ? 'Zet Meldkamer eerst op je beginscherm: tik op Deel en dan op Zet op beginscherm. Open het spel daarna vanaf je beginscherm.' : 'Deze browser kan geen berichten tonen. Probeer het met Chrome, Edge, Firefox of Samsung Internet.'}</p>`
+      : html`<p>${IOS ? 'Zet Meldkamer eerst op je beginscherm: tik op Deel en dan op Zet op beginscherm. Open het spel daarna vanaf je beginscherm.' : APP ? 'De app kan nog geen berichten tonen als hij dicht is. Dat werkt wel in een browser.' : 'Deze browser kan geen berichten tonen. Probeer het met Chrome, Edge, Firefox of Samsung Internet.'}</p>`
   }
     ${p.fout ? html`<p class="fout" role="alert">${p.fout}</p>` : nothing}${p.goed ? html`<p class="goed" role="status">${p.goed}</p>` : nothing}
     ${
