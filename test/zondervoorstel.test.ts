@@ -6,6 +6,7 @@ import { KMKAMER } from '../src/spel/kmproef';
 import { metVervanger } from '../src/spel/nodig';
 import { schat, type Routes } from '../src/spel/route';
 import {
+  ietsVrij,
   doe,
   incidentNu,
   kanSturen,
@@ -57,6 +58,8 @@ describe('zonder voorstel van het spel', () => {
     expect(p.tekst).toBe('Wij hebben hier nog een tankautospuit nodig.');
     expect(p.hulp).toEqual([{ rol: ['TS'], n: 1 }]);
     expect(s.zaken[i.zaak].mistOp).toBeDefined();
+    expect(ietsVrij(s, i, p, () => true)).toBe(true);
+    expect(ietsVrij(s, i, p, (id) => vast(id).rol === 'AMB')).toBe(false);
     doe(s, { d: 'voorstel', incident: i.id, rol: p.rol, bericht: p.id }, R);
     expect(i.keuze.map((x) => vast(x).rol)).toEqual(['TS']);
   });
@@ -132,6 +135,9 @@ describe('alleen mijn dienst in de lijst', () => {
     expect(voorMij(s, val, ['br'])).toBe(false);
     expect(voorMij(s, brand, ['br'])).toBe(true);
     expect(voorMij(s, leeg, ['br'])).toBe(true);
+    // Politie en marechaussee zien hetzelfde.
+    const ruzie = maak('vechten');
+    expect(voorMij(s, ruzie, ['km'])).toBe(voorMij(s, ruzie, ['po']));
     s.porto.push({
       id: 'q',
       eenheid: s.eenheden[0].id,

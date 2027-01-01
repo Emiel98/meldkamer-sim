@@ -45,6 +45,7 @@ import {
   tabsVan,
 } from './incident';
 import { snelVan } from '../spel/nummers';
+import { deeltDienst } from '../spel/incidentfilter';
 import { inLijst, lijstknoppen, lijstTelling } from './incidentvensters';
 import { belSnel, standVan } from './toestel';
 import { kaartvlak } from './kaartscherm';
@@ -124,7 +125,7 @@ function incidenten(x: Spel): TemplateResult {
           if (e.key === 'Enter') kies(i)();
         }}><td>${i.prio ?? '?'}</td><td><b>${i.soort ? soort(i.soort).naam : 'Soort onbekend'}</b></td><td title=${waarTekst(i)}>${waarTekst(i)}</td><td>${klok(x, i.gemaakt, false)}</td><td title=${toestand(x, i)}>${toestand(x, i).replace(/^Wacht op .*?(?=, ±|$)/, 'Wacht')}${minibalk(x, i)}</td><td>${rijdt(x, i)}</td></tr>`,
     )}</tbody></table>${l.length ? nothing : html`<p class="leeg">Er staan geen incidenten open.</p>`}</div>`,
-    html`${lijstTelling(x, l.length) ? `${lijstTelling(x, l.length)} open` : ''}${lijstknoppen(x)}`,
+    html`${lijstTelling(x, l.length) ? `${lijstTelling(x, l.length)}${deeltDienst(x, mijnTaken(x)) ? '' : ' open'}` : ''}${lijstknoppen(x)}`,
   );
 }
 function rechtsboven(x: Spel): TemplateResult {

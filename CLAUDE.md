@@ -40,7 +40,8 @@
 - De eerste eenheid ter plaatse vraagt meteen om alles wat nog moet komen en niet al rijdt (`zegWatMist()` in `src/spel/sim/stap.ts`, `mistOp` in `Zaak`), ook als hij zelf niets kan doen. Vanaf dat moment telt de tijd voor het cijfer en voor erger worden.
 - Politie en marechaussee zijn uitwisselbaar: `metVervanger()` in `src/spel/nodig.ts` maakt van `KM` ook `NH`, en een voertuig van de marechaussee telt al als politie. Maak een lijst met wat nodig is dus altijd met die functie. Meldingen voor de marechaussee komen nog steeds alleen bij wie een eigen voertuig van de marechaussee heeft.
 - Een arrestantenbus (`AB`) haalt alleen verdachten op. Of hij heen mag, zegt `magHeen()`; tel voor een melding met `werkVan()` en niet met `rollenVan()`, anders telt hij als politie.
-- De lijst met incidenten kan alleen je eigen dienst tonen (`voorMij()` in `src/spel/incidentfilter.ts`, `keur.mijnInc`). Wat om jou vraagt, staat er altijd bij.
+- De lijst met incidenten kan alleen je eigen dienst tonen (`voorMij()` in `src/spel/incidentfilter.ts`, `keur.mijnInc`). Wat om jou vraagt, staat er altijd bij. Politie en marechaussee zien daar elkaars incidenten.
+- Heeft wie kijkt niemand vrij voor een vraag om hulp, dan staat dat op de knop (`ietsVrij()`), zodat een tik nooit stil niets doet.
 - Past een paneel niet op de wand, dan opent `naarScherm()` het groot (`nietAanDeWand()`). Een knop die ergens heen brengt, gebruikt dus altijd `naarScherm()`.
 - Eigen tekst aan bellers, eenheden en instanties krijgt na een of twee tellen antwoord in `stap()` (`zegtBeller()`, `noteert()`, `zegtEenheid()`); een bericht blijft nooit zonder antwoord.
 - Nieuwe voertuigen tijdens een dienst komen erbij via de actie `erbij`. Wat een speler verkoopt of verplaatst, rijdt die dienst nog mee.

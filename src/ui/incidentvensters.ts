@@ -26,14 +26,14 @@ export const lijstTelling = (x: Spel, n: number): string => {
 };
 /** De knoppen boven de lijst met incidenten. */
 export const lijstknoppen = (x: Spel): TemplateResult =>
-  html`<span class="kopknoppen">${
+  html`<span class="kopknoppen ${!BEHEER && !x.les && deeltDienst(x, mijnTaken(x)) ? 'drie' : ''}">${
     BEHEER || x.les
       ? nothing
-      : html`<button class="logknop" title="Maak een incident zonder gesprek" @click=${() => {
+      : html`<button class="logknop" title="Maak een incident zonder gesprek" aria-label="Nieuw incident" @click=${() => {
           nieuw = {};
           ui.venster = 'maken';
           ververs();
-        }}>${ic.plus} Nieuw</button>`
+        }}>${ic.plus}<span class="woord"> Nieuw</span></button>`
   }${
     BEHEER || !deeltDienst(x, mijnTaken(x))
       ? nothing

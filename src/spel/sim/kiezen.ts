@@ -136,6 +136,16 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zo
 export const voorstel = (s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zonder?: string[]): string[] =>
   uitleg(s, i, r, rollen, zonder).flatMap((x) => (x.eenheid ? [x.eenheid] : []));
 
+/** Heeft wie deze eenheden stuurt nu iemand vrij voor wat er gevraagd wordt? */
+export const ietsVrij = (s: Spel, i: Incident, p: Porto, mijn: (id: string) => boolean): boolean =>
+  s.eenheden.some(
+    (e) =>
+      mijn(e.id) &&
+      (p.hulp?.map((x) => x.rol) ?? [p.rol ?? []]).some((l) => heeftRol(vast(e.id), l)) &&
+      kanMee(s, e, i.plek) &&
+      magHeen(s, i, e),
+  );
+
 /** Alles waar een eenheid in één bericht om vroeg. Wat al gekozen is of daarna al ging, telt mee, zodat twee keer drukken niets dubbel kiest. */
 export function voorstelBij(s: Spel, i: Incident, p: Porto, mag: (id: string) => boolean, r?: Routes): string[] {
   const gingAl = i.alarmen.filter((a) => a.t >= p.t).flatMap((a) => a.eenheden),

@@ -89,6 +89,7 @@ export {
   uitleg,
   voorstel,
   magHeen,
+  ietsVrij,
   tekort,
   nodigNu,
   VERVANGT,

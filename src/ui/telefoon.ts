@@ -22,6 +22,7 @@ import {
   klok,
   nogOpen,
   kanSturen,
+  ietsVrij,
   portoVoor,
   ritKeuze,
   kanBellen,
@@ -66,6 +67,7 @@ import {
   vak,
   ververs,
   waarTekst,
+  vanMij,
 } from './staat';
 import { plekKeuze, soortKeuze } from './zoekveld';
 
@@ -348,11 +350,16 @@ function bericht(x: Spel, p: Porto): TemplateResult {
             ververs();
           }}>Kies ziekenhuis</button>`
         : i && kanSturen(p, mijnTaken(x))
-          ? html`<button class="knop groen" @click=${() => {
-              stuur({ d: 'voorstel', incident: i.id, rol: p.rol, bericht: p.id });
-              ui.inctel = 'inzet';
-              naar();
-            }}>Kies ${kiesTekst(p)}</button>`
+          ? ietsVrij(x, i, p, (id) => vanMij(x, id))
+            ? html`<button class="knop groen" @click=${() => {
+                stuur({ d: 'voorstel', incident: i.id, rol: p.rol, bericht: p.id });
+                ui.inctel = 'inzet';
+                naar();
+              }}>Kies ${kiesTekst(p)}</button>`
+            : html`<button class="knop" title="Zet bij het incident iemand klaar met Hierna" @click=${() => {
+                ui.inctel = 'inzet';
+                naar();
+              }}>Nu niemand vrij, bekijk inzet</button>`
           : p.extern && i
             ? html`<button class="knop groen" ?disabled=${!kanBellen(x, st.ik)} @click=${() => {
                 stuur({ d: 'porto', id: p.id });
