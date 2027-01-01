@@ -152,7 +152,7 @@ export type NaarLid =
   | { t: 'chat'; p: Praatje }
   | /** jij rekent vanaf nu, met wat er nog moet gebeuren */ { t: 'leider'; geheim?: Geheim }
   | { t: 'fout'; tekst: string };
-export const MAXLEDEN = 6;
+export const MAXLEDEN = 8;
 /** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
 export const LEIDERACTIES: Actie['d'][] = [
   'heel',

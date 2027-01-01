@@ -35,6 +35,7 @@ export interface Zaak {
   terugOp?: number;
   /** aantal keer opgehangen zonder hulp */ gemist: number;
   laterGemeld?: number;
+  /** wanneer de eerste eenheid ter plaatse zei wat er nog mist */ mistOp?: number;
   klaar?: boolean;
   /** hulp die pas ter plaatse bleek */ extra: Nodig[];
   extern: Partial<

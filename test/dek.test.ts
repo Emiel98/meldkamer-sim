@@ -1,3 +1,4 @@
+import { zetInzet } from '../src/spel/meldingen';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LEEGSTAND, maakDek, type Dekhulp, type Dekstand } from '../src/spel/dek';
 import { keurKoppelcode, rijen, type BladId, type Dek, type Toets } from '../src/spel/toets';
@@ -180,7 +181,10 @@ describe('soort kiezen op het paneel', () => {
     heel(d);
     p.druk(`srt:${i.id}:=hart`);
     expect(i.soort).toBe('hart');
+    expect(p.dek().b.inzet.l.some((k) => k.id.startsWith('voorstel:'))).toBe(false);
+    zetInzet({ hart: [['AMB', 1]] });
     zoek(p.dek(), 'inzet', 'voorstel:');
+    zetInzet({});
   });
 });
 describe('bedieningspaneel', () => {
@@ -244,7 +248,7 @@ describe('bedieningspaneel', () => {
     heel(d);
     expect(d.nu).toBe('inzet');
     expect(zoek(d, 'inzet', 'alarm:').uit).toBe(true);
-    p.druk(zoek(d, 'inzet', 'voorstel:').id);
+    p.druk(zoek(d, 'inzet', 'een:').id);
     d = p.dek();
     expect(zoek(d, 'inzet', 'alarm:').t).toMatch(/Alarmeer \(\d\)/);
     p.druk(zoek(d, 'inzet', 'alarm:').id);
@@ -278,7 +282,7 @@ describe('bedieningspaneel', () => {
     doe(s, { d: 'voor', veld: { soort: 'hart' } }, R, '1');
     p.druk('maak');
     p.druk('ophangen');
-    p.druk(zoek(p.dek(), 'inzet', 'voorstel:').id);
+    p.druk(zoek(p.dek(), 'inzet', 'een:').id);
     const d = p.dek();
     heel(d);
     expect(zoek(d, 'inzet', 'alarm:').uit).toBe(true);

@@ -303,7 +303,7 @@ function cijferInzet(f: Feiten, b: Oordeel): void {
   } else {
     const f = aanrij / norm,
       extra = z.extra.length ? 900 : 0,
-      nieuws = Math.max(z.laterGemeld ?? -1, z.erger?.n ? z.erger.op : -1),
+      nieuws = Math.max(z.laterGemeld ?? -1, z.erger?.n ? z.erger.op : -1, z.mistOp ?? -1),
       c = i!.compleet! - (nieuws >= 0 ? nieuws : start + rust + pech),
       vol = ruim(nieuws >= 0 ? 1000 : m.binnen * 1.5) + extra;
     b.punt(

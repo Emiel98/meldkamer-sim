@@ -5,7 +5,7 @@ import { DIENSTEN, vast, vloot, type Eenheid } from './eenheden';
 import { plekNaam } from './gebied';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from './instantie';
 import { snelVan } from './nummers';
-import { soort, soortHier, type SoortId } from './meldingen';
+import { heeftInzet, soort, soortHier, type SoortId } from './meldingen';
 import {
   adresKeuzes,
   beller,
@@ -35,6 +35,7 @@ import {
   kiesTekst,
   celKeuze,
   vrijeBureaus,
+  magHeen,
 } from './sim';
 import { opKleur, type Standkleur } from './stand';
 import { SOORTGROEPEN } from './soortgroepen';
@@ -582,7 +583,8 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
       return soortBlad(i.id, i.soort, { kop, toon: basis.toon, sinds: basis.sinds }, (s) => ({
         a: [{ d: 'form', incident: i.id, veld: { soort: s } }],
       }));
-    const hoofd = i.soort && soort(i.soort).dienst,
+    const eigen = !!i.soort && heeftInzet(i.soort),
+      hoofd = i.soort && soort(i.soort).dienst,
       mis: Toets[] = x.eenheden
         .filter((e) => e.mislukt && e.incident === i.id && mijn.includes(groepVan(vast(e.id))))
         .slice(0, 2)
@@ -596,7 +598,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         );
     const tijd = new Map(x.eenheden.map((e) => [e.id, i.plek ? h.tijd(e, i) : 0])),
       kan = x.eenheden
-        .filter((e) => mijn.includes(groepVan(vast(e.id))) && (vrij(e) || i.keuze.includes(e.id)))
+        .filter((e) => mijn.includes(groepVan(vast(e.id))) && magHeen(x, i, e) && (vrij(e) || i.keuze.includes(e.id)))
         .sort(
           (a, b) =>
             Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) ||
@@ -666,21 +668,25 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
               ),
             ]
           : []),
-        k(
-          `voorstel:${i.id}`,
-          'Voorstel',
-          {
-            i: 'ok',
-            ...(stuurt ? {} : { b: 2 as const }),
-            rij: true,
-            ...(!i.soort || !i.plek || !stuurt ? { uit: true as const } : {}),
-          },
-          { a: [{ d: 'voorstel', incident: i.id }], pc: [['stand', { inc: i.id, een: 0 }]] },
-        ),
+        ...(eigen
+          ? [
+              k(
+                `voorstel:${i.id}`,
+                'Mijn voorstel',
+                {
+                  i: 'ok',
+                  ...(stuurt ? {} : { b: 2 as const }),
+                  rij: true,
+                  ...(!i.plek || !stuurt ? { uit: true as const } : {}),
+                },
+                { a: [{ d: 'voorstel', incident: i.id }], pc: [['stand', { inc: i.id, een: 0 }]] },
+              ),
+            ]
+          : []),
         k(
           `leeg:${i.id}`,
           'Leeg',
-          { i: 'leeg', ...(i.keuze.length ? {} : { uit: true as const }) },
+          { i: 'leeg', ...(eigen ? {} : { rij: true }), ...(i.keuze.length ? {} : { uit: true as const }) },
           { a: [{ d: 'leeg', incident: i.id }] },
         ),
         ...(stuurt ? [soortKnop(i.id, i.soort, true)] : []),

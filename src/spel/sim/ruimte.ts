@@ -1,6 +1,6 @@
 /** Nooit meer meldingen tegelijk dan je aankunt: per dienst hooguit één meer dan je voertuigen hebt. De marechaussee telt apart. */
 import { meldingAan } from '../dienstaan';
-import { rollenVan } from '../meenemen';
+import { werkVan } from '../meenemen';
 import { eigenVloot, type Nodigrol, vast } from '../eenheden';
 import { type Groep, GROEPEN, groepVan, nodigGroep } from '../groep';
 import { melding, type Melding } from '../meldingen';
@@ -25,7 +25,7 @@ const GEDULD = 600;
 /** Zover vooruit mag een melding die wel kan, eerder komen in plaats van een die moet wachten. */
 const VOORUIT = 900;
 
-const rollen = (): Set<Nodigrol> => new Set(eigenVloot().flatMap(rollenVan));
+const rollen = (): Set<Nodigrol> => new Set(eigenVloot().flatMap(werkVan));
 /** Welke diensten bij deze melding moeten zijn, ook wat later pas nodig blijkt. Wat je niet hebt, telt niet. */
 export function dienstenVan(m: Melding, heb = rollen()): Groep[] {
   const uit = new Set<Groep>(m.jacht ? ['po'] : []);
@@ -82,7 +82,7 @@ export function werk(s: Spel): Record<Groep | 'los', Drukte> {
   let wagens = 0;
   for (const e of s.eenheden) {
     const v = vast(e.id);
-    if (!v.leen && e.status !== 'BD' && rollenVan(v).some((x) => TELT.includes(x))) {
+    if (!v.leen && e.status !== 'BD' && werkVan(v).some((x) => TELT.includes(x))) {
       uit[groepVan(v)].max++;
       wagens++;
     }
@@ -114,7 +114,7 @@ const standNu = (s: Spel): Stand => ({ w: werk(s), heb: rollen(), vrij: new Map(
 function vrijVoor(s: Spel, prio: Prio): Nodigrol[] {
   const over = s.eenheden.flatMap((e) => {
     const t = vrijOver(s, e);
-    return t !== null && t <= VRIJBINNEN[prio] ? rollenVan(vast(e.id)) : [];
+    return t !== null && t <= VRIJBINNEN[prio] ? werkVan(vast(e.id)) : [];
   });
   for (const i of s.incidenten) {
     if (i.status !== 'open' || i.ingezet.length || s.eenheden.some((e) => e.hierna?.some((q) => q.i === i.id)))

@@ -7,7 +7,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, isExtra, ROL, STATUS, vast, vloot, type Eenheid, type Nodigrol, nodigNaam } from '../spel/eenheden';
 import { basisRollen, heeftRol } from '../spel/uitvoering';
-import { isKmsoort, soort } from '../spel/meldingen';
+import { heeftInzet, isKmsoort, soort } from '../spel/meldingen';
 import { plek } from '../spel/gebied';
 import { wieIs } from '../spel/persoon';
 import { AFD, EXTERN, GEVAREN, KLEUR, type ExternId, type Patient } from '../spel/zorg';
@@ -27,6 +27,7 @@ import {
   wachtOp,
   hierna,
   kanHierna,
+  magHeen,
   nietVrijVoor,
   vlootVoor,
   nogDuur,
@@ -41,7 +42,7 @@ import { standkleur } from '../spel/stand';
 import { openChat } from './chat';
 import { ic } from './icons';
 import { minibalk, voortgangbalk } from './voortgang';
-import { lijstknoppen } from './incidentvensters';
+import { inLijst, lijstknoppen, lijstTelling } from './incidentvensters';
 import { toonOpKaart } from './kaartscherm';
 import type { Routes } from '../spel/route';
 import { bekendeRoutes, routes, routesVoorLijst } from './net';
@@ -75,7 +76,7 @@ import { ritVelden } from './telefoon';
 import { jaagt } from '../spel/bijzonder';
 import { samenMet } from '../spel/sim/samenvoegen';
 import { openProbleem } from './probleem';
-import { vastleggen } from './voorstel';
+import { magVoorstel, vastleggen } from './voorstel';
 import { plekKeuze, soortKeuze } from './zoekveld';
 
 /** Alle open incidenten, dringend eerst. */
@@ -90,6 +91,7 @@ export function incidentenlijst(x: Spel, na: () => void = () => {}): TemplateRes
       q.status === 'afgehandeld' ? 1 : q.eenheden.some((e) => eenheid(x, e).mislukt) ? 0 : 2,
     lijst = [...x.incidenten]
       .filter((q) => q.status !== 'gesloten')
+      .filter(inLijst(x))
       .sort((a, b) => rang(a) - rang(b) || (a.prio ?? 9) - (b.prio ?? 9) || a.gemaakt - b.gemaakt);
   return vak(
     'lijst',
@@ -101,8 +103,8 @@ export function incidentenlijst(x: Spel, na: () => void = () => {}): TemplateRes
         ) => {
           if (e.key === 'Enter') kies(q);
         }}><td><span class="pr p${q.prio ?? 0}">${q.prio ?? '?'}</span></td><td class="nietklein">${klok(x, q.gemaakt, false)}</td><td class="nietklein nr">${q.id}</td><td class="nietklein">${diensten(q).map((d) => html`<span class="dienst ${d}">${DIENST[d][0]}</span>`)}</td><td><b>${q.soort ? soort(q.soort).naam : 'Soort onbekend'}</b><small class="alleenklein">${waarTekst(q)}</small></td><td class="nietklein waar" title=${waarTekst(q)}>${waarTekst(q)}</td><td class="nietklein breed">${q.eenheden.length}</td><td>${toestand(x, q)}${minibalk(x, q)}</td></tr>`,
-    )}</tbody></table>${lijst.length ? nothing : html`<p class="leeg">Er staan geen incidenten open. Een incident maak je tijdens een gesprek, of met Nieuw.</p>`}</div>`,
-    html`${lijst.length || ''}${lijstknoppen(x)}`,
+    )}</tbody></table>${lijst.length ? nothing : html`<p class="leeg">${x.incidenten.some((q) => q.status !== 'gesloten') ? 'Er staat nu niets open voor jouw dienst. ' : 'Er staan geen incidenten open. '}Een incident maak je tijdens een gesprek, of met Nieuw.</p>`}</div>`,
+    html`${lijstTelling(x, lijst.length)}${lijstknoppen(x)}`,
   );
 }
 export function incidenten(x: Spel): TemplateResult {
@@ -318,8 +320,10 @@ export function mistNu(x: Spel, i: Incident): Nodigrol[] {
     vrijeRol = (r: Nodigrol): boolean => x.eenheden.some((e) => heeftRol(vast(e.id), [r]) && vrij(e)),
     gevraagd = x.porto
       .filter((p) => p.incident === i.id && p.rol && p.vraag && p.antwoord === undefined)
-      .flatMap((p) => (p.rol!.some((r) => vrijeRol(r)) ? [] : [p.rol![0]])),
-    l = i.soort ? uitleg(vlootVoor(x, st.ik), i).flatMap((r) => (r.eenheid ? [] : [r.rol])) : [];
+      .flatMap((p) => p.hulp?.map((q) => q.rol) ?? [p.rol!])
+      .flatMap((rol) => (rol.some((r) => vrijeRol(r)) ? [] : [rol[0]])),
+    // Alleen bij een voorstel dat de speler zelf maakte. Anders zou het spel zeggen wat er nodig is.
+    l = i.soort && heeftInzet(i.soort) ? uitleg(vlootVoor(x, st.ik), i).flatMap((r) => (r.eenheid ? [] : [r.rol])) : [];
   for (const r of gevraagd) if (!l.includes(r)) l.push(r);
   for (const r of komt) if (l.includes(r)) l.splice(l.indexOf(r), 1);
   return l.filter((r) => mijn.includes(nodigGroep(r)));
@@ -332,7 +336,7 @@ export function tekortTekst(x: Spel, id: string): string {
     d = i
       ? [...new Set(nietVrijVoor(vlootVoor(x, st.ik), i).map((r) => nodigGroep(r)))].filter((q) => mijn.includes(q))
       : [];
-  return d.length ? `, geen ${d.map((q) => GROEP[q].toLowerCase()).join(' en ')} vrij` : '';
+  return `${i && !i.prio ? ', kies nog een prioriteit' : ''}${d.length ? `, geen ${d.map((q) => GROEP[q].toLowerCase()).join(' en ')} vrij` : ''}`;
 }
 /** Zegt wie er nu niet vrij is, en dat je alvast iemand kunt klaarzetten. */
 function nietVrij(x: Spel, i: Incident): TemplateResult | typeof nothing {
@@ -360,7 +364,7 @@ function bezet(x: Spel, i: Incident, d: Groep): TemplateResult[] {
     eerst = (a: Rij, b: Rij): number => Number(b.aan) - Number(a.aan) || (a.v?.aan ?? 1e9) - (b.v?.aan ?? 1e9);
   return (
     x.eenheden
-      .filter((e) => groepVan(vast(e.id)) === d && (kanHierna(i, e) || wachtOp(x, i).includes(e)))
+      .filter((e) => groepVan(vast(e.id)) === d && magHeen(x, i, e) && (kanHierna(i, e) || wachtOp(x, i).includes(e)))
       .map((e) => ({ e, aan: wachtOp(x, i).includes(e), v: verwacht(x, e, i, undefined, routes) }))
       .sort(eerst)
       // Voor de snelste twee telt de echte route, zodat de tijd niet verspringt als je er een kiest.
@@ -375,6 +379,11 @@ function bezet(x: Spel, i: Incident, d: Groep): TemplateResult[] {
       })
   );
 }
+/** Zonder prioriteit kan niemand weg. Bij een brandmelder is er geen gesprek waarin je hem koos, dus dan vraagt het spel er hier om. */
+const priovraag = (i: Incident): TemplateResult | typeof nothing =>
+  i.prio || i.status !== 'open'
+    ? nothing
+    : html`<div class="priovraag" role="alert"><b>Kies eerst een prioriteit</b><p>Zonder prioriteit kun je niemand alarmeren. Hoe dringend is het?</p>${prioKeuze(undefined, (p) => stuur({ d: 'form', incident: i.id, veld: { prio: p } }))}</div>`;
 /** De inzet in stukken, zodat elke layout ze op zijn eigen plek zet. */
 export function inzetDelen(
   x: Spel,
@@ -393,15 +402,26 @@ export function inzetDelen(
     mist = mistNu(x, i).map(nodigGroep),
     stuurt = mijn.some((t) => t !== 'bel');
   return {
-    knoppen: html`<button data-les="voorstel" class="knop" ?disabled=${!i.soort || !i.plek || i.status !== 'open' || !stuurt} @click=${() => {
-      inzetlijst.omhoog = true;
-      stuur({ d: 'voorstel', incident: i.id });
-    }}>Voorstel</button><button class="knop" aria-label="Uitleg bij het voorstel" title="Uitleg bij het voorstel" ?disabled=${!i.soort || !i.plek} @click=${() => {
-      ui.venster = 'uitleg';
-      ververs();
-    }}>${ic.uitleg}</button><button class="knop" ?disabled=${!i.keuze.length} @click=${() => stuur({ d: 'leeg', incident: i.id })}>Leeg</button>`,
+    knoppen: html`${
+      !i.soort || i.status !== 'open' || !stuurt
+        ? nothing
+        : heeftInzet(i.soort)
+          ? html`<button data-les="voorstel" class="knop" ?disabled=${!i.plek} @click=${() => {
+              inzetlijst.omhoog = true;
+              stuur({ d: 'voorstel', incident: i.id });
+            }}>Mijn voorstel</button><button class="knop" aria-label="Uitleg bij je voorstel" title="Uitleg bij je voorstel" ?disabled=${!i.plek} @click=${() => {
+              ui.venster = 'uitleg';
+              ververs();
+            }}>${ic.uitleg}</button>`
+          : magVoorstel() && !x.les
+            ? html`<button class="knop" title="Leg vast wat je bij deze soort wilt sturen" @click=${() => {
+                ui.venster = 'uitleg';
+                ververs();
+              }}>Maak voorstel</button>`
+            : nothing
+    }<button class="knop" ?disabled=${!i.keuze.length} @click=${() => stuur({ d: 'leeg', incident: i.id })}>Leeg</button>`,
     alarm: html`<button data-les="alarmeer" class="knop groen" ?disabled=${!n || !i.plek || !i.prio} @click=${() => stuur({ d: 'alarmeer', incident: i.id })}>${n && !i.prio ? 'Kies eerst een prioriteit' : `Alarmeer${n ? ` (${n})` : ''}`}</button>`,
-    uitleg: html`${voortgangbalk(x, i)}${
+    uitleg: html`${voortgangbalk(x, i)}${priovraag(i)}${
       i.status === 'open' && i.soort && soort(i.soort).bel && !bezig
         ? belhulp(x, i)
         : i.status === 'open' && !stuurt
@@ -428,6 +448,7 @@ export function inzetDelen(
           const kan = x.eenheden.filter(
               (e) =>
                 groepVan(vast(e.id)) === d &&
+                magHeen(x, i, e) &&
                 (vrij(e) ||
                   i.keuze.includes(e.id) ||
                   (x.opties.azMee && e.status === 'AZ') ||
@@ -438,7 +459,7 @@ export function inzetDelen(
             l = kan.sort(
               (a, b) => Number(i.keuze.includes(b.id)) - Number(i.keuze.includes(a.id)) || tijd.get(a)! - tijd.get(b)!,
             );
-          return html`<div class="diensttitel ${d}">${GROEP[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e) => html`<button class="een" aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}${!i.keuze.includes(e.id) && kanOok(x, e) ? html`<br />${kanOok(x, e)}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || bekendeRoutes(e.plek, i.plek)) ? '' : '± '}${minuten(tijd.get(e)!)}` : ''}</span></button>${i.keuze.includes(e.id) ? bakkeuze(x, e) : nothing}`)}${bezet(x, i, d)}`;
+          return html`<div class="diensttitel ${d}">${GROEP[d]}<span>${l.filter(vrij).length} vrij</span></div>${l.map((e, nr) => html`<button class="een" data-les=${d === hoofd && !nr && !i.keuze.length ? 'een' : nothing} aria-pressed=${i.keuze.includes(e.id)} @click=${() => stuur({ d: 'keuze', incident: i.id, eenheid: e.id })}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${vast(e.id).naam}${i.soort && VUUR.includes(i.soort) && waterTekst(vast(e.id)) ? html`<br />${waterTekst(vast(e.id))}` : nothing}${!i.keuze.includes(e.id) && kanOok(x, e) ? html`<br />${kanOok(x, e)}` : nothing}</small><span>${i.plek ? `${!e.rit && (e.plek === i.plek || bekendeRoutes(e.plek, i.plek)) ? '' : '± '}${minuten(tijd.get(e)!)}` : ''}</span></button>${i.keuze.includes(e.id) ? bakkeuze(x, e) : nothing}`)}${bezet(x, i, d)}`;
         })}`,
   };
 }
@@ -470,6 +491,7 @@ const klad = (x: Spel, i: Incident): TemplateResult =>
 /** Waarom het voorstel deze eenheden kiest. Is ook te printen of als pdf te bewaren. */
 export function uitlegvenster(x: Spel, i: Incident): TemplateResult {
   const u = uitleg(x, i, routes);
+  if (!i.soort || !heeftInzet(i.soort)) return html`<div class="uitleg">${vastleggen(i)}</div>`;
   return html`<div class="uitleg"><p>${i.soort ? soort(i.soort).naam : ''}, ${waarTekst(i)}. Berekend om ${klok(x)}.</p><table><thead><tr><th>Nodig</th><th>Voorstel</th><th>Uitrukken</th><th>Rijden</th><th>Samen</th><th>Daarna</th></tr></thead><tbody>${u.map((r) => html`<tr><td>${nodigNaam(r.rol)}</td><td>${r.eenheid ? html`<b>${r.eenheid}</b><br /><small>${vast(r.eenheid).naam}, ${plek(eenheid(x, r.eenheid).plek).plaats}</small>` : vloot().some((v) => v.rol === r.rol) ? 'Niemand vrij' : 'Niet in deze meldkamer'}</td><td>${r.uitruk !== undefined ? duurTekst(r.uitruk) : ''}</td><td>${r.tijd !== undefined ? `${duurTekst(r.tijd - r.uitruk!)}${r.echt ? '' : ' geschat'}` : ''}</td><td>${r.tijd !== undefined ? duurTekst(r.tijd) : ''}</td><td>${r.anders.map((a) => html`<div>${a.id}, ${duurTekst(a.tijd)}</div>`)}</td></tr>`)}</tbody></table>${u.length ? nothing : html`<p>Alles wat bij deze soort hoort, is al ingezet.</p>`}
     <div class="actierij"><button class="knop" @click=${() => window.print()}>${ic.druk} Print of bewaar als pdf</button><button class="knop groen" ?disabled=${i.status !== 'open'} @click=${() => {
       stuur({ d: 'voorstel', incident: i.id });

@@ -106,7 +106,12 @@ export const wieDoet = (s: Spel, t: Werk): string[] =>
 
 /** Kan wie deze taken heeft iets sturen van wat er wordt gevraagd? */
 export const kanSturen = (p: Pick<Porto, 'rol' | 'hulp'>, t: Werk[]): boolean =>
-  !!p.rol && [p.rol, ...(p.hulp ?? []).map((x) => x.rol)].some((r) => t.includes(nodigGroep(r[0])));
+  !!p.rol &&
+  [p.rol, ...(p.hulp ?? []).map((x) => x.rol)].some((r) => {
+    const g = nodigGroep(r[0]);
+    // Politie en marechaussee kunnen hetzelfde werk doen, dus zien ze elkaars vraag.
+    return t.includes(g) || (r.includes('NH') && (t.includes('po') || t.includes('km')));
+  });
 /** Een vraag om een ander voertuig is ook voor wie dat voertuig stuurt, ook als er om meer diensten tegelijk wordt gevraagd. */
 export const portoVoor = (p: Pick<Porto, 'eenheid' | 'rol' | 'hulp'>, t: Werk[]): boolean =>
   t.includes(groepVan(vast(p.eenheid))) || kanSturen(p, t);

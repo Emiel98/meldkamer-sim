@@ -1,3 +1,4 @@
+import { zetInzet } from '../src/spel/meldingen';
 import { describe, expect, it } from 'vitest';
 import { vast } from '../src/spel/eenheden';
 import { STANDAARD } from '../src/spel/kamer';
@@ -100,7 +101,11 @@ describe('omleiden naar spoed', () => {
   };
   it('stelt de auto voor die naar iets minder dringends rijdt, en stuurt hem met één tik', () => {
     const { s, laag, hoog, po } = vol();
+    // Alleen met een eigen voorstel zegt het spel wie er niet vrij is.
+    expect(nietVrijVoor(s, hoog)).toEqual([]);
+    zetInzet({ [hoog.soort!]: [['NH', 2]] });
     expect(nietVrijVoor(s, hoog)).toContain('NH');
+    zetInzet({});
     expect(omleiding(s, hoog, ['NH'])?.e.id).toBe(po);
     doe(s, { d: 'omleid', incident: hoog.id, eenheid: po }, R);
     expect(s.eenheden.find((e) => e.id === po)!.incident).toBe(hoog.id);

@@ -15,7 +15,7 @@ import { INZETLINK, inzetNaarTekst, inzetUitTekst, zelfdeVoorstel } from '../spe
 import { plus } from '../spel/regels';
 import { soortKeuze } from './zoekveld';
 
-/** Eigen inzetvoorstellen: wat de knop Voorstel kiest per soort melding. Ze horen bij het korps en gelden ook in een lopende dienst. */
+/** Eigen inzetvoorstellen: wat de knop Mijn voorstel kiest per soort melding. Ze horen bij het korps en gelden ook in een lopende dienst. */
 type Regel = [Nodigrol, number];
 const v = {
   open: false,
@@ -30,11 +30,10 @@ const v = {
   /** incident waarvoor je net iets vastlegde */ vast: '',
 };
 const ROLLEN = NODIGROLLEN,
-  gewoon = (k: SoortId): Regel[] => (SOORTEN[k].inzet as Regel[]).map((x) => [...x]),
   eigen = (): Inzet => korpsNu()?.inzet ?? {};
 function kies(k: SoortId): void {
   v.soort = k;
-  v.rij = (eigen()[k] ?? gewoon(k)).map((x) => [...x] as Regel);
+  v.rij = (eigen()[k] ?? []).map((x) => [...x] as Regel);
   v.anders = false;
   v.fout = v.goed = '';
   ververs();
@@ -112,7 +111,7 @@ export function vastleggen(i: Incident): TemplateResult | typeof nothing {
   const k = i.soort,
     nu = uitKeuze(i),
     mijn = eigen()[k];
-  return html`<div class="vastleggen"><p>${mijn ? html`Dit is je eigen voorstel voor ${SOORTEN[k].naam.toLowerCase()}: ${mijn.map(([r, n]) => aantal(n, r)).join(', ')}.` : 'Wil je bij deze soort altijd iets anders sturen? Leg dan je eigen voorstel vast.'}</p>${v.fout ? html`<p class="fout" role="alert">${v.fout}</p>` : nothing}${v.vast === i.id ? html`<p class="goed" role="status">Vastgelegd. Dit stelt het spel voortaan voor.</p>` : nothing}<div class="actierij los">${
+  return html`<div class="vastleggen"><p>${mijn ? html`Dit is je eigen voorstel voor ${SOORTEN[k].naam.toLowerCase()}: ${mijn.map(([r, n]) => aantal(n, r)).join(', ')}.` : html`Stuur je bij ${SOORTEN[k].naam.toLowerCase()} vaak hetzelfde? Leg het vast, dan zet de knop Mijn voorstel het voortaan voor je klaar. Je kiest daarna nog steeds zelf wie je alarmeert.`}</p>${v.fout ? html`<p class="fout" role="alert">${v.fout}</p>` : nothing}${v.vast === i.id ? html`<p class="goed" role="status">Vastgelegd. Met Mijn voorstel zet je dit voortaan klaar.</p>` : nothing}<div class="actierij los">${
     nu.length
       ? html`<button class="knop" ?disabled=${v.bezig} @click=${() =>
           void bewaar(k, nu).then((ok) => {
@@ -122,7 +121,7 @@ export function vastleggen(i: Incident): TemplateResult | typeof nothing {
             }
           })}>Stuur voortaan wat ik nu koos</button>`
       : nothing
-  }<button class="knop" @click=${() => openVoorstel(k)}>Pas mijn voorstel aan</button></div></div>`;
+  }<button class="knop" @click=${() => openVoorstel(k)}>${mijn ? 'Pas mijn voorstel aan' : 'Stel het zelf samen'}</button></div></div>`;
 }
 /** Zet de link klaar om te sturen: op een telefoon via delen, anders gekopieerd. */
 async function deel(l: Inzet): Promise<void> {
@@ -156,7 +155,7 @@ function uitLink(l: Inzet): TemplateResult {
       html`<label class="linkrij"><input type="checkbox" .checked=${live(!v.niet.has(k))} ?disabled=${v.bezig} @change=${() => {
         if (!v.niet.delete(k)) v.niet.add(k);
         ververs();
-      }} /><span><b>${SOORTEN[k].naam}</b><small>${regels(rij)}</small><small class="wordt">Nu: ${regels(mijn[k] ?? gewoon(k)) || 'geen voertuigen'}</small></span></label>`,
+      }} /><span><b>${SOORTEN[k].naam}</b><small>${regels(rij)}</small><small class="wordt">Nu: ${regels(mijn[k] ?? []) || 'geen voorstel'}</small></span></label>`,
   )}${v.fout ? html`<p class="fout" role="alert">${v.fout}</p>` : nothing}<div class="actierij los">${
     nieuw.length
       ? html`<button class="knop groen" ?disabled=${v.bezig || !wil.length} @click=${() =>
@@ -181,7 +180,7 @@ export function voorstelbewerken(): TemplateResult {
       ververs();
     },
     heeft = new Set((korpsNu()?.wagens ?? []).flatMap(basisRollen));
-  return html`<div class="voorstel"><p>Kies een soort melding en bepaal zelf wat de knop Voorstel klaarzet. Je kiest daarna nog steeds zelf wie je alarmeert.</p>
+  return html`<div class="voorstel"><p>Kies een soort melding en bepaal zelf wat de knop Mijn voorstel klaarzet. Zonder eigen voorstel staat die knop er niet.</p>
     <label class="los">Soort melding${soortKeuze('voorstel', k || undefined, kies)}</label>
     ${
       k
@@ -189,7 +188,7 @@ export function voorstelbewerken(): TemplateResult {
             SOORTEN[k as SoortId] && 'bel' in SOORTEN[k as SoortId]
               ? html`<p>Hier hoeft geen eenheid heen. Je belt een instantie.</p>`
               : html`
-      ${v.rij.map(([r, n], i) => html`<div class="rolrij"><span>${nodigNaam(r)}${heeft.has(r) ? nothing : html`<small class="klein">Heb je nog niet</small>`}</span><button class="knop" aria-label="Eén ${nodigNaam(r)} minder" @click=${() => zet(n > 1 ? v.rij.map((x, j) => (j === i ? [r, n - 1] : x)) : v.rij.filter((_, j) => j !== i))}>−</button><b>${n}</b><button class="knop" aria-label="Eén ${nodigNaam(r)} meer" ?disabled=${n >= 9} @click=${() => zet(v.rij.map((x, j) => (j === i ? [r, n + 1] : x)))}>+</button></div>`)}${v.rij.length ? nothing : html`<p class="klein">Zonder voertuigen geldt het gewone voorstel weer.</p>`}
+      ${v.rij.map(([r, n], i) => html`<div class="rolrij"><span>${nodigNaam(r)}${heeft.has(r) ? nothing : html`<small class="klein">Heb je nog niet</small>`}</span><button class="knop" aria-label="Eén ${nodigNaam(r)} minder" @click=${() => zet(n > 1 ? v.rij.map((x, j) => (j === i ? [r, n - 1] : x)) : v.rij.filter((_, j) => j !== i))}>−</button><b>${n}</b><button class="knop" aria-label="Eén ${nodigNaam(r)} meer" ?disabled=${n >= 9} @click=${() => zet(v.rij.map((x, j) => (j === i ? [r, n + 1] : x)))}>+</button></div>`)}${v.rij.length ? nothing : html`<p class="klein">Zonder voertuigen heb je voor deze soort geen voorstel meer.</p>`}
       <select aria-label="Voeg een voertuig toe" @change=${(e: Event) => {
         const s = e.target as HTMLSelectElement,
           r = s.value as Nodigrol;
@@ -200,7 +199,7 @@ export function voorstelbewerken(): TemplateResult {
         void bewaar(k, v.rij).then((ok) => {
           if (ok) {
             kies(k);
-            v.goed = v.rij.length && eigen()[k] ? 'Bewaard.' : 'Het gewone voorstel geldt weer.';
+            v.goed = v.rij.length && eigen()[k] ? 'Bewaard.' : 'Je voorstel is weg.';
             ververs();
           }
         })}>Bewaar</button>${
@@ -209,15 +208,15 @@ export function voorstelbewerken(): TemplateResult {
               void bewaar(k, null).then((ok) => {
                 if (ok) {
                   kies(k);
-                  v.goed = 'Het gewone voorstel geldt weer.';
+                  v.goed = 'Je voorstel is weg.';
                   ververs();
                 }
-              })}>Zet terug naar standaard</button>`
+              })}>Haal dit voorstel weg</button>`
           : nothing
       }</div>`
           }`
         : nothing
     }
     ${v.fout ? html`<p class="fout" role="alert">${v.fout}</p>` : nothing}${v.goed ? html`<p class="goed" role="status">${v.goed}</p>` : nothing}
-    <h3>Door jou aangepast</h3>${Object.keys(l).length && plus().deelAan ? html`<div class="actierij los"><button class="knop" @click=${() => void deel(l)}>${Object.keys(l).length === 1 ? 'Deel dit voorstel' : 'Deel alle voorstellen'}</button>${k && l[k] && Object.keys(l).length > 1 ? html`<button class="knop" @click=${() => void deel({ [k]: l[k] })}>Deel alleen ${SOORTEN[k].naam.toLowerCase()}</button>` : nothing}</div>` : nothing}${Object.keys(l).length ? (Object.entries(l) as [SoortId, Regel[]][]).map(([q, rij]) => html`<button class="doerij" @click=${() => kies(q)}><span>${SOORTEN[q].naam}<small>${rij.map(([r, n]) => aantal(n, r)).join(', ')}</small></span>${ic.verder}</button>`) : html`<p class="klein">Nog niets. Overal geldt het gewone voorstel.</p>`}</div>`;
+    <h3>Door jou aangepast</h3>${Object.keys(l).length && plus().deelAan ? html`<div class="actierij los"><button class="knop" @click=${() => void deel(l)}>${Object.keys(l).length === 1 ? 'Deel dit voorstel' : 'Deel alle voorstellen'}</button>${k && l[k] && Object.keys(l).length > 1 ? html`<button class="knop" @click=${() => void deel({ [k]: l[k] })}>Deel alleen ${SOORTEN[k].naam.toLowerCase()}</button>` : nothing}</div>` : nothing}${Object.keys(l).length ? (Object.entries(l) as [SoortId, Regel[]][]).map(([q, rij]) => html`<button class="doerij" @click=${() => kies(q)}><span>${SOORTEN[q].naam}<small>${rij.map(([r, n]) => aantal(n, r)).join(', ')}</small></span>${ic.verder}</button>`) : html`<p class="klein">Nog niets. Je kiest overal zelf.</p>`}</div>`;
 }

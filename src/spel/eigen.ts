@@ -2,6 +2,7 @@ import { isNodigrol, type Nodigrol } from './eenheden';
 import { ergerVan, MAXSOORTEN, MAXSTAPPEN, naarErger, type EigenErger } from './eigen-erger';
 import { isAdvies, isTrap } from './omgeving';
 import { isAard } from './gebied';
+import { metVervanger } from './nodig';
 import { SOORTEN, VASTE, wortelSoort, zetMeldingen, type Melding, type Nodig, type SoortId } from './meldingen';
 import { vraag } from './vragen';
 import { AFD, EXTERNBIJ, PATIENTEN, type Afd, type ExternId, type Sjabloon } from './zorg';
@@ -50,7 +51,7 @@ export const kanKopie = (m: Melding): boolean =>
   !m.rit && !m.geen && !m.cel && !m.buiten && !m.lijn && !m.jacht && !m.feest && !m.lastig;
 const vast = new Map(VASTE.map((m) => [m.id, m]));
 export const vasteMelding = (id: string): Melding | undefined => vast.get(id);
-const rollen = (l: [Nodigrol, number][]): Nodig[] => l.map(([r, n]) => ({ rol: r === 'NH' ? ['NH', 'VK'] : [r], n }));
+const rollen = (l: [Nodigrol, number][]): Nodig[] => l.map(([r, n]) => ({ rol: metVervanger(r), n }));
 const zonderLeeg = (o: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(o).filter(([, t]) => t));
 /** Maakt er een echte melding van. */

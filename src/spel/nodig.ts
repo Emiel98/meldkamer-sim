@@ -1,3 +1,4 @@
+import type { Nodigrol } from './eenheden';
 import type { Nodig } from './meldingen';
 
 /** Rekenen met lijsten van benodigde voertuigen. Staat los, zodat het beheer het ook kan gebruiken. */
@@ -18,7 +19,13 @@ export function bijElkaar(l: Nodig[]): Nodig[] {
 /** `a, b en c`. */
 export const metEn = (l: string[]): string =>
   l.length > 1 ? `${l.slice(0, -1).join(', ')} en ${l[l.length - 1]}` : (l[0] ?? '');
-const sleutel = (x: Nodig): string => (x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join());
+const sleutel = (x: Nodig): string =>
+  x.rol[0] === 'KM' ? 'KM' : x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join();
+/** Wie dit werk ook mag doen. Waar de marechaussee nodig is, mag de politie ook heen; andersom telt elk voertuig van de marechaussee al als politie. */
+export const metVervanger = (r: Nodigrol, politie = true): Nodigrol[] =>
+  r === 'KM' ? ['KM', 'NH'] : r === 'NH' && politie ? ['NH', 'VK'] : [r];
+/** Waar een regel vooral om vraagt. */
+export const hoofdrol = (x: Nodig): Nodigrol => (x.rol[0] === 'KM' ? 'KM' : x.rol.includes('NH') ? 'NH' : x.rol[0]);
 /** Hoeveel er van elk voertuig bij komt, als `eerst` er al is. */
 export function verschil(eerst: Nodig[], daarna: Nodig[]): Nodig[] {
   const al = (x: Nodig): number => eerst.find((y) => sleutel(y) === sleutel(x))?.n ?? 0;

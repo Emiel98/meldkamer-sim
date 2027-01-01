@@ -629,6 +629,20 @@ export function stap(s: Spel, dt: number, r: Routes): void {
 /** Zegt een eerste bericht iets over een patiënt? */
 const OVERPATIENT =
   /slachtoffer|patiënt|gewond|bloed|bewust|aanspreekbaar|vangen \w+ op|ademt|\b(hij|zij|ze|hem|haar|vrouw|man|kind|jongen|meisje)\b/i;
+/** De eerste eenheid kijkt rond en vraagt meteen om alles wat er nog moet komen. Wat al rijdt, vraagt hij niet. */
+function zegWatMist(s: Spel, i: Incident, z: Zaak, m: Melding, e: Eenheid): void {
+  if (z.mistOp !== undefined || m.jacht) return;
+  const er = z.geweest.flatMap((x) => rollenVan(vast(x))),
+    komt = tekort(nodigNu(z), [...komenEr(s, i, z), ...er]);
+  if (!komt.length) return;
+  z.mistOp = i.laatsteVraag = s.tijd;
+  praat(s, e, `${NOGNODIG} ${opsomming(komt)} nodig.`, {
+    vraag: true,
+    incident: i.id,
+    rol: komt[0].rol,
+    hulp: komt,
+  });
+}
 export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   const { z, m, w } = zaakVan(s, i.zaak);
   logt(s, e.id, STATUS.TP.naam, { incident: i.id, eenheid: e.id });
@@ -778,6 +792,7 @@ export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
       );
   }
   if (al.length === 0 && z.laterGemeld === undefined && !m.later) i.laatsteVraag = s.tijd;
+  if (!al.length) zegWatMist(s, i, z, m, e);
 }
 
 export function klaar(s: Spel, r: Routes, i: Incident, m: Melding): void {

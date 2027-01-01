@@ -182,13 +182,25 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2027-01-01d';
+export const NIEUWS = '2027-01-01e';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Jij kiest wie je stuurt',
+    'De knop Voorstel is weg. Je kiest zelf uit de lijst. De eerste eenheid ter plaatse zegt over de porto wie er nog bij moet, en met één tik zet je die klaar. Stuur je vaak hetzelfde? Maak dan je eigen voorstel, dan krijg je daar een knop voor.',
+  ],
+  [
+    'Politie, marechaussee en arrestantenbus',
+    'Politie en marechaussee kunnen nu hetzelfde werk doen, dus het maakt niet uit wie je stuurt. De arrestantenbus haalt alleen nog verdachten op en gaat niet mee naar andere meldingen.',
+  ],
+  [
+    'Met acht spelers, en alleen jouw dienst',
+    'Je speelt nu met maximaal acht mensen samen. Doe je één dienst, tik dan boven de lijst met incidenten op Mijn dienst. Dan zie je alleen wat voor jou is.',
+  ],
   [
     'Sleep je indeling',
     'Bij Indeling sleep je mensen naar een ander voertuig of een andere post, en voertuigen naar een andere post. Op een telefoon houd je eerst even vast.',
@@ -599,7 +611,7 @@ export const NIEUW: [string, string][] = [
   ],
   [
     'Jouw inzetvoorstel',
-    'Bepaal zelf wat de knop Voorstel klaarzet, per soort melding. Bij je korps, of met de knop met de i naast Voorstel.',
+    'Bepaal zelf wat je per soort melding wilt klaarzetten. Bij je korps, of met Maak voorstel bij een incident.',
   ],
   [
     'Dekking op de kaart',

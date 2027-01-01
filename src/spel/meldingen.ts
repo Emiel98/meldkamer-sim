@@ -451,6 +451,8 @@ let eigen: Inzet = {};
 export const zetInzet = (x: Inzet | undefined): void => {
   eigen = x ?? {};
 };
+/** Maakte de speler zelf een voorstel voor deze soort? */
+export const heeftInzet = (id: SoortId): boolean => !!eigen[id];
 export const soort = (id: SoortId): Soort => (eigen[id] ? { ...SOORTEN[id], inzet: eigen[id] } : SOORTEN[id]);
 
 export type Gemoed = 'paniek' | 'bang' | 'boos' | 'kalm' | 'fluister' | 'verward' | 'gehaast';

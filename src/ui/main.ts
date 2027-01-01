@@ -1,6 +1,7 @@
 import { groepVan } from '../spel/groep';
 import { zonderInzet } from '../spel/sim/hint';
 import { tekortTekst } from './incident';
+import { heeftInzet } from '../spel/meldingen';
 import { samenMet } from '../spel/sim/samenvoegen';
 import { verstelTabbladen } from './raster';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
@@ -320,7 +321,14 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
     case 'stoppen':
       return venster('Dienst beëindigen?', dicht, stopvenster(x, dicht));
     case 'uitleg':
-      return i ? venster('Uitleg bij het voorstel', dicht, uitlegvenster(x, i), true) : nothing;
+      return i
+        ? venster(
+            i.soort && heeftInzet(i.soort) ? 'Uitleg bij je voorstel' : 'Maak je eigen voorstel',
+            dicht,
+            uitlegvenster(x, i),
+            true,
+          )
+        : nothing;
     default:
       return nothing;
   }

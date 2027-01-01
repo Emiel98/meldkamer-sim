@@ -88,6 +88,7 @@ export {
   type Keus,
   uitleg,
   voorstel,
+  magHeen,
   tekort,
   nodigNu,
   VERVANGT,

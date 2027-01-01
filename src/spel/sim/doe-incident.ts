@@ -13,7 +13,7 @@ import { RIJWIJZE, type Routes } from '../route';
 import { alarmeer, run, wissel, zetHierna } from './alarm';
 import { eenheid, noteer, takenVan, vlootVoor, wieNr } from './basis';
 import { beoordeel } from './cijfer';
-import { kanMee, voorstel, voorstelBij } from './kiezen';
+import { kanMee, magHeen, voorstel, voorstelBij } from './kiezen';
 import { maakZelf } from './gesprek';
 import { kanTerug, noteerTerug } from './meevaller';
 import { roep, zend } from './porto';
@@ -93,7 +93,7 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       if (i && i.status === 'open')
         i.keuze = i.keuze.includes(a.eenheid)
           ? i.keuze.filter((x) => x !== a.eenheid)
-          : kanMee(s, eenheid(s, a.eenheid), i.plek)
+          : kanMee(s, eenheid(s, a.eenheid), i.plek) && magHeen(s, i, eenheid(s, a.eenheid))
             ? [...i.keuze, a.eenheid]
             : i.keuze;
       break;

@@ -3,7 +3,7 @@ import { vakLoont } from '../vak';
 import { type AvondNu, delenVan, keurAvondNu, metOudNieuw } from '../avond';
 import { heeftRol, UITVOERING } from '../uitvoering';
 import { dienstAan, meldingAan } from '../dienstaan';
-import { rollenVan } from '../meenemen';
+import { rollenVan, werkVan } from '../meenemen';
 import { extraDruk, kanNu } from '../bijzonder';
 import { type Eenheid, eigenVloot, heeftDienst, type Nodigrol, type Vast, vloot } from '../eenheden';
 import { gebruikEigen } from '../eigen';
@@ -180,13 +180,13 @@ export const heeftPlek = (m: Melding): boolean =>
   (!m.jacht || kanRol(JAAGT));
 
 /** Een melding komt vanzelf alleen als je de eerste inzet helemaal zelf kunt sturen. Het beheer mag hem ook geven als dat niet kan. */
-export const past = (m: Melding, heb = eigenVloot().flatMap(rollenVan)): boolean =>
-  genoeg(m.nodig, heb) && heeftPlek(m);
+export const past = (m: Melding, heb = eigenVloot().flatMap(werkVan)): boolean =>
+  genoeg(m.nodig, heb) && (!isKm(m) || heb.includes('KM')) && heeftPlek(m);
 
 /** Wat er op dat moment in dienst is. Een voertuig met diensttijden telt buiten die tijd niet mee. */
 export const heeftDan = (s: Spel, t = s.tijd): Nodigrol[] => {
   const uur = uurNu(s, t);
-  return eigenVloot().flatMap((v) => (heeftDienst(v, uur) ? rollenVan(v) : []));
+  return eigenVloot().flatMap((v) => (heeftDienst(v, uur) ? werkVan(v) : []));
 };
 /** Hoort deze melding bij het uur en de maand waarin hij komt? */
 export const opTijd = (s: Spel, m: Melding, t = s.tijd): boolean =>

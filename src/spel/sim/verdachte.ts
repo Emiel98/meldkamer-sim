@@ -38,7 +38,7 @@ export function vraagAuto(s: Spel, i: Incident, z: Zaak, m: Melding, er: Eenheid
   const plekken = i.eenheden.reduce((a, x) => a + celPlek(vast(x)), 0),
     wil = m.cel ? 1 : pakAantal(m, z.hoe),
     nodig = nodigNu(z)
-      .filter((x) => x.rol.includes('NH'))
+      .filter((x) => x.rol.includes('NH') && x.rol[0] !== 'KM')
       .reduce((a, x) => a + x.n, 0),
     niemand = !er.some((e) => neemtMee(vast(e.id))) && !i.eenheden.some((x) => neemtMee(vast(x)));
   // Wie al nodig is en nog moet komen, neemt er ook een mee.

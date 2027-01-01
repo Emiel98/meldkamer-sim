@@ -2,16 +2,28 @@
 import { GROEP, groepenHier, type Groep } from '../spel/groep';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { filterIncidenten, GEENFILTER, type Incidentfilter } from '../spel/incidentfilter';
+import { deeltDienst, filterIncidenten, GEENFILTER, voorMij, type Incidentfilter } from '../spel/incidentfilter';
 import { soort } from '../spel/meldingen';
-import { klok, type Spel, type Voor } from '../spel/sim';
+import { klok, type Incident, type Spel, type Voor } from '../spel/sim';
 import { ic } from './icons';
-import { BEHEER, prioKeuze, stuur, toestand, ui, ververs, waarTekst } from './staat';
+import { bewaarKeur, keur } from './basis';
+import { BEHEER, mijnTaken, prioKeuze, stuur, toestand, ui, ververs, waarTekst } from './staat';
 import { plekKeuze, soortKeuze } from './zoekveld';
 
 let nieuw: Voor = {},
   filter: Incidentfilter = { ...GEENFILTER };
 
+const filtert = (x: Spel): boolean => keur.mijnInc && !BEHEER && deeltDienst(x, mijnTaken(x));
+/** Wat er in de lijst staat: alles, of alleen jouw dienst als je dat koos. */
+export const inLijst = (x: Spel): ((i: Incident) => boolean) => {
+  const mijn = mijnTaken(x);
+  return filtert(x) ? (i) => voorMij(x, i, mijn) : () => true;
+};
+/** Bijvoorbeeld `12 van 60`, of alleen het aantal als je alles ziet. */
+export const lijstTelling = (x: Spel, n: number): string => {
+  const alle = x.incidenten.filter((i) => i.status !== 'gesloten').length;
+  return !alle ? '' : n < alle ? `${n} van ${alle}` : `${n}`;
+};
 /** De knoppen boven de lijst met incidenten. */
 export const lijstknoppen = (x: Spel): TemplateResult =>
   html`<span class="kopknoppen">${
@@ -22,6 +34,14 @@ export const lijstknoppen = (x: Spel): TemplateResult =>
           ui.venster = 'maken';
           ververs();
         }}>${ic.plus} Nieuw</button>`
+  }${
+    BEHEER || !deeltDienst(x, mijnTaken(x))
+      ? nothing
+      : html`<button class="logknop ${keur.mijnInc ? 'aan' : ''}" aria-pressed=${keur.mijnInc} title=${keur.mijnInc ? 'Je ziet alleen incidenten voor jouw dienst. Tik om alles te zien.' : 'Toon alleen incidenten voor jouw dienst'} @click=${() => {
+          keur.mijnInc = !keur.mijnInc;
+          bewaarKeur();
+          ververs();
+        }}>Mijn dienst</button>`
   }<button class="logknop" title="Alle incidenten van deze dienst" @click=${() => {
     ui.venster = 'alle';
     ververs();

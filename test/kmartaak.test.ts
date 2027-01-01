@@ -60,7 +60,10 @@ describe('uitgifte marechaussee', () => {
     expect(punten(s, '3').some((p) => p.incident === grens.id)).toBe(true);
     expect(punten(s, '2').some((p) => p.incident === grens.id)).toBe(false);
     doe(s, { d: 'voorstel', incident: grens.id }, R, '2');
-    expect(grens.keuze).toEqual([]);
+    // Politie mag ook, maar stuurt nooit een voertuig van de marechaussee.
+    expect(grens.keuze.length).toBeGreaterThan(0);
+    expect(grens.keuze.some((x) => isKmar(vast(x)))).toBe(false);
+    grens.keuze = [];
     doe(s, { d: 'voorstel', incident: grens.id }, R, '3');
     expect(grens.keuze).toHaveLength(1);
     expect(isKmar(vast(grens.keuze[0]))).toBe(true);

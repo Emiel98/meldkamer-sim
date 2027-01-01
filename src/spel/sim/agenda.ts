@@ -1,6 +1,6 @@
 /** Geplande inzetten: een wedstrijd, markt of optocht waar je vooraf eenheden voor klaarzet. */
 import { heeftRol } from '../uitvoering';
-import { rollenVan } from '../meenemen';
+import { isBus, rollenVan } from '../meenemen';
 import { uitrukNaar } from '../vak';
 import { type Eenheid, type Rol, vast } from '../eenheden';
 import { type Groep, nodigGroep } from '../groep';
@@ -298,7 +298,14 @@ export function planVoorstel(s: Spel, g: Gepland): string[] {
   const uit: string[] = [];
   for (const n of planMist(g)) {
     const l = s.eenheden
-      .filter((e) => !g.wie.includes(e.id) && !uit.includes(e.id) && kanBij(s, g, e) && heeftRol(vast(e.id), n.rol))
+      .filter(
+        (e) =>
+          !g.wie.includes(e.id) &&
+          !uit.includes(e.id) &&
+          kanBij(s, g, e) &&
+          !isBus(vast(e.id)) &&
+          heeftRol(vast(e.id), n.rol),
+      )
       .map((e) => ({
         e,
         // De gewone wagen eerst, daarna wie het dichtst bij staat.

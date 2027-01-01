@@ -27,7 +27,7 @@ import {
   type SoortId,
 } from '../spel/meldingen';
 import { ALERTADVIES } from '../spel/omgeving';
-import { bijElkaar } from '../spel/nodig';
+import { bijElkaar, hoofdrol } from '../spel/nodig';
 import { proefMelding, type Proef } from '../spel/proef';
 import { VRAGEN } from '../spel/vragen';
 import { AFD, patientenBij, type Afd } from '../spel/zorg';
@@ -83,7 +83,7 @@ let v: Vorm | null = null,
 const uitNodig = (l: Nodig[]): Regel[] => {
   const m = new Map<Nodigrol, number>();
   for (const x of l) {
-    const r: Nodigrol = x.rol.includes('NH') ? 'NH' : x.rol[0];
+    const r: Nodigrol = hoofdrol(x);
     m.set(r, (m.get(r) ?? 0) + x.n);
   }
   return [...m];
@@ -296,7 +296,7 @@ function voorstelMist(f: Vorm): string {
   const heeft = new Map(SOORTEN[f.soort].inzet as unknown as Regel[]),
     mist = f.nodig.filter(([r, n]) => (heeft.get(r) ?? 0) < n);
   return mist.length
-    ? `De knop Voorstel stuurt bij deze soort niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${klein(nodigNaam(r))}`).join(' en ')}. De speler moet daar zelf aan denken.`
+    ? `Bij deze soort hoort standaard niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${klein(nodigNaam(r))}`).join(' en ')}. De speler moet daar zelf aan denken.`
     : '';
 }
 /** Hoe de melding erger wordt: per stap wat er gebeurt en welke eenheden erbij komen. */
@@ -342,7 +342,7 @@ function ergerdeel(f: Vorm, zet: (k: string, g: () => void) => () => void): Temp
         })(),
       )}${x.erbij.length > MAXSOORTEN ? html`<p class="hintje">Kies hooguit ${MAXSOORTEN} soorten voertuigen per stap.</p>` : nothing}${
         genoeg
-          ? html`<p class="hintje">De knop Voorstel stuurt dit bij deze soort al meteen mee. De speler merkt deze stap dan bijna nooit.</p>`
+          ? html`<p class="hintje">Dit hoort bij deze soort al bij de standaardinzet. De speler merkt deze stap dan bijna nooit.</p>`
           : nothing
       }<p class="samen">Samen zijn er dan nodig:</p>${wagens(samen)}</div>
       <div class="tweevak">${invoer(

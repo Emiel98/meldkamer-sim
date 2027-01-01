@@ -212,7 +212,9 @@ export const toestand = (x: Spel, i: Incident): string => {
   return w.length
     ? `Wacht op ${w.map((k) => k.id).join(', ')}${eerst < 1e9 ? `, ± ${minuten(eerst)}` : ''}`
     : !i.ingezet.length
-      ? 'Nog geen eenheid'
+      ? i.prio
+        ? 'Nog geen eenheid'
+        : 'Kies een prioriteit'
       : e.some((k) => k.status === 'VV')
         ? 'Rijdt met verdachte'
         : e.some((k) => k.status === 'OV')

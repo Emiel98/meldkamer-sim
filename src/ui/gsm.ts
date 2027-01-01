@@ -88,7 +88,7 @@ function volgLes(x: Spel): void {
   lesStap = q.id;
   if (q.wijs?.some((k) => k.startsWith('vraag-'))) ui.beltab = 'vraag';
   else if (q.wijs?.some((k) => ['plaats', 'soort', 'prio', 'maak'].includes(k))) ui.beltab = 'vul';
-  if (q.wijs?.some((k) => ['voorstel', 'alarmeer'].includes(k))) ui.inctel = 'inzet';
+  if (q.wijs?.some((k) => ['een', 'alarmeer'].includes(k))) ui.inctel = 'inzet';
 }
 /** Wie er intussen ook belt of in de wacht staat. */
 const erbij = (x: Spel, g: Gesprek): TemplateResult[] =>

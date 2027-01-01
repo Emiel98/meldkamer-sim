@@ -18,7 +18,7 @@ import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } fro
 import { hooguit } from '../regels';
 import { handenMaal, helpers, hulpMaal } from './meehelpen';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
-import { goedePlek, laterVan, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
+import { goedePlek, laterVan, mag, magHeen, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
 import { bureauVoor } from './cel';
 import { overMaal, behandel, helpRest, isRit, patienten, roodMaal, stabielMaal, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
@@ -277,7 +277,14 @@ export function eerder(s: Spel, i: Incident): Eerder | null {
     const was = verwacht(s, w, i)?.aan;
     if (was === undefined) continue;
     for (const e of s.eenheden) {
-      if (e === w || !zelfdeWerk(vast(e.id), vast(w.id)) || e.incident === i.id || hierna(s, e).length) continue;
+      if (
+        e === w ||
+        !magHeen(s, i, e) ||
+        !zelfdeWerk(vast(e.id), vast(w.id)) ||
+        e.incident === i.id ||
+        hierna(s, e).length
+      )
+        continue;
       const v = vrij(e),
         aan = v
           ? schatting(e, i.plek, undefined, i.prio, rijMaal(s, vast(e.id)) * 100)
@@ -350,7 +357,7 @@ export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefin
     noteer(s, i, 'SYS', `${e.id} komt hierna niet meer`);
     return;
   }
-  if (!kanHierna(i, e) || l.length >= HIERNA) return;
+  if (!kanHierna(i, e) || !magHeen(s, i, e) || l.length >= HIERNA) return;
   e.hierna = [...l, { i: i.id, wie }];
   // Is er niemand vrij, dan is dit het beste wat je kunt doen. Het wachten daarna telt niet mee voor je cijfer.
   if (!s.eenheden.some((x) => vrij(x) && zelfdeWerk(vast(x.id), vast(e.id)))) i.gepland ??= s.tijd;
@@ -406,7 +413,7 @@ export function alarmeer(s: Spel, r: Routes, i: Incident | undefined, wie: strin
     .map((x) => eenheid(s, x))
     .filter((e) => mag(s, e));
   i.keuze = i.keuze.filter((x) => !mijn(x));
-  const niet = mee.filter((e) => !kanHeen(vast(e.id), i.plek!));
+  const niet = mee.filter((e) => !kanHeen(vast(e.id), i.plek!) || !magHeen(s, i, e));
   if (niet.length) noteer(s, i, 'SYS', `${niet.map((e) => e.id).join(', ')}: kan daar niet komen`);
   mee = mee.filter((e) => !niet.includes(e));
   if (!mee.length) return;

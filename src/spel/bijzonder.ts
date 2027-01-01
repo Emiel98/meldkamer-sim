@@ -1,7 +1,7 @@
 import type { Vakles } from './opleiding';
 import { chauffeurMaal } from './vakles';
 import { heeftRol, opTerrein, type Soortig } from './uitvoering';
-import { rollenVan } from './meenemen';
+import { isBus, rollenVan } from './meenemen';
 import { rechtuit, type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
 import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
@@ -635,7 +635,7 @@ function volgende(s: Spel, r: Routes, j: Jacht): void {
 /** Een auto rijdt door bij een stopteken. Zonder vrije politie gebeurt er niets. */
 export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
   // Een arrestantenbus geeft geen stopteken.
-  const l = s.eenheden.filter((e) => vrij(e) && ['NH', 'VK'].includes(vast(e.id).rol) && vast(e.id).type !== 'AB'),
+  const l = s.eenheden.filter((e) => vrij(e) && ['NH', 'VK'].includes(vast(e.id).rol) && !isBus(vast(e.id))),
     e = l[Math.floor(kans(s) * l.length)],
     start =
       e &&

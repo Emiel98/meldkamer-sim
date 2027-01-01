@@ -1,14 +1,14 @@
 /** Is er niemand vrij voor spoed, dan kan een eenheid die naar iets minder dringends rijdt daarheen. */
 import { heeftRol } from '../uitvoering';
-import { rollenVan } from '../meenemen';
+import { rollenVan, werkVan } from '../meenemen';
 import { rijMaal } from '../bijzonder';
 import { kanHeen } from '../vak';
 import { type Eenheid, type Nodigrol, vast } from '../eenheden';
-import { soort } from '../meldingen';
+import { heeftInzet, soort } from '../meldingen';
 import type { Routes } from '../route';
 import { alarmeer, hierna, wachtOp } from './alarm';
 import { noteer, wieNr } from './basis';
-import { klaarEnWeg, schatting, tekort, vrij } from './kiezen';
+import { klaarEnWeg, magHeen, schatting, tekort, vrij } from './kiezen';
 import { los } from './rijden';
 import { kanRol } from './rooster';
 import type { Incident, Spel } from './types';
@@ -17,12 +17,13 @@ import type { Incident, Spel } from './types';
 const BIJNA = 90;
 /** Wat er volgens de gekozen soort heen moet terwijl er niemand vrij is en ook niemand klaarstaat. */
 export function nietVrijVoor(s: Spel, i: Incident): Nodigrol[] {
-  if (i.status !== 'open' || !i.plek || !i.soort) return [];
+  // Zonder eigen voorstel zegt het spel niet wat je nodig hebt.
+  if (i.status !== 'open' || !i.plek || !i.soort || !heeftInzet(i.soort)) return [];
   const al = [
     ...new Set([...i.eenheden, ...klaarEnWeg(s, i)]),
     ...wachtOp(s, i).map((e) => e.id),
     ...s.eenheden.filter(vrij).map((e) => e.id),
-  ].flatMap((x) => rollenVan(vast(x)));
+  ].flatMap((x) => werkVan(vast(x)));
   return [
     ...new Set(
       tekort(
@@ -45,6 +46,7 @@ export function omleiding(s: Spel, i: Incident, rollen: Nodigrol[]): { e: Eenhei
       !['AL', 'AR'].includes(e.status) ||
       !heeftRol(vast(e.id), rollen) ||
       !kanHeen(vast(e.id), plek) ||
+      !magHeen(s, i, e) ||
       hierna(s, e).length
     )
       return [];

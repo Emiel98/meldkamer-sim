@@ -1,6 +1,6 @@
 /** Welke eenheden er kunnen gaan, het voorstel en wat er nog mist. */
 import { heeftRol } from '../uitvoering';
-import { rollenVan } from '../meenemen';
+import { isBus, rollenVan } from '../meenemen';
 import { kanHeen, uitrukNaar } from '../vak';
 import { rijMaal } from '../bijzonder';
 import { liters } from '../tank';
@@ -33,6 +33,14 @@ export const mag = (s: Spel, e: Eenheid): boolean =>
 export const kanMee = (s: Spel, e: Eenheid, naar?: string): boolean =>
   mag(s, e) && (!naar || kanHeen(vast(e.id), naar));
 
+/** Valt er hier iemand op te halen? Dan mag een arrestantenbus heen: bij arrestantenvervoer, of als een eenheid om plek voor een verdachte vroeg. */
+export const haaltOp = (s: Spel, i: Incident): boolean => {
+  const z = s.zaken[i.zaak];
+  return i.soort === 'arrestant' || !!z?.celauto || !!z?.vervoer;
+};
+/** Mag deze eenheid naar dit incident? Een arrestantenbus gaat alleen verdachten halen. */
+export const magHeen = (s: Spel, i: Incident, e: Eenheid): boolean => !isBus(vast(e.id)) || haaltOp(s, i);
+
 /** Geschatte tijd tot aankomst, inclusief uitrukken. Met een echte route als die er is, en bij de gekozen prioriteit. */
 export function schatting(e: Eenheid, naar: string, r?: Routes, prio: Prio = 1, rijtijd = 100): number {
   const v = vast(e.id),
@@ -54,7 +62,7 @@ export interface Keus {
 }
 
 /** Heb je een soort voertuig niet, of is er geen vrij, dan doet een ander het ook. */
-export const VERVANGT: Partial<Record<Nodigrol, Nodigrol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH' };
+export const VERVANGT: Partial<Record<Nodigrol, Nodigrol>> = { ZA: 'AMB', RR: 'AMB', VK: 'NH', HG: 'NH', KM: 'NH' };
 
 /** Voor hoeveel voertuigen van deze soort dit voertuig telt. */
 const telt = (id: string, rol: Nodigrol): number => rollenVan(vast(id)).filter((x) => x === rol).length;
@@ -74,7 +82,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zo
   const lijst: [Nodigrol, number][] = rollen ? [[rollen[0], 1]] : soort(i.soort!).inzet;
   for (const [eigen, n] of lijst) {
     const kan = (x: Nodigrol): boolean =>
-        s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && kanMee(s, e, waar) && !op.has(e.id)),
+        s.eenheden.some((e) => heeftRol(vast(e.id), [x]) && kanMee(s, e, waar) && magHeen(s, i, e) && !op.has(e.id)),
       ander = VERVANGT[eigen],
       rol = !rollen && ander && !kan(eigen) && kan(ander) ? ander : eigen;
     if (!rollen && !kanRol([rol]) && !metBak(rol)) continue;
@@ -85,11 +93,13 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zo
         [...op].filter(([x, voor]) => voor !== rol && rollenVan(vast(x)).includes(voor) && heeftRol(vast(x), [rol]))
           .length;
     const tank = (id: string): number => Number(liters(vast(id)) > 0),
-      // Een arrestantenbus is er om verdachten te halen. Als gewone politieauto gaat hij pas als er niemand anders is.
-      bus = (id: string): number => Number(rol === 'NH' && vast(id).type === 'AB'),
+      // Valt er iemand op te halen, dan is een arrestantenbus de eerste keus.
+      bus = (id: string): number => -Number(isBus(vast(id))),
       goed = (x: Vast) => (rollen ? heeftRol(x, rollen) : heeftRol(x, [rol])),
       kand = s.eenheden
-        .filter((x) => kanMee(s, x, waar) && goed(vast(x.id)) && !op.has(x.id) && !zonder.includes(x.id))
+        .filter(
+          (x) => kanMee(s, x, waar) && magHeen(s, i, x) && goed(vast(x.id)) && !op.has(x.id) && !zonder.includes(x.id),
+        )
         .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s, vast(x.id)) * 100) }))
         .sort((a, b) => bus(a.x.id) - bus(b.x.id) || a.grof - b.grof)
         .slice(0, 6)
@@ -161,8 +171,8 @@ export function tekort(nodig: Nodig[], rollen: Nodigrol[]): Nodig[] {
 }
 
 /** Wat er van zo'n lijst echt moet komen. Wat je niet hebt, is nooit verplicht; iets lenen voor een andere melding verandert dat niet. */
-export const samen = (l: Nodig[], zaak?: string): Nodig[] => {
-  const heb = eigenVloot(zaak);
+export const samen = (l: Nodig[], zaak?: string, bus = false): Nodig[] => {
+  const heb = eigenVloot(zaak).filter((v) => bus || !isBus(v));
   return bijElkaar(l).flatMap((x) => {
     const n = Math.min(x.n, heb.filter((v) => heeftRol(v, x.rol)).length);
     return n ? [n === x.n ? x : { ...x, n }] : [];
@@ -185,7 +195,11 @@ export const nodigNu = (z: Zaak): Nodig[] => {
   const m = melding(z.m),
     later = laterVan(z, m),
     begin = z.vond && m.nodig.some((x) => !isHond(x)) ? m.nodig.filter((x) => !isHond(x)) : m.nodig;
-  return samen([...begin, ...(z.laterGemeld !== undefined && later ? later.nodig : []), ...z.extra], z.id);
+  return samen(
+    [...begin, ...(z.laterGemeld !== undefined && later ? later.nodig : []), ...z.extra],
+    z.id,
+    !!z.celauto || !!z.vervoer || !!m.cel,
+  );
 };
 
 /** Zo begint een eenheid die alleen om een extra voertuig vraagt. */

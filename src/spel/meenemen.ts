@@ -24,6 +24,10 @@ export const rollenVan = (v: Soortig): Nodigrol[] => [
   ...basisRollen(v),
   ...Array<Rol>(deel(v).rol === 'AMB' ? Math.max(0, patPlek(v) - 1) : 0).fill('AMB'),
 ];
+/** Een arrestantenbus haalt alleen verdachten op. Voor een melding telt hij dus niet als politie. */
+export const isBus = (v: Soortig): boolean => deel(v).type === 'AB';
+/** De taken waarmee een voertuig een melding aankan. */
+export const werkVan = (v: Soortig): Nodigrol[] => (isBus(v) ? [] : rollenVan(v));
 /** Kort op het scherm: `4 patiënten` of `5 verdachten`. */
 export function meeTekst(v: Soortig): string {
   const p = patPlek(v),

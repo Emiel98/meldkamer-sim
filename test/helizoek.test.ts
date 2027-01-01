@@ -131,12 +131,13 @@ describe('wie er niets kan doen', () => {
       nh = rol(s, 'NH');
     await daar(s, i, hep);
     loop(s, 250);
-    expect(gezegd(s, hep)).toHaveLength(1);
+    // Dat hij niets kan doen, en wie er wel nodig is.
+    expect(gezegd(s, hep)).toHaveLength(2);
     await daar(s, i, nh);
     loop(s, 40);
     expect(gezegd(s, nh).length).toBeGreaterThan(0);
     loop(s, 60);
-    expect(gezegd(s, hep)).toHaveLength(1);
+    expect(gezegd(s, hep)).toHaveLength(2);
     expect(eenheid(s, hep).incident).not.toBe(i.id);
   });
 });

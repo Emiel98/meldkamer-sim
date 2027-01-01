@@ -45,7 +45,7 @@ import {
   tabsVan,
 } from './incident';
 import { snelVan } from '../spel/nummers';
-import { lijstknoppen } from './incidentvensters';
+import { inLijst, lijstknoppen, lijstTelling } from './incidentvensters';
 import { belSnel, standVan } from './toestel';
 import { kaartvlak } from './kaartscherm';
 import { ledklok } from './klok';
@@ -104,7 +104,8 @@ const rijdt = (x: Spel, i: Incident): string => {
 };
 function incidenten(x: Spel): TemplateResult {
   const nu = incidentNu(x, st.ik),
-    l = opKleur(x),
+    zichtbaar = inLijst(x),
+    l = opKleur(x).filter((q) => zichtbaar(q.i)),
     kies = (i: Incident) => (): void => {
       const g = gesprekNu(x, st.ik);
       if (g) ui.ander = g.id;
@@ -123,7 +124,7 @@ function incidenten(x: Spel): TemplateResult {
           if (e.key === 'Enter') kies(i)();
         }}><td>${i.prio ?? '?'}</td><td><b>${i.soort ? soort(i.soort).naam : 'Soort onbekend'}</b></td><td title=${waarTekst(i)}>${waarTekst(i)}</td><td>${klok(x, i.gemaakt, false)}</td><td title=${toestand(x, i)}>${toestand(x, i).replace(/^Wacht op .*?(?=, ±|$)/, 'Wacht')}${minibalk(x, i)}</td><td>${rijdt(x, i)}</td></tr>`,
     )}</tbody></table>${l.length ? nothing : html`<p class="leeg">Er staan geen incidenten open.</p>`}</div>`,
-    html`${l.length ? `${l.length} open` : ''}${lijstknoppen(x)}`,
+    html`${lijstTelling(x, l.length) ? `${lijstTelling(x, l.length)} open` : ''}${lijstknoppen(x)}`,
   );
 }
 function rechtsboven(x: Spel): TemplateResult {

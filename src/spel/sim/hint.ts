@@ -72,7 +72,7 @@ export function hint(s: Spel, wie = EERST): { scherm: number; tekst: string } | 
         ? { scherm: 2, tekst: 'Hier hoeft geen eenheid heen. Bel een instantie, of stuur ze een bericht.' }
         : i.keuze.length
           ? { scherm: 2, tekst: 'Controleer je keuze en druk op Alarmeer.' }
-          : { scherm: 2, tekst: 'Druk op Voorstel, of kies zelf eenheden.' };
+          : { scherm: 2, tekst: 'Kies wie je stuurt en druk op Alarmeer.' };
   if (i && i.status === 'open' && i.ingezet.length && i.keuze.some((q) => t.includes(groepVan(vast(q)))))
     return {
       scherm: 2,

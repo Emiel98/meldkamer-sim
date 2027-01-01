@@ -1,6 +1,7 @@
 /** Berichten over de porto, van en naar eenheden. */
-import { type Eenheid, type Spraak, vast } from '../eenheden';
+import { type Eenheid, type Nodigrol, type Spraak, vast } from '../eenheden';
 import { realismeRegels } from '../regels';
+import { NOGNODIG, tekort } from './kiezen';
 import { id, kans, logt, noteer, wieNr } from './basis';
 import type { Porto, Spel } from './types';
 
@@ -89,6 +90,17 @@ export function bezorg(s: Spel): void {
   if (!klaar.length) return;
   s.straks = s.straks.filter((p) => p.t > s.tijd);
   for (const p of klaar) {
+    // Vraagt een eenheid opnieuw om hulp, dan vervalt de vorige vraag als alles daaruit er weer in staat.
+    if (p.hulp?.length)
+      for (const q of s.porto)
+        if (q.incident === p.incident && q.vraag && q.antwoord === undefined && q.tekst.startsWith(NOGNODIG))
+          if (
+            !tekort(
+              q.hulp ?? [],
+              p.hulp.flatMap((x) => Array<Nodigrol>(x.n).fill(x.rol[0])),
+            ).length
+          )
+            q.antwoord = s.tijd;
     s.porto.push({ ...p, id: id(s, 'p'), dienst: vast(p.eenheid).dienst });
     const i = s.incidenten.find((x) => x.id === p.incident);
     if (i) noteer(s, i, p.eenheid, p.tekst);

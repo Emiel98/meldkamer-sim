@@ -156,9 +156,9 @@ function regels(s: Spel): Regel[] {
         id: 'voorstel',
         kop: 'Wie stuur je?',
         tekst:
-          'Druk op Voorstel. Het spel kiest dan wie er het snelst kan zijn. Je mag ook zelf iemand uit de lijst kiezen.',
+          'Tik op een ambulance in de lijst. Wie het snelst kan zijn, staat bovenaan. Mist er ter plaatse nog iemand, dan vraagt de eerste eenheid daar zelf om.',
         scherm: 2,
-        wijs: ['voorstel'],
+        wijs: ['een'],
       },
       i0 && !hulp0,
       i0?.keuze.length || hulp0,

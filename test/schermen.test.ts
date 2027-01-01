@@ -127,9 +127,8 @@ for (const scherm of SCHERMEN)
     it('eenheid sturen: pas na Alarmeer rijdt er iemand', async () => {
       const v = await openSpel(scherm);
       await maakIncident(v);
-      if (!v.knop('voorstel'))
-        await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
-      await v.klik(v.knop('voorstel'), 'een voorstel');
+      if (!v.knop('een')) await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
+      await v.klik(v.knop('een'), 'een ambulance');
       const [i] = v.spel().incidenten;
       expect(i.keuze.length).toBeGreaterThan(0);
       expect(i.ingezet).toEqual([]);
@@ -144,10 +143,17 @@ for (const scherm of SCHERMEN)
     it('niemand vrij: dat staat bij de inzet, en lenen kan niet', async () => {
       const v = await openSpel(scherm);
       await maakIncident(v);
-      if (!v.knop('voorstel'))
-        await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
+      if (!v.knop('een')) await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
       expect(v.tekst()).not.toContain('Nu niet vrij');
       for (const e of v.spel().eenheden) if (e.id.startsWith('AMB')) e.status = 'BD';
+      await v.voerUit({ d: 'kies', incident: v.spel().incidenten[0].id });
+      // Het spel zegt niet zelf wat er nodig is. Alleen met een eigen voorstel staat het er.
+      expect(v.tekst()).not.toContain('Nu niet vrij');
+      expect(v.knop('voorstel')).toBeFalsy();
+      v.spel().kamer!.inzet = { hart: [['AMB', 1]] };
+      // Elk scherm laadt het spel opnieuw, dus haal dezelfde kopie op.
+      const { zetInzet } = await import('../src/spel/meldingen');
+      zetInzet({ hart: [['AMB', 1]] });
       await v.voerUit({ d: 'kies', incident: v.spel().incidenten[0].id });
       expect(v.tekst()).toContain('Nu niet vrij: ambulance');
       expect(v.tekst()).not.toMatch(/bijstand/i);
@@ -156,9 +162,8 @@ for (const scherm of SCHERMEN)
     it('een mislukte alarmering en een incident dat nog loopt', async () => {
       const v = await openSpel(scherm);
       await maakIncident(v);
-      if (!v.knop('voorstel'))
-        await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
-      await v.klik(v.knop('voorstel'), 'een voorstel');
+      if (!v.knop('een')) await v.klik(v.metTekst('Kies eenheden') ?? v.metTekst('Incidenten'), 'naar het incident');
+      await v.klik(v.knop('een'), 'een ambulance');
       await v.klik(v.knop('alarmeer'), 'alarmeren');
       const [i] = v.spel().incidenten,
         e = v.spel().eenheden.find((x) => x.id === i.ingezet[0])!;

@@ -1,3 +1,4 @@
+import { hoofdrol } from '../src/spel/nodig';
 import { describe, expect, it } from 'vitest';
 import { erbijBij, type Ergermaat, isMaat, matenBij, omgevingBij, opMaat } from '../src/spel/ergermaat';
 import { vast } from '../src/spel/eenheden';
@@ -115,7 +116,7 @@ describe('omgeving bij een melding van het beheer', () => {
   });
   it('telt elk voertuig één keer, ook als meer stappen erom vragen', () => {
     for (const m of MELDINGEN.filter((x) => x.erger)) {
-      const l = erbijBij(m, 'zwaar').map((x) => (x.rol.includes('NH') ? 'NH' : [...x.rol].sort().join()));
+      const l = erbijBij(m, 'zwaar').map(hoofdrol);
       expect(new Set(l).size, m.id).toBe(l.length);
     }
   });

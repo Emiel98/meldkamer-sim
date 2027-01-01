@@ -116,7 +116,8 @@ export function stapErger(
   const mist = tekort(werk(nodigNu(z)), er).length > 0,
     // Wat een eenheid pas ter plaatse vroeg, telt vanaf dat moment: dat kon de speler niet eerder weten.
     eerder = tekort(samen(werk([...m.nodig, ...z.extra]), z.id), er).length > 0,
-    duur = eerder ? wachtTot(s, z, i, s.tijd) : s.tijd - (z.laterGemeld ?? s.tijd),
+    gevraagd = Math.max(z.laterGemeld ?? -1, z.mistOp ?? -1),
+    duur = eerder && z.mistOp === undefined ? wachtTot(s, z, i, s.tijd) : gevraagd < 0 ? 0 : s.tijd - gevraagd,
     // Kwam de eerste al te laat, dan is het bij aankomst zeker erger, ook als de beller niet terugbelde.
     eersteLaat = !z.erger?.n && wachtTot(s, z, i, sinds) >= grens(m),
     laat = eersteLaat || (mist && duur > grens(m) + (e.na ?? NA));

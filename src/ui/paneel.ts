@@ -191,7 +191,7 @@ function lid(l: Lid, leid: boolean): TemplateResult {
 /** Wie er meespeelt, wat ieder doet, en hoe anderen erbij komen. */
 export function samenvenster(x: Spel): TemplateResult {
   if (!samen.code)
-    return html`<p>Speel deze dienst samen met maximaal vijf anderen. Ieder voert zijn eigen gesprekken, en je kunt die van een ander live meelezen. Jullie zien dezelfde incidenten.</p>${samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing}<div class="actierij"><button class="knop groen" @click=${() => openSamen(false)}>Maak een code voor vrienden</button><button class="knop" @click=${() => openSamen(true)}>Iedereen mag meedoen</button></div>${nodigvak()}`;
+    return html`<p>Speel deze dienst samen met maximaal zeven anderen. Ieder voert zijn eigen gesprekken, en je kunt die van een ander live meelezen. Jullie zien dezelfde incidenten.</p>${samen.fout ? html`<p class="fout" role="alert">${samen.fout}</p>` : nothing}<div class="actierij"><button class="knop groen" @click=${() => openSamen(false)}>Maak een code voor vrienden</button><button class="knop" @click=${() => openSamen(true)}>Iedereen mag meedoen</button></div>${nodigvak()}`;
   // Zonder verbinding is een code niets waard, dus die staat er pas als de server hem kent.
   if (!samen.verbonden && st.rol !== 'gast')
     return html`<p role="status">${samen.gemist > 1 ? `${GEENLIJN} Je dienst loopt gewoon door en het spel blijft het proberen.` : samen.gemist && samen.leden.length ? 'De verbinding is even weg. Het spel zoekt hem weer op.' : 'Verbinding maken.'}</p>${

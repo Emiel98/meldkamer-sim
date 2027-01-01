@@ -435,7 +435,7 @@ export const UITVOERING: Record<Uitvoering, Uitvoerdata> = {
     rol: 'NH',
     naam: 'Arrestantenbus',
     kort: 'AB',
-    uitleg: 'Neemt vijf verdachten tegelijk mee.',
+    uitleg: 'Haalt verdachten op en brengt ze weg, vijf tegelijk. Gaat niet mee naar andere meldingen.',
     prijs: 12000,
     water: 0,
     meer: 0,
