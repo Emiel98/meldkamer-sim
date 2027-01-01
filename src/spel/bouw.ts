@@ -52,6 +52,15 @@ const EFFECT: Record<Exclude<Bouwdeel, 'stal' | 'cel'>, Pluskey> = {
 };
 /** Hoeveel procent een onderdeel scheelt. Een vijfde blijft altijd over. */
 export const procentVan = (d: keyof typeof EFFECT, n: number): number => Math.min(80, plus()[EFFECT[d]] * n);
+/** Waarom het iets scheelt, voor wie het nog niet heeft gebouwd. */
+export const BOUWUITLEG: Record<Bouwdeel, string> = {
+  stal: 'Meer ruimte om voertuigen neer te zetten.',
+  cel: 'Hier zitten verdachten vast. Met meer cellen is je bureau minder snel vol.',
+  uitruk: 'Mensen en voertuigen staan hier klaar om meteen weg te gaan.',
+  beurt: 'Je eigen monteurs doen hier het onderhoud.',
+  zorg: 'Volle tassen met verband en medicijnen liggen hier klaar. De ploeg hoeft na een rit dan minder aan te vullen.',
+  werk: 'Het juiste gereedschap ligt klaar en gaat meteen mee.',
+};
 /** Wat een onderdeel doet bij zoveel trappen, in een korte zin zonder punt. */
 export function doetTekst(d: Bouwdeel, n: number): string {
   switch (d) {
@@ -64,7 +73,9 @@ export function doetTekst(d: Bouwdeel, n: number): string {
     case 'beurt':
       return n ? `Onderhoud kost ${procentVan(d, n)}% minder` : 'Onderhoud wordt goedkoper';
     case 'zorg':
-      return n ? `Na het ziekenhuis ${procentVan(d, n)}% sneller weer vrij` : 'Na het ziekenhuis sneller weer vrij';
+      return n
+        ? `Een ambulance is na een rit naar het ziekenhuis ${procentVan(d, n)}% sneller weer vrij`
+        : 'Een ambulance is na een rit naar het ziekenhuis sneller weer vrij';
     case 'werk':
       return n ? `Werk ter plaatse gaat ${procentVan(d, n)}% sneller` : 'Werk ter plaatse gaat sneller';
   }
