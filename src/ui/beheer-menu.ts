@@ -5,7 +5,7 @@ import { loopt } from '../spel/regels';
 import { vlak } from '../spel/zoek';
 import { beheer, haalAccounts, mag, type Tab } from './beheer';
 import { PLUSBLAD, type Plusblad } from '../spel/plus';
-import { zetExtrablad, zetLoonblad } from './beheer-extra';
+import { zetExtrablad, zetLoonblad, zetPostblad } from './beheer-extra';
 import { zetGroeiblad } from './beheer-groei';
 import { naarTab, openSpeler, toonMelding } from './beheer-delen';
 import {
@@ -124,6 +124,7 @@ export const gaNaar = (x: Wijzer) =>
   klaar(() => {
     if (x.blad === 'treden' || x.blad === 'gebied' || x.blad === 'niveau') zetGroeiblad(x.blad);
     else if (x.blad === 'loon') zetLoonblad();
+    else if (x.blad === 'postlijst') zetPostblad('lijst');
     else if (x.blad && x.blad in PLUSBLAD) zetExtrablad(x.blad satisfies Plusblad, x.bij);
     naarTab(x.t);
     if (x.bij) setTimeout(() => wijsAan(x.bij!), 60);

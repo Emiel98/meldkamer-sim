@@ -1,5 +1,5 @@
 /** Cellen op het politiebureau. Een bureau kan vol zitten, dan gaat een verdachte naar een ander bureau. */
-import { afstandM, bureaus, type LL, type Plek } from '../gebied';
+import { afstandM, bureaus, plek, type LL, type Plek } from '../gebied';
 import { plus } from '../regels';
 import type { Incident, Spel } from './types';
 
@@ -10,6 +10,8 @@ function vastGetal(t: string): number {
   h = Math.imul(h ^ (h >>> 15), 2246822507);
   return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
 }
+/** Zoveel cellen heeft dit bureau, met wat er is bijgebouwd. Wat erbij kwam, is alleen voor eigen verdachten. */
+export const cellenOp = (bureau: string): number => plus().celAantal + (plek(bureau).cellen ?? 0);
 /** Hoeveel cellen er bezet zijn door zaken van anderen. Elke cel wisselt op zijn eigen moment. */
 function vanAnderen(s: Spel, bureau: string, t: number): number {
   const { celAantal, celVol, celDuur } = plus(),
@@ -34,7 +36,7 @@ export function vrijeCellen(s: Spel, bureau: string, zonder?: string): number {
           ((e.status === 'VV' && e.rit?.naar === bureau) || (e.status === 'OV' && e.plek === bureau && !e.wachtCel)),
       )
       .reduce((a, e) => a + (s.zaken[s.incidenten.find((i) => i.id === e.incident)?.zaak ?? '']?.boef?.n ?? 1), 0);
-  return Math.max(0, plus().celAantal - Math.min(plus().celAantal, vanAnderen(s, bureau, s.tijd)) - eigen - komt);
+  return Math.max(0, cellenOp(bureau) - vanAnderen(s, bureau, s.tijd) - eigen - komt);
 }
 /** Het dichtstbijzijnde bureau, en het dichtstbijzijnde met een vrije cel. Is alles vol, dan zijn ze gelijk. */
 export function bureauVoor(s: Spel, ll: LL): { dichtst?: Plek; kies?: Plek; vol: boolean } {

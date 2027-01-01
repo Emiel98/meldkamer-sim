@@ -1,4 +1,5 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
+import { zorgPostMaal } from '../bouw';
 import { stofMaal } from '../stof';
 import { heeftRol, type Soortig, zelfdeWerk } from '../uitvoering';
 import { steunMaal } from '../steun';
@@ -88,7 +89,11 @@ function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; p
     const p = patienten(s, z.id).find((x) => x.status === 'plaats' && x.mee && (!x.eenheid || x.eenheid === e.id)),
       k = p && (p.naar?.plek ?? ziekenhuisKeuzes(s, p)[0]?.plek.id);
     if (p && k)
-      return weg(50 + behandel(p.kleur) * stabielMaal(s, z.id) * roodMaal(vast(e.id), p), k, p.kleur === 1 ? 420 : 540);
+      return weg(
+        50 + behandel(p.kleur) * stabielMaal(s, z.id) * roodMaal(vast(e.id), p),
+        k,
+        (p.kleur === 1 ? 420 : 540) * zorgPostMaal(vast(e.id)),
+      );
   }
   if (m.verdacht && CELROL.includes(rol)) {
     const b = bureauVoor(s, plek(hier).ll).kies;
@@ -107,7 +112,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
   if (e.status === 'VV') return { sec: rest + 120, plek: eind };
   if (e.status === 'NZ') {
     const p = s.patienten.find((x) => x.id === e.pat);
-    return { sec: rest + (p && !isRit(s, p) ? 324 : 300), plek: eind };
+    return { sec: rest + (p && !isRit(s, p) ? 324 * zorgPostMaal(v) : 300), plek: eind };
   }
   const i = s.incidenten.find((x) => x.id === e.incident);
   if (!i?.plek) return null;
@@ -145,7 +150,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
           ? Math.max(0, p.klaar - s.tijd)
           : Math.max(0, 50 - sinds) + behandel(p.kleur) * stabielMaal(s, z.id) * roodMaal(v, p),
         k,
-        (p.kleur === 1 ? 420 : 540) * 0.6,
+        (p.kleur === 1 ? 420 : 540) * 0.6 * zorgPostMaal(v),
       );
     }
   }

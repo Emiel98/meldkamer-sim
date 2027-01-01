@@ -5,6 +5,7 @@ import { rollenVan } from '../meenemen';
 import { basisRollen, heeftRol, helptAlleen, isLos } from '../uitvoering';
 import { gewondMaal, steunMaal, steunt } from '../steun';
 import { uitrukNaar } from '../vak';
+import { uitrukVast } from '../bouw';
 import { beginJacht, doelVan, groei, jaagt, leenWeg, stapJacht, stapOmgeving, surveilleer } from '../bijzonder';
 import { watErWas } from '../afloop';
 import { droneMaal, heliVond, heliVondst, inBeeld, kanHeli, stapDrone, teVinden } from '../drone';
@@ -257,7 +258,8 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
       if (q.goed)
         e.tot =
           s.tijd +
-          (e.rit || e.plek !== v.thuis ? 6 : i.plek ? uitrukNaar(v, i.plek) : v.uitruk) * vertrekMaal(i.prio ?? 2) +
+          (e.rit || e.plek !== v.thuis ? 6 : i.plek ? uitrukNaar(v, i.plek) : uitrukVast(v)) *
+            vertrekMaal(i.prio ?? 2) +
           (e.bakTijd ?? 0);
       else noteer(s, i, 'SYS', `Alarmering van ${e.id} is mislukt`);
     }

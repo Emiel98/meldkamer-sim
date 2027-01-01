@@ -128,7 +128,7 @@ export interface Wijzer {
   t: Tab;
   naam: string;
   bij?: string;
-  /** blad binnen het tabblad dat eerst open moet */ blad?: 'treden' | 'gebied' | 'loon' | Plusblad;
+  /** blad binnen het tabblad dat eerst open moet */ blad?: 'treden' | 'gebied' | 'loon' | 'postlijst' | Plusblad;
   /** andere woorden waarmee iemand dit zoekt */ ook?: string;
 }
 const w = (t: Tab, naam: string, bij = '', ook = ''): Wijzer => ({ t, naam, ...(bij ? { bij } : {}), ook });
@@ -249,7 +249,10 @@ const VAST: Wijzer[] = [
       ['Prijs per meldkamer', 'Per meldkamer', 'eigen niet te koop amsterdam rotterdam limburg'],
     ] as const
   ).map(([naam, bij, ook]) => ({ ...w('groei', naam, bij, ook), blad: 'gebied' as const })),
-  w('posten', 'Post toevoegen of verbergen', '', 'bureau kazerne ambulancepost nieuw locatie'),
+  {
+    ...w('posten', 'Post toevoegen of verbergen', 'Posten', 'bureau kazerne ambulancepost nieuw locatie'),
+    blad: 'postlijst',
+  },
   w('premium', 'Wat bij premium hoort', 'Wat hoort bij premium?', 'betaald snelheid drone helikopter paneel aan uit'),
   w('premium', 'Credits en winkel', 'Credits in het spel', 'munten coins betalen echt geld pakket prijs kopen'),
   w(
@@ -264,6 +267,12 @@ const VAST: Wijzer[] = [
     'Prijzen in credits',
     'Iemand met opleiding aannemen',
     'munten opleiding aannemen meteen klaar voertuig post waarde',
+  ),
+  w(
+    'premium',
+    'Bouwtijd afkopen met credits',
+    'Bouwtijd afkopen',
+    'munten post uitbreiden bouwen meteen klaar prijs bureau kazerne standplaats',
   ),
   w('premium', 'Melding eerder afronden', 'Melding eerder afronden', 'credits munten vroeg klaar sluiten prijs'),
   w('premium', 'Wie premium heeft', 'Wie heeft premium?', 'geven spelers'),
@@ -305,7 +314,12 @@ const prijs = (): Wijzer[] => [
 const extra = (): Wijzer[] =>
   (Object.keys(PLUSGROEP) as Plusgroep[]).flatMap((g) =>
     [
-      w(BLADTAB[PLUSGROEP[g].blad], PLUSGROEP[g].naam, PLUSGROEP[g].naam, 'aan uit instellen'),
+      w(
+        BLADTAB[PLUSGROEP[g].blad],
+        PLUSGROEP[g].naam,
+        PLUSGROEP[g].naam,
+        `aan uit instellen${g.startsWith('bouw') ? ' bureau kazerne standplaats ambulancepost groter bouwen' : ''}`,
+      ),
       ...(Object.values(PLUSVELD[g]) as Plusveld[]).map((q) =>
         w(BLADTAB[PLUSGROEP[g].blad], q.naam, q.kies ? q.naam.split(':')[0] : q.naam, PLUSGROEP[g].naam),
       ),

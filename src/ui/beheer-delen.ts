@@ -1,4 +1,7 @@
 export { openStuur, stuurvenster } from './beheer-stuur';
+import { BOUWBIJ, delenBij, trapMax } from '../spel/bouw';
+import { plus } from '../spel/regels';
+import { bouwt } from '../spel/korps';
 import { dienstAan, ELKE, type Elke, ELKENAAM } from '../spel/dienstaan';
 import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
@@ -79,7 +82,7 @@ import { bewerk, bewerkt, meldingvorm, merk, nieuweMelding } from './beheer-meld
 import { inzetbeheer } from './beheer-inzet';
 import { ergerbeheer } from './beheer-erger';
 import { allesbeheer } from './beheer-alles';
-import { extrabeheer, loonbeheer, voertuigbeheer } from './beheer-extra';
+import { extrabeheer, postbeheer, loonbeheer, voertuigbeheer } from './beheer-extra';
 import { realismebeheer } from './beheer-realisme';
 import { testcentrum } from './beheer-test';
 import { groeibeheer } from './beheer-groei';
@@ -289,7 +292,7 @@ export function naarTab(t: Tab): void {
 export function beheerraam(): TemplateResult {
   const t = zichtbaar(beheer.tab) ? beheer.tab : 'nu',
     wacht = beheer.kijkt ? beheer.spelers.find((p) => p.id === beheer.kijkt) : undefined;
-  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? posten() : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'voertuigen' ? voertuigbeheer(drone) : t === 'diensten' || t === 'rijden' || t === 'opleiding' || t === 'verloop' ? extrabeheer(t) : t === 'salaris' ? loonbeheer(() => prijzen(true)) : t === 'avond' ? avondbeheer() : t === 'seizoen' ? seizoenbeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${fotovenster()}${navenster()}
+  return html`<div class="beheerraam">${beheerkop()}${zijmenu(t)}<div class="bhoofd">${tabbladen(t)}<main class="beheerin ${v.speler || t === 'inzet' ? 'breed' : t === 'kaart' ? 'vol' : ''}">${wacht ? html`<p class="hint">Wacht op het beeld van ${wacht.naam}<button @click=${() => kijk(null)}>Stop</button></p>` : beheer.gestuurd ? html`<p class="hint">${beheer.gestuurd}</p>` : nothing}${v.speler ? spelerpagina() : t === 'nu' ? overzicht() : t === 'inbox' ? inbox() : t === 'cijfers' ? cijfers() : t === 'status' ? status() : t === 'evenementen' ? evenementen() : t === 'week' ? weekopdrachten() : t === 'premium' ? premium() : t === 'spelers' ? spelers() : t === 'kaart' ? kaart() : t === 'posten' ? postbeheer(posten) : t === 'prijzen' ? prijzen() : t === 'begin' ? begin() : t === 'groei' ? groeibeheer() : t === 'erger' ? ergerbeheer() : t === 'realisme' ? realismebeheer() : t === 'voertuigen' ? voertuigbeheer(drone) : t === 'diensten' || t === 'rijden' || t === 'opleiding' || t === 'verloop' ? extrabeheer(t) : t === 'salaris' ? loonbeheer(() => prijzen(true)) : t === 'avond' ? avondbeheer() : t === 'seizoen' ? seizoenbeheer() : t === 'inzet' ? inzetbeheer() : t === 'meldingen' ? (bewerkt() ? meldingvorm() : meldingenlijst()) : t === 'acties' ? acties() : t === 'berichten' ? berichten() : t === 'teams' ? teambeheer() : t === 'test' ? testcentrum() : t === 'alles' ? allesbeheer() : t === 'log' ? logboek() : toegang()}</main></div>${telefoonmenu(t)}</div>${beheer.kiest ? kijkkeuze() : nothing}${beheer.kiest ? kijkkeuze() : beheer.pin ? pinvenster() : nothing}${fotovenster()}${navenster()}
     ${
       beheer.open
         ? venster(
@@ -627,6 +630,17 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
                         if (x !== (k.vak?.[id] ?? '')) void pas({ d: 'vak', id, vak: x || null });
                       },
                     )}</div>`
+              }${
+                plus().bouwAan && delenBij(p.soort).length
+                  ? html`<h3>Uitbreidingen</h3><div class="geefrij bouwgeef">${delenBij(p.soort).map(
+                      (x) =>
+                        html`<label>${BOUWBIJ[p.soort][x]}<select .value=${live(String(k.bouw?.[id]?.[x] ?? 0))} ?disabled=${beheer.bezig} @change=${(
+                          e: Event,
+                        ) => {
+                          void pas({ d: 'bouw', id, deel: x, n: Number((e.target as HTMLSelectElement).value) });
+                        }}>${Array.from({ length: trapMax(x) + 1 }, (_, i) => html`<option value=${i} ?selected=${(k.bouw?.[id]?.[x] ?? 0) === i}>${i ? `${i} van ${trapMax(x)}` : 'Geen'}</option>`)}</select></label>`,
+                    )}</div>`
+                  : nothing
               }`
             : nothing
         }</section>`;
@@ -672,6 +686,17 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
             })}>Geef deze meldkamer</button></div><p class="klein">De speler betaalt niets en krijgt de posten die bij het kopen horen.</p></div>`
         : nothing
     }</section>
+    ${
+      bouwt(k).length
+        ? html`<section class="vak"><h2>In aanbouw<span>${bouwt(k).length} bezig</span></h2><div class="blok"><p>${bouwt(
+            k,
+          )
+            .map((x) => `${BOUWBIJ[n.opPost.get(x.id)!.soort][x.b.deel]} op ${n.opPost.get(x.id)!.naam}`)
+            .join(
+              ', ',
+            )}</p><button class="knop links" ?disabled=${beheer.bezig} @click=${() => pas({ d: 'bouwklaar' })}>Maak ${bouwt(k).length === 1 ? 'deze uitbreiding' : 'alle uitbreidingen'} meteen klaar</button></div></section>`
+        : nothing
+    }
     ${les ? html`<section class="vak"><h2>Opleidingen<span>${les} bezig</span></h2><div class="blok"><button class="knop links" ?disabled=${beheer.bezig} @click=${() => pas({ d: 'lesklaar' })}>Rond ${les} ${les === 1 ? 'opleiding' : 'opleidingen'} af</button></div></section>` : nothing}`
     }`;
 }

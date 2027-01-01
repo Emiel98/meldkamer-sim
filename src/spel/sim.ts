@@ -95,7 +95,7 @@ export {
 } from './sim/kiezen';
 export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';
-export { heeftCellen, vrijeCellen } from './sim/cel';
+export { heeftCellen, cellenOp, vrijeCellen } from './sim/cel';
 export { kanBellen, teVertellen } from './sim/vertel';
 export { hierna, wachtOp, kanHierna, verwacht, eerder, type Eerder } from './sim/alarm';
 export { herkenPorto, verteld, weet } from './sim/opdracht';

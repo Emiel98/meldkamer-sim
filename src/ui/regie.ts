@@ -1,3 +1,4 @@
+import { celBij, bouwnut } from '../spel/bouw';
 import { groepenHier, groepVan } from '../spel/groep';
 import { avondNu } from './avond';
 import { type Weer } from '../spel/bijzonder';
@@ -964,6 +965,18 @@ function bijwerken(): void {
     .map((v) => v.id);
   if (heel.length) {
     voerUit({ d: 'heel', ids: heel }, st.ik);
+    gebruikt = s.kamer;
+  }
+  // Is er een uitbreiding klaar, of staat een voertuig op een andere post, dan telt dat meteen.
+  const gebouwd = hier.posten
+    .map((id) => ({ id, cellen: celBij(k, id) || undefined, bouw: bouwnut(k, id) }))
+    .filter(
+      (x) =>
+        s.kamer!.plekken.some((p) => p.id === x.id && p.cellen !== x.cellen) ||
+        s.kamer!.eenheden.some((v) => v.thuis === x.id && !v.leen && JSON.stringify(v.bouw) !== JSON.stringify(x.bouw)),
+    );
+  if (gebouwd.length) {
+    voerUit({ d: 'bouw', posten: gebouwd }, st.ik);
     gebruikt = s.kamer;
   }
   if (droneKlaar(hier) && !s.kamer.drone) {

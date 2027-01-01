@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { bureaus, ziekenhuizen } from '../spel/gebied';
 
 import { AFD, AFDELINGEN, KLEUR, type Afd, type Patient } from '../spel/zorg';
-import { bezet, capaciteit, incidentNu, klok, vrijeCellen, type Spel } from '../spel/sim';
+import { cellenOp, bezet, capaciteit, incidentNu, klok, vrijeCellen, type Spel } from '../spel/sim';
 import { plus } from '../spel/regels';
 import type { Opties } from '../spel/kamer';
 import { patient } from './incident';
@@ -87,7 +87,7 @@ function cellen(x: Spel): TemplateResult | typeof nothing {
   return html`<table class="cellen"><thead><tr><th>Politiebureau</th><th>Vrije cellen</th></tr></thead><tbody>${l.map(
     (b) => {
       const n = vrijeCellen(x, b.id);
-      return html`<tr><td>${plekNaam(b.id)}</td><td class=${n ? '' : 'vol'}><b>${n}</b> van ${plus().celAantal}</td></tr>`;
+      return html`<tr><td>${plekNaam(b.id)}</td><td class=${n ? '' : 'vol'}><b>${n}</b> van ${cellenOp(b.id)}</td></tr>`;
     },
   )}</tbody></table>`;
 }

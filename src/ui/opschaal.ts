@@ -182,13 +182,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2026-12-31a';
+export const NIEUWS = '2027-01-01a';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Breid je posten uit',
+    'Maak een bureau, kazerne of standplaats groter, en bouw er iets bij: cellen, een werkplaats, een uitrukhal en meer. Ook Rijkswaterstaat, de waterredding, Defensie en de marechaussee doen mee. Bouwen kost geld en tijd. Je vindt het bij je eigen post op de kaart. Wat er al staat, blijft staan.',
+  ],
   [
     'Van klein naar heel groot',
     'Er zijn 25 nieuwe meldingen die flink uit de hand kunnen lopen: op de weg, aan zee, met explosieven en bij politie, brandweer en ambulance. Een eenheid kan dan vragen om een NL-Alert of om GRIP 1, 2 of 3. Dat doe je bij het incident, onder Opschalen.',

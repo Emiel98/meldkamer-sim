@@ -9331,3 +9331,75 @@ button.geld:hover {
     grid-template-columns: 72px minmax(0, 1fr) auto;
   }
 }
+
+/* Posten uitbreiden */
+.bouwlijst {
+  display: grid;
+  gap: 10px;
+}
+.bouwlijst article {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  background: #12202c;
+}
+.bouwlijst article > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bouwlijst article em {
+  font-style: normal;
+  color: var(--s);
+  white-space: nowrap;
+}
+.bouwlijst article p {
+  margin: 0;
+}
+.bouwlijst article small {
+  display: block;
+  color: var(--s);
+}
+.bouwlijst .knop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.bouwlijst .knop small {
+  color: inherit;
+  white-space: nowrap;
+}
+.bouwbezig {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 12px;
+}
+.vak > .bouwbezig {
+  padding: 0 16px 14px;
+}
+.bouwbezig .slijt {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.plekregel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+}
+.geefrij.bouwgeef {
+  display: flex;
+  flex-wrap: wrap;
+}
+.bouwgeef label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 140px;
+}
+#uitbreiden {
+  scroll-margin-top: 72px;
+}
+.plekregel .knop {
+  flex: none;
+}

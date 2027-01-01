@@ -13,6 +13,7 @@ import {
   type KorpsActie,
   type Spec,
 } from '../src/spel/korps';
+import { BOUWDELEN } from '../src/spel/bouw';
 import { HANGERS } from '../src/spel/aanhanger';
 import { BAKKEN, isHaakarm, UITVOERING, UITVOERINGEN } from '../src/spel/uitvoering';
 import { KAZERNES } from '../src/spel/kmar';
@@ -90,6 +91,7 @@ describe(
               { d: 'plaats', id: mens, wagen: een(['', '-', wagen])! },
               { d: 'school', dienst: d, ...(r() < 0.5 ? { plek: een(NL.school)!.naam } : {}) },
               { d: 'platform', id: post },
+              { d: 'bouw', id: post, deel: een(BOUWDELEN)! },
               { d: 'schooluitbreid', dienst: d },
               { d: 'les', ids: [mens, een(k.mensen)?.id ?? ''], spec: een(Object.keys(OPLEIDING) as Spec[])! },
               { d: 'les', ids: [mens], spec: een(Object.keys(OPLEIDING) as Spec[])!, wagen },

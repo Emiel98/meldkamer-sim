@@ -1,3 +1,4 @@
+import { uitrukVast } from './bouw';
 import { isKmar, isLos, type Uitvoering } from './uitvoering';
 import { vast, type Rol, type Status } from './eenheden';
 import { adressen, afstandM, buiten, KMAARD, plek, type LL, type Plek } from './gebied';
@@ -33,9 +34,9 @@ export function bronnen(s: Spel, d: Groep, nu: boolean): Dekbron[] {
     if (v.weg || isLos(v) || !DEKROL[d].includes(v.rol) || (d === 'km' && !isKmar(v))) return [];
     if (nu)
       return VRIJ.includes(e.status) && !e.incident
-        ? [{ ll: e.ll, uitruk: (e.status === 'OP' ? v.uitruk : 10) * vertrekMaal(1), rol: v.rol, type: v.type }]
+        ? [{ ll: e.ll, uitruk: (e.status === 'OP' ? uitrukVast(v) : 10) * vertrekMaal(1), rol: v.rol, type: v.type }]
         : [];
-    return [{ ll: plek(v.thuis).ll, uitruk: v.uitruk * vertrekMaal(1), rol: v.rol, type: v.type }];
+    return [{ ll: plek(v.thuis).ll, uitruk: uitrukVast(v) * vertrekMaal(1), rol: v.rol, type: v.type }];
   });
 }
 /** Waar het om gaat: je straten, en bij de marechaussee de luchthavens, grenzen en andere plekken waar die werkt. */

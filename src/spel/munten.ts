@@ -68,6 +68,7 @@ export const MUNTGROEP = {
     uitleg: 'De speler kiest de opleiding. Deze persoon kan meteen aan het werk.',
   },
   les: { naam: 'Opleiding meteen klaar', uitleg: 'Een opleiding die al loopt, is dan direct klaar.' },
+  bouw: { naam: 'Bouwtijd afkopen', uitleg: 'Een uitbreiding van een post die al wordt gebouwd, is dan direct klaar.' },
   afrond: {
     naam: 'Melding eerder afronden',
     uitleg: 'Kan pas als alle nodige eenheden er zijn. De melding telt dan als goed afgehandeld.',
@@ -114,6 +115,11 @@ export const MUNTVELD = {
     lesAan: schakel('Opleiding meteen afmaken', ''),
     lesPer: veld('Betalen per', 'Wat nog over is, naar boven afgerond.', 'minuten', 15, 1, 10_080),
     lesPrijs: veld('Prijs per stuk tijd', '', 'credits', 1, 1, 100_000),
+  },
+  bouw: {
+    bouwAan: schakel('Uitbreiding meteen klaar', ''),
+    bouwPer: veld('Bouwtijd: betalen per', 'Wat nog over is, naar boven afgerond.', 'minuten', 30, 1, 10_080),
+    bouwPrijs: veld('Bouwtijd: prijs per stuk tijd', '', 'credits', 1, 1, 100_000),
   },
   afrond: {
     afrondAan: schakel('Melding eerder afronden', ''),

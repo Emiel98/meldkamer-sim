@@ -31,9 +31,23 @@ export interface Plusveld {
 }
 /** Elke groep getallen hoort bij één blad in het beheer, en elk blad staat op één tabblad (`BLADTAB`). */
 export type Plusblad =
-  'diensten' | 'voertuigen' | 'rijden' | 'opleiding' | 'verloop' | 'drone' | 'salaris' | 'niveau' | 'seizoen' | 'team';
+  | 'diensten'
+  | 'posten'
+  | 'voertuigen'
+  | 'rijden'
+  | 'opleiding'
+  | 'verloop'
+  | 'drone'
+  | 'salaris'
+  | 'niveau'
+  | 'seizoen'
+  | 'team';
 export const PLUSBLAD: Record<Plusblad, { naam: string; uitleg: string }> = {
-  diensten: { naam: 'Diensten', uitleg: 'Welke diensten meedoen, en wat hun posten kunnen.' },
+  diensten: { naam: 'Diensten', uitleg: 'Welke diensten meedoen, en hoe ze werken.' },
+  posten: {
+    naam: 'Uitbreiden en regels',
+    uitleg: 'Hoeveel er op een post past, wat een speler erbij kan bouwen, en hoe lang dat duurt.',
+  },
   voertuigen: { naam: 'Voertuigen', uitleg: 'Naam, foto, prijs en mensen van elk voertuig.' },
   rijden: {
     naam: 'Rijden en onderhoud',
@@ -55,6 +69,7 @@ export const PLUSBLAD: Record<Plusblad, { naam: string; uitleg: string }> = {
 };
 export const BLADTAB = {
   diensten: 'diensten',
+  posten: 'posten',
   voertuigen: 'voertuigen',
   rijden: 'rijden',
   opleiding: 'opleiding',
@@ -95,6 +110,8 @@ export type Plusgroep =
   | 'vakles'
   | 'oefen'
   | 'platform'
+  | 'bouw'
+  | 'bouwdeel'
   | 'kmar'
   | 'eigen'
   | 'seizoen'
@@ -162,15 +179,26 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
       'Een speler opent een marechausseekazerne met eigen mensen. De prijs staat bij Prijzen, en of het bij premium hoort bij Premium.',
     blad: 'diensten',
   },
+  bouw: {
+    naam: 'Posten uitbreiden',
+    uitleg:
+      'Een speler bouwt er stap voor stap iets bij. Tijdens het bouwen blijft de post gewoon werken. De bouwtijd afkopen met credits stel je in bij Premium en credits.',
+    blad: 'posten',
+  },
+  bouwdeel: {
+    naam: 'Wat een uitbreiding oplevert',
+    uitleg: 'Per stap. Niet elke post heeft elk onderdeel. Wat er al staat, doet meteen mee met een ander getal.',
+    blad: 'posten',
+  },
   platform: {
     naam: 'Helikopterplatform',
     uitleg: 'Een politiehelikopter of blushelikopter kan alleen staan op een post met een platform.',
-    blad: 'voertuigen',
+    blad: 'posten',
   },
   verhuis: {
     naam: 'Naar een andere post',
     uitleg: 'Een voertuig rijdt erheen en is pas inzetbaar als het er is.',
-    blad: 'voertuigen',
+    blad: 'posten',
   },
   leerlijn: {
     naam: 'Leerlijnen',
@@ -201,7 +229,7 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   vak: {
     naam: 'Gespecialiseerde posten',
     uitleg: 'Een speler maakt van een post een waterpost, natuurpost of snelwegpost.',
-    blad: 'diensten',
+    blad: 'posten',
   },
   delen: {
     naam: 'Inzetvoorstellen delen',
@@ -211,7 +239,7 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   cellen: {
     naam: 'Cellen op het bureau',
     uitleg: 'Een bureau kan vol zitten. Dan rijdt de politie door naar een bureau waar nog plek is.',
-    blad: 'diensten',
+    blad: 'posten',
   },
   water: {
     naam: 'Water bij brand',
@@ -532,6 +560,51 @@ export const PLUSVELD = {
     szKaartPer: getal('Kaart: aantal', 'Per keer.', 'stuks', 1, 1, 100),
     szDag: getal('Kaart: keer per dag', 'Hooguit, per speler.', 'stuks', 8, 1, 1000),
   },
+  bouw: {
+    bouwAan: aan(
+      'Posten uitbreiden',
+      'Uit: er is geen grens per post en uitbreidingen doen niets. Wat er gebouwd is, blijft bewaard.',
+    ),
+    postPlek: getal(
+      'Voertuigen op een nieuwe post',
+      'Zoveel passen er zonder uitbreiding. Wat er al staat, mag blijven.',
+      'stuks',
+      10,
+      1,
+      120,
+    ),
+    bouwTegelijk: getal('Tegelijk bouwen', 'Op zoveel posten. Op één post altijd één ding.', 'stuks', 2, 1, 60),
+    stalMax: getal('Stappen voor meer plek', 'Zo vaak kan een post groter worden.', 'stuks', 5, 1, 20),
+    stalPrijs: getal('Prijs van meer plek', 'De eerste stap.', 'euro', 15000, 0, 10000000),
+    stalTijd: getal('Bouwtijd van meer plek', 'De eerste stap.', 'min', 120, 1, 10080),
+    bouwMax: getal('Stappen van een onderdeel', 'Zoals cellen, een werkplaats of een uitrukhal.', 'stuks', 3, 1, 10),
+    bouwPrijs: getal('Prijs van een onderdeel', 'De eerste stap.', 'euro', 20000, 0, 10000000),
+    bouwTijd: getal('Bouwtijd van een onderdeel', 'De eerste stap.', 'min', 180, 1, 10080),
+    bouwMeer: getal('Elke volgende stap duurder', 'Van de prijs van de eerste stap.', '%', 75, 0, 500),
+    bouwLanger: getal('Elke volgende stap langer', 'Van de bouwtijd van de eerste stap.', '%', 100, 0, 500),
+  },
+  bouwdeel: {
+    stalPlek: getal('Plek erbij', 'Voertuigen, voor elke soort post.', 'stuks', 4, 1, 50),
+    celBij: getal('Cellen erbij', 'Politie en marechaussee.', 'stuks', 2, 1, 20),
+    bouwSnel: getal(
+      'Eerder weg na een alarm',
+      'Brandweer, ambulance, marechaussee, waterredding, Defensie en de traumahelikopter.',
+      '%',
+      8,
+      0,
+      40,
+    ),
+    bouwBeurt: getal(
+      'Goedkoper onderhoud op de post',
+      'Brandweer, Rijkswaterstaat, waterredding en de traumahelikopter.',
+      '%',
+      15,
+      0,
+      40,
+    ),
+    bouwZorg: getal('Eerder vrij na het ziekenhuis', 'Ambulance.', '%', 12, 0, 40),
+    bouwWerk: getal('Eerder klaar ter plaatse', 'Rijkswaterstaat en Defensie.', '%', 6, 0, 40),
+  },
   platform: {
     platformAan: aan('Platform nodig', 'Uit: een helikopter kan op elk bureau of elke kazerne van zijn dienst staan.'),
     platformPrijs: getal('Prijs', 'Voor één post.', 'euro', 25000, 0, 1000000),
@@ -572,7 +645,7 @@ export const PLUSVELD = {
   },
   cellen: {
     celAan: aan('Cellen kunnen vol raken', 'Staat dit uit, dan is er altijd plek.'),
-    celAantal: getal('Cellen per bureau', 'Elk bureau heeft er evenveel.', 'stuks', 4, 1, 30),
+    celAantal: getal('Cellen per bureau', 'Zonder uitbreiding.', 'stuks', 4, 1, 30),
     celVol: getal(
       'Al bezet door anderen',
       'Zoveel van de cellen is gemiddeld bezet door andere zaken.',

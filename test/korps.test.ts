@@ -198,6 +198,7 @@ describe('korps', () => {
     expect(k.geld).toBe(STARTGELD - 1000);
     expect(k.gratis.am).toBe(GRATISMENSEN);
     expect(inzetbaar(k)).toHaveLength(3);
+    k.bouw = { [po]: { stal: 1 } }; // een nieuwe post heeft plek voor tien
     k = goed({ ...k, geld: 50_000 }, { d: 'wagen', rol: 'NH', post: po });
     expect(k.geld).toBe(50_000 - WAGEN.NH.prijs);
     k = goed(k, { d: 'verkoop', id: k.wagens[0].id });
@@ -541,7 +542,7 @@ describe('ervaring, onderhoud en ranglijst', () => {
     const w = k.wagens[0];
     expect(w.slijt).toBe(75);
     expect(moetNaGarage(k)).toHaveLength(1);
-    const prijs = beurtPrijs(w, T),
+    const prijs = beurtPrijs(w, k, T),
       geld = k.geld;
     k = goed(k, { d: 'beurt', ids: [w.id] });
     expect(k.geld).toBe(geld - prijs);
@@ -552,7 +553,7 @@ describe('ervaring, onderhoud en ranglijst', () => {
     const k = vol();
     const wagens = k.wagens.slice(0, 2);
     for (const w of wagens) w.slijt = 80;
-    const som = wagens.reduce((n, w) => n + beurtPrijs(w, T), 0);
+    const som = wagens.reduce((n, w) => n + beurtPrijs(w, k, T), 0);
     const ids = wagens.map((w) => w.id);
     k.geld = som - 1;
     const voor = structuredClone(k);
@@ -569,7 +570,7 @@ describe('ervaring, onderhoud en ranglijst', () => {
   it('automatisch onderhoud blijft betaalbare voertuigen afzonderlijk onderhouden', () => {
     const k = vol();
     for (const w of k.wagens) w.slijt = 80;
-    k.geld = beurtPrijs(k.wagens[0], T);
+    k.geld = beurtPrijs(k.wagens[0], k, T);
     const klaar = goed(k, { d: 'auto', aan: true });
     expect(klaar.geld).toBe(0);
     expect(klaar.wagens[0].slijt).toBeUndefined();

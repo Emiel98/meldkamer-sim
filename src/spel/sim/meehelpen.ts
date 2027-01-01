@@ -1,4 +1,5 @@
 /** Extra voertuigen van de juiste soort: samen zijn ze ter plaatse eerder klaar. */
+import { werkPostMaal } from '../bouw';
 import { type Soortig } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { LEIDING, type Nodigrol, type Vast } from '../eenheden';
@@ -16,14 +17,15 @@ export const hulpMaal = (n: number, winst = realismeRegels().hulp ?? 30): number
 
 /** Zij helpen een patiënt of geven leiding. Het werk zelf gaat daar niet sneller van; een extra ambulance helpt wel bij de patiënt (`verzorg()`). */
 const ZORG: Nodigrol[] = ['AMB', 'ZA', 'RR', 'MMT'];
-/** Meer mensen dan het minimum op de voertuigen: het werk gaat iets sneller, voor hooguit vijf van hen. */
-export const handenMaal = (l: Pick<Vast, 'rol' | 'extra'>[]): number =>
-  1 -
-  (plus().ploegSnel / 100) *
-    Math.min(
-      5,
-      l.reduce((n, v) => n + (ZORG.includes(v.rol) || LEIDING.includes(v.rol) ? 0 : (v.extra ?? 0)), 0),
-    );
+/** Meer mensen dan het minimum op de voertuigen: het werk gaat iets sneller, voor hooguit vijf van hen. Ook een materieelopslag op hun post scheelt. */
+export const handenMaal = (l: Pick<Vast, 'rol' | 'extra' | 'bouw'>[]): number =>
+  werkPostMaal(l) *
+  (1 -
+    (plus().ploegSnel / 100) *
+      Math.min(
+        5,
+        l.reduce((n, v) => n + (ZORG.includes(v.rol) || LEIDING.includes(v.rol) ? 0 : (v.extra ?? 0)), 0),
+      ));
 const aantal = (l: Nodig[]): number => l.reduce((a, x) => a + x.n, 0);
 /** Kan dit voertuig helpen bij het werk dat hier nodig is? */
 export const kanHelpen = (nodig: Nodig[], rol: Nodigrol): boolean =>

@@ -43,6 +43,23 @@ import {
   type Rol,
   type Vast,
 } from './eenheden';
+import {
+  BOUWBIJ,
+  celBij,
+  isBouwdeel,
+  kanDeel,
+  bouwnut,
+  postPlek,
+  procentVan,
+  trap,
+  trapMax,
+  trapPrijs,
+  trapTijd,
+  type Bouwdeel,
+  type Bouwnut,
+  type Bouwplaats,
+  type Bouwstand,
+} from './bouw';
 import { telMee, type Tellen } from './eretekens';
 import { gebiedPrijs, MKNAAM, SAMEN } from './gebieden';
 import {
@@ -279,6 +296,7 @@ export interface Korps {
     Record<Dienst, string>
   >;
   /** politiebureaus en kazernes met een helikopterplatform */ platform?: string[];
+  /** uitbreidingen per post, zie `bouw.ts` */ bouw?: Record<string, Bouwstand>;
   mensen: Mens[];
   wagens: Wagen[];
   gratis: Record<Dienst, number> & {
@@ -382,6 +400,7 @@ export type KorpsActie =
       plek?: string;
     }
   | /** bouwt een helikopterplatform */ { d: 'platform'; id: string }
+  | /** begint op een post aan de volgende trap van een onderdeel */ { d: 'bouw'; id: string; deel: Bouwdeel }
   | { d: 'schooluitbreid'; dienst: Dienst }
   | /** `wagen`: rijdt daarna vast op dit voertuig */ { d: 'les'; ids: string[]; spec: Spec; wagen?: string }
   | { d: 'drukte'; x: Korps['drukte'] }
@@ -532,6 +551,7 @@ export function werkBij(k: Korps, nu: number): Korps {
     if (w.oefen && w.oefen.klaar <= nu) oefenKlaar(u, w);
     if (w.reis && w.reis.klaar <= nu) delete w.reis;
   }
+  for (const [id, b] of Object.entries(u.bouw ?? {})) if (b.bezig && b.bezig.klaar <= nu) bouwKlaar(u, id);
   const blok = Math.floor(nu / BLOK());
   if (u.blok !== blok) {
     u.blok = blok;
@@ -557,16 +577,66 @@ export function reisMin(w: Pick<Wagen, 'rol' | 'type'>, van: LL, naar: LL): numb
     uur = vliegt(w) ? km / (p.verhuisKm * 3) : (km * 1.3) / p.verhuisKm;
   return Math.min(p.verhuisMax, Math.max(1, Math.ceil(uur * 60)));
 }
+/* ---------- Posten uitbreiden ---------- */
+/** Waar nu wordt gebouwd. */
+export const bouwt = (k: Pick<Korps, 'bouw'>): { id: string; b: Bouwplaats }[] =>
+  Object.entries(k.bouw ?? {}).flatMap(([id, x]) => (x.bezig ? [{ id, b: x.bezig }] : []));
+/** De trap staat er. Vanaf nu telt hij mee. */
+export function bouwKlaar(k: Korps, id: string): void {
+  const { bezig, ...b } = k.bouw?.[id] ?? {};
+  if (bezig) k.bouw = { ...k.bouw, [id]: { ...b, [bezig.deel]: (b[bezig.deel] ?? 0) + 1 } };
+}
+export const bouwPrijs = (k: Korps, id: string, d: Bouwdeel, nu = Date.now()): number =>
+  kost(trapPrijs(d, k.bouw?.[id]?.[d] ?? 0), nu);
+/** Waarom deze trap nu niet gebouwd kan worden, of leeg als het kan. Geld telt hier niet mee. */
+export function bouwMist(k: Korps, p: Pick<Post, 'id' | 'soort'>, d: Bouwdeel): string {
+  const n = k.bouw?.[p.id]?.[d] ?? 0,
+    { bouwTegelijk: max } = plus();
+  return !plus().bouwAan
+    ? 'Posten uitbreiden kan nu niet.'
+    : !kanDeel(p.soort, d)
+      ? 'Dit hoort niet bij deze post.'
+      : n >= trapMax(d)
+        ? 'Dit is al helemaal uitgebreid.'
+        : k.bouw?.[p.id]?.bezig
+          ? 'Op deze post wordt al gebouwd.'
+          : bouwt(k).length >= max
+            ? max === 1
+              ? 'Je bouwt al op een andere post.'
+              : `Je bouwt al op ${max} posten. Wacht tot er een klaar is.`
+            : '';
+}
+/** Hoeveel voertuigen er op een post staan en passen. */
+export const postRuimte = (k: Korps, p: Pick<Post, 'id' | 'soort'>): { n: number; max: number } => ({
+  n: k.wagens.filter((w) => w.post === p.id).length,
+  max: postPlek(k, p.id, p.soort),
+});
+/** Waarom er geen voertuig meer bij past, of leeg als het past. */
+export function postVol(k: Korps, p: Pick<Post, 'id' | 'soort'>): string {
+  const { n, max } = postRuimte(k, p);
+  return n < max ? '' : `Deze post is vol: er passen ${max} voertuigen. Breid hem uit of kies een andere post.`;
+}
+/** Een post die dicht gaat, neemt zijn uitbreidingen mee. */
+function vergeetPost(k: Korps, id: string): void {
+  if (k.platform) k.platform = k.platform.filter((x) => x !== id);
+  if (k.bouw?.[id]) {
+    const { [id]: _, ...rest } = k.bouw;
+    if (Object.keys(rest).length) k.bouw = rest;
+    else delete k.bouw;
+  }
+  zetVak(k, id, null);
+}
 /* ---------- Oefenen ---------- */
 /** De datum in Nederland, bijvoorbeeld `2026-12-01`. */
 export const dagVan = (nu: number): string =>
   new Date(nu).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
-/** Wanneer er een opleiding of oefening klaar is. */
-export const klaarTijden = (k: Pick<Korps, 'mensen' | 'wagens'> | undefined): number[] =>
+/** Wanneer er een opleiding, oefening of uitbreiding klaar is. */
+export const klaarTijden = (k: Pick<Korps, 'mensen' | 'wagens' | 'bouw'> | undefined): number[] =>
   k
     ? [
         ...k.mensen.flatMap((m) => (m.les ? [m.les.klaar] : [])),
         ...k.wagens.flatMap((w) => (w.oefen ? [w.oefen.klaar] : [])),
+        ...bouwt(k).map((x) => x.b.klaar),
       ]
     : [];
 /** Wie er nu oefent, met het voertuig waarop. */
@@ -1035,9 +1105,21 @@ export const pechKans = (w: Wagen): number => {
     s = w.slijt ?? 0;
   return (s >= 100 ? p.pechVol : s >= p.pechNa ? p.pechKans : 0) / 100;
 };
-export const beurtPrijs = (w: Wagen, nu = Date.now()): number =>
+export const beurtPrijs = (w: Wagen, k: Pick<Korps, 'bouw'>, nu = Date.now()): number =>
   (w.slijt ?? 0) > 0
-    ? Math.max(50, kost(Math.round((nieuwprijs(w) * (plus().beurtPrijs / 100) * w.slijt!) / 1000) * 10, nu))
+    ? Math.max(
+        50,
+        kost(
+          Math.round(
+            (nieuwprijs(w) *
+              (plus().beurtPrijs / 100) *
+              w.slijt! *
+              (1 - procentVan('beurt', trap(k, w.post, 'beurt')) / 100)) /
+              1000,
+          ) * 10,
+          nu,
+        ),
+      )
     : 0;
 export const moetNaGarage = (k: Korps): Wagen[] => k.wagens.filter((w) => (w.slijt ?? 0) >= plus().beurtNa);
 export const weekVan = (nu: number): number => Math.floor((nu / 86_400_000 + 3) / 7);
@@ -1072,7 +1154,7 @@ function naarGarage(k: Korps, l: Wagen[], nu: number): number {
   let som = 0,
     n = 0;
   for (const w of l) {
-    const b = beurtPrijs(w, nu);
+    const b = beurtPrijs(w, k, nu);
     if (!b || k.geld - som < b) continue;
     som += b;
     n++;
@@ -1406,8 +1488,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         return f('Verplaats eerst de voertuigen en mensen van deze post.');
       if (k.posten.length <= 1) return f('Je hebt minstens één post nodig.');
       k.posten = k.posten.filter((x) => x !== p.id);
-      if (k.platform) k.platform = k.platform.filter((x) => x !== p.id);
-      zetVak(k, p.id, null);
+      vergeetPost(k, p.id);
       return { k };
     }
     case 'vak': {
@@ -1449,6 +1530,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         nee = vol(k, 'wagen', !magGratis(a.rol, a.type));
       if (nee && !(ruim && k.wagens.length < MAXWAGENS)) return f(nee);
       if (k.geld < b) return arm(b);
+      if (postVol(k, p)) return f(postVol(k, p));
       const w = nieuweWagen(k, a.rol, p, !b, a.type);
       w.aankoop = b;
       if (b) boekt(k, nu, `${wagenNaam(w)} ${w.id}`, -b, 'wagens');
@@ -1653,6 +1735,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
         if (w.post === p.id) return { k };
         if (w.oefen) return f(`${w.id} oefent nog.`);
         if (w.reis) return f(`${w.id} is nog onderweg.`);
+        if (postVol(k, p)) return f(postVol(k, p));
         if (!kanLanden(k, w, p.id)) return f(GEENPLATFORM);
         verhuis(nl, w, p, zitOp(k, w), nu);
       } else {
@@ -1712,6 +1795,24 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (k.geld < b) return arm(b);
       k.platform = [...(k.platform ?? []), p.id];
       boekt(k, nu, `Helikopterplatform ${p.plaats}`, -b, 'posten');
+      return { k };
+    }
+    case 'bouw': {
+      const p = post(a.id);
+      if (!p || !isBouwdeel(a.deel)) return f('Kies een post van jezelf.');
+      const nee = bouwMist(k, p, a.deel);
+      if (nee) return f(nee);
+      const b = bouwPrijs(k, p.id, a.deel, nu),
+        al = k.bouw?.[p.id];
+      if (k.geld < b) return arm(b);
+      k.bouw = {
+        ...k.bouw,
+        [p.id]: {
+          ...al,
+          bezig: { deel: a.deel, start: nu, klaar: nu + trapTijd(a.deel, al?.[a.deel] ?? 0) * 60_000 },
+        },
+      };
+      if (b) boekt(k, nu, `${BOUWBIJ[p.soort][a.deel]!} erbij, ${p.naam}`, -b, 'posten');
       return { k };
     }
     case 'school': {
@@ -1789,7 +1890,7 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       const ids = new Set(Array.isArray(a.ids) ? a.ids : []),
         l = k.wagens.filter((w) => ids.has(w.id) && w.slijt);
       if (!l.length) return f('Deze voertuigen hebben nog geen onderhoud nodig.');
-      const b = l.reduce((som, w) => som + beurtPrijs(w, nu), 0);
+      const b = l.reduce((som, w) => som + beurtPrijs(w, k, nu), 0);
       if (k.geld < b) return arm(b);
       naarGarage(
         k,
@@ -2126,10 +2227,30 @@ export function doeBeheer(
       if (k.wagens.some((w) => w.post === p.id) || k.mensen.some((m) => m.post === p.id))
         return f('Haal eerst de voertuigen en mensen van deze post weg.');
       k.posten = k.posten.filter((x) => x !== p.id);
-      if (k.platform) k.platform = k.platform.filter((x) => x !== p.id);
-      zetVak(k, p.id, null);
+      vergeetPost(k, p.id);
       nieuws(`De beheerder sloot ${p.naam}.`);
       return { k, wat: `Post weggehaald: ${p.naam}` };
+    }
+    case 'bouw': {
+      const p = mijn(a.id),
+        n = Number(a.n);
+      if (!p || !isBouwdeel(a.deel) || !BOUWBIJ[p.soort][a.deel]) return f('Kies een post van deze speler.');
+      if (!Number.isInteger(n) || n < 0 || n > trapMax(a.deel))
+        return f(`Kies 0 tot ${trapMax(a.deel)} uitbreidingen.`);
+      const { bezig, ...al } = k.bouw?.[p.id] ?? {},
+        naam = BOUWBIJ[p.soort][a.deel]!;
+      if ((al[a.deel] ?? 0) === n) return f('Dat staat al zo.');
+      // Wat de beheerder zelf neerzet, hoeft de speler niet meer af te bouwen.
+      k.bouw = { ...k.bouw, [p.id]: { ...al, ...(bezig && bezig.deel !== a.deel ? { bezig } : {}), [a.deel]: n } };
+      nieuws(`De beheerder veranderde ${p.naam}: ${klein(naam)} staat nu op ${n} van ${trapMax(a.deel)}.`);
+      return { k, wat: `${p.naam}: ${klein(naam)} op ${n}` };
+    }
+    case 'bouwklaar': {
+      const l = bouwt(k);
+      if (!l.length) return f('Er wordt nu niets gebouwd.');
+      for (const x of l) bouwKlaar(k, x.id);
+      nieuws(l.length === 1 ? 'De beheerder rondde je uitbreiding af.' : 'De beheerder rondde al je uitbreidingen af.');
+      return { k, wat: `Uitbreidingen afgerond: ${l.length}` };
     }
     case 'lesklaar': {
       const l = k.mensen.filter((m) => m.les);
@@ -2334,7 +2455,7 @@ export function werkgebied(k: Korps, nl: Nederland): Nederland['plaats'] {
     .flat()
     .slice(0, MAXPLAATSEN);
 }
-const postPlek = (p: Post): Plek => ({
+const plekVanPost = (p: Post, k: Korps): Plek => ({
     id: p.id,
     straat: p.straat || p.plaats,
     plaats: p.plaats,
@@ -2343,6 +2464,7 @@ const postPlek = (p: Post): Plek => ({
     naam: p.naam,
     ...(p.soort === 'po' || p.soort === 'km' ? { politie: true as const } : {}),
     ...(p.soort === 'km' ? { kmar: true as const } : {}),
+    ...(celBij(k, p.id) ? { cellen: celBij(k, p.id) } : {}),
   }),
   celPlek = (c: Gevangenis): Plek => ({
     id: c.id,
@@ -2359,7 +2481,7 @@ const postPlek = (p: Post): Plek => ({
     const l = isHaakarm(w) && plus().HAWissel ? bakkenVan(w).filter((b) => b === w.type || !bakMist(w, b, ploeg)) : [];
     return l.some((b) => b !== w.type) ? l : [];
   },
-  vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[], vak?: Vak): Vast => ({
+  vastVan = (w: Wagen, nl: Nederland, ploeg: Mens[], vak?: Vak, bouw?: Bouwnut): Vast => ({
     id: w.id,
     rol: w.rol,
     ...(w.type ? { type: w.type } : {}),
@@ -2374,6 +2496,7 @@ const postPlek = (p: Post): Plek => ({
     ...(pechKans(w) ? { pech: pechKans(w) } : {}),
     ...(w.uren ? { uren: w.uren } : {}),
     ...(vak ? { vak } : {}),
+    ...(bouw ? { bouw } : {}),
   });
 /** De gevangenissen waar dit korps verdachten heen brengt: de twee dichtst bij de basis, en één bij elke extra basis. */
 export const celVoor = (k: Korps, nl: Nederland): Gevangenis[] => [
@@ -2430,7 +2553,7 @@ export function kmPlekken(k: Korps, nl: Nederland): Plek[] {
 export const nieuwePosten = (k: Korps, nl: Nederland, kamer: Kamer): Plek[] => {
   const mist = (id: string) => !kamer.plekken.some((p) => p.id === id);
   return [
-    ...k.posten.filter(mist).map((id) => postPlek(nl.opPost.get(id)!)),
+    ...k.posten.filter(mist).map((id) => plekVanPost(nl.opPost.get(id)!, k)),
     ...celVoor(k, nl)
       .filter((c) => mist(c.id))
       .map(celPlek),
@@ -2448,7 +2571,7 @@ export function nieuweWagens(k: Korps, kamer: Kamer): Wagen[] {
 }
 export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => {
   const b = bemanning(k);
-  return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? [], k.vak?.[w.post]));
+  return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? [], k.vak?.[w.post], bouwnut(k, w.post)));
 };
 /** `mk` is de meldkamer van deze dienst, als het korps er meer heeft. `k` is dan al het deel dat daar werkt, zie `korpsIn()`. */
 export function kamerVan(
@@ -2505,7 +2628,7 @@ export function kamerVan(
     ].slice(0, 16 + (k.extra?.length ?? 0));
   const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14),
     plekken: Plek[] = [
-      ...posten.map(postPlek),
+      ...posten.map((p) => plekVanPost(p, k)),
       ...celVoor(k, nl).map(celPlek),
       ...zorg.map((z): Plek => ({
         id: z.id,

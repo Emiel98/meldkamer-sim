@@ -74,6 +74,26 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       gebruik(s.kamer);
       break;
     }
+    case 'bouw': {
+      const k = s.kamer,
+        bij = new Map(a.posten.map((x) => [x.id, x]));
+      if (!k) break;
+      s.kamer = {
+        ...k,
+        plekken: k.plekken.map((p) => {
+          const x = bij.get(p.id),
+            { cellen: _c, ...rest } = p;
+          return x ? { ...rest, ...(x.cellen ? { cellen: x.cellen } : {}) } : p;
+        }),
+        eenheden: k.eenheden.map((v) => {
+          const x = bij.get(v.thuis),
+            { bouw: _b, ...rest } = v;
+          return x && !v.leen ? { ...rest, ...(x.bouw ? { bouw: x.bouw } : {}) } : v;
+        }),
+      };
+      gebruik(s.kamer);
+      break;
+    }
     case 'oefen': {
       const ids = new Set(a.ids);
       for (const e of s.eenheden) {

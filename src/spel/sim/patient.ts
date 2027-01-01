@@ -1,4 +1,5 @@
 /** Patiënten, ziekenhuizen en bedden. */
+import { zorgPostMaal } from '../bouw';
 import { patPlek, rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
 import { type Eenheid, type Nodigrol, vast, type Vast } from '../eenheden';
@@ -469,7 +470,7 @@ export function overdracht(s: Spel, e: Eenheid): void {
   const p = s.patienten.find((x) => x.id === e.pat);
   e.status = 'AZ';
   if (!p || p.eenheid !== e.id) {
-    e.tot = s.tijd + (e.volgrit ? 60 : 240);
+    e.tot = s.tijd + (e.volgrit ? 60 : 240) * zorgPostMaal(vast(e.id));
     return;
   }
   p.aan = s.tijd;
@@ -496,5 +497,6 @@ export function overdracht(s: Spel, e: Eenheid): void {
       praat(s, e, `Er is geen plek bij ${plekNaam(zh)}. Wij staan te wachten in de gang.`);
     }
   }
-  e.tot = s.tijd + (e.volgrit ? tijd * 0.6 : tijd);
+  // Wachten in de gang gaat met een voorraadruimte niet sneller.
+  e.tot = s.tijd + (e.volgrit ? tijd * 0.6 : tijd) * (p.bed ? zorgPostMaal(vast(e.id)) : 1);
 }

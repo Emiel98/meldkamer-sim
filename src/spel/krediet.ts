@@ -1,7 +1,9 @@
 import { eigenPost } from './diensten';
 import type { Dienst, Rol } from './eenheden';
+import { BOUWBIJ } from './bouw';
 import {
   boekt,
+  bouwKlaar,
   doeKorps,
   isVoor,
   lesMinuten,
@@ -33,7 +35,8 @@ export type Uitgave =
   | { d: 'post'; id: string }
   | /** iemand die de opleiding al heeft */ { d: 'mens'; spec: Spec; post: string }
   | /** een lopende opleiding is meteen klaar */ { d: 'les'; id: string }
-  | /** een lopende oefening is meteen klaar */ { d: 'oefen'; id: string };
+  | /** een lopende oefening is meteen klaar */ { d: 'oefen'; id: string }
+  | /** wat er op deze post wordt gebouwd, is meteen klaar */ { d: 'bouw'; id: string };
 
 const naarCredits = (r: Muntregels, euro: number): number => Math.max(1, Math.ceil(euro / r.veld.koers));
 const isSpec = (v: unknown): v is Spec => typeof v === 'string' && Object.hasOwn(OPLEIDING, v);
@@ -96,6 +99,16 @@ export function creditprijs(
         wat: `Oefening ${w.id} afgemaakt`,
       };
     }
+    case 'bouw': {
+      const b = k.bouw?.[u.id]?.bezig,
+        p = nl.opPost.get(u.id);
+      if (!r.veld.bouwAan || !p || !k.posten.includes(u.id)) return uit;
+      if (!b || b.klaar <= nu) return { fout: 'Deze uitbreiding is al klaar. Je hebt niets betaald.' };
+      return {
+        prijs: Math.ceil((b.klaar - nu) / (r.veld.bouwPer * 60_000)) * r.veld.bouwPrijs,
+        wat: `${BOUWBIJ[p.soort][b.deel]!} ${p.plaats} afgebouwd`.slice(0, 60),
+      };
+    }
     default:
       return uit;
   }
@@ -134,7 +147,8 @@ export function besteed(
       return { fout: 'Kies een eigen post van deze dienst.' };
     if (korps.mensen.length >= 300) return { fout: 'Meer dan 300 mensen kan niet.' };
     neemAan(korps, d, { id: `c${ref}`, naam: nieuweNaam(korps, d), spec: u.spec }, post.id, eigenPost(post.soort));
-  } else if (u.d === 'oefen')
+  } else if (u.d === 'bouw') bouwKlaar(korps, u.id);
+  else if (u.d === 'oefen')
     oefenKlaar(
       korps,
       korps.wagens.find((q) => q.id === u.id)!,

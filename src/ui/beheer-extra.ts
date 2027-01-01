@@ -84,6 +84,7 @@ let loonblad: 'loon' | 'salaris' = 'loon';
 export const zetExtrablad = (b: Plusblad, naam = ''): void => {
   if (b === 'voertuigen' || b === 'drone') wagenblad = b;
   if (b === 'salaris') loonblad = b;
+  if (b === 'posten') postblad = 'regels';
   if (b !== 'voertuigen' || !naam) return;
   const h = HANGERS.find((x) => HANG[x].naam === naam || HANGVELD(x).some((k) => PLUSVELDEN[k].naam === naam));
   if (h) {
@@ -358,6 +359,17 @@ export const voertuigbeheer = (drone: () => TemplateResult): TemplateResult =>
   html`${bladen('Voertuigen', WAGENBLADEN, wagenblad, (b) => {
     wagenblad = b;
   })}${wagenblad === 'drone' ? html`${drone()}${extrabeheer('drone', false)}` : extrabeheer('voertuigen')}`;
+const POSTBLADEN = [
+  ['lijst', 'Lijst met posten'],
+  ['regels', 'Uitbreiden en regels'],
+] as const;
+let postblad: 'lijst' | 'regels' = 'lijst';
+export const zetPostblad = (b: typeof postblad): void => {
+  postblad = b;
+};
+/** Het tabblad Posten. `lijst` tekent alle posten van het land. */
+export const postbeheer = (lijst: () => TemplateResult): TemplateResult =>
+  html`${bladen('Posten', POSTBLADEN, postblad, zetPostblad)}${postblad === 'lijst' ? lijst() : extrabeheer('posten')}`;
 const LOONBLADEN = [
   ['loon', 'Salaris en aftrek'],
   ['salaris', 'Per melding'],

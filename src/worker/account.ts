@@ -25,6 +25,7 @@ import {
   krijgt,
   kortKorps,
   nieuwePosten,
+  bouwt,
   klaarTijden,
   OPLEIDING,
   werkBij,
@@ -237,7 +238,7 @@ export class Speler extends DurableObject<AccountEnv> {
   });
   private sleutel = async (): Promise<Vapid> =>
     (this.vapid ??= JSON.parse(await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).vapid()) as Vapid);
-  /** Zet de wekker op de eerste opleiding of oefening die klaar is. */
+  /** Zet de wekker op de eerste opleiding, oefening of uitbreiding die klaar is. */
   private async wek(): Promise<void> {
     const p = await this.push(),
       t = p.l.length && p.wil.les ? klaarTijden(await this.ctx.storage.get<Korps>('korps')) : [];
@@ -264,8 +265,16 @@ export class Speler extends DurableObject<AccountEnv> {
       nu = Date.now() + 500;
     if (!k) return;
     const l = k.mensen.filter((m) => m.les && m.les.klaar <= nu),
-      q = k.wagens.filter((w) => w.oefen && w.oefen.klaar <= nu);
-    if (l.length || q.length) await this.ctx.storage.put('korps', werkBij(k, nu));
+      q = k.wagens.filter((w) => w.oefen && w.oefen.klaar <= nu),
+      bouw = bouwt(k).filter((x) => x.b.klaar <= nu);
+    if (l.length || q.length || bouw.length) await this.ctx.storage.put('korps', werkBij(k, nu));
+    if (bouw.length)
+      await this.stuurBericht({
+        titel: 'Uitbreiding klaar',
+        tekst: bouw.length === 1 ? 'Een van je posten is uitgebreid.' : `${bouw.length} van je posten zijn uitgebreid.`,
+        naar: '/',
+        tag: 'bouw',
+      });
     if (q.length)
       await this.stuurBericht({
         titel: 'Klaar met oefenen',
@@ -1619,7 +1628,9 @@ export async function accountApi(
                   ? { d: 'les', id: t(a.id) }
                   : a.d === 'oefen'
                     ? { d: 'oefen', id: t(a.id) }
-                    : null;
+                    : a.d === 'bouw'
+                      ? { d: 'bouw', id: t(a.id) }
+                      : null;
       if (!u || !Number.isInteger(hoogst) || hoogst < 1) return json({ fout: VREEMD }, 400);
       const r = await speler(k.naam).besteed(k.token, u, hoogst, d.ref, await haalRegels(env));
       if ('fout' in r) return uit(r);

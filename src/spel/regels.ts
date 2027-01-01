@@ -1,3 +1,4 @@
+import type { Bouwdeel } from './bouw';
 import { keurLinks, type Link } from './links';
 import { EIGENEN } from './diensten';
 import type { Vak } from './vak';
@@ -1125,6 +1126,8 @@ export type BeheerActie =
   | /** de speler kiest er zelf een, gratis */ { d: 'mkgratis'; aan: boolean }
   | /** deze speler mag alles samen in één dienst doen */ { d: 'mksamen'; aan: boolean }
   | { d: 'lesklaar' }
+  | /** zoveel trappen van een onderdeel op een post */ { d: 'bouw'; id: string; deel: Bouwdeel; n: number }
+  | /** wat er nu wordt gebouwd, is klaar */ { d: 'bouwklaar' }
   | { d: 'opnieuw' };
 export interface Logregel {
   t: number;

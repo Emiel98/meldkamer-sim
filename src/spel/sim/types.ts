@@ -1,4 +1,5 @@
 /** Alles wat er in een dienst bestaat: de vorm van een spel, een gesprek, een incident en elke actie. */
+import type { Bouwnut } from '../bouw';
 import type { Ergermaat } from '../ergermaat';
 import type { Jacht, Weer } from '../bijzonder';
 import type { Drone } from '../drone';
@@ -415,6 +416,10 @@ export type Actie =
     }
   | /** deze voertuigen zijn nagekeken en vallen niet meer stil */ { d: 'heel'; ids: string[] }
   | /** deze voertuigen oefenen nu, en alle andere niet */ { d: 'oefen'; ids: string[] }
+  | /** wat uitgebreide posten hun voertuigen en cellen geven */ {
+      d: 'bouw';
+      posten: { id: string; cellen?: number; bouw?: Bouwnut }[];
+    }
   | /** een voertuig krijgt een andere post; staat het stil, dan rijdt het er meteen heen */ {
       d: 'stal';
       id: string;

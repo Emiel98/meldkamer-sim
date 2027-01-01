@@ -16,6 +16,7 @@ export const PLEKRECHT: Record<Instelplek, Recht> = {
   seizoen: 'acties',
   week: 'acties',
   diensten: 'diensten',
+  posten: 'diensten',
   voertuigen: 'diensten',
   rijden: 'diensten',
   opleiding: 'diensten',
