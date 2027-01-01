@@ -2,6 +2,7 @@ package dev.workers.planningb.meldkamer;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -9,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
@@ -31,24 +33,27 @@ import java.nio.charset.StandardCharsets;
 
 /** Het enige scherm van de app. Het spel staat in de app zelf, zie `Bestanden`. */
 public final class Hoofd extends Activity {
-    private static final int MICROFOON = 1, KIES = 2, BEWAAR = 3;
+    private static final int MICROFOON = 1, KIES = 2, BEWAAR = 3, MELDING = 4;
+    /** Waar een bericht heen gaat als je erop tikt: een pad van het spel. */
+    static final String NAAR = "naar";
     private WebView web;
     private Spraak spraak;
     private Bestanden bestanden;
     private ValueCallback<Uri[]> gekozen;
     private String teBewaren;
     private boolean wilPraten;
+    private Berichten berichten;
+    /** Een pad uit een bericht dat het spel nog niet heeft opgehaald. */
+    private volatile String wacht = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         String server = getString(R.string.server);
         bestanden = new Bestanden(getAssets(), server);
-        spraak = new Spraak(getApplicationContext(), d -> {
-            if (web != null)
-                web.evaluateJavascript(
-                        "dispatchEvent(new CustomEvent('meldkamer-app',{detail:" + d + "}))", null);
-        });
+        spraak = new Spraak(getApplicationContext(), this::meld);
+        berichten = new Berichten(this);
+        berichten.houdVers();
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.achter));
         WebSettings s = web.getSettings();
@@ -64,7 +69,28 @@ public final class Hoofd extends Activity {
         web.setWebChromeClient(new Venster());
         web.addJavascriptInterface(new Brug(), "MeldkamerApp");
         setContentView(web);
-        if (b == null || web.restoreState(b) == null) web.loadUrl("https://" + server + "/");
+        if (b == null || web.restoreState(b) == null) web.loadUrl("https://" + server + naar(getIntent()));
+    }
+
+    /** Geeft iets door aan het spel, zie `meldkamer-app` in `src/ui/app.ts`. */
+    private void meld(Object d) {
+        if (web != null)
+            web.evaluateJavascript("dispatchEvent(new CustomEvent('meldkamer-app',{detail:" + d + "}))", null);
+    }
+
+    /** Het pad uit een bericht, altijd binnen het spel zelf. Wie de app uit de lijst met open apps haalt, begint gewoon. */
+    private static String naar(Intent i) {
+        boolean oud = (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        String n = oud ? null : i.getStringExtra(NAAR);
+        return n == null || !n.startsWith("/") || n.startsWith("//") || n.contains("\\") ? "/" : n;
+    }
+
+    /** Je tikt op een bericht terwijl de app al open staat. Het spel beslist zelf, want je kunt in een dienst zitten. */
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!i.hasExtra(NAAR)) return;
+        wacht = naar(i);
+        meld("{t:'naar'}");
     }
 
     @Override protected void onSaveInstanceState(Bundle b) {
@@ -150,6 +176,7 @@ public final class Hoofd extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int wat, String[] l, int[] uit) {
+        if (wat == MELDING) meld("{t:'mag'}");
         if (wat != MICROFOON || !wilPraten) return;
         wilPraten = false;
         if (uit.length > 0 && uit[0] == PackageManager.PERMISSION_GRANTED) spraak.luister();
@@ -230,6 +257,42 @@ public final class Hoofd extends Activity {
                     teBewaren = null;
                 }
             });
+        }
+
+        @JavascriptInterface public boolean kanBerichten() {
+            return berichten.kan();
+        }
+
+        @JavascriptInterface public boolean magBerichten() {
+            return getSystemService(NotificationManager.class).areNotificationsEnabled();
+        }
+
+        /** Vraagt toestemming. Daarna komt altijd `mag`, ook als Android het niet meer vraagt. */
+        @JavascriptInterface public void vraagBerichten() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && !magBerichten())
+                    requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, MELDING);
+                else meld("{t:'mag'}");
+            });
+        }
+
+        @JavascriptInterface public String abonnement() {
+            return berichten.abonnement();
+        }
+
+        @JavascriptInterface public void abonneer(String sleutel) {
+            runOnUiThread(() -> berichten.abonneer(sleutel, ok -> meld("{t:'abonnee'}")));
+        }
+
+        @JavascriptInterface public void zegAf() {
+            berichten.stop();
+        }
+
+        /** Het pad uit het bericht waarop je tikte, één keer. */
+        @JavascriptInterface public String naar() {
+            String n = wacht;
+            wacht = "";
+            return n;
         }
 
         @JavascriptInterface public void print() {

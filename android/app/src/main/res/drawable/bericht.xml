@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- De koptelefoon van het icoon in één kleur, want Android kleurt dit teken zelf. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:pathData="M96,262a160,160 0,0 1,320 0" android:strokeColor="#ffffff" android:strokeWidth="40" android:strokeLineCap="round" />
+    <path android:fillColor="#ffffff" android:pathData="M96,246h18a30,30 0,0 1,30 30v64a30,30 0,0 1,-30 30h-18a30,30 0,0 1,-30 -30v-64a30,30 0,0 1,30 -30z" />
+    <path android:fillColor="#ffffff" android:pathData="M398,246h18a30,30 0,0 1,30 30v64a30,30 0,0 1,-30 30h-18a30,30 0,0 1,-30 -30v-64a30,30 0,0 1,30 -30z" />
+    <path android:pathData="M408,372c0,44 -40,62 -96,62h-50" android:strokeColor="#ffffff" android:strokeWidth="32" android:strokeLineCap="round" />
+</vector>

@@ -4,10 +4,14 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Alleen om te praten in plaats van typen. Android vraagt het pas als je de microfoon gebruikt. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Berichten als de app dicht is. Android vraagt het pas als je ze aanzet. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <package android:name="com.google.android.gms" />
     </queries>
     <application
         android:allowBackup="false"
@@ -26,5 +30,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Alleen Google Play-services heeft dit recht, dus niemand anders kan een bericht sturen. -->
+        <receiver
+            android:name=".Ontvanger"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+                <action android:name="com.google.android.c2dm.intent.REGISTRATION" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

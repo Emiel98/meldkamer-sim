@@ -35,9 +35,16 @@ Vingerafdruk van het certificaat (SHA-256):
 
 De app werkt zichzelf niet bij. Verandert het spel op `main`, bouw dan ook een nieuwe app en deel die. Anders speelt de app met oude schermen tegen de nieuwe server.
 
+## Berichten
+
+Berichten komen ook binnen als de app dicht is. Google Play-services bezorgt ze, net als bij Chrome. Daar is geen Firebase en geen account bij Google voor nodig, en het kost niets: de server tekent met zijn eigen sleutel, dezelfde als voor de browser. De inhoud is versleuteld en alleen het toestel kan hem lezen. Op een toestel zonder Play-services werken berichten niet.
+
 ## Zo zit het in elkaar
 
 - `Hoofd.java`: het enige scherm, met de brug naar het toestel.
 - `Bestanden.java`: levert de bestanden uit de app, met dezelfde koppen als `public/_headers`.
 - `Spraak.java`: verstaan en voorlezen met wat er op het toestel zit.
+- `Berichten.java`: berichten aan- en uitzetten bij Play-services.
+- `Ontvanger.java`: laat een bericht zien, ook als de app dicht is.
+- `Geheim.java`: maakt een bericht leesbaar. `test/app.test.ts` vergelijkt het met de server.
 - `src/ui/app.ts`: de andere kant van de brug, in het spel.

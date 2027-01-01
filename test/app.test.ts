@@ -1,6 +1,10 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Opname as Soort } from '../src/ui/opname';
+import { keurAbonnement, naar64, van64, versleutel } from '../src/worker/push';
 
 const MAP = 'android/app/src/main/java/dev/workers/planningb/meldkamer';
 const java = readdirSync(MAP)
@@ -8,13 +12,14 @@ const java = readdirSync(MAP)
   .join('\n');
 
 /** Een nagebootste app: dezelfde brug als Android, met een venster eromheen. */
-function app() {
+function app(extra: Record<string, unknown> = {}) {
   const gedaan: string[] = [],
     w = new EventTarget() as EventTarget & Record<string, unknown>,
     nav: Record<string, unknown> = { userAgent: 'Android' };
   vi.stubGlobal('window', w);
   vi.stubGlobal('navigator', nav);
   vi.stubGlobal('addEventListener', w.addEventListener.bind(w));
+  vi.stubGlobal('removeEventListener', w.removeEventListener.bind(w));
   vi.stubGlobal('MeldkamerApp', {
     kanLuisteren: () => true,
     luister: () => gedaan.push('luister'),
@@ -26,6 +31,8 @@ function app() {
     wakker: (x: boolean) => gedaan.push(`wakker ${x}`),
     deel: (...x: string[]) => gedaan.push(`deel ${x.join('|')}`),
     kopieer: (x: string) => gedaan.push(`kopieer ${x}`),
+    kanBerichten: () => false,
+    ...extra,
   });
   const meld = (detail: unknown): boolean => w.dispatchEvent(new CustomEvent('meldkamer-app', { detail }));
   return { gedaan, w, nav, meld };
@@ -91,6 +98,99 @@ describe('de Android-app', () => {
       'zeg Dag|nl-a|1|1',
     ]);
   });
+  it('zonder Play-services zijn er geen berichten', async () => {
+    const a = app();
+    await import('../src/ui/app');
+    expect('PushManager' in a.w).toBe(false);
+    expect('serviceWorker' in a.nav).toBe(false);
+  });
+  it('berichten aanzetten, uitzetten en erop tikken gaat langs het toestel', async () => {
+    const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc:def', keys: { p256dh: 'p', auth: 'a' } };
+    let mag = false,
+      ab = '',
+      lukt = false,
+      wacht = '/?code=ABCD';
+    const sleutels: string[] = [],
+      a = app({
+        kanBerichten: () => true,
+        magBerichten: () => mag,
+        vraagBerichten: () => setTimeout(() => a.meld({ t: 'mag' })),
+        abonnement: () => ab,
+        abonneer: (x: string) => {
+          sleutels.push(x);
+          if (lukt) ab = JSON.stringify(sub);
+          setTimeout(() => a.meld({ t: 'abonnee' }));
+        },
+        zegAf: () => (ab = ''),
+        naar: () => {
+          const n = wacht;
+          wacht = '';
+          return n;
+        },
+      });
+    await import('../src/ui/app');
+    const N = a.w.Notification as typeof Notification,
+      sw = a.nav.serviceWorker as ServiceWorkerContainer,
+      pm = (await sw.ready).pushManager,
+      applicationServerKey = new Uint8Array([4, 251, 255, 1]);
+    expect(N.permission).toBe('default');
+    expect(await N.requestPermission()).toBe('denied');
+    mag = true;
+    expect(await N.requestPermission()).toBe('granted');
+    expect(N.permission).toBe('granted');
+    await expect(pm.subscribe({ applicationServerKey })).rejects.toThrow('Play-services');
+    lukt = true;
+    const s = await pm.subscribe({ applicationServerKey });
+    expect(sleutels[1]).toBe('BPv_AQ');
+    expect(s.toJSON()).toEqual(sub);
+    expect((await (await sw.getRegistration('/'))!.pushManager.getSubscription())!.endpoint).toBe(sub.endpoint);
+    await s.unsubscribe();
+    expect(await pm.getSubscription()).toBeNull();
+    const naar: unknown[] = [];
+    sw.addEventListener('message', (e) => naar.push(e.data));
+    await new Promise((k) => setTimeout(k, 5));
+    wacht = '/?code=EFGH';
+    a.meld({ t: 'naar' });
+    a.meld({ t: 'naar' });
+    expect(naar).toEqual([
+      { t: 'naar', naar: '/?code=ABCD' },
+      { t: 'naar', naar: '/?code=EFGH' },
+    ]);
+  });
+  it.skipIf(spawnSync('javac', ['-version']).status !== 0)(
+    'het toestel leest precies wat de server versleutelt',
+    async () => {
+      const uit = mkdtempSync(join(tmpdir(), 'geheim-'));
+      try {
+        const bouw = spawnSync('javac', ['-d', uit, `${MAP}/Geheim.java`, 'test/java/Proef.java']);
+        expect(bouw.status, String(bouw.stderr)).toBe(0);
+        const proef = (...x: string[]): string =>
+          String(spawnSync('java', ['-cp', uit, 'dev.workers.planningb.meldkamer.Proef', ...x]).stdout).trim();
+        // Een paar keer, want een getal dat met een nul begint is korter.
+        const l = proef('nieuw', '300')
+          .split('\n')
+          .map((x) => x.split(' '));
+        expect(l).toHaveLength(300);
+        for (const [, pub, auth] of l)
+          expect(
+            keurAbonnement({ endpoint: 'https://fcm.googleapis.com/fcm/send/a:b', keys: { p256dh: pub, auth } }),
+          ).not.toBeNull();
+        const [prive, p256dh, auth] = l.find(([, p]) => van64(p)[1] === 0 || van64(p)[33] === 0) ?? l[0],
+          tekst = JSON.stringify({ titel: 'Eén vriend', tekst: 'Tik om mee te spelen.', naar: '/?code=ABCD' }),
+          d = await versleutel({ endpoint: 'https://fcm.googleapis.com/x', p256dh, auth }, tekst);
+        expect(van64(proef('open', prive, p256dh, auth, naar64(d))).toString()).toBe(
+          new TextEncoder().encode(tekst).toString(),
+        );
+        d[d.length - 1] ^= 1;
+        expect(proef('open', prive, p256dh, auth, naar64(d))).toBe('fout');
+        expect(proef('open', l[1][0], l[1][1], l[1][2], naar64(d))).toBe('fout');
+        expect(proef('open', prive, p256dh, auth, 'AAAA')).toBe('fout');
+      } finally {
+        rmSync(uit, { recursive: true });
+      }
+    },
+    60_000,
+  );
   it('elke pagina en elk soort bestand van het spel kent de app', () => {
     for (const p of ['/beheer', '/meldkamers', '/paneel', '/privacy', '/spelregels'])
       expect(java).toContain(`case "${p}":`);
