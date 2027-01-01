@@ -301,6 +301,21 @@ function regels(s: Spel): Regel[] {
 }
 /** Zoveel stappen zijn er, voor de voortgang. */
 export const STAPPEN = 21;
+/** Hulp is gestuurd, maar de beller hangt nog aan de lijn. Dan komt er niets nieuws, dus dat moet de speler weten. */
+function nogAanDeLijn(s: Spel): Stap | null {
+  const g = gesprekNu(s),
+    i = g && s.incidenten.find((x) => x.id === g.incident);
+  if (!g || (!g.extern && !i?.ingezet.length)) return null;
+  return {
+    id: 'afronden',
+    kop: 'Rond het gesprek af',
+    tekst: g.extern
+      ? 'Weet de instantie genoeg? Hang dan op.'
+      : 'Hulp is onderweg. Weet je genoeg van de beller? Hang dan op, anders kan er niemand anders bellen.',
+    scherm: 1,
+    wijs: ['ophangen'],
+  };
+}
 /** Wat je nu moet doen, of een wachttekst als er even niets hoeft. `klaar` is het eind van de leerdienst. */
 export function lesNu(s: Spel): { stap: Stap | null; af: number; klaar: boolean } {
   const l = s.les;
@@ -311,6 +326,7 @@ export function lesNu(s: Spel): { stap: Stap | null; af: number; klaar: boolean 
   const af = STAPPEN - open.length,
     klaar =
       !open.length || (['kom', 'begrepen', 'sluiten', 'derde'].every((k) => !open.some((x) => x.id === k)) && !eerst);
+  const hangt = eerst || klaar ? null : nogAanDeLijn(s);
   return {
     stap: eerst
       ? {
@@ -321,7 +337,7 @@ export function lesNu(s: Spel): { stap: Stap | null; af: number; klaar: boolean 
           wijs: eerst.wijs,
           lees: eerst.lees,
         }
-      : null,
+      : hangt,
     af,
     klaar,
   };

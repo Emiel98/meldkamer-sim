@@ -52,7 +52,7 @@ function regel(s: Spel, i: Incident): void {
     if (p.soort === 'alert') doe(s, { d: 'waarschuw', incident: van, soort: 'nl' }, R);
     if (p.soort === 'mee') doe(s, { d: 'mee', incident: van }, R);
     if (p.rol) {
-      doe(s, { d: 'voorstel', incident: van, rol: p.rol }, R);
+      doe(s, { d: 'voorstel', incident: van, rol: p.rol, bericht: p.id }, R);
       doe(s, { d: 'alarmeer', incident: van }, R);
     }
     if (p.extern && !gesprekNu(s)) {

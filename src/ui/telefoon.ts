@@ -1,4 +1,4 @@
-import { jaTekst, nodigVraag } from '../spel/eenheden';
+import { jaTekst } from '../spel/eenheden';
 import { GROEP, groepenHier, groepVan, nodigGroep } from '../spel/groep';
 import { zaakVan } from '../spel/sim/basis';
 import L from 'leaflet';
@@ -34,6 +34,7 @@ import {
   type Porto,
   type Spel,
   type Voor,
+  kiesTekst,
 } from '../spel/sim';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS } from '../spel/instantie';
 import { namen, type Taak } from '../spel/taken';
@@ -346,10 +347,10 @@ function bericht(x: Spel, p: Porto): TemplateResult {
           }}>Kies ziekenhuis</button>`
         : p.rol && i && mijnTaken(x).includes(nodigGroep(p.rol[0]))
           ? html`<button class="knop groen" @click=${() => {
-              stuur({ d: 'voorstel', incident: i.id, rol: p.rol });
+              stuur({ d: 'voorstel', incident: i.id, rol: p.rol, bericht: p.id });
               ui.inctel = 'inzet';
               naar();
-            }}>Kies ${nodigVraag(p.rol[0])}</button>`
+            }}>Kies ${kiesTekst(p)}</button>`
           : p.extern && i
             ? html`<button class="knop groen" ?disabled=${!kanBellen(x, st.ik)} @click=${() => {
                 stuur({ d: 'porto', id: p.id });

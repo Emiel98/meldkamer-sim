@@ -50,7 +50,7 @@ function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
       doe(s, { d: 'form', incident: van, veld: { prio: p.x as 1 | 2 } }, R);
     if (p.soort === 'mee' && !o.laatKomen) doe(s, { d: 'mee', incident: van }, R);
     if (p.rol) {
-      doe(s, { d: 'voorstel', incident: van, rol: p.rol }, R);
+      doe(s, { d: 'voorstel', incident: van, rol: p.rol, bericht: p.id }, R);
       doe(s, { d: 'alarmeer', incident: van }, R);
     }
     if (p.extern && !gesprekNu(s)) {

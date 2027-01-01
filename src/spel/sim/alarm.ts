@@ -310,7 +310,7 @@ function beantwoord(s: Spel, i: Incident, mee: Eenheid[]): void {
       q.incident === i.id && !!q.rol && mee.some((x) => heeftRol(vast(x.id), q.rol!));
     e.sa = e.sa
       .filter((q) => !(klopt(q) && q.tekst.startsWith(NOGNODIG)))
-      .map((q) => (klopt(q) ? { ...q, vraag: false, urgent: false, rol: undefined } : q));
+      .map((q) => (klopt(q) ? { ...q, vraag: false, urgent: false, rol: undefined, hulp: undefined } : q));
     if (!e.sa.length) e.sa = undefined;
   }
 }

@@ -1,4 +1,4 @@
-import { jaTekst, nodigVraag } from './eenheden';
+import { jaTekst } from './eenheden';
 import { GROEP, GROEPEN as WAGENGROEPEN, groepVan, nodigGroep, type Groep as Wagengroep } from './groep';
 import { jaagt, schaalNaam } from './bijzonder';
 import { DIENSTEN, vast, vloot, type Eenheid } from './eenheden';
@@ -31,6 +31,7 @@ import {
   type Porto,
   type Spel,
   type Voor,
+  kiesTekst,
 } from './sim';
 import { opKleur, type Standkleur } from './stand';
 import { SOORTGROEPEN } from './soortgroepen';
@@ -790,10 +791,10 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         ...(haast ? [haast] : []),
         k(
           `rol:${p.id}`,
-          `Kies ${nodigVraag(p.rol[0])}`,
+          `Kies ${kiesTekst(p)}`,
           { i: 'wagen', k: 'groen', b: 4, h: 2, ga: 'inzet' },
           {
-            a: [{ d: 'voorstel', incident: q.id, rol: p.rol }],
+            a: [{ d: 'voorstel', incident: q.id, rol: p.rol, bericht: p.id }],
             pc: [
               ['scherm', 2],
               ['stand', { lijst: false, inc: q.id, een: 0 }],

@@ -242,6 +242,7 @@ export interface Porto {
   soort?: Spraak['soort'];
   x?: number;
   rol?: Nodigrol[];
+  /** alles waar hij om vraagt; `rol` is daarvan het eerste */ hulp?: Nodig[];
   extern?: string;
   /** eigen vraag die nog op antwoord wacht */ open?: boolean;
 }
@@ -455,7 +456,8 @@ export type Actie =
   | { d: 'gevaar'; incident: string; wat: string }
   | { d: 'notitie'; incident: string; tekst: string }
   | { d: 'keuze'; incident: string; eenheid: string }
-  | { d: 'voorstel'; incident: string; rol?: Nodigrol[] }
+  /** met `bericht` alles waar een eenheid in dat bericht om vroeg */
+  | { d: 'voorstel'; incident: string; rol?: Nodigrol[]; bericht?: string }
   | { d: 'leeg'; incident: string }
   | { d: 'alarmeer'; incident: string }
   | { d: 'opnieuw'; incident: string; eenheid: string }

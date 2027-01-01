@@ -24,7 +24,7 @@ import { ic } from './icons';
 import { routes } from './net';
 
 export * from './basis';
-import { BEHEER, HOOFD, keur, opWerkplek, samen, smal, st, ui, ververs, type Scherm } from './basis';
+import { aanDeWand, BEHEER, HOOFD, keur, opWerkplek, samen, smal, st, ui, ververs, type Scherm } from './basis';
 let doorgeef: (a: Actie) => void = () => {};
 export const opActie = (f: (a: Actie) => void): void => {
   doorgeef = f;
@@ -41,9 +41,17 @@ export const stuur = (a: Actie): void => {
   if (a.d === 'maak' && ui.chat.startsWith('x:')) ui.chat = '';
   doorgeef(a);
 };
+/** Past de kaart of de lijst met eenheden en patiënten niet op de wand, of heeft de speler hem verborgen? */
+export const nietAanDeWand = (n: Scherm): boolean => {
+  if (!aanDeWand() || n < 3) return false;
+  const paneel = document.querySelector(n === 3 ? '.m-kaart' : '.m-bord');
+  return !!paneel && getComputedStyle(paneel).display === 'none';
+};
 export const naarScherm = (n: Scherm): void => {
   if (!HOOFD && !BEHEER) return;
   if (ui.los & (1 << n)) return;
+  // Anders gebeurt er niets als je op de knop drukt.
+  if (nietAanDeWand(n)) ui.groot = true;
   ui.scherm = n;
   ui.inclijst = false;
   if (n > 3) ui.bord = n === 5 ? 'zorg' : 'eenheden';

@@ -285,6 +285,7 @@ export interface Spraak {
   soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger' | 'mee' | 'jacht';
   /** gevraagde maat, GRIP of prioriteit */ x?: number;
   /** gevraagde eenheden */ rol?: Nodigrol[];
+  /** alles waar hij om vraagt */ hulp?: { rol: Nodigrol[]; n: number }[];
   /** gevraagde instantie */ extern?: string;
 }
 /** Wat er op de knop staat om een vraag te beantwoorden. */

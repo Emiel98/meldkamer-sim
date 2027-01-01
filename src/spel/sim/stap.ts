@@ -366,7 +366,7 @@ function wachtOpGrond(s: Spel, r: Routes, i: Incident, z: Zaak, m: Melding, hep:
       s,
       hep,
       `${z.vond ? inBeeld(z.vond.wat) : 'Wij zoeken nog.'} Er is ook iemand op de grond nodig. Graag ${opsomming(komt)}.`,
-      { vraag: true, incident: i.id, rol: komt[0].rol },
+      { vraag: true, incident: i.id, rol: komt[0].rol, hulp: komt },
     );
   return true;
 }
@@ -422,6 +422,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
       vraag: mist.length > 0,
       incident: i.id,
       rol: mist[0]?.rol,
+      ...(mist.length ? { hulp: mist } : {}),
     });
     i.laatsteVraag = s.tijd;
   }
@@ -514,6 +515,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
         vraag: true,
         incident: i.id,
         rol: komt[0].rol,
+        hulp: komt,
       });
   }
   // Ook wat er tijdens het werk bij kwam, blijft binnen de grens van het beheer.

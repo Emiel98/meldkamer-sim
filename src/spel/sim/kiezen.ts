@@ -11,7 +11,7 @@ import { bijElkaar, metEn } from '../nodig';
 import { type Prio, ritSec, type Routes, schatRit, VAART, vertrekMaal, VLIEGT, wagensoort } from '../route';
 import { eenheid, zaakVan } from './basis';
 import { kanRol, metBak } from './rooster';
-import type { Incident, Spel, Zaak } from './types';
+import type { Incident, Porto, Spel, Zaak } from './types';
 
 export const vrij = (e: Eenheid): boolean => ['VR', 'OP', 'TR', 'SB'].includes(e.status);
 
@@ -64,7 +64,7 @@ export function klaarEnWeg(s: Spel, i: Incident): string[] {
   return (s.zaken[i.zaak]?.geweest ?? []).filter((x) => !wacht || !['AMB', 'ZA'].includes(vast(x).rol));
 }
 /** Het voorstel, met uitleg per regel: wie, hoe snel, en wie de volgende keuze was. */
-export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): Keus[] {
+export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zonder: string[] = []): Keus[] {
   if ((!i.soort && !rollen) || !i.plek) return [];
   const uit: Keus[] = [],
     waar = i.plek,
@@ -87,7 +87,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): K
     const tank = (id: string): number => Number(liters(vast(id)) > 0),
       goed = (x: Vast) => (rollen ? heeftRol(x, rollen) : heeftRol(x, [rol])),
       kand = s.eenheden
-        .filter((x) => kanMee(s, x, waar) && goed(vast(x.id)) && !op.has(x.id))
+        .filter((x) => kanMee(s, x, waar) && goed(vast(x.id)) && !op.has(x.id) && !zonder.includes(x.id))
         .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s, vast(x.id)) * 100) }))
         .sort((a, b) => a.grof - b.grof)
         .slice(0, 6)
@@ -121,8 +121,24 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): K
   return uit;
 }
 
-export const voorstel = (s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[]): string[] =>
-  uitleg(s, i, r, rollen).flatMap((x) => (x.eenheid ? [x.eenheid] : []));
+export const voorstel = (s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zonder?: string[]): string[] =>
+  uitleg(s, i, r, rollen, zonder).flatMap((x) => (x.eenheid ? [x.eenheid] : []));
+
+/** Alles waar een eenheid in één bericht om vroeg. Wat al gekozen is of daarna al ging, telt mee, zodat twee keer drukken niets dubbel kiest. */
+export function voorstelBij(s: Spel, i: Incident, p: Porto, mag: (id: string) => boolean, r?: Routes): string[] {
+  const gingAl = i.alarmen.filter((a) => a.t >= p.t).flatMap((a) => a.eenheden),
+    gekozen = [...i.keuze],
+    geenVrij = new Set<string>();
+  for (let n = 0; n < 40; n++) {
+    const al = [...new Set([...gingAl, ...gekozen])].flatMap((id) => rollenVan(vast(id))),
+      mist = tekort(p.hulp ?? [], al).find((x) => !geenVrij.has(x.rol.join()));
+    if (!mist) break;
+    const [id] = voorstel(s, i, r, mist.rol, gekozen);
+    if (id && mag(id)) gekozen.push(id);
+    else geenVrij.add(mist.rol.join());
+  }
+  return gekozen;
+}
 
 /** Hoeveel van wat nodig is, er nog niet is. */
 export function tekort(nodig: Nodig[], rollen: Nodigrol[]): Nodig[] {
@@ -176,6 +192,11 @@ export const NOGNODIG = 'Wij hebben hier nog';
 const VRAAGT = /\bgraag\b|\bnodig\b|\bkan\b/i;
 export const opsomming = (l: Nodig[]): string =>
   metEn(l.map((x) => (x.n > 1 ? `${x.n} keer ` : '') + nodigVraag(x.rol[0])));
+/** Wat er op de knop staat bij een vraag om hulp: bij meer voertuigen kiest hij ze allemaal. */
+export const kiesTekst = (p: Porto): string => {
+  const n = (p.hulp ?? []).reduce((q, x) => q + x.n, 0);
+  return n > 1 ? 'alle hulp' : p.rol ? nodigVraag(p.rol[0]) : '';
+};
 /** Wat een eenheid later nog meldt. Hij vraagt alleen om wat jij zelf hebt of voor deze melding leende. */
 export function laterTekst(z: Zaak): string {
   const { tekst: gewoon, weg, nodig } = melding(z.m).later!,

@@ -61,7 +61,7 @@ function meld(s: Spel, i: Incident, z: Zaak, e: Erger, wie: Eenheid): void {
     incident: i.id,
     soort: 'erger',
     ...(e.prio ? { x: e.prio } : {}),
-    ...(mist[0] ? { rol: mist[0].rol } : {}),
+    ...(mist[0] ? { rol: mist[0].rol, hulp: mist } : {}),
   });
   noteer(s, i, 'SYS', e.tekst);
   i.laatsteVraag = s.tijd;

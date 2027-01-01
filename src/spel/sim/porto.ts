@@ -13,7 +13,9 @@ export const magAntwoord = (x: Spel, p: Porto): boolean =>
   x.tijd - p.t < 900 &&
   !x.porto.some((q) => q.eenheid === p.eenheid && q.van === 'e' && q.t > p.t);
 
-type Zeg = Partial<Pick<Spraak, 'vraag' | 'incident' | 'urgent' | 'pat' | 'soort' | 'x' | 'rol' | 'extern'>> & {
+type Zeg = Partial<
+  Pick<Spraak, 'vraag' | 'incident' | 'urgent' | 'pat' | 'soort' | 'x' | 'rol' | 'hulp' | 'extern'>
+> & {
   /** een kort antwoord, waar je niets op hoeft te zeggen */ af?: boolean;
   /** een tussenbericht of een bericht over afstemming; het beheer kan die uitzetten */ over?: 'sitrep' | 'samen';
 };
@@ -61,6 +63,7 @@ export function zend(s: Spel, e: Eenheid, q: Zeg & { tekst: string }, na = 0): v
     soort: q.soort,
     ...(q.x ? { x: q.x } : {}),
     rol: q.rol,
+    ...(q.hulp ? { hulp: q.hulp } : {}),
     extern: q.extern,
     ...(q.af ? { antwoord: t } : {}),
   });

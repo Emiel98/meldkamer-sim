@@ -91,6 +91,7 @@ export {
   nodigNu,
   VERVANGT,
   kanBak,
+  kiesTekst,
 } from './sim/kiezen';
 export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';

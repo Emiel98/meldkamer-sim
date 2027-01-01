@@ -12,7 +12,7 @@ import { RIJWIJZE, type Routes } from '../route';
 import { alarmeer, run, wissel, zetHierna } from './alarm';
 import { eenheid, noteer, takenVan, vlootVoor, wieNr } from './basis';
 import { beoordeel } from './cijfer';
-import { kanMee, voorstel } from './kiezen';
+import { kanMee, voorstel, voorstelBij } from './kiezen';
 import { maakZelf } from './gesprek';
 import { kanTerug, noteerTerug } from './meevaller';
 import { roep, zend } from './porto';
@@ -95,9 +95,12 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
         s.actief[wie] = i.id;
         const t = takenVan(s, wie),
           mijn = (x: string): boolean => t.includes(groepVan(vast(x)));
-        i.keuze = a.rol
-          ? [...new Set([...i.keuze, ...voorstel(vlootVoor(s, wie), i, r, a.rol)])]
-          : [...i.keuze.filter((x) => !mijn(x)), ...voorstel(vlootVoor(s, wie), i, r).filter(mijn)];
+        const vraagt = a.bericht ? s.porto.find((p) => p.id === a.bericht && p.incident === i.id) : undefined;
+        i.keuze = vraagt?.hulp
+          ? voorstelBij(vlootVoor(s, wie), i, vraagt, mijn, r)
+          : a.rol
+            ? [...new Set([...i.keuze, ...voorstel(vlootVoor(s, wie), i, r, a.rol)])]
+            : [...i.keuze.filter((x) => !mijn(x)), ...voorstel(vlootVoor(s, wie), i, r).filter(mijn)];
       }
       break;
     case 'leeg':
