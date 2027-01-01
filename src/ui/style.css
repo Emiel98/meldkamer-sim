@@ -2897,10 +2897,10 @@ a.knop {
 .k-post b {
   --d: #3d5160;
   position: absolute;
-  left: -9px;
-  top: -9px;
-  width: 18px;
-  height: 18px;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
   display: grid;
   place-items: center;
   background: var(--d);
@@ -2912,7 +2912,7 @@ a.knop {
     0 2px 4px #0006;
 }
 .k-post.naast {
-  margin-left: -20px !important;
+  margin-left: -23px !important;
 }
 .kleinkaart .k-post.naast {
   margin-left: -10px !important;
@@ -2948,13 +2948,13 @@ a.knop {
   outline-offset: 1px;
 }
 .k-post b svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 .k-post i {
   position: absolute;
-  left: 4px;
-  top: -15px;
+  left: 5px;
+  top: -18px;
   min-width: 13px;
   height: 13px;
   padding: 0 3px;
@@ -9564,11 +9564,23 @@ html main.gsm.inc .iprio .prio button:hover {
 }
 
 /* Kaart van het korps: kleine tekens, zodat posten dicht bij elkaar los te zien zijn. Je hoeft niet precies te mikken. */
-.m-merk:is(.mijn, .basis, .rijdt, .lesplaats) b {
-  scale: 0.5;
+.m-merk.mijn b {
+  scale: 0.65;
+}
+.m-merk.basis b {
+  scale: 0.87;
+}
+.m-merk.rijdt b {
+  scale: 0.8;
+}
+.m-merk.lesplaats b {
+  scale: 0.75;
+}
+.m-merk.lesplaats.groot b {
+  scale: 0.7;
 }
 .m-merk:is(.mijn, .lesplaats) b > i {
-  scale: 1.35;
+  scale: 1.15;
 }
 .m-merk:is(.mijn, .rijdt, .lesplaats) > div::before {
   content: '';

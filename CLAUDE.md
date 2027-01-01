@@ -42,6 +42,7 @@
 - Een arrestantenbus (`AB`) haalt alleen verdachten op. Of hij heen mag, zegt `magHeen()`; tel voor een melding met `werkVan()` en niet met `rollenVan()`, anders telt hij als politie.
 - De lijst met incidenten kan alleen je eigen dienst tonen (`voorMij()` in `src/spel/incidentfilter.ts`, `keur.mijnInc`). Wat om jou vraagt, staat er altijd bij. De marechaussee ziet daar ook politiemeldingen, de politie niet die van de marechaussee.
 - Heeft wie kijkt niemand vrij voor een vraag om hulp, dan staat dat op de knop (`ietsVrij()`), zodat een tik nooit stil niets doet.
+- De tekens van je eigen posten zijn op de kaart van het korps en in de dienst even groot (ongeveer 22 px). Op de kaart van het korps zijn de punten van andere posten dichtbij net zo groot (`straal()` in `src/ui/landkaart.ts`).
 - Past een paneel niet op de wand, dan opent `naarScherm()` het groot (`nietAanDeWand()`). Een knop die ergens heen brengt, gebruikt dus altijd `naarScherm()`.
 - Eigen tekst aan bellers, eenheden en instanties krijgt na een of twee tellen antwoord in `stap()` (`zegtBeller()`, `noteert()`, `zegtEenheid()`); een bericht blijft nooit zonder antwoord.
 - Nieuwe voertuigen tijdens een dienst komen erbij via de actie `erbij`. Wat een speler verkoopt of verplaatst, rijdt die dienst nog mee.

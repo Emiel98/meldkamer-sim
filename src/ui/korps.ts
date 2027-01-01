@@ -476,6 +476,7 @@ function tekenLand(
           ll: z.ll,
           kleur: l.kleur,
           r: l.r,
+          gelijk: true,
           rand: l.rand,
           licht: buiten(z.regio),
           titel: `${z.naam}, ${z.plaats}`,
@@ -490,6 +491,7 @@ function tekenLand(
           ll: p.ll,
           kleur: l.kleur,
           r: l.r,
+          gelijk: true,
           rand: l.rand,
           licht: p.soort !== 'he' && buiten(p.regio),
           titel: `${p.naam}, ${p.plaats}`,
@@ -499,7 +501,14 @@ function tekenLand(
     });
     if (lagen.has('cel'))
       n.cel.forEach((c, i) =>
-        uit.push({ ll: c.ll, kleur: LAAG.cel.kleur, r: LAAG.cel.r, titel: c.naam, klik: () => op({ w: 'cel', i }) }),
+        uit.push({
+          ll: c.ll,
+          kleur: LAAG.cel.kleur,
+          r: LAAG.cel.r,
+          gelijk: true,
+          titel: c.naam,
+          klik: () => op({ w: 'cel', i }),
+        }),
       );
     if (lagen.has('mk'))
       n.mk.forEach((m, i) =>
@@ -507,6 +516,7 @@ function tekenLand(
           ll: m.ll,
           kleur: LAAG.mk.kleur,
           r: LAAG.mk.r,
+          gelijk: true,
           rand: LAAG.mk.rand,
           titel: `Meldkamer ${m.naam}`,
           klik: () => op({ w: 'mk', i }),

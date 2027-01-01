@@ -13,6 +13,7 @@ const naamLabel = (naam: string): HTMLElement => {
 
 /** De kaart van Nederland, met duizenden punten op één tekenvlak zodat ook een telefoon hem vlot houdt. */
 export interface Punt {
+  /** even groot als de andere punten, wat het ook is */ gelijk?: boolean;
   ll: LL;
   kleur: string;
   r: number;
@@ -79,9 +80,15 @@ export class Landkaart {
   private maat(): void {
     const f = this.factor();
     this.punten?.eachLayer((l) => {
-      const c = l as L.CircleMarker & { r0?: number };
-      if (c.r0) c.setRadius(c.r0 * f);
+      const c = l as L.CircleMarker & { r0?: number; gelijk?: boolean };
+      if (c.gelijk) c.setRadius(this.straal());
+      else if (c.r0) c.setRadius(c.r0 * f);
     });
+  }
+  /** Dichtbij zijn punten net zo groot als de tekens van je eigen posten. Van ver worden ze kleiner, anders loopt alles in elkaar. */
+  private straal(): number {
+    const z = this.map!.getZoom();
+    return z < 8.5 ? 4 : z < 9.5 ? 6 : z < 10.5 ? 8 : 10;
   }
   private factor(): number {
     const z = this.map!.getZoom();
@@ -103,13 +110,14 @@ export class Landkaart {
       for (const p of punten()) {
         const c = L.circleMarker([p.ll[1], p.ll[0]], {
           renderer: this.doek,
-          radius: p.r * f,
+          radius: p.gelijk ? this.straal() : p.r * f,
           weight: p.licht ? 0 : 1.2,
           color: p.rand ?? '#fff',
           fillColor: p.kleur,
           fillOpacity: p.licht ? 0.28 : 0.95,
-        }) as L.CircleMarker & { r0?: number };
+        }) as L.CircleMarker & { r0?: number; gelijk?: boolean };
         c.r0 = p.r;
+        c.gelijk = p.gelijk;
         c.on('click', p.klik);
         c.bindTooltip(() => naamLabel(p.titel), { direction: 'top', opacity: 1, permanent: false });
         c.addTo(this.punten!);
