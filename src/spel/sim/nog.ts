@@ -58,7 +58,7 @@ export function nogDuur(s: Spel, i: Incident): Nog | null {
         ? i.klaarOp - s.tijd
         : alleenZorg || z.alvast !== undefined
           ? 0
-          : hooguit(m.duur * droneMaal(z) * handenMaal(ploeg) * waterMaal(z, m, ploeg) * stofMaal(m, ploeg)) *
+          : hooguit(m.duur * droneMaal(z) * handenMaal(ploeg, m) * waterMaal(z, m, ploeg) * stofMaal(m, ploeg)) *
             korter(s) *
             steunMaal(m, ploeg) *
             hulpMaal(helpers(nodig, [...er, ...komen.map((e) => vast(e.id))]));

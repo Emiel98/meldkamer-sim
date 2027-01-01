@@ -3,7 +3,8 @@ import { werkPostMaal } from '../bouw';
 import { type Soortig } from '../uitvoering';
 import { rollenVan } from '../meenemen';
 import { LEIDING, type Nodigrol, type Vast } from '../eenheden';
-import type { Nodig } from '../meldingen';
+import type { Melding, Nodig } from '../meldingen';
+import { vakMaal } from '../vak';
 import { plus, realismeRegels } from '../regels';
 import { tekort } from './kiezen';
 
@@ -17,9 +18,10 @@ export const hulpMaal = (n: number, winst = realismeRegels().hulp ?? 30): number
 
 /** Zij helpen een patiënt of geven leiding. Het werk zelf gaat daar niet sneller van; een extra ambulance helpt wel bij de patiënt (`verzorg()`). */
 const ZORG: Nodigrol[] = ['AMB', 'ZA', 'RR', 'MMT'];
-/** Meer mensen dan het minimum op de voertuigen: het werk gaat iets sneller, voor hooguit vijf van hen. Ook een materieelopslag op hun post scheelt. */
-export const handenMaal = (l: Pick<Vast, 'rol' | 'extra' | 'bouw'>[]): number =>
+/** Meer mensen dan het minimum op de voertuigen: het werk gaat iets sneller, voor hooguit vijf van hen. Ook een materieelopslag of de juiste specialisatie van hun post scheelt. */
+export const handenMaal = (l: Pick<Vast, 'rol' | 'extra' | 'bouw' | 'vak'>[], m?: Melding): number =>
   werkPostMaal(l) *
+  vakMaal(m, l) *
   (1 -
     (plus().ploegSnel / 100) *
       Math.min(

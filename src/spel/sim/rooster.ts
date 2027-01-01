@@ -1,4 +1,5 @@
 /** Een nieuwe dienst, en welke meldingen er wanneer komen. */
+import { vakLoont } from '../vak';
 import { type AvondNu, delenVan, keurAvondNu, metOudNieuw } from '../avond';
 import { heeftRol, UITVOERING } from '../uitvoering';
 import { dienstAan, meldingAan } from '../dienstaan';
@@ -301,6 +302,16 @@ function kiesAvond(s: Spel, t: number): void {
   const lijst = langstGeleden(s, pot);
   zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);
 }
+/** Meldingen waar een gespecialiseerde post voor is, met een voertuig dat daar ook nodig is. Alleen als het gebied zo'n plek heeft. */
+function bijVak(pot: Melding[]): Melding[] {
+  const posten = eigenVloot().filter((v) => v.vak);
+  if (!posten.length || !plus().vakAan) return [];
+  return pot.filter(
+    (m) =>
+      (m.terrein === 'snelweg' || plekken().some((p) => p.aard === m.terrein)) &&
+      posten.some((v) => vakLoont(v.vak, m) && m.nodig.some((x) => heeftRol(v, x.rol))),
+  );
+}
 function kies(s: Spel, cat: Cat, t: number): void {
   if (
     cat === 'po' &&
@@ -348,6 +359,7 @@ function kies(s: Spel, cat: Cat, t: number): void {
     const gewoon = pot.filter((m) => !is(m));
     pot = !gewoon.length || kans(s) < deel / 100 ? eigen : gewoon;
   }
+  const thuis = bijVak(pot).filter((m) => !pas(m));
   const nu = pot.filter((m) => m.feest),
     weer = pot.filter((m) => m.weer);
   // Uitgaansleven komt alleen vaker zolang er nieuwe zijn, zodat dezelfde niet terugkomt.
@@ -355,6 +367,7 @@ function kies(s: Spel, cat: Cat, t: number): void {
   if (nu.length && kans(s) < plus().feestKans / 100) pot = nu;
   else if (weer.length && kans(s) < plus().weerKans / 100) pot = weer;
   else if (uit.length && kans(s) < uitgaansKans(uurNu(s, t), dagNu(s, t).getUTCDay())) pot = uit;
+  else if (thuis.length && kans(s) < plus().vakKans / 100) pot = thuis;
   if (!pot.length) return;
   const lijst = langstGeleden(s, pot);
   zetKlaar(s, lijst[Math.floor(kans(s) * lijst.length)], t);

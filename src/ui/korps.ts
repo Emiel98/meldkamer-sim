@@ -1317,8 +1317,17 @@ function vakkeuze(k: Korps, p: Post): TemplateResult | typeof nothing {
   return html`<h3>Specialisatie</h3><p>${
     !plus().vakAan
       ? 'Specialisaties staan nu uit. Je keuze blijft bewaard.'
-      : `Voertuigen van deze post zijn ${nu ? '' : 'dan '}${plus().vakSnel}% sneller weg naar zulke plekken, en je verdient er ${plus().vakLoon}% meer.`
-  }</p><div class="vakkeuze">${VAKKEN.map((v) => {
+      : `${nu ? 'Dit levert' : 'Dat levert'} op, als de melding op zo’n plek is:`
+  }</p>${
+    plus().vakAan
+      ? html`<ul class="vakwinst">${[
+          [plus().vakKans, 'Je krijgt vaker zulke meldingen'],
+          [plus().vakSnel, `Voertuigen van deze post zijn ${plus().vakSnel}% sneller weg`],
+          [plus().vakWerk, `Het werk ter plaatse gaat ${plus().vakWerk}% sneller`],
+          [plus().vakLoon, `Je verdient ${plus().vakLoon}% meer`],
+        ].map(([n, t]) => (n ? html`<li>${t}</li>` : nothing))}</ul>`
+      : nothing
+  }<div class="vakkeuze">${VAKKEN.map((v) => {
     const aan = nu === v;
     return html`<button class="knop ${aan ? 'aan' : ''}" aria-pressed=${aan} ?disabled=${st.bezig || (!aan && (!!nee || k.geld < b))} @click=${() =>
       aan

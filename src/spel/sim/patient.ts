@@ -1,4 +1,5 @@
 /** Patiënten, ziekenhuizen en bedden. */
+import { vakMaal } from '../vak';
 import { bedVrij } from './vervoer';
 import { zorgPostMaal } from '../bouw';
 import { patPlek, rollenVan } from '../meenemen';
@@ -146,7 +147,7 @@ export const terPlaatse = (s: Spel, zid: string): Vast[] =>
     .filter((x) => eenheid(s, x).status === 'TP')
     .map(vast);
 /** Met een ploeg die leerde reanimeren of met extra zorg erbij, is een patiënt eerder stabiel. Een kwart van de tijd blijft altijd staan. */
-const zorgMaal = (m: Melding, l: Vast[]): number => Math.max(0.25, reaMaal(l) * gewondMaal(m, l));
+const zorgMaal = (m: Melding, l: Vast[]): number => Math.max(0.25, reaMaal(l) * gewondMaal(m, l) * vakMaal(m, l));
 export const stabielMaal = (s: Spel, zid: string): number => zorgMaal(melding(s.zaken[zid].m), terPlaatse(s, zid));
 /** Een medium care-ambulance is langer bezig met iemand in levensgevaar. */
 export const roodMaal = (v: Vast | undefined, p: Pick<Patient, 'kleur'>): number =>

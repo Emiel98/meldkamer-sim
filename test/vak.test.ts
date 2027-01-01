@@ -1,11 +1,15 @@
+import { STANDAARD } from '../src/spel/kamer';
+import { nieuwSpel } from '../src/spel/sim';
+import { handenMaal } from '../src/spel/sim/meehelpen';
+import { opnieuwPlannen } from '../src/spel/sim/rooster';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Vast } from '../src/spel/eenheden';
 import { betaal, doeBeheer, doeKorps, inDienst, salaris, vakPrijs, type Korps } from '../src/spel/korps';
-import { MELDINGEN } from '../src/spel/meldingen';
+import { type Melding, MELDINGEN, vindMelding } from '../src/spel/meldingen';
 import { NL } from '../src/spel/nederland';
 import { plekken } from '../src/spel/gebied';
 import { plus, regels, zetRegels } from '../src/spel/regels';
-import { uitrukNaar, vakLoont, vakPast, VAK, VAKKEN } from '../src/spel/vak';
+import { uitrukNaar, vakLoont, vakMaal, vakPast, VAK, VAKKEN } from '../src/spel/vak';
 
 const NU = 1e12,
   begin = structuredClone(regels());
@@ -91,6 +95,32 @@ describe('gespecialiseerde posten', () => {
     if ('fout' in u) throw new Error(u.fout);
     expect(u.k!.vak![k.posten[0]]).toBe('snelweg');
     expect(u.k!.geld).toBe(0);
+  });
+  it('werkt sneller op de eigen plekken, ook met meer voertuigen maar één keer', () => {
+    const w = { vak: 'water' } as Vast;
+    expect(vakMaal({ terrein: 'strand' }, [w])).toBe(1 - plus().vakWerk / 100);
+    expect(vakMaal({ terrein: 'water' }, [w, w])).toBe(1 - plus().vakWerk / 100);
+    expect(vakMaal({ terrein: 'natuur' }, [w])).toBe(1);
+    expect(vakMaal({}, [w])).toBe(1);
+    expect(handenMaal([{ ...w, rol: 'TS' }], { terrein: 'zee' } as Melding)).toBeCloseTo(0.85);
+    zetRegels({ ...structuredClone(begin), plus: { vakAan: 0 } } as never);
+    expect(vakMaal({ terrein: 'water' }, [w])).toBe(1);
+  });
+  it('krijgt vaker meldingen op de eigen plekken', () => {
+    const tel = (vak?: 'snelweg'): number => {
+      let n = 0;
+      for (let zaad = 1; zaad <= 12; zaad++) {
+        const kamer = { ...STANDAARD, eenheden: STANDAARD.eenheden.map((v) => ({ ...v, ...(vak ? { vak } : {}) })) },
+          s = nieuwSpel({ duur: 4 * 3600, drukte: 'druk', kamer } as never, zaad);
+        for (let t = 0; t < 3 * 3600; t += 600) {
+          s.tijd = t;
+          opnieuwPlannen(s);
+          n += s.rooster.filter((x) => vindMelding(x.m)?.terrein === 'snelweg').length;
+        }
+      }
+      return n;
+    };
+    expect(tel('snelweg')).toBeGreaterThan(tel() * 1.3);
   });
   it('heeft voor elk vak genoeg meldingen', () => {
     for (const v of VAKKEN)

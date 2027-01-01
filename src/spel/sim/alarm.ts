@@ -190,7 +190,10 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
           hooguit(
             m.duur *
               droneSchat(s, z, m) *
-              handenMaal(mee.map((x) => vast(x.id))) *
+              handenMaal(
+                mee.map((x) => vast(x.id)),
+                m,
+              ) *
               stofMaal(
                 m,
                 mee.map((x) => vast(x.id)),

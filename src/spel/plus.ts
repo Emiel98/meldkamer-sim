@@ -721,6 +721,22 @@ export const PLUSVELD = {
     ),
     vakSnel: getal('Sneller weg', 'Alleen naar plekken die bij de post horen.', '%', 30, 0, 80),
     vakLoon: getal('Meer salaris', 'Als er een voertuig van zo\u2019n post bij was.', '%', 10, 0, 200),
+    vakWerk: getal(
+      'Werk ter plaatse sneller',
+      'Als er een voertuig van zo\u2019n post is. Geldt ook voor het helpen van patiënten.',
+      '%',
+      15,
+      0,
+      60,
+    ),
+    vakKans: getal(
+      'Vaker zulke meldingen',
+      'Zo vaak kiest het spel er een voor wie een post met dat vak heeft.',
+      '%',
+      15,
+      0,
+      60,
+    ),
     vakMax: getal('Gespecialiseerde posten per speler', 'Wat iemand al heeft, blijft.', 'stuks', 5, 1, 60),
   },
   water: {

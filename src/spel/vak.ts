@@ -9,7 +9,11 @@ import { vaart } from './uitvoering';
 export type Vak = 'water' | 'natuur' | 'snelweg';
 type Terrein = NonNullable<Melding['terrein']>;
 export const VAK: Record<Vak, { naam: string; waar: string; terrein: readonly Terrein[] }> = {
-  water: { naam: 'Waterpost', waar: 'op of bij het water', terrein: ['water'] },
+  water: {
+    naam: 'Waterpost',
+    waar: 'bij meren en rivieren, op het strand en op zee',
+    terrein: ['water', 'strand', 'zee'],
+  },
   natuur: { naam: 'Natuurpost', waar: 'in de natuur en op campings', terrein: ['natuur', 'camping'] },
   snelweg: { naam: 'Snelwegpost', waar: 'op snelwegen en grote wegen', terrein: ['snelweg'] },
 };
@@ -31,6 +35,9 @@ export const uitrukNaar = (v: Vast, naar: string): number =>
 /** Verdient een post met dit vak meer aan deze melding? */
 export const vakLoont = (v: Vak | undefined, m: Pick<Melding, 'terrein'> | undefined): boolean =>
   !!v && !!plus().vakAan && !!m?.terrein && VAK[v].terrein.includes(m.terrein);
+/** Is er een voertuig van een post die hier thuis is, dan gaat het werk ter plaatse sneller. Meer van die voertuigen scheelt niet nog meer. */
+export const vakMaal = (m: Pick<Melding, 'terrein'> | undefined, l: Pick<Vast, 'vak'>[]): number =>
+  l.some((v) => vakLoont(v.vak, m)) ? 1 - plus().vakWerk / 100 : 1;
 /** Kan dit voertuig daar komen? Op open water alleen een boot of een helikopter, en een boot blijft bij het water. */
 export const kanHeen = (v: Vast, naar: string): boolean => {
   const { aard } = plek(naar);

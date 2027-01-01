@@ -484,7 +484,10 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
         : hooguit(
             m.duur *
               droneMaal(z) *
-              handenMaal(ter.map((id) => vast(id))) *
+              handenMaal(
+                ter.map((id) => vast(id)),
+                m,
+              ) *
               waterMaal(z, m, aanwezigen(s, z)) *
               stofMaal(m, aanwezigen(s, z)),
           ) *
