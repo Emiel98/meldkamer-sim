@@ -87,6 +87,7 @@ export type Plusgroep =
   | 'vak'
   | 'delen'
   | 'cellen'
+  | 'zieken'
   | 'water'
   | 'stof'
   | 'tank'
@@ -239,6 +240,11 @@ export const PLUSGROEP: Record<Plusgroep, { naam: string; uitleg: string; blad: 
   cellen: {
     naam: 'Cellen op het bureau',
     uitleg: 'Een bureau kan vol zitten. Dan rijdt de politie door naar een bureau waar nog plek is.',
+    blad: 'posten',
+  },
+  zieken: {
+    naam: 'Ziekenhuizen en revalidatie',
+    uitleg: 'Wat er gebeurt als een ziekenhuis vol zit, en hoe een speler bedden vrijmaakt.',
     blad: 'posten',
   },
   water: {
@@ -643,6 +649,15 @@ export const PLUSVELD = {
       100000,
     ),
   },
+  zieken: {
+    bedWacht: getal('Hoogstens wachten op een bed', 'Zo lang staat de ambulance in de gang.', 'min', 25, 0, 120),
+    revAan: aan('Naar de revalidatie brengen', 'De speler brengt opgeknapte patiënten weg en maakt zo bedden vrij.'),
+    revNa: getal('Opgeknapt na', 'Zo lang ligt een patiënt eerst in het ziekenhuis.', 'min', 30, 1, 120),
+    partnerAan: aan('Samenwerken met een ziekenhuis', 'Uit: een samenwerking doet niets, maar blijft bewaard.'),
+    partnerPrijs: getal('Prijs van een samenwerking', 'Voor één ziekenhuis.', 'euro', 30000, 0, 10000000),
+    partnerSnel: getal('Sneller overdragen', 'In een ziekenhuis waar je mee samenwerkt.', '%', 20, 0, 80),
+    partnerBed: getal('Bedden erbij', 'Op elke afdeling die het ziekenhuis heeft.', 'stuks', 2, 0, 50),
+  },
   cellen: {
     celAan: aan('Cellen kunnen vol raken', 'Staat dit uit, dan is er altijd plek.'),
     celAantal: getal('Cellen per bureau', 'Zonder uitbreiding.', 'stuks', 4, 1, 30),
@@ -654,8 +669,21 @@ export const PLUSVELD = {
       0,
       95,
     ),
-    celDuur: getal('Hoe lang iemand blijft', 'Daarna komt de cel weer vrij.', 'min', 90, 10, 720),
-    celWacht: getal('Wachten bij een vol bureau', 'Zo lang staat de politie daar extra voor de deur.', 'min', 8, 0, 60),
+    celDuur: getal('Hoe lang iemand van een ander blijft', 'Daarna komt die cel weer vrij.', 'min', 90, 10, 720),
+    celEigen: getal(
+      'Hoe lang jouw arrestant blijft',
+      'Tenzij de speler hem eerder naar een gevangenis brengt.',
+      'min',
+      240,
+      10,
+      1440,
+    ),
+    celWacht: getal('Hoogstens wachten op een cel', 'Zo lang staat de politie daar voor de deur.', 'min', 15, 0, 120),
+    celVrij: aan(
+      'Daarna vrijlaten',
+      'Is er dan nog geen cel, dan mag de verdachte gaan. Uit: het bureau vindt toch een plek.',
+    ),
+    busAan: aan('Zelf naar de gevangenis brengen', 'De speler stuurt een voertuig om cellen leeg te maken.'),
   },
   team: {
     teamAan: aan('Teams', 'Staat dit uit, dan zijn ze niet te zien. Bestaande teams blijven bewaard.'),
@@ -1017,6 +1045,15 @@ export const PLUSVELD = {
     loonGeen: getal('Melding zonder inzet', 'Bijvoorbeeld een grap of een vraag.', 'euro', 300, 0, 100000),
     loonBuiten: getal('Melding voor een andere instantie', 'Die je alleen doorverbindt.', 'euro', 500, 0, 100000),
     loonCel: getal('Vervoer van een arrestant', 'Naar het bureau.', 'euro', 1200, 0, 100000),
+    loonBus: getal(
+      'Arrestanten naar de gevangenis',
+      'Voor elke rit die de speler zelf stuurt.',
+      'euro',
+      900,
+      0,
+      100000,
+    ),
+    loonRev: getal('Patiënt naar de revalidatie', 'Voor elke rit die de speler zelf stuurt.', 'euro', 900, 0, 100000),
     inruil: getal('Terug bij verkoop', 'Van de prijs van het voertuig.', '%', 50, 0, 100),
   },
   niveau: {

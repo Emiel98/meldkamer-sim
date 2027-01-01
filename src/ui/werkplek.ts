@@ -1,3 +1,4 @@
+import { arrestanten, celWachters, herstellers } from './vervoer';
 import { GROEP, groepenHier, groepVan } from '../spel/groep';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
@@ -127,7 +128,8 @@ function incidenten(x: Spel): TemplateResult {
 }
 function rechtsboven(x: Spel): TemplateResult {
   const pat = teVervoeren(x),
-    zonder = pat.filter((p) => !p.naar).length,
+    zonder = pat.filter((p) => !p.naar).length + celWachters(x),
+    cellen = arrestanten(x),
     tab = (k: typeof ui.bord, n: string, t = 0): TemplateResult =>
       html`<button role="tab" class="schermtab" aria-selected=${ui.bord === k} @click=${() => {
         ui.bord = k;
@@ -135,10 +137,10 @@ function rechtsboven(x: Spel): TemplateResult {
       }}>${n}${t ? html` <i>${t}</i>` : nothing}</button>`;
   return monitor(
     'm-bord',
-    html`<div class="schermtabs" role="tablist">${tab('eenheden', 'Eenheden')}${tab('zorg', 'Patiënten', zonder)}</div>`,
+    html`<div class="schermtabs" role="tablist">${tab('eenheden', 'Eenheden')}${tab('zorg', cellen === nothing ? 'Patiënten' : 'Zorg en cellen', zonder)}</div>`,
     ui.bord === 'zorg' ? 5 : 4,
     ui.bord === 'zorg'
-      ? html`<div class="rol">${pat.map((p) => patient(x, p))}${pat.length ? nothing : html`<p class="leeg">Nu geen patiënten.</p>`}</div>`
+      ? html`<div class="rol">${pat.map((p) => patient(x, p))}${pat.length ? nothing : html`<p class="leeg">Nu geen patiënten.</p>`}${herstellers(x)}${cellen === nothing ? nothing : html`<h3 class="tussen">Cellen en arrestanten</h3>${cellen}`}</div>`
       : html`<div class="rol bord">${groepenHier(x).map((d) => {
           const l = x.eenheden.filter((e) => groepVan(vast(e.id)) === d && !vast(e.id).weg);
           return l.length
@@ -321,7 +323,12 @@ const teBeantwoorden = (x: Spel): Porto | undefined => {
   return x.porto.findLast(
     (p) =>
       portoVoor(p, mijn) &&
-      (magAntwoord(x, p) || (p.vraag && p.antwoord === undefined && p.soort !== 'bestemming' && !p.rol && !p.extern)),
+      (magAntwoord(x, p) ||
+        (p.vraag &&
+          p.antwoord === undefined &&
+          !['bestemming', 'cel', 'bed'].includes(p.soort ?? '') &&
+          !p.rol &&
+          !p.extern)),
   );
 };
 function portopaneel(x: Spel): TemplateResult {

@@ -1,4 +1,5 @@
 /** Verdachten naar het bureau of de gevangenis brengen. */
+import { uitCel, vervoerKlaar, vraagCel } from './vervoer';
 import { type Eenheid, eigenVloot, type Rol, vast, type Vast } from '../eenheden';
 import { plekNaam } from '../gebied';
 import { melding, type Melding, soort, type Waar } from '../meldingen';
@@ -107,9 +108,12 @@ export function maakVervolg(s: Spel, r: Routes, i: Incident, e: Eenheid, m: Meld
   noteer(s, v, e.id, `${n > 1 ? `${n} verdachten` : 'Verdachte'}: ${m.verdacht!.wie}`);
   metVerdachte(s, r, v, e, naar.id, 2);
   if (vol)
-    praat(s, e, `Alle bureaus zitten vol. Wij wachten bij ${plekNaam(naar.id)} tot er een cel vrij is.`, {
-      incident: v.id,
-    });
+    vraagCel(
+      s,
+      e,
+      v,
+      `Alle bureaus zitten vol. Wij rijden naar ${plekNaam(naar.id)}. Moeten wij daar wachten op een cel?`,
+    );
   else if (naar.id !== dichtst!.id)
     praat(s, e, `${plekNaam(dichtst!.id)} zit vol. Wij rijden door naar ${plekNaam(naar.id)}.`, { incident: v.id });
   return naar.id;
@@ -147,6 +151,7 @@ export function haalOp(s: Spel, r: Routes, z: Zaak, w: Waar, incs: Incident[]): 
     praat(s, e, `Volgens de papieren moet hij naar ${plekNaam(w.naar!)}. Wij rijden daarheen.`, { incident: i.id });
   }
   i.compleet ??= s.tijd;
+  if (z.vervoer) uitCel(s, z, e);
   metVerdachte(s, r, i, e, w.naar!, i.prio ?? 3);
 }
 
@@ -166,7 +171,15 @@ export function zelfDicht(s: Spel, r: Routes, i: Incident, tekst: string): void 
 
 export function afgeleverd(s: Spel, r: Routes, e: Eenheid, i: Incident | undefined): void {
   const waar = plekNaam(e.plek);
-  zend(s, e, { tekst: `Verdachte overgedragen bij ${waar}. Wij zijn weer vrij.`, incident: i?.id }, 1);
+  zend(
+    s,
+    e,
+    {
+      tekst: `${i && (s.zaken[i.zaak]?.boef?.n ?? 1) > 1 ? 'Verdachten' : 'Verdachte'} overgedragen bij ${waar}. Wij zijn weer vrij.`,
+      incident: i?.id,
+    },
+    1,
+  );
   if (!i) {
     naarHuis(s, r, e);
     return;
@@ -177,6 +190,7 @@ export function afgeleverd(s: Spel, r: Routes, e: Eenheid, i: Incident | undefin
     inCel(s, e.plek, i);
     los(s, r, i, e);
     zelfDicht(s, r, i, `Verdachte zit in de cel bij ${waar}. Incident gesloten`);
-  } else if (i.status === 'open') klaar(s, r, i, melding(z.m));
+  } else if (z.vervoer) vervoerKlaar(s, r, z, e);
+  else if (i.status === 'open') klaar(s, r, i, melding(z.m));
   else los(s, r, i, e);
 }

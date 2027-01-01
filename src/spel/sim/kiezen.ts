@@ -26,7 +26,7 @@ export const kanBak = (s: Spel, e: Eenheid): boolean =>
 
 export const mag = (s: Spel, e: Eenheid): boolean =>
   (vrij(e) && !e.oefent) ||
-  (s.opties.azMee && e.status === 'AZ') ||
+  (s.opties.azMee && e.status === 'AZ' && !e.wacht) ||
   (s.opties.buitenMee && e.status === 'BD' && !vast(e.id).weg && !e.stuk && !e.oefent);
 
 /** Kan deze eenheid nu mee naar deze plek? */

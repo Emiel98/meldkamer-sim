@@ -1,3 +1,4 @@
+import { isVervoer } from '../spel/meer';
 import { DurableObject } from 'cloudflare:workers';
 import { keurPin } from '../spel/beheerders';
 import { gebruikEigen } from '../spel/eigen';
@@ -800,7 +801,7 @@ export class Speler extends DurableObject<AccountEnv> {
     const betaald = items.filter((_, i) => r.per[i] >= 0);
     const was = await this.niveau(regels);
     metRegels(regels);
-    const stand = items.reduce((a, x, i) => (r.per[i] > 0 ? telNiveau(a, x.c) : a), was);
+    const stand = items.reduce((a, x, i) => (r.per[i] > 0 && !isVervoer(x.m) ? telNiveau(a, x.c) : a), was);
     const oordeel = controleer(
       controle,
       bewijs,

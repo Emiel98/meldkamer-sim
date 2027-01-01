@@ -59,6 +59,9 @@ export interface Zaak {
   fout?: string;
   /** gemaakt door een eenheid, als vervolg op dit incident */ vervolg?: string;
   /** door de speler zelf gemaakt, zonder beller */ zelf?: true;
+  /** de speler laat iemand overbrengen: arrestanten naar de gevangenis of een patiënt naar de revalidatie */ vervoer?: true;
+  /** het bed dat vrijkomt als deze patiënt vertrekt */ bed?: string;
+  /** is er, en telt dus mee voor het salaris */ gebracht?: true;
   /** eigen plek van een vervolg */ waar?: Waar;
   /** agenten zonder plek voor een verdachte vroegen al om een auto */ celauto?: true;
   /** de verdachte die mee moet */ boef?: {
@@ -290,6 +293,7 @@ export interface Cel {
   incident: string;
   van: number;
   tot: number;
+  /** de zaak waarin hij naar de gevangenis gaat */ mee?: string;
 }
 
 export interface Logregel {
@@ -375,6 +379,7 @@ export interface Spel {
   patienten: Patient[];
   bedden: Bed[];
   /** wie er door jouw politie in de cel zit */ cellen?: Cel[];
+  /** hoeveel verdachten er zijn vrijgelaten omdat er geen cel was */ vrijgelaten?: number;
   porto: Porto[];
   straks: Omit<Porto, 'id' | 'dienst'>[];
   kanaal: Record<Dienst, number>;
@@ -418,7 +423,7 @@ export type Actie =
   | /** deze voertuigen oefenen nu, en alle andere niet */ { d: 'oefen'; ids: string[] }
   | /** wat uitgebreide posten hun voertuigen en cellen geven */ {
       d: 'bouw';
-      posten: { id: string; cellen?: number; bouw?: Bouwnut }[];
+      posten: { id: string; cellen?: number; bouw?: Bouwnut; partner?: boolean }[];
     }
   | /** een voertuig krijgt een andere post; staat het stil, dan rijdt het er meteen heen */ {
       d: 'stal';
@@ -489,6 +494,23 @@ export type Actie =
       d: 'agenda';
       id: string;
       eenheid?: string;
+    }
+  | /** met een verdachte bij een vol bureau: naar een ander bureau, of zonder `naar` vrijlaten */ {
+      d: 'arrestant';
+      eenheid: string;
+      naar?: string;
+    }
+  | /** haalt arrestanten op bij een bureau en brengt ze naar een gevangenis */ {
+      d: 'haal';
+      van: string;
+      naar: string;
+      eenheid: string;
+    }
+  | /** brengt een patiënt van het ziekenhuis naar de revalidatie */ {
+      d: 'breng';
+      pat: string;
+      naar: string;
+      eenheid: string;
     }
   | { d: 'bestemming'; pat: string; plek: string; afd?: Afd; toch?: boolean }
   | { d: 'bedweg'; bed: string }

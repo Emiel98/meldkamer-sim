@@ -1,4 +1,5 @@
 /** Aanwijzingen voor de leerdienst, en alles wat nog aandacht vraagt. */
+import { wachtRest } from './vervoer';
 import { vast } from '../eenheden';
 import { GROEP, type Groep, groepVan, nodigGroep } from '../groep';
 import { INFO } from '../instantie';
@@ -6,6 +7,7 @@ import { soort } from '../meldingen';
 import { EXTERN, type ExternId } from '../zorg';
 import { agendaOpen, planDienst, planMist, PLANSOORT } from './agenda';
 import { eerder, wachtOp } from './alarm';
+import { plekNaam } from '../gebied';
 import { EERST, gesprekNu, incidentNu, klok, minuten, portoVoor, takenVan, zaakVan } from './basis';
 import { wachtrij } from './bellers';
 import { nogOpen } from './buiten';
@@ -119,7 +121,8 @@ export interface Punt {
   eenheid?: string;
   pat?: string;
   /** de instantie die nog iets wil weten */ extern?: ExternId;
-  soort: 'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg' | 'eerder' | 'instantie' | 'agenda';
+  soort:
+    'spraak' | 'vraag' | 'alarm' | 'ziekenhuis' | 'dicht' | 'rit' | 'leeg' | 'eerder' | 'instantie' | 'agenda' | 'cel';
 }
 
 const duurt = (sec: number): string => minuten(Math.max(1, Math.round(sec / 60)));
@@ -165,6 +168,18 @@ export function punten(s: Spel, wie?: string): Punt[] {
         eenheid: p.eenheid,
         incident: p.incident,
         soort: 'vraag',
+      });
+  for (const e of s.eenheden)
+    if (e.wacht && !s.porto.some((p) => p.eenheid === e.id && p.vraag && p.antwoord === undefined))
+      uit.push({
+        id: `wa${e.id}`,
+        tekst: `${e.id} wacht op een ${e.wacht.op === 'cel' ? 'cel' : 'bed'}`,
+        sub: `Bij ${plekNaam(e.plek)}, nog hooguit ${duurt(wachtRest(s, e))}`,
+        ernst: 2,
+        t: e.wacht.sinds,
+        eenheid: e.id,
+        ...(e.pat ? { pat: e.pat } : {}),
+        soort: 'cel',
       });
   for (const p of s.patienten)
     if (p.status === 'plaats' && p.mee && p.gemeld !== undefined && !p.naar && !isRit(s, p) && s.opties.zorg !== 'auto')

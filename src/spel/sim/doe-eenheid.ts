@@ -1,3 +1,4 @@
+import { brengPatient, haalArrestanten, kiesCel } from './vervoer';
 import { kanHeen } from '../vak';
 /** Wat de speler doet. Eenheden, patiënten en de porto. */
 import { SURVROLLEN } from '../bijzonder';
@@ -66,13 +67,15 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         wie,
         p.soort === 'uitmelden'
           ? 'Akkoord, tot de volgende keer.'
-          : p.soort === 'jacht'
-            ? 'Ga door met de achtervolging, maar wees voorzichtig.'
-            : a.zeg === 'goed'
-              ? 'Begrepen. Goed gedaan.'
-              : a.zeg === 'hoogte'
-                ? 'Begrepen, houd mij op de hoogte.'
-                : 'Begrepen.',
+          : p.soort === 'cel' || p.soort === 'bed'
+            ? 'Wacht daar maar tot er plek is.'
+            : p.soort === 'jacht'
+              ? 'Ga door met de achtervolging, maar wees voorzichtig.'
+              : a.zeg === 'goed'
+                ? 'Begrepen. Goed gedaan.'
+                : a.zeg === 'hoogte'
+                  ? 'Begrepen, houd mij op de hoogte.'
+                  : 'Begrepen.',
       );
       if (a.zeg === 'hoogte') zend(s, e, { tekst: 'Doen wij.', af: true }, 3);
       if (p.soort === 'uitmelden' && vrij(e) && !e.incident && !e.rit) buiten(s, e);
@@ -128,6 +131,15 @@ export function doeEenheid(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       logt(s, e.id, `Zet een andere bak op: ${bakNaam(a.bak).toLowerCase()}`, { eenheid: e.id });
       break;
     }
+    case 'arrestant':
+      kiesCel(s, r, a, wie);
+      break;
+    case 'haal':
+      haalArrestanten(s, r, a, wie);
+      break;
+    case 'breng':
+      brengPatient(s, r, a, wie);
+      break;
     case 'bestemming':
       bestemming(s, r, a, wie);
       break;

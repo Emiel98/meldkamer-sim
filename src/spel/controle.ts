@@ -1,3 +1,4 @@
+import { isVervoer } from './meer';
 import type { Nodigrol, Rol } from './eenheden';
 import { drukteVoor } from './korps';
 import { vindMelding } from './meldingen';
@@ -75,7 +76,7 @@ export const metBewijs = (c: Controle, b: Bewijs): Controle => ({
 /** Kan een korps met deze voertuigen deze melding krijgen? Aantallen tellen niet mee, want die veranderen tijdens een dienst. */
 export function kanKrijgen(melding: string, rollen: Nodigrol[]): boolean {
   const m = vindMelding(melding);
-  if (!m || !m.nodig.length) return true;
+  if (!m || !m.nodig.length || isVervoer(melding)) return true;
   return m.nodig.every((x) => x.rol.some((r) => rollen.includes(r)));
 }
 

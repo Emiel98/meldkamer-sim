@@ -53,7 +53,7 @@ export function inCel(s: Spel, bureau: string, i: Incident): void {
       plek: bureau,
       incident: i.id,
       van: s.tijd,
-      tot: s.tijd + plus().celDuur * 60,
+      tot: s.tijd + plus().celEigen * 60,
     })),
   ];
 }

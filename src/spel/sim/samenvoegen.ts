@@ -13,6 +13,7 @@ const gewoon = (s: Spel, i: Incident): boolean =>
   !!i.plek &&
   i.soort !== 'vervoer' &&
   i.soort !== 'arrestant' &&
+  !s.zaken[i.zaak]?.vervoer &&
   !s.zaken[i.zaak].vervolg &&
   !s.jachten?.some((j) => j.incident === i.id);
 /** Waar je dit incident mee kunt samenvoegen. Kijkt alleen naar wat is ingevuld, dus het verklapt niet of het klopt. */

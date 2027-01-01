@@ -43,6 +43,21 @@ export const ZELF: Melding = {
 /** Een geplande inzet uit de agenda. Er belt niemand; het cijfer zegt hoe lang er genoeg hulp stond. */
 export const GEPLAND: Melding = { ...ZELF, id: 'gepland', prio: 3 };
 
+/** De speler stuurt zelf een voertuig: arrestanten van het bureau naar de gevangenis. */
+export const OVERBRENG: Melding = { ...VERVOLG, id: 'overbreng', cel: { van: 'bureau', naar: 'gevangenis' }, prio: 3 };
+/** De speler stuurt zelf een ambulance: een opgeknapte patiënt naar de revalidatie. */
+export const REVALIDATIE: Melding = {
+  ...VERVOLG,
+  id: 'revalidatie',
+  cel: undefined,
+  rit: { over: 0 },
+  soort: ['vervoer'],
+  prio: 3,
+  nodig: [n(['ZA', 'AMB'])],
+};
+/** Vervoer dat een speler zelf regelt. Het betaalt, maar telt niet als melding voor groei, niveau of opdrachten. */
+export const isVervoer = (id: string): boolean => id === OVERBRENG.id || id === REVALIDATIE.id;
+
 export const MEER: Melding[] = [
   /* ---------- Vervoer van verdachten ---------- */
   {

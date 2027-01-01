@@ -33,6 +33,7 @@ export interface Plek {
   /** een politiebureau, waar verdachten in de cel kunnen */ politie?: true;
   /** een kazerne van de marechaussee */ kmar?: true;
   /** cellen erbij, door een uitbreiding van het bureau */ cellen?: number;
+  /** een ziekenhuis waar dit korps mee samenwerkt */ partner?: true;
   /** echte huisnummers op of vlak bij deze plek */ nrs?: string[];
   /** tijdens de dienst opgezocht door de speler; hier komt nooit vanzelf een melding */ bij?: true;
 }

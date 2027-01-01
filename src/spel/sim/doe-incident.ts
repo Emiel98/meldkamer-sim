@@ -1,3 +1,4 @@
+import { kiesCel } from './vervoer';
 import { kanHeen } from '../vak';
 /** Wat de speler doet. Een incident: gegevens, eenheden kiezen, alarmeren, opschalen en sluiten. */
 import { rondAf } from './afrond';
@@ -37,7 +38,9 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
       const oud = i.plek,
         oudPrio = i.prio,
         oudNaar = i.rit?.naar;
-      Object.assign(i, a.veld);
+      // Bij vervoer dat je zelf regelt, liggen het adres en de bestemming vast.
+      const { plek: _plek, nr: _nr, rit: _rit, soort: _soort, ...rest } = a.veld;
+      Object.assign(i, s.zaken[i.zaak].vervoer ? rest : a.veld);
       if (a.veld.plek && s.zaken[i.zaak].zelf) s.zaken[i.zaak].waar = { plek: a.veld.plek, naam: '' };
       if (s.zaken[i.zaak].vervolg && a.veld.rit?.naar && a.veld.rit.naar !== oudNaar) {
         const n = a.veld.rit.naar;
@@ -47,6 +50,10 @@ export function doeIncident(s: Spel, a: Actie, r: Routes, wie: string): boolean 
             roep(s, e, wie, `Breng de verdachte naar ${plekNaam(n)}.`);
             zend(s, e, { tekst: `Begrepen, ${plekNaam(n)}.`, af: true }, 3);
             noteer(s, i, nr, `Andere bestemming: ${plekNaam(n)}`);
+          } else if (e.wacht) {
+            // Hij staat voor een vol bureau. Is het andere ook vol, dan blijft hij hier wachten.
+            i.rit = { ...i.rit, naar: e.plek };
+            kiesCel(s, r, { d: 'arrestant', eenheid: e.id, naar: n }, wie);
           }
       }
       if (a.veld.plek && oud && oud !== a.veld.plek) {

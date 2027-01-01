@@ -74,8 +74,12 @@ export const duurTekst = (t: number): string => `${Math.floor(t / 60)}:${String(
 export const minuten = (t: number): string => (t < 60 ? '1 min' : `${Math.round(t / 60)} min`);
 export const getal = (c: number): string => c.toFixed(1).replace('.', ','),
   cijferKlas = (c: number): string => (c >= 7.5 ? 'g' : c >= 5.5 ? 'm' : 's');
-export const gemiddeld = (x: Spel): number =>
-  Math.round((x.cijfers.reduce((a, c) => a + c.cijfer, 0) / Math.max(1, x.cijfers.length)) * 10) / 10;
+export const gemiddeld = (x: Spel): number => {
+  // Vervoer dat je zelf regelt, telt niet mee. Zijn er alleen ritten, dan toch.
+  const echt = x.cijfers.filter((c) => !x.zaken[c.zaak]?.vervoer),
+    l = echt.length ? echt : x.cijfers;
+  return Math.round((l.reduce((a, c) => a + c.cijfer, 0) / Math.max(1, l.length)) * 10) / 10;
+};
 export const waarTekst = (i: { plek?: string; nr?: string }): string => {
   if (!i.plek) return 'Plaats nog niet ingevuld';
   const p = plek(i.plek);

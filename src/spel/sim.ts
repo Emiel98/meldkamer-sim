@@ -95,6 +95,18 @@ export {
 } from './sim/kiezen';
 export { vertrek, los } from './sim/rijden';
 export { patienten, patCode, capaciteit, bezet, type Ziekenhuiskeus, ziekenhuisKeuzes } from './sim/patient';
+export {
+  busKeuzes,
+  celDoelen,
+  celKeuze,
+  herstelplekken,
+  inDeCel,
+  isHerstel,
+  ritKeuzes,
+  teVerplaatsen,
+  vrijeBureaus,
+  wachtRest,
+} from './sim/vervoer';
 export { heeftCellen, cellenOp, vrijeCellen } from './sim/cel';
 export { kanBellen, teVertellen } from './sim/vertel';
 export { hierna, wachtOp, kanHierna, verwacht, eerder, type Eerder } from './sim/alarm';

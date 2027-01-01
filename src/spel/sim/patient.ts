@@ -1,11 +1,12 @@
 /** Patiënten, ziekenhuizen en bedden. */
+import { bedVrij } from './vervoer';
 import { zorgPostMaal } from '../bouw';
 import { patPlek, rollenVan } from '../meenemen';
 import { heeftRol } from '../uitvoering';
 import { type Eenheid, type Nodigrol, vast, type Vast } from '../eenheden';
 import { gewondMaal } from '../steun';
 import { reaMaal } from '../vakles';
-import { plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
+import { kentPlek, plek, type Plek, plekNaam, ziekenhuizen } from '../gebied';
 import { STANDAARD } from '../kamer';
 import { korter } from '../les';
 import { melding, type Melding, type Waar, wortel } from '../meldingen';
@@ -28,7 +29,22 @@ export const patienten = (s: Spel, zid: string): Patient[] => s.patienten.filter
 
 export const patCode = (p: Patient): string => `${p.code}-${p.oud}-T${p.kleur}`;
 
-export const capaciteit = (s: Spel, zh: string, afd: Afd): number => bedden(s)[zh]?.[afd] ?? 0;
+/** Bij een ziekenhuis waar je mee samenwerkt, houden ze op elke afdeling iets voor je vrij. */
+const extraBed = (_s: Spel, zh: string, _a: Afd, n: number): number =>
+  n && plus().partnerAan && partnerVan(zh) ? n + plus().partnerBed : n;
+const partnerVan = (zh: string): boolean => kentPlek(zh) && !!plek(zh).partner;
+/** Zo lang duurt het overdragen nog, van 0 tot 1: met volle tassen op de post, en in een ziekenhuis dat je kent. */
+export const overMaal = (e: Pick<Eenheid, 'id'>, zh: string): number =>
+  zorgPostMaal(vast(e.id)) * (plus().partnerAan && partnerVan(zh) ? 1 - plus().partnerSnel / 100 : 1);
+export const postTijd = (e: Eenheid): number => overMaal(e, e.plek);
+/** Zoekt een bed voor wie al bij het ziekenhuis is. Geeft `false` als het vol is. */
+export function boekPlek(s: Spel, p: Patient, zh: string): boolean {
+  const afd = p.naar?.afd ?? p.afd;
+  if (!capaciteit(s, zh, afd) || !plekVrij(s, zh, afd, s.tijd, s.tijd + BEZET[p.kleur])) return false;
+  boek(s, p, zh, afd, s.tijd);
+  return true;
+}
+export const capaciteit = (s: Spel, zh: string, afd: Afd): number => extraBed(s, zh, afd, bedden(s)[zh]?.[afd] ?? 0);
 
 export const bezet = (s: Spel, zh: string, afd: Afd, t = s.tijd): number =>
   s.bedden.filter((b) => b.plek === zh && b.afd === afd && b.van <= t && b.tot > t).length;
@@ -411,6 +427,7 @@ function rijdMet(s: Spel, r: Routes, i: Incident, e: Eenheid, p: Patient, naar: 
   p.status = 'onderweg';
   p.vertrok = s.tijd;
   s.zaken[p.zaak].geweest.push(e.id);
+  if (s.zaken[p.zaak].vervoer) bedVrij(s, s.zaken[p.zaak]);
   i.eenheden = i.eenheden.filter((x) => x !== e.id);
   for (const t of i.taken) if (t.eenheid === e.id) t.weg = true;
   e.incident = undefined;
@@ -449,9 +466,9 @@ export function bestemming(s: Spel, r: Routes, a: Extract<Actie, { d: 'bestemmin
     p.bed = undefined;
   }
   const e = p.eenheid ? eenheid(s, p.eenheid) : undefined;
-  for (const q of s.porto) if (q.pat === p.id && q.soort === 'bestemming') q.antwoord ??= s.tijd;
+  for (const q of s.porto) if (q.pat === p.id && (q.soort === 'bestemming' || q.soort === 'bed')) q.antwoord ??= s.tijd;
   if (e?.sa) {
-    e.sa = e.sa.filter((q) => q.soort !== 'bestemming');
+    e.sa = e.sa.filter((q) => q.soort !== 'bestemming' && q.soort !== 'bed');
     if (!e.sa.length) e.sa = undefined;
   }
   logt(s, wieNr(wie), `${patCode(p)} aangemeld bij ${naam}`, { eenheid: p.eenheid });
@@ -463,6 +480,12 @@ export function bestemming(s: Spel, r: Routes, a: Extract<Actie, { d: 'bestemmin
     roep(s, e, wie, `Jullie bestemming is ${naam}, ${AFD[afd].toLowerCase()}.`);
     zend(s, e, { tekst: `Begrepen, ${naam}.`, af: true }, 3);
     if (e.status === 'NZ' && e.rit?.naar !== a.plek) vertrek(s, r, e, a.plek, p.kleur);
+    // Stond hij in de gang te wachten, dan rijdt hij nu door naar een ander ziekenhuis.
+    else if (e.status === 'AZ' && e.wacht && e.plek !== a.plek) {
+      delete e.wacht;
+      e.status = 'NZ';
+      vertrek(s, r, e, a.plek, p.kleur);
+    }
   }
 }
 
@@ -470,7 +493,7 @@ export function overdracht(s: Spel, e: Eenheid): void {
   const p = s.patienten.find((x) => x.id === e.pat);
   e.status = 'AZ';
   if (!p || p.eenheid !== e.id) {
-    e.tot = s.tijd + (e.volgrit ? 60 : 240) * zorgPostMaal(vast(e.id));
+    e.tot = s.tijd + (e.volgrit ? 60 : 240) * postTijd(e);
     return;
   }
   p.aan = s.tijd;
@@ -485,18 +508,20 @@ export function overdracht(s: Spel, e: Eenheid): void {
     e.tot = s.tijd + 300;
     return;
   }
-  const zh = p.naar!.plek,
-    afd = p.naar!.afd ?? p.afd;
+  const zh = p.naar!.plek;
   let tijd = p.kleur === 1 ? 420 : 540;
   if (!p.bed) {
-    if (capaciteit(s, zh, afd) && plekVrij(s, zh, afd, s.tijd, s.tijd + BEZET[p.kleur])) {
-      boek(s, p, zh, afd, s.tijd);
-      tijd += 120;
-    } else {
-      tijd = 1300;
-      praat(s, e, `Er is geen plek bij ${plekNaam(zh)}. Wij staan te wachten in de gang.`);
+    if (!boekPlek(s, p, zh)) {
+      e.tot = undefined;
+      e.wacht = { op: 'bed', sinds: s.tijd };
+      praat(s, e, `Er is geen plek bij ${plekNaam(zh)}. Wij staan te wachten in de gang.`, {
+        vraag: true,
+        soort: 'bed',
+        pat: p.id,
+      });
+      return;
     }
+    tijd += 120;
   }
-  // Wachten in de gang gaat met een voorraadruimte niet sneller.
-  e.tot = s.tijd + (e.volgrit ? tijd * 0.6 : tijd) * (p.bed ? zorgPostMaal(vast(e.id)) : 1);
+  e.tot = s.tijd + (e.volgrit ? tijd * 0.6 : tijd) * postTijd(e);
 }

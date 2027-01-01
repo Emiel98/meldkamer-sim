@@ -1,4 +1,5 @@
 /** Eén tel in de wereld: bellers, eenheden en incidenten gaan verder. */
+import { stapWacht, vervoerKlaar, wachtOpCel } from './vervoer';
 import type { Ergermaat } from '../ergermaat';
 import { stapStof, stofMaal, stofStraks } from '../stof';
 import { rollenVan } from '../meenemen';
@@ -29,7 +30,7 @@ import { TWEEDE } from '../lastig';
 import { korter, lesTik } from '../les';
 import { melding, type Melding, soort, vindMelding, type Waar, waarVan } from '../meldingen';
 import { zegtEenheid } from '../praat';
-import { hooguit, plus, realismeRegels } from '../regels';
+import { hooguit, realismeRegels } from '../regels';
 import { opRit, type Routes, schatRit, vertrekMaal } from '../route';
 import { EXTERN, externBij, type ExternId } from '../zorg';
 import { hierna, rijDoor, wachtOp } from './alarm';
@@ -226,11 +227,7 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
       else if (e.status === 'VV') {
         e.status = 'OV';
         e.tot = s.tijd + (e.volgrit ? 120 : 300);
-        if (i && s.zaken[i.zaak].vervolg && !vrijeCellen(s, e.plek, e.id)) {
-          e.wachtCel = true;
-          e.tot += plus().celWacht * 60;
-          noteer(s, i, 'SYS', `Geen cel vrij bij ${plekNaam(e.plek)}, ${e.id} wacht`);
-        }
+        if (i && s.zaken[i.zaak].vervolg && !vrijeCellen(s, e.plek, e.id)) wachtOpCel(s, e, i);
         logt(s, e.id, `Met de verdachte bij ${plekNaam(e.plek)}`, { incident: e.incident, eenheid: e.id });
       } else if (e.status === 'TR') e.status = 'OP';
     }
@@ -284,6 +281,7 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
       los(s, r, i, e);
     }
   }
+  if (e.wacht) stapWacht(s, r, e);
   if (e.status === 'OV' && e.tot !== undefined && s.tijd >= e.tot) {
     delete e.wachtCel;
     afgeleverd(s, r, e, i);
@@ -293,6 +291,7 @@ function stapEenheid(s: Spel, dt: number, r: Routes, e: Eenheid, uur: number): v
     for (const x of l) x.status = 'over';
     logt(s, e.id, `${l.length > 1 ? `${l.length} patiënten` : 'Patiënt'} overgedragen, weer vrij`, { eenheid: e.id });
     naarHuis(s, r, e);
+    for (const x of l) if (s.zaken[x.zaak]?.vervoer) vervoerKlaar(s, r, s.zaken[x.zaak], e);
   }
   for (const q of e.sa ?? [])
     if (q.vraag && !q.urgent && q.soort !== 'uitmelden' && s.tijd - q.t > realismeRegels().dringend) q.urgent = true;
@@ -398,7 +397,7 @@ function stapIncident(s: Spel, dt: number, r: Routes, i: Incident, gezien: Set<s
     if (m.cel) haalOp(s, r, z, w, incs);
     else verzorg(s, dt, r, z, m, w, incs);
   }
-  if (m.cel) return;
+  if (m.cel || z.vervoer) return;
   const zoekt = !m.jacht && !!heliVondst(m, !!z.erger?.n),
     // Bij een zoektocht telt de helikopter niet als de eerste op de grond.
     grond = (x: string): boolean => !zoekt || vast(x).rol !== 'HEP',
@@ -630,6 +629,20 @@ const OVERPATIENT =
 export function aankomst(s: Spel, i: Incident, e: Eenheid): void {
   const { z, m, w } = zaakVan(s, i.zaak);
   logt(s, e.id, STATUS.TP.naam, { incident: i.id, eenheid: e.id });
+  if (z.vervoer) {
+    i.terplaatse[e.id] ??= s.tijd;
+    praat(
+      s,
+      e,
+      m.cel
+        ? 'Wij zijn op het bureau en halen de arrestanten op.'
+        : 'Wij zijn in het ziekenhuis en halen de patiënt op.',
+      {
+        incident: i.id,
+      },
+    );
+    return;
+  }
   if (z.zelf) {
     i.terplaatse[e.id] ??= s.tijd;
     praat(s, e, 'Wij zijn ter plaatse en kijken rond.', { incident: i.id });

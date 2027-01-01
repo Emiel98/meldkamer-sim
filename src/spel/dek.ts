@@ -32,6 +32,8 @@ import {
   type Spel,
   type Voor,
   kiesTekst,
+  celKeuze,
+  vrijeBureaus,
 } from './sim';
 import { opKleur, type Standkleur } from './stand';
 import { SOORTGROEPEN } from './soortgroepen';
@@ -727,7 +729,23 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         ),
         k(`goed:${p.id}`, 'Goed gedaan', { i: 'ok', b: 2 }, { a: [{ d: 'porto', id: p.id, zeg: 'goed' }] }),
       ];
-    if (p.soort === 'bestemming') {
+    if (p.soort === 'cel') {
+      const e = x.eenheden.find((y) => y.id === p.eenheid);
+      if (!e || !celKeuze(x, e)) return [klaar(jaTekst(p))];
+      return [
+        ...vrijeBureaus(x, e, 4).map((b) =>
+          k(
+            `cel:${p.id}:${b.id}`,
+            `Naar ${plekNaam(b.id)}`,
+            { i: 'gebouw', k: 'groen', b: 2, s: `${b.vrij} vrij, ${minuten(b.tijd)}` },
+            { a: [{ d: 'arrestant', eenheid: e.id, naar: b.id }] },
+          ),
+        ),
+        k(`vrij:${p.id}`, 'Laat vrij', { i: 'terug', k: 'rood', b: 2 }, { a: [{ d: 'arrestant', eenheid: e.id }] }),
+        klaar(jaTekst(p), { b: 2, h: undefined, k: 'gewoon' }),
+      ];
+    }
+    if (p.soort === 'bestemming' || p.soort === 'bed') {
       const pat = x.patienten.find((y) => y.id === p.pat),
         l =
           pat?.gemeld && pat.mee

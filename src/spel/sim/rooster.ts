@@ -404,7 +404,7 @@ export function planVervolg(s: Spel, zid: string): void {
   const z = s.zaken[zid],
     m = z && melding(z.m),
     { naKans, naVan, naTot } = plus();
-  if (!m || m.na || z.zelf || z.vervolg || z.fout || s.les) return;
+  if (!m || m.na || z.zelf || z.vervolg || z.vervoer || z.fout || s.les) return;
   const r = hash(z.w, Math.round(z.begon * 10), Number(zid.slice(1)) || 0);
   if (r() * 100 >= naKans) return;
   const t = s.tijd + (naVan + r() * (naTot - naVan)) * 60;

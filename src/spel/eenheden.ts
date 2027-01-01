@@ -284,7 +284,7 @@ export interface Spraak {
   vraag: boolean;
   incident?: string;
   pat?: string;
-  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger' | 'mee' | 'jacht';
+  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger' | 'mee' | 'jacht' | 'cel' | 'bed';
   /** gevraagde maat, GRIP of prioriteit */ x?: number;
   /** gevraagde eenheden */ rol?: Nodigrol[];
   /** alles waar hij om vraagt */ hulp?: { rol: Nodigrol[]; n: number }[];
@@ -292,7 +292,13 @@ export interface Spraak {
 }
 /** Wat er op de knop staat om een vraag te beantwoorden. */
 export const jaTekst = (p: { soort?: Spraak['soort'] }): string =>
-  p.soort === 'uitmelden' ? 'Akkoord' : p.soort === 'jacht' ? 'Ga door' : 'Begrepen';
+  p.soort === 'uitmelden'
+    ? 'Akkoord'
+    : p.soort === 'jacht'
+      ? 'Ga door'
+      : p.soort === 'cel' || p.soort === 'bed'
+        ? 'Laat wachten'
+        : 'Begrepen';
 export interface Eenheid {
   id: string;
   status: Status;
@@ -310,6 +316,7 @@ export interface Eenheid {
   /** er wacht een volgende melding, dus hij maakt het kort */ volgrit?: boolean;
   /** waar hij heen gaat zodra hij vrij is, de eerste vooraan */ hierna?: { i: string; wie: string }[];
   /** staat met een verdachte bij een vol bureau */ wachtCel?: true;
+  /** wacht tot er een cel of bed vrij is */ wacht?: { op: 'cel' | 'bed'; sinds: number };
   /** surveilleert rond deze plek */ surv?: string;
   survOp?: number;
   /** rijdt deze eigen route, en bij welk punt hij is */ ronde?: string;

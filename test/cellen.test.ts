@@ -15,7 +15,7 @@ afterEach(() => zetRegels(null));
 
 describe('cellen op het bureau', () => {
   it('telt eigen verdachten en laat ze na een tijd weer gaan', () => {
-    zet({ celVol: 0, celAantal: 2, celDuur: 60 });
+    zet({ celVol: 0, celAantal: 2, celEigen: 60 });
     const s = spel(),
       b = bureaus()[0].id;
     expect(vrijeCellen(s, b)).toBe(2);

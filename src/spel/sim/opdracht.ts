@@ -365,7 +365,11 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
       } else if (['NZ', 'AZ', 'TP', 'VV', 'OV'].includes(e.status)) {
         e.volgrit = true;
         if ((e.status === 'AZ' || e.status === 'OV') && e.tot) e.tot = Math.min(e.tot, s.tijd + 100);
-        zeg('Begrepen, wij maken het kort.');
+        zeg(
+          e.wacht
+            ? 'Wij staan nog te wachten. Zodra wij klaar zijn, rijden wij door.'
+            : 'Begrepen, wij maken het kort.',
+        );
       } else zeg('Wij zijn al vrij.');
       break;
     case 'post':

@@ -132,6 +132,7 @@ import {
   schoolAan,
   hangPrijs,
   hangInruil,
+  partnerMist,
 } from '../spel/korps';
 import type { Kamer } from '../spel/kamer';
 import type { Lijst, Rang, Ranglijst } from '../spel/account';
@@ -1119,6 +1120,22 @@ function teOpenen(k: Korps, n: Nederland): TemplateResult {
       })}><span>${p.naam}<small>${adres(p)}, ${kmTekst(dichtbij(k, p.ll))}</small></span><em>${prijs ? euro(prijs) : 'Gratis'}</em></button>`,
   )}`;
 }
+/** Samenwerken met een ziekenhuis: één keer betalen, daarna gaat overdragen sneller en houden ze bedden vrij. */
+function partnervak(k: Korps, n: Nederland, z: Nederland['zorg'][number]): TemplateResult | typeof nothing {
+  if (!plus().partnerAan || (z.soort !== 'zs' && z.soort !== 'zu')) return nothing;
+  const { partnerSnel: snel, partnerBed: bed, partnerPrijs: b } = plus(),
+    wat = [
+      ...(snel ? [`dragen jouw ambulances hier ${snel}% sneller over`] : []),
+      ...(bed ? [`zijn er op elke afdeling ${bed} bedden meer`] : []),
+    ].join(' en ');
+  if (k.partner?.includes(z.id)) return html`<p class="goed">Je werkt samen met dit ziekenhuis. Daardoor ${wat}.</p>`;
+  const nee = partnerMist(k, n, z.id);
+  return html`<h3>Samenwerken</h3><p>${nee || `Werk je samen, dan ${wat}.`}</p>${
+    nee
+      ? nothing
+      : html`<button class="knop groen groot" ?disabled=${st.bezig || k.geld < b} @click=${() => stuur({ d: 'partner', id: z.id }, `Je werkt nu samen met ${z.naam}.`)}>${b ? `Werk samen voor ${euro(b)}` : 'Werk gratis samen'}</button>${k.geld < b ? html`<p class="klein">Je hebt nog ${euro(b - k.geld)} te weinig.</p>` : nothing}`
+  }`;
+}
 function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResult {
   const kiesMkOpKaart = (i: number): void => {
     st.kies = { w: 'mk', i };
@@ -1146,7 +1163,7 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
     const x = n.cel[s.i];
     return html`${kop('cel', x.naam, adres(x))}<p>${
       celVoor(k, n).includes(x)
-        ? 'Hier brengen jouw eenheden verdachten heen.'
+        ? 'Hier brengen jouw eenheden verdachten heen. Zit een bureau vol, stuur dan tijdens je dienst een voertuig om cellen leeg te maken. Dat doe je bij Zorg, onder Cellen en arrestanten.'
         : `Jouw eenheden rijden naar ${celVoor(k, n)
             .map((c) => c.naam)
             .join(' of ')}, dat is dichterbij.`
@@ -1180,12 +1197,12 @@ function kaartkeuze(k: Korps, n: Nederland, s: NonNullable<Kies>): TemplateResul
       u: Record<Zorgsoort, string> = {
         zu: 'Neemt ook de zwaarste ongevallen aan.',
         zs: 'Heeft een spoedeisende hulp.',
-        zp: 'Voor opname en vervoer. Geen spoedeisende hulp.',
-        rv: 'Hier worden patiënten naartoe gebracht om te herstellen.',
+        zp: 'Voor opname en vervoer, en om te herstellen. Geen spoedeisende hulp.',
+        rv: 'Hier herstellen patiënten. Stuur tijdens je dienst bij Zorg een ambulance, dan komt er een bed vrij in het ziekenhuis.',
         ha: 'Alleen op de kaart. Hier rijden je eenheden niet heen.',
         wa: 'Alleen op de kaart. Hier rijden je eenheden niet heen.',
       };
-    return html`${kop(z.soort, z.naam, adres(z))}<p>${u[z.soort]}</p>${terug}`;
+    return html`${kop(z.soort, z.naam, adres(z))}<p>${u[z.soort]}</p>${partnervak(k, n, z)}${terug}`;
   }
   const p = n.opPost.get(s.id)!,
     mijn = k.posten.includes(p.id),

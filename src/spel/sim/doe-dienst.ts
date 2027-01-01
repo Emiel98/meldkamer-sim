@@ -82,8 +82,10 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         ...k,
         plekken: k.plekken.map((p) => {
           const x = bij.get(p.id),
-            { cellen: _c, ...rest } = p;
-          return x ? { ...rest, ...(x.cellen ? { cellen: x.cellen } : {}) } : p;
+            { cellen: _c, partner: _p, ...rest } = p;
+          return x
+            ? { ...rest, ...(x.cellen ? { cellen: x.cellen } : {}), ...(x.partner ? { partner: true as const } : {}) }
+            : p;
         }),
         eenheden: k.eenheden.map((v) => {
           const x = bij.get(v.thuis),

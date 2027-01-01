@@ -1,5 +1,5 @@
 /** Alarmeren, en eenheden die hierna een volgende melding krijgen. */
-import { zorgPostMaal } from '../bouw';
+import { wachtRest } from './vervoer';
 import { stofMaal } from '../stof';
 import { heeftRol, type Soortig, zelfdeWerk } from '../uitvoering';
 import { steunMaal } from '../steun';
@@ -20,7 +20,7 @@ import { handenMaal, helpers, hulpMaal } from './meehelpen';
 import { eenheid, EERST, id, kans, noteer, takenVan, tussen, wieNr, zaakVan } from './basis';
 import { goedePlek, laterVan, mag, nodigNu, NOGNODIG, schatting, tekort, vrij } from './kiezen';
 import { bureauVoor } from './cel';
-import { behandel, helpRest, isRit, patienten, roodMaal, stabielMaal, ziekenhuisKeuzes } from './patient';
+import { overMaal, behandel, helpRest, isRit, patienten, roodMaal, stabielMaal, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import type { Incident, Run, Spel, Taak, Zaak } from './types';
 import { alvast } from './alvast';
@@ -92,7 +92,7 @@ function duurVan(s: Spel, e: Eenheid, i: Incident, na: number): { sec: number; p
       return weg(
         50 + behandel(p.kleur) * stabielMaal(s, z.id) * roodMaal(vast(e.id), p),
         k,
-        (p.kleur === 1 ? 420 : 540) * zorgPostMaal(vast(e.id)),
+        (p.kleur === 1 ? 420 : 540) * overMaal(e, k),
       );
   }
   if (m.verdacht && CELROL.includes(rol)) {
@@ -108,11 +108,12 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
     tot = e.tot !== undefined ? Math.max(0, e.tot - s.tijd) : undefined,
     eind = e.rit?.naar ?? e.plek,
     v = vast(e.id);
+  if (e.wacht) return { sec: wachtRest(s, e) + 60, plek: e.plek };
   if (e.status === 'AZ' || e.status === 'OV') return { sec: Math.min(tot ?? 100, 100), plek: e.plek };
   if (e.status === 'VV') return { sec: rest + 120, plek: eind };
   if (e.status === 'NZ') {
     const p = s.patienten.find((x) => x.id === e.pat);
-    return { sec: rest + (p && !isRit(s, p) ? 324 * zorgPostMaal(v) : 300), plek: eind };
+    return { sec: rest + (p && !isRit(s, p) ? 324 * overMaal(v, eind) : 300), plek: eind };
   }
   const i = s.incidenten.find((x) => x.id === e.incident);
   if (!i?.plek) return null;
@@ -150,7 +151,7 @@ function nogBezig(s: Spel, e: Eenheid, bekend?: Routes): { sec: number; plek: st
           ? Math.max(0, p.klaar - s.tijd)
           : Math.max(0, 50 - sinds) + behandel(p.kleur) * stabielMaal(s, z.id) * roodMaal(v, p),
         k,
-        (p.kleur === 1 ? 420 : 540) * 0.6 * zorgPostMaal(v),
+        (p.kleur === 1 ? 420 : 540) * 0.6 * overMaal(v, k),
       );
     }
   }
@@ -235,7 +236,8 @@ export function verwacht(
   r?: Routes,
   bekend: Routes | undefined = r,
 ): { vrij: number; aan: number } | null {
-  const b = i.plek ? nogBezig(s, e, bekend) : null;
+  // Voor spoed neemt een collega het over van wie staat te wachten.
+  const b = !i.plek ? null : e.wacht && i.prio === 1 ? { sec: 60, plek: e.plek } : nogBezig(s, e, bekend);
   if (!b) return null;
   let { sec, plek: waar } = b;
   for (const q of hierna(s, e)) {
@@ -348,9 +350,12 @@ export function zetHierna(s: Spel, i: Incident | undefined, e: Eenheid | undefin
     s,
     e,
     {
-      tekst: ['TP', 'AZ', 'OV'].includes(e.status)
-        ? 'Begrepen, wij maken het kort en rijden daarna door.'
-        : 'Begrepen, daarna rijden wij door.',
+      tekst:
+        e.wacht && i.prio !== 1
+          ? 'Begrepen. Wij staan nog te wachten en rijden door zodra wij klaar zijn.'
+          : ['TP', 'AZ', 'OV'].includes(e.status)
+            ? 'Begrepen, wij maken het kort en rijden daarna door.'
+            : 'Begrepen, daarna rijden wij door.',
       af: true,
     },
     3,

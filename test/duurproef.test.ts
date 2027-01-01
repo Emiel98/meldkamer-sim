@@ -1,3 +1,5 @@
+import { busKeuzes, celKeuze, herstelplekken, ritKeuzes, teVerplaatsen } from '../src/spel/sim';
+import { bureaus, gevangenissen } from '../src/spel/gebied';
 import { avondVoor, VASTEAVOND } from '../src/spel/avond';
 import { STANDAARDREGELS } from '../src/spel/regels';
 import { describe, expect, it } from 'vitest';
@@ -48,6 +50,24 @@ function rommel(s: Spel, k: () => number): Actie[] {
     );
     if (e) uit.push({ d: 'keuze', incident, eenheid: e.id }, { d: 'terugroep', incident, eenheid: e.id });
   }
+  const wacht = s.eenheden.find((x) => celKeuze(s, x));
+  if (wacht && k() < 0.1)
+    uit.push({ d: 'arrestant', eenheid: wacht.id, ...(k() < 0.5 ? { naar: een(bureaus())!.id } : {}) });
+  const vast = een(s.cellen ?? []),
+    beter = een(teVerplaatsen(s));
+  if (vast && k() < 0.1)
+    return [
+      { d: 'haal', van: vast.plek, naar: een(gevangenissen())!.id, eenheid: busKeuzes(s, vast.plek)[0]?.id ?? '' },
+    ];
+  if (beter && k() < 0.1)
+    return [
+      {
+        d: 'breng',
+        pat: beter.p.id,
+        naar: een(herstelplekken(s, beter.van))?.id ?? '',
+        eenheid: ritKeuzes(s, beter.van)[0]?.id ?? '',
+      },
+    ];
   if (e) uit.push({ d: 'kom', eenheid: e.id }, { d: 'voorpost', eenheid: e.id, plek: p.id });
   const g2 = een(s.agenda ?? []);
   if (g2) uit.push({ d: 'agenda', id: g2.id }, ...(e ? [{ d: 'agenda' as const, id: g2.id, eenheid: e.id }] : []));

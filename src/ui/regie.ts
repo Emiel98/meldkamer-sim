@@ -968,13 +968,16 @@ function bijwerken(): void {
     gebruikt = s.kamer;
   }
   // Is er een uitbreiding klaar, of staat een voertuig op een andere post, dan telt dat meteen.
-  const gebouwd = hier.posten
+  const gebouwd: Extract<Actie, { d: 'bouw' }>['posten'] = hier.posten
     .map((id) => ({ id, cellen: celBij(k, id) || undefined, bouw: bouwnut(k, id) }))
     .filter(
       (x) =>
         s.kamer!.plekken.some((p) => p.id === x.id && p.cellen !== x.cellen) ||
         s.kamer!.eenheden.some((v) => v.thuis === x.id && !v.leen && JSON.stringify(v.bouw) !== JSON.stringify(x.bouw)),
     );
+  for (const p of s.kamer.plekken)
+    if (p.soort === 'ziekenhuis' && !!p.partner !== !!k.partner?.includes(p.id))
+      gebouwd.push({ id: p.id, cellen: undefined, bouw: undefined, partner: !p.partner });
   if (gebouwd.length) {
     voerUit({ d: 'bouw', posten: gebouwd }, st.ik);
     gebruikt = s.kamer;

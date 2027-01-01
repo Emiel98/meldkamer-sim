@@ -1,3 +1,4 @@
+import { volknop } from './vervoer';
 import { jaTekst } from '../spel/eenheden';
 import { GROEP, groepenHier, groepVan, nodigGroep } from '../spel/groep';
 import { zaakVan } from '../spel/sim/basis';
@@ -357,9 +358,11 @@ function bericht(x: Spel, p: Porto): TemplateResult {
                 stuur({ d: 'bel', wie: p.extern as ExternId, incident: i.id });
                 naarScherm(1);
               }}>Bel ${EXTERN[p.extern as ExternId].bel}</button>`
-            : grootknop(p, i)
+            : p.soort === 'cel' || p.soort === 'bed'
+              ? volknop(x, p)
+              : grootknop(p, i)
     }
-    ${p.soort === 'bestemming' ? nothing : html`<button class="knop ${p.rol || p.extern || grootknop(p, i) !== nothing ? '' : 'groen'}" @click=${() => stuur({ d: 'porto', id: p.id })}>${jaTekst(p)}</button>`}${i && jaagt(x, i) ? html`<button class="knop" @click=${() => naarOpschalen(i)}>Bekijk achtervolging</button>` : i && !p.rol && p.soort !== 'bestemming' ? html`<button class="knop" @click=${naar}>Naar incident</button>` : nothing}</div>`
+    ${p.soort === 'bestemming' ? nothing : html`<button class="knop ${p.rol || p.extern || p.soort === 'cel' || p.soort === 'bed' || grootknop(p, i) !== nothing ? '' : 'groen'}" @click=${() => stuur({ d: 'porto', id: p.id })}>${jaTekst(p)}</button>`}${i && jaagt(x, i) ? html`<button class="knop" @click=${() => naarOpschalen(i)}>Bekijk achtervolging</button>` : i && !p.rol && p.soort !== 'bestemming' && p.soort !== 'cel' && p.soort !== 'bed' ? html`<button class="knop" @click=${naar}>Naar incident</button>` : nothing}</div>`
       : magAntwoord(x, p)
         ? html`<div class="knoppen" data-les="begrepen">${antwoorden(p)}<button class="knop" @click=${() => openChat(p.eenheid)}>Vraag iets</button></div>`
         : nothing

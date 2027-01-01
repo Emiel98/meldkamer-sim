@@ -90,7 +90,7 @@ export function balk(x: Spel): TemplateResult {
       2: l.filter((p) => ['alarm', 'dicht', 'leeg', 'rit'].includes(p.soort)).length,
       3: 0,
       4: x.eenheden.filter((e) => e.mislukt && mijn.includes(groepVan(vast(e.id)))).length,
-      5: l.filter((p) => p.soort === 'ziekenhuis').length,
+      5: l.filter((p) => p.soort === 'ziekenhuis' || p.soort === 'cel').length,
     };
   return html`<header class="balk"><h1><img class="logo" src="/logo.webp" alt="" width="36" height="36" /><span>Meldkamer</span></h1>${
     opWerkplek() && HOOFD && ruim.matches

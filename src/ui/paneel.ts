@@ -23,6 +23,7 @@ const KNOP: Record<Punt['soort'], string> = {
   eerder: 'Wissel',
   instantie: 'Vertel',
   agenda: 'Deel in',
+  cel: 'Bekijk',
 };
 /** Wanneer elk punt voor het eerst in de lijst stond. Nieuwe punten komen onderaan, zodat een knop niet onder je vinger verspringt. */
 const sinds = new Map<string, number>();
@@ -65,7 +66,7 @@ function doe(p: Punt): void {
     ui.paneel = 'chat';
     ui.chat = `x:${p.extern!}`;
   } else if (p.soort === 'alarm') stuur({ d: 'opnieuw', incident: p.incident!, eenheid: p.eenheid! });
-  else if (p.soort === 'ziekenhuis') {
+  else if (p.soort === 'ziekenhuis' || p.soort === 'cel') {
     ui.pat = p.pat ?? '';
     naarScherm(5);
   } else naarScherm(2);

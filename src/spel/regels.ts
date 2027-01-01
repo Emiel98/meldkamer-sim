@@ -1127,6 +1127,7 @@ export type BeheerActie =
   | /** deze speler mag alles samen in één dienst doen */ { d: 'mksamen'; aan: boolean }
   | { d: 'lesklaar' }
   | /** zoveel trappen van een onderdeel op een post */ { d: 'bouw'; id: string; deel: Bouwdeel; n: number }
+  | /** een samenwerking met een ziekenhuis */ { d: 'partner'; id: string; aan: boolean }
   | /** wat er nu wordt gebouwd, is klaar */ { d: 'bouwklaar' }
   | { d: 'opnieuw' };
 export interface Logregel {

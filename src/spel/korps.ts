@@ -1,3 +1,4 @@
+import { isVervoer } from './meer';
 import { klein } from './namen';
 import {
   isVakles,
@@ -297,6 +298,7 @@ export interface Korps {
   >;
   /** politiebureaus en kazernes met een helikopterplatform */ platform?: string[];
   /** uitbreidingen per post, zie `bouw.ts` */ bouw?: Record<string, Bouwstand>;
+  /** ziekenhuizen waar dit korps mee samenwerkt */ partner?: string[];
   mensen: Mens[];
   wagens: Wagen[];
   gratis: Record<Dienst, number> & {
@@ -401,6 +403,7 @@ export type KorpsActie =
     }
   | /** bouwt een helikopterplatform */ { d: 'platform'; id: string }
   | /** begint op een post aan de volgende trap van een onderdeel */ { d: 'bouw'; id: string; deel: Bouwdeel }
+  | /** gaat samenwerken met een ziekenhuis */ { d: 'partner'; id: string }
   | { d: 'schooluitbreid'; dienst: Dienst }
   | /** `wagen`: rijdt daarna vast op dit voertuig */ { d: 'les'; ids: string[]; spec: Spec; wagen?: string }
   | { d: 'drukte'; x: Korps['drukte'] }
@@ -1026,15 +1029,19 @@ export function salaris(melding: string, cijfer: number, nu = Date.now(), prio?:
   const p = plus(),
     basis =
       (melding === 'gepland' ? p.planLoon : m.loon) ??
-      (m.geen
-        ? p.loonGeen
-        : m.buiten
-          ? p.loonBuiten
-          : m.cel
-            ? p.loonCel
-            : p[`loon${m.prio}` as const] +
-              p.loonExtra * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1) +
-              p.loonErger * (m.erger?.length ?? 0));
+      (isVervoer(melding)
+        ? melding === 'overbreng'
+          ? p.loonBus
+          : p.loonRev
+        : m.geen
+          ? p.loonGeen
+          : m.buiten
+            ? p.loonBuiten
+            : m.cel
+              ? p.loonCel
+              : p[`loon${m.prio}` as const] +
+                p.loonExtra * Math.max(0, [...m.nodig, ...(m.later?.nodig ?? [])].reduce((a, x) => a + x.n, 0) - 1) +
+                p.loonErger * (m.erger?.length ?? 0));
   const extra = Math.max(
     100,
     ...actief('salaris', nu).map((a) => a.x),
@@ -1815,6 +1822,16 @@ export function doeKorps(oud: Korps | null, a: KorpsActie, nl: Nederland, nu: nu
       if (b) boekt(k, nu, `${BOUWBIJ[p.soort][a.deel]!} erbij, ${p.naam}`, -b, 'posten');
       return { k };
     }
+    case 'partner': {
+      const z = nl.zorg.find((x) => x.id === a.id),
+        b = plus().partnerPrijs,
+        nee = partnerMist(k, nl, a.id);
+      if (!z || nee) return f(nee || 'Kies een ziekenhuis.');
+      if (k.geld < b) return arm(b);
+      k.partner = [...(k.partner ?? []), z.id];
+      boekt(k, nu, `Samenwerking met ${z.naam}`, -b, 'posten');
+      return { k };
+    }
     case 'school': {
       if (!(['po', 'br', 'am'] as Dienst[]).includes(a.dienst)) return f('Kies een geldige hulpdienst.');
       if (!schoolAan(a.dienst)) return f(doetNiet(a.dienst));
@@ -2002,6 +2019,11 @@ export function betaal(
     if (s) {
       erbij += s;
       aantal++;
+      // Vervoer dat je zelf regelt, betaalt wel maar telt niet als melding.
+      if (isVervoer(x.m)) {
+        if (x.e?.length) gebruikt(k, x.e, x.c, bez);
+        continue;
+      }
       k.missies++;
       telMee((k.tel ??= {}), (k.ere ??= {}), x, k.missies, nu);
       gehaald.push(...telWeek(k, x, weekRegels(), weekVan(nu), nu));
@@ -2244,6 +2266,20 @@ export function doeBeheer(
       k.bouw = { ...k.bouw, [p.id]: { ...al, ...(bezig && bezig.deel !== a.deel ? { bezig } : {}), [a.deel]: n } };
       nieuws(`De beheerder veranderde ${p.naam}: ${klein(naam)} staat nu op ${n} van ${trapMax(a.deel)}.`);
       return { k, wat: `${p.naam}: ${klein(naam)} op ${n}` };
+    }
+    case 'partner': {
+      const z = nl.zorg.find((x) => x.id === a.id),
+        al = !!k.partner?.includes(a.id);
+      if (!z || !isSpoed(z.soort)) return f('Kies een ziekenhuis.');
+      if (al === a.aan) return f('Dat staat al zo.');
+      k.partner = a.aan ? [...(k.partner ?? []), z.id] : k.partner!.filter((x) => x !== z.id);
+      if (!k.partner.length) delete k.partner;
+      nieuws(
+        a.aan
+          ? `De beheerder regelde een samenwerking met ${z.naam}.`
+          : `De beheerder beëindigde je samenwerking met ${z.naam}.`,
+      );
+      return { k, wat: `Samenwerking met ${z.naam} ${a.aan ? 'gegeven' : 'weggehaald'}` };
     }
     case 'bouwklaar': {
       const l = bouwt(k);
@@ -2573,6 +2609,59 @@ export const inDienst = (l: Wagen[], nl: Nederland, k: Korps): Vast[] => {
   const b = bemanning(k);
   return l.map((w) => vastVan(w, nl, b.get(w.id)?.mensen ?? [], k.vak?.[w.post], bouwnut(k, w.post)));
 };
+/** De ziekenhuizen waar dit korps mee werkt: in de buurt van de basis en van elke post, met twee plekken om te herstellen. */
+export function zorgVoor(k: Korps, nl: Nederland): Nederland['zorg'] {
+  const mid = k.basis.ll,
+    grond = k.posten.map((x) => nl.opPost.get(x)!).filter((p) => p.soort !== 'he');
+  return [
+    ...new Set([
+      ...nl.zorg.filter((z) => k.partner?.includes(z.id)),
+      ...(k.extra ?? []).flatMap((x) =>
+        dichtst(
+          nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
+          x.basis.ll,
+          1,
+        ),
+      ),
+      ...dichtst(
+        nl.zorg.filter((z) => z.soort === 'zu'),
+        mid,
+        1,
+      ),
+      ...dichtst(
+        nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
+        mid,
+        4,
+      ),
+      ...grond.flatMap((p) =>
+        dichtst(
+          nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
+          p.ll,
+          2,
+        ),
+      ),
+      ...dichtst(
+        nl.zorg.filter((z) => z.soort === 'zp'),
+        mid,
+        2,
+      ),
+      ...dichtst(
+        nl.zorg.filter((z) => z.soort === 'rv'),
+        mid,
+        2,
+      ),
+    ]),
+  ].slice(0, 16 + (k.extra?.length ?? 0) + (k.partner?.length ?? 0));
+}
+const isSpoed = (x: Zorgsoort): boolean => x === 'zs' || x === 'zu';
+/** Waarom samenwerken met dit ziekenhuis niet kan, of een lege tekst. Het geld telt hier niet mee. */
+export function partnerMist(k: Korps, nl: Nederland, id: string): string {
+  const z = nl.zorg.find((x) => x.id === id);
+  if (!z || !isSpoed(z.soort)) return 'Samenwerken kan alleen met een ziekenhuis met spoedeisende hulp.';
+  if (!plus().partnerAan) return 'Samenwerken met een ziekenhuis kan nu niet.';
+  if (k.partner?.includes(id)) return 'Je werkt al samen met dit ziekenhuis.';
+  return zorgVoor(k, nl).includes(z) ? '' : 'Dit ziekenhuis ligt te ver weg. Jouw ambulances komen er niet.';
+}
 /** `mk` is de meldkamer van deze dienst, als het korps er meer heeft. `k` is dan al het deel dat daar werkt, zie `korpsIn()`. */
 export function kamerVan(
   k: Korps,
@@ -2588,44 +2677,7 @@ export function kamerVan(
   const posten = k.posten.map((x) => nl.opPost.get(x)!),
     grond = posten.filter((p) => p.soort !== 'he'),
     mid = k.basis.ll,
-    zorg = [
-      ...new Set([
-        ...(k.extra ?? []).flatMap((x) =>
-          dichtst(
-            nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
-            x.basis.ll,
-            1,
-          ),
-        ),
-        ...dichtst(
-          nl.zorg.filter((z) => z.soort === 'zu'),
-          mid,
-          1,
-        ),
-        ...dichtst(
-          nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
-          mid,
-          4,
-        ),
-        ...grond.flatMap((p) =>
-          dichtst(
-            nl.zorg.filter((z) => z.soort === 'zs' || z.soort === 'zu'),
-            p.ll,
-            2,
-          ),
-        ),
-        ...dichtst(
-          nl.zorg.filter((z) => z.soort === 'zp'),
-          mid,
-          2,
-        ),
-        ...dichtst(
-          nl.zorg.filter((z) => z.soort === 'rv'),
-          mid,
-          2,
-        ),
-      ]),
-    ].slice(0, 16 + (k.extra?.length ?? 0));
+    zorg = zorgVoor(k, nl);
   const wegen = nl.weg.filter((w) => grond.some((p) => afstandM(p.ll, w.ll) < 9000)).slice(0, 14),
     plekken: Plek[] = [
       ...posten.map((p) => plekVanPost(p, k)),
@@ -2637,6 +2689,7 @@ export function kamerVan(
         ll: z.ll,
         soort: 'ziekenhuis',
         naam: z.naam,
+        ...(k.partner?.includes(z.id) ? { partner: true as const } : {}),
       })),
       ...wegen.map((w, i): Plek => ({ id: `snel-${i}`, straat: w.weg, plaats: w.plaats, ll: w.ll, soort: 'adres' })),
       ...straten.map((s, i): Plek => ({

@@ -1,7 +1,7 @@
 export { openStuur, stuurvenster } from './beheer-stuur';
 import { BOUWBIJ, delenBij, trapMax } from '../spel/bouw';
 import { plus } from '../spel/regels';
-import { bouwt } from '../spel/korps';
+import { bouwt, partnerMist, zorgVoor } from '../spel/korps';
 import { dienstAan, ELKE, type Elke, ELKENAAM } from '../spel/dienstaan';
 import { klein } from '../spel/namen';
 import { type Wijziging } from '../spel/instellingen';
@@ -686,6 +686,20 @@ function korpsblad(k: Korps, n: NonNullable<ReturnType<typeof laadNL>>): Templat
             })}>Geef deze meldkamer</button></div><p class="klein">De speler betaalt niets en krijgt de posten die bij het kopen horen.</p></div>`
         : nothing
     }</section>
+    <section class="vak"><h2>Samenwerking met ziekenhuizen<span>${k.partner?.length ?? 0}</span></h2>${(k.partner ?? []).map((id) => html`<div class="blok"><p>${n.zorg.find((z) => z.id === id)?.naam ?? id}</p>${weg(`z${id}`, { d: 'partner', id, aan: false }, n.zorg.find((z) => z.id === id)?.naam ?? id, 'Stop deze samenwerking')}</div>`)}<div class="blok"><div class="geefrij los3"><select aria-label="Kies een ziekenhuis" @change=${(
+      e: Event,
+    ) => {
+      v.geef.partner = (e.target as HTMLSelectElement).value;
+      ververs();
+    }}><option value="" ?selected=${!v.geef.partner}>Kies een ziekenhuis in de buurt</option>${zorgVoor(k, n)
+      .filter((z) => !partnerMist(k, n, z.id))
+      .map(
+        (z) => html`<option value=${z.id} ?selected=${v.geef.partner === z.id}>${z.naam}, ${z.plaats}</option>`,
+      )}</select><button class="knop" ?disabled=${!v.geef.partner || beheer.bezig} @click=${() =>
+      pas({ d: 'partner', id: v.geef.partner, aan: true }).then(() => {
+        v.geef.partner = '';
+        ververs();
+      })}>Geef samenwerking</button></div></div></section>
     ${
       bouwt(k).length
         ? html`<section class="vak"><h2>In aanbouw<span>${bouwt(k).length} bezig</span></h2><div class="blok"><p>${bouwt(

@@ -182,13 +182,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2027-01-01a';
+export const NIEUWS = '2027-01-01b';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Volle cellen en ziekenhuizen',
+    'Zit een bureau vol, dan wacht de auto tot er een cel vrij is. Jij kiest: wachten, naar een ander bureau of de verdachte vrijlaten. Maak cellen leeg door arrestanten naar een gevangenis te brengen, en bedden door opgeknapte patiënten naar de revalidatie te brengen. Dat levert salaris op. Je vindt het bij Zorg. Op de kaart van je korps kun je samenwerken met een ziekenhuis.',
+  ],
   [
     'Breid je posten uit',
     'Maak een bureau, kazerne of standplaats groter, en bouw er iets bij: cellen, een werkplaats, een uitrukhal en meer. Ook Rijkswaterstaat, de waterredding, Defensie en de marechaussee doen mee. Bouwen kost geld en tijd. Je vindt het bij je eigen post op de kaart. Wat er al staat, blijft staan.',

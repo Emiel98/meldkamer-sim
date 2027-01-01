@@ -21,6 +21,9 @@ function vanEenAnder(s: Spel, a: Actie, wie: string): boolean {
     case 'voorpost':
     case 'bak':
     case 'agenda':
+    case 'arrestant':
+    case 'haal':
+    case 'breng':
       return niet(a.eenheid);
     case 'surveilleer':
       return a.eenheid === 'po' ? !takenVan(s, wie).some((t) => t === 'po' || t === 'km') : niet(a.eenheid);

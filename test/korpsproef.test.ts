@@ -91,6 +91,7 @@ describe(
               { d: 'plaats', id: mens, wagen: een(['', '-', wagen])! },
               { d: 'school', dienst: d, ...(r() < 0.5 ? { plek: een(NL.school)!.naam } : {}) },
               { d: 'platform', id: post },
+              { d: 'partner', id: een(NL.zorg)!.id },
               { d: 'bouw', id: post, deel: een(BOUWDELEN)! },
               { d: 'schooluitbreid', dienst: d },
               { d: 'les', ids: [mens, een(k.mensen)?.id ?? ''], spec: een(Object.keys(OPLEIDING) as Spec[])! },
