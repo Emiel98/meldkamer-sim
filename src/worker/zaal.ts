@@ -73,6 +73,7 @@ type Bij =
       gast?: boolean;
       /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string;
     }
+  | /** op het beginscherm: hoort alleen of er iets nieuws is */ { r: 'bel'; acc: string }
   | {
       r: 'beheer';
       kijkt: string | null;
@@ -140,10 +141,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
       if (r) await this.seintje(r);
     },
     sein: (l) => {
-      for (const w of this.spelers()) {
-        const x = this.wie(w);
-        if (x?.r === 'speler' && x.id && x.acc && l.includes(naamSleutel(x.acc))) this.stuur(w, { t: 'team' });
-      }
+      for (const s of l) this.stuurNaar(s, { t: 'team' });
     },
   });
   async team(ik: string): Promise<Teambeeld> {
@@ -155,6 +153,14 @@ export class Zaal extends DurableObject<ZaalEnv> {
   private rem = new Rem(120);
   private wie = (ws: WebSocket): Bij | null => ws.deserializeAttachment() as Bij | null;
   private spelers = (): WebSocket[] => this.ctx.getWebSockets('speler');
+  private bellen = (): WebSocket[] => this.ctx.getWebSockets('bel');
+  /** Naar elk toestel waarop deze speler nu in het spel is, met of zonder dienst. */
+  private stuurNaar(sleutel: string, d: NaarSpeler): void {
+    for (const w of [...this.spelers(), ...this.bellen()]) {
+      const x = this.wie(w);
+      if ((x?.r === 'bel' || (x?.r === 'speler' && x.id)) && x.acc && naamSleutel(x.acc) === sleutel) this.stuur(w, d);
+    }
+  }
   private beheer = (): WebSocket[] => this.ctx.getWebSockets('beheer');
   private stuur(ws: WebSocket, d: NaarBeheer | NaarSpeler): void {
     try {
@@ -317,6 +323,18 @@ export class Zaal extends DurableObject<ZaalEnv> {
       });
       if (van.length >= 6) van[0].close(4001, 'Te veel vensters');
       return this.open('speler', { r: 'speler', id: '', naam: '', acc, sinds: Date.now() }, req);
+    }
+    if (pad === '/api/bel') {
+      const acc = decodeURIComponent(req.headers.get('x-speler') ?? '');
+      if (!acc) return json({ fout: 'Log eerst in.' }, 401);
+      const van = this.bellen().filter((w) => {
+        const x = this.wie(w);
+        return x?.r === 'bel' && x.acc === acc;
+      });
+      if (van.length >= 6) van[0].close(4001, 'Te veel vensters');
+      // Dit antwoord geeft Cloudflare zelf, zonder dat `Zaal` er wakker van wordt.
+      this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('"tik"', '"tok"'));
+      return this.open('bel', { r: 'bel', acc }, req);
     }
     const toegang = pad.startsWith('/api/beheer/') ? await this.poort.api(req, pad.slice(12)) : null;
     if (toegang) return toegang;
@@ -995,13 +1013,14 @@ export class Zaal extends DurableObject<ZaalEnv> {
     if (zien) await this.ctx.storage.delete(`onzien:${ik}`);
     else await this.ctx.storage.put(`onzien:${ik}`, true);
   }
-  /** Zet een uitnodiging of verzoek in beeld bij iemand die nu speelt. */
-  async seinVriend(naar: string, van: string, wat: 'nodigt' | 'vraagt'): Promise<void> {
-    for (const w of this.spelers()) {
-      const x = this.wie(w);
-      if (x?.r === 'speler' && x.id && x.acc && x.acc.normalize('NFC').toLowerCase() === naar)
-        this.stuur(w, { t: 'vriend', van, wat });
-    }
+  /** Zet een uitnodiging, verzoek of antwoord meteen in beeld bij iemand die nu in het spel is. */
+  async seinVriend(naar: string, van: string, wat: 'nodigt' | 'vraagt' | 'ja' | 'lijst'): Promise<void> {
+    this.stuurNaar(
+      naar,
+      wat === 'nodigt' || wat === 'vraagt'
+        ? { t: 'vriend', van, wat }
+        : { t: 'vrienden', ...(wat === 'ja' ? { ja: van } : {}) },
+    );
   }
   /** Wie zijn account verwijdert, verdwijnt ook uit de gemelde problemen, de afgeronde diensten en de cijfers per dag. De aantallen blijven kloppen. */
   private async vergeet(sleutel: string): Promise<void> {
@@ -1040,9 +1059,9 @@ export class Zaal extends DurableObject<ZaalEnv> {
     return l.length;
   }
 
-  private open(soort: 'speler' | 'beheer', bij: Bij, req: Request): Response {
+  private open(soort: 'speler' | 'bel' | 'beheer', bij: Bij, req: Request): Response {
     if (req.headers.get('upgrade') !== 'websocket') return json({ fout: 'Alleen voor een live verbinding' }, 426);
-    if (this.ctx.getWebSockets(soort).length >= (soort === 'speler' ? 200 : 20))
+    if (this.ctx.getWebSockets(soort).length >= { speler: 200, bel: 500, beheer: 20 }[soort])
       return json({ fout: 'Het is te druk' }, 503);
     const { 0: klant, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [soort]);
@@ -1052,6 +1071,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
   async webSocketMessage(ws: WebSocket, ruw: string | ArrayBuffer): Promise<void> {
     if (this.rem.teVeel(ws) || typeof ruw !== 'string' || ruw.length > 600_000) return;
     const x = this.wie(ws);
+    if (x?.r === 'bel') return;
     let d: VanSpeler | VanBeheer;
     try {
       d = JSON.parse(ruw) as typeof d;
@@ -1247,6 +1267,7 @@ export class Zaal extends DurableObject<ZaalEnv> {
   }
   private async weg(ws: WebSocket): Promise<void> {
     const x = this.wie(ws);
+    if (x?.r === 'bel') return;
     if (x?.r === 'beheer' && x.kijkt) {
       ws.serializeAttachment({ ...x, kijkt: null });
     }

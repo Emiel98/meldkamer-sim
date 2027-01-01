@@ -436,7 +436,7 @@ async function wagenfoto(env: Env, id: string): Promise<Wagenfoto | null> {
 
 /** Dit mag een beheerder ook, zonder zelf speler te zijn: wie meekijkt, tekent routes en meldt fouten. */
 const OOKBEHEER = /^\/api\/(route|fout)$/;
-const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|weer|ranglijst|live|sessies?)$/;
+const MET_LOGIN = /^\/api\/(probleem|fout|straten|drone|weer|ranglijst|live|bel|sessies?)$/;
 /** Geeft door wie dit is. Een naam die de browser zelf meestuurt, telt niet. */
 const alsSpeler = (req: Request, adres: string, naam: string): Request => {
   const r = new Request(adres, req);
@@ -472,7 +472,8 @@ async function antwoord(req: Request, env: Env): Promise<Response> {
       (n = 1) =>
         env.TELLER.get(env.TELLER.idFromName('alles')).neem(soort, wie, n);
   try {
-    if (pad === '/api/live') return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(alsSpeler(req, req.url, ik!));
+    if (pad === '/api/live' || pad === '/api/bel')
+      return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(alsSpeler(req, req.url, ik!));
     if (pad.startsWith('/api/beheer/')) return await env.ZAAL.get(env.ZAAL.idFromName('zaal')).fetch(req);
     if (pad === '/api/paneel' || pad.startsWith('/api/paneel/')) return await paneelApi(req, env, url, mag('paneel'));
     if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/'))

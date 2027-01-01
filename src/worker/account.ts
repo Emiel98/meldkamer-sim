@@ -373,14 +373,14 @@ export class Speler extends DurableObject<AccountEnv> {
   async vriendDoe(
     token: string,
     a: VriendActie,
-  ): Promise<{ v: Vriendenlijst; naam: string; seint?: 'nodigt' | 'vraagt' } | Nee> {
+  ): Promise<{ v: Vriendenlijst; naam: string; seint?: 'nodigt' | 'vraagt' | 'ja' | 'lijst' } | Nee> {
     const m = await this.binnen(token);
     if ('fout' in m) return m;
     if (this.teVaak()) return nee('Dat gaat te snel. Wacht even.', 429);
     const nu = Date.now(),
       ik: Vriend = { s: naamSleutel(m.naam), naam: m.naam, t: nu };
     let v = await this.vr(),
-      seint: 'nodigt' | 'vraagt' | undefined;
+      seint: 'nodigt' | 'vraagt' | 'ja' | 'lijst' | undefined;
     const leg = async (f: (v: Vriendenlijst) => Vriendenlijst): Promise<void> => {
       v = f(await this.vr());
       await this.ctx.storage.put('vrienden', v);
@@ -399,6 +399,7 @@ export class Speler extends DurableObject<AccountEnv> {
         const x: Vriend = { s, naam: r.naam || a.naam, t: nu };
         await leg((q) => (r.wat === 'ja' ? wordtVriend(q, x) : { ...q, uit: [...q.uit.filter((y) => y.s !== s), x] }));
         if (r.wat === 'nieuw') seint = 'vraagt';
+        if (r.wat === 'ja') seint = 'ja';
         break;
       }
       case 'ja': {
@@ -408,6 +409,7 @@ export class Speler extends DurableObject<AccountEnv> {
         const r = await this.bij(a.s).vriendBij(ik, 'ja');
         await leg((q) => (r.wat === 'ja' ? wordtVriend(q, { ...x, t: nu }) : zonderIemand(q, a.s)));
         if (r.wat !== 'ja') return nee(`${x.naam} heeft het verzoek ingetrokken.`, 404);
+        seint = 'ja';
         break;
       }
       case 'nee':
@@ -420,6 +422,8 @@ export class Speler extends DurableObject<AccountEnv> {
             : n;
         });
         if (x) await this.bij(a.s).vriendBij(ik, 'weg');
+        // Wie weigert, hoeft dat de ander niet te laten merken.
+        if (x && a.d === 'weg') seint = 'lijst';
         break;
       }
       case 'vrij':
@@ -483,7 +487,8 @@ export class Speler extends DurableObject<AccountEnv> {
     }
     const r = krijgtVraag(v, van);
     if (r.v !== v) await leg(r.v);
-    if (r.wat === 'nieuw') await roep(`${van.naam} wil vrienden worden`, 'Je vindt het verzoek op het beginscherm.');
+    if (r.wat === 'nieuw')
+      await roep(`${van.naam} wil vrienden worden`, 'Je vindt het verzoek bij Samen, onder Vrienden.');
     return uit(r.wat);
   }
   /** Wie zijn account verwijdert, verdwijnt ook bij zijn vrienden. */

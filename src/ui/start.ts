@@ -13,7 +13,7 @@ import { ACCOUNT, bewaarKeur, keur, samen, segment, st, ui, venster, ververs } f
 import { jouwKleuren, jouwVinken, layoutkeuze, stemkeuze } from './instel';
 import { stemmen } from './spraak';
 import { kijkPush, pushkeuze, pushTekst } from './push';
-import { uitnodigingBijSamen, uitnodigingen, vriendenvak, wachtend } from './vrienden';
+import { beginbalk, uitnodigingBijSamen, uitnodigingen, vriendenvak, wachtend } from './vrienden';
 import { teamNieuw, teamvak } from './team';
 import { ZORGKEUZE } from './zorg';
 import { koppelvak, paneelTekst } from './bord';
@@ -187,9 +187,9 @@ export function beginscherm(): TemplateResult {
         : nothing;
   if (!k) {
     const h = hervatbaar() || ui.fout || acc.bericht ? hervatknop() : nothing;
-    return html`${kiesscherm(h === nothing && nodig === nothing ? nothing : html`<div class="kiesboven">${h}${nodig}</div>`)}${accountvenster()}${wilNieuw()}`;
+    return html`${kiesscherm(h === nothing && nodig === nothing ? nothing : html`<div class="kiesboven">${h}${nodig}</div>`)}${accountvenster()}${wilNieuw()}${beginbalk()}`;
   }
-  return html`${korpsscherm(k, {
+  return html`${beginbalk()}${korpsscherm(k, {
     begin: dienstblok(k),
     avond: avondregel(),
     mee: samenmet(),

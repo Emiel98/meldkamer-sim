@@ -119,17 +119,17 @@ export const venster = (titel: string, dicht: () => void, inhoud: unknown, breed
   }}>${ic.sluit}</button></div><div class="in">${inhoud}</div></dialog>`;
 export const segment = <T extends string | number>(
   naam: string,
-  opties: [T, string][],
+  /** met een getal erachter komt er een rood bolletje bij */ opties: [T, string, number?][],
   nu: T,
   zet: (x: T) => void,
   stil = false,
 ): TemplateResult =>
   html`<fieldset><legend class=${stil ? 'wis' : ''}>${naam}</legend><div class="segment ${opties.length > 5 ? 'veel' : ''}">${opties.map(
-    ([w, t]) =>
+    ([w, t, n]) =>
       html`<button type="button" class="knop ${nu === w ? 'aan' : ''}" aria-pressed=${nu === w} @click=${() => {
         zet(w);
         ververs();
-      }}>${t}</button>`,
+      }}>${t}${n ? html` <span class="tel">${n}</span>` : nothing}</button>`,
   )}</div></fieldset>`;
 export const prioKeuze = (nu: number | undefined, kies: (x: 1 | 2 | 3) => void): TemplateResult =>
   html`<div class="prio" role="group" aria-label="Prioriteit">${([1, 2, 3] as const).map((p) => html`<button type="button" class="p${p}" aria-pressed=${nu === p} title=${`${PRIOHULP[p]}. ${RIJWIJZE[p]}`} @click=${() => kies(p)}>${p}</button>`)}</div><small class="rijwijze">${nu ? `${PRIOHULP[nu as Prio]}. ${RIJWIJZE[nu as Prio]}` : 'Kies zelf hoe dringend het is'}</small>`;

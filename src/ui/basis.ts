@@ -181,9 +181,9 @@ export const ui = {
   portotekst: '',
   oordeel: null as Cijfer | null,
   toast: null as Cijfer | null,
-  /** een vriend nodigt je uit of wil vrienden worden, terwijl je speelt */ vriend: null as {
+  /** een vriend nodigt je uit, wil vrienden worden of zei ja op je verzoek */ vriend: null as {
     van: string;
-    wat: 'nodigt' | 'vraagt' | 'link';
+    wat: 'nodigt' | 'vraagt' | 'ja' | 'link';
     /** bij een gedeelde link */ code?: string;
   } | null,
   /** eretekens die er net bij kwamen */ ere: [] as string[],

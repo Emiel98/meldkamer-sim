@@ -271,7 +271,7 @@ export function teamvak(): TemplateResult | typeof nothing {
           'Onderdeel van je team',
           [
             ['team', 'Team'],
-            ['chat', n && f.tab !== 'chat' ? `Chat (${n})` : 'Chat'],
+            ['chat', 'Chat', f.tab === 'chat' ? 0 : n],
             ['rang', 'Ranglijst'],
           ],
           f.tab,

@@ -57,6 +57,7 @@ import { rapport } from './rapport';
 import { gaVerder, beginscherm, wachtOpSamen } from './start';
 import { kijkVersie, verversPagina, weerOpen } from './versie';
 import { alsWeg } from './live';
+import { startBel } from './bel';
 import {
   aanDeWand,
   opGsm,
@@ -498,6 +499,10 @@ export function open(): void {
   opRoute(ververs);
   opVriend(() => void haalVrienden(true));
   opTeam(() => void haalTeam(true));
+  startBel(() => {
+    void haalVrienden(true);
+    void haalTeam(true);
+  });
   toon();
   try {
     sessionStorage.removeItem('laadpoging');

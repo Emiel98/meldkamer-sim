@@ -45,6 +45,7 @@ export type VanSpeler =
   | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
 export type NaarSpeler =
   | /** een vriend nodigt je uit of wil vrienden worden */ { t: 'vriend'; van: string; wat: 'nodigt' | 'vraagt' }
+  | /** er is iets veranderd in je vrienden; met `ja` zei die speler ja op je verzoek */ { t: 'vrienden'; ja?: string }
   | {
       t: 'kijkers';
       n: number;

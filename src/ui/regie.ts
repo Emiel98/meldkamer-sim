@@ -402,6 +402,17 @@ let lijn: Lijn<NaarSpeler, VanSpeler> | null = null,
   vorigKort = '',
   /** zoveel beheerders kijken naar jouw scherm zelf */ kijkt = 0;
 const voorBeheer = new Zender();
+export const isLive = (): boolean => !!lijn;
+/** Een verzoek, uitnodiging, antwoord of teambericht. Komt binnen via je dienst of via de bel op het beginscherm. */
+export function hoorVriend(d: NaarSpeler): void {
+  if (d.t === 'team') return bijTeam();
+  if (d.t !== 'vriend' && d.t !== 'vrienden') return;
+  if (d.t === 'vriend') ui.vriend = { van: d.van, wat: d.wat };
+  else if (d.ja) ui.vriend = { van: d.ja, wat: 'ja' };
+  if ((d.t === 'vriend' || d.ja) && keur.geluid) geluid.porto(false);
+  bijVriend();
+  ververs();
+}
 function gaLive(): void {
   lijn?.sluit();
   vorigKort = '';
@@ -428,12 +439,7 @@ function gaLive(): void {
         if (d.nieuw && acc.info) acc.info.pin = d.nieuw;
         if (d.pin && keur.geluid) geluid.porto(true);
       }
-      if (d.t === 'vriend') {
-        ui.vriend = { van: d.van, wat: d.wat };
-        if (keur.geluid) geluid.porto(false);
-        bijVriend();
-      }
-      if (d.t === 'team') bijTeam();
+      hoorVriend(d);
       if (d.t === 'bericht') {
         ui.leiding = d.tekst;
         if (keur.geluid) geluid.porto(true);

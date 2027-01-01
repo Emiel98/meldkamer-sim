@@ -69,6 +69,9 @@ describe('vrienden', () => {
     expect(nietGezien([{ ...a, t: T + 1 }], gezien)).toBeTruthy();
     expect(vraagtNa(false, false)).toBeLessThan(20_000);
     expect(vraagtNa(true, false)).toBeLessThan(61_000);
+    // Met de bel open komt alles vanzelf, dus dan vraagt het spel er minder vaak naar.
+    expect(vraagtNa(false, false, true)).toBeLessThan(61_000);
+    expect(vraagtNa(false, true, true)).toBeLessThan(20_000);
   });
   it('weghalen haalt alles weg, maar een weigering blijft', () => {
     const v = zonderIemand(
