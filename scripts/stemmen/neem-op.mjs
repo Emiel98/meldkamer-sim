@@ -67,9 +67,9 @@ export async function vraag(pad, body) {
     if (r.ok) return r.json();
     const tekst = `${r.status} ${(await r.text()).slice(0, 500)}`;
     // Is de grens van vandaag bereikt of weigert Google echt, dan heeft doorgaan geen zin.
-    if (/per day|free tier/i.test(tekst) || [401, 403].includes(r.status)) throw new Stop(tekst);
+    if (/per day/i.test(tekst) || [401, 403].includes(r.status)) throw new Stop(tekst);
     if ((r.status !== 429 && r.status < 500) || i >= 6) throw new Error(tekst);
-    await wacht(8000 * i);
+    await wacht(/per minute/i.test(tekst) ? 45000 : 8000 * i);
   }
 }
 const stemVan = (pak) => stem.stem[pak.spreker.slice(0, 2)][Number(pak.spreker[2])],
