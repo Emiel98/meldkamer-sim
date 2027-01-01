@@ -466,6 +466,8 @@ function tekenLand(
   if (!nl) return;
   const n = nl,
     buiten = (r: number): boolean => !!bij && !bij.includes(r);
+  // Waar een teken van je eigen post staat, hoort geen punt meer onder.
+  const eigen = new Set(merken.filter((m) => m.klas.split(' ').includes('mijn')).map((m) => `${m.ll}`));
   const punten = (): Punt[] => {
     if (extra) return extra;
     const uit: Punt[] = [];
@@ -522,10 +524,10 @@ function tekenLand(
           klik: () => op({ w: 'mk', i }),
         }),
       );
-    return uit.sort((a, b) => Number(!!b.licht) - Number(!!a.licht));
+    return uit.filter((p) => !eigen.has(`${p.ll}`)).sort((a, b) => Number(!!b.licht) - Number(!!a.licht));
   };
   kaart.zet(
-    extra ? extraSleutel : `${bij ?? ''}|${regels().v}|${[...lagen].sort().join()}`,
+    extra ? extraSleutel : `${bij ?? ''}|${regels().v}|${[...lagen].sort().join()}|${[...eigen].join()}`,
     punten,
     merken.map((m) => `${m.klas}${m.tekst}${m.ll}`).join('|'),
     () => merken,

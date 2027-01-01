@@ -30,6 +30,9 @@ export interface Merk {
   /** hoger ligt boven andere merken */ hoog?: number;
   klik?: () => void;
 }
+/** Wat we van Leaflet zelf gebruiken om punten tijdens het zoomen opnieuw te tekenen. */
+type Stip = L.CircleMarker & { r0: number; gelijk?: boolean; _radius: number; _project: () => void };
+type Tekendoek = { _map?: L.Map; _update: () => void; _updateTransform: (midden: L.LatLng, zoom: number) => void };
 export class Landkaart {
   readonly el = document.createElement('div');
   private map?: L.Map;
@@ -72,18 +75,26 @@ export class Landkaart {
     this.punten = L.featureGroup().addTo(m);
     this.merken = L.layerGroup().addTo(m);
     new ResizeObserver(() => m.invalidateSize({ pan: false })).observe(this.el);
-    m.on('zoomend', () => this.maat());
+    m.on('zoom zoomend', () => this.maat());
     m.on('click', (e) => this.opTik?.([e.latlng.lng, e.latlng.lat]));
     return m;
   }
-  /** Van dichtbij worden de punten groter. */
+  /**
+   * Van dichtbij worden de punten groter. Tijdens het zoomen met twee vingers rekt de kaart een oud beeld op.
+   * Daarom tekenen we de punten bij elke stap opnieuw, zodat ze scherp en even groot blijven.
+   */
   private maat(): void {
-    const f = this.factor();
+    const m = this.map!,
+      doek = this.doek as unknown as Tekendoek,
+      f = this.factor();
     this.punten?.eachLayer((l) => {
-      const c = l as L.CircleMarker & { r0?: number; gelijk?: boolean };
-      if (c.gelijk) c.setRadius(this.straal());
-      else if (c.r0) c.setRadius(c.r0 * f);
+      const c = l as Stip;
+      c.options.radius = c._radius = c.gelijk ? this.straal() : c.r0 * f;
+      c._project();
     });
+    if (!doek._map) return;
+    doek._update();
+    doek._updateTransform(m.getCenter(), m.getZoom());
   }
   /** Dichtbij zijn punten net zo groot als de tekens van je eigen posten. Van ver worden ze kleiner, anders loopt alles in elkaar. */
   private straal(): number {
@@ -115,7 +126,7 @@ export class Landkaart {
           color: p.rand ?? '#fff',
           fillColor: p.kleur,
           fillOpacity: p.licht ? 0.28 : 0.95,
-        }) as L.CircleMarker & { r0?: number; gelijk?: boolean };
+        }) as Stip;
         c.r0 = p.r;
         c.gelijk = p.gelijk;
         c.on('click', p.klik);
