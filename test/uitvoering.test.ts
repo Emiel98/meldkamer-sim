@@ -53,6 +53,8 @@ describe('uitvoeringen van voertuigen', () => {
     k.posten.push(...Object.values(eigen).filter((id) => !k.posten.includes(id)));
     // Voor de blushelikopter en de SAR-helikopter.
     k.platform = [k.posten[1], eigen.rd];
+    // Zoveel voertuigen passen alleen op een post die is uitgebreid.
+    k.bouw = Object.fromEntries(k.posten.map((id) => [id, { stal: 20 }]));
     // Losse bakken koop je bij een haakarmvoertuig; zie haakarm.test.ts.
     for (const type of UITVOERINGEN.filter((u) => !UITVOERING[u].bak)) {
       const x = UITVOERING[type],

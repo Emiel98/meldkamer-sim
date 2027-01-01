@@ -96,6 +96,7 @@ export const keur = lees(KEUR, {
   /** hoe het spel eruitziet; leeg is nog niet gekozen, en dat is klassiek */ layout: '' as '' | Layout,
   kleuren: {} as Partial<Record<Status, string>>,
   /** eigen kleur per voertuigsoort, alleen wat de speler koos */ wagenkleur: {} as Partial<Record<Rol, string>>,
+  /** blokken die de speler zelf open of dicht deed */ klap: {} as Record<string, boolean>,
   /** eigen sneltoetsen, alleen wat anders is dan de standaard */ toetsen: {} as Partial<Toetsen>,
   /** het niveau dat de server het laatst noemde */ niveau: 1 as Niveau,
   /** het laatste niveau waarvan je het bericht hebt gezien */ gehaald: 1,
