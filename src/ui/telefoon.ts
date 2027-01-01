@@ -1,6 +1,6 @@
 import { volknop } from './vervoer';
 import { jaTekst } from '../spel/eenheden';
-import { GROEP, groepenHier, groepVan, nodigGroep } from '../spel/groep';
+import { GROEP, groepenHier, groepVan } from '../spel/groep';
 import { zaakVan } from '../spel/sim/basis';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -21,6 +21,7 @@ import {
   nummerVan,
   klok,
   nogOpen,
+  kanSturen,
   portoVoor,
   ritKeuze,
   kanBellen,
@@ -211,7 +212,7 @@ export function telefoon(x: Spel): TemplateResult {
       belt.length || nothing,
     )}
     ${portofoon(x)}
-    ${g ? gesprek(x, g) : mee ? meelezen(x, mee) : opGsm() ? (vorige.length ? vak('gesprek', 'Eerdere gesprekken', html`<div class="rol">${vorige}</div>`) : nothing) : vak('gesprek', 'Gesprek', html`<div class="rol">${belt.length ? (!mijnBel ? html`<p class="leeg">Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.</p>` : html`<p class="leeg">De telefoon gaat. Neem de bovenste beller eerst${opneemtoets()}.</p>`) : wacht.length ? html`<p class="leeg">Er staat iemand in de wacht. Haal de beller links terug.</p>` : html`<p class="leeg">Geen gesprek. Nieuwe bellers komen links binnen.</p>`}${eerder(x)}</div>`)}
+    ${g ? gesprek(x, g) : mee ? meelezen(x, mee) : opGsm() ? (vorige.length ? vak('gesprek', 'Eerdere gesprekken', html`<div class="rol">${vorige}</div>`) : nothing) : vak('gesprek', 'Gesprek', html`<div class="rol">${belt.length ? (!mijnBel ? html`<p class="leeg">Er belt iemand. ${namen(wieDoet(x, 'bel'))} ${wieDoet(x, 'bel').length > 1 ? 'doen' : 'doet'} de telefoon.</p>` : html`<p class="leeg">De telefoon gaat. Neem de bovenste beller eerst${opneemtoets()}.</p>`) : wacht.length ? html`<p class="leeg">Er staat iemand in de wacht. Haal de beller links terug.</p>` : html`<p class="leeg">Geen gesprek. Nieuwe bellers komen links binnen.</p>`}${eerder(x)}</div>`)}
     ${g?.extern ? buitenvragen(x, g, g.extern) : opGsm() && !g ? nothing : vak('uitvraag', 'Vragen', vragenlijst(x, g, mee), g && !g.extern ? `${bekendeInfo(x, g).size} bekend` : mee && !mee.extern ? `${bekendeInfo(x, mee).size} bekend bij ${wie(x, mee)}` : nothing)}
   </main>`;
 }
@@ -346,7 +347,7 @@ function bericht(x: Spel, p: Porto): TemplateResult {
             naarScherm(5);
             ververs();
           }}>Kies ziekenhuis</button>`
-        : p.rol && i && mijnTaken(x).includes(nodigGroep(p.rol[0]))
+        : i && kanSturen(p, mijnTaken(x))
           ? html`<button class="knop groen" @click=${() => {
               stuur({ d: 'voorstel', incident: i.id, rol: p.rol, bericht: p.id });
               ui.inctel = 'inzet';

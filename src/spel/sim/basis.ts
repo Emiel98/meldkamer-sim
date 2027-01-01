@@ -104,9 +104,12 @@ export const wieDoet = (s: Spel, t: Werk): string[] =>
     .filter(([k]) => takenVan(s, k).includes(t))
     .map(([, p]) => p.naam || 'Collega');
 
-/** Een vraag om een ander voertuig is ook voor wie dat voertuig stuurt. */
-export const portoVoor = (p: Pick<Porto, 'eenheid' | 'rol'>, t: Werk[]): boolean =>
-  t.includes(groepVan(vast(p.eenheid))) || (!!p.rol && t.includes(nodigGroep(p.rol[0])));
+/** Kan wie deze taken heeft iets sturen van wat er wordt gevraagd? */
+export const kanSturen = (p: Pick<Porto, 'rol' | 'hulp'>, t: Werk[]): boolean =>
+  !!p.rol && [p.rol, ...(p.hulp ?? []).map((x) => x.rol)].some((r) => t.includes(nodigGroep(r[0])));
+/** Een vraag om een ander voertuig is ook voor wie dat voertuig stuurt, ook als er om meer diensten tegelijk wordt gevraagd. */
+export const portoVoor = (p: Pick<Porto, 'eenheid' | 'rol' | 'hulp'>, t: Werk[]): boolean =>
+  t.includes(groepVan(vast(p.eenheid))) || kanSturen(p, t);
 
 export const eenheid = (s: Spel, eid: string): Eenheid => s.eenheden.find((e) => e.id === eid)!;
 

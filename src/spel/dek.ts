@@ -1,5 +1,5 @@
 import { jaTekst } from './eenheden';
-import { GROEP, GROEPEN as WAGENGROEPEN, groepVan, nodigGroep, type Groep as Wagengroep } from './groep';
+import { GROEP, GROEPEN as WAGENGROEPEN, groepVan, type Groep as Wagengroep } from './groep';
 import { jaagt, schaalNaam } from './bijzonder';
 import { DIENSTEN, vast, vloot, type Eenheid } from './eenheden';
 import { plekNaam } from './gebied';
@@ -18,6 +18,7 @@ import {
   magAntwoord,
   nogOpen,
   nummerTekst,
+  kanSturen,
   portoVoor,
   ritKeuze,
   takenVan,
@@ -804,7 +805,7 @@ export function maakDek(x: Spel, ik: string, h: Dekhulp, d: Dekstand): { dek: De
         ),
         klaar(jaTekst(p), { b: 4, h: undefined }),
       ];
-    if (p.rol && q && mijn.includes(nodigGroep(p.rol[0])))
+    if (q && kanSturen(p, mijn))
       return [
         ...(haast ? [haast] : []),
         k(

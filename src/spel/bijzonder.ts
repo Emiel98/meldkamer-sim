@@ -634,7 +634,8 @@ function volgende(s: Spel, r: Routes, j: Jacht): void {
 }
 /** Een auto rijdt door bij een stopteken. Zonder vrije politie gebeurt er niets. */
 export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
-  const l = s.eenheden.filter((e) => vrij(e) && ['NH', 'VK'].includes(vast(e.id).rol)),
+  // Een arrestantenbus geeft geen stopteken.
+  const l = s.eenheden.filter((e) => vrij(e) && ['NH', 'VK'].includes(vast(e.id).rol) && vast(e.id).type !== 'AB'),
     e = l[Math.floor(kans(s) * l.length)],
     start =
       e &&

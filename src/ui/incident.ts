@@ -452,7 +452,7 @@ function inzet(x: Spel, i: Incident): TemplateResult {
   );
 }
 export const kladblok = (x: Spel, i: Incident): TemplateResult =>
-  html`<div class="rol klad" id="klad">${i.kladblok.map((n) => html`<p class=${n.wie === 'SYS' ? 'sys' : ''}><span>${klok(x, n.t)}</span><span title=${x.plekken[String(Number(n.wie))]?.naam || nothing}>${(opWerkplek() && x.plekken[String(Number(n.wie))]?.naam) || n.wie}</span><span>${n.tekst}</span></p>`)}</div><form class="zeg" @submit=${(
+  html`<div class="rol klad" id="klad">${i.kladblok.map((n) => html`<p class=${n.wie === 'SYS' ? 'sys' : ''}><span>${klok(x, n.t)}</span><span title=${x.plekken[String(Number(n.wie))]?.naam || nothing}>${((opWerkplek() || Object.keys(x.plekken).length > 1) && x.plekken[String(Number(n.wie))]?.naam) || n.wie}</span><span>${n.tekst}</span></p>`)}</div><form class="zeg" @submit=${(
     e: Event,
   ) => {
     e.preventDefault();

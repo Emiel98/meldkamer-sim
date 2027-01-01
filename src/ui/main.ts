@@ -340,7 +340,7 @@ function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing {
 const toast = (x: Spel): TemplateResult | typeof nothing =>
   ui.vondst && !ui.oordeel
     ? vondsttoast()
-    : ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) && !(opGsm() && gesprekNu(x, st.ik))
+    : ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) && !gesprekNu(x, st.ik)
       ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => {
           ui.oordeel = ui.toast;
           ui.toast = null;

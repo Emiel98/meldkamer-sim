@@ -758,6 +758,38 @@
 .bordje b {
   margin-right: 6px;
 }
+/* Met meer dan drie spelers is er alleen plek voor de eerste letters; de hele naam staat erbij als je erop staat. */
+.bordjes.veel {
+  gap: 4px;
+}
+.bordjes.veel .bordje {
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+}
+.bordjes.veel .bordje i {
+  width: 100%;
+  height: 7px;
+  border-radius: 2px;
+  order: 2;
+}
+.bordjes.veel .bordje span {
+  padding: 3px 5px;
+  font-size: 13px;
+}
+@media (max-width: 1499px) {
+  .bordjes.veel {
+    gap: 3px;
+  }
+  .bordjes.veel .bordje span {
+    padding: 3px 1px;
+    font-size: 12px;
+    text-overflow: clip;
+  }
+}
+.bordjes.veel .bordje b {
+  margin: 0;
+}
 .wpboven > .hint {
   margin: 0 12px 6px;
   border-radius: 3px;
@@ -1749,7 +1781,7 @@
     grid-template: minmax(0, 30fr) minmax(0, 40fr) / minmax(0, 9fr) minmax(0, 9.5fr) minmax(0, 8.5fr);
   }
   /* Tijdens een gesprek heeft de aanname de ruimte nodig, anders vallen de vragen weg. */
-  .wpschermen:not(.eigenindeling):has(.m-aanname .vragenvak) {
+  .wpschermen:not(.eigenindeling):has(.m-aanname .vragenvak:not(.meelees)) {
     grid-template-rows: minmax(0, 13fr) minmax(0, 57fr);
   }
   .wpschermen > :is(.m-kaart, .m-bord) {
@@ -2059,4 +2091,14 @@
   background: transparent;
   color: #cfe0ee;
   text-decoration: line-through;
+}
+
+/* De naam van een instantie is langer dan Beller. */
+.wp .instantie .zin {
+  grid-template-columns: 8.8em 1fr;
+}
+.wp .mededeling {
+  color: #10324d;
+  background: #cfe2f3;
+  white-space: normal;
 }

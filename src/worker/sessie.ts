@@ -187,7 +187,10 @@ export class Sessie extends DurableObject<{
           w.close(4001, 'Ergens anders geopend');
         }
       const bezet = new Set(this.alle().map(([, y]) => y.wie)),
-        wie = eigen && !bezet.has(eigen) ? eigen : ['1', '2', '3', '4', '5', '6'].find((n) => !bezet.has(n));
+        wie =
+          eigen && !bezet.has(eigen)
+            ? eigen
+            : Array.from({ length: MAXLEDEN }, (_, n) => String(n + 1)).find((n) => !bezet.has(n));
       if (!wie) {
         this.stuur(ws, { t: 'fout', tekst: 'Deze dienst is vol.' });
         ws.close(4003, 'Vol');

@@ -85,11 +85,13 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zo
         [...op].filter(([x, voor]) => voor !== rol && rollenVan(vast(x)).includes(voor) && heeftRol(vast(x), [rol]))
           .length;
     const tank = (id: string): number => Number(liters(vast(id)) > 0),
+      // Een arrestantenbus is er om verdachten te halen. Als gewone politieauto gaat hij pas als er niemand anders is.
+      bus = (id: string): number => Number(rol === 'NH' && vast(id).type === 'AB'),
       goed = (x: Vast) => (rollen ? heeftRol(x, rollen) : heeftRol(x, [rol])),
       kand = s.eenheden
         .filter((x) => kanMee(s, x, waar) && goed(vast(x.id)) && !op.has(x.id) && !zonder.includes(x.id))
         .map((x) => ({ x, grof: schatting(x, waar, undefined, pr, rijMaal(s, vast(x.id)) * 100) }))
-        .sort((a, b) => a.grof - b.grof)
+        .sort((a, b) => bus(a.x.id) - bus(b.x.id) || a.grof - b.grof)
         .slice(0, 6)
         .map(({ x }) => ({
           id: x.id,
@@ -100,7 +102,7 @@ export function uitleg(s: Spel, i: Incident, r?: Routes, rollen?: Nodigrol[], zo
             (x.bakTijd ?? 0),
         }))
         // Voor watertransport gaat een wagen met een tank voor een slangenwagen of pomp.
-        .sort((a, b) => (rol === 'WT' ? tank(b.id) - tank(a.id) : 0) || a.tijd - b.tijd);
+        .sort((a, b) => (rol === 'WT' ? tank(b.id) - tank(a.id) : 0) || bus(a.id) - bus(b.id) || a.tijd - b.tijd);
     // Een ambulance met meer plek telt voor meer.
     for (let k = 0, extra = 0; k + extra < over; k++) {
       const c = kand[k];

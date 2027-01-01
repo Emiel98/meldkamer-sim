@@ -905,6 +905,12 @@ button.een:hover:not(:disabled) {
   gap: 6px;
   padding: 4px 10px;
 }
+/* Een lange naam van een collega wordt afgekapt; hij staat er voluit bij als je erop staat. */
+.klad p > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .klad .sys {
   color: #93b3c8;
 }

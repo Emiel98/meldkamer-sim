@@ -46,6 +46,7 @@ export {
   takenVan,
   vlootVoor,
   wieDoet,
+  kanSturen,
   portoVoor,
   eenheid,
   noteer,

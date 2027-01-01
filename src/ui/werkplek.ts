@@ -155,7 +155,7 @@ function rechtsboven(x: Spel): TemplateResult {
 const spreker = (r: string): string => (r === 'j' ? 'Jij' : r === 'b' ? 'Beller' : '');
 /** Het gesprek als verslag: wie zei wat. */
 const verslag = (g: Gesprek, ander = 'Jij'): TemplateResult =>
-  html`<div class="regels" id="regels" aria-live="polite">${g.regels.map((r, n) => html`<p class="zin ${r.w} ${n === g.regels.length - 1 ? 'laatst' : ''}"><span>${r.w === 'j' ? ander : g.extern && r.w === 'b' ? EXTERN[g.extern].naam : spreker(r.w)}</span>${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="zin"><span>${ui.hoort ? 'Jij' : g.extern ? EXTERN[g.extern].naam : 'Beller'}</span>…</p>` : nothing}</div>`;
+  html`<div class="regels ${g.extern ? 'instantie' : ''}" id="regels" aria-live="polite">${g.regels.map((r, n) => html`<p class="zin ${r.w} ${n === g.regels.length - 1 ? 'laatst' : ''}"><span>${r.w === 'j' ? ander : g.extern && r.w === 'b' ? EXTERN[g.extern].naam : spreker(r.w)}</span>${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="zin"><span>${ui.hoort ? 'Jij' : g.extern ? EXTERN[g.extern].naam : 'Beller'}</span>…</p>` : nothing}</div>`;
 function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
   const bezig = vanAnder(x, st.ik).filter((q) => mijnTaken(x).includes('bel') || !!q.incident),
     mee = g ? undefined : (bezig.find((q) => q.id === ui.lees) ?? bezig.find((q) => `-${q.id}` !== ui.lees)),
@@ -170,8 +170,8 @@ function aanname(x: Spel, g: Gesprek | undefined): TemplateResult {
     g
       ? html`${kop(g, g.extern ? '' : naam(x, g), g.lijn)}${locatieVenster(x, g)}${verslag(g)}${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}${vertelknoppen(x, g)}<div class="vragenvak">${g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>${zegbalk()}`
       : mee
-        ? html`${kop(mee, `Gesprek van ${wie(x, mee)}`, 'ander')}${verslag(mee, wie(x, mee))}<div class="vragenvak">${mee.extern ? nothing : vragenlijst(x, undefined, mee)}</div>`
-        : html`<div class="rol"><p class="leeg">${wachtrij(x).length ? (mijn ? 'De telefoon gaat. Neem op met de telefoon op je bureau' + opneemtoets() + '.' : `Er belt iemand. ${namen(wieDoet(x, 'bel'))} doet de telefoon.`) : 'Geen gesprek.'}</p>${eerder(x)}</div>`,
+        ? html`${kop(mee, `Gesprek van ${wie(x, mee)}`, 'ander')}${verslag(mee, wie(x, mee))}<div class="vragenvak meelees">${mee.extern ? nothing : vragenlijst(x, undefined, mee)}</div>`
+        : html`<div class="rol"><p class="leeg">${wachtrij(x).length ? (mijn ? 'De telefoon gaat. Neem op met de telefoon op je bureau' + opneemtoets() + '.' : `Er belt iemand. ${namen(wieDoet(x, 'bel'))} ${wieDoet(x, 'bel').length > 1 ? 'doen' : 'doet'} de telefoon.`) : 'Geen gesprek.'}</p>${eerder(x)}</div>`,
     wacht ? `${wacht} in de wacht` : nothing,
   );
 }
@@ -370,12 +370,12 @@ function wand(x: Spel): TemplateResult {
     samen.code && samen.leden.length
       ? samen.leden.map((l) => ({ wie: l.wie, naam: l.naam }))
       : [{ wie: st.ik, naam: ACCOUNT || keur.naam || 'Jij' }];
-  return html`<header class="wand"><div class="bordjes">${ploeg.map((p) => {
+  return html`<header class="wand"><div class="bordjes ${ploeg.length > 3 ? 'veel' : ''}">${ploeg.map((p) => {
     const belt = !!gesprekNu(x, p.wie);
-    return html`<button class="bordje" title="Samen spelen" @click=${() => {
+    return html`<button class="bordje" title="${p.naam}, ${belt ? 'in gesprek' : 'vrij'}" @click=${() => {
       ui.venster = 'samen';
       ververs();
-    }}><i class=${belt ? 'aan' : ''}></i><span><b>${p.naam}</b>${belt ? 'in gesprek' : 'vrij'}</span></button>`;
+    }}><i class=${belt ? 'aan' : ''}></i><span>${ploeg.length > 3 ? html`<b>${p.naam.slice(0, 2)}</b>` : html`<b>${p.naam}</b>${belt ? 'in gesprek' : 'vrij'}`}</span></button>`;
   })}${ui.kijkers ? html`<span class="kijkt">${ic.oog} Beheer kijkt mee</span>` : nothing}</div><div class="ledvak">${ledklok(klok(x))}${weerknop(x)}${agendaknop(x)}</div><div class="bediening"><button class="knop krapknop" @click=${groot(3)}>${ic.kaart} Kaart</button><button class="knop krapknop" @click=${groot(4)}>${ic.wagen} Eenheden</button>${indelingKnoppen()}${geldknop(x)}${tempo(x)}${knoppen(x)}</div></header>`;
 }
 export function werkplek(x: Spel, hint: TemplateResult): TemplateResult {

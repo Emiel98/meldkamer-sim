@@ -13,7 +13,7 @@ import { DIENST, DIENSTEN, type Eenheid, type Spraak, vast, rechtuit } from '../
 import { plek, plekNaam } from '../gebied';
 import { korter } from '../les';
 import { groepVan } from '../groep';
-import { type Melding, soort } from '../meldingen';
+import { type Nodig, type Melding, soort } from '../meldingen';
 import { type Prio, ritSec, type Routes, schatRit, vertrekMaal, wagensoort } from '../route';
 import { hooguit } from '../regels';
 import { handenMaal, helpers, hulpMaal } from './meehelpen';
@@ -309,10 +309,18 @@ export function wissel(s: Spel, r: Routes, i: Incident | undefined, wie: string)
 }
 
 /** Een vraag om dit soort eenheid is beantwoord zodra je er een stuurt of alvast klaarzet. */
+const aantal = (l: Nodig[]): number => l.reduce((n, x) => n + x.n, 0);
 function beantwoord(s: Spel, i: Incident, mee: Eenheid[]): void {
-  for (const p of s.porto)
-    if (p.incident === i.id && p.rol && p.antwoord === undefined && mee.some((e) => heeftRol(vast(e.id), p.rol!)))
-      p.antwoord = s.tijd;
+  const rollen = mee.flatMap((e) => rollenVan(vast(e.id)));
+  for (const p of s.porto) {
+    if (p.incident !== i.id || p.antwoord !== undefined) continue;
+    // Vroeg hij om meer tegelijk, dan blijft de vraag staan tot alles er is. Anders weet een collega met een andere dienst van niets.
+    if (p.hulp?.length) {
+      const rest = tekort(p.hulp, rollen);
+      if (!rest.length) p.antwoord = s.tijd;
+      else if (aantal(rest) < aantal(p.hulp)) Object.assign(p, { hulp: rest, rol: rest[0].rol });
+    } else if (p.rol && mee.some((e) => heeftRol(vast(e.id), p.rol!))) p.antwoord = s.tijd;
+  }
   // Wie er nog om wilde vragen, hoeft dat niet meer. Had hij ook iets te vertellen, dan doet hij dat nog wel.
   for (const e of s.eenheden) {
     if (!e.sa) continue;
@@ -320,7 +328,12 @@ function beantwoord(s: Spel, i: Incident, mee: Eenheid[]): void {
       q.incident === i.id && !!q.rol && mee.some((x) => heeftRol(vast(x.id), q.rol!));
     e.sa = e.sa
       .filter((q) => !(klopt(q) && q.tekst.startsWith(NOGNODIG)))
-      .map((q) => (klopt(q) ? { ...q, vraag: false, urgent: false, rol: undefined, hulp: undefined } : q));
+      .map((q) => {
+        if (q.incident !== i.id) return q;
+        const rest = tekort(q.hulp ?? [], rollen);
+        if (rest.length) return { ...q, hulp: rest, rol: rest[0].rol };
+        return klopt(q) ? { ...q, vraag: false, urgent: false, rol: undefined, hulp: undefined } : q;
+      });
     if (!e.sa.length) e.sa = undefined;
   }
 }
