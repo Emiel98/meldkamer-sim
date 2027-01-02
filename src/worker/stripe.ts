@@ -70,6 +70,11 @@ export async function maakBetaling(
 }
 export const isBetaalpagina = (u: unknown): u is string =>
   typeof u === 'string' && u.startsWith('https://checkout.stripe.com/');
+/** De korte code van Stripe bij een fout. Daar staat nooit een sleutel of naam in. */
+const foutcode = async (r: Response): Promise<string> => {
+  const d = (await r.json().catch(() => null)) as { error?: { type?: unknown; code?: unknown } } | null;
+  return `${String(d?.error?.type ?? '')} ${String(d?.error?.code ?? '')}`.trim();
+};
 /** Vraagt bij Stripe na hoe het met een bestelling staat. Klopt er iets niet, dan telt hij niet als betaald. */
 export async function kijkBetaling(sleutel: string, x: Betaling, haal: Haal = fetch): Promise<Betaalstand> {
   const r = await haal(`${ADRES}/${encodeURIComponent(x.sid)}`, {
@@ -77,17 +82,21 @@ export async function kijkBetaling(sleutel: string, x: Betaling, haal: Haal = fe
     signal: AbortSignal.timeout(10_000),
   });
   if (r.status === 404) return 'weg';
-  if (!r.ok) throw new Error(`Stripe gaf foutcode ${r.status}`);
+  if (!r.ok) throw new Error(`Stripe gaf foutcode ${r.status} (${await foutcode(r)})`);
   const d = (await r.json()) as Record<string, unknown>;
   if (d.status === 'expired') return 'weg';
-  return d.status === 'complete' &&
-    d.payment_status === 'paid' &&
-    d.livemode === false &&
-    d.client_reference_id === x.ref &&
-    d.amount_total === x.b.cent &&
-    d.currency === 'eur'
-    ? 'betaald'
-    : 'open';
+  const mis = Object.entries({
+    status: d.status === 'complete',
+    payment_status: d.payment_status === 'paid',
+    livemode: d.livemode === false,
+    client_reference_id: d.client_reference_id === x.ref,
+    amount_total: d.amount_total === x.b.cent,
+    currency: d.currency === 'eur',
+  }).flatMap(([k, goed]) => (goed ? [] : [k]));
+  if (!mis.length) return 'betaald';
+  // Alleen wat niet klopt, zonder gegevens van wie betaalde.
+  if (d.status !== 'open') console.warn('betaling klopt niet', mis.map((k) => `${k}=${String(d[k])}`).join(' '));
+  return 'open';
 }
 /** Vraagt zo weinig mogelijk op, alleen om te zien of de sleutel werkt. */
 export const proefStripe = (sleutel: string): Promise<Response> =>

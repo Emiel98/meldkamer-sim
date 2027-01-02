@@ -1253,7 +1253,8 @@ export class Speler extends DurableObject<AccountEnv> {
         try {
           const s = await kijkBetaling(sleutel!, x);
           stand.set(x.ref, s === 'open' && Date.now() - x.t > MAXWACHT ? 'weg' : s);
-        } catch {
+        } catch (e) {
+          console.error('betaling nakijken', e instanceof Error ? e.message : 'mislukt');
           stand.set(x.ref, 'open');
         }
       }),
