@@ -98,11 +98,17 @@ export async function betaalNa(): Promise<Uitkomst | null> {
   nieuweBeurs({ saldo: u.saldo, log: u.log });
   if (u.klaar.length) {
     await haalAccount();
-    if (!terug) terug = { stand: 'klaar', klaar: u.klaar, saldo: u.saldo, fout: '' };
+    // Het scherm vraagt soms twee keer tegelijk na. Wie het antwoord krijgt, zet het in het venster dat er al staat.
+    terug = Object.assign(terug ?? { fout: '' }, {
+      stand: 'klaar' as const,
+      klaar: [...(terug?.klaar ?? []), ...u.klaar],
+      saldo: u.saldo,
+    });
   }
   ververs();
   return u;
 }
+const isKlaar = (q: NonNullable<typeof terug>): boolean => q.stand === 'klaar';
 /** Terug van Stripe. Bij een bank kan het even duren voordat de betaling er is, dus we vragen het een paar keer. */
 async function kijkTerug(afgebroken: boolean): Promise<void> {
   kassa = null;
@@ -112,17 +118,15 @@ async function kijkTerug(afgebroken: boolean): Promise<void> {
     for (let i = 0; i < (afgebroken ? 1 : 5); i++) {
       if (i) await wacht(2500);
       const u = await betaalNa();
-      if (u?.klaar.length) {
-        Object.assign(q, { stand: 'klaar', klaar: u.klaar, saldo: u.saldo });
-        break;
-      }
-      if (!u?.open) break;
+      if (isKlaar(q) || !u?.open) break;
     }
-    if (q.stand === 'bezig') q.stand = afgebroken ? 'nee' : 'wacht';
+    if (!isKlaar(q)) q.stand = afgebroken ? 'nee' : 'wacht';
   } catch (e) {
     if (uitgezet(e)) terug = null;
-    q.stand = 'mis';
-    q.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.';
+    if (!isKlaar(q)) {
+      q.stand = 'mis';
+      q.fout = e instanceof Error ? e.message : 'Dit lukt nu even niet.';
+    }
   }
   ververs();
 }
