@@ -7,6 +7,7 @@ import { WAARTEKST } from '../spel/vrienden';
 import { acc, haalAccount, uitgezet, vraag } from './account';
 import { ACCOUNT, HOOFD, lees, schrijf, segment, st, ui, ververs } from './staat';
 import { ic } from './icons';
+import { naarSamen } from './korps';
 
 /** Je team: het weekdoel, de grote inzet van vandaag, de chat en de ranglijst van teams. */
 const PAD = '/api/account/team',
@@ -257,14 +258,14 @@ const onderin = (): void => {
 export function toonTeamchat(): void {
   f.tab = 'chat';
   if (st.s) ui.venster = 'samen';
-  else ui.deel = 'samen';
+  else naarSamen();
   void haalTeam(true).then(onderin);
   ververs();
   onderin();
 }
 if (HOOFD && ACCOUNT && new URLSearchParams(location.search).get('open') === 'team') {
   history.replaceState(null, '', location.pathname);
-  toonTeamchat();
+  queueMicrotask(toonTeamchat);
 }
 const rangtab = (r: Teambeeld): TemplateResult =>
   html`<p class="klein">Meldingen die elk team deze week afrondde.</p>${r.rang.map((t, i) => html`<div class="doerij ${t.id === r.team?.id ? 'ik' : ''}"><b class="nr">${i + 1}</b><span>${t.naam}<small>${spelers(t.leden)}</small></span><em>${t.n}</em></div>`)}${r.plaats > r.rang.length ? html`<p class="klein">Jullie staan op plaats ${r.plaats}.</p>` : nothing}`;

@@ -57,6 +57,7 @@ type Soort =
   | 'straat'
   | 'vriend'
   | 'team'
+  | 'praat'
   | 'paneel';
 /** Grenzen per dag voor alle spelers samen, en per speler of bezoeker per dag en per minuut. Zo kan één iemand niet alles opmaken. */
 const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = {
@@ -72,6 +73,7 @@ const GRENS: Record<Soort, { dag: number; eigen: number; minuut: number }> = {
   straten: { dag: 4000, eigen: 1500, minuut: 60 },
   straat: { dag: 15000, eigen: 1500, minuut: 60 },
   vriend: { dag: 6000, eigen: 200, minuut: 20 },
+  /** een bericht aan een vriend, of zo'n gesprek openen */ praat: { dag: 10000, eigen: 600, minuut: 40 },
   team: { dag: 8000, eigen: 400, minuut: 20 },
   /** een telefoon koppelen; telt per bezoeker, want die is niet ingelogd */ paneel: {
     dag: 1500,

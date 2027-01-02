@@ -5,7 +5,7 @@ export interface Wil {
   /** laat anderen weten dat jij begint */ roep: boolean;
   /** er komt een bijzondere avond */ avond: boolean;
   /** een vriend nodigt je uit, of iemand wil vrienden worden */ vriend: boolean;
-  /** iemand schrijft in je team of in een dienst die je samen speelt */ chat: boolean;
+  /** een vriend schrijft je, of iemand in je team of in een dienst die je samen speelt */ chat: boolean;
 }
 export const WIL: Wil = { les: true, maat: true, roep: true, avond: true, vriend: true, chat: true };
 export const keurWil = (v: unknown, oud: Wil = WIL): Wil => {
@@ -23,8 +23,8 @@ export interface PushStand {
 export const MAXTOESTEL = 5,
   MAXMATEN = 30,
   /** zoveel berichten per dag, zonder die uit een chat */ MAXDAG = 25,
-  /** chats hebben een eigen grens, zodat ze een uitnodiging nooit in de weg zitten */ MAXCHATDAG = 60,
-  /** zo lang na een bericht uit een chat komt er geen nieuw bericht uit diezelfde chat */ CHATRUST = 15_000,
+  /** chats hebben een eigen grens, zodat ze een uitnodiging nooit in de weg zitten */ MAXCHATDAG = 200,
+  /** zo lang na een bericht uit een chat komt er geen nieuw bericht uit diezelfde chat */ CHATRUST = 2000,
   /** wie zo kort geleden wegviel uit een dienst, hoort de chat nog */ NETWEG = 30 * 60_000;
 /** Een bericht uit een chat. `tag` zegt welke chat, zodat een nieuw bericht het vorige vervangt. */
 export interface Chatbericht {

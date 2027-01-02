@@ -79,7 +79,7 @@ import {
 import * as geluid from './geluid';
 import * as spraak from './spraak';
 import { korpsNu, laadNL, meldKorps, opBezig, opKorps, zetKorps } from './korps';
-import { Lijn, meldtZicht } from './live';
+import { Lijn } from './live';
 import { mijnGrens, topTempo } from './premium';
 import { routes, routesVoor, vraagServer } from './net';
 import { Opname } from './opname';
@@ -406,6 +406,10 @@ export const isLive = (): boolean => !!lijn;
 /** Een verzoek, uitnodiging, antwoord of teambericht. Komt binnen via je dienst of via de bel op het beginscherm. */
 export function hoorVriend(d: NaarSpeler): void {
   if (d.t === 'team') return bijTeam();
+  if (d.t === 'praat') {
+    bijPraat(d.s, d.van);
+    return bijVriend();
+  }
   if (d.t !== 'vriend' && d.t !== 'vrienden') return;
   if (d.t === 'vriend') ui.vriend = { van: d.van, wat: d.wat };
   else if (d.ja) ui.vriend = { van: d.ja, wat: 'ja' };
@@ -413,7 +417,6 @@ export function hoorVriend(d: NaarSpeler): void {
   bijVriend();
   ververs();
 }
-const zegZicht = meldtZicht(() => lijn);
 function gaLive(): void {
   lijn?.sluit();
   vorigKort = '';
@@ -421,7 +424,6 @@ function gaLive(): void {
     '/api/live',
     () => {
       lijn!.stuur({ t: 'ik', id: keur.id, naam: keur.naam || 'Centralist' });
-      zegZicht();
       kortOp = -1e9;
       vorigKort = '';
     },
@@ -1306,6 +1308,10 @@ export function stapOver(code: string): void {
 let bijTeam: () => void = () => {};
 export const opTeam = (f: () => void): void => {
   bijTeam = f;
+};
+let bijPraat: (s: string, van: string) => void = () => {};
+export const opPraat = (f: (s: string, van: string) => void): void => {
+  bijPraat = f;
 };
 let bijVriend: () => void = () => {};
 export const opVriend = (f: () => void): void => {

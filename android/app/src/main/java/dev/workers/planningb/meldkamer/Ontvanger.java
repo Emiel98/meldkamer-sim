@@ -15,7 +15,8 @@ import org.json.JSONObject;
 public final class Ontvanger extends BroadcastReceiver {
     /** Vanaf deze versie wil Play-services ook horen dat een bericht is verwerkt. */
     private static final int MET_GELEZEN = 233700000;
-    private static final String KANAAL = "berichten";
+    /** Android onthoudt hoe opvallend een kanaal is. Wie dat wil veranderen, heeft dus een nieuw kanaal nodig. */
+    private static final String KANAAL = "berichten2", OUD = "berichten";
 
     @Override public void onReceive(Context c, Intent i) {
         Bundle d = i.getExtras();
@@ -57,8 +58,10 @@ public final class Ontvanger extends BroadcastReceiver {
 
     static void toon(Context c, JSONObject j) {
         NotificationManager m = c.getSystemService(NotificationManager.class);
+        // Hoog: dan schuift het bericht bovenaan in beeld, ook als je aan het spelen bent.
         m.createNotificationChannel(
-                new NotificationChannel(KANAAL, "Berichten", NotificationManager.IMPORTANCE_DEFAULT));
+                new NotificationChannel(KANAAL, "Berichten", NotificationManager.IMPORTANCE_HIGH));
+        m.deleteNotificationChannel(OUD);
         String tag = j.optString("tag", "meldkamer"), tekst = j.optString("tekst");
         Intent open = new Intent(c, Hoofd.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

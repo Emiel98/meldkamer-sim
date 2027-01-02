@@ -9623,3 +9623,16 @@ html main.gsm.inc .iprio .prio button:hover {
 .segment .knop .tel {
   margin-left: 6px;
 }
+.praatkop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.praatkop h2 {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.praatkop small {
+  color: var(--s);
+}

@@ -181,11 +181,13 @@ export const ui = {
   portotekst: '',
   oordeel: null as Cijfer | null,
   toast: null as Cijfer | null,
-  /** een vriend nodigt je uit, wil vrienden worden of zei ja op je verzoek */ vriend: null as {
-    van: string;
-    wat: 'nodigt' | 'vraagt' | 'ja' | 'link';
-    /** bij een gedeelde link */ code?: string;
-  } | null,
+  /** een vriend nodigt je uit, wil vrienden worden of zei ja op je verzoek; `praat` is een bericht van een vriend */ vriend:
+    null as {
+      van: string;
+      wat: 'nodigt' | 'vraagt' | 'ja' | 'link' | 'praat';
+      /** sleutel van de vriend die schreef */ s?: string;
+      /** bij een gedeelde link */ code?: string;
+    } | null,
   /** eretekens die er net bij kwamen */ ere: [] as string[],
   /** trede die je korps net haalde, of 0 */ trede: 0,
   /** wat je net van de kaart pakte bij een seizoensactie */ vondst: null as { p: Periode; n: number } | null,

@@ -102,7 +102,7 @@ export class Sessie extends DurableObject<{
   private praat(p: Omit<Praatje, 't'>): void {
     this.naarAllen({ t: 'chat', p: { ...p, t: Date.now() } });
   }
-  /** De chat gaat ook naar de telefoon van wie niet kijkt of net wegviel. `Zaal` weet wie er kijkt. */
+  /** De chat gaat ook naar de telefoon van wie meedoet of net wegviel. */
   private async chatBuiten(ik: string, naam: string, tekst: string): Promise<void> {
     const nu = Date.now(),
       weg = [...(await this.ctx.storage.list<number>({ prefix: 'net:' })).entries()],

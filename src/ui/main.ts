@@ -99,7 +99,7 @@ import { werkplek } from './werkplek';
 import { zorg } from './zorg';
 import { groeitoast } from './groei';
 import { weektoast } from './weekopdrachten';
-import { haalVrienden, vriendbalk } from './vrienden';
+import { haalVrienden, vriendbalk, vriendchats } from './vrienden';
 import { haalTeam, teamvak } from './team';
 import { vondsttoast } from './vondst';
 import { eretoast } from './eretekens';
@@ -276,7 +276,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
     case 'schermen':
       return venster('Schermen verdelen', dicht, schermenvenster());
     case 'samen':
-      return venster('Samen spelen', dicht, html`${samenvenster(x)}${teamvak()}`);
+      return venster('Samen spelen', dicht, html`${samenvenster(x)}${vriendchats()}${teamvak()}`);
     case 'bellen':
       return venster(
         'Telefoon',

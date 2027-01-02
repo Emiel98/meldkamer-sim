@@ -42,10 +42,6 @@ export type VanSpeler =
       /** een ander leidt de dienst */ gast?: boolean;
     }
   | { t: 'stand'; p: Lap; /** jouw nummer in de dienst */ ik?: string }
-  | /** of het spel nu in beeld is; zo niet, dan komt een chat als bericht op de telefoon */ {
-      t: 'zicht';
-      aan: boolean;
-    }
   | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
 export type NaarSpeler =
   | /** een vriend nodigt je uit of wil vrienden worden */ { t: 'vriend'; van: string; wat: 'nodigt' | 'vraagt' }
@@ -56,6 +52,7 @@ export type NaarSpeler =
       /** zoveel kijken er ongezien; de speler krijgt dat niet in beeld, maar stuurt wel zijn stand */ stil?: number;
       /** kijken mee bij een ander in dezelfde dienst, en zien jouw gesprekken dus ook */ mee?: number;
     }
+  | /** een vriend stuurde je een bericht */ { t: 'praat'; s: string; van: string }
   | /** er is iets nieuws in je team */ { t: 'team' }
   | { t: 'bericht'; tekst: string }
   | { t: 'melding'; m: string; w: number; e?: Ergermaat }

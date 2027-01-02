@@ -182,7 +182,7 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2027-01-02b';
+export const NIEUWS = '2027-01-02c';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
@@ -190,8 +190,12 @@ const CREDITNIEUWS: [string, string] = [
 ];
 export const NIEUW: [string, string][] = [
   [
-    'Een bericht bij een nieuwe chat',
-    'Schrijft iemand in je team of in een dienst die je samen speelt, en heb je het spel niet voor je? Dan krijg je een bericht op je telefoon. Ook als iemand je vriend wil worden of ja zegt op jouw verzoek. Zet het aan bij Instellingen, onder Berichten.',
+    'Chat met je vrienden',
+    'Je kunt een vriend nu los een bericht sturen. Tik bij Samen op Chat achter zijn naam. Tijdens een dienst vind je het bij Samen spelen.',
+  ],
+  [
+    'Altijd een bericht op je telefoon',
+    'Schrijft een vriend, iemand in je team of iemand in je gezamenlijke dienst, dan krijg je een bericht op je telefoon. Ook als je het spel open hebt. Zet het aan of uit bij Instellingen, onder Berichten op je telefoon.',
   ],
   [
     'Verzoeken en uitnodigingen komen meteen binnen',

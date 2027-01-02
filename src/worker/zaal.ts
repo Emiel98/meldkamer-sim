@@ -72,10 +72,9 @@ type Bij =
       /** wanneer de speeltijd voor het laatst is geteld */ telOp?: number;
       code?: string;
       gast?: boolean;
-      /** het spel staat open, maar niet in beeld */ uitzicht?: boolean;
       /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string;
     }
-  | /** op het beginscherm: hoort alleen of er iets nieuws is */ { r: 'bel'; acc: string; uitzicht?: boolean }
+  | /** op het beginscherm: hoort alleen of er iets nieuws is */ { r: 'bel'; acc: string }
   | {
       r: 'beheer';
       kijkt: string | null;
@@ -147,19 +146,9 @@ export class Zaal extends DurableObject<ZaalEnv> {
     },
     chat: (l, b) => this.ctx.waitUntil(this.chatBij(l, b)),
   });
-  /** Stuurt een bericht uit een chat naar de telefoon van wie het spel nu niet voor zich heeft. */
+  /** Stuurt een bericht uit een chat naar de telefoon, ook van wie het spel open heeft. */
   async chatBij(l: string[], b: Chatbericht): Promise<void> {
-    const kijkt = new Set(
-      [...this.spelers(), ...this.bellen()].flatMap((w) => {
-        const x = this.wie(w);
-        return (x?.r === 'speler' || x?.r === 'bel') && x.acc && !x.uitzicht ? [naamSleutel(x.acc)] : [];
-      }),
-    );
-    await Promise.allSettled(
-      [...new Set(l)]
-        .filter((s) => !kijkt.has(s))
-        .map((s) => this.env.SPELER.get(this.env.SPELER.idFromName(s)).chatBij(b)),
-    );
+    await Promise.allSettled([...new Set(l)].map((s) => this.env.SPELER.get(this.env.SPELER.idFromName(s)).chatBij(b)));
   }
   async team(ik: string): Promise<Teambeeld> {
     return this.teams.beeld(ik);
@@ -1039,6 +1028,10 @@ export class Zaal extends DurableObject<ZaalEnv> {
         : { t: 'vrienden', ...(wat === 'ja' ? { ja: van } : {}) },
     );
   }
+  /** Een vriend schreef je: het spel laat het meteen zien. */
+  async seinPraat(naar: string, s: string, van: string): Promise<void> {
+    this.stuurNaar(naar, { t: 'praat', s, van });
+  }
   /** Wie zijn account verwijdert, verdwijnt ook uit de gemelde problemen, de afgeronde diensten en de cijfers per dag. De aantallen blijven kloppen. */
   private async vergeet(sleutel: string): Promise<void> {
     const st = this.ctx.storage,
@@ -1095,10 +1088,6 @@ export class Zaal extends DurableObject<ZaalEnv> {
       return;
     }
     if (!x || !d || typeof d !== 'object') return;
-    if (x.r !== 'beheer' && d.t === 'zicht') {
-      ws.serializeAttachment({ ...x, uitzicht: d.aan === false || undefined });
-      return;
-    }
     if (x.r === 'bel') return;
     if (x.r === 'speler') {
       const q = d as VanSpeler;

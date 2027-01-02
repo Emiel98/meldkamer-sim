@@ -3,6 +3,7 @@ import { APP } from './app';
 import type { PushStand, Wil } from '../spel/bericht';
 import { uitgezet, vraag } from './account';
 import { toonTeamchat } from './team';
+import { openUitPad } from './vrienden';
 import { samen, st, ui, ververs } from './staat';
 
 /** Berichten op dit toestel, ook als het spel dicht is. De speler zet ze zelf aan. */
@@ -86,7 +87,7 @@ const WAT: [keyof Wil, string, string, boolean][] = [
     'Iemand wil vrienden worden, zegt ja op jouw verzoek of nodigt je uit',
     true,
   ],
-  ['chat', 'Nieuwe chats', 'In je team of in een dienst die je samen speelt, als je het spel niet voor je hebt', true],
+  ['chat', 'Nieuwe chats', 'Van een vriend, in je team of in een dienst die je samen speelt', true],
   [
     'roep',
     'Laat medespelers weten dat ik begin',
@@ -100,7 +101,7 @@ export function pushkeuze(): TemplateResult {
   const r = p.r;
   return html`<div class="pushkeuze">${
     KAN
-      ? html`<p>${p.aan ? 'Je krijgt berichten op dit toestel, ook als het spel dicht is.' : 'Krijg een bericht op dit toestel, ook als het spel dicht is.'}</p>
+      ? html`<p>${p.aan ? 'Je krijgt berichten op dit toestel, of het spel nu open is of dicht.' : 'Krijg een bericht op dit toestel, of het spel nu open is of dicht.'}</p>
     <div class="opdrachten">${p.aan ? html`<button class="knop" ?disabled=${p.bezig} @click=${proef}>Stuur een proefbericht</button><button class="knop" ?disabled=${p.bezig} @click=${uit}>Zet uit op dit toestel</button>` : html`<button class="knop groen" ?disabled=${p.bezig} @click=${aan}>${p.bezig ? 'Even wachten' : 'Zet berichten aan'}</button>`}</div>`
       : html`<p>${IOS ? 'Zet Meldkamer eerst op je beginscherm: tik op Deel en dan op Zet op beginscherm. Open het spel daarna vanaf je beginscherm.' : APP ? 'Berichten in de app hebben Google Play-services nodig. Die staan niet op dit toestel.' : 'Deze browser kan geen berichten tonen. Probeer het met Chrome, Edge, Firefox of Samsung Internet.'}</p>`
   }
@@ -129,6 +130,7 @@ if (KAN)
     const q = new URL(d.naar, location.origin).searchParams,
       code = q.get('code');
     if (q.get('open') === 'team') return toonTeamchat();
+    if (openUitPad(q)) return;
     if (!st.s) {
       if (d.naar !== location.pathname + location.search) location.href = d.naar;
     } else if (code && code !== samen.code) {

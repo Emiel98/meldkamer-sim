@@ -754,6 +754,12 @@ const naarDeel = (d: Deel): void => {
   scrollTo({ top: 0 });
   ververs();
 };
+/** Naar Samen op het overzicht, vanaf elk tabblad. */
+export const naarSamen = (): void => {
+  st.tab = 'start';
+  naarDeel('samen');
+};
+export const isBijSamen = (): boolean => st.tab === 'start' && ui.deel === 'samen';
 const naarTab = (t: Tab): void => {
   st.tab = t;
   ui.deel = 'dienst';

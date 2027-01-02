@@ -12,8 +12,9 @@ import {
 import { acc, uitgezet, vraag } from './account';
 import { belOpen } from './bel';
 import { ic } from './icons';
-import { doeMee, openSamen, stapOver } from './regie';
+import { doeMee, openSamen, opPraat, stapOver } from './regie';
 import { ACCOUNT, HOOFD, leidt, samen, st, ui, ververs } from './staat';
+import { praatknop, praatKreeg, praatNieuw, praatSein, praatvak, toonPraat } from './vriendchat';
 
 /** Vrienden: wie er is, verzoeken, en uitnodigen voor een dienst zonder code over te typen. */
 const PAD = '/api/account/vrienden',
@@ -46,6 +47,20 @@ function kreeg(r: Vriendbeeld): void {
   const x = nietGezien(geldig(), f.gezien);
   if (x && !ui.vriend) ui.vriend = { van: x.naam, wat: 'nodigt' };
   for (const q of geldig()) if (q.naam === ui.vriend?.van) f.gezien.add(`${q.s}:${q.t}`);
+  praatKreeg(r);
+}
+export const vriendenNu = (): Vriendbeeld | null => f.r;
+/** Een bericht sturen of een gesprek openen. Openen gaat op de achtergrond en houdt geen knoppen tegen. */
+export async function praatActie(a: Extract<VriendActie, { d: 'zeg' | 'lees' }>): Promise<boolean> {
+  if (a.d === 'zeg') return doe(a);
+  try {
+    kreeg(await vraag<Vriendbeeld>(PAD, a));
+    ververs();
+    return true;
+  } catch (e) {
+    uitgezet(e);
+    return false;
+  }
 }
 export async function haalVrienden(nu = false): Promise<void> {
   const kijktErnaar = ui.venster === 'samen' || (!st.s && ui.deel === 'samen');
@@ -61,7 +76,17 @@ export async function haalVrienden(nu = false): Promise<void> {
 const kijk = (nu: boolean): void => {
   if (document.visibilityState === 'visible' && acc.info && !acc.vorm && !st.s?.les) void haalVrienden(nu);
 };
+/** Opent een gesprek vanaf een bericht op je telefoon. */
+export function openUitPad(q: URLSearchParams): boolean {
+  const s = q.get('open') === 'vriend' ? q.get('s') : null;
+  if (s) toonPraat(s);
+  return !!s;
+}
 if (HOOFD && ACCOUNT) {
+  opPraat(praatSein);
+  queueMicrotask(() => {
+    if (openUitPad(new URLSearchParams(location.search))) history.replaceState(null, '', location.pathname);
+  });
   setInterval(() => kijk(false), 5000);
   // Op de achtergrond mist een toestel het seintje. Kijk dus meteen als iemand terugkomt.
   document.addEventListener('visibilitychange', () => kijk(true));
@@ -137,16 +162,18 @@ export const uitnodigingBijSamen = (): TemplateResult | typeof nothing => {
 const uitnodiging = (x: ReturnType<typeof geldig>[number]): TemplateResult =>
   html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`;
 /** Verzoeken en uitnodigingen die op je wachten. */
-export const wachtend = (): number => (f.r?.in.length ?? 0) + geldig().length;
+export const wachtend = (): number => (f.r?.in.length ?? 0) + geldig().length + praatNieuw();
 /** Blok op het beginscherm. */
 export function vriendenvak(): TemplateResult | typeof nothing {
   void haalVrienden();
   const r = f.r;
   if (!r) return nothing;
+  const gesprek = praatvak(f.bezig, uitleg());
+  if (gesprek) return gesprek;
   const hier = r.l.filter((x) => x.waar !== 'weg').length;
   return html`<section class="mee vrienden"><h2>Vrienden${r.l.length ? html`<span>${hier ? `${hier} aanwezig` : 'Niemand aanwezig'}</span>` : nothing}</h2>${uitleg()}
     ${r.in.map((x) => html`<div class="vriend verzoek"><div><b>${x.naam}</b><small>Wil vrienden worden</small></div><button class="knop groen" ?disabled=${f.bezig} @click=${() => void doe({ d: 'ja', s: x.s }, `${x.naam} is nu je vriend.`)}>Ja</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nee', s: x.s })}>Nee</button><button class="knop dof ${f.zeker === `b${x.s}` ? 'rood' : ''}" ?disabled=${f.bezig} @click=${eerst(`b${x.s}`, () => void doe({ d: 'nee', s: x.s, blok: true }, `${x.naam} kan je niet meer vragen.`))}>${f.zeker === `b${x.s}` ? 'Zeker?' : 'Nooit meer'}</button></div>`)}
-    ${r.l.map((x) => html`<div class="vriend"><i class="stip ${x.waar}" aria-hidden="true"></i><div><b>${x.naam}</b><small>${x.waar === 'weg' ? (x.op ? `Laatst gezien ${sinds(x.op)}` : 'Niet in het spel') : WAARTEKST[x.waar]}</small></div>${f.meer ? html`<button class="knop ${f.zeker === x.s ? 'rood' : ''}" ?disabled=${f.bezig} @click=${eerst(x.s, () => void doe({ d: 'weg', s: x.s }, `${x.naam} is geen vriend meer.`))}>${f.zeker === x.s ? 'Zeker?' : 'Haal weg'}</button>` : nothing}</div>`)}
+    ${r.l.map((x) => html`<div class="vriend"><i class="stip ${x.waar}" aria-hidden="true"></i><div><b>${x.naam}</b><small>${x.waar === 'weg' ? (x.op ? `Laatst gezien ${sinds(x.op)}` : 'Niet in het spel') : WAARTEKST[x.waar]}</small></div>${f.meer ? html`<button class="knop ${f.zeker === x.s ? 'rood' : ''}" ?disabled=${f.bezig} @click=${eerst(x.s, () => void doe({ d: 'weg', s: x.s }, `${x.naam} is geen vriend meer.`))}>${f.zeker === x.s ? 'Zeker?' : 'Haal weg'}</button>` : praatknop(x.s, x.naam)}</div>`)}
     ${r.uit.map((x) => html`<div class="vriend"><i class="stip weg" aria-hidden="true"></i><div><b>${x.naam}</b><small>Heeft nog niet geantwoord</small></div><button class="knop dof" ?disabled=${f.bezig} @click=${() => void doe({ d: 'weg', s: x.s })}>Trek in</button></div>`)}
     ${r.l.length + r.in.length + r.uit.length ? nothing : html`<p>Vraag iemand op zijn spelnaam. Zegt hij ja, dan zien jullie van elkaar wie er is, en nodig je hem met één tik uit.</p>`}
     <form class="zeg" @submit=${(e: Event) => {
@@ -205,6 +232,16 @@ export function nodigvak(): TemplateResult | typeof nothing {
     }}>${al ? 'Uitgenodigd' : f.straks === x.s ? 'Even wachten' : 'Nodig uit'}</button></div>`;
   })}${l.length ? nothing : html`<p class="klein">${f.r?.l.length ? 'Al je vrienden spelen al mee.' : 'Je hebt nog geen vrienden. Je voegt ze toe op het beginscherm, bij Samen.'}</p>`}</div>`;
 }
+/** Tijdens een dienst, in het venster Samen spelen: schrijven met een vriend. */
+export function vriendchats(): TemplateResult | typeof nothing {
+  if (!ACCOUNT || !HOOFD) return nothing;
+  const r = f.r;
+  if (!r?.l.length) return nothing;
+  return (
+    praatvak(f.bezig, uitleg()) ??
+    html`<section class="mee vrienden"><h2>Chat met een vriend</h2>${r.l.map((x) => html`<div class="vriend"><i class="stip ${x.waar}" aria-hidden="true"></i><div><b>${x.naam}</b><small>${WAARTEKST[x.waar]}</small></div>${praatknop(x.s, x.naam)}</div>`)}</section>`
+  );
+}
 const wegUit = (): string =>
   !st.s ? '' : samen.code && !samen.baas ? 'Je gaat dan weg uit deze dienst.' : 'Je eigen dienst wordt bewaard.';
 /** Balk tijdens je dienst. Je eigen dienst wordt bewaard als je overstapt. */
@@ -234,6 +271,8 @@ export function vriendbalk(): TemplateResult | typeof nothing {
         : nothing
     }${sluit}</div>`;
   }
+  if (v.wat === 'praat')
+    return html`<div class="hint taak" role="status"><span><b>${v.van}</b> stuurde je een bericht.</span><button @click=${() => toonPraat(v.s ?? '')}>Lees</button>${sluit}</div>`;
   const x = geldig().find((q) => q.naam === v.van);
   return html`<div class="hint taak" role="status"><span><b>${v.van}</b> nodigt je uit om mee te spelen. ${wegUit()}</span>${x ? html`<button class="nu" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button>` : nothing}${sluit}</div>`;
 }

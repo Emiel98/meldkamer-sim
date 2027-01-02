@@ -3,12 +3,6 @@ let weggevallen: () => void = () => {};
 export const alsWeg = (f: () => void): void => {
   weggevallen = f;
 };
-/** Vertelt de server of het spel in beeld is, bij het verbinden en telkens als dat verandert. */
-export const meldtZicht = (lijn: () => { stuur(d: { t: 'zicht'; aan: boolean }): void } | null): (() => void) => {
-  const zeg = (): void => lijn()?.stuur({ t: 'zicht', aan: document.visibilityState === 'visible' });
-  document.addEventListener('visibilitychange', zeg);
-  return zeg;
-};
 /** Verbinding die zichzelf herstelt. Codes vanaf 4000 zijn een bewust afscheid van de server. */
 export class Lijn<In, Uit> {
   private ws: WebSocket | null = null;

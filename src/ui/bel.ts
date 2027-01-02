@@ -1,6 +1,6 @@
-import type { NaarSpeler, VanSpeler } from '../spel/live';
+import type { NaarSpeler } from '../spel/live';
 import { acc } from './account';
-import { Lijn, meldtZicht } from './live';
+import { Lijn } from './live';
 import { hoorVriend, isLive } from './regie';
 import { ACCOUNT, HOOFD } from './staat';
 
@@ -9,12 +9,10 @@ import { ACCOUNT, HOOFD } from './staat';
  * Zo komt een verzoek, een uitnodiging of een teambericht meteen binnen. Tijdens een dienst doet `/api/live` dit.
  */
 const TIK = 45_000;
-type Uit = 'tik' | Extract<VanSpeler, { t: 'zicht' }>;
-let lijn: Lijn<NaarSpeler | 'tok', Uit> | null = null,
+let lijn: Lijn<NaarSpeler | 'tok', 'tik'> | null = null,
   /** de server wil geen verbinding meer; pas weer proberen als de speler terugkomt */ stop = false,
   tikOp = 0,
   /** op de laatste tik kwam nog geen antwoord */ stilte = false;
-const zegZicht = meldtZicht(() => lijn);
 export const belOpen = (): boolean => !!lijn?.open;
 function weg(): void {
   lijn?.sluit();
@@ -23,12 +21,11 @@ function weg(): void {
 function verbind(bijOpen: () => void): void {
   stilte = false;
   tikOp = performance.now();
-  lijn = new Lijn<NaarSpeler | 'tok', Uit>(
+  lijn = new Lijn<NaarSpeler | 'tok', 'tik'>(
     '/api/bel',
     () => {
       stilte = false;
       tikOp = performance.now();
-      zegZicht();
       // Wat er kwam terwijl de verbinding weg was, halen we nu op.
       bijOpen();
     },

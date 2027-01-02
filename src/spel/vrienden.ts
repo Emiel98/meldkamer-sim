@@ -1,3 +1,5 @@
+import { keurPraat, type Praat } from './vriendchat';
+
 /** Vrienden: wie wie kent, en de verzoeken en uitnodigingen daarbij. Elke speler heeft zijn eigen lijst; de server houdt beide kanten gelijk. */
 export interface Vriend {
   /** sleutel van het account */ s: string;
@@ -31,6 +33,8 @@ export interface Vriendbeeld {
   zien: boolean;
   open: boolean;
   /** hoe laat het op de server is; de klok van een toestel kan anders staan */ nu?: number;
+  /** berichten die je nog niet las, per vriend */ nieuw?: Record<string, number>;
+  /** het gesprek dat je opende of waarin je net iets schreef */ praat?: Praat;
 }
 /** Zo lang wacht het spel tussen twee keer vragen of er iets nieuws is. Tijdens een dienst en met de bel open komt er meestal vanzelf een seintje. */
 export const vraagtNa = (inDienst: boolean, venster: boolean, bel = false): number =>
@@ -49,7 +53,9 @@ export type VriendActie =
   | { d: 'vrij'; s: string }
   | { d: 'zet'; zien?: boolean; open?: boolean }
   | { d: 'nodig'; s: string; code: string }
-  | { d: 'nodigweg'; s: string };
+  | { d: 'nodigweg'; s: string }
+  | { d: 'zeg'; s: string; tekst: string }
+  | /** haalt het gesprek op; daarna is het gelezen */ { d: 'lees'; s: string };
 export const WAARTEKST: Record<Waar, string> = {
   weg: 'Niet in het spel',
   hier: 'Op het beginscherm',
@@ -131,5 +137,11 @@ export function keurVriendActie(x: unknown): VriendActie | null {
     return typeof a.code === 'string' && /^[A-HJ-NP-Z2-9]{5}$/.test(a.code)
       ? { d: 'nodig', s: a.s, code: a.code }
       : null;
-  return a.d === 'ja' || a.d === 'weg' || a.d === 'vrij' || a.d === 'nodigweg' ? { d: a.d, s: a.s } : null;
+  if (a.d === 'zeg') {
+    const tekst = keurPraat(a.tekst);
+    return tekst ? { d: 'zeg', s: a.s, tekst } : null;
+  }
+  return a.d === 'ja' || a.d === 'weg' || a.d === 'vrij' || a.d === 'nodigweg' || a.d === 'lees'
+    ? { d: a.d, s: a.s }
+    : null;
 }
