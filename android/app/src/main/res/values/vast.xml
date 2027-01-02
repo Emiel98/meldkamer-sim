@@ -2,7 +2,7 @@
 <resources>
     <string name="naam">Meldkamer</string>
     <color name="achter">#0b1620</color>
-    <color name="icoonachter">#16283a</color>
+    <color name="icoonachter">#000129</color>
     <style name="Spel" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/achter</item>
         <item name="android:statusBarColor">@color/achter</item>

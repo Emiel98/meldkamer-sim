@@ -1,14 +1,32 @@
 import { AARD, bureaus, plekken, type Plek } from './gebied';
-import { SOORTEN, type SoortId } from './meldingen';
+import { isBijz, isKm, MELDINGEN, SOORTEN, soortHier, type SoortId } from './meldingen';
 
 /** Andere woorden waarmee iemand een soort zoekt. De naam zelf staat er niet bij, die telt altijd mee. */
 const OOK: Partial<Record<SoortId, string>> = {
+  kmgrens: 'grens grenscontrole douane illegaal uitzetting',
+  kmpapier: 'paspoort identiteitskaart rijbewijs visum documentfraude vals',
+  kmsmokkel: 'drugs cocaine contant sigaretten smokkelwaar',
+  kmmensen: 'verstekeling verstekelingen mensenhandel laadruimte',
+  kmlucht: 'vliegveld vliegtuig passagier terminal gate',
+  kmbagage: 'koffer tas rugzak pakket',
+  kmdefensie: 'militair kazerne vliegbasis hek marine',
+  kmbewaking: 'paleis ambassade ministerie bewaking beveiliging',
+  kmreis: 'trein station perron veerboot ferry terminal',
+  kmbijstand: 'ondersteuning versterking politie',
   brandwoning: 'huis huisbrand woningbrand flat appartement caravan zonnepanelen',
   brandauto: 'auto autobrand vrachtwagen bus scooter vuilniswagen',
   brandbuiten: 'container afval prullenbak buitenbrand',
   brandklein: 'huis keuken pan keukenbrand droger wasdroger',
   schuur: 'boerderij stalbrand schuurbrand',
   brandgebouw: 'loods hal winkel school industrie parkeergarage garage',
+  bedolven: 'puin sleuf geul zand silo balkon instorting ingestort',
+  berging: 'berger takel takelwagen rijkswaterstaat weginspecteur rijstrook pech snelweg afgevallen lading',
+  zwaarberg: 'berger takel vrachtwagen bus geschaard gekanteld viaduct rijkswaterstaat',
+  strandhulp: 'strand kust zwemmer mui vloedlijn zandbank vlieger surfer drenkeling reddingsbrigade knrm',
+  opwater: 'zee boot jacht zeilboot schip zinken motorpech man overboord drenkeling kustwacht knrm noodsein',
+  explosief: 'bom granaat handgranaat munitie kogels mijn pakketje verdacht oorlog defensie',
+  duikbom: 'bom mijn munitie duiker duikers water kanaal vijver oorlog defensie',
+  instorting: 'ingestort puin gevel pand huis garage plafond',
   brandnatuur: 'heide bos bosbrand heidebrand duin natuurbrand',
   schoorsteen: 'kachel openhaard',
   vreugdevuur: 'kerstbomen banden oudjaar',
@@ -21,22 +39,23 @@ const OOK: Partial<Record<SoortId, string>> = {
   stroom: 'stroomstoring gasstoring elektriciteit',
   wateroverlast: 'kelder overstroming regen ondergelopen',
   water: 'verdrinking verdronken drenkeling zwemmer boot bootje sloot kanaal ijs duikers waterongeval',
-  dier: 'kat hond paard',
-  gewonddier: 'vogel egel zwaan dierenambulance',
+  dier: 'kat hond paard poes vogel eend schaap',
+  gewonddier:
+    'vogel egel zwaan dierenambulance uil reiger eend gans meeuw duif buizerd ree hert zwijn das vos konijn haas',
   dierlos: 'koe koeien paard hond loslopend',
   storm: 'boom tak dakpannen wind omgewaaid',
   reanimatie: 'hartstilstand ademt niet reanimeren aed',
   hart: 'hartaanval hartinfarct borstpijn',
   allergie: 'allergisch wespensteek bijensteek noten',
-  val: 'gevallen gebroken arm been pols enkel heup trap fiets breuk botbreuk trampoline',
+  val: 'gevallen gebroken arm been pols enkel heup trap fiets breuk botbreuk trampoline wond snijwond gesneden snee bloeding bloed bloedt bloedend hechten glas',
   beroerte: 'cva herseninfarct tia scheve mond',
   bevalling: 'zwanger geboorte weeen pasgeboren baby',
   kind: 'baby kindje kinderen peuter kleuter koorts koortsstuip stuip schokken brandwond verbrand hete thee verslikt',
-  benauwd: 'ademnood astma longen copd kortademig',
+  benauwd: 'ademnood astma longen copd kortademig hyperventilatie hyperventileren paniekaanval',
   onwel:
-    'flauwgevallen flauwte epilepsie suiker diabetes bewusteloos hypo ziek teek buikpijn buik pijn hoofdpijn duizelig misselijk overgeven braken koorts',
-  vergift: 'drugs pil overdosis vergif gif ontstopper',
-  zwaar: 'zwaargewond trauma steiger brandwond verbrand',
+    'flauwgevallen flauwte epilepsie suiker diabetes bewusteloos hypo ziek teek buikpijn buik pijn hoofdpijn duizelig misselijk overgeven braken koorts gedronken dronken alcohol bloeding bloedneus bloedbraken',
+  vergift: 'drugs pil pillen overdosis vergif gif ontstopper alcohol gedronken drankje gedrogeerd',
+  zwaar: 'zwaargewond trauma steiger brandwond verbrand slagader bloeding wond',
   meer: 'meerdere gewonden kettingbotsing',
   werk: 'bedrijfsongeval arbeidsongeval zaag machine verbrand brandwond',
   vuurwerk: 'rotje oog hand',
@@ -49,8 +68,9 @@ const OOK: Partial<Record<SoortId, string>> = {
   spook: 'spookrijden snelweg',
   pech: 'panne kapot auto stilgevallen',
   lading: 'lading verloren rommel weg snelweg band vracht balken pallet',
-  snelwegschade: 'vangrail rijkswaterstaat',
-  wegdek: 'gat olie verzakking gladheid sinkhole stoplicht verkeerslicht',
+  snelwegschade:
+    'schade borden bord vangrail rijkswaterstaat matrixbord matrixborden verkeersbord portaal geluidsscherm',
+  wegdek: 'gat olie verzakking gladheid sinkhole stoplicht verkeerslicht matrixbord verkeersbord',
   verlaten: 'auto leeg achtergelaten spoor overweg',
   dronken: 'alcohol dronken slingeren drugs',
   achtervolging: 'vlucht stopteken',
@@ -59,20 +79,23 @@ const OOK: Partial<Record<SoortId, string>> = {
   overval: 'gewapend roof winkel tasjesroof beroving beroofd straatroof',
   vechten: 'gevecht vechten ruzie knokken',
   diefstal: 'dief winkeldiefstal gestolen zakkenroller',
-  overlast: 'lawaai herrie muziek feest jongeren geluid drone hangjongeren',
+  overlast: 'weigert betalen lawaai herrie muziek feest jongeren geluid drone hangjongeren',
   vermist: 'vermist kwijt zoek verdwaald dement',
   kindkwijt: 'kind kwijt zoek vermist verdwaald',
   zoekbos: 'kwijt vermist verdwaald wandelaar hond',
-  steek: 'mes messteek gestoken steken',
+  steek: 'mes messteek gestoken steken bloed bloedt wond',
   schieten: 'schoten pistool geschoten vuurwapen',
   bedreiging: 'dreigen agressief agressie mes wapen straatverbod stalker',
   huiselijk: 'partner mishandeling ruzie thuis',
-  ruzie: 'burenruzie buren conflict',
+  ruzie: 'burenruzie buren conflict taxi weigert betalen rekening',
   verward: 'war psychisch verwarde agressief',
-  verdacht: 'loerder vreemd insluiper koffer',
+  verdacht: 'loerder vreemd insluiper koffer oplichter oplichting babbeltruc hennepkwekerij wietplantage',
   vernieling: 'kapot graffiti bushokje slopen spuitbus',
   arrestant: 'arrestant cel gevangenis boef',
-  groep: 'relschoppers rellen jongeren',
+  groep: 'relschoppers jongeren',
+  rellen: 'relschoppers ongeregeldheden mobiele eenheid supporters hooligans krakers',
+  gewapend: 'pistool geweer vuurwapen gijzeling arrestatieteam wapen',
+  boot: 'schip zeilboot motorboot surfer afgedreven omgeslagen reddingsboot',
 };
 export const vlak = (t: string): string =>
   t
@@ -125,7 +148,8 @@ const heelKort = new Set(['arm', 'been', 'oog', 'mond', 'hand', 'voet']);
 export function past(t: string, w: string, extra: number): number {
   if (w === t) return 0;
   if (w.startsWith(t)) return 1;
-  if (t.length >= (heelKort.has(t) ? 9 : 3) && w.includes(t)) return 2;
+  // Een kort woord midden in een ander woord zegt niets, zoals uil in vuilniswagen.
+  if (t.length >= (heelKort.has(t) ? 9 : 4) && w.includes(t)) return 2;
   if (t.length >= 5 && w.length >= 4 && t.startsWith(w)) return 4.5;
   const mag = t.length < 4 ? 0 : (t.length < 6 ? 1 : 2) + extra;
   if (!mag) return Infinity;
@@ -141,39 +165,83 @@ const LIJST = (Object.entries(SOORTEN) as [SoortId, { naam: string }][]).map(([i
 }));
 /** De soorten die het best passen bij wat iemand typt, ook met een tikfout. Zonder tekst komt er niets. */
 export function zoekSoort(tekst: string, hoogst = 6): SoortId[] {
-  const l = zoek(tekst, hoogst, 0);
-  return l.length ? l : zoek(tekst, hoogst, 1);
+  const vast = zoek(tekst, hoogst, 0);
+  if (vast.zeker) return vast.l;
+  const gok = vast.l.length ? vast.l : zoek(tekst, hoogst, 1).l;
+  return [...new Set([...uitVerhalen(tekst), ...gok])].slice(0, hoogst);
 }
-function zoek(tekst: string, hoogst: number, extra: number): SoortId[] {
+
+/** Woorden waarmee bellers hun verhaal vertellen, met de soorten waar ze bij horen. Alleen woorden die maar bij een paar soorten passen. */
+let verhalen: { n: number; bij: Map<string, Map<SoortId, number>> } | null = null;
+const PAST = 3;
+function woordenVan(): Map<string, Map<SoortId, number>> {
+  if (verhalen?.n === MELDINGEN.length) return verhalen.bij;
+  const bij = new Map<string, Map<SoortId, number>>();
+  for (const m of MELDINGEN) {
+    if (m.geen || m.rit || isKm(m) || isBijz(m)) continue;
+    const s = m.soort[0];
+    for (const w of new Set(vlak(`${m.feit.gebeurd ?? ''} ${m.opening}`).split(' '))) {
+      if (w.length < 5) continue;
+      const l = bij.get(w) ?? new Map<SoortId, number>();
+      l.set(s, (l.get(s) ?? 0) + 1);
+      bij.set(w, l);
+    }
+  }
+  for (const [w, l] of bij) if (l.size > PAST) bij.delete(w);
+  verhalen = { n: MELDINGEN.length, bij };
+  return bij;
+}
+/** De soorten waar een beller dit woord bij gebruikt. Bijvoorbeeld lantaarnpaal of hennepkwekerij. */
+function uitVerhalen(tekst: string): SoortId[] {
+  const t = vlak(tekst)
+      .split(' ')
+      .filter((w) => w.length >= 5),
+    tel = new Map<SoortId, number>();
+  if (!t.length) return [];
+  for (const [w, l] of woordenVan())
+    for (const x of t)
+      if (w === x || w.startsWith(x) || (x.startsWith(w) && x.length - w.length <= 2))
+        for (const [s, n] of l) tel.set(s, (tel.get(s) ?? 0) + n + (w === x ? 5 : 0));
+  return [...tel]
+    .sort((a, b) => b[1] - a[1])
+    .map(([s]) => s)
+    .slice(0, PAST);
+}
+function zoek(tekst: string, hoogst: number, extra: number): { l: SoortId[]; zeker: boolean } {
   const alle = vlak(tekst).split(' ').filter(Boolean),
     t = alle.filter((w) => !LEEG.has(w)),
     woorden = t.length ? t : alle;
-  if (!woorden.length) return [];
-  const l = LIJST.map((x, i) => {
-    const p = woorden.map((w) =>
-        Math.min(
-          ...x.naam.map((n, k) => past(w, n, extra) + Math.min(k, 3) * 0.1),
-          ...x.ook.map((o, k) => past(w, o, extra) + 1.5 + Math.min(k, 9) * 0.02),
+  if (!woorden.length) return { l: [], zeker: false };
+  const l = LIJST.filter((x) => soortHier(x.id))
+    .map((x, i) => {
+      const p = woorden.map((w) =>
+          Math.min(
+            ...x.naam.map((n, k) => past(w, n, extra) + Math.min(k, 3) * 0.1),
+            ...x.ook.map((o, k) => past(w, o, extra) + 1.5 + Math.min(k, 9) * 0.02),
+          ),
         ),
-      ),
-      raak = p.filter(Number.isFinite);
-    return {
-      id: x.id,
-      i,
-      gok: raak.some((q) => q >= 4),
-      mis: p.length - raak.length,
-      score: raak.reduce((a, b) => a + b, 0),
-    };
-  }).filter((x) => x.mis < woorden.length);
+        raak = p.filter(Number.isFinite);
+      return {
+        id: x.id,
+        i,
+        gok: raak.some((q) => q >= 4),
+        mis: p.length - raak.length,
+        score: raak.reduce((a, b) => a + b, 0),
+      };
+    })
+    .filter((x) => x.mis < woorden.length);
   const minst = Math.min(...l.map((x) => x.mis)),
     goed = l.filter((x) => x.mis === minst).sort((a, b) => a.score - b.score || a.i - b.i),
     best = goed[0]?.score ?? 0;
   const zeker = goed.some((x) => !x.gok);
   // Past iets goed, dan hoeven de gokken met tikfouten er niet bij.
-  return goed
-    .filter((x) => (!zeker || !x.gok) && (best >= 3 * woorden.length || x.score < best + 3))
-    .slice(0, hoogst)
-    .map((x) => x.id);
+  return {
+    zeker,
+    l: goed
+      .filter((x) => (!zeker || !x.gok) && (best >= 3 * woorden.length || x.score < best + 3))
+      .slice(0, hoogst)
+      .map((x) => x.id),
+  };
 }
 
 /* ---------- Plaatsen ---------- */
@@ -181,6 +249,7 @@ export interface Gevonden {
   /** de beste, goed voor de lijst */ lijst: Plek[];
   /** hoeveel er nog meer passen */ meer: number;
   /** het huisnummer dat iemand erbij typte */ nr?: string;
+  /** het past niet precies: een woord klopt niet of er zit een tikfout in */ half?: true;
 }
 /** Hoe mensen een ziekenhuis, bureau of ander soort plek noemen. */
 const plekOok = (p: Plek): string[] =>
@@ -227,6 +296,7 @@ export function zoekPlek(tekst: string, posten = false, hoogst = 7): Gevonden {
     woorden = t.length ? t : zonder;
   if (!woorden.length) return { lijst: [], meer: 0 };
   const cel = new Set(bureaus().map((p) => p.id)),
+    dorpen = new Set(alles().flatMap((x) => x.plaats)),
     mag = alles().filter(({ p }) => posten || p.soort !== 'post' || cel.has(p.id)),
     los = [
       woorden,
@@ -244,6 +314,9 @@ export function zoekPlek(tekst: string, posten = false, hoogst = 7): Gevonden {
             ),
           ),
           raak = n.filter(Number.isFinite);
+        // Klopt alleen de plaats, en de straat niet, dan is het niet wat iemand zoekt.
+        if (raak.length < n.length && w.every((q, i) => dorpen.has(q) || n[i] >= 3))
+          return { p: x.p, mis: w.length, score: 0 };
         return { p: x.p, mis: n.length - raak.length, score: raak.reduce((a, b) => a + b, 0) };
       })
       .filter((x) => x.mis < w.length);
@@ -270,7 +343,8 @@ export function zoekPlek(tekst: string, posten = false, hoogst = 7): Gevonden {
       lijst: goed.slice(0, hoogst).map((x) => x.p),
       meer: Math.max(0, goed.length - hoogst),
       ...(nr ? { nr } : {}),
+      ...(l.mis || best >= 3 ? { half: true as const } : {}),
     };
   }
-  return { lijst: [], meer: 0 };
+  return { lijst: [], meer: 0, ...(nr ? { nr } : {}) };
 }

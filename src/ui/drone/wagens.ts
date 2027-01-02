@@ -1,3 +1,4 @@
+import { type Soortig, type Uitvoering } from '../../spel/uitvoering';
 import * as T from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rol } from '../../spel/eenheden';
@@ -33,7 +34,14 @@ export interface Wagen {
   /** ogen van de bestuurder */ oog: T.Vector3;
   rotor?: T.Object3D[];
 }
-const TINT = { rood: '#b5121b', geel: '#f0c010', wit: '#eef0f1', blauw: '#16459c', oranje: '#e2531a' };
+const TINT = {
+  rood: '#b5121b',
+  geel: '#f0c010',
+  wit: '#eef0f1',
+  blauw: '#16459c',
+  oranje: '#e2531a',
+  groen: '#6f7f45',
+};
 
 /** Tijdens het tekenen: hier komt bij wat glimt (glas) en wat licht geeft (lampen). */
 let glans: G | null = null,
@@ -1705,9 +1713,74 @@ function achterkant(kl: string): T.CanvasTexture {
   return x;
 }
 
-export const modelVan = (rol: Rol): [Model, string?] =>
+/** Een uitvoering die er anders uitziet dan zijn soort. */
+const EIGENMODEL: Partial<Record<Uitvoering, [Model, string?]>> = {
+  HT: ['kraan'],
+  AL: ['ladder'],
+  AG: ['suv', TINT.rood],
+  OW: ['kraan'],
+  HA: ['kraan'],
+  BC: ['kraan'],
+  HO: ['suv', TINT.rood],
+  DB: ['bus', TINT.rood],
+  DI: ['auto', TINT.rood],
+  VL: ['auto', TINT.rood],
+  OL: ['suv', TINT.geel],
+  OB: ['bus', TINT.rood],
+  MO: ['motor', TINT.wit],
+  WA: ['auto', TINT.wit],
+  PB: ['bus'],
+  OA: ['auto', '#3d4650'],
+  SV: ['suv', TINT.wit],
+  AB: ['bus'],
+  AE: ['bus'],
+  BB: ['bus'],
+  BT: ['bus'],
+  TW: ['suv', TINT.wit],
+  MC: ['bus'],
+  AC: ['suv', '#43525e'],
+  AM: ['bus', '#2b343c'],
+  AO: ['auto', '#8d99a3'],
+  VA: ['bus'],
+  MA: ['suv', TINT.geel],
+  RA: ['suv', TINT.geel],
+  GG: ['ambulance'],
+  NT: ['bus', TINT.wit],
+  LN: ['suv', TINT.rood],
+  HC: ['bus', TINT.rood],
+  BL: ['heli', '#5b6b4a'],
+  UB: ['bus', TINT.rood],
+  UM: ['motor', TINT.rood],
+  UQ: ['suv', TINT.rood],
+  UH: ['bus', TINT.rood],
+  WI: ['suv', TINT.geel],
+  WM: ['motor', TINT.geel],
+  WS: ['bus', TINT.geel],
+  BV: ['bus', TINT.geel],
+  BZ: ['bus', TINT.geel],
+  RG: ['suv', TINT.oranje],
+  KV: ['suv', TINT.oranje],
+  RQ: ['motor', TINT.oranje],
+  RS: ['bus', TINT.oranje],
+  RZ: ['bus', TINT.oranje],
+  KW: ['bus', TINT.blauw],
+  SR: ['heli', TINT.wit],
+  EA: ['suv', TINT.groen],
+  EB: ['bus', TINT.groen],
+  EV: ['bus', TINT.groen],
+  EH: ['suv', TINT.groen],
+  TV: ['bus', TINT.groen],
+  ER: ['bus', TINT.groen],
+  EW: ['bus', TINT.groen],
+  VZ: ['bus', TINT.rood],
+  BK: ['kraan'],
+  LV: ['bus', TINT.rood],
+  KS: ['auto', TINT.blauw],
+};
+export const modelVan = (v: Soortig): [Model, string?] =>
+  (typeof v !== 'string' && v.type && EIGENMODEL[v.type]) ||
   (
-    ({
+    {
       NH: ['politie'],
       VK: ['politie'],
       HG: ['bus'],
@@ -1722,10 +1795,17 @@ export const modelVan = (rol: Rol): [Model, string?] =>
       ZA: ['ambulance', TINT.wit],
       MMT: ['heli'],
       OVDG: ['suv', TINT.geel],
-    }) as Record<Rol, [Model, string?]>
-  )[rol] ?? ['politie'];
-export const dienstwagen = (rol: Rol, nr: string): Wagen => {
-  const [m, kleur] = modelVan(rol);
+      ME: ['bus'],
+      AT: ['suv', TINT.wit],
+      HEP: ['heli', TINT.wit],
+      WT: ['spuit'],
+      RB: ['kraan'],
+      SB: ['spuit'],
+      GS: ['bus', TINT.rood],
+    } as Record<Rol, [Model, string?]>
+  )[typeof v === 'string' ? v : v.rol] || ['politie'];
+export const dienstwagen = (v: Soortig, nr: string): Wagen => {
+  const [m, kleur] = modelVan(v);
   return maakWagen(m, { nr: nr.replace(/^[A-Z]+\s*/, ''), kleur });
 };
 export const gewoneKleur = (n: number): string => KLEUREN[Math.abs(n) % KLEUREN.length];
@@ -1734,8 +1814,9 @@ export function flits(w: Wagen, t: number, aan: boolean): number {
   let top = 0;
   w.zwaai.forEach((m, i) => {
     const f = (t * 2.1 + (i % 2) * 0.5) % 1,
-      p = aan && (f < 0.09 || (f > 0.16 && f < 0.25)) ? 1 : 0;
-    m.emissiveIntensity = p * 5;
+      // Twee goed zichtbare pulsen per zijde, met de andere zijde ertussen.
+      p = aan ? (f < 0.18 || (f > 0.28 && f < 0.48) ? 1 : 0.06) : 0;
+    m.emissiveIntensity = p * 8;
     top = Math.max(top, p);
   });
   return top;
@@ -1840,6 +1921,6 @@ export function spiegeling(gl: T.WebGLRenderer, nacht: boolean): T.Texture {
   return r;
 }
 /** Mag dit voertuig nu in beeld, of wordt het nog opgehaald? */
-export const dienstMag = (rol: Rol): boolean => mag(modelVan(rol)[0]);
-export const laadDienst = (rollen: Rol[]): Promise<void> =>
+export const dienstMag = (v: Soortig): boolean => mag(modelVan(v)[0]);
+export const laadDienst = (rollen: Soortig[]): Promise<void> =>
   laadAutos([...rollen.map((r) => modelVan(r)[0]), 'auto', 'bestel']);

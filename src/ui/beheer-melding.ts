@@ -1,6 +1,7 @@
+import { klein } from '../spel/namen';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { DIENST, DIENSTEN, ROL, ROLDIENST, type Rol } from '../spel/eenheden';
+import { DIENST, DIENSTEN, NODIGROLLEN, nodigNaam, nodigDienst, type Nodigrol } from '../spel/eenheden';
 import {
   gebruikEigen,
   INVUL,
@@ -15,8 +16,18 @@ import {
 import { ergerVan, MAXSOORTEN, MAXSTAPPEN, naarErger, NAGEWOON } from '../spel/eigen-erger';
 import { AARD } from '../spel/gebied';
 import { euro, salaris } from '../spel/korps';
-import { soort, SOORTEN, VASTE, type Melding, type Nodig, type SoortId } from '../spel/meldingen';
-import { bijElkaar } from '../spel/nodig';
+import {
+  type Alertadvies,
+  type Griptrap,
+  soort,
+  SOORTEN,
+  VASTE,
+  type Melding,
+  type Nodig,
+  type SoortId,
+} from '../spel/meldingen';
+import { ALERTADVIES } from '../spel/omgeving';
+import { bijElkaar, hoofdrol } from '../spel/nodig';
 import { proefMelding, type Proef } from '../spel/proef';
 import { VRAGEN } from '../spel/vragen';
 import { AFD, patientenBij, type Afd } from '../spel/zorg';
@@ -28,7 +39,7 @@ import { getal, segment, ververs } from './staat';
 import { soortKeuze } from './zoekveld';
 
 /** Zelf een melding maken of aanpassen. Voor het bewaren speelt het beheer hem één keer na, zodat hij altijd goed kan aflopen. */
-type Regel = [Rol, number];
+type Regel = [Nodigrol, number];
 interface Ergervorm {
   tekst: string;
   erbij: Regel[];
@@ -36,6 +47,8 @@ interface Ergervorm {
   prio: 0 | 1 | 2;
   beller: string;
   slechter: string;
+  grip: 0 | Griptrap;
+  alert: '' | Alertadvies;
 }
 interface Vorm {
   id: string;
@@ -68,9 +81,9 @@ let v: Vorm | null = null,
   proef: Proef | { fout: string } | null = null,
   bezig = false;
 const uitNodig = (l: Nodig[]): Regel[] => {
-  const m = new Map<Rol, number>();
+  const m = new Map<Nodigrol, number>();
   for (const x of l) {
-    const r: Rol = x.rol.includes('NH') ? 'NH' : x.rol[0];
+    const r: Nodigrol = hoofdrol(x);
     m.set(r, (m.get(r) ?? 0) + x.n);
   }
   return [...m];
@@ -102,6 +115,8 @@ function vul(e: EigenMelding): Vorm {
       prio: x.prio ?? 0,
       beller: x.beller ?? '',
       slechter: x.slechter ?? '',
+      grip: x.grip ?? 0,
+      alert: x.alert ?? '',
     })),
     goed: m.goed,
     matig: m.matig,
@@ -182,6 +197,8 @@ function lees(f: Vorm): EigenMelding | { fout: string } {
                   ...(x.prio ? { prio: x.prio } : {}),
                   beller: x.beller,
                   slechter: f.pat.some((p) => p.mee) ? x.slechter : '',
+                  ...(x.grip ? { grip: x.grip } : {}),
+                  ...(x.alert ? { alert: x.alert } : {}),
                 })),
               }
             : {}),
@@ -260,14 +277,14 @@ const invoer = (
         }} />`
   }${o.uitleg ? html`<small>${o.uitleg}</small>` : nothing}</label>`;
 function voertuigen(l: Regel[], zet: (l: Regel[]) => void): TemplateResult {
-  return html`${l.map(([r, n], i) => html`<div class="rolrij"><span>${ROL[r]}</span><button class="knop" aria-label="Eén ${ROL[r]} minder" @click=${() => zet(n > 1 ? l.map((x, j) => (j === i ? [r, n - 1] : x)) : l.filter((_, j) => j !== i))}>−</button><b>${n}</b><button class="knop" aria-label="Eén ${ROL[r]} meer" ?disabled=${n >= 4} @click=${() => zet(l.map((x, j) => (j === i ? [r, n + 1] : x)))}>+</button></div>`)}<select aria-label="Voeg een voertuig toe" @change=${(
+  return html`${l.map(([r, n], i) => html`<div class="rolrij"><span>${nodigNaam(r)}</span><button class="knop" aria-label="Eén ${nodigNaam(r)} minder" @click=${() => zet(n > 1 ? l.map((x, j) => (j === i ? [r, n - 1] : x)) : l.filter((_, j) => j !== i))}>−</button><b>${n}</b><button class="knop" aria-label="Eén ${nodigNaam(r)} meer" ?disabled=${n >= 4} @click=${() => zet(l.map((x, j) => (j === i ? [r, n + 1] : x)))}>+</button></div>`)}<select aria-label="Voeg een voertuig toe" @change=${(
     e: Event,
   ) => {
     const s = e.target as HTMLSelectElement,
-      r = s.value as Rol;
+      r = s.value as Nodigrol;
     s.value = '';
     if (r) zet([...l, [r, 1]]);
-  }}><option value="">Voeg een voertuig toe</option>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${(Object.keys(ROL) as Rol[]).filter((r) => ROLDIENST[r] === d && !l.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${ROL[r]}</option>`)}</optgroup>`)}</select>`;
+  }}><option value="">Voeg een voertuig toe</option>${DIENSTEN.map((d) => html`<optgroup label=${DIENST[d]}>${NODIGROLLEN.filter((r) => nodigDienst(r) === d && !l.some((x) => x[0] === r)).map((r) => html`<option value=${r}>${nodigNaam(r)}</option>`)}</optgroup>`)}</select>`;
 }
 const TERREIN: [string, string][] = [
   ['', 'Een gewone straat'],
@@ -279,7 +296,7 @@ function voorstelMist(f: Vorm): string {
   const heeft = new Map(SOORTEN[f.soort].inzet as unknown as Regel[]),
     mist = f.nodig.filter(([r, n]) => (heeft.get(r) ?? 0) < n);
   return mist.length
-    ? `De knop Voorstel stuurt bij deze soort niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${ROL[r].toLowerCase()}`).join(' en ')}. De speler moet daar zelf aan denken.`
+    ? `Bij deze soort hoort standaard niet genoeg: er mist ${mist.map(([r, n]) => `${n - (heeft.get(r) ?? 0)} keer ${klein(nodigNaam(r))}`).join(' en ')}. De speler moet daar zelf aan denken.`
     : '';
 }
 /** Hoe de melding erger wordt: per stap wat er gebeurt en welke eenheden erbij komen. */
@@ -325,7 +342,7 @@ function ergerdeel(f: Vorm, zet: (k: string, g: () => void) => () => void): Temp
         })(),
       )}${x.erbij.length > MAXSOORTEN ? html`<p class="hintje">Kies hooguit ${MAXSOORTEN} soorten voertuigen per stap.</p>` : nothing}${
         genoeg
-          ? html`<p class="hintje">De knop Voorstel stuurt dit bij deze soort al meteen mee. De speler merkt deze stap dan bijna nooit.</p>`
+          ? html`<p class="hintje">Dit hoort bij deze soort al bij de standaardinzet. De speler merkt deze stap dan bijna nooit.</p>`
           : nothing
       }<p class="samen">Samen zijn er dan nodig:</p>${wagens(samen)}</div>
       <div class="tweevak">${invoer(
@@ -342,6 +359,15 @@ function ergerdeel(f: Vorm, zet: (k: string, g: () => void) => () => void): Temp
               })()}><option value="0" ?selected=${!x.prio || x.prio >= voor}>Nee, blijft prioriteit ${voor}</option>${([2, 1] as const).filter((p) => p < voor).map((p) => html`<option value=${p} ?selected=${x.prio === p}>Ja, wordt prioriteit ${p}</option>`)}</select></label>`
           : nothing
       }</div>
+      <div class="tweevak"><label class="naamveld">Vraagt de eenheid om GRIP?<select @change=${(e: Event) =>
+        zet('erger', () => {
+          x.grip = Number((e.target as HTMLSelectElement).value) as 0 | Griptrap;
+        })()}><option value="0" ?selected=${!x.grip}>Nee</option>${([1, 2, 3] as const).map((n) => html`<option value=${n} ?selected=${x.grip === n}>GRIP ${n}</option>`)}</select></label><label class="naamveld">Vraagt de eenheid om een NL-Alert?<select @change=${(
+        e: Event,
+      ) =>
+        zet('erger', () => {
+          x.alert = (e.target as HTMLSelectElement).value as '' | Alertadvies;
+        })()}><option value="" ?selected=${!x.alert}>Nee</option>${(Object.keys(ALERTADVIES) as Alertadvies[]).map((k) => html`<option value=${k} ?selected=${x.alert === k}>${ALERTADVIES[k].naam}</option>`)}</select></label></div>
       ${
         f.pat.some((p) => p.mee)
           ? invoer(
@@ -366,7 +392,10 @@ function ergerdeel(f: Vorm, zet: (k: string, g: () => void) => () => void): Temp
   })}<div class="blok"><button class="knop links" ?disabled=${f.erger.length >= MAXSTAPPEN} @click=${zet(
     'erger',
     () => {
-      f.erger = [...f.erger, { tekst: '', erbij: [], na: minuten(NAGEWOON), prio: 0, beller: '', slechter: '' }];
+      f.erger = [
+        ...f.erger,
+        { tekst: '', erbij: [], na: minuten(NAGEWOON), prio: 0, beller: '', slechter: '', grip: 0, alert: '' },
+      ];
     },
   )}>${ic.plus} ${f.erger.length ? 'Nog een stap erbij' : 'Laat hem erger worden'}</button></div></section>`;
 }
@@ -656,7 +685,7 @@ export function meldingvorm(): TemplateResult {
               void regel({ d: 'meldingweg', id: f.id }).then((ok) => {
                 if (ok) stop();
               }),
-          )}>${zeker('mweg') ? 'Zeker?' : nieuw ? 'Verwijder' : 'Zet terug naar gewoon'}</button>`
+          )}>${zeker('mweg') ? 'Zeker?' : nieuw ? 'Verwijder' : 'Zet terug naar standaard'}</button>`
         : nothing
     }</div>`;
 }

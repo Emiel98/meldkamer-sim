@@ -1,8 +1,9 @@
 /** De klok, het toeval en het opzoeken van wat er in een dienst staat. */
-import { type Eenheid, ROLDIENST } from '../eenheden';
+import { type Eenheid, vast } from '../eenheden';
+import { groepVan, nodigGroep } from '../groep';
 import { melding, type Melding, type Waar, waarVan } from '../meldingen';
 import { TAKEN, type Taak as Werk } from '../taken';
-import type { Gesprek, Incident, Porto, Spel, Zaak } from './types';
+import type { Gesprek, Incident, Opdracht, Porto, Spel, Zaak } from './types';
 
 export const START = 20 * 3600 + 30 * 60;
 
@@ -75,14 +76,27 @@ export const incidentNu = (s: Spel, wie = EERST): Incident | undefined => {
   return a ? s.incidenten.find((i) => i.id === a) : undefined;
 };
 
-/** Wat deze speler doet. Wat niemand doet, komt bij de leider, zodat er nooit iets blijft liggen. */
+/** Wat deze speler doet. Wat niemand doet, komt bij de leider, zodat er nooit iets blijft liggen. De marechaussee gaat dan mee met de politie. */
 export const takenVan = (s: Spel, wie = EERST): Werk[] => {
   const p = s.plekken[wie],
     eigen = p?.taken ?? TAKEN;
-  if (!p?.leider || eigen.length === TAKEN.length) return eigen;
-  const bezet = new Set(Object.values(s.plekken).flatMap((x) => x.taken ?? TAKEN));
-  return TAKEN.filter((t) => eigen.includes(t) || !bezet.has(t));
+  if (eigen.length === TAKEN.length) return eigen;
+  const bezet = new Set(Object.values(s.plekken).flatMap((x) => x.taken ?? TAKEN)),
+    doet = (t: Werk): boolean => eigen.includes(t) || (!!p?.leider && t !== 'km' && !bezet.has(t));
+  return TAKEN.filter((t) => doet(t) || (t === 'km' && !bezet.has('km') && doet('po')));
 };
+/** Stuurt een ander de marechaussee aan, dan kiest de politie alleen uit eigen voertuigen, en andersom. */
+export const vlootVoor = (s: Spel, wie = EERST): Spel => {
+  const t = takenVan(s, wie);
+  return t.includes('po') === t.includes('km')
+    ? s
+    : { ...s, eenheden: s.eenheden.filter((e) => groepVan(vast(e.id)) !== (t.includes('po') ? 'km' : 'po')) };
+};
+
+/** Hiermee verandert wat een eenheid doet. Een vraag aan een eenheid van een ander mag altijd. */
+export const STUREND: Opdracht[] = ['omkeren', 'volgrit', 'post', 'terugzet', 'uit', 'in'];
+/** Mag deze speler dit voertuig sturen? Bij samen spelen stuurt ieder alleen de voertuigen van zijn eigen taak. */
+export const stuurt = (s: Spel, wie: string, eid: string): boolean => takenVan(s, wie).includes(groepVan(vast(eid)));
 
 /** De namen van wie dit doet. */
 export const wieDoet = (s: Spel, t: Werk): string[] =>
@@ -90,9 +104,17 @@ export const wieDoet = (s: Spel, t: Werk): string[] =>
     .filter(([k]) => takenVan(s, k).includes(t))
     .map(([, p]) => p.naam || 'Collega');
 
-/** Een vraag om een ander voertuig is ook voor wie dat voertuig stuurt. */
-export const portoVoor = (p: Pick<Porto, 'dienst' | 'rol' | 'soort'>, t: Werk[]): boolean =>
-  t.includes(p.dienst) || (!!p.rol && t.includes(ROLDIENST[p.rol[0]]));
+/** Kan wie deze taken heeft iets sturen van wat er wordt gevraagd? */
+export const kanSturen = (p: Pick<Porto, 'rol' | 'hulp'>, t: Werk[]): boolean =>
+  !!p.rol &&
+  [p.rol, ...(p.hulp ?? []).map((x) => x.rol)].some((r) => {
+    const g = nodigGroep(r[0]);
+    // De marechaussee mag ook politiewerk doen, dus ziet ze een vraag om politie. Andersom niet.
+    return t.includes(g) || (r.includes('NH') && t.includes('km'));
+  });
+/** Een vraag om een ander voertuig is ook voor wie dat voertuig stuurt, ook als er om meer diensten tegelijk wordt gevraagd. */
+export const portoVoor = (p: Pick<Porto, 'eenheid' | 'rol' | 'hulp'>, t: Werk[]): boolean =>
+  t.includes(groepVan(vast(p.eenheid))) || kanSturen(p, t);
 
 export const eenheid = (s: Spel, eid: string): Eenheid => s.eenheden.find((e) => e.id === eid)!;
 

@@ -13,6 +13,7 @@ import { STANDAARD } from '../spel/kamer';
 import { zetRegels as zet_, type Regels } from '../spel/regels';
 import { gebruikEigen } from '../spel/eigen';
 import { klok, type Spel } from '../spel/sim';
+import { muntenOud } from './munten';
 import { premiumblok } from './premium';
 import {
   ACCOUNT,
@@ -43,7 +44,6 @@ import {
   knop,
   link,
   melding,
-  oog,
   open,
   sleutel,
   SYNC,
@@ -61,7 +61,7 @@ export interface Bewaarde extends Spel {
 }
 
 /* ---------- Gegevens gelijk houden ---------- */
-const DEEL = ['layout', 'hulp', 'lengte', 'vaart', 'zorg', 'kamer', 'donker', 'kleuren', 'toetsen', 'gehaald'] as const;
+const DEEL = ['layout', 'hulp', 'vaart', 'zorg', 'donker', 'kleuren', 'wagenkleur', 'toetsen', 'gehaald'] as const;
 const deelVan = (): Record<string, unknown> => Object.fromEntries(DEEL.map((k) => [k, keur[k]]));
 export const mijnBoek = (): Dienstcijfer[] => keurBoek(lees(BOEK, { lijst: [] as Dienstcijfer[] }).lijst);
 const vuil = (): boolean => lees(SYNC, { keur: false }).keur;
@@ -150,6 +150,7 @@ export async function haalAccount(): Promise<void> {
 /** Prijzen, acties en mededelingen van de beheerder. Tijdens een dienst haalt het spel ze af en toe op. */
 export async function ververRegels(ookKorps = false, v = 0): Promise<void> {
   if (!ACCOUNT) return;
+  muntenOud();
   try {
     if (ookKorps) {
       const a = await vraag<AccountInfo>(`/api/account?v=${v}`);
@@ -158,6 +159,7 @@ export async function ververRegels(ookKorps = false, v = 0): Promise<void> {
         acc.info.regels = a.regels;
         acc.info.waarschuwing = a.waarschuwing;
         acc.info.premium = a.premium;
+        acc.info.avond = a.avond;
       }
       zetRegels(a.regels);
     } else {
@@ -169,6 +171,20 @@ export async function ververRegels(ookKorps = false, v = 0): Promise<void> {
   } catch {
     /* volgende keer beter */
   }
+}
+let premiumOp = 0;
+/** Haalt je einddatum opnieuw op zolang die op het scherm staat: de beheerder kan hem net veranderd hebben. */
+export function ververPremium(): void {
+  if (!ACCOUNT || !acc.info || Date.now() - premiumOp < 60_000) return;
+  premiumOp = Date.now();
+  void vraag<AccountInfo>('/api/account')
+    .then((a) => {
+      if (acc.info) acc.info.premium = a.premium;
+      ververs();
+    })
+    .catch(() => {
+      /* volgende keer beter */
+    });
 }
 let keurKlok = 0;
 async function stuurKeur(): Promise<void> {
@@ -407,24 +423,24 @@ function vorm(v: Exclude<Vorm, ''>): [string, TemplateResult] {
     case 'wachtwoord':
       return [
         'Wijzig je wachtwoord',
-        html`<form class="account" @submit=${beveilig}><input class="wis" name="gebruiker" autocomplete="username" tabindex="-1" aria-hidden="true" .value=${ACCOUNT} readonly />${veld('Huidig wachtwoord', 'ww', 'current-password')}${veld('Nieuw wachtwoord', 'nieuw', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${oog()}${melding()}<div class="opdrachten">${knop('Wijzig wachtwoord')}${terug}</div></form>`,
+        html`<form class="account" @submit=${beveilig}><input class="wis" name="gebruiker" autocomplete="username" tabindex="-1" aria-hidden="true" .value=${ACCOUNT} readonly />${veld('Huidig wachtwoord', 'ww', 'current-password')}${veld('Nieuw wachtwoord', 'nieuw', 'new-password', `Minstens ${MINWACHTWOORD} tekens`)}${melding()}<div class="opdrachten">${knop('Wijzig wachtwoord')}${terug}</div></form>`,
       ];
     case 'nieuwecode':
       return [
         'Nieuwe herstelcode',
-        html`<form class="account" @submit=${beveilig}><p>Je oude herstelcode werkt daarna niet meer.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Maak een nieuwe code')}${terug}</div></form>`,
+        html`<form class="account" @submit=${beveilig}><p>Je oude herstelcode werkt daarna niet meer.</p>${veld('Wachtwoord', 'ww', 'current-password')}${melding()}<div class="opdrachten">${knop('Maak een nieuwe code')}${terug}</div></form>`,
       ];
     case 'wis':
       return [
         'Verwijder je account',
-        html`<form class="account" @submit=${beveilig}><p>Je korps, geld, cijfers, instellingen, lopende dienst en eigen meldkamers worden voorgoed verwijderd. Dit kan niet worden teruggedraaid.</p>${veld('Wachtwoord', 'ww', 'current-password')}${oog()}${melding()}<div class="opdrachten">${knop('Verwijder voorgoed', 'rood')}${terug}</div></form>`,
+        html`<form class="account" @submit=${beveilig}><p>Je korps, geld, cijfers, instellingen en lopende dienst worden voorgoed verwijderd. Dit kan niet worden teruggedraaid.</p>${veld('Wachtwoord', 'ww', 'current-password')}${melding()}<div class="opdrachten">${knop('Verwijder voorgoed', 'rood')}${terug}</div></form>`,
       ];
     default: {
       const s = samenvatting(mijnBoek());
       return [
         `Account van ${ACCOUNT}`,
         html`${melding()}${s.diensten ? html`<div class="stand"><div><b>${s.diensten}</b><small>${s.diensten === 1 ? 'dienst' : 'diensten'}</small></div><div><b>${s.meldingen}</b><small>${s.meldingen === 1 ? 'melding' : 'meldingen'}</small></div><div><b>${getal(s.gem)}</b><small>gemiddeld</small></div><div><b>${getal(s.beste)}</b><small>beste dienst</small></div></div>` : html`<p>Na je eerste dienst staan hier je cijfers.</p>`}
-      ${pinblok()}${premiumblok()}<div class="lijstknoppen">${link('Wijzig wachtwoord', 'wachtwoord')}${link('Nieuwe herstelcode', 'nieuwecode')}<a class="knop" href="/meldkamers">Eigen meldkamers</a><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(false)}>Log uit</button><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(true)}>Log uit op alle toestellen</button>${link('Verwijder account', 'wis')}</div>`,
+      ${pinblok()}${premiumblok()}<div class="lijstknoppen">${link('Wijzig wachtwoord', 'wachtwoord')}${link('Nieuwe herstelcode', 'nieuwecode')}<button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(false)}>Log uit</button><button class="knop" ?disabled=${acc.bezig} @click=${() => logUit(true)}>Log uit op alle toestellen</button>${link('Verwijder account', 'wis')}</div>`,
       ];
     }
   }
@@ -444,12 +460,12 @@ if (HOOFD)
     if (ACCOUNT && acc.info && !st.s && !acc.vorm && document.visibilityState === 'visible') void ververRegels(true);
   }, 60_000);
 export const pinTekst = (p: string): string => p.replace(/^(\d{3})(\d{3})$/, '$1 $2');
-/** De service-pin van deze speler. Zonder die pin kan geen beheerder meekijken. */
+/** De service-pin van deze speler, om een beheerder zichtbaar te laten meekijken. */
 let pinZeker = false;
 export function pinblok(): TemplateResult | typeof nothing {
   const p = acc.info?.pin;
   if (!p) return nothing;
-  return html`<div class="pinblok"><div><small>Jouw service-pin</small><b class="pin">${pinTekst(p)}</b></div><p class="klein">Een beheerder kan pas met je meekijken als jij deze pin doorgeeft. Met een nieuwe pin stopt dat weer.</p><button class="knop ${pinZeker ? 'aan' : ''}" ?disabled=${acc.bezig} @click=${() => {
+  return html`<div class="pinblok"><div><small>Jouw service-pin</small><b class="pin">${pinTekst(p)}</b></div><p class="klein">Heb je hulp nodig, geef deze pin dan aan een beheerder. Hij kijkt dan met je mee en jij ziet dat. Elke pin werkt één keer; met een nieuwe pin stopt het meekijken. Een beheerder kan ook zonder pin meekijken, bijvoorbeeld bij misbruik. Dat zie je niet.</p><button class="knop ${pinZeker ? 'aan' : ''}" ?disabled=${acc.bezig} @click=${() => {
     if (!pinZeker) {
       pinZeker = true;
       setTimeout(() => {
@@ -463,7 +479,7 @@ export function pinblok(): TemplateResult | typeof nothing {
     void doe(async () => {
       const r = await vraag<{ pin: string }>('/api/account/pin', {});
       if (acc.info) acc.info.pin = r.pin;
-      acc.gelukt = 'Je hebt een nieuwe service-pin. Niemand kijkt nu nog mee.';
+      acc.gelukt = 'Je hebt een nieuwe service-pin. Wie met de oude meekeek, is gestopt.';
     });
   }}>${pinZeker ? 'Oude pin vervalt. Doorgaan?' : 'Maak een nieuwe pin'}</button></div>`;
 }

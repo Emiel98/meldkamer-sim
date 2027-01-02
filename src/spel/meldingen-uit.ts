@@ -768,7 +768,7 @@ export const REEKSUIT: Melding[] = [
       letsel: 'Haar voet wijst de verkeerde kant op. Geen bloed.',
       leeftijd: 'Achtentwintig.',
       klachten: 'Ze heeft wijn gedronken. Vier glazen of zo.',
-      nietbewegen: 'Ze zit op de onderste tree. Niemand komt eraan.',
+      nietbewegen: 'Ze zit op de onderste tree. Ik zorg dat niemand haar voet aanraakt.',
       opvang: 'De portier wacht op jullie.',
       waarmee: 'Naast haar op de trap.',
       aantal: 'Alleen zij.',

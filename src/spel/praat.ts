@@ -46,8 +46,15 @@ export function vragenUit(t: string, weet: (id: string) => boolean = () => false
         }),
       ),
     ].filter((id) => vraag(id));
-  const goed = zoek(plat(t));
-  return (goed.length ? goed : zoek(verbeter(t))).slice(0, 3);
+  // Herstel typefouten per deelvraag, ook als een andere deelvraag al herkenbaar was.
+  return [
+    ...new Set(
+      deelIn(plat(t)).flatMap((d) => {
+        const goed = zoek(d);
+        return goed.length ? goed : zoek(verbeter(d));
+      }),
+    ),
+  ].slice(0, 3);
 }
 export type Gewoonweg = 'groet' | 'herhaal' | 'dank' | 'dag' | 'grof' | 'ja';
 /** Zinnen die geen vraag over de melding zijn. */
@@ -113,13 +120,29 @@ export const NIETBEGREPEN: Zinnen = {
 };
 export const GEWOONWEG: Record<Exclude<Gewoonweg, 'herhaal'>, Zinnen> = {
   groet: {
-    paniek: ['Hallo? Ik heb hulp nodig, nu!'],
-    bang: ['Hallo, kunt u mij helpen?'],
-    boos: ['Ja, hallo. Komt er nog iemand?'],
-    kalm: ['Goedendag, ik heb hulp nodig.'],
-    fluister: ['Hallo. Ik moet zacht praten.'],
-    verward: ['O, hallo. Ben ik goed verbonden?'],
-    gehaast: ['Ja, hallo, ik heb haast.'],
+    paniek: [
+      'Hallo? Ik heb hulp nodig, nu!',
+      'Hallo, hoort u mij? Ik weet niet wat ik moet doen.',
+      'Ik ben er nog, kunt u mij helpen?',
+    ],
+    bang: [
+      'Hallo, kunt u mij helpen?',
+      'Ik vind dit heel eng. Kunt u aan de lijn blijven?',
+      'Ik weet niet goed waar ik moet beginnen.',
+    ],
+    boos: ['Ja, hallo. Komt er nog iemand?', 'Hallo, ik wil graag uitleggen wat er is gebeurd.'],
+    kalm: [
+      'Goedendag, ik heb hulp nodig.',
+      'Hallo, ik wil graag iets melden.',
+      'Goedendag, ik zal proberen uit te leggen wat er aan de hand is.',
+    ],
+    fluister: ['Hallo. Ik moet zacht praten.', 'Kunt u mij verstaan? Ik kan niet hard praten.'],
+    verward: [
+      'O, hallo. Ben ik goed verbonden?',
+      'Even denken, ik weet niet goed hoe ik dit moet uitleggen.',
+      'Hallo? Kunt u mij helpen?',
+    ],
+    gehaast: ['Ja, hallo, ik heb haast.', 'Hallo, ik zal het zo duidelijk mogelijk vertellen.'],
   },
   dank: {
     paniek: ['Ja, ja, maar komt er iemand?'],
@@ -150,16 +173,21 @@ export const GEWOONWEG: Record<Exclude<Gewoonweg, 'herhaal'>, Zinnen> = {
   },
   ja: {
     paniek: ['Komt er iemand?'],
-    bang: ['Wat moet ik doen?'],
+    bang: ['Wat moet ik doen?', 'Ik luister. Wat wilt u nog weten?'],
     boos: ['En nu?'],
-    kalm: ['Wat wilt u nog weten?'],
+    kalm: ['Wat wilt u nog weten?', 'Ik luister, vraagt u maar.'],
     fluister: ['En nu?'],
-    verward: ['Ja. Wat nu?'],
+    verward: ['Ja. Wat nu?', 'Ik probeer het te volgen. Wat wilt u weten?'],
     gehaast: ['Verder nog iets?'],
   },
 };
 /** Zinnen zonder inhoud. Vraagt de speler om te herhalen, dan slaat de beller die over. */
-export const NIETS = new Set([NIETBEGREPEN, ...Object.values(GEWOONWEG)].flatMap((z) => Object.values(z).flat()));
+export const NIETS = new Set([
+  ...[NIETBEGREPEN, ...Object.values(GEWOONWEG)].flatMap((z) => Object.values(z).flat()),
+  'Ik probeer rustig te blijven. Ik luister naar u.',
+  'Ik luister nog steeds. Wat wilt u weten?',
+  'Begrepen. Ik luister naar u.',
+]);
 /** Wat een eenheid zegt op tekst die geen bekende vraag is. `feiten` zijn dingen die zij weten. */
 export function zegtEenheid(t: string, feiten: string[], k: number): string {
   const s = plat(t),
@@ -172,16 +200,21 @@ export function zegtEenheid(t: string, feiten: string[], k: number): string {
   if (/dank|bedankt|goed (gedaan|werk|bezig)|netjes|knap|topper/.test(s))
     return kies(['Dank je wel.', 'Graag gedaan.', 'Doen wij het voor.']);
   if (/^(hallo|hoi|hey|goede(morgen|middag|avond|nacht)|dag)\b/.test(s))
-    return kies(['Hallo, zeg het maar.', 'Goedendag, wij luisteren.']);
+    return kies(['Meldkamer, zeg het maar.', 'Meldkamer, wij luisteren.']);
   if (/koffie|thee|pauze|eten|lunch|patat|frikandel/.test(s))
     return kies(['Klinkt goed, zodra het rustig is.', 'Daar hebben wij wel zin in.', 'Zet het maar vast klaar.']);
   if (/succes|sterkte|rustig aan|werkze/.test(s)) return kies(['Dank je, jij ook.', 'Komt goed.']);
-  const f = pastBij(
-    t,
-    feiten.map((x) => [x, x]),
-  );
+  // Een algemene oproep of bevestiging is geen verzoek om incidentinformatie.
+  if (/\b(zeg(t)? (u )?(het )?maar|meldkamer luistert|kom maar door|ga uw gang)\b/.test(s))
+    return 'Meldkamer, wij luisteren.';
+  const f = vraagt
+    ? pastBij(
+        t,
+        feiten.map((x) => [x, x]),
+      )
+    : undefined;
   if (f) return f;
   return vraagt
     ? kies(['Dat weten wij nu niet.', 'Daar kunnen wij niets over zeggen.', 'Dat is ons niet bekend.'])
-    : kies(['Begrepen.', 'Dat is duidelijk.', 'Wij nemen het mee.']);
+    : kies(['Begrepen, meldkamer.', 'Ontvangen, meldkamer.', 'Bericht ontvangen.']);
 }

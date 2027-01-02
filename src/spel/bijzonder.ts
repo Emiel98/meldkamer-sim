@@ -1,7 +1,14 @@
-import { type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
-import { adressen, afstandM, plek, plekNaam, type LL } from './gebied';
+import type { Vakles } from './opleiding';
+import { chauffeurMaal } from './vakles';
+import { heeftRol, opTerrein, type Soortig } from './uitvoering';
+import { isBus, rollenVan } from './meenemen';
+import { rechtuit, type Eenheid, type Rit, type Rol, type Vast, vast } from './eenheden';
+import { adressen, afstandM, kentPlek, plek, plekNaam, type LL } from './gebied';
 import { gebruik } from './kamer';
-import { wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
+import { burgertip, wortel, type Melding, type Nodig, type SoortId, type Weertype } from './meldingen';
+import { ALERTADVIES } from './omgeving';
+import { plus } from './regels';
+import { haltes } from './ronde';
 import { duur as ritDuur, opRit, type Routes } from './route';
 import {
   eenheid,
@@ -34,9 +41,27 @@ export interface Weer {
   regen: number;
   tekst: string;
 }
-const WEERMAAL: Record<Weertype | '', number> = { '': 1, droog: 1, regen: 1.06, storm: 1.1, mist: 1.18, glad: 1.35 };
-/** Hoeveel langer een rit duurt: de instelling van de speler, en gladheid, mist, regen of storm. */
-export const rijMaal = (s: Spel): number => (s.opties.rijtijd / 100) * WEERMAAL[s.weer?.soort ?? ''];
+/** Welke instelling bij dit weer hoort. Bij droog weer is er geen. */
+const WEERRIT: Record<Weertype | '', 'rijRegen' | 'rijStorm' | 'rijMist' | 'rijGlad' | null> = {
+  '': null,
+  droog: null,
+  regen: 'rijRegen',
+  storm: 'rijStorm',
+  mist: 'rijMist',
+  glad: 'rijGlad',
+};
+/** Hoeveel langer een rit duurt: de instelling van de speler, het weer, en korter met een geoefend chauffeur. */
+export const rijMaal = (s: Spel, v?: Soortig & { kan?: Vakles[] }): number => {
+  const p = plus(),
+    w = WEERRIT[s.weer?.soort ?? ''],
+    weer = w ? p[w] / 100 : 1;
+  return (
+    (s.opties.rijtijd / 100) *
+    (p.rijTijd / 100) *
+    (v && opTerrein(v) ? 1 + (weer - 1) / 2 : weer) *
+    (v ? chauffeurMaal(v) : 1)
+  );
+};
 export const WEERTEKST: Record<Weertype | '', string> = {
   '': '',
   droog: 'Droog en warm: meer kans op natuurbrand',
@@ -124,7 +149,7 @@ export function keurWeer(x: unknown): Weer | null {
   return w &&
     typeof w === 'object' &&
     typeof w.soort === 'string' &&
-    Object.hasOwn(WEERMAAL, w.soort) &&
+    Object.hasOwn(WEERRIT, w.soort) &&
     g(w.temp, -40, 50) &&
     g(w.wind, 0, 250) &&
     g(w.regen, 0, 200) &&
@@ -158,7 +183,7 @@ export function extraDruk(s: Spel, cat: string, t?: number): number {
 }
 /** Past deze melding bij de avond en het weer van nu? */
 export const kanNu = (s: Spel, m: Melding): boolean =>
-  !m.uit && !m.lastig && (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
+  !m.uit && !m.lastig && !m.na && (!m.feest || m.feest === s.feest) && (!m.weer || m.weer === s.weer?.soort);
 /** Oud en nieuw loopt vanzelf van 31 december, zes uur 's avonds, tot nieuwjaarsochtend zes uur. */
 export const isOudNieuw = (d: Date): boolean =>
   (d.getMonth() === 11 && d.getDate() === 31 && d.getHours() >= 18) ||
@@ -282,16 +307,19 @@ export function groei(
   }
   return false;
 }
-const beantwoord = (s: Spel, i: Incident, soort: string): void => {
-  for (const p of s.porto) if (p.incident === i.id && p.soort === soort) p.antwoord ??= s.tijd;
+/** `tot` is hoe ver er is opgeschaald: vroeg een eenheid om meer, dan blijft die vraag staan. */
+const beantwoord = (s: Spel, i: Incident, soort: string, tot = 9): void => {
+  const klaar = (q: { soort?: string; incident?: string; x?: number }): boolean =>
+    q.soort === soort && q.incident === i.id && (q.x ?? 1) <= tot;
+  for (const p of s.porto) if (klaar(p)) p.antwoord ??= s.tijd;
   for (const e of s.eenheden)
-    if (e.sa?.some((q) => q.soort === soort && q.incident === i.id)) {
-      e.sa = e.sa.filter((q) => !(q.soort === soort && q.incident === i.id));
+    if (e.sa?.some(klaar)) {
+      e.sa = e.sa.filter((q) => !klaar(q));
       if (!e.sa.length) e.sa = undefined;
     }
 };
 const erBij = (s: Spel, i: Incident): Eenheid | undefined =>
-  i.eenheden.map((x) => eenheid(s, x)).find((e) => e.status === 'TP');
+  i.eenheden.map((x) => eenheid(s, x)).find((e) => e.status === 'TP' && !i.niets?.includes(e.id));
 /** Zet het incident een maat groter en zoekt meteen wie er nog bij moet. */
 export function schaalOp(s: Spel, r: Routes, i: Incident, x: number, wie: string): void {
   if (i.status !== 'open' || !i.plek || x < 1 || x > 3 || x <= (i.schaal ?? 0)) return;
@@ -306,7 +334,7 @@ export function schaalOp(s: Spel, r: Routes, i: Incident, x: number, wie: string
     i.compleet = i.klaarOp = undefined;
     i.laatsteVraag = s.tijd;
   }
-  const komt = [...i.eenheden, ...i.keuze].map((q) => vast(q).rol);
+  const komt = [...i.eenheden, ...i.keuze].flatMap((q) => rollenVan(vast(q)));
   for (const q of tekort(l, komt))
     for (let k = 0; k < q.n; k++) {
       const v = voorstel({ ...s, eenheden: s.eenheden.filter((e) => !i.keuze.includes(e.id)) }, i, r, q.rol)[0];
@@ -322,16 +350,16 @@ export function gripOp(s: Spel, i: Incident, x: number, wie: string): void {
   if (i.status !== 'open' || !(x in GRIP) || x <= (i.grip ?? 0)) return;
   i.grip = x;
   noteer(s, i, wieNr(wie), `GRIP ${x} afgekondigd`);
-  beantwoord(s, i, 'grip');
+  beantwoord(s, i, 'grip', x);
   const z = s.zaken[i.zaak];
-  if (z.groot?.grip !== undefined) {
+  if (z.groot?.grip !== undefined || z.breed?.trap) {
     const l = GRIPROL.filter((q) => kanRol([q])).map((q) => ({ rol: [q], n: 1 }));
     z.extra.push(...l);
     for (const q of tekort(
       l,
-      [...i.eenheden, ...i.keuze].map((y) => vast(y).rol),
+      [...i.eenheden, ...i.keuze].flatMap((y) => rollenVan(vast(y))),
     )) {
-      const v = s.eenheden.find((e) => vast(e.id).rol === q.rol[0] && vrij(e));
+      const v = s.eenheden.find((e) => heeftRol(vast(e.id), q.rol) && vrij(e));
       if (v) i.keuze.push(v.id);
     }
     i.compleet = i.klaarOp = undefined;
@@ -356,7 +384,7 @@ export function waarschuw(s: Spel, i: Incident, soort: 'burgernet' | 'nl', wie: 
       s,
       i,
       wieNr(wie),
-      `NL-Alert verstuurd: ${waar.straat} in ${waar.plaats}, blijf uit de rook, sluit ramen en deuren en zet de ventilatie uit`,
+      `NL-Alert verstuurd: ${waar.straat} in ${waar.plaats}, ${ALERTADVIES[z.breed?.advies ?? 'rook'].tekst}`,
     );
     beantwoord(s, i, 'alert');
     return;
@@ -376,7 +404,7 @@ export function burgerhulp(s: Spel, i: Incident, wie: string): void {
 export function stapOmgeving(s: Spel, i: Incident, z: Zaak, m: Melding, goed: boolean): void {
   const b = z.burgernet;
   if (b && !b.uit && s.tijd >= b.op) {
-    const raak = goed && !!m.tip && b.weet && kans(s) < 0.75;
+    const raak = goed && burgertip(m) && b.weet && kans(s) < 0.75;
     b.uit = raak ? 'tip' : 'niets';
     const l = adressen().filter((p) => i.plek && p.id !== i.plek && afstandM(p.ll, plek(i.plek).ll) < 3500),
       p = l[Math.floor(kans(s) * l.length)];
@@ -414,7 +442,7 @@ export function stapOmgeving(s: Spel, i: Incident, z: Zaak, m: Melding, goed: bo
 /* ---------- Verzamelplek ---------- */
 /** Eenheden wachten hier tot jij ze laat doorrijden, bijvoorbeeld omdat het nog niet veilig is. */
 export function verzamel(s: Spel, r: Routes, i: Incident, wie: string): void {
-  if (i.status !== 'open' || !i.plek || i.ugs) return;
+  if (i.status !== 'open' || !i.plek || i.ugs || plek(i.plek).aard === 'zee') return;
   const hier = plek(i.plek),
     l = adressen()
       .filter((p) => p.id !== hier.id && !/^[AN]\d/.test(p.straat))
@@ -425,7 +453,7 @@ export function verzamel(s: Spel, r: Routes, i: Incident, wie: string): void {
   i.ugs = p.id;
   noteer(s, i, wieNr(wie), `Verzamelplek: ${p.straat} in ${p.plaats}`);
   for (const e of i.eenheden.map((x) => eenheid(s, x)))
-    if (e.status === 'AR' && vast(e.id).dienst !== 'po') {
+    if (e.status === 'AR' && vast(e.id).dienst !== 'po' && !rechtuit(vast(e.id))) {
       vertrek(s, r, e, p.id, i.prio ?? 2);
       zend(s, e, { tekst: `Begrepen, wij wachten bij de ${p.straat}.`, af: true, incident: i.id }, 2);
     }
@@ -476,11 +504,30 @@ export const SURVROLLEN: Rol[] = ['NH', 'VK', 'HG'];
 /** Rijdt rondjes door de buurt waar hij begon. Zo is hij vaak eerder ter plaatse. */
 export function surveilleer(s: Spel, r: Routes): void {
   for (const e of s.eenheden) {
-    if (!e.surv || e.rit || e.incident || !vrij(e) || s.tijd < (e.survOp ?? 0)) continue;
+    if (!e.surv || e.voorpost || e.rit || e.incident || !vrij(e) || s.tijd < (e.survOp ?? 0)) continue;
+    const ronde = e.ronde ? s.rondes?.find((x) => x.id === e.ronde) : undefined,
+      langs = ronde ? haltes(ronde) : [];
+    if (langs.length) {
+      // Na een melding gaat hij verder waar hij was gebleven.
+      let n = (e.rondeNr ?? 0) % langs.length;
+      if (langs[n] === e.plek) n = (n + 1) % langs.length;
+      e.rondeNr = n;
+      e.status = 'VR';
+      vertrek(s, r, e, langs[n], 3);
+      e.rit!.duur *= 1.3;
+      e.survOp = s.tijd + e.rit!.duur + tussen(s, 5, 20);
+      continue;
+    }
+    if (e.ronde) {
+      e.ronde = undefined;
+      e.rondeNr = undefined;
+    }
     const basis = plek(e.surv).ll,
       l = adressen().filter((p) => p.id !== e.plek && afstandM(p.ll, basis) < 3200 && !/^[AN]\d/.test(p.straat));
     if (!l.length) {
       e.surv = undefined;
+      e.ronde = undefined;
+      e.rondeNr = undefined;
       continue;
     }
     const p = l[Math.floor(kans(s) * l.length)];
@@ -501,11 +548,14 @@ export interface Jacht {
   hoek: number;
   van: string;
   naar: string;
+  /** waar hij daarna heen gaat; dat weet de speler niet */ straks?: string;
   rit: Rit;
   geweest: string[];
   keer: number;
   begon: number;
+  /** wacht nog op zijn eerste weg */ wacht?: true;
   snel: number;
+  /** een eenheid vroeg of doorgaan nog verantwoord is */ gevraagd?: true;
   uit?: { hoe: 'gepakt' | 'crash' | 'weg' | 'gestaakt'; t: number };
 }
 const AUTO = [
@@ -520,27 +570,72 @@ const AUTO = [
 const letter = (s: Spel): string => LETTERS[Math.floor(kans(s) * LETTERS.length)];
 export const jaagt = (s: Spel, i: Incident): Jacht | undefined => s.jachten?.find((j) => j.incident === i.id && !j.uit);
 const volgers = (s: Spel, i: Incident): Eenheid[] =>
-  i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'AV');
+  [...new Set(i.eenheden)]
+    .map((x) => eenheid(s, x))
+    .filter((e) => e.status === 'AV' && e.incident === i.id && ['NH', 'VK'].includes(vast(e.id).rol));
+/** De politiehelikopter boven de vluchtauto. Zolang die er is, raken ze hem niet kwijt. */
+const boven = (s: Spel, i: Incident): Eenheid | undefined =>
+  i.eenheden
+    .map((x) => eenheid(s, x))
+    .find((e) => e.incident === i.id && vast(e.id).rol === 'HEP' && ['AV', 'TP'].includes(e.status));
+/** Waarom doorgaan gevaarlijk is, zoals de speler het op dat moment kan weten. Leeg als er weinig aan de hand is. */
+export function gevaarBij(s: Spel, i: Incident, j: Jacht): string[] {
+  const w = s.weer?.soort;
+  return [
+    w === 'glad' ? 'de weg is glad' : w === 'mist' ? 'er is mist' : w === 'storm' ? 'het stormt' : '',
+    j.snel >= 110 ? `hij rijdt ${j.snel} kilometer per uur` : '',
+    s.tijd - j.begon >= 300 ? 'de achtervolging duurt al lang' : '',
+    volgers(s, i).length <= 1 && s.tijd - j.begon >= 120 ? 'er is maar één eenheid bij' : '',
+  ].filter(Boolean);
+}
+/** Waar de vluchter hierna heen gaat: een straat in de buurt, liefst rechtdoor. Hij keert alleen om als het niet anders kan. */
+function kiesNaar(s: Spel, j: Jacht, vanaf: string, geweest: string[]): string {
+  const hier = plek(vanaf),
+    vorige = plek(j.van === vanaf ? vanaf : j.van).ll,
+    kant = (ll: LL): number => {
+      const k = Math.cos((hier.ll[1] * Math.PI) / 180),
+        a = [(hier.ll[0] - vorige[0]) * k, hier.ll[1] - vorige[1]],
+        b = [(ll[0] - hier.ll[0]) * k, ll[1] - hier.ll[1]],
+        n = Math.hypot(...a) * Math.hypot(...b);
+      return n ? (a[0] * b[0] + a[1] * b[1]) / n : 1;
+    },
+    dichtbij = adressen()
+      .filter((p) => p.id !== hier.id)
+      .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
+      .sort((a, b) => a.d - b.d),
+    nieuw = dichtbij.filter((x) => x.d > 500 && !geweest.slice(-4).includes(x.p.id)).slice(0, 7),
+    // Alleen uit wat dichtbij is; anders rijdt hij in een dunbevolkt gebied steeds verder weg.
+    vooruit = nieuw.filter((x) => kant(x.p.ll) > -0.4),
+    l = vooruit.length ? vooruit : nieuw.length ? nieuw : dichtbij.filter((x) => x.d > 0).slice(0, 7);
+  return (l[Math.floor(kans(s) * l.length)]?.p ?? hier).id;
+}
+/** Zoveel seconden mag hij stilstaan bij zijn start tot de weg bekend is. */
+const WACHTWEG = 10;
 function volgende(s: Spel, r: Routes, j: Jacht): void {
   const hier = plek(j.naar),
-    l = adressen()
-      .filter((p) => p.id !== hier.id && !j.geweest.slice(-4).includes(p.id))
-      .map((p) => ({ p, d: afstandM(p.ll, hier.ll) }))
-      .filter((x) => x.d > 500)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 7),
-    p = (l[Math.floor(kans(s) * l.length)] ?? { p: hier }).p,
+    p = plek(j.straks && kentPlek(j.straks) && j.straks !== hier.id ? j.straks : kiesNaar(s, j, hier.id, j.geweest)),
     delen = [{ van: hier.id, naar: p.id, a: 0, b: 1 }];
   r(hier.id, p.id);
   j.van = hier.id;
   j.naar = p.id;
   j.geweest = [...j.geweest, hier.id].slice(-8);
-  j.snel = Math.round(tussen(s, 7, 17)) * 10;
-  j.rit = { delen, naar: p.id, begon: s.tijd, duur: Math.max(35, ritDuur(r, delen, 0.62)) };
+  j.rit = {
+    delen,
+    naar: p.id,
+    begon: s.tijd,
+    duur: Math.max(35, ritDuur(r, delen, 1, { prio: 1, soort: 'licht' })),
+    prio: 1,
+    soort: 'licht',
+  };
+  j.snel = Math.round(opRit(r, j.rit, s.tijd + j.rit.duur / 2).kmu);
+  // De weg daarna nu al opvragen, zodat hij straks over straat rijdt en niet dwars door een weiland.
+  j.straks = kiesNaar(s, j, p.id, [...j.geweest, p.id]);
+  r(p.id, j.straks);
 }
 /** Een auto rijdt door bij een stopteken. Zonder vrije politie gebeurt er niets. */
 export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
-  const l = s.eenheden.filter((e) => vrij(e) && ['NH', 'VK'].includes(vast(e.id).rol)),
+  // Een arrestantenbus geeft geen stopteken.
+  const l = s.eenheden.filter((e) => vrij(e) && ['NH', 'VK'].includes(vast(e.id).rol) && !isBus(vast(e.id))),
     e = l[Math.floor(kans(s) * l.length)],
     start =
       e &&
@@ -580,6 +675,14 @@ export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
   volgende(s, r, j);
   i.plek = j.naar;
   (s.jachten ??= []).push(j);
+  if (s.weer?.soort === 'glad' || s.weer?.soort === 'mist' || s.weer?.soort === 'storm') {
+    noteer(
+      s,
+      i,
+      'SYS',
+      'Verhoogd achtervolgingsrisico door weersomstandigheden. Beoordeel of voortzetten verantwoord is.',
+    );
+  }
   noteer(s, i, e.id, `${auto}, kenteken ${kenteken}, rijdt door na een stopteken`);
   zend(
     s,
@@ -595,11 +698,12 @@ export function beginJacht(s: Spel, r: Routes, zid: string): boolean {
 }
 function einde(s: Spel, r: Routes, j: Jacht, i: Incident, hoe: NonNullable<Jacht['uit']>['hoe']): void {
   const z = s.zaken[i.zaak],
-    l = i.eenheden.map((x) => eenheid(s, x)),
-    bij = l.filter((e) => e.status === 'AV' || e.status === 'TP'),
+    l = [...new Set(i.eenheden)].map((x) => eenheid(s, x)).filter((e) => e.incident === i.id),
+    bij = l.filter((e) => (e.status === 'AV' || e.status === 'TP') && ['NH', 'VK'].includes(vast(e.id).rol)),
     e = bij[0];
   j.uit = { hoe, t: s.tijd };
-  z.jacht = { hoe, duur: s.tijd - j.begon, n: bij.length };
+  const gevaar = hoe === 'gestaakt' || hoe === 'crash' ? gevaarBij(s, i, j) : [];
+  z.jacht = { hoe, duur: s.tijd - j.begon, n: bij.length, ...(gevaar.length ? { gevaar } : {}) };
   const p = plek(j.naar);
   if (hoe === 'weg' || hoe === 'gestaakt') {
     if (e)
@@ -640,7 +744,8 @@ function einde(s: Spel, r: Routes, j: Jacht, i: Incident, hoe: NonNullable<Jacht
     x.ll = p.ll;
     i.terplaatse[x.id] ??= s.tijd;
   }
-  if (hoe === 'crash') z.extra.push({ rol: ['AMB'], n: 1 });
+  if (hoe === 'crash' && !z.extra.some((x) => x.rol.includes('AMB'))) z.extra.push({ rol: ['AMB'], n: 1 });
+  for (const x of l) if (x.status === 'AV' && !bij.includes(x)) los(s, r, i, x);
   i.laatsteVraag = s.tijd - 190;
   if (e)
     zend(
@@ -670,6 +775,7 @@ export function staak(s: Spel, r: Routes, i: Incident, wie: string): void {
   const j = jaagt(s, i),
     e = volgers(s, i)[0];
   if (!j) return;
+  for (const p of s.porto) if (p.incident === i.id && p.soort === 'jacht') p.antwoord ??= s.tijd;
   if (e) roep(s, e, wie, 'Het wordt te gevaarlijk. Staak de achtervolging.');
   einde(s, r, j, i, 'gestaakt');
 }
@@ -680,23 +786,85 @@ export function stapJacht(s: Spel, r: Routes): void {
     if (j.uit) continue;
     const i = s.incidenten.find((x) => x.id === j.incident);
     if (!i || i.status !== 'open') {
+      if (i) {
+        for (const e of volgers(s, i)) los(s, r, i, e);
+      }
       j.uit = { hoe: 'gestaakt', t: s.tijd };
       continue;
+    }
+    // De eerste weg is nog onderweg van de server. Zo lang staat hij stil.
+    if (!j.keer && s.tijd - j.begon < WACHTWEG && j.rit.delen.some((d) => !r(d.van, d.naar))) {
+      j.rit.begon = s.tijd;
+      j.wacht = true;
+    } else if (j.wacht) {
+      delete j.wacht;
+      j.rit.duur = Math.max(35, ritDuur(r, j.rit.delen, 1, { prio: 1, soort: 'licht' }));
     }
     const p = opRit(r, j.rit, s.tijd);
     j.ll = p.ll;
     j.hoek = p.hoek;
+    j.snel = Math.max(0, Math.round(p.kmu));
     for (const e of i.eenheden.map((x) => eenheid(s, x))) {
-      if (e.status !== 'AR') continue;
-      if (e.rit && e.rit.naar !== j.naar) vertrek(s, r, e, j.naar, 1);
+      if (e.status !== 'AR' || e.incident !== i.id || !['NH', 'VK'].includes(vast(e.id).rol)) continue;
+      if (e.rit && (e.rit.naar !== j.naar || e.rit.prio !== 1)) vertrek(s, r, e, j.naar, 1);
       if (afstandM(e.ll, j.ll) < 380) {
         e.status = 'AV';
         e.rit = undefined;
         e.plek = j.van;
-        zend(s, e, { tekst: 'Wij hebben hem in beeld en sluiten aan.', af: true, incident: i.id }, 1);
+        zend(
+          s,
+          e,
+          {
+            tekst: `Meldkamer, ${e.id} heeft het vluchtende voertuig in beeld en sluit aan bij de achtervolging.`,
+            af: true,
+            incident: i.id,
+          },
+          1,
+        );
       }
     }
+    for (const e of i.eenheden.map((x) => eenheid(s, x))) {
+      if (e.status !== 'AR' || e.incident !== i.id || vast(e.id).rol !== 'HEP') continue;
+      if (e.rit && e.rit.naar !== j.naar) vertrek(s, r, e, j.naar, 1);
+      if (afstandM(e.ll, j.ll) < 2500) {
+        e.status = 'AV';
+        e.rit = undefined;
+        zend(
+          s,
+          e,
+          { tekst: `Meldkamer, ${e.id} hangt boven de vluchtauto. Wij houden hem in beeld.`, af: true, incident: i.id },
+          1,
+        );
+      }
+    }
+    const lucht = boven(s, i);
+    if (lucht) {
+      lucht.status = 'AV';
+      lucht.ll = j.ll;
+      lucht.hoek = j.hoek;
+      lucht.plek = j.van;
+    }
     const l = volgers(s, i);
+    // Wordt het gevaarlijk, dan vraagt de voorste eenheid één keer wat de meldkamer wil.
+    if (!j.gevraagd && l[0] && s.tijd - j.begon > 45) {
+      const gevaar = gevaarBij(s, i, j);
+      if (gevaar.length) {
+        j.gevraagd = true;
+        const tekst = gevaar.join(' en ');
+        zend(
+          s,
+          l[0],
+          {
+            tekst: `Meldkamer, ${tekst}. Gaan wij door of stoppen wij?`,
+            vraag: true,
+            soort: 'jacht',
+            urgent: true,
+            incident: i.id,
+          },
+          1,
+        );
+      }
+    }
     for (const [n, e] of l.entries()) {
       const q = opRit(r, j.rit, Math.max(j.rit.begon, s.tijd - 1.6 * (n + 1)));
       e.ll = q.ll;
@@ -705,15 +873,28 @@ export function stapJacht(s: Spel, r: Routes): void {
     }
     if (s.tijd < j.rit.begon + j.rit.duur) continue;
     j.keer++;
-    const klaar = i.eenheden.map((x) => eenheid(s, x)).filter((e) => e.status === 'TP' && e.plek === j.naar),
+    const klaar = i.eenheden
+        .map((x) => eenheid(s, x))
+        .filter((e) => e.status === 'TP' && e.plek === j.naar && ['NH', 'VK'].includes(vast(e.id).rol)),
       kan = kans(s);
-    if (!l.length && !klaar.length) {
+    if (!l.length && !klaar.length && (!lucht || j.keer >= 16)) {
       einde(s, r, j, i, 'weg');
       continue;
     }
-    const pak = klaar.length ? 0.85 : l.length >= 3 ? 0.5 : l.length === 2 ? 0.2 : 0.05,
-      crash = 0.05,
-      weg = l.length <= 1 && j.keer > 5 ? 0.3 : 0;
+    // Van boven zien ze waar hij heen gaat. De auto's op de grond kunnen hem dan eerder klemrijden.
+    const pak = Math.min(
+        0.95,
+        klaar.length ? 0.85 : !l.length ? 0 : (l.length >= 3 ? 0.5 : l.length === 2 ? 0.2 : 0.05) + (lucht ? 0.25 : 0),
+      ),
+      crash =
+        s.weer?.soort === 'glad'
+          ? 0.12
+          : s.weer?.soort === 'mist' || s.weer?.soort === 'storm'
+            ? 0.09
+            : s.weer?.soort === 'regen'
+              ? 0.07
+              : 0.05,
+      weg = !lucht && l.length <= 1 && j.keer > 5 ? 0.3 : 0;
     if (kan < pak || j.keer >= 16) {
       einde(s, r, j, i, 'gepakt');
       continue;
@@ -740,7 +921,7 @@ export function stapJacht(s: Spel, r: Routes): void {
         s,
         wie,
         {
-          tekst: `Hij rijdt nu op de ${plek(j.van).straat}, richting ${n.straat} in ${n.plaats}. Snelheid rond de ${j.snel}.`,
+          tekst: `Hij rijdt nu op de ${plek(j.van).straat}, richting ${n.straat} in ${n.plaats}. Snelheid wisselt met het wegverloop. We zijn met ${volgers(s, i).length} politie-eenheden aangesloten.`,
           af: true,
           incident: i.id,
         },

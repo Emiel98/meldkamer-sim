@@ -1,9 +1,38 @@
+import type { Bouwnut } from './bouw';
+import type { Vakles } from './opleiding';
+import { type Bak, rijdtAls, vaart, type Soortig, type Uitvoering, vliegtZelf } from './uitvoering';
+import type { Hang } from './aanhanger';
+import type { Vak } from './vak';
 import type { LL } from './gebied';
 export type Dienst = 'po' | 'br' | 'am';
 export const DIENSTEN: Dienst[] = ['po', 'br', 'am'];
 export const DIENST: Record<Dienst, string> = { po: 'Politie', br: 'Brandweer', am: 'Ambulance' };
 export type Rol =
-  'NH' | 'VK' | 'HG' | 'OVDP' | 'TS' | 'HW' | 'HV' | 'WO' | 'OVD' | 'AMB' | 'RR' | 'ZA' | 'MMT' | 'OVDG';
+  | 'NH'
+  | 'VK'
+  | 'HG'
+  | 'OVDP'
+  | 'TS'
+  | 'HW'
+  | 'HV'
+  | 'WO'
+  | 'OVD'
+  | 'AMB'
+  | 'RR'
+  | 'ZA'
+  | 'MMT'
+  | 'OVDG'
+  | 'ME'
+  | 'AT'
+  | 'HEP'
+  | 'WT'
+  | 'RB'
+  | 'SB'
+  | 'GS';
+/** Werk dat bij geen enkele soort hoort: alles van de marechaussee, en taken van bijzondere voertuigen (`taak` in `uitvoering.ts`). De sleutels staan in meldingen en opgeslagen instellingen; nooit wijzigen. */
+export type Extra = 'KM' | 'ST' | 'US' | 'RW' | 'BG' | 'ZB' | 'RD' | 'ZE' | 'EO' | 'ED';
+/** Wat er bij een melding nodig kan zijn: een soort voertuig, of een voertuig met zo'n taak. */
+export type Nodigrol = Rol | Extra;
 export const ROL: Record<Rol, string> = {
   NH: 'Noodhulp',
   VK: 'Verkeer',
@@ -19,6 +48,13 @@ export const ROL: Record<Rol, string> = {
   ZA: 'Zorgambulance',
   MMT: 'Traumahelikopter',
   OVDG: 'Officier van dienst geneeskundig',
+  ME: 'Mobiele Eenheid',
+  AT: 'Arrestatieteam',
+  HEP: 'Politiehelikopter',
+  WT: 'Watertankwagen',
+  RB: 'Reddingsboot',
+  SB: 'Schuimblusvoertuig',
+  GS: 'Verkenning gevaarlijke stoffen',
 };
 export const ROLDIENST: Record<Rol, Dienst> = {
   NH: 'po',
@@ -35,10 +71,22 @@ export const ROLDIENST: Record<Rol, Dienst> = {
   ZA: 'am',
   MMT: 'am',
   OVDG: 'am',
+  ME: 'po',
+  AT: 'po',
+  HEP: 'po',
+  WT: 'br',
+  RB: 'br',
+  SB: 'br',
+  GS: 'br',
 };
 export const ROLLEN = Object.keys(ROL) as Rol[];
 /** Leiding is nooit te veel. */
-export const LEIDING: Rol[] = ['OVD', 'OVDP', 'OVDG'];
+/** Vliegt in een rechte lijn en staat nooit in het verkeer. */
+/** Gaat in een rechte lijn, en niet over de weg. */
+export const rechtuit = (v: Soortig): boolean => vliegt(v) || vaart(v);
+export const vliegt = (v: Soortig): boolean =>
+  vliegtZelf(v) || (!rijdtAls(v) && ['MMT', 'HEP'].includes(typeof v === 'string' ? v : v.rol));
+export const LEIDING: Nodigrol[] = ['OVD', 'OVDP', 'OVDG'];
 export const ROLVRAAG: Record<Rol, string> = {
   NH: 'politie',
   VK: 'een verkeerseenheid',
@@ -54,7 +102,35 @@ export const ROLVRAAG: Record<Rol, string> = {
   ZA: 'een zorgambulance',
   MMT: 'de traumahelikopter',
   OVDG: 'een officier van dienst geneeskundig',
+  ME: 'de Mobiele Eenheid',
+  AT: 'een arrestatieteam',
+  HEP: 'de politiehelikopter',
+  WT: 'een watertankwagen',
+  RB: 'een reddingsboot',
+  SB: 'een schuimblusvoertuig',
+  GS: 'een verkenner gevaarlijke stoffen',
 };
+export const EXTRA: Record<Extra, { naam: string; vraag: string; dienst: Dienst }> = {
+  KM: { naam: 'Marechaussee', vraag: 'een eenheid van de marechaussee', dienst: 'po' },
+  ST: { naam: 'Technische redding', vraag: 'een team technische redding (STH)', dienst: 'br' },
+  US: { naam: 'Zoeken en redden', vraag: 'een zoek- en reddingsteam (USAR)', dienst: 'br' },
+  RW: { naam: 'Weginspecteur', vraag: 'een weginspecteur van Rijkswaterstaat', dienst: 'po' },
+  BG: { naam: 'Berger', vraag: 'een bergingsvoertuig', dienst: 'po' },
+  ZB: { naam: 'Zware berger', vraag: 'een zware berger', dienst: 'po' },
+  RD: { naam: 'Waterredding', vraag: 'een eenheid van de waterredding', dienst: 'br' },
+  ZE: { naam: 'Boot of helikopter', vraag: 'een reddingsboot of helikopter van de waterredding', dienst: 'br' },
+  EO: { naam: 'Explosievenopruiming', vraag: 'de explosievenopruiming van Defensie', dienst: 'po' },
+  ED: { naam: 'Duikers van Defensie', vraag: 'de duikers van Defensie', dienst: 'po' },
+};
+export const EXTRAS = Object.keys(EXTRA) as Extra[];
+export const isExtra = (t: Nodigrol): t is Extra => Object.hasOwn(EXTRA, t);
+/** `ROL` en zijn broertjes gaan alleen over voertuigen. Deze drie kennen ook de andere taken. */
+export const nodigNaam = (t: Nodigrol): string => (isExtra(t) ? EXTRA[t].naam : ROL[t]);
+export const nodigVraag = (t: Nodigrol): string => (isExtra(t) ? EXTRA[t].vraag : ROLVRAAG[t]);
+export const nodigDienst = (t: Nodigrol): Dienst => (isExtra(t) ? EXTRA[t].dienst : ROLDIENST[t]);
+/** Elke taak, in de volgorde van het scherm. */
+export const NODIGROLLEN: Nodigrol[] = [...ROLLEN, ...EXTRAS];
+export const isNodigrol = (v: unknown): v is Nodigrol => NODIGROLLEN.includes(v as Nodigrol);
 /** VR vrij op straat, OP op post, SB op voorpost, AL gealarmeerd, AR aanrijdend, UG op de verzamelplek, AV achtervolgt, TP ter plaatse, NZ rijdt met patiënt, AZ in ziekenhuis, VV rijdt met verdachte, OV draagt de verdachte over, TR terug naar post, BD buiten dienst */
 export type Status = 'VR' | 'OP' | 'SB' | 'AL' | 'AR' | 'UG' | 'AV' | 'TP' | 'NZ' | 'AZ' | 'VV' | 'OV' | 'TR' | 'BD';
 export const STATUS: Record<Status, { naam: string; kleur: string }> = {
@@ -77,13 +153,20 @@ export interface Vast {
   id: string;
   dienst: Dienst;
   rol: Rol;
+  /** welke uitvoering van zijn soort; ontbreekt het, dan de gewone */ type?: Uitvoering;
+  /** aanhanger achter dit voertuig */ hang?: Hang;
   naam: string;
   thuis: string;
   /** seconden tussen alarm en wegrijden */ uitruk: number;
   /** diensttijd in uren, bijvoorbeeld [7, 23] */ uren?: [number, number];
+  /** waar zijn post zich op toelegt */ vak?: Vak;
   /** geleend van dit korps; komt alleen nog voor in een oude dienst */ leen?: string;
   /** voor welke melding je hem leende */ voor?: string;
   /** weer terug bij zijn eigen korps */ weg?: boolean;
+  /** zoveel mensen meer dan het minimum */ extra?: number;
+  /** vakopleidingen aan boord, zie `vakles.ts` */ kan?: Vakles[];
+  /** wat zijn uitgebreide post hem scheelt, zie `bouw.ts` */ bouw?: Bouwnut;
+  /** bakken die op dit haakarmvoertuig kunnen, met deze ploeg; `type` is de bak die erop staat */ bakken?: Bak[];
   /** kans dat hij onderweg stilvalt, als het onderhoud blijft liggen */ pech?: number;
 }
 
@@ -132,6 +215,13 @@ export const VLOOT: Vast[] = [
   v('ZA 07-52', 'ZA', 'Zorgambulance Nijmegen', 'radboud', 60, [7, 23]),
   v('OVD-G 07', 'OVDG', 'Officier van dienst geneeskundig', 'post-arnhem', 60),
   v('MMT 03', 'MMT', 'Traumahelikopter', 'post-volkel', 150),
+  v('ME 24-30', 'ME', 'Mobiele Eenheid', 'post-arnhem', 240),
+  v('AT 24-40', 'AT', 'Arrestatieteam', 'post-arnhem', 180),
+  v('HEP 24-50', 'HEP', 'Politiehelikopter', 'post-volkel', 180),
+  v('WT 31-6', 'WT', 'Watertankwagen Elst', 'post-elst', 110),
+  v('RB 40-5', 'RB', 'Reddingsboot Nijmegen', 'post-nijmegen', 120),
+  v('SB 30-6', 'SB', 'Schuimblusvoertuig Arnhem', 'post-arnhem', 120),
+  v('GS 30-9', 'GS', 'Verkenning gevaarlijke stoffen Arnhem', 'post-arnhem', 100),
 ];
 let nu: Vast[] = VLOOT,
   opId = new Map(VLOOT.map((x) => [x.id, x]));
@@ -150,8 +240,24 @@ export const vast = (id: string): Vast => {
   return x;
 };
 /** Heeft deze eenheid dienst op dit uur (0 tot 24)? */
-export const heeftDienst = (x: Vast, uur: number): boolean =>
+export const heeftDienst = (x: Pick<Vast, 'uren'>, uur: number): boolean =>
   !x.uren || (x.uren[0] < x.uren[1] ? uur >= x.uren[0] && uur < x.uren[1] : uur >= x.uren[0] || uur < x.uren[1]);
+
+/** Een begin van 0 tot 23 uur en een einde van 1 tot 24 uur. Een nacht mag over twaalf uur heen. */
+export function keurUren(v: unknown): [number, number] | null {
+  if (!Array.isArray(v) || v.length !== 2) return null;
+  const [a, b] = v as unknown[];
+  return Number.isInteger(a) &&
+    Number.isInteger(b) &&
+    (a as number) >= 0 &&
+    (a as number) <= 23 &&
+    (b as number) >= 1 &&
+    (b as number) <= 24 &&
+    (a as number) !== (b as number) &&
+    !(a === 0 && b === 24)
+    ? [a as number, b as number]
+    : null;
+}
 
 /** Een stuk van een vaste route: van fractie `a` naar fractie `b`. Bij b < a rijdt de eenheid terug. Een helikopter vliegt recht vanaf `los`. */
 export interface Deel {
@@ -160,6 +266,7 @@ export interface Deel {
   a: number;
   b: number;
   los?: LL;
+  /** varen: meters per seconde; ontbreekt bij vliegen */ v?: number;
 }
 export interface Rit {
   delen: Deel[];
@@ -177,11 +284,21 @@ export interface Spraak {
   vraag: boolean;
   incident?: string;
   pat?: string;
-  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger';
+  soort?: 'bestemming' | 'uitmelden' | 'schaal' | 'grip' | 'alert' | 'erger' | 'mee' | 'jacht' | 'cel' | 'bed';
   /** gevraagde maat, GRIP of prioriteit */ x?: number;
-  /** gevraagde eenheden */ rol?: Rol[];
+  /** gevraagde eenheden */ rol?: Nodigrol[];
+  /** alles waar hij om vraagt */ hulp?: { rol: Nodigrol[]; n: number }[];
   /** gevraagde instantie */ extern?: string;
 }
+/** Wat er op de knop staat om een vraag te beantwoorden. */
+export const jaTekst = (p: { soort?: Spraak['soort'] }): string =>
+  p.soort === 'uitmelden'
+    ? 'Akkoord'
+    : p.soort === 'jacht'
+      ? 'Ga door'
+      : p.soort === 'cel' || p.soort === 'bed'
+        ? 'Laat wachten'
+        : 'Begrepen';
 export interface Eenheid {
   id: string;
   status: Status;
@@ -198,9 +315,15 @@ export interface Eenheid {
   mislukt?: boolean;
   /** er wacht een volgende melding, dus hij maakt het kort */ volgrit?: boolean;
   /** waar hij heen gaat zodra hij vrij is, de eerste vooraan */ hierna?: { i: string; wie: string }[];
+  /** staat met een verdachte bij een vol bureau */ wachtCel?: true;
+  /** wacht tot er een cel of bed vrij is */ wacht?: { op: 'cel' | 'bed'; sinds: number };
   /** surveilleert rond deze plek */ surv?: string;
   survOp?: number;
+  /** rijdt deze eigen route, en bij welk punt hij is */ ronde?: string;
+  rondeNr?: number;
   /** is al eens op pad geweest */ geweest?: boolean;
   /** valt op dit moment stil, als hij dan nog rijdt */ pech?: number;
   /** staat in de garage tot dan */ stuk?: number;
+  /** zoveel seconden duurt het nog tot de andere bak erop staat */ bakTijd?: number;
+  /** oefent, of gaat oefenen zodra hij vrij is */ oefent?: true;
 }

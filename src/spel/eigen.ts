@@ -1,6 +1,8 @@
-import { ROL, type Rol } from './eenheden';
+import { isNodigrol, type Nodigrol } from './eenheden';
 import { ergerVan, MAXSOORTEN, MAXSTAPPEN, naarErger, type EigenErger } from './eigen-erger';
+import { isAdvies, isTrap } from './omgeving';
 import { isAard } from './gebied';
+import { metVervanger } from './nodig';
 import { SOORTEN, VASTE, wortelSoort, zetMeldingen, type Melding, type Nodig, type SoortId } from './meldingen';
 import { vraag } from './vragen';
 import { AFD, EXTERNBIJ, PATIENTEN, type Afd, type ExternId, type Sjabloon } from './zorg';
@@ -28,9 +30,9 @@ export interface EigenMelding {
   /** per vraag; leeg betekent dat de beller het niet weet */ antw?: Record<string, string>;
   /** wat er dan in het kladblok komt */ feit?: Record<string, string>;
   /** vragen die meetellen */ sleutel?: string[];
-  nodig?: [Rol, number][];
+  nodig?: [Nodigrol, number][];
   eerste?: string;
-  /** hulp die pas ter plaatse blijkt; `null` is geen */ later?: { tekst: string; nodig: [Rol, number][] } | null;
+  /** hulp die pas ter plaatse blijkt; `null` is geen */ later?: { tekst: string; nodig: [Nodigrol, number][] } | null;
   /** hoe hij erger wordt; een lege lijst is nooit */ erger?: EigenErger[];
   goed?: string;
   matig?: string;
@@ -49,7 +51,7 @@ export const kanKopie = (m: Melding): boolean =>
   !m.rit && !m.geen && !m.cel && !m.buiten && !m.lijn && !m.jacht && !m.feest && !m.lastig;
 const vast = new Map(VASTE.map((m) => [m.id, m]));
 export const vasteMelding = (id: string): Melding | undefined => vast.get(id);
-const rollen = (l: [Rol, number][]): Nodig[] => l.map(([r, n]) => ({ rol: r === 'NH' ? ['NH', 'VK'] : [r], n }));
+const rollen = (l: [Nodigrol, number][]): Nodig[] => l.map(([r, n]) => ({ rol: metVervanger(r), n }));
 const zonderLeeg = (o: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(o).filter(([, t]) => t));
 /** Maakt er een echte melding van. */
@@ -141,7 +143,6 @@ export function gebruikEigen(l: EigenMelding[] | undefined): void {
     }),
   );
 }
-export const eigenNu = (): EigenMelding[] => nu ?? [];
 /** Bij een nieuwe lijst tijdens een dienst: wat nog loopt, blijft bestaan zoals het was. */
 export const metLopend = (oud: EigenMelding[] | undefined, l: EigenMelding[], bezig: Set<string>): EigenMelding[] => [
   ...l.filter((e) => !(bezig.has(e.id) && oud?.some((x) => x.id === e.id))),
@@ -166,14 +167,13 @@ const net = (v: unknown, max: number): string =>
 export const INVUL = ['adres', 'straat', 'plaats', 'nr', 'naam', 'detail', 'naar'];
 const haken = (t: string): boolean => /[{}]/.test(t.replace(new RegExp(`\\{(${INVUL.join('|')})\\}`, 'g'), ''));
 export const isEigenId = (v: unknown): v is string => typeof v === 'string' && /^eigen-[A-Za-z0-9_-]{4,16}$/.test(v);
-function keurRollen(v: unknown): [Rol, number][] | null {
+function keurRollen(v: unknown): [Nodigrol, number][] | null {
   if (!Array.isArray(v) || !v.length || v.length > 6) return null;
-  const uit: [Rol, number][] = [];
+  const uit: [Nodigrol, number][] = [];
   for (const x of v) {
     const n = Array.isArray(x) ? heel(x[1], 1, 4) : null;
-    if (n === null || typeof x[0] !== 'string' || !Object.hasOwn(ROL, x[0]) || uit.some(([r]) => r === x[0]))
-      return null;
-    uit.push([x[0] as Rol, n]);
+    if (n === null || typeof x[0] !== 'string' || !isNodigrol(x[0]) || uit.some(([r]) => r === x[0])) return null;
+    uit.push([x[0] as Nodigrol, n]);
   }
   return uit;
 }
@@ -205,6 +205,8 @@ function keurErger(v: unknown, m: Melding): { stappen: EigenErger[] } | { fout: 
     const na = heel(x.na, 30, 1200);
     if (na === null) return fout('kies een halve minuut tot 20 minuten na aankomst.');
     if (x.prio !== undefined && ![1, 2].includes(x.prio)) return fout('kies prioriteit 1 of 2.');
+    if (x.grip !== undefined && !isTrap(x.grip)) return fout('kies GRIP 1, 2 of 3.');
+    if (x.alert !== undefined && !isAdvies(x.alert)) return fout('kies een advies voor het NL-Alert.');
     const haast = x.prio && x.prio < prio ? x.prio : undefined;
     if (haast) prio = haast;
     stappen.push({
@@ -214,6 +216,8 @@ function keurErger(v: unknown, m: Melding): { stappen: EigenErger[] } | { fout: 
       ...(haast ? { prio: haast } : {}),
       ...(beller ? { beller } : {}),
       ...(slechter ? { slechter } : {}),
+      ...(x.grip ? { grip: x.grip } : {}),
+      ...(x.alert ? { alert: x.alert } : {}),
     });
   }
   return { stappen };

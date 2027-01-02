@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { NIVEAUS, TREDEN, type Niveau, type Niveauinfo } from '../spel/niveau';
+import { NIVEAUS, trede, TREDEN, type Niveau, type Niveauinfo } from '../spel/niveau';
 import { STAPPEN, stapNu } from '../spel/stappen';
 import type { Spel } from '../spel/sim';
 import { acc } from './account';
@@ -63,7 +63,7 @@ export function niveauvak(): TemplateResult | typeof nothing {
   const x = acc.info?.niveau;
   if (!x) return nothing;
   const rij = (n: Niveau): TemplateResult => {
-    const t = TREDEN[n],
+    const t = trede(n),
       heb = n <= x.top,
       volgt = n === x.top + 1;
     const deel = Math.min(1, x.van / t.n);

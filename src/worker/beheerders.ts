@@ -1,6 +1,7 @@
 import {
   keurBeheernaam,
   keurRechten,
+  oudeRechten,
   type BeheerderInfo,
   type Ik,
   type IkAntwoord,
@@ -54,13 +55,35 @@ const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Res
 const koek = (t: string): Record<string, string> => ({
     'set-cookie': `${KOEK}=${t}; Path=/; Max-Age=${t ? DUUR : 0}; HttpOnly; Secure; SameSite=Strict`,
   }),
-  tokenVan = (req: Request): string =>
+  /** De sessie van een beheerder uit zijn koek, nog niet gecontroleerd. */ tokenVan = (req: Request): string =>
     req.headers
       .get('cookie')
       ?.split(/;\s*/)
       .find((c) => c.startsWith(`${KOEK}=`))
       ?.slice(KOEK.length + 1) ?? '';
+const bekend = new Map<string, { wie: string; tot: number }>();
+/** Wie is ingelogd als beheerder, om buiten `/api/beheer/` iets op te halen dat alleen na inloggen mag. Een ja geldt een minuut. */
+export async function beheerderVan(
+  req: Request,
+  zaal: { fetch(r: Request): Promise<Response> },
+): Promise<string | null> {
+  const t = tokenVan(req),
+    nu = Date.now(),
+    x = bekend.get(t);
+  if (!isSleutel(t)) return null;
+  if (x && x.tot > nu) return x.wie;
+  bekend.delete(t);
+  const r = await zaal.fetch(new Request(new URL('/api/beheer/ik', req.url), { headers: { cookie: `${KOEK}=${t}` } })),
+    d = r.ok ? ((await r.json()) as IkAntwoord) : null;
+  if (!d?.in) return null;
+  if (bekend.size > 100) bekend.clear();
+  // Met een spatie, want die kan niet in de naam van een speler.
+  const wie = `beheer ${d.naam}`;
+  bekend.set(t, { wie, tot: nu + 60_000 });
+  return wie;
+}
 interface Beheerder {
+  /** 2 zodra de rechten zijn gekozen uit de lijst van nu */ rv?: 2;
   sleutel: string;
   naam: string;
   hoofd: boolean;
@@ -72,6 +95,7 @@ interface Beheerder {
   gezien: number;
   dicht: boolean;
 }
+const bij = (b: Beheerder): Beheerder => (b.rv ? b : { ...b, rv: 2, rechten: oudeRechten(b.rechten) });
 type Sessie = number | { tot: number; wie: string };
 /** De tweede stap: een app op je telefoon maakt elke halve minuut een nieuwe code. `laatst` is de tijdstap van de laatst gebruikte code. */
 interface Tweede {
@@ -96,10 +120,13 @@ export class Beheerders {
     private weg: (sleutel: string) => void,
     private log: (wie: string, wat: string) => Promise<void>,
   ) {}
-  private haal = (sleutel: string): Promise<Beheerder | undefined> => this.st.get<Beheerder>(`beheerder:${sleutel}`);
+  private haal = async (sleutel: string): Promise<Beheerder | undefined> => {
+    const b = await this.st.get<Beheerder>(`beheerder:${sleutel}`);
+    return b && bij(b);
+  };
   private zet = (b: Beheerder): Promise<void> => this.st.put(`beheerder:${b.sleutel}`, b);
   private async alle(): Promise<Beheerder[]> {
-    return [...(await this.st.list<Beheerder>({ prefix: 'beheerder:', limit: 100 })).values()];
+    return [...(await this.st.list<Beheerder>({ prefix: 'beheerder:', limit: 100 })).values()].map(bij);
   }
   private hoofd = async (): Promise<Beheerder | undefined> => (await this.alle()).find((b) => b.hoofd);
   /** Te vaak geprobeerd, per bezoeker en per account. Staat in de opslag, zodat het ook na een herstart geldt. Geeft `true` als het even niet meer mag. */
@@ -167,29 +194,19 @@ export class Beheerders {
       s = t ? await this.st.get<Sessie>(`sessie:${await sha(t)}`) : undefined;
     return typeof s === 'number' && s > Date.now();
   }
-  /** Had deze beheerder de service-pin van deze speler al goed? Dat geldt op al zijn toestellen, tot de speler een nieuwe pin maakt. */
-  async kentPin(wie: Wie, speler: string, nr: string): Promise<boolean> {
-    return (await this.st.get<string>(`kijk:${wie.sleutel}:${speler}`)) === nr;
-  }
   /** Controleert de service-pin die een speler doorgaf. Vijf keer fout is een kwartier wachten; dat staat in de opslag, zodat het ook na een herstart geldt. */
-  async pinKlopt(
-    getypt: unknown,
-    wie: Wie,
-    speler: string,
-    echt: { pin: string; nr: string },
-  ): Promise<'ok' | 'fout' | 'druk'> {
+  async pinKlopt(getypt: unknown, wie: Wie, echt: string): Promise<'ok' | 'fout' | 'druk'> {
     const k = `pinmis:${wie.sleutel}`,
       nu = Date.now(),
       m = await this.st.get<{ n: number; tot: number }>(k),
       n = m && m.tot > nu ? m.n : 0;
     if (n >= 5) return 'druk';
-    if (typeof getypt !== 'string' || !gelijk(getypt.replace(/\s/g, '').slice(0, 12), echt.pin)) {
+    if (typeof getypt !== 'string' || !gelijk(getypt.replace(/\s/g, '').slice(0, 12), echt)) {
       await this.st.put(k, { n: n + 1, tot: n && m ? m.tot : nu + KWARTIER });
       if (n + 1 >= 5) await this.log(wie.naam, 'Vijf keer een verkeerde service-pin');
       return n + 1 >= 5 ? 'druk' : 'fout';
     }
     await this.st.delete(k);
-    await this.st.put(`kijk:${wie.sleutel}:${speler}`, echt.nr);
     return 'ok';
   }
   /** Alles over inloggen en accounts. Geeft `null` als het pad hier niet hoort. */
@@ -442,6 +459,7 @@ export class Beheerders {
         sleutel: n.toLowerCase(),
         naam: n,
         hoofd: false,
+        rv: 2,
         rechten: keurRechten(d.rechten),
         zout: '',
         hash: '',
@@ -458,7 +476,7 @@ export class Beheerders {
     if (b.hoofd) return nee('Het hoofdaccount kun je hier niet wijzigen.');
     switch (d.doe) {
       case 'rechten':
-        await this.zet({ ...b, rechten: keurRechten(d.rechten) });
+        await this.zet({ ...b, rv: 2, rechten: keurRechten(d.rechten) });
         this.weg(b.sleutel);
         await this.log(ik.naam, `Rechten van ${b.naam} gewijzigd`);
         return json({ ok: true });

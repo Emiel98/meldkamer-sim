@@ -12,7 +12,7 @@ import {
   type Opdracht,
   type Weeksoort,
 } from '../spel/opdrachten';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { eerst, klik, melding, regel, zeker } from './beheer-delen';
 import { ic } from './icons';
 import { segment, ververs } from './staat';
@@ -21,6 +21,9 @@ import { segment, ververs } from './staat';
 let f: { aan: boolean; vanzelf: number; maal: string } | null = null,
   bij: { tel: Weeksoort; n: string; min: number; geld: string } | null = null,
   lijst = false;
+LATENLOS.push(() => {
+  f = null;
+});
 const veld = (naam: string, w: string, zet: (t: string) => void): TemplateResult =>
   html`<label class="naamveld">${naam}<input inputmode="numeric" maxlength="8" autocomplete="off" .value=${live(w)} @input=${(
     e: Event,

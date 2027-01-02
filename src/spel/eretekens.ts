@@ -1,4 +1,4 @@
-import { ROLDIENST, type Dienst } from './eenheden';
+import { type Dienst, nodigDienst } from './eenheden';
 import { SOORTEN, vindMelding, type Melding, type SoortId } from './meldingen';
 
 /** Eretekens: wat een korps heeft bereikt. De server telt mee bij elke betaalde melding; het scherm laat alleen zien wat er staat. */
@@ -65,7 +65,7 @@ const uur = new Intl.DateTimeFormat('nl-NL', { hour: 'numeric', hourCycle: 'h23'
 const vind = vindMelding;
 /** De diensten die er echt voor nodig waren. */
 const dienstenVan = (m: Melding): Dienst[] => [
-  ...new Set([SOORTEN[m.soort[0]].dienst, ...m.nodig.map((x) => ROLDIENST[x.rol[0]])]),
+  ...new Set([SOORTEN[m.soort[0]].dienst, ...m.nodig.map((x) => nodigDienst(x.rol[0]))]),
 ];
 /** Waar een melding over ging, los van het cijfer. */
 export function kenmerken(mid: string, nu: number): Tel[] {
@@ -73,14 +73,15 @@ export function kenmerken(mid: string, nu: number): Tel[] {
     uit: Tel[] = [];
   if (Number(uur.format(nu)) < 6) uit.push('nacht');
   if (mid === 'achtervolging' || m?.jacht) uit.push('jacht');
-  if (!m) return uit;
+  // Een geplande inzet is geen melding van een bepaalde soort.
+  if (!m || mid === 'gepland') return uit;
   const s = m.soort[0];
   uit.push(...dienstenVan(m));
   if (BRAND.test(s)) uit.push('brand');
   if (s === 'reanimatie') uit.push('reanimatie');
   if (s === 'bevalling') uit.push('bevalling');
   if (KWIJT.includes(s)) uit.push('kwijt');
-  if (s === 'water' || m.terrein === 'water') uit.push('water');
+  if (s === 'water' || s === 'boot' || m.terrein === 'water') uit.push('water');
   if (DIER.includes(s)) uit.push('dier');
   if (m.groot) uit.push('groot');
   return uit;

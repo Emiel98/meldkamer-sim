@@ -1,9 +1,19 @@
 import L from 'leaflet';
+import { render, type TemplateResult } from 'lit-html';
 import 'leaflet/dist/leaflet.css';
+import { Vondstmerk } from './vondst';
 import type { LL } from '../spel/gebied';
+
+/** Namen staan alleen in een tooltip, nooit als permanent kaartlabel. */
+const naamLabel = (naam: string): HTMLElement => {
+  const d = document.createElement('div');
+  d.textContent = naam;
+  return d;
+};
 
 /** De kaart van Nederland, met duizenden punten op één tekenvlak zodat ook een telefoon hem vlot houdt. */
 export interface Punt {
+  /** even groot als de andere punten, wat het ook is */ gelijk?: boolean;
   ll: LL;
   kleur: string;
   r: number;
@@ -16,8 +26,13 @@ export interface Merk {
   ll: LL;
   klas: string;
   tekst: string;
+  /** icoon in het merk */ beeld?: TemplateResult;
+  /** hoger ligt boven andere merken */ hoog?: number;
   klik?: () => void;
 }
+/** Wat we van Leaflet zelf gebruiken om punten tijdens het zoomen opnieuw te tekenen. */
+type Stip = L.CircleMarker & { r0: number; gelijk?: boolean; _radius: number; _project: () => void };
+type Tekendoek = { _map?: L.Map; _update: () => void; _updateTransform: (midden: L.LatLng, zoom: number) => void };
 export class Landkaart {
   readonly el = document.createElement('div');
   private map?: L.Map;
@@ -26,6 +41,7 @@ export class Landkaart {
   private merken?: L.LayerGroup;
   private sleutel = '';
   private merkSleutel = '';
+  private vondst?: Vondstmerk;
   private wens: (() => void) | null = null;
   /** Waar op de lege kaart is getikt. */ opTik: ((ll: LL) => void) | null = null;
   constructor() {
@@ -59,17 +75,31 @@ export class Landkaart {
     this.punten = L.featureGroup().addTo(m);
     this.merken = L.layerGroup().addTo(m);
     new ResizeObserver(() => m.invalidateSize({ pan: false })).observe(this.el);
-    m.on('zoomend', () => this.maat());
+    m.on('zoom zoomend', () => this.maat());
     m.on('click', (e) => this.opTik?.([e.latlng.lng, e.latlng.lat]));
     return m;
   }
-  /** Van dichtbij worden de punten groter. */
+  /**
+   * Van dichtbij worden de punten groter. Tijdens het zoomen met twee vingers rekt de kaart een oud beeld op.
+   * Daarom tekenen we de punten bij elke stap opnieuw, zodat ze scherp en even groot blijven.
+   */
   private maat(): void {
-    const f = this.factor();
+    const m = this.map!,
+      doek = this.doek as unknown as Tekendoek,
+      f = this.factor();
     this.punten?.eachLayer((l) => {
-      const c = l as L.CircleMarker & { r0?: number };
-      if (c.r0) c.setRadius(c.r0 * f);
+      const c = l as Stip;
+      c.options.radius = c._radius = c.gelijk ? this.straal() : c.r0 * f;
+      c._project();
     });
+    if (!doek._map) return;
+    doek._update();
+    doek._updateTransform(m.getCenter(), m.getZoom());
+  }
+  /** Dichtbij zijn punten net zo groot als de tekens van je eigen posten. Van ver worden ze kleiner, anders loopt alles in elkaar. */
+  private straal(): number {
+    const z = this.map!.getZoom();
+    return z < 8.5 ? 4 : z < 9.5 ? 6 : z < 10.5 ? 8 : 10;
   }
   private factor(): number {
     const z = this.map!.getZoom();
@@ -91,22 +121,16 @@ export class Landkaart {
       for (const p of punten()) {
         const c = L.circleMarker([p.ll[1], p.ll[0]], {
           renderer: this.doek,
-          radius: p.r * f,
+          radius: p.gelijk ? this.straal() : p.r * f,
           weight: p.licht ? 0 : 1.2,
           color: p.rand ?? '#fff',
           fillColor: p.kleur,
           fillOpacity: p.licht ? 0.28 : 0.95,
-        }) as L.CircleMarker & { r0?: number };
+        }) as Stip;
         c.r0 = p.r;
+        c.gelijk = p.gelijk;
         c.on('click', p.klik);
-        c.bindTooltip(
-          () => {
-            const d = document.createElement('div');
-            d.textContent = p.titel;
-            return d;
-          },
-          { direction: 'top', opacity: 1 },
-        );
+        c.bindTooltip(() => naamLabel(p.titel), { direction: 'top', opacity: 1, permanent: false });
         c.addTo(this.punten!);
       }
     }
@@ -114,25 +138,30 @@ export class Landkaart {
       this.merkSleutel = merkSleutel;
       this.merken!.clearLayers();
       for (const m of merken()) {
-        const i = document.createElement('div'),
-          b = document.createElement('b'),
-          t = document.createElement('span');
-        t.textContent = m.tekst;
-        i.appendChild(b);
-        if (m.tekst) i.appendChild(t);
+        const i = document.createElement('div');
+        const vlak = i.appendChild(document.createElement('b'));
+        if (m.beeld) render(m.beeld, vlak);
         const k = L.marker([m.ll[1], m.ll[0]], {
           icon: L.divIcon({ className: `m-merk ${m.klas}`, html: i, iconSize: [0, 0] }),
-          title: m.tekst,
-          interactive: !!m.klik,
-          keyboard: !!m.klik,
+          interactive: !!m.klik || !!m.tekst,
+          keyboard: !!m.klik || !!m.tekst,
+          bubblingMouseEvents: !m.klik,
+          zIndexOffset: m.hoog ?? 0,
         });
         if (m.klik) k.on('click', m.klik);
+        if (m.tekst) {
+          k.bindTooltip(() => naamLabel(m.tekst), { direction: 'top', offset: [0, -10], opacity: 1, permanent: false });
+          // Na klikken blijft de naam niet in beeld als de muis weggaat.
+          k.on('mouseout', () => k.closeTooltip());
+        }
         k.addTo(this.merken!);
+        if (m.tekst) k.getElement()?.setAttribute('aria-label', m.tekst);
       }
     }
     const w = this.wens;
     this.wens = null;
     w?.();
+    (this.vondst ??= new Vondstmerk()).teken(this.map!);
   }
   private beweegt = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches;
   private doe(f: () => void): void {

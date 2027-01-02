@@ -1,10 +1,15 @@
+import { isHang } from './aanhanger';
+import { BAKKEN, isBak, isUitvoering } from './uitvoering';
 import { DIENSTEN, ROL, STATUS } from './eenheden';
 import { keurWeer } from './bijzonder';
 import { keurDrone } from './drone';
 import { isAard, isNr } from './gebied';
 import { keurLijst } from './eigen';
+import { keurAvondNu } from './avond';
 import { keurEventNu } from './event';
 import { keurGrens } from './premium';
+import { keurAgenda } from './sim/agenda';
+import { keurRondes } from './ronde';
 import type { Spel } from './sim';
 /** Verschil tussen twee standen, zodat er weinig over de lijn gaat. `vol` begint opnieuw. */
 export interface Lap {
@@ -35,6 +40,14 @@ const gezien = new WeakMap<object, boolean>(),
     if (g === undefined) gezien.set(l, (g = l.length <= 200 && keurLijst(l).length === l.length));
     return g;
   };
+const keurRapport = (v: unknown): boolean => {
+  const r = v as Los;
+  return (
+    typeof v === 'object' &&
+    ['delen', 'af', 'loop', 'wie'].every((k) => Array.isArray(r[k]) && (r[k] as unknown[]).every(Array.isArray)) &&
+    ['goed', 'matig', 'slecht'].includes(r.afloop as string)
+  );
+};
 export function betrouwbaar(s: Spel): boolean {
   const o = s as unknown as Los,
     k = o.kamer as Los | undefined | null;
@@ -65,6 +78,7 @@ export function betrouwbaar(s: Spel): boolean {
     )
   )
     return false;
+  if (!soms(o.avond, (a) => !!keurAvondNu(a))) return false;
   if (!soms(o.event, (e) => !!keurEventNu(e)) || !soms(o.eigen, eigenGoed) || !soms(o.grens, (g) => !!keurGrens(g)))
     return false;
   if (
@@ -85,6 +99,24 @@ export function betrouwbaar(s: Spel): boolean {
     )
   )
     return false;
+  if (!soms(o.cellen, (l) => rij(l) && l.length < 500 && l.every((c) => naam(c.plek) && typeof c.tot === 'number')))
+    return false;
+  if (!soms(o.rondes, (l) => rij(l) && !('fout' in keurRondes(l)))) return false;
+  if (!soms(o.agenda, keurAgenda)) return false;
+  // Een rapport bij een cijfer gaat het scherm op, dus de vorm moet kloppen.
+  if (
+    !soms(
+      o.cijfers,
+      (l) =>
+        rij(l) &&
+        l.every(
+          (c) =>
+            soms(c.rapport, keurRapport) &&
+            soms(c.over, (o) => Array.isArray(o) && o.length < 20 && o.every((n) => Number.isFinite(n))),
+        ),
+    )
+  )
+    return false;
   if (!k) return true;
   if (typeof k !== 'object' || !soms(k.id, naam) || !rij(k.eenheden) || !rij(k.plekken)) return false;
   return (
@@ -94,6 +126,9 @@ export function betrouwbaar(s: Spel): boolean {
         DIENSTEN.includes(v.dienst as never) &&
         typeof v.rol === 'string' &&
         Object.hasOwn(ROL, v.rol) &&
+        soms(v.type, isUitvoering) &&
+        soms(v.hang, isHang) &&
+        soms(v.bakken, (l) => Array.isArray(l) && l.length <= BAKKEN.length && l.every(isBak)) &&
         typeof v.naam === 'string',
     ) &&
     k.plekken.every(
@@ -179,4 +214,16 @@ export class Ontvanger {
     const s = uit as unknown as Spel;
     return betrouwbaar(s) ? s : null;
   }
+}
+
+/** Een incident dat een medespeler net opende, en tot wanneer dat zonder antwoord van de leider in beeld blijft. */
+export interface Gekozen {
+  id: string;
+  tot: number;
+}
+/** Houdt dat incident open in de stand. Geeft false als dat niet meer hoeft: de leider weet het, het duurt te lang of het incident is er niet meer. */
+export function houdOpen(s: Spel, ik: string, k: Gekozen, nu: number): boolean {
+  if (s.actief[ik] === k.id || nu > k.tot || !s.incidenten.some((i) => i.id === k.id)) return false;
+  s.actief = { ...s.actief, [ik]: k.id };
+  return true;
 }

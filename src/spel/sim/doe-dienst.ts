@@ -1,21 +1,26 @@
 /** Wat de speler doet. De dienst zelf: tempo, voertuigen, instellingen, avonden en stoppen. */
+import { isMaat } from '../ergermaat';
+import { keurExtra, MEERSTRATEN } from '../straatzoek';
 import { keurWeer } from '../bijzonder';
+import { heeftDienst, keurUren, vast } from '../eenheden';
 import { gebruikEigen, keurLijst, metLopend } from '../eigen';
+import { keurAvondNu, metOudNieuw } from '../avond';
 import { keurEventNu } from '../event';
 import { plek, plekNaam } from '../gebied';
 import { gebruik, keurInzet } from '../kamer';
 import { lesAf } from '../les';
-import { MELDINGEN, waarVan, WAREN } from '../meldingen';
+import { stuurbaar, waarVan, WAREN } from '../meldingen';
 import { keurSnel } from '../nummers';
 import { keurGrens } from '../premium';
 import { type Routes } from '../route';
+import { UITVOERING } from '../uitvoering';
 import { keurTaken } from '../taken';
-import { eenheid, EERST, EINDELOOS, logt, looptAf, VAART } from './basis';
-import { beoordeel } from './cijfer';
+import { eenheid, EERST, EINDELOOS, logt, looptAf, uurNu, VAART } from './basis';
+import { beoordeel, looptNog } from './cijfer';
 import { doe } from './doen';
 import { vrij } from './kiezen';
 import { zend } from './porto';
-import { naarHuis } from './rijden';
+import { gaOefenen, naarHuis } from './rijden';
 import { heeftPlek, opnieuwPlannen, rust, verseWaar } from './rooster';
 import { komtBinnen } from './stap';
 import type { Actie, Spel } from './types';
@@ -23,6 +28,15 @@ import type { Actie, Spel } from './types';
 /** Geeft `false` als deze actie hier niet hoort. */
 export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
   switch (a.d) {
+    case 'plek': {
+      const k = s.kamer,
+        p = keurExtra(a.p);
+      if (!k || !p || k.plekken.some((x) => x.id === p.id)) break;
+      if (k.plekken.filter((x) => x.bij).length >= MEERSTRATEN) break;
+      s.kamer = { ...k, plekken: [...k.plekken, p] };
+      gebruik(s.kamer);
+      break;
+    }
     case 'erbij': {
       const k = s.kamer,
         e = k ? a.eenheden.filter((v) => !k.eenheden.some((x) => x.id === v.id)) : [],
@@ -60,6 +74,45 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       gebruik(s.kamer);
       break;
     }
+    case 'bouw': {
+      const k = s.kamer,
+        bij = new Map(a.posten.map((x) => [x.id, x]));
+      if (!k) break;
+      s.kamer = {
+        ...k,
+        plekken: k.plekken.map((p) => {
+          const x = bij.get(p.id),
+            { cellen: _c, partner: _p, ...rest } = p;
+          return x
+            ? { ...rest, ...(x.cellen ? { cellen: x.cellen } : {}), ...(x.partner ? { partner: true as const } : {}) }
+            : p;
+        }),
+        eenheden: k.eenheden.map((v) => {
+          const x = bij.get(v.thuis),
+            { bouw: _b, ...rest } = v;
+          return x && !v.leen ? { ...rest, ...(x.bouw ? { bouw: x.bouw } : {}) } : v;
+        }),
+      };
+      gebruik(s.kamer);
+      break;
+    }
+    case 'oefen': {
+      const ids = new Set(a.ids);
+      for (const e of s.eenheden) {
+        if (ids.has(e.id) === !!e.oefent) continue;
+        if (ids.has(e.id)) {
+          e.oefent = true;
+          gaOefenen(s, e);
+          continue;
+        }
+        delete e.oefent;
+        const v = vast(e.id);
+        if (e.status !== 'BD' || e.stuk !== undefined || v.weg || !heeftDienst(v, uurNu(s))) continue;
+        e.status = rust(v);
+        logt(s, e.id, 'Klaar met oefenen', { eenheid: e.id });
+      }
+      break;
+    }
     case 'stal': {
       const k = s.kamer,
         v = k?.eenheden.find((x) => x.id === a.id),
@@ -67,7 +120,16 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       if (!k || !v || !e || v.thuis === a.post || !k.plekken.some((p) => p.id === a.post)) break;
       s.kamer = {
         ...k,
-        eenheden: k.eenheden.map((x) => (x.id === v.id ? { ...x, thuis: a.post, naam: a.naam.slice(0, 60) } : x)),
+        eenheden: k.eenheden.map((x) =>
+          x.id === v.id
+            ? {
+                ...x,
+                thuis: a.post,
+                // Tijdens de dienst kan er een andere bak op zijn gezet.
+                naam: x.bakken ? `${UITVOERING[x.type!].naam} ${plek(a.post).plaats}` : a.naam.slice(0, 60),
+              }
+            : x,
+        ),
       };
       gebruik(s.kamer);
       if (e.status === 'BD') {
@@ -75,6 +137,30 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
         e.ll = plek(a.post).ll;
       } else if (vrij(e) && !e.voorpost) naarHuis(s, r, e);
       logt(s, e.id, `Staat voortaan op ${plekNaam(a.post)}`, { eenheid: e.id });
+      break;
+    }
+    case 'uren': {
+      const k = s.kamer,
+        e = eenheid(s, a.id),
+        u = a.uren && keurUren(a.uren);
+      if (!k?.eenheden.some((x) => x.id === a.id) || !e || (a.uren && !u)) break;
+      s.kamer = {
+        ...k,
+        eenheden: k.eenheden.map((x) => {
+          if (x.id !== a.id) return x;
+          const { uren: _u, ...q } = x;
+          return u ? { ...q, uren: u } : q;
+        }),
+      };
+      gebruik(s.kamer);
+      const v = vast(a.id);
+      // Wie de hele dag rijdt, hoort nu in dienst te zijn. De rest regelt het rooster zelf.
+      if (!u && e.status === 'BD' && e.stuk === undefined && !e.oefent) {
+        e.status = rust(v);
+        logt(s, v.id, 'Komt in dienst', { eenheid: v.id });
+      }
+      if (!u) e.sa = e.sa?.filter((q) => q.soort !== 'uitmelden');
+      if (!e.sa?.length) e.sa = undefined;
       break;
     }
     case 'stil':
@@ -178,9 +264,21 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
     case 'feest':
       if (a.aan) s.feest = 'oudnieuw';
       else delete s.feest;
+      delete s.avond;
       s.feestDoor = a.vanzelf ? 'klok' : 'speler';
       opnieuwPlannen(s);
       break;
+    case 'avond': {
+      const n = a.a ? keurAvondNu(a.a) : null;
+      if (a.a && !n) break;
+      if (metOudNieuw(n)) s.feest = 'oudnieuw';
+      else delete s.feest;
+      if (n) s.avond = n;
+      else delete s.avond;
+      s.feestDoor = a.vanzelf ? 'klok' : 'speler';
+      opnieuwPlannen(s);
+      break;
+    }
     case 'belasting':
       s.belasting = a.b.slice(0, 240);
       s.inst.belasting = s.belasting;
@@ -230,14 +328,15 @@ export function doeDienst(s: Spel, a: Actie, r: Routes, wie: string): boolean {
       }
       break;
     case 'extra': {
-      const x = MELDINGEN.find((q) => q.id === a.m);
+      const x = stuurbaar().find((q) => q.id === a.m);
       if (!x || !heeftPlek(x) || !(a.w >= 0 && a.w < WAREN)) break;
       const w = x.jacht ? a.w : verseWaar(s, x, plek(waarVan(x, a.w).plek).plaats);
-      komtBinnen(s, r, x.id, w);
+      komtBinnen(s, r, x.id, w, undefined, isMaat(a.e) ? a.e : undefined);
       break;
     }
     case 'stop':
-      for (const z of Object.keys(s.zaken)) beoordeel(s, z);
+      // Wat nog loopt, telt niet mee: stoppen mag altijd, en kost dus nooit een slecht cijfer.
+      for (const z of Object.keys(s.zaken)) if (!looptNog(s, z)) beoordeel(s, z);
       s.afgelopen = true;
       break;
     default:

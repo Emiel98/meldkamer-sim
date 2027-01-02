@@ -1,3 +1,4 @@
+import { nummerBekend } from '../spel/sim/bellers';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import type { Korps } from '../spel/korps';
@@ -7,6 +8,7 @@ import {
   gebied,
   gesprekNu,
   incidentNu,
+  kanBellen,
   klok,
   nummerVan,
   zoekNummer,
@@ -36,7 +38,7 @@ const klik = (f: () => void) => (): void => {
   };
 
 export const belSnel = (x: Spel, q: Snel, incident: string): void => {
-  if (gesprekNu(x, st.ik)) return;
+  if (!kanBellen(x, st.ik)) return;
   stuur({ d: 'bel', wie: q.wie, incident, toets: q.toets });
 };
 /** Wat er bij een instantie al loopt, over dit incident. */
@@ -62,8 +64,8 @@ const open = (x: Spel): string | undefined => {
 
 function kies(x: Spel): void {
   const u = zoekNummer(x, v.nr);
-  if (gesprekNu(x, st.ik)) {
-    v.fout = 'Je bent al in gesprek.';
+  if (u?.snel ? !kanBellen(x, st.ik) : gesprekNu(x, st.ik)) {
+    v.fout = u?.snel ? 'Je bent al in gesprek.' : 'Zet je beller eerst in de wacht.';
     return;
   }
   if (!u) {
@@ -117,7 +119,7 @@ function toetsenbord(x: Spel): TemplateResult {
   })}>${ic.terug}</button></label>
     <p class="wiebel" role="status">${v.fout || wie}</p>
     <div class="cijferblok">${[...'123456789*0#'].map((c) => html`<button type="button" @click=${druk(c)}>${c}</button>`)}</div>
-    <button type="button" class="knop groen groot" ?disabled=${!v.nr || !!gesprekNu(x, st.ik)} @click=${klik(() => kies(x))}>${ic.bel} Bel</button></div>`;
+    <button type="button" class="knop groen groot" ?disabled=${!v.nr || !kanBellen(x, st.ik)} @click=${klik(() => kies(x))}>${ic.bel} Bel</button></div>`;
 }
 export const naamVan = (x: Spel, g: Gesprek): string =>
   g.extern ||
@@ -142,7 +144,7 @@ function laatst(x: Spel): TemplateResult {
     const uit = g.soort === 'terugbel' || !!g.extern,
       i = x.incidenten.find((q) => q.zaak === g.zaak),
       sn = g.extern ? snelVan(x.kamer).find((q) => q.wie === g.extern && (!g.naam || q.naam === g.naam)) : undefined;
-    return html`<div class="belrij ${g.status === 'gemist' ? 'gemist' : ''}"><div><b>${naamVan(x, g)}</b><span>${nummerVan(x, g)}</span><small>${klok(x, g.begon, false)}, ${g.status === 'gemist' ? 'niet opgenomen' : `${uit ? 'jij belde, ' : ''}${duurTekst((g.einde ?? g.begon) - (g.opgenomen ?? g.begon))}`}. ${gebied(x, g) === naamVan(x, g) ? '' : `${gebied(x, g)}. `}${i ? `Incident ${i.id}` : ''}</small></div><button class="knop" aria-label="Bel ${naamVan(x, g)}" ?disabled=${bezig || (!!g.extern && (!nu || !sn || standVan(x, sn, nu).gebeld))} @click=${klik(
+    return html`<div class="belrij ${g.status === 'gemist' ? 'gemist' : ''}"><div><b>${naamVan(x, g)}</b><span>${nummerBekend(x, g) ? nummerVan(x, g) : 'Nummer onbekend'}</span><small>${klok(x, g.begon, false)}, ${g.status === 'gemist' ? 'niet opgenomen' : `${uit ? 'jij belde, ' : ''}${duurTekst((g.einde ?? g.begon) - (g.opgenomen ?? g.begon))}`}. ${gebied(x, g) === naamVan(x, g) ? '' : `${gebied(x, g)}. `}${i ? `Incident ${i.id}` : ''}</small></div><button class="knop" aria-label="Bel ${naamVan(x, g)}" ?disabled=${(g.extern ? !kanBellen(x, st.ik) : bezig) || !nummerBekend(x, g) || (!!g.extern && (!nu || !sn || standVan(x, sn, nu).gebeld))} @click=${klik(
       () => {
         if (g.extern) belSnel(x, sn!, nu!);
         else stuur({ d: 'terugbel', gesprek: g.id });
@@ -166,7 +168,7 @@ function snelkiezen(x: Spel, chat: () => void): TemplateResult {
       : [];
   return html`${melders.map(
     (g) =>
-      html`<div class="belrij melder"><div><b>${naamVan(x, g)}</b><span>${nummerVan(x, g)}</span><small>${g.soort === 'dubbel' && !g.weer ? 'Tweede melder' : 'Melder'} van ${nu}</small></div><button class="knop groen" ?disabled=${bezig} @click=${klik(
+      html`<div class="belrij melder"><div><b>${naamVan(x, g)}</b><span>${nummerBekend(x, g) ? nummerVan(x, g) : 'Nummer onbekend'}</span><small>${g.soort === 'dubbel' && !g.weer ? 'Tweede melder' : 'Melder'} van ${nu}</small></div><button class="knop groen" ?disabled=${bezig || !nummerBekend(x, g)} @click=${klik(
         () => {
           stuur({ d: 'terugbel', gesprek: g.id });
           dicht();
@@ -175,7 +177,7 @@ function snelkiezen(x: Spel, chat: () => void): TemplateResult {
   )}
     <div class="belboek">${snelVan(x.kamer).map((q) => {
       const s = standVan(x, q, nu);
-      return html`<button class="knop snelknop ${s.gebeld ? 'klaar' : s.wil ? 'aan' : ''}" ?disabled=${!nu || bezig || s.gebeld} @click=${klik(
+      return html`<button class="knop snelknop ${s.gebeld ? 'klaar' : s.wil ? 'aan' : ''}" ?disabled=${!nu || !kanBellen(x, st.ik) || s.gebeld} @click=${klik(
         () => {
           belSnel(x, q, nu!);
           dicht();
@@ -198,7 +200,7 @@ export function toestelvenster(x: Spel, chat: () => void): TemplateResult {
     ...(los ? [] : [['toetsen', 'Toetsen'] as [Tab, string]]),
   ];
   return html`<div class="toestelvenster">${los ? toetsenbord(x) : nothing}<div class="belkant">
-    ${l.length ? html`<label class="los">Over welk incident?<select @change=${(e: Event) => stuur({ d: 'kies', incident: (e.target as HTMLSelectElement).value })}>${nu ? nothing : html`<option value="">Kies een incident</option>`}${l.map((q) => html`<option value=${q.id} ?selected=${q.id === i?.id}>${q.id}, ${q.soort ? soort(q.soort).naam : 'soort onbekend'}, ${waarTekst(q)}</option>`)}</select></label>` : html`<p class="klein">Een instantie bel je over een open incident. Een eerdere beller kun je altijd terugbellen.</p>`}
+    ${gesprekNu(x, st.ik) && kanBellen(x, st.ik) ? html`<p class="klein">Je beller gaat in de wacht zodra je belt. Daarna haal je die weer terug.</p>` : nothing}${l.length ? html`<label class="los">Over welk incident?<select @change=${(e: Event) => stuur({ d: 'kies', incident: (e.target as HTMLSelectElement).value })}>${nu ? nothing : html`<option value="">Kies een incident</option>`}${l.map((q) => html`<option value=${q.id} ?selected=${q.id === i?.id}>${q.id}, ${q.soort ? soort(q.soort).naam : 'soort onbekend'}, ${waarTekst(q)}</option>`)}</select></label>` : html`<p class="klein">Een instantie bel je over een open incident. Een eerdere beller kun je altijd terugbellen.</p>`}
     <div class="beltabs" role="tablist">${tabs.map(
       ([k, n]) =>
         html`<button role="tab" aria-selected=${v.tab === k} class="knop ${v.tab === k ? 'aan' : ''}" @click=${klik(

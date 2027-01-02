@@ -26,7 +26,7 @@ export function verversPagina(): void {
   location.reload();
 }
 /** Een los deel van het spel laadt niet. Komt dat doordat er intussen een nieuwe versie staat, dan ververst het spel en gaat `wat` daarna vanzelf weer open. */
-export async function oudeVersie(wat: 'drone' | 'rit', id: string): Promise<boolean> {
+export async function oudeVersie(wat: 'drone', id: string): Promise<boolean> {
   if (!MIJN) return false;
   try {
     const r = await fetch('/', { cache: 'no-store', signal: AbortSignal.timeout(8000) }),
@@ -43,15 +43,15 @@ export async function oudeVersie(wat: 'drone' | 'rit', id: string): Promise<bool
   return true;
 }
 /** Wat er na het verversen weer open moet. Werkt één keer. */
-export function weerOpen(): { wat: 'drone' | 'rit'; id: string } | null {
+export function weerOpen(): { wat: 'drone'; id: string } | null {
   try {
     const b = JSON.parse(sessionStorage.getItem(WEER) ?? 'null') as {
-      wat: 'drone' | 'rit';
+      wat: 'drone';
       id: string;
       t: number;
     } | null;
     sessionStorage.removeItem(WEER);
-    return b && Date.now() - b.t < 60_000 ? b : null;
+    return b?.wat === 'drone' && Date.now() - b.t < 60_000 ? b : null;
   } catch {
     return null;
   }

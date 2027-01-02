@@ -1,11 +1,13 @@
+import { type Elke, meldingAan, meldingDienst } from './dienstaan';
+import { klein } from './namen';
 import { schaalNaam } from './bijzonder';
-import { droneSoort } from './drone';
-import { ROL, type Dienst } from './eenheden';
+import { droneSoort, heliVondst } from './drone';
+import { type Dienst, nodigNaam } from './eenheden';
 import { salaris } from './korps';
 import { JACHT } from './nog';
 import type { Lastigsoort } from './lastig';
-import { MELDINGEN, sleutelVan, soort, wortel, type Melding, type Nodig } from './meldingen';
-import { droneRegels, DRONESOORT, ergerRegels, prioKost } from './regels';
+import { burgertip, MELDINGEN, sleutelVan, soort, wortel, type Melding, type Nodig } from './meldingen';
+import { droneRegels, DRONESOORT, ergerRegels, plus, prioKost } from './regels';
 import { vraag } from './vragen';
 import { EXTERN, externBij, patientenBij } from './zorg';
 
@@ -15,6 +17,7 @@ export interface Overzicht {
   naam: string;
   /** komt niet meer vanzelf */ uit: boolean;
   dienst: Dienst;
+  /** waar hij in de lijst onder staat; een dienst met eigen mensen apart */ groep: Elke;
   opening: string;
   soort: string;
   prio: 1 | 2 | 3;
@@ -39,7 +42,7 @@ const wie = (l: Nodig[]): string =>
         (x) =>
           `${x.n > 1 ? `${x.n} keer ` : ''}${x.rol
             .slice(0, 2)
-            .map((r) => ROL[r].toLowerCase())
+            .map((r) => klein(nodigNaam(r)))
             .join(' of ')}`,
       ),
     ),
@@ -60,19 +63,22 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
         'Stuur meteen eenheden naar de achtervolging',
         'Zorg dat minstens drie eenheden meedoen',
         'De auto moet binnen 6 minuten klem staan',
-        'Staak de achtervolging niet',
+        'Antwoord als een eenheid vraagt of doorgaan nog verantwoord is',
       ],
-      extra: [],
+      extra: [
+        'Staken als het gevaarlijk is, zoals bij gladheid, hoge snelheid of te weinig eenheden, geeft een 9. Zonder reden is het een 6,5',
+      ],
     };
   eis.push('Neem op binnen 12 seconden');
   const sleutel = sleutelVan(m);
-  if (sleutel.length) eis.push(`Vraag naar: ${EN(sleutel.map(kort))}`);
+  if (sleutel.length)
+    eis.push(`Vraag zo nodig naar: ${EN(sleutel.map(kort))} (al door de melder gegeven informatie telt mee)`);
   if (m.lastig) eis.push(LASTIGEIS[m.lastig.soort]);
   const zeg = m.lijn ? [] : (m.zeg ?? []).filter((x) => x !== 'onderweg');
   if (zeg.length) eis.push(`Geef een aanwijzing: ${EN(zeg.map(kort), 'of')}`);
   if (m.geen) {
     eis.push(
-      ...(m.lastig ? [] : [`Verwijs door: ${kort(m.geen)}`]),
+      ...(m.lastig || m.vergist ? [] : [`Verwijs door: ${kort(m.geen)}`]),
       'Houd het gesprek onder de 3 minuten',
       'Stuur geen eenheid',
     );
@@ -115,6 +121,9 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     for (const x of m.erger) if (x.nodig.length) eis.push(`Wordt het erger, stuur dan ook ${wie(x.nodig)}`);
     const p = m.erger.find((x) => x.prio)?.prio;
     if (p) eis.push(`Zet het incident dan op prioriteit ${p}`);
+    if (m.erger.some((x) => x.alert)) eis.push('Verstuur dan een NL-Alert als de eenheid erom vraagt');
+    const g = Math.max(...m.erger.map((x) => x.grip ?? 0));
+    if (g) eis.push(`Kondig GRIP ${g} af als de eenheid erom vraagt`);
   }
   if (m.groot) {
     eis.push(`Schaal op tot ${schaalNaam(m.groot.schaal, m.soort[0]).toLowerCase()}`);
@@ -129,8 +138,13 @@ export function voorwaarden(m: Melding): { eis: string[]; extra: string[] } {
     extra.push(
       `Geef met de drone alles door wat je ziet. Doet niemand iets binnen ${tijd(droneRegels().minuut)}, dan duurt het werk ${droneRegels().procent[d]}% langer (${DRONESOORT[d].toLowerCase()})`,
     );
+  if (plus().heliAan && (heliVondst(m) ?? heliVondst(m, true)))
+    extra.push(
+      `Kijk mee met de politiehelikopter als die erboven hangt. Alles doorgegeven, dan is het werk ${plus().heliSnel}% sneller klaar`,
+    );
+  extra.push('Beantwoord vragen over de porto binnen 3 minuten');
   extra.push('Geef over de porto door wat de melder vertelde');
-  if (m.tip) extra.push('Vraag een signalement en start Burgernet');
+  if (burgertip(m)) extra.push('Vraag een signalement en start Burgernet');
   return { eis, extra };
 }
 export const overzicht = (): Overzicht[] =>
@@ -141,8 +155,9 @@ export const overzicht = (): Overzicht[] =>
       return {
         id: m.id,
         naam: m.jacht ? 'Achtervolging' : (m.titel ?? s.naam),
-        uit: !!m.uit,
+        uit: !!m.uit || !meldingAan(m),
         dienst: s.dienst,
+        groep: meldingDienst(m),
         opening: m.opening.replace('{detail}', '(Naam van het gebouw)'),
         soort: s.naam,
         prio: m.prio,

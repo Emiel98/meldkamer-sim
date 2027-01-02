@@ -236,6 +236,20 @@ export async function haalStatus(): Promise<void> {
   s.laadt = false;
   ververs();
 }
+const foutenlijst = (r: Systeemstatus): TemplateResult =>
+  html`<section class="vak"><h2>Fouten op het scherm<span>${r.fouten.length || 'Geen'}</span></h2>${
+    r.fouten.length
+      ? html`${r.fouten.slice(0, 20).map((f) => html`<div class="spelerrij"><div><b>${f.tekst}</b><small>Laatst op ${datum(f.laatst)}, versie ${f.versie}</small></div><em>${f.n} keer</em></div>`)}<div class="blok"><button class="knop" @click=${async () => {
+          try {
+            await vraagServer('/api/beheer/fouten', {});
+            r.fouten = [];
+          } catch (e) {
+            s.fout = e instanceof Error ? e.message : '';
+          }
+          ververs();
+        }}>Maak de lijst leeg</button></div>`
+      : html`<div class="blok"><p class="klein">Loopt het spel bij iemand vast, dan staat dat hier. Er staat nooit bij wie het was.</p></div>`
+  }</section>`;
 export function status(): TemplateResult {
   const r = s.r;
   if (!r && !s.laadt && !s.fout) queueMicrotask(() => void haalStatus());
@@ -245,7 +259,9 @@ export function status(): TemplateResult {
     ${
       r
         ? html`<p class=${mis.length ? 'fout' : 'goed'} role="status">${mis.length ? `${mis.length === 1 ? 'Eén onderdeel werkt' : `${mis.length} onderdelen werken`} nu niet: ${mis.map((x) => x.naam.charAt(0).toLowerCase() + x.naam.slice(1)).join(', ')}.` : 'Alles werkt.'}</p>
+    <section class="vak"><h2>Versie<span>${r.test ? 'Testomgeving' : 'Het echte spel'}</span></h2><div class="blok"><p>${r.versie ? `Commit ${r.versie.commit} van ${r.versie.tak}, gebouwd op ${datum(r.versie.op)}.` : 'Onbekend welke versie er draait.'}</p><p class="klein">${r.test ? 'Accounts en korpsen hier zijn proef en staan los van het echte spel.' : 'Wat je hier verandert, merken spelers meteen.'}</p></div></section>
     <section class="vak"><h2>Onderdelen<span>${datum(r.op)}</span></h2>${r.controles.map((x) => html`<div class="spelerrij"><div><b>${x.naam}</b><small>${x.ok ? `Antwoord in ${x.ms < 1000 ? `${x.ms} milliseconden` : `${(x.ms / 1000).toLocaleString('nl-NL', { maximumFractionDigits: 1 })} seconden`}` : `${x.fout}. ${x.gevolg}`}</small></div><em class="werkt ${x.ok ? (x.ms > 3000 ? 'traag' : 'ja') : 'nee'}">${x.ok ? (x.ms > 3000 ? 'Traag' : 'Werkt') : 'Werkt niet'}</em></div>`)}</section>
+    ${foutenlijst(r)}
     ${v ? html`<section class="vak"><h2>Water, bos en campings ophalen</h2><div class="blok">${balken([{ naam: v.klaar >= v.totaal ? 'Alle plaatsen klaar' : 'Plaatsen klaar', n: v.klaar }], v.totaal)}<p class="klein">${v.klaar >= v.totaal ? `Alle ${v.totaal.toLocaleString('nl-NL')} plaatsen zijn opgehaald.` : `${(v.totaal - v.klaar).toLocaleString('nl-NL')} plaatsen te gaan. Dit gaat vanzelf door.`}${v.mist ? ` ${v.mist} lukten nog niet en worden opnieuw geprobeerd.` : ''}</p></div></section>` : nothing}
     ${r.verbruik.length ? html`<section class="vak"><h2>Verbruik vandaag<span>Van de daggrens</span></h2><div class="blok"><div class="stroken">${r.verbruik.map((x) => html`<div><span>${x.naam}</span><i><b class=${x.n > x.max * 0.8 ? 'vol' : ''} style="width:${Math.min(100, (x.n / x.max) * 100)}%"></b></i><strong>${x.n.toLocaleString('nl-NL')}<small>van ${x.max.toLocaleString('nl-NL')}</small></strong></div>`)}</div><p class="klein">Is een grens bereikt, dan speelt het spel door zonder dat onderdeel. Elke nacht begint de telling opnieuw.</p></div></section>` : nothing}`
         : s.laadt
@@ -343,7 +359,7 @@ export function evenementen(): TemplateResult {
       }}>${(Object.entries(EVENTWEER) as [Weertype | '', string][]).map(([k, n]) => html`<option value=${k} ?selected=${k === f.weer}>${n}</option>`)}</select></label>${segment(
         'Hoeveel meldingen?',
         [
-          [100, 'Gewoon'],
+          [100, '100%'],
           [150, '1,5x'],
           [200, '2x'],
           [300, '3x'],
@@ -366,7 +382,7 @@ export function evenementen(): TemplateResult {
       }${segment(
         'Salaris',
         [
-          [100, 'Gewoon'],
+          [100, '100%'],
           [125, '125%'],
           [150, '150%'],
           [200, '200%'],
@@ -497,6 +513,14 @@ export function toezicht(a: SpelerInfo): TemplateResult {
       await haalAccounts();
       return `${a.naam} is gewaarschuwd.`;
     })}>Stuur waarschuwing</button></div>${[...d.waarsch].reverse().map((w) => html`<div class="doerij"><span>${w.tekst}<small>${datum(w.t)}${w.door ? `, door ${w.door}` : ''}. ${w.gelezen ? `Gelezen ${datum(w.gelezen)}` : 'Nog niet gelezen'}</small></span></div>`)}</section>
+    <section class="vak"><h2>Overal uitloggen</h2><div class="blok"><p>Gebruikt iemand anders dit account? Log het dan op elk toestel uit. Het korps en de dienst blijven bewaard.</p><button class="knop links ${zeker('uitlog') ? 'rood' : ''}" ?disabled=${beheer.bezig} @click=${eerst(
+      'uitlog',
+      () =>
+        void doe(async () => {
+          await vraag({ doe: 'uitlog' });
+          return `${a.naam} is overal uitgelogd.`;
+        }),
+    )}>${zeker('uitlog') ? 'Echt overal uitloggen?' : 'Log overal uit'}</button></div></section>
     <section class="vak"><h2>Blokkeren<span>${a.dicht ? (a.tot ? `Tot ${datum(a.tot)}` : 'Voorgoed') : ''}</span></h2><div class="blok">${
       a.dicht
         ? html`<p>${a.naam} kan nu niet inloggen.${a.reden ? ` Reden: ${a.reden}` : ''}</p><button class="knop links" ?disabled=${beheer.bezig} @click=${() =>

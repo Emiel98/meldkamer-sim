@@ -11,7 +11,7 @@ import {
 } from '../spel/gebieden';
 import { duurder } from '../spel/groei';
 import { euro } from '../spel/korps';
-import { beheer } from './beheer';
+import { beheer, LATENLOS } from './beheer';
 import { klik, melding, regel } from './beheer-delen';
 import { segment, ververs } from './staat';
 
@@ -21,6 +21,9 @@ const GETALLEN = ['prijs', 'stijgt', 'na', 'max', 'wagens', 'plekposten', 'plekw
 /** Er zijn tien meldkamers, dus je kunt er negen bij kopen. */
 const STAPPEN = Array.from({ length: AANTALMK - 1 }, (_, i) => i);
 let f: Vorm | null = null;
+LATENLOS.push(() => {
+  f = null;
+});
 const uit = (g: GebiedRegels): Vorm => ({
   aan: g.aan ? '1' : '',
   samen: g.samen ? '1' : '',
@@ -98,7 +101,7 @@ export function gebiedbeheer(): TemplateResult {
       ververs();
     }} />`;
   const veld = (k: string, naam: string, uitleg: string): TemplateResult =>
-    html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${w[k] !== gewoon[k] ? ` Gewoon ${gewoon[k]}.` : ''}</small></span>${invoer(k, naam)}</label>`;
+    html`<label class="prijsveld ${w[k] !== nu[k] ? 'anders' : ''}"><span>${naam}<small>${uitleg}${w[k] !== gewoon[k] ? ` Standaard ${gewoon[k]}.` : ''}</small></span>${invoer(k, naam)}</label>`;
   const vraag = (k: string, naam: string, ja: string, nee: string): TemplateResult =>
     segment<number>(
       naam,
@@ -141,6 +144,6 @@ export function gebiedbeheer(): TemplateResult {
           })}>Maak ongedaan</button>`
         : html`<button class="knop" ?disabled=${Object.keys(w).every((k) => w[k] === gewoon[k])} @click=${klik(() => {
             f = { ...gewoon };
-          })}>Zet alles op gewoon</button>`
+          })}>Zet alles op standaard</button>`
     }</div>`;
 }

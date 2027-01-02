@@ -20,7 +20,7 @@ export const VRAGEN: Vraag[] = [
   q('begin', 'plaats', 'Welke plaats?', 'In welke plaats is dat?'),
   q('begin', 'gebeurd', 'Wat is er gebeurd?', 'Wat is er precies gebeurd?'),
   q('begin', 'naam', 'Naam', 'Wat is uw naam?'),
-  q('begin', 'tel', 'Terugbelnummer', 'Kan ik u op dit nummer terugbellen?'),
+  q('begin', 'tel', 'Terugbelnummer', 'Wat is uw telefoonnummer waarop ik u kan terugbellen?'),
   q('begin', 'waarmee', 'Waar bent u zelf?', 'Waar bent u zelf op dit moment?'),
   q('brand', 'binnen', 'Mensen binnen?', 'Zijn er nog mensen binnen?'),
   q('brand', 'vuur', 'Waar is het vuur?', 'Waar ziet u het vuur precies?'),
@@ -78,6 +78,13 @@ const OP_ID = new Map(VRAGEN.map((x) => [x.id, x]));
 export const vraag = (id: string): Vraag | undefined => OP_ID.get(id);
 /** Eigen tekst koppelen aan een vaste vraag. De eerste die past, telt. Staan er meer vragen, dan wint wat de beller weet. */
 export const WOORDEN: [RegExp, string][] = [
+  // Deze zinnen lijken op een andere vraag, dus die gaan voor.
+  [/hoe ?lang .*(al|weg|bezig|geleden|vermist|kwijt)|sinds wanneer/, 'gebeurd'],
+  [/rustig (te )?(blijven )?(adem|zitten|door)|(adem|blijf|doe) .*rustig/, 'rustig'],
+  [
+    /(brandweer|politie|ambulance|hulp|iemand|collega.?s?) .*(kom(t|en)|onderweg|gestuurd|rijd)|(kom(t|en)|stuur|sturen) .*(brandweer|politie|ambulance|hulp|iemand)/,
+    'onderweg',
+  ],
   [/waar.*(naartoe|naar toe|\bheen)|bestemming|welk ziekenhuis/, 'waarheen'],
   [/hoe laat|welke tijd|wanneer/, 'hoelaat'],
   [/kan .*\bzitten|liggend|rolstoel|brancard/, 'liggend'],
@@ -85,6 +92,7 @@ export const WOORDEN: [RegExp, string][] = [
   [/(gaat|rijdt|reist) .*\bmee|begeleid/, 'begeleid'],
   [/haast|hoe snel/, 'spoed'],
   [/hectometer|bordje|\bpaal/, 'paal'],
+  [/(raak|kom) .*niet aan|niet aan(raken|komen)|blijf .*\baf\b/, 'afstand'],
   [/niet (bewegen|verplaatsen|optillen)|laat .*liggen|\bwarm\b/, 'nietbewegen'],
   [/reanim|borst(kas)? druk|druk .*borst|hartmassage|\baed\b/, 'reanimeer'],
   [/druk .*(wond|bloed|doek)|(doek|handdoek|verband) /, 'druk'],
@@ -104,6 +112,7 @@ export const WOORDEN: [RegExp, string][] = [
   [/welke (plaats|stad|dorp)|in welk|woonplaats/, 'plaats'],
   [/\bnaam|hoe heet|wie ben(t)? u|met wie/, 'naam'],
   [/terugbel|telefoonnummer|op dit nummer|bereikbaar/, 'tel'],
+  [/(ligt|zit) .*(iemand|mensen|persoon).*(onder|tussen)/, 'bekneld aantal'],
   [/bekneld|zit .*\bvast|klem/, 'bekneld letsel'],
   [
     /(is|zijn|zit|zitten).*(nog )?(mensen|iemand|personen|bewoners|kinderen|dieren|allen|iedereen).*(binnen|buiten|eruit|in het (huis|pand|gebouw))|iemand binnen|nog binnen|^binnen$|iedereen (eruit|buiten)/,
@@ -113,15 +122,19 @@ export const WOORDEN: [RegExp, string][] = [
   [/gasfles|\bgas|\bruikt/, 'gas'],
   [/zonnepane/, 'zon'],
   [/gebouw|soort huis|woning|flat|appartement|verdieping|wat brandt er/, 'gebouw vuur'],
-  [/vlam|vuur|brand/, 'vuur gebeurd'],
+  [/vlam|vuur|brand(?!weer)/, 'vuur gebeurd'],
   [/adem|leeft (hij|zij|ze|die)|hartslag|\bpols/, 'ademt aanspreekbaar'],
   [
-    /aanspreek|bij kennis|bewust|reageer|wakker|praten met|met (hem|haar) praten|hoe gaat het met (hem|haar|de|het)|hoe is het met/,
+    /aanspreek|bij kennis|bewust|reageer|wakker|praten met|met (hem|haar) praten|(kan|kunnen) (hij|zij|ze) .*praten|praat (hij|zij|ze)|hoe gaat het met (hem|haar|de|het)|hoe is het met/,
     'aanspreekbaar letsel',
   ],
   [/zijn er (gewonden|slachtoffers)|is er iemand gewond|hoeveel|aantal|met hoeveel/, 'aantal letsel'],
   [/hoe oud|leeftijd|welke leeftijd|geboren/, 'leeftijd'],
-  [/ziekte|medicijn|allergi|voorgeschiedenis|zwanger|andere klachten|eerder gehad|\blast van/, 'klachten letsel'],
+  [
+    /ziekte|medicijn|allergi|voorgeschiedenis|zwanger|andere klachten|(eerder|vaker) gehad|gedronken|gebruikt|\blast van/,
+    'klachten letsel',
+  ],
+  [/hoe voelt? (u|je|hij|zij|ze) |voelt? (u|je) (zich|iets)|wat voor (pil|medicijn|drugs)/, 'klachten letsel gebeurd'],
   [/bloed|letsel|gewond|pijn|wond|breuk|gebroken|mankeert|klacht/, 'letsel klachten'],
   [/wapen|\bmes(sen)?\b|pistool|gewapend/, 'wapens'],
   [
@@ -131,6 +144,7 @@ export const WOORDEN: [RegExp, string][] = [
   [/kenteken|welke auto|wat voor (auto|voertuig|scooter|fiets)|voertuig|in een auto/, 'voertuig'],
   [/welke kant|richting|gevlucht|waar ging|waarheen|weggerend/, 'vlucht'],
   [/dader|is (hij|zij|die|de man|de vrouw) (er|daar) nog|nog in de buurt|wie (deed|heeft)/, 'dader'],
+  [/agressi|dreig/, 'wapens dader'],
   [/veilig|gevaar/, 'veilig'],
   [/rijbaan|rijstrook|weg .*vrij|verkeer (er )?(nog )?(langs|door|erlangs|erdoor)|geblokkeerd/, 'rijbaan'],
   [

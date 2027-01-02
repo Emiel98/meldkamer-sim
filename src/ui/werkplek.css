@@ -758,13 +758,45 @@
 .bordje b {
   margin-right: 6px;
 }
-.wp > .hint {
+/* Met meer dan drie spelers is er alleen plek voor de eerste letters; de hele naam staat erbij als je erop staat. */
+.bordjes.veel {
+  gap: 4px;
+}
+.bordjes.veel .bordje {
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+}
+.bordjes.veel .bordje i {
+  width: 100%;
+  height: 7px;
+  border-radius: 2px;
+  order: 2;
+}
+.bordjes.veel .bordje span {
+  padding: 3px 5px;
+  font-size: 13px;
+}
+@media (max-width: 1499px) {
+  .bordjes.veel {
+    gap: 3px;
+  }
+  .bordjes.veel .bordje span {
+    padding: 3px 1px;
+    font-size: 12px;
+    text-overflow: clip;
+  }
+}
+.bordjes.veel .bordje b {
+  margin: 0;
+}
+.wpboven > .hint {
   margin: 0 12px 6px;
   border-radius: 3px;
   padding: 2px 12px;
   font-size: 15px;
 }
-.wp > .hint {
+.wpboven > .hint {
   grid-row: 2;
 }
 .bureau {
@@ -981,9 +1013,10 @@
   .kaartknoppen .knop:nth-child(-n + 3) {
     display: none;
   }
+  /* Boven de vermelding van het Kadaster, die altijd leesbaar moet zijn. */
   .kaartknoppen {
     left: 5px;
-    bottom: 5px;
+    bottom: 22px;
     gap: 3px;
   }
   .leaflet-bar a {
@@ -1044,6 +1077,17 @@
   }
 }
 .m-aanname {
+  .plaatsbalk {
+    padding: 3px 0.7em;
+    font-size: 0.92em;
+    line-height: 1.25;
+  }
+  locatie-kaart {
+    min-height: 5.2em;
+  }
+  .regels {
+    min-height: 3.4em;
+  }
   .lijnkop {
     padding: 0.25em 0.7em;
     gap: 0.8em;
@@ -1129,6 +1173,9 @@
       color: #0d1b2a;
       border-color: #7f9ab4;
       font-weight: 700;
+    }
+    .knop.aan:hover:not(:disabled) {
+      background: #fff;
     }
   }
   .vraaggroep {
@@ -1273,6 +1320,7 @@
   }
   .nieuw .meld {
     border: 0;
+    align-content: start;
     padding: 0.7em;
     grid-template-columns: 1.4fr 1.2fr auto;
     gap: 0.6em 0.8em;
@@ -1596,6 +1644,7 @@
     overflow: visible;
   }
   &:not(.groen, .rood, .blauw, .neemt) {
+    color: #fff;
     background: #3a424b;
   }
   &:disabled {
@@ -1701,6 +1750,10 @@
   box-shadow: 0 12px 34px #0009;
   font-size: 15px;
 }
+.wp .paneel.eigenhoogte {
+  bottom: auto;
+  max-height: calc(100% - 74px);
+}
 .wp ~ .toast {
   inset: 96px auto auto 50%;
   translate: -50% 0;
@@ -1726,6 +1779,10 @@
 @media (max-width: 1499px), (max-height: 799px) {
   .wpschermen {
     grid-template: minmax(0, 30fr) minmax(0, 40fr) / minmax(0, 9fr) minmax(0, 9.5fr) minmax(0, 8.5fr);
+  }
+  /* Tijdens een gesprek heeft de aanname de ruimte nodig, anders vallen de vragen weg. */
+  .wpschermen:not(.eigenindeling):has(.m-aanname .vragenvak:not(.meelees)) {
+    grid-template-rows: minmax(0, 13fr) minmax(0, 57fr);
   }
   .wpschermen > :is(.m-kaart, .m-bord) {
     display: none;
@@ -1943,4 +2000,105 @@
 /* Onder de muis blijven de knoppen op de wand en in de balk donker, anders valt het icoon weg. */
 [data-layout='werkplek'] :is(.wp .wand, .tafel .balk) .knop:hover:not(:disabled, .live, .terugwand) {
   background: #000;
+}
+
+/* Eigen wand: elk scherm blijft binnen het rooster en houdt zijn bediening. */
+.wpschermen.eigenindeling {
+  grid-template: repeat(12, minmax(0, 1fr)) / repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+.wpschermen.eigenindeling > .mon {
+  display: flex;
+}
+.sleepvat,
+.maatvat {
+  touch-action: none;
+  user-select: none;
+}
+.beeld > header > .sleepvat {
+  cursor: grab;
+  flex: none;
+  font-size: 1.15em;
+}
+.beeld > header > .sleepvat:active {
+  cursor: grabbing;
+}
+.mon .maatvat {
+  position: absolute;
+  z-index: 1001;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: #6cafe966;
+}
+.mon .maatvat:is(:hover, :focus-visible, :active) {
+  background: #6cafe9;
+}
+.mon .maatx {
+  inset: 0 0 0 auto;
+  width: 9px;
+  cursor: col-resize;
+}
+.mon .maaty {
+  inset: auto 0 0;
+  height: 9px;
+  cursor: row-resize;
+}
+.mon .maatxy {
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  background: #1d6fb8;
+  cursor: nwse-resize;
+}
+.indeelbalk {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #0f2233;
+  color: #e6f1fb;
+  font-size: 14px;
+}
+
+.wpschermen:has(.sleepvat) .mon {
+  outline: 1px solid #6cafe9;
+}
+.wpboven {
+  grid-row: 2;
+  min-width: 0;
+}
+[data-layout='werkplek'] .wp .indeelbalk .knop {
+  min-height: 32px;
+  border-color: #6cafe9;
+  background: #1d4a80;
+  color: #fff;
+}
+[data-layout='werkplek'] .wp .indeelbalk .knop:hover:not(:disabled) {
+  background: #28609f;
+  color: #fff;
+}
+/* Een verborgen paneel: leesbaar, maar duidelijk uit. */
+[data-layout='werkplek'] .wp .indeelbalk .knop[aria-pressed='false'],
+[data-layout='werkplek'] .wp .indeelbalk .knop[aria-pressed='false']:hover:not(:disabled) {
+  border-style: dashed;
+  background: transparent;
+  color: #cfe0ee;
+  text-decoration: line-through;
+}
+
+/* De naam van een instantie is langer dan Beller. */
+.wp .instantie .zin {
+  grid-template-columns: 8.8em 1fr;
+}
+.wp .mededeling {
+  color: #10324d;
+  background: #cfe2f3;
+  white-space: normal;
 }

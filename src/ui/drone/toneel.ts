@@ -1,7 +1,8 @@
+import { type Uitvoering } from '../../spel/uitvoering';
 import * as T from 'three';
 import { dienstMag } from './wagens';
-import { BLUST, VONDST, type Drone, type VondstId } from '../../spel/drone';
-import { ROLDIENST, type Rol } from '../../spel/eenheden';
+import { BLUST, type Drone, type VondstId } from '../../spel/drone';
+import { rechtuit, ROLDIENST, type Rol } from '../../spel/eenheden';
 import { DICHT, type DronePlek } from '../../spel/rd';
 import { binnen, bouwStraat, midden, omvang, vlakHoogte, type Deel, type Plek, type Punt, type Straat } from './plek';
 import { mensenKlaar } from './mens';
@@ -26,7 +27,7 @@ export interface Toneel {
   lamp: T.SpotLight;
   namen: { p: T.Vector3; tekst: string }[];
   begin: { x: number; z: number; h: number; hoek: number; kantel: number };
-  /** nieuwe voertuigen die ter plaatse komen */ wagens: (l: { id: string; rol: Rol }[]) => void;
+  /** nieuwe voertuigen die ter plaatse komen */ wagens: (l: { id: string; rol: Rol; type?: Uitvoering }[]) => void;
 }
 type Weg = DronePlek['wegen'][number];
 interface OpWeg {
@@ -322,18 +323,19 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
   const staan = new Map<string, T.Group>(),
     wegpunt: OpWeg = d.soort === 'weg' ? langs(straat, 16) : straat;
   let beurt = 0;
-  const wagens = (l: { id: string; rol: Rol }[]): void => {
+  const wagens = (l: { id: string; rol: Rol; type?: Uitvoering }[]): void => {
     if (!er.ploeg && l.some((q) => past(q.rol))) {
       er.ploeg = true;
       for (const f of straks.splice(0)) f();
     }
-    for (const { id, rol } of l) {
-      if (staan.has(id) || staan.size > 11 || rol === 'MMT' || !dienstMag(rol)) continue;
+    for (const auto of l) {
+      const { id, rol } = auto;
+      if (staan.has(id) || staan.size > 11 || rechtuit(auto) || !dienstMag(auto)) continue;
       const n = beurt++,
         q = langs(wegpunt, d.soort === 'weg' ? n * 9.5 : (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 10.5),
         [x, z] = naastWeg(q, n % 2 ? 1.1 : -1.1),
         h = q.hoek + (n % 3 === 1 ? 0.12 : 0),
-        g = w.dienst(rol, id, x, z, h + (n % 2 ? Math.PI : 0));
+        g = w.dienst(auto, id, x, z, h + (n % 2 ? Math.PI : 0));
       staan.set(id, g);
       if (['AMB', 'ZA', 'RR', 'OVDG'].includes(rol))
         for (let i = 0; i < (rol === 'AMB' || rol === 'ZA' ? 2 : 1); i++) {
@@ -836,35 +838,204 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
       g: w.auto(warm[0], warm[1], p.hoek, '#7d868d', { warm: true }),
       tekst: 'Deze auto is net geparkeerd. De motor is nog warm.',
     });
-    const dier = (kl: string, m: number): T.Group => {
-      const h = new T.Group(),
-        v = new T.MeshStandardMaterial({ color: kl }),
-        a = new T.Mesh(new T.CapsuleGeometry(0.2, 0.6, 4, 8), v),
-        b = new T.Mesh(new T.SphereGeometry(0.19, 10, 8), v);
-      a.rotation.x = Math.PI / 2;
-      a.position.y = 0.5;
-      b.position.set(0, 0.68, -0.6);
-      w.zet(a, 0.82, h);
-      w.zet(b, 0.9, h);
-      h.scale.setScalar(m);
-      s.add(h);
-      return h;
+    const dier = (kat: boolean): { g: T.Group; beweeg: (dt: number, loopt: boolean) => void } => {
+      const g = new T.Group(),
+        vacht = new T.MeshStandardMaterial({ color: kat ? '#34302d' : '#9a6534' }),
+        donker = new T.MeshStandardMaterial({ color: kat ? '#211e1d' : '#38251b' }),
+        neus = new T.MeshStandardMaterial({ color: '#181719' });
+      const bol = (
+        ouder: T.Group,
+        mat: T.MeshStandardMaterial,
+        x: number,
+        y: number,
+        z: number,
+        bx: number,
+        by: number,
+        bz: number,
+      ): T.Mesh => {
+        const m = new T.Mesh(new T.SphereGeometry(1, 10, 8), mat);
+        m.position.set(x, y, z);
+        m.scale.set(bx, by, bz);
+        m.castShadow = m.receiveShadow = true;
+        w.zet(m, 0.85, ouder);
+        return m;
+      };
+      bol(g, vacht, 0, 0.43, 0, 0.16, 0.19, 0.38);
+      bol(g, donker, 0, 0.51, -0.02, 0.145, 0.135, 0.3);
+      bol(g, vacht, 0, 0.49, 0.25, 0.16, 0.21, 0.18);
+      bol(g, vacht, 0, 0.68, 0.37, 0.135, 0.14, 0.15);
+      bol(g, donker, 0, 0.64, 0.49, 0.1, 0.08, kat ? 0.065 : 0.15);
+      bol(g, neus, 0, 0.67, kat ? 0.55 : 0.62, 0.055, 0.035, 0.035);
+      const poten: T.Group[] = [];
+      for (const kant of [-1, 1]) {
+        bol(g, neus, kant * 0.1, 0.72, 0.45, 0.023, 0.024, 0.022);
+        const oor = new T.Mesh(new T.ConeGeometry(0.085, 0.2, 6), donker);
+        oor.position.set(kant * 0.115, kat ? 0.82 : 0.72, 0.31);
+        oor.rotation.z = kant * (kat ? -0.18 : -2.35);
+        w.zet(oor, 0.75, g);
+        for (const z of [-0.24, 0.24]) {
+          const poot = new T.Group();
+          poot.position.set(kant * 0.11, 0.4, z);
+          g.add(poot);
+          bol(poot, vacht, 0, -0.12, 0, 0.065, 0.15, 0.07);
+          bol(poot, donker, 0, -0.29, 0.015, 0.047, 0.13, 0.05);
+          bol(poot, donker, 0, -0.37, 0.055, 0.065, 0.04, 0.095);
+          poten.push(poot);
+        }
+      }
+      const staart = new T.Group();
+      staart.position.set(0, 0.45, -0.32);
+      g.add(staart);
+      const boog = new T.CatmullRomCurve3([
+        new T.Vector3(0, 0, 0),
+        new T.Vector3(0, 0.03, -0.15),
+        new T.Vector3(0, kat ? 0.34 : 0.13, -0.31),
+        new T.Vector3(0, kat ? 0.48 : 0.24, -0.36),
+      ]);
+      w.zet(new T.Mesh(new T.TubeGeometry(boog, 8, 0.036, 6, false), donker), 0.72, staart);
+      if (kat) g.scale.setScalar(0.52);
+      s.add(g);
+      let tijd = 0;
+      return {
+        g,
+        beweeg: (dt, loopt) => {
+          tijd += dt;
+          poten.forEach((poot, i) => {
+            poot.rotation.x = loopt ? Math.sin(tijd * 12 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.46 : 0;
+          });
+          staart.rotation.y = Math.sin(tijd * (loopt ? 5 : 2)) * 0.42;
+        },
+      };
     };
     const buur = mens(naastWeg(langs(spoorweg, -34), 3), true),
-      hond = dier('#c9b48c', 1),
+      hond = dier(false),
       lus = [-34, -12, 10, 32, 10, -12].map((m) => naastWeg(langs(spoorweg, m), 3));
+    hond.g.position.copy(buur.position);
+    hond.g.position.x -= 0.9;
+    hond.g.position.z += 0.9;
     w.stappen.push((dt) => {
       if (!buur.userData.weg.length) buur.userData.weg.push(...lus.map((q) => [...q] as Punt));
-      const k = Math.min(1, dt * 3);
-      hond.position.x += (buur.position.x - 0.9 - hond.position.x) * k;
-      hond.position.z += (buur.position.z + 0.9 - hond.position.z) * k;
+      const dx = buur.position.x - 0.9 - hond.g.position.x,
+        dz = buur.position.z + 0.9 - hond.g.position.z,
+        k = Math.min(1, dt * 3),
+        loopt = Math.hypot(dx, dz) > 0.04;
+      hond.g.position.x += dx * k;
+      hond.g.position.z += dz * k;
+      if (loopt) {
+        const hoek = Math.atan2(dx, dz) - hond.g.rotation.y;
+        hond.g.rotation.y += Math.atan2(Math.sin(hoek), Math.cos(hoek)) * k;
+      }
+      hond.beweeg(dt, loopt);
     });
-    hond.position.copy(buur.position);
-    for (const g of [buur, hond]) loos.push({ g, tekst: 'Dat is iemand die zijn hond uitlaat.' });
-    const kat = dier('#22201e', 0.6),
+    for (const g of [buur, hond.g]) loos.push({ g, tekst: 'Dat is iemand die zijn hond uitlaat.' });
+    const kat = dier(true),
       kp = plaats(0, 0, 14, 50, (x, z) => Math.hypot(x - zit[0], z - zit[1]) > 14, 0.6);
-    kat.position.set(kp[0], 0, kp[1]);
-    loos.push({ g: kat, tekst: 'Dat is een kat. Zoek verder.' });
+    kat.g.position.set(kp[0], 0, kp[1]);
+    w.stappen.push((dt) => kat.beweeg(dt, false));
+    loos.push({ g: kat.g, tekst: 'Dat is een kat. Zoek verder.' });
+  }
+
+  /* Wat er bij elk soort incident bij kan komen. */
+  const bezet = (x: number, z: number): boolean => doelen.some((q) => Math.hypot(q.p.x - x, q.p.z - z) < 9),
+    los = (van: number, tot: number, bijWeg: boolean, m = 1.2): Punt =>
+      plaats(
+        hart[0],
+        hart[1],
+        van,
+        tot,
+        (x, z) => !bezet(x, z) && open(x, z) && (naarWeg(x, z, wegen)?.af ?? 9) > 3.4 === !bijWeg,
+        m,
+      ),
+    eropaf = (p: Punt, n = 2): (() => void) => {
+      const m = ploeg[2 + (doelen.length % 2)] ?? ploeg[0];
+      return () => naar(m, [p[0] + n * 0.7, p[1] + n * 0.6]);
+    };
+  for (const id of d.wat) {
+    if (doelen.some((q) => q.id === id)) continue;
+    if (id === 'zwaait' || id === 'getuige' || id === 'dwaalt') {
+      const p = id === 'dwaalt' ? los(22, 40, false) : id === 'getuige' ? los(16, 38, true) : los(13, 26, false),
+        m = w.mens(p[0], p[1], id === 'dwaalt' ? '#6a3440' : '#c9a23a', '#3b2c20', {
+          burger: true,
+          houding: id === 'dwaalt' ? 'zit' : 'wijs',
+        });
+      if (id === 'dwaalt') m.rotation.y = r() * 6;
+      else m.userData.kijk = hart;
+      doelen.push({ id, p: V(p[0], id === 'dwaalt' ? 0.8 : 1.2, p[1]), doe: eropaf(p) });
+    } else if (id === 'kijkers') {
+      const p = los(8, 17, true),
+        l: Mens[] = [];
+      for (let i = 0; i < 4; i++) {
+        const q: Punt = [p[0] + R(-1.5, 1.5), p[1] + R(-1.5, 1.5)];
+        if (!i || vrij(...q, 0.4)) l.push(mens(i ? q : p, true));
+      }
+      for (const m of l) m.userData.kijk = hart;
+      const weg: Punt = [p[0] + (p[0] - hart[0]) * 0.9, p[1] + (p[1] - hart[1]) * 0.9],
+        komt = eropaf(p);
+      doelen.push({
+        id,
+        p: V(p[0], 1, p[1]),
+        doe: () => {
+          komt();
+          for (const m of l) naar(m, [weg[0] + R(-1.5, 1.5), weg[1] + R(-1.5, 1.5)]);
+        },
+      });
+    } else if (id === 'wagen') {
+      const q = langs(straat, (r() < 0.5 ? 1 : -1) * R(24, 32));
+      w.auto(q.x, q.z, q.hoek + R(0.5, 0.9), '#d6b22c');
+      doelen.push({ id, p: V(q.x, 1, q.z), doe: eropaf([q.x, q.z], 3) });
+    } else if (id === 'lek') {
+      const q = langs(straat, R(3, 9)),
+        [x, z] = naastWeg(q, R(-1, 1)),
+        plas = w.overdag(
+          new T.Mesh(
+            new T.CircleGeometry(1.1, 28),
+            new T.MeshStandardMaterial({
+              color: '#17131f',
+              roughness: 0.08,
+              metalness: 0.5,
+              transparent: true,
+              opacity: 0.86,
+              depthWrite: false,
+            }),
+          ),
+        );
+      plas.rotation.x = -Math.PI / 2;
+      plas.scale.set(1.5, 0.8, 1);
+      plas.position.set(x, 0.09, z);
+      plas.renderOrder = 2;
+      s.add(plas);
+      doelen.push({ id, p: V(x, 0.2, z), doe: eropaf([x, z]) });
+    } else if (id === 'jas' || id === 'fiets' || id === 'jerrycan') {
+      const p = id === 'jerrycan' ? los(12, 26, false, 0.6) : los(12, 38, r() < 0.5, 0.6),
+        g = new T.Group(),
+        l = { roughness: 0.5 };
+      if (id === 'jas') {
+        w.doos(0.75, 0.1, 0.85, '#2f7d5a', 0, 0.02, 0, 0.17, g);
+        w.doos(0.3, 0.09, 0.8, '#2f7d5a', 0.52, 0.02, 0.1, 0.17, g).rotation.y = 0.5;
+        w.doos(0.3, 0.09, 0.8, '#286b4d', -0.52, 0.02, 0.1, 0.17, g).rotation.y = -0.7;
+      } else if (id === 'jerrycan') {
+        w.doos(0.42, 0.55, 0.24, '#c3261f', 0, 0.02, 0, 0.17, g, l);
+        w.doos(0.24, 0.07, 0.07, '#8f1a15', 0, 0.62, 0, 0.17, g, l);
+      } else {
+        for (const x of [-0.55, 0.55]) {
+          const wiel = new T.Mesh(
+            new T.TorusGeometry(0.34, 0.035, 8, 26),
+            new T.MeshStandardMaterial({ color: '#16191c', roughness: 0.7 }),
+          );
+          wiel.rotation.x = Math.PI / 2;
+          wiel.position.set(x, 0.08, 0);
+          w.zet(wiel, 0.17, g);
+        }
+        w.doos(1, 0.06, 0.06, '#2670d8', 0, 0.07, -0.18, 0.17, g, l);
+        w.doos(0.06, 0.06, 0.6, '#2670d8', 0.36, 0.07, -0.22, 0.17, g, l);
+        w.doos(0.06, 0.06, 0.6, '#2670d8', -0.2, 0.07, -0.22, 0.17, g, l);
+      }
+      g.position.set(p[0], 0, p[1]);
+      g.rotation.y = r() * 6;
+      g.scale.setScalar(1.3);
+      s.add(g);
+      doelen.push({ id, p: V(p[0], 0.4, p[1]), doe: eropaf(p, 1.6) });
+    }
   }
 
   for (const m of ploeg) m.userData.kijk ??= hart;
@@ -936,4 +1107,3 @@ export function bouwToneel(plek: Plek, d: Drone, o: { m: string; nacht: boolean;
     begin: { x, z, h: d.soort === 'zoek' ? 54 : 46, hoek, kantel: d.soort === 'zoek' ? 0.36 : 0.6 },
   };
 }
-export const vondstTekst = (id: VondstId): (typeof VONDST)[VondstId] => VONDST[id];

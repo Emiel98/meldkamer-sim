@@ -1,3 +1,4 @@
+import { dienstAan } from './dienstaan';
 import { ROLDIENST, type Dienst, type Rol } from './eenheden';
 import { kenmerken, type Tel } from './eretekens';
 
@@ -57,23 +58,23 @@ const P = (tel: Weeksoort, n: number, min: number, geld: number, bij: Dienst[] =
   bij,
 });
 const BAK = [
-  P('alles', 15, 5.5, 1500),
-  P('alles', 25, 7, 2500),
-  P('alles', 40, 5.5, 3500),
-  P('alles', 12, 8, 1800),
-  P('alles', 6, 9, 2000),
-  P('reeks', 5, 7, 1500),
-  P('reeks', 8, 7, 2500),
-  P('reeks', 5, 8, 2200),
-  P('po', 10, 7, 1500, ['po']),
-  P('po', 8, 8, 2000, ['po']),
-  P('br', 6, 7, 1800, ['br']),
-  P('br', 4, 8, 1800, ['br']),
-  P('am', 10, 7, 1500, ['am']),
-  P('am', 8, 8, 2000, ['am']),
-  P('brand', 3, 7, 1500, ['br']),
-  P('brand', 5, 8, 2800, ['br']),
-  P('reanimatie', 2, 7, 1800, ['am']),
+  P('alles', 15, 5.5, 3000),
+  P('alles', 25, 7, 5000),
+  P('alles', 40, 5.5, 7000),
+  P('alles', 12, 8, 3600),
+  P('alles', 6, 9, 4000),
+  P('reeks', 5, 7, 3000),
+  P('reeks', 8, 7, 5000),
+  P('reeks', 5, 8, 4400),
+  P('po', 10, 7, 3000, ['po']),
+  P('po', 8, 8, 4000, ['po']),
+  P('br', 6, 7, 3600, ['br']),
+  P('br', 4, 8, 3600, ['br']),
+  P('am', 10, 7, 3000, ['am']),
+  P('am', 8, 8, 4000, ['am']),
+  P('brand', 3, 7, 3000, ['br']),
+  P('brand', 5, 8, 5600, ['br']),
+  P('reanimatie', 2, 7, 3600, ['am']),
 ];
 export const VASTEWEEK: readonly Opdracht[] = BAK;
 const dienstenVan = (w: { rol: Rol }[]): Set<Dienst> => new Set(w.map((x) => ROLDIENST[x.rol]));
@@ -92,7 +93,7 @@ export function gekozen(week: number, wagens: { rol: Rol }[], aantal: number): s
   const l = BAK.map((o) => ({ o, k: kans() }))
       .sort((a, b) => a.k - b.k)
       .map((x) => x.o)
-      .filter((o) => o.bij.every((d) => kan.has(d))),
+      .filter((o) => o.bij.every((d) => kan.has(d) && dienstAan(d))),
     uit: Opdracht[] = [];
   for (const o of l) if (uit.length < aantal && !uit.some((x) => x.tel === o.tel)) uit.push(o);
   return uit.map((o) => o.id);
@@ -119,7 +120,9 @@ const lopend = (k: MetWeek, r: WeekRegels, week: number): Opdracht[] => {
     ...r.eigen,
     ...ids.slice(0, r.vanzelf).flatMap((id) => {
       const o = BAK.find((x) => x.id === id);
-      return o ? [{ id: o.id, tel: o.tel, n: o.n, min: o.min, geld: Math.round((o.geld * maal) / 1000) * 10 }] : [];
+      return o?.bij.every(dienstAan)
+        ? [{ id: o.id, tel: o.tel, n: o.n, min: o.min, geld: Math.round((o.geld * maal) / 1000) * 10 }]
+        : [];
     }),
   ];
 };

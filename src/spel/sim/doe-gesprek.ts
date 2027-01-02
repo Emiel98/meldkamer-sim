@@ -1,3 +1,5 @@
+import { bekendeInfo } from './gehoord';
+import { nummerBekend, terugTeBellen } from './bellers';
 /** Wat de speler doet. Bellers en instanties: opnemen, vragen, invullen en bellen. */
 import { vul } from '../meldingen';
 import { snelVan } from '../nummers';
@@ -6,9 +8,15 @@ import { EXTERN } from '../zorg';
 import { gesprekNu, groet, id, logt, noteer, wieNr, zaakVan } from './basis';
 import { beller, gebied, nummerVan, zegt } from './bellers';
 import { eigenTekst, geefInfo, nogOpen, vraagBuiten } from './buiten';
-import { antwoordOp, bekend, belAf, feiten, nieuwIncident, openingVan, ophangen } from './gesprek';
+import { antwoordOp, bekend, belAf, feiten, nieuwIncident, openingVan, ophangen, wordtEcht } from './gesprek';
 import type { Actie, Gesprek, Spel } from './types';
+import { kanBellen, teVertellen } from './vertel';
 
+function inWacht(s: Spel, g: Gesprek): void {
+  g.status = 'wacht';
+  g.wachtOp = s.tijd;
+  zegt(s, g, 'j', g.extern ? 'Een moment, ik kom zo bij u terug.' : 'Blijf aan de lijn, ik kom zo bij u terug.');
+}
 /** Geeft `false` als deze actie hier niet hoort. */
 export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
   const i = 'incident' in a ? s.incidenten.find((x) => x.id === a.incident) : undefined;
@@ -33,11 +41,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
         break;
       }
       // Wie je al sprak, gaat in de wacht en blijft aan de lijn.
-      if (g) {
-        g.status = 'wacht';
-        g.wachtOp = s.tijd;
-        zegt(s, g, 'j', 'Blijf aan de lijn, ik kom zo bij u terug.');
-      }
+      if (g) inWacht(s, g);
       n.door = wie;
       if (n.status === 'wacht') {
         n.status = 'gesprek';
@@ -65,6 +69,20 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       logt(s, nr, `Oproep aangenomen, ${gebied(s, n)}`);
       break;
     }
+    case 'wacht':
+      if (g) {
+        inWacht(s, g);
+        logt(s, nr, `Beller in de wacht, ${gebied(s, g)}`);
+      }
+      break;
+    case 'vertel': {
+      const t = g && !g.bezig ? teVertellen(s, g).find((x) => x.wie === a.wie) : undefined;
+      if (!g || !t) break;
+      (g.verteld ??= []).push(t.wie);
+      zegt(s, g, 'j', t.zin);
+      zegt(s, g, 'b', antwoordOp(s, g, 'onderweg').tekst);
+      break;
+    }
     case 'ophangen':
       if (g) {
         zegt(s, g, 's', 'Gesprek beëindigd');
@@ -81,6 +99,13 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       break;
     }
     case 'zeg':
+      // Denkt de beller nog na over wat je net zei, dan hoort dit daar gewoon bij.
+      if (g?.bezig && !g.extern && a.tekst.trim()) {
+        const vorige = g.regels.findLast((q) => q.w === 'j');
+        if (vorige) vorige.t = `${vorige.t} ${a.tekst.trim()}`.slice(0, 600);
+        g.vraagOp = s.tijd;
+        break;
+      }
       if (g && !g.bezig && a.tekst.trim()) {
         zegt(s, g, 'j', a.tekst.trim().slice(0, 300));
         if (g.extern) eigenTekst(s, g, a.tekst, wie);
@@ -105,10 +130,10 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
         g.voor,
       );
       g.incident = n.id;
-      noteer(s, n, nr, `${n.melder}, ${gebied(s, g)}, ${nummerVan(s, g)}`);
+      noteer(s, n, nr, `${n.melder}, ${gebied(s, g)}, ${nummerBekend(s, g) ? nummerVan(s, g) : 'nummer onbekend'}`);
       if (g.soort !== 'dubbel') noteer(s, n, nr, `Melder: ${openingVan(s, g)}`);
       if (g.soort !== 'dubbel')
-        for (const v of g.gevraagd) {
+        for (const v of bekendeInfo(s, g)) {
           const f = feiten(s, g, v);
           if (f) noteer(s, n, nr, f);
         }
@@ -118,6 +143,7 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       if (g && i && !g.incident) {
         g.incident = i.id;
         s.actief[wie] = i.id;
+        wordtEcht(s, i, g.zaak);
         noteer(
           s,
           i,
@@ -128,7 +154,9 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
       }
       break;
     case 'bel': {
-      if (!i || g) break;
+      if (!i || !kanBellen(s, wie)) break;
+      // Zit je met een beller aan de lijn, dan blijft die hangen terwijl jij belt.
+      if (g) inWacht(s, g);
       const n: Gesprek = {
         id: id(s, 'g'),
         zaak: i.zaak,
@@ -197,12 +225,13 @@ export function doeGesprek(s: Spel, a: Actie, wie: string): boolean {
     case 'terugbel': {
       if (g) break;
       const eerst = a.gesprek ? s.gesprekken.find((x) => x.id === a.gesprek && !x.extern) : undefined;
+      if (eerst && !nummerBekend(s, eerst)) break;
       if (eerst && !s.incidenten.some((x) => x.zaak === eerst.zaak && x.status === 'open')) {
         belAf(s, eerst, wie);
         break;
       }
       const q = eerst ? s.incidenten.find((x) => x.zaak === eerst.zaak && x.status === 'open')! : i;
-      if (!q) break;
+      if (!q || (!eerst && !terugTeBellen(s, q.zaak))) break;
       const { z, m, w } = zaakVan(s, q.zaak),
         n: Gesprek = {
           id: id(s, 'g'),

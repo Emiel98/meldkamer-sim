@@ -1,5 +1,10 @@
+import { metEn } from '../nodig';
+import { vaart } from '../uitvoering';
 /** Vragen en opdrachten aan een eenheid, en wat die dan kan weten. */
-import { type Eenheid, ROLVRAAG, STATUS, vast } from '../eenheden';
+import { watErWas } from '../afloop';
+import { rollenVan } from '../meenemen';
+import { vanAgenda } from './agenda';
+import { type Eenheid, STATUS, vast, vliegt, nodigVraag } from '../eenheden';
 import { plek, plekNaam } from '../gebied';
 import { isAf } from '../instantie';
 import { feitVan } from '../lastig';
@@ -8,8 +13,8 @@ import { wieIs } from '../persoon';
 import type { Routes } from '../route';
 import { AFD, EXTERN, externBij } from '../zorg';
 import { eenheid, logt, minuten, noteer, wieNr, zaakVan } from './basis';
-import { aanwezig, goedePlek, nodigNu, tekort, vrij } from './kiezen';
-import { patCode, patienten, ziekenhuisKeuzes } from './patient';
+import { aanwezig, aanwezigen, goedePlek, nodigNu, tekort, vrij } from './kiezen';
+import { helpRest, patCode, patienten, ziekenhuisKeuzes } from './patient';
 import { roep, zend } from './porto';
 import { buiten, los, naarHuis, over } from './rijden';
 import { rust } from './rooster';
@@ -17,6 +22,11 @@ import { klaar } from './stap';
 import type { Incident, Opdracht, Spel } from './types';
 import { eersteVan, zelfDicht } from './verdachte';
 
+/** Hoe lang ze hier nog bezig zijn, ook met iemand die niet mee hoeft. */
+const nogTijd = (s: Spel, e: Eenheid, i: Incident): string =>
+  minuten(
+    Math.max(1, Math.round(Math.max(i.klaarOp! - s.tijd, helpRest(s, s.zaken[i.zaak], !!e.hierna?.length)) / 60)),
+  );
 /** Eigen tekst aan een eenheid die op een vaste vraag lijkt, krijgt meteen antwoord. */
 export function herkenPorto(t: string): Opdracht | undefined {
   const s = t.toLowerCase();
@@ -79,23 +89,22 @@ export function weet(s: Spel, e: Eenheid): string[] {
   const mist = tekort(nodigNu(z), aanwezig(s, z));
   return [
     ...uit,
-    eersteVan(m, z.hoe),
+    z.vond ? 'De gezochte persoon is van boven gezien.' : watErWas(eersteVan(m, z.hoe), aanwezigen(s, z)),
     ...Object.values(m.feit)
       .slice(0, 8)
       .map((t) => `${vul(t, w)}.`),
-    mist.length ? `Jullie missen nog ${mist.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.` : 'Er zijn genoeg eenheden.',
+    mist.length ? `Jullie missen nog ${metEn(mist.map((x) => nodigVraag(x.rol[0])))}.` : 'Er zijn genoeg eenheden.',
     ...patienten(s, z.id)
       .filter((p) => p.bekend !== undefined)
       .map((p) => `Patiënt: ${p.wat.toLowerCase()}, ${p.oud} jaar.`),
-    ...(i.klaarOp
-      ? [`Jullie zijn over ongeveer ${minuten(Math.max(1, Math.round((i.klaarOp - s.tijd) / 60)))} klaar.`]
-      : []),
+    ...(i.klaarOp ? [`Jullie zijn over ongeveer ${nogTijd(s, e, i)} klaar.`] : []),
   ].filter(Boolean);
 }
 
 export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdracht, wie: string, eigen?: string): void {
   if (!e) return;
   const v = vast(e.id),
+    gaat = vliegt(v) ? 'vliegen' : vaart(v) ? 'varen' : 'rijden',
     i = s.incidenten.find((x) => x.id === e.incident),
     p = s.patienten.find((x) => x.id === e.pat);
   const zeg = (t: string, af = false) => zend(s, e, { tekst: t, af }, 3),
@@ -106,20 +115,24 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
   if (wat === 'terugzet') {
     if (i) i.eenheden = i.eenheden.filter((x) => x !== e.id);
     if (i && (e.status === 'VV' || e.status === 'OV')) {
-      if (s.zaken[i.zaak].vervolg) zelfDicht(s, i, 'Met de hand gesloten');
+      if (s.zaken[i.zaak].vervolg) zelfDicht(s, r, i, 'Met de hand gesloten');
       else if (i.status === 'open') klaar(s, r, i, melding(s.zaken[i.zaak].m));
     }
     if (p && ['plaats', 'onderweg'].includes(p.status)) {
       if (p.status === 'onderweg') p.status = 'over';
       else p.eenheid = undefined;
     }
+    vanAgenda(s, e.id);
     e.voorpost = undefined;
     naarHuis(s, r, e);
     logt(s, wieNr(wie), `${e.id} met de hand teruggezet`, { eenheid: e.id });
     return;
   }
   if (e.status === 'BD') {
-    if (wat === 'in' && e.stuk) {
+    if (wat === 'in' && e.oefent) {
+      roep(s, e, wie, 'Zijn jullie weer inzetbaar?');
+      zeg('Nee, wij zijn nog aan het oefenen.');
+    } else if (wat === 'in' && e.stuk) {
       roep(s, e, wie, 'Zijn jullie weer inzetbaar?');
       zeg(`Nee, onze wagen staat nog in de garage. Nog ${minuten(Math.max(1, Math.round((e.stuk - s.tijd) / 60)))}.`);
     } else if (wat === 'in') {
@@ -168,12 +181,12 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
         break;
       }
       const mist = tekort(nodigNu(echt.z), aanwezig(s, echt.z)),
-        komt = i!.eenheden.filter((x) => eenheid(s, x).status !== 'TP').map((x) => vast(x).rol),
+        komt = i!.eenheden.filter((x) => eenheid(s, x).status !== 'TP').flatMap((x) => rollenVan(vast(x))),
         nog = tekort(mist, komt),
         ext = externBij(echt.m).filter((x) => echt.z.extern[x]?.gebeld === undefined && !echt.z.extern[x]?.op);
       zeg(
         nog.length
-          ? `Ja, graag nog ${nog.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.`
+          ? `Ja, graag nog ${metEn(nog.map((x) => nodigVraag(x.rol[0])))}.`
           : ext.length
             ? `Ja, kun je ${EXTERN[ext[0]].bel} bellen?`
             : mist.length
@@ -188,9 +201,9 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
         e.status === 'OV' || e.status === 'AZ'
           ? `Nog ${minuten(Math.max(1, Math.round(((e.tot ?? s.tijd) - s.tijd) / 60)))}, dan zijn wij vrij.`
           : e.rit && i
-            ? `Wij rijden nog ${minuten(over(s, e))}.`
+            ? `Wij ${gaat} nog ${minuten(over(s, e))}.`
             : echt && i?.klaarOp
-              ? `Ongeveer ${minuten(Math.max(1, Math.round((i.klaarOp - s.tijd) / 60)))}.`
+              ? `Ongeveer ${nogTijd(s, e, i)}.`
               : echt
                 ? 'Dat is nog niet te zeggen.'
                 : 'Wij zijn vrij.',
@@ -266,7 +279,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
         e.status === 'TP'
           ? `Wij zijn ter plaatse, ${plek(e.plek).straat}.`
           : e.rit
-            ? `Wij rijden nog, over ${minuten(over(s, e))} zijn we bij ${plek(e.rit.naar).straat}.`
+            ? `Wij ${gaat} nog, over ${minuten(over(s, e))} zijn we bij ${plek(e.rit.naar).straat}.`
             : e.status === 'AL'
               ? 'Wij stappen nu in.'
               : `Wij staan bij ${plekNaam(e.plek)}.`,
@@ -274,12 +287,7 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
       break;
     case 'sitrep': {
       roepOp('Hoe is het bij jullie?');
-      if (e.sa?.length) {
-        const q = e.sa.shift()!;
-        if (!e.sa.length) e.sa = undefined;
-        zend(s, e, q, 3);
-        break;
-      }
+      // Een statusvraag moet de actuele toestand beschrijven; openstaande berichten blijven apart beschikbaar.
       if (e.status === 'TP' && i) {
         const { z, m, w } = zaakVan(s, i.zaak);
         if (m.geen || !goedePlek(i, w)) {
@@ -293,9 +301,9 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
               ? 'Wij onderzoeken de patiënt nog.'
               : `Patiënt is ${p.kleur === 1 ? 'zwaargewond of ernstig ziek' : 'stabiel'}. Nog ${minuten(Math.max(1, Math.round(((p.klaar ?? s.tijd) - s.tijd) / 60)))}, dan kunnen wij rijden.`
             : mist.length
-              ? `Wij wachten nog op ${mist.map((x) => ROLVRAAG[x.rol[0]]).join(' en ')}.`
+              ? `Wij wachten nog op ${metEn(mist.map((x) => nodigVraag(x.rol[0])))}.`
               : i.klaarOp
-                ? `Alles onder controle. Nog ongeveer ${minuten(Math.max(1, Math.round((i.klaarOp - s.tijd) / 60)))}.`
+                ? `Alles onder controle. Nog ongeveer ${nogTijd(s, e, i)}.`
                 : 'Wij zijn nog bezig.',
         );
       } else
@@ -308,11 +316,17 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
                 ? `De patiënt is stabiel. Over ${minuten(over(s, e))} zijn wij er.`
                 : e.status === 'AZ'
                   ? 'Wij dragen de patiënt nu over.'
-                  : e.status === 'AR'
-                    ? `Nog onderweg, ongeveer ${minuten(over(s, e))}.`
-                    : e.status === 'AL'
-                      ? 'Wij stappen nu in.'
-                      : 'Rustig hier, wij zijn vrij.',
+                  : e.status === 'AV'
+                    ? 'Wij zijn bezig met een achtervolging.'
+                    : e.status === 'UG'
+                      ? 'Wij zijn bezig met uitrukken.'
+                      : e.status === 'AR'
+                        ? `Nog onderweg, ongeveer ${minuten(over(s, e))}.`
+                        : e.status === 'AL'
+                          ? 'Wij stappen nu in.'
+                          : e.rit
+                            ? `Wij ${gaat} naar ${plekNaam(e.rit.naar)}. Nog ongeveer ${minuten(over(s, e))}.`
+                            : 'Rustig hier, wij zijn vrij.',
         );
       break;
     }
@@ -351,18 +365,23 @@ export function opdracht(s: Spel, r: Routes, e: Eenheid | undefined, wat: Opdrac
       } else if (['NZ', 'AZ', 'TP', 'VV', 'OV'].includes(e.status)) {
         e.volgrit = true;
         if ((e.status === 'AZ' || e.status === 'OV') && e.tot) e.tot = Math.min(e.tot, s.tijd + 100);
-        zeg('Begrepen, wij maken het kort.');
+        zeg(
+          e.wacht
+            ? 'Wij staan nog te wachten. Zodra wij klaar zijn, rijden wij door.'
+            : 'Begrepen, wij maken het kort.',
+        );
       } else zeg('Wij zijn al vrij.');
       break;
     case 'post':
       if (!vrij(e)) break;
       roep(s, e, wie, 'Ga maar terug naar je post.');
+      vanAgenda(s, e.id);
       e.voorpost = undefined;
       naarHuis(s, r, e);
-      zeg('Begrepen, wij rijden terug.');
+      zeg(`Begrepen, wij ${gaat} terug.`);
       break;
     case 'uit':
-      if (!vrij(e)) break;
+      if (!vrij(e) || e.incident || e.rit) break;
       roep(s, e, wie, 'Jullie mogen uit dienst.');
       buiten(s, e);
       break;

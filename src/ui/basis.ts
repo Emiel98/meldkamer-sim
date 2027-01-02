@@ -1,10 +1,12 @@
+import type { Groep as Wagengroep } from '../spel/groep';
+import type { Periode } from '../spel/seizoen';
 import type { Weeksoort } from '../spel/opdrachten';
 import type { Cijfer, Spel } from '../spel/sim';
 import type { Opties } from '../spel/kamer';
 import type { Toetsen } from '../spel/sneltoets';
 import type { Niveau } from '../spel/niveau';
 import type { Groep } from '../spel/vragen';
-import type { Dienst, Status } from '../spel/eenheden';
+import type { Rol, Status } from '../spel/eenheden';
 import type { Lid, Praatje } from '../spel/live';
 
 /** Het begin van elke pagina: waar je bent, wat dit toestel onthoudt en hoe het scherm ververst. Laadt niets van het spel zelf, zodat het inlogscherm meteen opent. Haal hier dus alleen types uit `src/spel`. */
@@ -24,8 +26,7 @@ const q = new URLSearchParams(location.search),
 export type RolHier = 'leider' | 'gast' | 'venster' | 'beheer';
 export const VENSTER = (Number(q.get('scherm')) || 0) as Scherm | 0,
   BEHEER = pad === '/beheer',
-  EDITOR = pad === '/meldkamers',
-  HOOFD = !VENSTER && !BEHEER && !EDITOR;
+  HOOFD = !VENSTER && !BEHEER;
 export const st: { s: Spel | null; rol: RolHier; /** nummer van jouw werkplek */ ik: string } = {
   s: null,
   rol: BEHEER ? 'beheer' : VENSTER ? 'venster' : 'leider',
@@ -35,9 +36,16 @@ export const st: { s: Spel | null; rol: RolHier; /** nummer van jouw werkplek */
 /** Gegevens van een account staan apart van die van een gast. Zo raken twee spelers op één toestel niets van elkaar kwijt. */
 export const MERK = 'meldkamer-account';
 const achter = (naam: string): string => (naam ? `@${naam.toLowerCase()}` : ''),
+  kopie = <T>(d: T): T => (Array.isArray(d) ? [...d] : d && typeof d === 'object' ? { ...d } : d) as T,
   uitOpslag = <T>(k: string, d: T): T => {
     try {
-      return { ...d, ...(JSON.parse(localStorage.getItem(k) ?? '{}') as T) };
+      const v = JSON.parse(localStorage.getItem(k) ?? 'null') as T | null;
+      if (v === null) return kopie(d);
+      // Een lijst of getal komt terug zoals het was; alleen een object krijgt aangevuld wat er nog niet in stond.
+      if (d === null) return v;
+      if (typeof d !== 'object') return typeof v === typeof d ? v : d;
+      if (Array.isArray(d) || Array.isArray(v)) return Array.isArray(d) && Array.isArray(v) ? v : kopie(d);
+      return typeof v === 'object' ? { ...d, ...v } : { ...d };
     } catch {
       return d;
     }
@@ -66,7 +74,9 @@ export interface Plaatsing {
 }
 export const keur = lees(KEUR, {
   geluid: true,
-  /** sirene en motor bij het meerijden */ ritgeluid: true,
+  volumeTel: 100,
+  volumePorto: 100,
+  volumeEffecten: 100,
   /** ondergrond van de kaart */ kaart: '' as '' | 'lucht',
   voorlezen: false,
   /** natuurlijke stem of die van het toestel; leeg is nog niet gekozen */ stem: '' as '' | 'echt' | 'toestel',
@@ -74,7 +84,6 @@ export const keur = lees(KEUR, {
   hulp: true,
   /** het scherm blijft aan tijdens een dienst */ wakker: true,
   /** trillen als er iemand belt */ tril: true,
-  /** seconden, 0 is zonder einde */ lengte: 0,
   /** hoe snel meldingen komen aan het begin van een dienst */ vaart: 1,
   zorg: 'samen' as Opties['zorg'],
   kamer: '',
@@ -82,11 +91,13 @@ export const keur = lees(KEUR, {
   id: '',
   sleutel: '',
   donker: false,
-  /** volgende dienst is oud en nieuw */ feest: false,
   /** laatste nieuws dat je zag */ nieuws: '',
   /** de leerdienst is een keer afgemaakt, of overgeslagen */ les: false,
   /** hoe het spel eruitziet; leeg is nog niet gekozen, en dat is klassiek */ layout: '' as '' | Layout,
   kleuren: {} as Partial<Record<Status, string>>,
+  /** eigen kleur per voertuigsoort, alleen wat de speler koos */ wagenkleur: {} as Partial<Record<Rol, string>>,
+  /** in de lijst met incidenten alleen je eigen dienst */ mijnInc: false,
+  /** blokken die de speler zelf open of dicht deed */ klap: {} as Record<string, boolean>,
   /** eigen sneltoetsen, alleen wat anders is dan de standaard */ toetsen: {} as Partial<Toetsen>,
   /** het niveau dat de server het laatst noemde */ niveau: 1 as Niveau,
   /** het laatste niveau waarvan je het bericht hebt gezien */ gehaald: 1,
@@ -126,7 +137,7 @@ export const wisGast = (houdDienst: boolean): void => {
 };
 
 /** De vier delen van het overzicht van je korps. */
-export type Deel = 'dienst' | 'samen' | 'voortgang' | 'instel';
+export type Deel = 'dienst' | 'samen' | 'voortgang' | 'geld' | 'instel';
 export const ui = {
   deel: 'dienst' as Deel,
   /** telefoon: wat er onder het gesprek staat */ beltab: 'vraag' as 'vraag' | 'vul' | 'porto',
@@ -135,12 +146,12 @@ export const ui = {
   inclijst: false,
   /** telefoon: alle knoppen op de kaart */ kaartmeer: false,
   /** laag op de kaart: van welke dienst je de dekking bekijkt, en of het om nu gaat of om alle posten */ dek: '' as
-    Dienst | '',
+    Wagengroep | '',
   dekNu: false,
   scherm: (VENSTER || 1) as Scherm,
   vraaggroep: 'begin' as Groep,
   /** gesprek van een medespeler dat je meeleest, met een streepje ervoor als je het sloot */ lees: '',
-  porto: '' as Dienst | '',
+  porto: '' as Wagengroep | '',
   tekst: '',
   notitie: '',
   fout: '',
@@ -158,19 +169,26 @@ export const ui = {
     | 'weer'
     | 'nieuw'
     | 'paneel'
+    | 'maken'
+    | 'alle'
     | 'sluiten'
-    | 'stoppen',
+    | 'voegsamen'
+    | 'stoppen'
+    | 'agenda',
+  /** incident dat in het open incident moet opgaan */ voeg: '',
   instelTab: 'jij' as 'jij' | 'toetsen' | 'spel' | 'drukte',
   eenheid: '',
   portotekst: '',
   oordeel: null as Cijfer | null,
   toast: null as Cijfer | null,
-  /** een vriend nodigt je uit of wil vrienden worden, terwijl je speelt */ vriend: null as {
+  /** een vriend nodigt je uit, wil vrienden worden of zei ja op je verzoek */ vriend: null as {
     van: string;
-    wat: 'nodigt' | 'vraagt';
+    wat: 'nodigt' | 'vraagt' | 'ja' | 'link';
+    /** bij een gedeelde link */ code?: string;
   } | null,
   /** eretekens die er net bij kwamen */ ere: [] as string[],
   /** trede die je korps net haalde, of 0 */ trede: 0,
+  /** wat je net van de kaart pakte bij een seizoensactie */ vondst: null as { p: Periode; n: number } | null,
   /** weekopdrachten die er net bij kwamen */ weekklaar: [] as {
     tel: Weeksoort;
     n: number;
@@ -224,8 +242,8 @@ export const smal = matchMedia('(max-width: 920px)'),
   ruim = matchMedia('(min-width: 1180px) and (min-height: 620px)');
 /** Speel je in de layout Werkplek? */
 /** Speel je op een telefoon? Dan gelden de schermen uit `gsm.ts`. */
-export const opGsm = (): boolean => HOOFD && !BEHEER && !EDITOR && smal.matches;
-export const opWerkplek = (): boolean => keur.layout === 'werkplek' && !BEHEER && !EDITOR;
+export const opGsm = (): boolean => HOOFD && !BEHEER && smal.matches;
+export const opWerkplek = (): boolean => keur.layout === 'werkplek' && !BEHEER;
 /** Staan alle zes de schermen in beeld? Op een klein scherm of telefoon past dat niet. */
 export const aanDeWand = (): boolean => opWerkplek() && HOOFD && ruim.matches && !ui.groot;
 export const zetLayout = (): void => {

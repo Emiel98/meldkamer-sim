@@ -27,20 +27,16 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 
 /** Het enige scherm van de app. Het spel staat in de app zelf, zie `Bestanden`. */
 public final class Hoofd extends Activity {
-    private static final int MICROFOON = 1, KIES = 2, BEWAAR = 3, MELDING = 4;
+    private static final int MICROFOON = 1, KIES = 2, MELDING = 3;
     /** Waar een bericht heen gaat als je erop tikt: een pad van het spel. */
     static final String NAAR = "naar";
     private WebView web;
     private Spraak spraak;
     private Bestanden bestanden;
     private ValueCallback<Uri[]> gekozen;
-    private String teBewaren;
     private boolean wilPraten;
     private Berichten berichten;
     /** Een pad uit een bericht dat het spel nog niet heeft opgehaald. */
@@ -165,14 +161,6 @@ public final class Hoofd extends Activity {
             gekozen.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(uitslag, d));
             gekozen = null;
         }
-        if (wat == BEWAAR && uitslag == RESULT_OK && d != null && d.getData() != null && teBewaren != null) {
-            try (OutputStream o = getContentResolver().openOutputStream(d.getData(), "wt")) {
-                o.write(teBewaren.getBytes(StandardCharsets.UTF_8));
-            } catch (IOException | RuntimeException e) {
-                android.widget.Toast.makeText(this, "Bewaren lukte niet.", android.widget.Toast.LENGTH_LONG).show();
-            }
-            teBewaren = null;
-        }
     }
 
     @Override public void onRequestPermissionsResult(int wat, String[] l, int[] uit) {
@@ -243,20 +231,6 @@ public final class Hoofd extends Activity {
         @JavascriptInterface public void kopieer(String tekst) {
             runOnUiThread(() -> getSystemService(ClipboardManager.class)
                     .setPrimaryClip(ClipData.newPlainText("Meldkamer", tekst)));
-        }
-
-        @JavascriptInterface public void bewaar(String naam, String tekst) {
-            runOnUiThread(() -> {
-                teBewaren = tekst;
-                try {
-                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                            .addCategory(Intent.CATEGORY_OPENABLE)
-                            .setType("text/csv")
-                            .putExtra(Intent.EXTRA_TITLE, naam), BEWAAR);
-                } catch (ActivityNotFoundException e) {
-                    teBewaren = null;
-                }
-            });
         }
 
         @JavascriptInterface public boolean kanBerichten() {

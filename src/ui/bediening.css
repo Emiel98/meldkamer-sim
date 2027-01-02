@@ -361,6 +361,9 @@ header time {
 .lamp.oranje {
   background: #ffa63d;
 }
+.lamp:is(.km, .rw, .rd, .df) {
+  background: var(--eigen);
+}
 .lamp.blauw {
   background: #8cc4ff;
 }

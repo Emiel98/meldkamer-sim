@@ -26,6 +26,8 @@ export interface AccountInfo {
   regels: Regels;
   /** een waarschuwing van het beheer die nog niet is gelezen */ waarschuwing?: Waarschuwing | null;
   /** ook als het al voorbij is */ premium?: Premium | null;
+  /** soorten avond die het beheer voor deze speler koos; ontbreekt het, dan geldt die van iedereen */ avond?:
+    string[] | null;
   /** hoe ver de speler is, geteld door de server */ niveau?: Niveauinfo;
 }
 export interface Waarschuwing {
@@ -66,6 +68,7 @@ export interface SpelerInfo {
   /** wat er volgens de server niet kan kloppen; staat dan niet op de ranglijst */ verdacht?: Verdenking[];
   /** wil niet op de ranglijst */ stil?: boolean;
   /** kreeg premium van het beheer */ premium?: Premium;
+  /** eigen soorten avond, gekozen door het beheer; een lege lijst is standaard */ avond?: string[];
 }
 
 /* ---------- Ranglijst ---------- */

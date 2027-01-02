@@ -1,0 +1,63 @@
+/* Cellen, arrestanten en revalidatie */
+.r5 .arrestanten {
+  grid-area: 2 / 1 / 3 / 2;
+}
+.r5:has(.arrestanten) .patienten {
+  grid-area: 1 / 1 / 2 / 2;
+}
+.celwacht {
+  padding: 10px;
+  border-left: 4px solid #ffb13d;
+  background: #0e1a25;
+  margin-bottom: 4px;
+}
+.celwacht p {
+  margin: 0 0 8px;
+}
+.celwacht .knop small {
+  display: block;
+  font-weight: 400;
+}
+.celrij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--kop);
+}
+.celrij > span {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.celrij small {
+  display: block;
+  color: var(--s);
+}
+.celrij.vol > span small {
+  color: #ffb4a8;
+}
+.wegbreng {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 8px;
+}
+.wegbreng label {
+  display: grid;
+  gap: 4px;
+}
+.wegbreng select {
+  width: 100%;
+  min-width: 0;
+}
+/* Op de wand van de werkplek is het scherm licht. */
+.mon .celwacht {
+  background: #fff1d6;
+}
+.mon .celrij {
+  border-color: #b9c9d8;
+}
+.mon .celrij.vol > span small {
+  color: #a32015;
+}

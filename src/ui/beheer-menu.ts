@@ -4,19 +4,31 @@ import { MELDINGEN, soort } from '../spel/meldingen';
 import { loopt } from '../spel/regels';
 import { vlak } from '../spel/zoek';
 import { beheer, haalAccounts, mag, type Tab } from './beheer';
+import { PLUSBLAD, type Plusblad } from '../spel/plus';
+import { zetExtrablad, zetLoonblad, zetPostblad } from './beheer-extra';
 import { zetGroeiblad } from './beheer-groei';
 import { naarTab, openSpeler, toonMelding } from './beheer-delen';
-import { delenVoor, NODIG, ONDERIN, plekVan, zoekWijzer, type Deel, type Tabblad, type Wijzer } from './beheer-wijzer';
+import {
+  delenVoor,
+  zietTab,
+  ONDERIN,
+  plekVan,
+  zoekWijzer,
+  type Deel,
+  type Tabblad,
+  type Wijzer,
+} from './beheer-wijzer';
 import { ic } from './icons';
 import { ververs } from './staat';
 import './beheer.css';
 
-/* Het menu van het beheer: zes delen, de tabbladen van een deel, en zoeken. */
+/* Het menu van het beheer: zeven delen, de tabbladen van een deel, en zoeken. */
 const ICOON: Record<Deel, TemplateResult> = {
   vandaag: ic.huis,
   spelers: ic.mensen,
   meldingen: ic.bel,
   acties: ic.ster,
+  korps: ic.wagen,
   geld: ic.geld,
   systeem: ic.schild,
 };
@@ -29,22 +41,32 @@ const TABICOON: Record<Tab, TemplateResult> = {
   cijfers: ic.balken,
   berichten: ic.belbel,
   meldingen: ic.uitleg,
-  drone: ic.drone,
   erger: ic.vuur,
+  realisme: ic.schuif,
+  avond: ic.maan,
+  seizoen: ic.vlag,
+  diensten: ic.schild,
+  voertuigen: ic.wagen,
+  rijden: ic.stuur,
+  opleiding: ic.school,
+  verloop: ic.balken,
+  salaris: ic.geld,
+  teams: ic.mensen,
   inzet: ic.lijst,
-  kamers: ic.schermen,
   acties: ic.ster,
   evenementen: ic.klok,
-  week: ic.ok,
+  week: ic.agenda,
   prijzen: ic.geld,
-  begin: ic.speel,
+  begin: ic.huis,
   groei: ic.groei,
   posten: ic.gebouw,
   premium: ic.kroon,
+  alles: ic.schuif,
   toegang: ic.mens,
   log: ic.lijst,
+  test: ic.ok,
 };
-export const zichtbaar = (t: Tab): boolean => (t === 'log' ? !!beheer.ik?.hoofd : !NODIG[t] || mag(NODIG[t]));
+export const zichtbaar = (t: Tab): boolean => zietTab(t, mag);
 const delen = (): ReturnType<typeof delenVoor> => delenVoor(zichtbaar, !!beheer.ik?.hoofd);
 
 /** Getallen bij een tabblad. Oranje vraagt aandacht, groen loopt nu. */
@@ -98,9 +120,12 @@ function wijsAan(tekst: string, keer = 0): void {
     easing: 'ease-in',
   });
 }
-const gaNaar = (x: Wijzer) =>
+export const gaNaar = (x: Wijzer) =>
   klaar(() => {
-    if (x.blad) zetGroeiblad(x.blad);
+    if (x.blad === 'treden' || x.blad === 'gebied' || x.blad === 'niveau') zetGroeiblad(x.blad);
+    else if (x.blad === 'loon') zetLoonblad();
+    else if (x.blad === 'postlijst') zetPostblad('lijst');
+    else if (x.blad && x.blad in PLUSBLAD) zetExtrablad(x.blad satisfies Plusblad, x.bij);
     naarTab(x.t);
     if (x.bij) setTimeout(() => wijsAan(x.bij!), 60);
   });
@@ -220,7 +245,7 @@ function menuOpen(zoek = false): void {
 const staatIn = (t: Tab, tabs: Tabblad[]): boolean => tabs.some((x) => x.t === t);
 const nuHier = (ja: boolean): 'page' | 'false' => (ja ? 'page' : 'false');
 export function beheerkop(): TemplateResult {
-  return html`<header class="beheerkop"><h1 aria-label="Meldkamer beheer"><span class="lang">Meldkamer beheer</span><span class="kort">Beheer</span></h1>${zoekvak('kop')}<div class="opdrachten"><button class="knop dof bzoekknop" aria-label="Zoek in het beheer" @click=${() => menuOpen(true)}>${ic.zoek}</button><button class="knop dof" title="Je account" @click=${() => {
+  return html`<header class="beheerkop"><h1 aria-label="Meldkamer beheer"><img class="logo" src="/logo.webp" alt="" width="36" height="36" /><span class="lang">Meldkamer beheer</span><span class="kort">Beheer</span></h1>${zoekvak('kop')}<div class="opdrachten"><button class="knop dof bzoekknop" aria-label="Zoek in het beheer" @click=${() => menuOpen(true)}>${ic.zoek}</button><button class="knop dof" title="Je account" @click=${() => {
     naarTab('toegang');
     setTimeout(() => wijsAan('Jouw account'), 60);
   }}>${ic.mens}<span>${beheer.ik?.naam}</span></button><a class="knop dof" href="/">Naar het spel</a></div></header>`;

@@ -1,4 +1,4 @@
-import { afstandM, type Aard, type LL } from '../spel/gebied';
+import { afstandM, type LL } from '../spel/gebied';
 import type { Straat } from '../spel/korps';
 import type { Plaats } from '../spel/nederland';
 
@@ -12,7 +12,10 @@ export interface Kast {
   get<T>(k: string[]): Promise<Map<string, T>>;
   put(k: string, v: unknown): Promise<void>;
 }
-export type Buitenplek = [aard: Aard, naam: string, lon: number, lat: number];
+/** Wat er uit de kaart komt. Luchthavens en andere plekken voor de marechaussee staan in `kmar.ts`. */
+export type Buitenaard = 'water' | 'natuur' | 'sport' | 'camping';
+type Buitenstraat = Straat & { aard: Buitenaard };
+export type Buitenplek = [aard: Buitenaard, naam: string, lon: number, lat: number];
 interface Vorm {
   properties?: Record<string, unknown>;
   geometry?: { type?: string; coordinates?: unknown };
@@ -20,14 +23,14 @@ interface Vorm {
 const NAAM = /^[\p{L}\d'’][\p{L}\p{M}\d .'’()-]{2,37}$/u,
   KOP = { 'user-agent': 'Meldkamer-sim/0.4 (+https://github.com/Emiel98/meldkamer-sim)' };
 /** Hoeveel er per soort en per plaats bewaard blijft, en hoeveel er in een dienst zitten. */
-const PER_PLAATS: Record<Aard, number> = { water: 4, natuur: 5, sport: 3, camping: 3 },
-  PER_DIENST: Record<Aard, number> = { water: 10, natuur: 10, sport: 8, camping: 6 };
+const PER_PLAATS: Record<Buitenaard, number> = { water: 4, natuur: 5, sport: 3, camping: 3 },
+  PER_DIENST: Record<Buitenaard, number> = { water: 10, natuur: 10, sport: 8, camping: 6 };
 /** Uit hoeveel plaatsen een dienst put, en hoeveel daarvan er per keer opgehaald mogen worden. */
 const PLAATSEN = 14,
   PER_START = 6,
   VER = 5000;
 
-export function soortGebied(type: string): Aard | null {
+export function soortGebied(type: string): Buitenaard | null {
   const t = type.toLowerCase();
   if (/heuvel|streek|zenderpark|windturbine|zonnepark|militair|schietbaan/.test(t)) return null;
   if (/watergebied|haven|meer, plas/.test(t)) return 'water';
@@ -89,7 +92,7 @@ export function keurGebieden(l: Vorm[], midden: LL): Buitenplek[] {
       return r && aard && r.d < VER ? [{ p: [aard, naam, r.ll[0], r.ll[1]] as Buitenplek, d: r.d }] : [];
     })
     .sort((a, b) => a.d - b.d);
-  const n: Record<Aard, number> = { water: 0, natuur: 0, sport: 0, camping: 0 },
+  const n: Record<Buitenaard, number> = { water: 0, natuur: 0, sport: 0, camping: 0 },
     had = new Set<string>();
   return uit
     .filter(({ p }) => {
@@ -184,12 +187,12 @@ const schud = <X>(l: X[], zaad: number): X[] => {
 };
 const sleutel = (p: Pick<Plaats, 'naam' | 'll'>): string => `b3:${p.naam}:${p.ll[0].toFixed(2)}:${p.ll[1].toFixed(2)}`;
 /** Een greep voor één dienst, om en om uit een aantal plaatsen. Wat nog niet is opgehaald en nu te veel is, komt bij een volgende dienst. */
-export async function buitenVoor(env: BuitenEnv, kast: Kast, l: Plaats[], zaad: number): Promise<Straat[]> {
+export async function buitenVoor(env: BuitenEnv, kast: Kast, l: Plaats[], zaad: number): Promise<Buitenstraat[]> {
   let ruimte = PER_START;
   const kies = schud(l, zaad).slice(0, PLAATSEN),
     had = await kast.get<Buitenplek[]>(kies.map(sleutel));
   const per = await Promise.all(
-    kies.map(async (p, i): Promise<Straat[]> => {
+    kies.map(async (p, i): Promise<Buitenstraat[]> => {
       let q = had.get(sleutel(p));
       if (!q) {
         if (ruimte-- <= 0) return [];
@@ -204,12 +207,12 @@ export async function buitenVoor(env: BuitenEnv, kast: Kast, l: Plaats[], zaad: 
       return schud(q, zaad + i).map(([aard, straat, lon, lat]) => ({ straat, plaats: p.naam, ll: [lon, lat], aard }));
     }),
   );
-  const uit: Straat[] = [],
-    n: Record<Aard, number> = { water: 0, natuur: 0, sport: 0, camping: 0 };
+  const uit: Buitenstraat[] = [],
+    n: Record<Buitenaard, number> = { water: 0, natuur: 0, sport: 0, camping: 0 };
   for (let i = 0; i < 15; i++)
     for (const s of per) {
       const x = s[i];
-      if (!x?.aard || n[x.aard] >= PER_DIENST[x.aard] || uit.some((y) => y.straat === x.straat)) continue;
+      if (!x || n[x.aard] >= PER_DIENST[x.aard] || uit.some((y) => y.straat === x.straat)) continue;
       n[x.aard]++;
       uit.push(x);
     }
@@ -223,7 +226,10 @@ export interface Vulstand {
   mist: number[];
   ronde: number;
   /** nog te doen in deze ronde */ over: number;
-  per: Record<number, { n: number; leeg: number; voorbeeld: Partial<Record<Aard, string>> } & Record<Aard, number>>;
+  per: Record<
+    number,
+    { n: number; leeg: number; voorbeeld: Partial<Record<Buitenaard, string>> } & Record<Buitenaard, number>
+  >;
 }
 export const LEEG: Vulstand = { op: 0, klaar: 0, mist: [], ronde: 0, over: 0, per: {} };
 /** Drie plaatsen per keer, want een aanroep mag maar een beperkt aantal adressen bezoeken en de kaarten zijn groot. */

@@ -37,7 +37,7 @@ export const SOORTGROEPEN: Soortgroep[] = [
     naam: 'Gevaar en redding',
     i: 'schild',
     lamp: 'br',
-    l: ['gas', 'kabel', 'co', 'stof', 'stroom', 'storm', 'wateroverlast', 'water', 'lift', 'beklemd'],
+    l: ['gas', 'kabel', 'co', 'stof', 'stroom', 'storm', 'wateroverlast', 'water', 'boot', 'lift'],
   },
   {
     id: 'ziek',
@@ -51,7 +51,7 @@ export const SOORTGROEPEN: Soortgroep[] = [
     naam: 'Gewond',
     i: 'zorg',
     lamp: 'am',
-    l: ['val', 'zwaar', 'meer', 'werk', 'bosongeval', 'vuurwerk'],
+    l: ['val', 'beklemd', 'zwaar', 'meer', 'werk', 'bosongeval', 'vuurwerk'],
   },
   {
     id: 'verkeer',
@@ -76,7 +76,7 @@ export const SOORTGROEPEN: Soortgroep[] = [
     naam: 'Geweld',
     i: 'alarm',
     lamp: 'po',
-    l: ['vechten', 'ruzie', 'huiselijk', 'bedreiging', 'steek', 'schieten', 'overval', 'groep'],
+    l: ['vechten', 'ruzie', 'huiselijk', 'bedreiging', 'steek', 'schieten', 'overval', 'gewapend', 'rellen', 'groep'],
   },
   {
     id: 'overlast',
@@ -91,6 +91,31 @@ export const SOORTGROEPEN: Soortgroep[] = [
     i: 'kaart',
     lamp: 'po',
     l: ['vermist', 'kindkwijt', 'zoekbos', 'vervoer', 'arrestant'],
+  },
+  {
+    id: 'kmar',
+    naam: 'Marechaussee',
+    i: 'schild',
+    lamp: 'po',
+    l: [
+      'kmgrens',
+      'kmpapier',
+      'kmsmokkel',
+      'kmmensen',
+      'kmlucht',
+      'kmbagage',
+      'kmdefensie',
+      'kmbewaking',
+      'kmreis',
+      'kmbijstand',
+    ],
+  },
+  {
+    id: 'bijzonder',
+    naam: 'Bijzonder werk',
+    i: 'plus',
+    lamp: 'br',
+    l: ['bedolven', 'instorting', 'berging', 'zwaarberg', 'strandhulp', 'opwater', 'explosief', 'duikbom'],
   },
   { id: 'dieren', naam: 'Dieren', i: 'oog', lamp: 'po', l: ['dier', 'gewonddier', 'dierlos'] },
 ];

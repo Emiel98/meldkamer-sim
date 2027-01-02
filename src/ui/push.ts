@@ -124,7 +124,7 @@ if (KAN)
       if (d.naar !== location.pathname + location.search) location.href = d.naar;
     } else if (code && code !== samen.code) {
       ui.leiding = '';
-      samen.nieuws = `Je speelt nu zelf. Meedoen kan straks met code ${code}.`;
+      ui.vriend = { van: '', wat: 'link', code };
       ververs();
     }
   });

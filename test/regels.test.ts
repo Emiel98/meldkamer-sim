@@ -8,6 +8,7 @@ import {
   doeKorps,
   GEWOON,
   inzetbaar,
+  inruil,
   kortKorps,
   lesDuur,
   lesPrijs,
@@ -116,6 +117,31 @@ describe('regels van de beheerder', () => {
     expect(loon(2)).toBe(vol * 0.75);
     zetRegels(null);
   });
+  it('een eenheid te veel kost wat het beheer instelt, maar nooit het hele salaris', () => {
+    const vol = salaris('hart', 7.5, T),
+      krijg = (o?: number[]) => betaal(korps(), 'd-veel-1', 0, [{ m: 'hart', c: 7.5, o }], T);
+    expect(krijg().erbij).toBe(vol);
+    expect(krijg([1, 0, 0]).erbij).toBe(vol - 150);
+    expect(krijg([1, 1, 1]).per).toEqual([vol - 700]);
+    expect(krijg([50, 50, 50]).erbij).toBeGreaterThanOrEqual(vol * 0.1);
+    const r = goed(STANDAARDREGELS, { d: 'prijzen', ...prijzen, teveel: { po: '40', br: 0, am: 60 } });
+    expect(r.teveel).toEqual({ po: 40, br: 0, am: 60 });
+    zetRegels(r);
+    expect(krijg([1, 2, 1]).erbij).toBe(vol - 100);
+    const alles = goed(r, { d: 'prijzen', ...prijzen, blijft: '50', teveel: { po: 9999 } });
+    zetRegels(alles);
+    expect(krijg([1, 0, 0]).erbij).toBe(vol / 2);
+    zetRegels(goed(alles, { d: 'prijzen', ...prijzen, blijft: 0 }));
+    expect(krijg([1, 0, 0]).erbij).toBe(0);
+    expect(fout({ d: 'prijzen', ...prijzen, blijft: 101 })).toContain('overblijft');
+    // Wie de prijzen bewaart zonder dit veld, laat het zoals het was.
+    expect(goed(r, { d: 'prijzen', ...prijzen, start: 1 }).teveel).toEqual(r.teveel);
+    expect(fout({ d: 'prijzen', ...prijzen, teveel: { po: -1 } })).toContain('te veel');
+    const { teveel: _, ...oud } = STANDAARDREGELS;
+    zetRegels(oud);
+    expect(krijg([1, 0, 0]).erbij).toBe(vol - 150);
+    zetRegels(null);
+  });
   it('onzin komt er niet door', () => {
     expect(fout({ d: 'prijzen', ...prijzen })).toContain('niets veranderd');
     for (const x of [
@@ -180,6 +206,38 @@ describe('regels van de beheerder', () => {
     const v = doeKorps(k, { d: 'verkoop', id: k.wagens.at(-1)!.id }, NL, T);
     if ('fout' in v) throw new Error(v.fout);
     expect(v.k!.geld).toBeLessThan(100_000);
+  });
+  it('een prijsverhoging na aankoop verhoogt de verkoopvergoeding niet', () => {
+    zetRegels({ ...STANDAARDREGELS, wagen: { NH: 1000 } });
+    const k: Korps = { ...korps(), geld: 100_000, gratis: { w: 0, po: 0, br: 0, am: 0 } };
+    const u = doeKorps(k, { d: 'wagen', rol: 'NH', post: k.posten.find((x) => x.startsWith('p'))! }, NL, T);
+    if ('fout' in u || !u.k) throw new Error('Aankoop mislukt');
+    const bewaard = JSON.parse(JSON.stringify(u.k)) as Korps;
+    zetRegels({ ...STANDAARDREGELS, wagen: { NH: 50_000 } });
+    const w = bewaard.wagens.at(-1)!;
+    expect(inruil(w)).toBe(500);
+    const v = doeKorps(bewaard, { d: 'verkoop', id: w.id }, NL, T + U);
+    if ('fout' in v || !v.k) throw new Error('Verkoop mislukt');
+    expect(v.k.geld).toBe(99_500);
+    expect(v.k.boek[0].b).toBe(500);
+    expect(doeKorps(v.k, { d: 'verkoop', id: w.id }, NL, T + U)).toHaveProperty('fout');
+  });
+  it('bewaart de kortingsprijs en houdt gratis en oudere voertuigen bruikbaar', () => {
+    zetRegels(goed(STANDAARDREGELS, actie({ soort: 'korting', x: 45 })));
+    const k: Korps = { ...korps(), geld: 100_000, gratis: { w: 0, po: 0, br: 0, am: 0 } };
+    const prijs = wagenPrijs(k, 'NH', T);
+    const u = doeKorps(k, { d: 'wagen', rol: 'NH', post: k.posten.find((x) => x.startsWith('p'))! }, NL, T);
+    if ('fout' in u || !u.k) throw new Error('Aankoop mislukt');
+    const w = u.k.wagens.at(-1)!;
+    expect(w.aankoop).toBe(prijs);
+    zetRegels(null);
+    expect(inruil(w)).toBe(Math.round(prijs / 2));
+    expect(inruil({ ...w, gratis: true })).toBe(0);
+    const oud = { ...w };
+    delete oud.aankoop;
+    expect(inruil(oud)).toBe(Math.round(WAGEN.NH.prijs / 2));
+    zetRegels({ ...STANDAARDREGELS, wagen: { NH: 100 } });
+    expect(inruil(w)).toBe(50);
   });
   it('een ramp betaalt extra, ook als je hem net na de actie afrondt', () => {
     const loon = salaris('container', 8, T);

@@ -1,3 +1,5 @@
+import type { Ergermaat } from './ergermaat';
+import type { Geheim } from './geheim';
 import type { Actie, Cijfer } from './sim';
 import type { Lap } from './sync';
 import type { Taak } from './taken';
@@ -12,6 +14,7 @@ export interface Kort {
   klaar: number;
   samen: number;
   kamer: string;
+  /** wat deze speler doet, als hij met anderen speelt */ rol?: string;
   /** stap van de leerdienst, of `klaar` */ les?: string;
 }
 export interface Aanwezig {
@@ -42,26 +45,35 @@ export type VanSpeler =
   | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
 export type NaarSpeler =
   | /** een vriend nodigt je uit of wil vrienden worden */ { t: 'vriend'; van: string; wat: 'nodigt' | 'vraagt' }
+  | /** er is iets veranderd in je vrienden; met `ja` zei die speler ja op je verzoek */ { t: 'vrienden'; ja?: string }
   | {
       t: 'kijkers';
       n: number;
+      /** zoveel kijken er ongezien; de speler krijgt dat niet in beeld, maar stuurt wel zijn stand */ stil?: number;
       /** kijken mee bij een ander in dezelfde dienst, en zien jouw gesprekken dus ook */ mee?: number;
     }
+  | /** er is iets nieuws in je team */ { t: 'team' }
   | { t: 'bericht'; tekst: string }
-  | { t: 'melding'; m: string; w: number }
+  | { t: 'melding'; m: string; w: number; e?: Ergermaat }
   | /** een beheerder wil meekijken: laat de speler zijn service-pin zien; een lege pin haalt dat weer weg */ {
       t: 'pin';
       pin: string;
       wie: string;
+      /** de vorige is gebruikt; dit is de volgende */ nieuw?: string;
     }
   | /** er is iets veranderd in de regels of in je korps */ {
       t: 'regels';
       /** nieuwste versie van de regels */ v: number;
     };
 export type VanBeheer =
-  | { t: 'kijk'; id: string | null; /** service-pin die de speler doorgaf */ pin?: string }
+  | {
+      t: 'kijk';
+      id: string | null;
+      /** service-pin die de speler doorgaf */ pin?: string;
+      /** zonder pin, en zonder dat de speler het ziet */ stil?: boolean;
+    }
   | { t: 'bericht'; /** leeg: iedereen die nu speelt */ id: string; tekst: string }
-  | { t: 'melding'; id: string; m: string; w: number };
+  | { t: 'melding'; id: string; m: string; w: number; e?: Ergermaat };
 export type NaarBeheer =
   | { t: 'lijst'; spelers: Aanwezig[] }
   | { t: 'stand'; id: string; p: Lap; ik?: string }
@@ -132,19 +144,23 @@ export type NaarLid =
       titel: string;
       openbaar: boolean;
       leden: Lid[];
+      /** alleen voor wie rekent */ geheim?: Geheim;
     }
   | { t: 'leden'; leden: Lid[]; openbaar: boolean; van?: string }
   | { t: 'vol' }
   | { t: 'stand'; p: Lap }
   | { t: 'actie'; a: Actie; wie: string }
   | { t: 'chat'; p: Praatje }
-  | { t: 'leider' }
+  | /** jij rekent vanaf nu, met wat er nog moet gebeuren */ { t: 'leider'; geheim?: Geheim }
   | { t: 'fout'; tekst: string };
-export const MAXLEDEN = 6;
+export const MAXLEDEN = 8;
 /** Alleen de baas van de dienst mag dit. Pauze (`stil`) mag iedereen. */
 export const LEIDERACTIES: Actie['d'][] = [
   'heel',
+  'bouw',
+  'oefen',
   'stal',
+  'uren',
   'vaart',
   'langer',
   'erbij',
@@ -155,6 +171,7 @@ export const LEIDERACTIES: Actie['d'][] = [
   'stop',
   'weer',
   'feest',
+  'avond',
   'eigen',
   'event',
   'grens',

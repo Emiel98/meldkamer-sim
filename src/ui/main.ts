@@ -1,3 +1,9 @@
+import { groepVan } from '../spel/groep';
+import { zonderInzet } from '../spel/sim/hint';
+import { tekortTekst } from './incident';
+import { heeftInzet } from '../spel/meldingen';
+import { samenMet } from '../spel/sim/samenvoegen';
+import { verstelTabbladen } from './raster';
 import { html, nothing, render, type TemplateResult } from 'lit-html';
 import './werkplek.css';
 import {
@@ -16,30 +22,43 @@ import {
 } from '../spel/sim';
 import { balk } from './balk';
 import { beheer, beheerscherm, kijkbalk, startBeheer } from './beheer';
-import { salaris, euro } from '../spel/korps';
+import { euro } from '../spel/korps';
 import { acc, pinTekst, waarschuwing } from './account';
-import { editor, startEditor } from './editor';
 import { eenheidvenster, overzicht } from './eenheden';
 import { ic } from './icons';
 import { vast } from '../spel/eenheden';
-import { incidenten, inzetlijst, sluitvenster, uitlegvenster } from './incident';
+import { incidenten, inzetlijst, sluitvenster, voegvenster, uitlegvenster } from './incident';
 import { instellingen, layoutkeuze, schermenvenster, stopvenster, vraagStop, vraagtLayout } from './instel';
 import { APP } from './app';
 import { beginStemmen, proefzin, STEMMB, stemmen } from './spraak';
 import { kaart, tekenKaart } from './kaartscherm';
 import { opRoute, routes } from './net';
 import { korpsNu, korpsscherm } from './korps';
-import { NIEUWS, nieuwvenster, weervenster } from './opschaal';
-import { oordeel } from './oordeel';
+import { nieuws, NIEUWS, nieuwvenster, weervenster } from './opschaal';
+import { afTekst, oordeel } from './oordeel';
 import { paneel, samenvenster } from './paneel';
 import { metStappen, niveaubericht, stappenbalk } from './niveau';
 import { beginToetsen, metToetsen } from './sneltoetsen';
-import { betaaldVoor, extraVoor, klaarMelden, naarBegin, neemOp, opVriend, start, voerUit } from './regie';
+import { agendavenster } from './agenda';
+import {
+  extraVoor,
+  klaarMelden,
+  vondVoor,
+  loonVoor,
+  naarBegin,
+  neemOp,
+  opTeam,
+  opVriend,
+  start,
+  voerUit,
+} from './regie';
 import { inLes, lesbalk, wijsAan } from './les';
 import * as geluid from './geluid';
-import { gaVerder, beginscherm, rapport, wachtOpSamen } from './start';
+import { rapport } from './rapport';
+import { gaVerder, beginscherm, wachtOpSamen } from './start';
 import { kijkVersie, verversPagina, weerOpen } from './versie';
 import { alsWeg } from './live';
+import { startBel } from './bel';
 import {
   aanDeWand,
   opGsm,
@@ -48,10 +67,8 @@ import {
   ruim,
   zetLayout,
   BEHEER,
-  ACCOUNT,
   cijferKlas,
   duurTekst,
-  EDITOR,
   getal,
   HOOFD,
   keur,
@@ -71,20 +88,23 @@ import {
   type Scherm,
 } from './staat';
 import { openChat } from './chat';
+import { creditsOpen, creditvenster } from './munten';
+import { allevenster, maakvenster } from './incidentvensters';
 import { beginBord, koppelvak } from './bord';
 import { stopBewerken, toestelvenster } from './toestel';
 import { portoNu, telefoon } from './telefoon';
 import { dronebalk, droneOpen, openDrone, opNeem, werkDroneBij } from './drone';
-import { openRit, ritOpen, werkRitBij } from './rit';
 import { gesprekGsm, incidentenGsm, luisterTerug, terugknop, toestelBij, vult } from './gsm';
 import { werkplek } from './werkplek';
 import { zorg } from './zorg';
 import { groeitoast } from './groei';
 import { weektoast } from './weekopdrachten';
 import { haalVrienden, vriendbalk } from './vrienden';
+import { haalTeam, teamvak } from './team';
+import { vondsttoast } from './vondst';
 import { eretoast } from './eretekens';
 import { openProbleem, probleemOpen, probleemvenster } from './probleem';
-import { sluitVoorstel, voorstelbewerken, voorstelOpen } from './voorstel';
+import { sluitVoorstel, voorstelbewerken, voorstelOpen, voorstelTitel } from './voorstel';
 
 const app = document.getElementById('app')!;
 
@@ -95,6 +115,7 @@ function nogOpen(x: Spel): string {
     ? `Rond ${n === 1 ? 'het incident af dat' : `de ${n} incidenten af die`} nog ${n === 1 ? 'openstaat' : 'openstaan'}, dan zit je dienst erop.`
     : 'Je dienst zit er bijna op.';
 }
+const gezienIncident = new Set<string>();
 function hintbalk(x: Spel): TemplateResult {
   /** Op een telefoon vult een gesprek het scherm. Op een computer blijft de balk staan, anders verspringt alles als je opneemt. */
   const vol = opGsm() && !!gesprekNu(x, st.ik);
@@ -129,9 +150,28 @@ function hintbalk(x: Spel): TemplateResult {
     return html`<div class="hint taak" role="status"><span>Er is een nieuwe versie van het spel. Je dienst gaat na het verversen meteen verder.</span><button @click=${verversPagina}>Ververs nu</button></div>`;
   if (HOOFD && keur.geluid && geluid.slaapt())
     return html`<div class="hint" role="status"><span>Tik ergens op het scherm, dan hoor je het geluid weer.</span></div>`;
-  const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(vast(e.id).dienst));
+  const mis = x.eenheden.find((e) => e.mislukt && e.incident && mijnTaken(x).includes(groepVan(vast(e.id))));
   if (mis && !vol)
     return html`<div class="hint taak mis" role="alert"><span><b>${mis.id} kreeg het alarm niet.</b> Dit voertuig rijdt nog niet.</span><button @click=${() => stuur({ d: 'opnieuw', incident: mis.incident!, eenheid: mis.id })}>Alarmeer opnieuw</button></div>`;
+  if (samen.code && mijnTaken(x).some((t) => t !== 'bel')) {
+    const sleutel = (p: { id: string; t: number }): string => `${x.nr ?? ''}:${p.id}:${p.t}`,
+      open = ui.scherm === 2 || aanDeWand() ? incidentNu(x, st.ik)?.id : undefined,
+      l = zonderInzet(x, st.ik);
+    // Wat je al open hebt, is niet nieuw meer. Anders blijft de balk staan en mis je de volgende melding.
+    if (!(opGsm() && ui.inclijst)) for (const p of l) if (p.incident === open) gezienIncident.add(sleutel(p));
+    const wacht = l.filter((p) => !gezienIncident.has(sleutel(p))),
+      [nieuw] = wacht,
+      prio = x.incidenten.find((i) => i.id === nieuw?.incident)?.prio;
+    if (nieuw && !vol)
+      return html`<div class="hint taak" role="status"><span><b>Nieuw incident${prio ? `, prioriteit ${prio}` : ''}</b> · ${nieuw.sub}${tekortTekst(x, nieuw.incident!)}${wacht.length > 1 ? `, en nog ${wacht.length - 1}` : ''}</span><button @click=${() => {
+        gezienIncident.add(sleutel(nieuw));
+        stuur({ d: 'kies', incident: nieuw.incident! });
+        naarScherm(2);
+      }}>Bekijk incident</button><button class="weg altijd" aria-label="Sluit bericht" @click=${() => {
+        gezienIncident.add(sleutel(nieuw));
+        ververs();
+      }}>${ic.sluit}</button></div>`;
+  }
   const vliegt = gesprekNu(x, st.ik) && !samen.code ? null : dronebalk(x);
   if (vliegt) return vliegt;
   if (looptAf(x) && !vol)
@@ -166,7 +206,7 @@ function hintbalk(x: Spel): TemplateResult {
       keur.nieuws = NIEUWS;
       bewaarKeur();
     };
-    return html`<div class="hint taak" role="status"><span>Er is nieuws: je kunt er een meldkamer bij kopen.</span><button @click=${() => {
+    return html`<div class="hint taak" role="status"><span>Nieuw in het spel: ${nieuws()[0][0].toLowerCase()}.</span><button @click=${() => {
       weg();
       ui.venster = 'nieuw';
       ververs();
@@ -216,7 +256,7 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
       () => {
         ui.oordeel = null;
       },
-      html`${oordeel(ui.oordeel)}${
+      html`${oordeel(ui.oordeel, undefined, !opGsm())}${
         BEHEER
           ? nothing
           : html`<div class="actierij los"><button class="knop" @click=${() => {
@@ -228,14 +268,15 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
     );
   if (HOOFD && acc.info?.waarschuwing) return waarschuwing();
   if (probleemOpen()) return probleemvenster();
-  if (voorstelOpen()) return venster('Jouw inzetvoorstel', sluitVoorstel, voorstelbewerken());
+  if (creditsOpen()) return creditvenster();
+  if (voorstelOpen()) return venster(voorstelTitel(), sluitVoorstel, voorstelbewerken());
   switch (ui.venster) {
     case 'instel':
       return venster('Instellingen', dicht, instellingen(x));
     case 'schermen':
       return venster('Schermen verdelen', dicht, schermenvenster());
     case 'samen':
-      return venster('Samen spelen', dicht, samenvenster(x));
+      return venster('Samen spelen', dicht, html`${samenvenster(x)}${teamvak()}`);
     case 'bellen':
       return venster(
         'Telefoon',
@@ -254,6 +295,8 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
         dicht,
         html`<p>Het spel blijft hetzelfde, alleen de indeling verandert. Je kunt altijd wisselen bij Instellingen.</p>${layoutkeuze()}`,
       );
+    case 'agenda':
+      return venster('Geplande inzetten', dicht, agendavenster(x));
     case 'weer':
       return venster('Weer en avond', dicht, weervenster(x));
     case 'paneel':
@@ -267,43 +310,59 @@ function dialoog(x: Spel): TemplateResult | typeof nothing {
           ververs();
         }),
       );
+    case 'maken':
+      return venster('Nieuw incident', dicht, maakvenster(dicht));
+    case 'alle':
+      return venster('Incidenten van deze dienst', dicht, allevenster(x, dicht), true);
     case 'sluiten':
       return i && i.status !== 'gesloten' ? venster('Incident sluiten?', dicht, sluitvenster(i, dicht)) : nothing;
+    case 'voegsamen': {
+      const j = i && samenMet(x, i).find((q) => q.id === ui.voeg);
+      return j ? venster('Incidenten samenvoegen?', dicht, voegvenster(i, j, dicht)) : nothing;
+    }
     case 'stoppen':
       return venster('Dienst beëindigen?', dicht, stopvenster(x, dicht));
     case 'uitleg':
-      return i ? venster('Uitleg bij het voorstel', dicht, uitlegvenster(x, i), true) : nothing;
+      return i
+        ? venster(
+            i.soort && heeftInzet(i.soort) ? 'Uitleg bij je voorstel' : 'Maak je eigen voorstel',
+            dicht,
+            uitlegvenster(x, i),
+            true,
+          )
+        : nothing;
     default:
       return nothing;
   }
 }
 
 function loon(x: Spel, c: Cijfer): TemplateResult | string | typeof nothing {
-  const b =
-    x.loon && acc.info?.korps
-      ? (betaaldVoor(x, x.cijfers.indexOf(c)) ?? salaris(x.zaken[c.zaak]?.m ?? '', c.cijfer, undefined, c.prio))
-      : 0;
-  const bij = extraVoor(x, x.cijfers.indexOf(c));
+  if (x.loon && !samen.baas) return ' Salaris voor de eigenaar van de meldkamer.';
+  const { netto: b, af } = x.loon && acc.info?.korps ? loonVoor(x, c) : { netto: 0, af: 0 };
+  const bij = extraVoor(x, x.cijfers.indexOf(c)),
+    vond = vondVoor(x, x.cijfers.indexOf(c));
   return b
-    ? html` <b class="plus">+${euro(b)}</b>${bij ? html`<br /><b class="plus">+${euro(bij)}</b> voor een weekopdracht` : nothing}`
+    ? html` <b class="plus">+${euro(b)}</b>${afTekst(c, af)}${bij ? html`<br /><b class="plus">+${euro(bij)}</b> voor een weekopdracht` : nothing}${vond ? html`<br />${vond}` : nothing}`
     : x.loon && acc.info?.korps
       ? ' Geen salaris.'
       : nothing;
 }
 const toast = (x: Spel): TemplateResult | typeof nothing =>
-  ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) && !(opGsm() && gesprekNu(x, st.ik))
-    ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => {
-        ui.oordeel = ui.toast;
-        ui.toast = null;
-        ververs();
-      }}>Bekijk waarom</button></div></div>`
-    : ui.ere.length && !ui.oordeel && HOOFD
-      ? eretoast()
-      : ui.weekklaar.length && !ui.oordeel && HOOFD
-        ? weektoast()
-        : ui.trede && !ui.oordeel && HOOFD
-          ? groeitoast(acc.info?.korps)
-          : nothing;
+  ui.vondst && !ui.oordeel
+    ? vondsttoast()
+    : ui.toast && !ui.oordeel && (HOOFD || VENSTER === 2) && !gesprekNu(x, st.ik)
+      ? html`<div class="toast" role="status"><span class="cijfer ${cijferKlas(ui.toast.cijfer)}">${getal(ui.toast.cijfer)}</span><div>${ui.toast.verhaal}${loon(x, ui.toast)}<br /><button @click=${() => {
+          ui.oordeel = ui.toast;
+          ui.toast = null;
+          ververs();
+        }}>Bekijk waarom</button></div></div>`
+      : ui.ere.length && !ui.oordeel && HOOFD
+        ? eretoast()
+        : ui.weekklaar.length && !ui.oordeel && HOOFD
+          ? weektoast()
+          : ui.trede && !ui.oordeel && HOOFD
+            ? groeitoast(acc.info?.korps)
+            : nothing;
 opNeem(neemOp);
 let regelTel = '',
   rijTel = '',
@@ -330,23 +389,9 @@ function toon(): void {
   terugknop(st.s);
 }
 function teken(): void {
-  if (ritOpen()) {
-    werkRitBij(st.s);
-    if (ritOpen()) return;
-  }
   if (droneOpen()) {
     werkDroneBij(st.s);
     if (droneOpen()) return;
-  }
-  if (EDITOR) {
-    render(
-      ACCOUNT
-        ? editor()
-        : html`<main class="korpsin smalvak"><h2>Eigen meldkamers</h2><p>Log eerst in, dan staan je meldkamers op elk toestel.</p><a class="knop groen" href="/">Naar het beginscherm</a></main>`,
-      app,
-    );
-    modaal();
-    return;
   }
   if (BEHEER && (!st.s || !beheer.kijkt)) {
     render(beheerscherm(), app);
@@ -400,6 +445,7 @@ function teken(): void {
     );
   modaal();
   toonTabblad();
+  if (!wand && !gsm) verstelTabbladen();
   if (wand || ui.scherm === 3) tekenKaart(x);
   if (x.les) wijsAan(x);
   const r = document.getElementById('regels'),
@@ -437,11 +483,8 @@ const heropen = (): void => {
   if (!straks || !x || x.afgelopen) return;
   const w = straks;
   straks = null;
-  if (w.wat === 'rit') openRit(w.id);
-  else {
-    const i = x.incidenten.find((q) => q.id === w.id);
-    if (i) openDrone(i);
-  }
+  const i = x.incidenten.find((q) => q.id === w.id);
+  if (i) openDrone(i);
 };
 function modaal(): void {
   const d = app.querySelector('dialog');
@@ -456,6 +499,11 @@ export function open(): void {
   document.addEventListener('visibilitychange', ververs);
   opRoute(ververs);
   opVriend(() => void haalVrienden(true));
+  opTeam(() => void haalTeam(true));
+  startBel(() => {
+    void haalVrienden(true);
+    void haalTeam(true);
+  });
   toon();
   try {
     sessionStorage.removeItem('laadpoging');
@@ -466,9 +514,7 @@ export function open(): void {
   smal.addEventListener('change', ververs);
   ruim.addEventListener('change', ververs);
   alsWeg(() => void kijkVersie());
-  if (EDITOR) {
-    if (ACCOUNT) startEditor();
-  } else if (BEHEER) void startBeheer();
+  if (BEHEER) void startBeheer();
   else {
     if (HOOFD) {
       beginStemmen();
@@ -486,7 +532,6 @@ if (import.meta.env.DEV || location.hostname === 'localhost')
         return st.s;
       },
       st,
-      rit: openRit,
       samen,
       spraak: { stemmen, proefzin },
       voerUit: (a: Parameters<typeof voerUit>[0]) => voerUit(a, st.ik),

@@ -1,8 +1,9 @@
+import { arrestanten, celWachters, herstellers } from './vervoer';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { ziekenhuizen } from '../spel/gebied';
 
 import { AFD, AFDELINGEN, KLEUR, type Afd, type Patient } from '../spel/zorg';
-import { bezet, capaciteit, incidentNu, klok, type Spel } from '../spel/sim';
+import { bezet, capaciteit, incidentNu, klok, teVerplaatsen, type Spel } from '../spel/sim';
 import type { Opties } from '../spel/kamer';
 import { patient } from './incident';
 import { leidt, naarScherm, plekNaam, segment, st, stuur, ui, vak, waarTekst } from './staat';
@@ -48,13 +49,17 @@ export function zorg(x: Spel): TemplateResult {
     afd = AFDELINGEN.filter((a) => zh.some((z) => capaciteit(x, z.id, a))),
     pat = teVervoeren(x),
     nodig = (pat.find((p) => !p.naar) ?? pat[0])?.afd,
-    eigen = x.bedden.filter((b) => b.pat && b.tot > x.tijd).sort((a, b) => a.van - b.van),
+    // Wie naar de revalidatie mag, staat al bovenaan in die lijst.
+    beter = new Set(teVerplaatsen(x).map((q) => q.bed)),
+    eigen = x.bedden.filter((b) => b.pat && b.tot > x.tijd && !beter.has(b.id)).sort((a, b) => a.van - b.van),
     ritten = x.incidenten
       .filter((i) => i.soort === 'vervoer' && i.status !== 'gesloten')
       .sort((a, b) => (a.rit?.op ?? 0) - (b.rit?.op ?? 0)),
+    cellen = arrestanten(x),
     nu = incidentNu(x, st.ik);
   return html`<main class="rooster r5">
     ${vak('patienten', 'Patiënten', html`${leidt() ? html`<div class="kiesrij">${segment('Wie kiest het ziekenhuis?', ZORGKEUZE, x.opties.zorg, (v) => stuur({ d: 'optie', o: { zorg: v } }))}</div>` : nothing}<div class="rol">${pat.map((p) => patient(x, p))}${pat.length ? nothing : html`<p class="leeg">Nu geen patiënten. Zodra een ambulance een patiënt heeft onderzocht, zie je die hier.</p>`}</div>`, pat.filter((p) => !p.naar).length || nothing)}
+    ${cellen === nothing ? nothing : vak('arrestanten', 'Cellen en arrestanten', html`<div class="rol">${cellen}</div>`, celWachters(x) || nothing)}
     ${vak('bedden', 'Vrije plekken', html`<div class="rol"><table><thead><tr><th>Afdeling</th>${zh.map((z) => html`<th>${plekNaam(z.id)}</th>`)}</tr></thead><tbody>${afd.map((a) => html`<tr class=${a === nodig ? 'nodig' : ''}><td>${AFD[a]}</td>${zh.map((z) => cel(x, z.id, a))}</tr>`)}</tbody></table><p class="leeg">De balkjes tonen de komende drie uur, per half uur. De aantallen zijn verzonnen voor dit spel.</p></div>`)}
     ${vak(
       'ritten',
@@ -71,11 +76,11 @@ export function zorg(x: Spel): TemplateResult {
     ${vak(
       'aanmeldingen',
       'Aangemeld bij ziekenhuizen',
-      html`<div class="rol">${eigen.map((b) => {
+      html`<div class="rol">${herstellers(x)}${eigen.map((b) => {
         const p = x.patienten.find((q) => q.id === b.pat);
         return html`<div class="een aanmelding"><span class="st" style="background:${KLEUR[p?.kleur ?? 3].kleur}">T${p?.kleur ?? 3}</span><span><b>${b.naam}</b><small>${plekNaam(b.plek)}, ${AFD[b.afd].toLowerCase()}. ${b.van > x.tijd ? `Komt om ${klok(x, b.van, false)}` : `Bezet tot ${klok(x, b.tot, false)}`}</small></span>${p && p.status !== 'over' ? html`<button class="knop" @click=${() => stuur({ d: 'bedweg', bed: b.id })}>Trek in</button>` : html`<span></span>`}</div>`;
-      })}${eigen.length ? nothing : html`<p class="leeg">Nog niemand aangemeld.</p>`}</div>`,
-      eigen.length || nothing,
+      })}${eigen.length || beter.size ? nothing : html`<p class="leeg">Nog niemand aangemeld.</p>`}</div>`,
+      eigen.length + beter.size || nothing,
     )}
   </main>`;
 }

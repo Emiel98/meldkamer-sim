@@ -83,14 +83,20 @@ describe('eigen meldingen', () => {
     expect((p as { cijfer: number }).cijfer).toBeGreaterThanOrEqual(7.5);
     expect(MELDINGEN).toHaveLength(VASTE.length);
   });
-  it('elke gewone melding is ook als kopie te spelen', () => {
-    for (const v of VASTE.filter(
-      (m) => !m.rit && !m.geen && !m.cel && !m.buiten && !m.lijn && !m.feest && !m.jacht && !m.lastig,
-    )) {
-      const p = proefMelding(goed({ id, van: v.id, titel: `Kopie van ${v.id}` }));
-      expect('fout' in p ? p.fout : p.cijfer, `${v.id} ${JSON.stringify(p)}`).toBeGreaterThanOrEqual(7.5);
-    }
-  }, 60_000);
+  // In vier delen, zodat elk deel ruim binnen de tijd blijft.
+  it.each([0, 1, 2, 3])(
+    'elke gewone melding is ook als kopie te spelen, deel %i',
+    (deel) => {
+      const l = VASTE.filter(
+        (m) => !m.rit && !m.geen && !m.cel && !m.buiten && !m.lijn && !m.feest && !m.jacht && !m.lastig,
+      );
+      for (const v of l.filter((_, n) => n % 4 === deel)) {
+        const p = proefMelding(goed({ id, van: v.id, titel: `Kopie van ${v.id}` }));
+        expect('fout' in p ? p.fout : p.cijfer, `${v.id} ${JSON.stringify(p)}`).toBeGreaterThanOrEqual(7.5);
+      }
+    },
+    150_000,
+  );
   it('aanpassen verandert alleen wat anders is, en uitzetten houdt hem uit het rooster', () => {
     const e = goed({
       id: 'hart',

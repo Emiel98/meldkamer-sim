@@ -133,7 +133,7 @@ describe('leerdienst', () => {
     return nieuwSpel({ duur: 1e8, drukte: 'normaal', les: true }, z);
   };
   /** Doet precies wat de uitleg zegt, en neemt bij de tweede en derde melding zelf de goede stappen. */
-  function volg(s: Spel, id: string): void {
+  function volg(s: Spel, id: string, hangOp = true): void {
     const g = gesprekNu(s),
       zo = (n: number): void => {
         const b = wachtrij(s)[0];
@@ -150,7 +150,7 @@ describe('leerdienst', () => {
         const i = s.incidenten.find((x) => x.zaak === s.les!.zaken[n])!;
         doe(s, { d: 'voorstel', incident: i.id }, R);
         doe(s, { d: 'alarmeer', incident: i.id }, R);
-        doe(s, { d: 'ophangen' }, R);
+        if (hangOp) doe(s, { d: 'ophangen' }, R);
       };
     const i = s.incidenten.find((x) => x.zaak === s.les!.zaken[0]);
     switch (id) {
@@ -256,6 +256,29 @@ describe('leerdienst', () => {
         expect(gezien, `${z} ${k}`).toContain(k);
       expect(s.cijfers.length).toBeGreaterThan(0);
     }
+  });
+  it('hangt een speler niet op, dan zegt de uitleg dat hij moet afronden', () => {
+    const s = maak(22);
+    let gezien = 0,
+      stil = 0;
+    for (let t = 0; t < 1500 && !lesNu(s).klaar; t++) {
+      stap(s, 1, R);
+      const q = lesNu(s).stap;
+      if (!q) {
+        // Zonder uitleg mag er nooit nog een beller aan de lijn zijn voor wie al hulp onderweg is.
+        const g = gesprekNu(s);
+        if (g && s.incidenten.find((i) => i.id === g.incident)?.ingezet.length) stil++;
+        continue;
+      }
+      if (q.id === 'afronden') {
+        gezien++;
+        expect(q.wijs).toEqual(['ophangen']);
+        if (gezien % 5 === 0) doe(s, { d: 'ophangen' }, R);
+      } else if (t % 4 === 0) volg(s, q.id, false);
+    }
+    expect(stil).toBe(0);
+    expect(gezien).toBeGreaterThan(0);
+    expect(lesNu(s).klaar).toBe(true);
   });
   it('begint pas na de eerste uitleg, en zonder meldingen die vanzelf komen', () => {
     const s = maak(5);

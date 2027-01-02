@@ -14,7 +14,6 @@ interface Brug {
   wakker(aan: boolean): void;
   deel(titel: string, tekst: string): void;
   kopieer(tekst: string): void;
-  bewaar(naam: string, tekst: string): void;
   print(): void;
   /** is er Google Play-services? */ kanBerichten(): boolean;
   magBerichten(): boolean;
@@ -28,11 +27,6 @@ type Hoort = { t: 'hoort'; tekst: string; af: boolean } | { t: 'fout'; fout: str
 const brug = (globalThis as unknown as { MeldkamerApp?: Brug }).MeldkamerApp;
 /** Draait het spel in de app? */
 export const APP = !!brug;
-/** Bewaart een tekstbestand op het toestel. Geeft `false` in een browser, want die downloadt zelf. */
-export function bewaarBestand(naam: string, tekst: string): boolean {
-  brug?.bewaar(naam, tekst);
-  return !!brug;
-}
 
 /** Zelfde vorm als de spraakherkenning van een browser, zodat `opname.ts` geen verschil merkt. */
 class Luisteraar {

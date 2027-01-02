@@ -1,5 +1,7 @@
+import { rijdtAls, type Soortig } from './uitvoering';
 import { afstandM, plek, type LL } from './gebied';
-import type { Deel, Rit, Rol } from './eenheden';
+import { plus } from './regels';
+import type { Deel, Rit } from './eenheden';
 /** `s`: per stuk weg het laatste punt en de seconden bij gewoon rijden. Ontbreekt bij routes van voor de echte snelheden. */
 export interface RouteData {
   lijn: string;
@@ -123,25 +125,31 @@ export const schatSec = (a: LL, b: LL): number => {
 };
 
 export type Routes = (van: string, naar: string) => Route | null;
-/** Een helikopter vliegt ongeveer 220 kilometer per uur, in een rechte lijn. */
-const vlieg = (a: LL, b: LL): Route => bouw([a, b], afstandM(a, b) / 61);
+/** Een helikopter vliegt ongeveer 220 kilometer per uur, in een rechte lijn. Een reddingsboot vaart ongeveer 47. */
+export const VLIEGT = 61,
+  VAART = 13;
+const vlieg = (a: LL, b: LL, v = VLIEGT): Route => bouw([a, b], afstandM(a, b) / v);
 const pak = (r: Routes, d: Deel): Route =>
   d.los
-    ? vlieg(d.los, plek(d.naar).ll)
+    ? vlieg(d.los, plek(d.naar).ll, d.v)
     : d.van === d.naar
       ? bouw([plek(d.van).ll, plek(d.van).ll], 0)
       : (r(d.van, d.naar) ?? schat(d.van, d.naar));
 export type Prio = 1 | 2 | 3;
 /** Een zware brandweerwagen rijdt langzamer dan een auto, een motor juist sneller. */
 export type Wagensoort = 'licht' | 'zwaar' | 'motor';
-export const wagensoort = (rol: Rol): Wagensoort =>
-  ['TS', 'HW', 'HV', 'WO'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
+export const wagensoort = (v: Soortig): Wagensoort => {
+  const eigen = rijdtAls(v),
+    rol = typeof v === 'string' ? v : v.rol;
+  if (eigen) return eigen;
+  return ['TS', 'HW', 'HV', 'WO', 'WT', 'RB', 'SB', 'GS'].includes(rol) ? 'zwaar' : rol === 'RR' ? 'motor' : 'licht';
+};
 export interface Wijze {
   prio?: Prio;
   soort?: Wagensoort;
 }
 const KMU = 1 / 3.6;
-/* Zo rijdt een hulpdienst. Met zwaailicht mag een licht voertuig in het echt 40 km/u boven de limiet, een voertuig boven de vijf ton 20, en door rood hooguit 20 km/u. Zonder zwaailicht gelden de gewone regels: aan de limiet en wachten voor rood. */
+/* Zo rijdt een hulpdienst. Met zwaailicht mag een licht voertuig in het echt 40 km/u boven de limiet, een voertuig boven de vijf ton 20, en door rood hooguit 20 km/u. Zonder zwaailicht gelden de gewone regels: aan de limiet en rustig over een kruising. */
 interface Stijl {
   /** km/u boven de limiet, vanaf een weg van 50 */ erbij: number;
   /** in een woonwijk van 30 */ wijk: number;
@@ -188,7 +196,8 @@ export const snel = (v: number, w: Wijze = {}): number => {
   const [maal, erbij, top] = RUW[w.soort ?? 'licht'][w.prio];
   return Math.min(v * maal, v + erbij * KMU, top * KMU);
 };
-export const VERTREKT: Record<Prio, number> = { 1: 1, 2: 1.4, 3: 2 };
+/** Zoveel keer langer duurt uitrukken bij deze prioriteit. */
+export const vertrekMaal = (p: Prio): number => (p === 1 ? 1 : plus()[`vertrek${p}`] / 100);
 export const RIJWIJZE: Record<Prio, string> = {
   1: 'Met zwaailicht en sirene',
   2: 'Vlot, zonder zwaailicht',
@@ -260,7 +269,7 @@ function rijd(rt: Route, prio: Prio, soort: Wagensoort): Klok {
     if (hoek > 0.05)
       v[i] = Math.min(v[i], Math.max(prio === 1 ? 4.6 : 3.4, Math.sqrt((s.bocht * Math.min(U, W)) / hoek)));
   }
-  const wacht = new Map<number, number>();
+  // Bij een verkeerslicht remt iedereen af, maar niemand staat stil: een voertuig dat op de kaart stilstaat, lijkt kapot.
   let vorig = -1e9;
   for (const k of rt.licht ?? []) {
     const a = rt.cum[k],
@@ -270,10 +279,7 @@ function rijd(rt: Route, prio: Prio, soort: Wagensoort): Klok {
     const lot = ((Math.imul(Math.round(a) + 7, 2654435761) >>> 0) % 1000) / 1000,
       rood = lot < 0.55;
     if (prio === 1) v[i] = Math.min(v[i], (rood ? 17 : soort === 'zwaar' ? 45 : 55) * KMU);
-    else if (rood) {
-      v[i] = 0.4;
-      wacht.set(i, 8 + lot * 40);
-    }
+    else if (rood) v[i] = Math.min(v[i], (10 + lot * 14) * KMU);
   }
   // Ander verkeer: iemand die aan de kant gaat, een zebrapad, een kruising zonder licht. Met zwaailicht kost dat minder.
   for (let a = 180, k = 1; a < rt.m - 60; k++) {
@@ -296,12 +302,6 @@ function rijd(rt: Route, prio: Prio, soort: Wagensoort): Klok {
     nu += (2 * d) / (v[i - 1] + v[i]);
     cum.push(i === n - 1 ? rt.m : i * d);
     t.push(nu);
-    const w = wacht.get(i);
-    if (w) {
-      nu += w;
-      cum.push(i * d);
-      t.push(nu);
-    }
   }
   return { cum, t };
 }

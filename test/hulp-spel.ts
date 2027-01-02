@@ -1,8 +1,12 @@
+import type { Kamer } from '../src/spel/kamer';
+import { proefKamer } from '../src/spel/kmproef';
+import { melding } from '../src/spel/meldingen';
 /** Speelt één melding als een goede centralist, met wat je anders wilt doen. */
 import { INFOS } from '../src/spel/instantie';
 import { vast, type Rol } from '../src/spel/eenheden';
 import type { Routes } from '../src/spel/route';
 import {
+  afrondbaar,
   doe,
   gesprekNu,
   incidentNu,
@@ -17,9 +21,13 @@ import {
 import type { ExternId } from '../src/spel/zorg';
 
 export interface Speler {
+  /** een andere meldkamer dan de vaste */ kamer?: Kamer;
   /** zoveel seconden wachten met alarmeren */ wacht?: number;
   /** zet de prioriteit niet hoger als dat wordt gevraagd */ geenHaast?: boolean;
   /** stuurt deze eenheden meteen mee */ extra?: Rol[];
+  /** stuurt deze voertuigen meteen mee, op roepnummer */ bij?: string[];
+  /** stuurt niemand terug als het meevalt */ laatKomen?: boolean;
+  /** rondt de melding af zodra dat kan; telt hoe vaak */ rondAf?: { n: number };
   /** doet na het eerste alarm niets meer */ stil?: boolean;
 }
 function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
@@ -40,8 +48,9 @@ function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
     if (p.soort === 'alert') doe(s, { d: 'waarschuw', incident: van, soort: 'nl' }, R);
     if (p.soort === 'erger' && p.x && !o.geenHaast)
       doe(s, { d: 'form', incident: van, veld: { prio: p.x as 1 | 2 } }, R);
+    if (p.soort === 'mee' && !o.laatKomen) doe(s, { d: 'mee', incident: van }, R);
     if (p.rol) {
-      doe(s, { d: 'voorstel', incident: van, rol: p.rol }, R);
+      doe(s, { d: 'voorstel', incident: van, rol: p.rol, bericht: p.id }, R);
       doe(s, { d: 'alarmeer', incident: van }, R);
     }
     if (p.extern && !gesprekNu(s)) {
@@ -58,7 +67,8 @@ function antwoord(s: Spel, i: Incident, R: Routes, o: Speler): void {
     }
 }
 export function goedeSpeler(id: string, R: Routes, o: Speler = {}): { s: Spel; i: Incident } {
-  const s = nieuwSpel({ duur: 99999, drukte: 'rustig', opties: { weer: false } }, 5),
+  const kamer = o.kamer ?? proefKamer(melding(id)),
+    s = nieuwSpel({ duur: 99999, drukte: 'rustig', opties: { weer: false }, ...(kamer ? { kamer } : {}) }, 5),
     loop = (t: number, klaar?: () => boolean): void => {
       for (let k = 0; k < t && !klaar?.(); k++) stap(s, 1, R);
     };
@@ -91,9 +101,14 @@ export function goedeSpeler(id: string, R: Routes, o: Speler = {}): { s: Spel; i
     const e = s.eenheden.find((x) => vast(x.id).rol === rol && vrij(x) && !i.keuze.includes(x.id));
     if (e) doe(s, { d: 'keuze', incident: i.id, eenheid: e.id }, R);
   }
+  for (const eenheid of o.bij ?? []) doe(s, { d: 'keuze', incident: i.id, eenheid }, R);
   doe(s, { d: 'alarmeer', incident: i.id }, R);
   loop(o.stil ? 20000 : 9000, () => {
     if (!o.stil && Math.floor(s.tijd) % 5 === 0) antwoord(s, i, R, o);
+    if (o.rondAf && afrondbaar(s, i) !== null) {
+      o.rondAf.n++;
+      doe(s, { d: 'afrond', incident: i.id }, R);
+    }
     return i.status !== 'open';
   });
   if (!o.stil) doe(s, { d: 'sluit', incident: i.id }, R);

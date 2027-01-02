@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { type Rol, vast } from '../src/spel/eenheden';
+import { type Nodigrol, vast } from '../src/spel/eenheden';
 import { ERGERBIJ } from '../src/spel/erger-lijst';
 import { melding, MELDINGEN, SOORTEN } from '../src/spel/meldingen';
 import { doeRegels, STANDAARDERGER, STANDAARDREGELS, zetRegels, type ErgerRegels } from '../src/spel/regels';
@@ -32,7 +32,7 @@ describe('een melding die erger wordt', { timeout: 120_000 }, () => {
         expect(e.tekst, m.id).toMatch(/[.!]$/);
         expect(e.nodig.length || e.slechter, m.id).toBeTruthy();
         // Het gewone voorstel is niet genoeg, anders merkt een speler er niets van.
-        const inzet = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Rol>(n).fill(r));
+        const inzet = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Nodigrol>(n).fill(r));
         if (e.nodig.length) expect(tekort(e.nodig, inzet), `${m.id} voorstel`).not.toEqual([]);
         for (const x of e.nodig) for (const r of x.rol) expect(rollen.has(r), `${m.id} ${r}`).toBe(true);
         if (e.prio) expect(e.prio, m.id).toBeLessThan(m.prio);
@@ -51,18 +51,19 @@ describe('een melding die erger wordt', { timeout: 120_000 }, () => {
       { rol: ['TS'], n: 1 },
     ]);
   });
-  it('wordt het altijd erger, dan is elke melding nog goed uit te spelen', () => {
+  // In vier delen, zodat elk deel ruim binnen de tijd blijft.
+  it.each([0, 1, 2, 3])('wordt het altijd erger, dan is elke melding nog goed uit te spelen, deel %i', (deel) => {
     zet({ kans: 100 });
-    for (const m of MET) {
+    for (const m of MET.filter((_, n) => n % 4 === deel)) {
       const { s, i } = speel(m.id);
       expect(i.status, m.id).toBe('gesloten');
       expect(s.zaken[i.zaak].erger?.n, m.id).toBeGreaterThan(0);
       expect(s.cijfers[0].cijfer, `${m.id} ${JSON.stringify(s.cijfers[0])}`).toBeGreaterThanOrEqual(7.5);
     }
   });
-  it('bij kans 0 blijft het klein als er op tijd hulp is', () => {
+  it.each([0, 1, 2, 3])('bij kans 0 blijft het klein als er op tijd hulp is, deel %i', (deel) => {
     zet({ kans: 0 });
-    for (const m of MET) {
+    for (const m of MET.filter((_, n) => n % 4 === deel)) {
       const { s, i } = speel(m.id);
       expect(s.zaken[i.zaak].erger?.n ?? 0, m.id).toBe(0);
       expect(s.cijfers[0].cijfer, m.id).toBeGreaterThanOrEqual(7.5);

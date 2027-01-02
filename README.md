@@ -9,7 +9,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Ervaring:** wie een melding doet, wordt beter. Er zijn vijf rangen per dienst, en een ervaren ploeg vertrekt sneller.
 - **Onderhoud:** voertuigen slijten. Kijk ze op tijd na of laat dat vanzelf gaan, anders vertrekken ze trager en vallen ze soms stil.
 - **Ranglijst:** deze week, altijd en op cijfer. Je kunt jezelf eraf halen.
-- **Salaris:** elke melding die je afrondt levert geld op, meer naarmate je cijfer hoger is. Onder een 3 krijg je niets, en ook niet als je de beller niet helpt.
+- **Salaris:** elke melding die je afrondt levert de eigenaar van de meldkamer geld op, meer naarmate het cijfer hoger is. Meespelers krijgen geen salaris in hun eigen korps. Onder een 3 krijg je niets, en ook niet als je de beller niet helpt.
 - **Bellen:** aparte lijnen voor 112, zorg en automatische brandmelders, meer bellers tegelijk, de melder terugbellen en zelf instanties bellen.
 - **Stemmen:** bellers en eenheden praten met een natuurlijke stem, ieder met een eigen leeftijd en stemming. De stemmen worden op het toestel van de speler gemaakt, dus ze zijn gratis. Eén keer 103 MB ophalen.
 - **Porto:** eenheden doen een spraakaanvraag, jij roept ze op. Op elk bericht kun je antwoorden. Vaste vragen, eigen vragen, info van de melder doorgeven, volgritten en voorposten.
@@ -17,7 +17,7 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Chat:** met eenheden, instanties en medespelers, ook terwijl je belt.
 - **Verdachten:** na een aanhouding maakt de eenheid zelf een vervolgmelding en rijdt naar het bureau. Via de politielijn komen aanvragen voor vervoer tussen straat, bureau en gevangenis.
 - **Incidenten:** kladblok, bijzonderheden, genummerde alarmeringen die kunnen mislukken, een voorstel met uitleg dat je kunt printen.
-- **Opschalen:** middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, burgerhulp met AED, een verzamelplek en bijstand van een ander korps. Is er een andere speler in de buurt, dan komt de hulp van hem en krijgt hij daar geld voor. Eenheden vragen er zelf om als een incident groeit.
+- **Opschalen:** middelbrand tot zeer grote brand, GRIP, NL-Alert, Burgernet, burgerhulp met AED, een verzamelplek voor als het nog niet veilig is.
 - **Achtervolgingen:** een auto rijdt door na een stopteken. Je volgt hem live op de kaart, stuurt eenheden bij of staakt de achtervolging.
 - **Echt weer:** gladheid, mist, storm en regen in je gebied maken ritten langer en geven andere meldingen. Je kunt het uitzetten.
 - **Oud en nieuw:** van 31 december zes uur 's avonds tot nieuwjaarsochtend zes uur vanzelf, en daarbuiten te kiezen bij het begin van een dienst.
@@ -37,7 +37,6 @@ Een browserspel over een Nederlandse 112-meldkamer. Je neemt op, praat met de be
 - **Dekking:** de kaart kleurt waar je op tijd bent en waar niet, vanaf de posten of met wie nu vrij is.
 - **Zoeken door te typen:** plaats en soort melding vind je met een stuk van het woord, ook met een tikfout.
 - **Probleem melden:** met de gegevens van het incident erbij, en met antwoord van het beheer.
-- **Oefenen:** een losse dienst zonder salaris, in de vaste meldkamer of in een eigen meldkamer van `/meldkamers`, met echte straten, eigen eenheden, inzet, ziekenhuizen en drukte.
 - **Account:** verplicht, met een spelnaam en wachtwoord. Je korps, geld, dienst, cijfers en instellingen staan op elk toestel gelijk.
 - **Berichten op je telefoon:** als een opleiding klaar is, of als iemand met wie je eerder speelde een dienst begint. Je zet het zelf aan, per toestel.
 - **Layout:** elke speler kiest zelf. Werkplek is een echte meldkamer: zes schermen aan de wand, met een telefoon en porto op je bureau. Een kleur zegt meteen hoe een incident of eenheid ervoor staat. Klassiek is één scherm tegelijk. Je wisselt met een knop bovenin of bij de instellingen, ook tijdens een dienst.
@@ -66,7 +65,7 @@ In `android` staat een app voor Android waar het hele spel in zit, met de stemme
 
 ## Beheer
 
-Op `/beheer` staan onder meer deze onderdelen:
+`/beheer` heeft zeven delen: Vandaag, Spelers, Meldingen, Avonden en acties, Diensten en voertuigen, Geld en groei en Systeem. Daarin staan onder meer:
 
 - **Overzicht:** wie er nu speelt en de laatste diensten. Meekijken op alle schermen kan zodra de speler zijn eigen service-pin doorgeeft; die typ je per speler één keer.
 - **Problemen:** wat spelers melden, met de gegevens erbij. Zet het op nieuw, bezig of klaar en stuur een antwoord.
@@ -76,18 +75,19 @@ Op `/beheer` staan onder meer deze onderdelen:
 - **Meldingen:** alle meldingen met bedragen en voorwaarden. Je maakt zelf nieuwe, verandert bestaande of zet ze uit. Het beheer speelt een melding na voordat hij wordt bewaard.
 - **Kaart:** alle korpsen in Nederland, groen als iemand speelt.
 - **Posten:** een post toevoegen op de kaart, of een foute verbergen.
-- **Prijzen:** alle prijzen, het startgeld, het salaris en de lestijd.
+- **Prijzen en Salaris:** wat alles kost, wat een melding oplevert en wat eraf gaat.
+- **Diensten, Voertuigen, Rijden en Opleiding:** welke diensten meedoen en hoe hun posten, voertuigen en mensen werken.
+- **Soort avond:** wat voor avond het nu is, een of twee tegelijk, voor iedereen of voor één speler.
 - **Acties:** meer salaris, korting, snellere opleidingen, geld voor iedereen of een grote melding, met begin en einde.
 - **Evenementen:** een avond voor iedereen, zoals storm, met begin, einde en een aankondiging vooraf.
 - **Premium:** kiezen wat alleen voor premium is en een speler premium geven, met of zonder einddatum. Staat standaard uit; betalen kan nog niet.
-- **Berichten:** een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
-- **Meldkamers:** eigen meldkamers van spelers.
-- **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Alleen voor de hoofdbeheerder.
+- **Berichten en links:** links voor spelers, zoals Discord, een mededeling op het beginscherm, of meteen in beeld bij wie nu speelt.
+- **Logboek:** wat er in het beheer is gedaan, wanneer en door wie. Voor de hoofdbeheerder en wie dat recht heeft.
 - **Beheerders:** accounts, uitnodigingen en rechten.
 
 De speler ziet altijd dat je meekijkt en krijgt bericht als je iets aan zijn korps verandert. Er wordt niets van een gesprek bewaard, alleen de cijfers van een afgeronde dienst.
 
-Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag: meekijken, berichten, problemen, cijfers, spelers, spelregels, premium en verwijderen.
+Je logt in met een naam en wachtwoord. Er is één hoofdbeheerder, die mag alles. Bij **Beheerders** maakt die accounts voor anderen, met een uitnodiging waarmee ze zelf een wachtwoord kiezen, en bepaalt per persoon wat mag. De rechten volgen het menu: spelers (meekijken, ongezien meekijken, spelers en teams, problemen, berichten en links, verwijderen), het spel (meldingen, avonden en acties, diensten en voertuigen, geld en groei, premium en credits) en systeem (cijfers en status, logboek).
 
 Het hoofdaccount maak je één keer, met een beheercode of op een toestel dat al was ingelogd. Zo'n code zet de eigenaar klaar in KV `OPSLAG`: sleutel `beheercode:<sha256 van de code in hoofdletters zonder streepjes, base64url>`, met een verlooptijd. Is het wachtwoord én de herstelcode van de hoofdbeheerder kwijt, dan werkt zo'n code ook als herstelcode.
 

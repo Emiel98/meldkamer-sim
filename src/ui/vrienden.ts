@@ -1,7 +1,16 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { NODIGT, WAARTEKST, type Uitnodiging, type VriendActie, type Vriendbeeld } from '../spel/vrienden';
+import {
+  geldtNog,
+  nietGezien,
+  vraagtNa,
+  WAARTEKST,
+  type Uitnodiging,
+  type VriendActie,
+  type Vriendbeeld,
+} from '../spel/vrienden';
 import { acc, uitgezet, vraag } from './account';
+import { belOpen } from './bel';
 import { ic } from './icons';
 import { doeMee, openSamen, stapOver } from './regie';
 import { ACCOUNT, HOOFD, leidt, samen, st, ui, ververs } from './staat';
@@ -11,6 +20,8 @@ const PAD = '/api/account/vrienden',
   f = {
     r: null as Vriendbeeld | null,
     op: -1e9,
+    /** wanneer de lijst binnenkwam */ sinds: 0,
+    /** uitnodigingen die al in de balk stonden */ gezien: new Set<string>(),
     naam: '',
     fout: '',
     goed: '',
@@ -20,21 +31,41 @@ const PAD = '/api/account/vrienden',
     /** net uitgenodigd, met wanneer */ gevraagd: {} as Record<string, number>,
     straks: '',
   };
+/** Een nieuwe lijst. Staat er een uitnodiging in die je nog niet zag, dan komt die alsnog in de balk van je dienst. */
+function kreeg(r: Vriendbeeld): void {
+  const was = f.r;
+  f.r = r;
+  f.sinds = performance.now();
+  // Is het verzoek of de uitnodiging er niet meer, dan hoort de balk ook weg.
+  const b = ui.vriend;
+  if (b?.wat === 'vraagt' && !r.in.some((q) => q.naam === b.van)) ui.vriend = null;
+  if (b?.wat === 'nodigt' && !geldig().some((q) => q.naam === b.van)) ui.vriend = null;
+  // Kwam het seintje niet aan, dan komt een nieuw verzoek hier alsnog in beeld.
+  const erbij = was && r.in.find((q) => !was.in.some((o) => o.s === q.s));
+  if (erbij && !ui.vriend) ui.vriend = { van: erbij.naam, wat: 'vraagt' };
+  const x = nietGezien(geldig(), f.gezien);
+  if (x && !ui.vriend) ui.vriend = { van: x.naam, wat: 'nodigt' };
+  for (const q of geldig()) if (q.naam === ui.vriend?.van) f.gezien.add(`${q.s}:${q.t}`);
+}
 export async function haalVrienden(nu = false): Promise<void> {
-  if (!ACCOUNT || (!nu && performance.now() - f.op < 25_000)) return;
+  const kijktErnaar = ui.venster === 'samen' || (!st.s && ui.deel === 'samen');
+  if (!ACCOUNT || (!nu && performance.now() - f.op < vraagtNa(!!st.s, kijktErnaar, belOpen()))) return;
   f.op = performance.now();
   try {
-    f.r = await vraag<Vriendbeeld>(PAD);
+    kreeg(await vraag<Vriendbeeld>(PAD));
     ververs();
   } catch (e) {
     uitgezet(e);
   }
 }
-if (HOOFD && ACCOUNT)
-  setInterval(() => {
-    if (document.visibilityState === 'visible' && acc.info && !acc.vorm && (!st.s || ui.venster === 'samen'))
-      void haalVrienden();
-  }, 30_000);
+const kijk = (nu: boolean): void => {
+  if (document.visibilityState === 'visible' && acc.info && !acc.vorm && !st.s?.les) void haalVrienden(nu);
+};
+if (HOOFD && ACCOUNT) {
+  setInterval(() => kijk(false), 5000);
+  // Op de achtergrond mist een toestel het seintje. Kijk dus meteen als iemand terugkomt.
+  document.addEventListener('visibilitychange', () => kijk(true));
+}
 async function doe(a: VriendActie, goed = ''): Promise<boolean> {
   if (f.bezig) return false;
   f.bezig = true;
@@ -42,7 +73,7 @@ async function doe(a: VriendActie, goed = ''): Promise<boolean> {
   ververs();
   let ok = true;
   try {
-    f.r = await vraag<Vriendbeeld>(PAD, a);
+    kreeg(await vraag<Vriendbeeld>(PAD, a));
     f.op = performance.now();
     f.goed = goed;
   } catch (e) {
@@ -53,8 +84,9 @@ async function doe(a: VriendActie, goed = ''): Promise<boolean> {
   ververs();
   return ok;
 }
-const geldig = (): Uitnodiging[] =>
-  (f.r?.nodig ?? []).filter((x) => Date.now() - x.t < NODIGT && x.code !== samen.code);
+const geldig = (): Uitnodiging[] => (f.r ? geldtNog(f.r, performance.now() - f.sinds, samen.code) : []);
+/** Hoe laat het nu op de server is. */
+const nuDaar = (): number => (f.r?.nu ? f.r.nu + performance.now() - f.sinds : Date.now());
 const mee = (x: Uitnodiging): void => {
   ui.vriend = null;
   void doe({ d: 'nodigweg', s: x.s }).then(() => {
@@ -80,7 +112,7 @@ const eerst = (k: string, g: () => void) => (): void => {
   ververs();
 };
 const sinds = (t: number): string => {
-  const m = Math.round((Date.now() - t) / 60_000);
+  const m = Math.round((nuDaar() - t) / 60_000);
   return m < 60
     ? `${Math.max(1, m)} min geleden`
     : m < 1440
@@ -90,22 +122,20 @@ const sinds = (t: number): string => {
         : new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
 };
 
-/** Uitnodigingen staan bovenaan het beginscherm, want die gelden maar even. */
+/** Wat al in de balk staat, hoeft er niet nog een keer bij. */
+const buitenBalk = (): Uitnodiging[] => geldig().filter((x) => ui.vriend?.wat !== 'nodigt' || ui.vriend.van !== x.naam);
+/** Uitnodigingen om te spelen staan bovenaan het beginscherm, want die gelden maar even. Een verzoek om vrienden te worden hoort bij Samen. */
 export function uitnodigingen(): TemplateResult | typeof nothing {
   void haalVrienden();
-  const l = geldig(),
-    v = f.r?.in ?? [];
-  if (!l.length && !v.length) return nothing;
-  return html`<div class="uitnodiging">${
-    v.length
-      ? html`<button class="knop" @click=${() => {
-          ui.deel = 'samen';
-          scrollTo({ top: 0 });
-          ververs();
-        }}>${v.length === 1 ? `${v[0].naam} wil vrienden worden` : `${v.length} spelers willen vrienden worden`}</button>`
-      : nothing
-  }${l.map((x) => html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`)}</div>`;
+  return uitnodigingBijSamen();
 }
+/** Dezelfde uitnodigingen bij Samen, want daar staat ook het cijfer dat er iets wacht. */
+export const uitnodigingBijSamen = (): TemplateResult | typeof nothing => {
+  const l = buitenBalk();
+  return l.length ? html`<div class="uitnodiging">${l.map(uitnodiging)}</div>` : nothing;
+};
+const uitnodiging = (x: ReturnType<typeof geldig>[number]): TemplateResult =>
+  html`<div><b>${x.naam} nodigt je uit</b><small>${sinds(x.t)}</small><button class="knop groen" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button><button class="knop" ?disabled=${f.bezig} @click=${() => void doe({ d: 'nodigweg', s: x.s })}>Niet nu</button></div>`;
 /** Verzoeken en uitnodigingen die op je wachten. */
 export const wachtend = (): number => (f.r?.in.length ?? 0) + geldig().length;
 /** Blok op het beginscherm. */
@@ -175,6 +205,8 @@ export function nodigvak(): TemplateResult | typeof nothing {
     }}>${al ? 'Uitgenodigd' : f.straks === x.s ? 'Even wachten' : 'Nodig uit'}</button></div>`;
   })}${l.length ? nothing : html`<p class="klein">${f.r?.l.length ? 'Al je vrienden spelen al mee.' : 'Je hebt nog geen vrienden. Je voegt ze toe op het beginscherm, bij Samen.'}</p>`}</div>`;
 }
+const wegUit = (): string =>
+  !st.s ? '' : samen.code && !samen.baas ? 'Je gaat dan weg uit deze dienst.' : 'Je eigen dienst wordt bewaard.';
 /** Balk tijdens je dienst. Je eigen dienst wordt bewaard als je overstapt. */
 export function vriendbalk(): TemplateResult | typeof nothing {
   const v = ui.vriend;
@@ -184,6 +216,13 @@ export function vriendbalk(): TemplateResult | typeof nothing {
       ververs();
     },
     sluit = html`<button class="weg altijd" aria-label="Sluit bericht" @click=${weg}>${ic.sluit}</button>`;
+  if (v.wat === 'link')
+    return html`<div class="hint taak" role="status"><span>Je bent <b>uitgenodigd</b> om mee te spelen. ${wegUit()}</span><button class="nu" @click=${() => {
+      ui.vriend = null;
+      stapOver(v.code ?? '');
+    }}>Doe mee</button>${sluit}</div>`;
+  if (v.wat === 'ja')
+    return html`<div class="hint taak" role="status"><span><b>${v.van}</b> is nu je vriend.</span>${sluit}</div>`;
   if (v.wat === 'vraagt') {
     const x = f.r?.in.find((q) => q.naam === v.van);
     return html`<div class="hint taak" role="status"><span><b>${v.van}</b> wil vrienden worden.</span>${
@@ -196,5 +235,8 @@ export function vriendbalk(): TemplateResult | typeof nothing {
     }${sluit}</div>`;
   }
   const x = geldig().find((q) => q.naam === v.van);
-  return html`<div class="hint taak" role="status"><span><b>${v.van}</b> nodigt je uit om mee te spelen. ${samen.code ? 'De uitnodiging blijft twintig minuten op je beginscherm staan.' : 'Je eigen dienst wordt bewaard.'}</span>${x && !samen.code ? html`<button class="nu" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button>` : nothing}${sluit}</div>`;
+  return html`<div class="hint taak" role="status"><span><b>${v.van}</b> nodigt je uit om mee te spelen. ${wegUit()}</span>${x ? html`<button class="nu" ?disabled=${f.bezig} @click=${() => mee(x)}>Doe mee</button>` : nothing}${sluit}</div>`;
 }
+/** Dezelfde balk op het beginscherm. Hij blijft in beeld, op welk tabblad je ook bent. */
+export const beginbalk = (): TemplateResult | typeof nothing =>
+  ui.vriend && ui.vriend.wat !== 'link' ? html`<div class="beginbalk">${vriendbalk()}</div>` : nothing;

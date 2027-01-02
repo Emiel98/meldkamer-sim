@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  geldtNog,
   keurVriendActie,
   krijgtUitnodiging,
   krijgtVraag,
   LEGE,
   MAXVRIENDEN,
+  nietGezien,
   MAXVERZOEK,
   opVolgorde,
   vers,
   vraagMag,
+  vraagtNa,
   wordtVriend,
   zonderIemand,
   type Vriendenlijst,
@@ -49,6 +52,26 @@ describe('vrienden', () => {
     expect(krijgtUitnodiging(v, { ...x('bas'), code: 'ABCDE' })).toBeNull();
     expect(krijgtUitnodiging(v, { ...x('bas'), code: 'BCDEF' })!.nodig.map((q) => q.code)).toEqual(['BCDEF']);
     expect(vers(v, T + 21 * 60_000).nodig).toEqual([]);
+  });
+  it('een verkeerde klok op het toestel verbergt geen uitnodiging', () => {
+    const nodig = [{ ...x('bas'), code: 'ABCDE' }];
+    expect(geldtNog({ nodig, nu: T + 60_000 }, 0, '')).toHaveLength(1);
+    expect(geldtNog({ nodig, nu: T + 60_000 }, 20 * 60_000, '')).toEqual([]);
+    expect(geldtNog({ nodig, nu: T }, 0, 'ABCDE')).toEqual([]);
+    expect(geldtNog({ nodig }, 0, '')).toHaveLength(1);
+  });
+  it('een gemiste uitnodiging komt alsnog, en maar één keer', () => {
+    const a = { ...x('bas'), code: 'ABCDE' },
+      gezien = new Set<string>();
+    expect(nietGezien([a], gezien)).toBe(a);
+    gezien.add(`${a.s}:${a.t}`);
+    expect(nietGezien([a], gezien)).toBeUndefined();
+    expect(nietGezien([{ ...a, t: T + 1 }], gezien)).toBeTruthy();
+    expect(vraagtNa(false, false)).toBeLessThan(20_000);
+    expect(vraagtNa(true, false)).toBeLessThan(61_000);
+    // Met de bel open komt alles vanzelf, dus dan vraagt het spel er minder vaak naar.
+    expect(vraagtNa(false, false, true)).toBeLessThan(61_000);
+    expect(vraagtNa(false, true, true)).toBeLessThan(20_000);
   });
   it('weghalen haalt alles weg, maar een weigering blijft', () => {
     const v = zonderIemand(

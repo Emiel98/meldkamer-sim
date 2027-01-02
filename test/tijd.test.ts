@@ -243,7 +243,7 @@ describe('echte snelheden', () => {
         expect(b.t).toBeLessThan(c.t);
       }
   });
-  it('voor rood: met zwaailicht hooguit 20, anders stoppen en wachten', () => {
+  it('voor rood: met zwaailicht hooguit 20, anders langzaam, maar niemand staat stil', () => {
     const licht = [30, 60, 90, 120, 150, 180],
       rt = recht(6000, 80, licht),
       kaal = recht(6000, 80);
@@ -251,9 +251,14 @@ describe('echte snelheden', () => {
       b = rijdt(rt, 2);
     expect(a.laag).toBeGreaterThan(8);
     expect(a.laag).toBeLessThan(23);
-    expect(b.laag).toBe(0);
-    expect(b.t).toBeGreaterThan(rijdt(kaal, 2).t + 25);
-    expect(b.t / a.t).toBeGreaterThan(1.4);
+    for (const p of [2, 3] as Prio[])
+      for (const soort of ['licht', 'zwaar', 'motor'] as const) {
+        const x = rijdt(rt, p, soort);
+        expect(x.laag).toBeGreaterThan(8);
+        expect(x.laag).toBeLessThan(26);
+      }
+    expect(b.t).toBeGreaterThan(rijdt(kaal, 2).t + 10);
+    expect(b.t).toBeGreaterThan(a.t);
   });
   it('in een scherpe bocht gaat het langzaam', () => {
     const p: [number, number][] = [

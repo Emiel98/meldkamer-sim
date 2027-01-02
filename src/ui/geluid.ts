@@ -3,6 +3,9 @@ import { haalGeluid, type Geluidsoort } from './opslag';
 /** Alle geluiden worden in de browser gemaakt. Een speler kan zijn eigen bestand kiezen. */
 let ctx: AudioContext | null = null,
   uit: GainNode | null = null,
+  hoofd: GainNode | null = null,
+  telefoon: GainNode | null = null,
+  radio: GainNode | null = null,
   bel: number | null = null,
   sfeer: { stop: () => void } | null = null,
   sfeerNaam = '';
@@ -15,7 +18,13 @@ export function start(): void {
     try {
       ctx = new AudioContext();
       uit = ctx.createGain();
-      uit.connect(ctx.destination);
+      hoofd = ctx.createGain();
+      telefoon = ctx.createGain();
+      radio = ctx.createGain();
+      uit.connect(hoofd);
+      telefoon.connect(hoofd);
+      radio.connect(hoofd);
+      hoofd.connect(ctx.destination);
     } catch {
       return;
     }
@@ -61,8 +70,19 @@ export const proef = (k: Geluidsoort): void => {
   });
 };
 export const zet = (aan: boolean): void => {
-  if (uit) uit.gain.value = aan ? 1 : 0;
+  if (hoofd) hoofd.gain.value = aan ? 1 : 0;
 };
+export function volumes(tel: number, porto: number, effecten: number): void {
+  const begrens = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1);
+  if (telefoon) telefoon.gain.value = begrens(tel);
+  if (radio) radio.gain.value = begrens(porto);
+  if (uit) uit.gain.value = begrens(effecten);
+  toestelVolume = begrens(tel);
+  toestelPortoVolume = begrens(porto);
+}
+let toestelVolume = 1;
+let toestelPortoVolume = 1;
+export const toestelPraat = (): boolean => 'speechSynthesis' in window && speechSynthesis.speaking;
 function toon(f: number, t: number, d: number, v = 0.08, soort: OscillatorType = 'sine'): void {
   if (!ctx || !uit || stom()) return;
   const o = ctx.createOscillator(),
@@ -224,119 +244,6 @@ export function achtergrond(naam: Geluid | ''): void {
     },
   };
 }
-/* ---------- Meerijden: motor en sirene ---------- */
-interface Ritklank {
-  motor: OscillatorNode;
-  laag: OscillatorNode;
-  mv: GainNode;
-  wind: GainNode;
-  s: OscillatorNode;
-  sv: GainNode;
-  dof: BiquadFilterNode;
-  klok: number;
-  hoog: boolean;
-  stop: () => void;
-}
-let klank: Ritklank | null = null;
-/** Twee tonen om en om, zoals een tweetonige hoorn. Elke dienst heeft een eigen toonhoogte. */
-const HOORN = { po: [435, 580], am: [450, 600], br: [375, 500] };
-export function rit(
-  o: { sirene: boolean; kmu: number; binnen: boolean; soort: 'po' | 'br' | 'am'; zwaar: boolean; heli: boolean } | null,
-): void {
-  if (!o || !ctx || !uit || stom()) {
-    klank?.stop();
-    klank = null;
-    return;
-  }
-  const t = ctx.currentTime;
-  if (!klank) {
-    const c = ctx,
-      maak = (soort: OscillatorType, f: number): OscillatorNode => {
-        const q = c.createOscillator();
-        q.type = soort;
-        q.frequency.value = f;
-        q.start();
-        return q;
-      },
-      vol = (naar: AudioNode): GainNode => {
-        const g = c.createGain();
-        g.gain.value = 0;
-        g.connect(naar);
-        return g;
-      },
-      dof = c.createBiquadFilter();
-    dof.type = 'lowpass';
-    dof.frequency.value = 5200;
-    dof.connect(uit);
-    const laag2 = c.createBiquadFilter();
-    laag2.type = 'lowpass';
-    laag2.frequency.value = 340;
-    const mv = vol(dof),
-      wind = vol(dof),
-      sv = vol(dof),
-      motor = maak('sawtooth', 42),
-      laag = maak('square', 21),
-      s = maak('square', 435),
-      vorm = c.createBiquadFilter(),
-      lucht = bron(4),
-      wf = c.createBiquadFilter();
-    vorm.type = 'bandpass';
-    vorm.frequency.value = 900;
-    vorm.Q.value = 0.7;
-    motor.connect(laag2);
-    laag.connect(laag2);
-    laag2.connect(mv);
-    s.connect(vorm).connect(sv);
-    lucht.loop = true;
-    wf.type = 'bandpass';
-    wf.frequency.value = 480;
-    wf.Q.value = 0.4;
-    lucht.connect(wf).connect(wind);
-    lucht.start();
-    klank = {
-      motor,
-      laag,
-      mv,
-      wind,
-      s,
-      sv,
-      dof,
-      klok: 0,
-      hoog: false,
-      stop: () => {
-        for (const q of [motor, laag, s, lucht])
-          try {
-            q.stop();
-          } catch {
-            /* al gestopt */
-          }
-        dof.disconnect();
-      },
-    };
-  }
-  const k = klank,
-    toeren =
-      (o.zwaar ? 30 : 42) + ((o.kmu % (o.zwaar ? 26 : 38)) / (o.zwaar ? 26 : 38)) * (o.zwaar ? 34 : 52) + o.kmu * 0.14,
-    naar = (p: AudioParam, v: number, d = 0.25): void => {
-      p.setTargetAtTime(v, t, d);
-    };
-  naar(k.motor.frequency, o.heli ? 23 : toeren);
-  naar(k.laag.frequency, o.heli ? 11.5 : toeren / 2);
-  naar(k.mv.gain, (o.heli ? 0.3 : 0.1 + Math.min(0.1, o.kmu / 900)) * (o.binnen ? 0.8 : 1));
-  naar(k.wind.gain, Math.min(0.34, (o.kmu / 130) ** 2 * 0.3));
-  naar(k.dof.frequency, o.binnen ? 1300 : 5200);
-  naar(k.sv.gain, o.sirene ? (o.binnen ? 0.05 : 0.075) : 0, 0.06);
-  if (o.sirene && t > k.klok) {
-    const [a, b] = HOORN[o.soort];
-    let q = Math.max(t, k.klok);
-    for (let i = 0; i < 4; i++) {
-      k.hoog = !k.hoog;
-      k.s.frequency.setValueAtTime(k.hoog ? b : a, q);
-      q += 0.52;
-    }
-    k.klok = q - 0.4;
-  }
-}
 /** Hoe een stem klinkt: door de telefoon of over de portofoon. */
 export type Lijnklank = 'telefoon' | 'porto';
 let spreekt: AudioBufferSourceNode[] = [],
@@ -386,7 +293,10 @@ export function speel(
     l.connect(v);
     eind = v;
   }
-  eind.connect(k).connect(g).connect(uit);
+  eind
+    .connect(k)
+    .connect(g)
+    .connect((porto ? radio : telefoon) ?? uit);
   const op = Math.max(ctx.currentTime + 0.02, na),
     duur = b.duration / toon;
   s.start(op);
@@ -399,7 +309,10 @@ export function speel(
     q.type = 'bandpass';
     q.frequency.value = 1700;
     n.gain.value = 0.035;
-    kraak.connect(q).connect(n).connect(uit);
+    kraak
+      .connect(q)
+      .connect(n)
+      .connect(radio ?? uit);
     kraak.start(op);
   }
   s.onended = () => {
@@ -433,7 +346,7 @@ export const stil = (): void => {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 };
 /** Voorlezen met de Nederlandse stem van het apparaat zelf. */
-export function leesVoor(tekst: string, vrouw: boolean, snel: boolean): void {
+export function leesVoor(tekst: string, vrouw: boolean, snel: boolean, soort: Lijnklank = 'telefoon'): void {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(tekst),
@@ -446,6 +359,7 @@ export function leesVoor(tekst: string, vrouw: boolean, snel: boolean): void {
           : true,
     );
   u.lang = 'nl-NL';
+  u.volume = soort === 'porto' ? toestelPortoVolume : toestelVolume;
   const v =
     pas.find((x) => /natural/i.test(x.name)) ??
     nl.find((x) => /natural/i.test(x.name)) ??

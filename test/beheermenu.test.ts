@@ -1,7 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { MELDINGEN } from '../src/spel/meldingen';
+import { MUNTGROEP } from '../src/spel/munten';
+import { PLUSGROEP, PLUSVELDEN } from '../src/spel/plus';
+import { proefbaar, proefId } from '../src/spel/proef';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '../src/ui/beheer';
-import { DELEN, delenVoor, NODIG, ONDERIN, plekVan, WIJZERS, zoekWijzer } from '../src/ui/beheer-wijzer';
+import { DELEN, delenVoor, NODIG, ONDERIN, plekVan, WIJZERS, zietTab, zoekWijzer } from '../src/ui/beheer-wijzer';
 
 const ALLES = (): boolean => true;
 const lees = (naam: string): string => readFileSync(new URL(`../src/ui/${naam}.ts`, import.meta.url), 'utf8');
@@ -22,30 +26,23 @@ describe('indeling van het beheer', () => {
     for (const d of DELEN) expect(d.tabs.length, d.naam).toBeLessThanOrEqual(5);
   });
   it('laat een beheerder zonder rechten alleen zien wat hij mag', () => {
-    const l = delenVoor((t) => t !== 'log' && !NODIG[t], false);
-    expect(l.flatMap((d) => d.tabs.map((x) => x.t)).sort()).toEqual(['kaart', 'kamers', 'nu', 'spelers', 'toegang']);
+    const l = delenVoor((t) => zietTab(t, () => false), false);
+    expect(l.flatMap((d) => d.tabs.map((x) => x.t)).sort()).toEqual(['kaart', 'nu', 'spelers', 'toegang']);
     // één tabblad over: dan heet het deel zoals dat tabblad
-    expect(l.map((d) => d.naam)).toEqual(['Overzicht', 'Spelers', 'Meldkamers', 'Mijn account']);
+    expect(l.map((d) => d.naam)).toEqual(['Overzicht', 'Spelers', 'Mijn account']);
   });
-  it('houdt de rechten zoals ze waren', () => {
-    expect(NODIG).toEqual({
-      inbox: 'problemen',
-      cijfers: 'cijfers',
-      status: 'cijfers',
-      evenementen: 'regels',
-      week: 'regels',
-      premium: 'premium',
-      posten: 'regels',
-      prijzen: 'regels',
-      begin: 'regels',
-      groei: 'regels',
-      drone: 'regels',
-      erger: 'regels',
-      inzet: 'regels',
-      meldingen: 'regels',
-      acties: 'regels',
-      berichten: 'berichten',
-    });
+  it('geeft elk deel van het spel zijn eigen recht', () => {
+    const van = (deel: string): string[] => [
+      ...new Set(DELEN.find((d) => d.deel === deel)!.tabs.map((x) => NODIG[x.t] ?? '')),
+    ];
+    expect(van('meldingen')).toEqual(['meldingen']);
+    expect(van('acties')).toEqual(['acties']);
+    expect(van('korps')).toEqual(['diensten']);
+    expect(van('geld')).toEqual(['regels', 'premium']);
+  });
+  it('toont alle instellingen aan wie er een mag aanpassen', () => {
+    expect(zietTab('alles', (r) => r === 'acties')).toBe(true);
+    expect(zietTab('alles', (r) => r === 'spelers')).toBe(false);
   });
 });
 
@@ -54,12 +51,12 @@ describe('zoeken in het beheer', () => {
   it.each<[string, Tab]>([
     ['prijzen', 'prijzen'],
     ['ambulance', 'prijzen'],
-    ['salaris', 'prijzen'],
-    ['verkeerde prio', 'prijzen'],
+    ['salaris', 'salaris'],
+    ['verkeerde prio', 'salaris'],
     ['welkom', 'begin'],
     ['startgeld', 'begin'],
     ['treden', 'groei'],
-    ['drone', 'drone'],
+    ['drone', 'voertuigen'],
     ['premium', 'premium'],
     ['uitnodigen', 'toegang'],
     ['wachtwoord', 'toegang'],
@@ -67,6 +64,7 @@ describe('zoeken in het beheer', () => {
     ['klachten', 'inbox'],
     ['evenemnt', 'evenementen'],
     ['weekopdracht', 'week'],
+    ['uitgaansavond', 'avond'],
     ['logboek', 'log'],
     ['beginscherm', 'berichten'],
   ])('%s komt uit bij %s', (q, t) => {
@@ -87,26 +85,35 @@ describe('zoeken in het beheer', () => {
   });
   it('zegt waar iets staat', () => {
     expect(plekVan('prijzen')).toBe('Geld en groei, Prijzen');
-    expect(plekVan('acties')).toBe('Acties');
+    expect(plekVan('acties')).toBe('Avonden en acties, Acties');
   });
   it('wijst alleen naar teksten die echt op het scherm staan', () => {
-    const scherm = [
-      'beheer-delen',
-      'beheer-meer',
-      'beheer-groei',
-      'beheer-gebied',
-      'beheer-erger',
-      'beheer-inzet',
-      'beheer-premium',
-      'beheer-toegang',
-      'beheer-week',
-    ]
+    const scherm = readdirSync(new URL('../src/ui', import.meta.url))
+      .filter((x) => /^beheer-.*\.ts$/.test(x) && x !== 'beheer-wijzer.ts')
+      .map((x) => x.slice(0, -3))
       .map(lees)
-      .join('\n');
+      .join('\n')
+      .concat(
+        ...Object.values(PLUSVELDEN).map((q) => `\n${q.naam}`),
+        ...Object.values(PLUSGROEP).map((q) => `\n${q.naam}`),
+        ...Object.values(MUNTGROEP).map((q) => `\n${q.naam}`),
+      );
     // namen van voertuigen, posten en diensten komen uit het spel zelf
     for (const x of WIJZERS.filter(
       (y) => y.bij && !y.naam.startsWith('Prijs van ') && !y.naam.startsWith('Prijzen van '),
     ))
       expect(scherm, x.naam).toContain(x.bij!);
+  });
+});
+
+describe('testcentrum', () => {
+  it('speelt meldingen na zoals ze in het spel zitten, en meldt een eigen melding die niet kan', () => {
+    const l = MELDINGEN.filter(proefbaar);
+    expect(l.length).toBeGreaterThan(600);
+    for (const m of l.filter((_, i) => i % 97 === 0)) {
+      const r = proefId(m.id);
+      expect('fout' in r ? r.fout : r.cijfer >= 7.5, m.id).toBe(true);
+    }
+    expect(() => proefId('bestaat-niet')).toThrow(); // het scherm toont dan een fout
   });
 });

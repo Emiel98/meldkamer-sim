@@ -1,14 +1,15 @@
+import { jaTekst } from '../spel/eenheden';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
 import { DIENST, vast, type Eenheid } from '../spel/eenheden';
 import { BUITENVRAAG, BUITENVRAGEN, INFO, INFOS, WIL } from '../spel/instantie';
-import { incidentNu, klok, vrij, type Opdracht, type Porto, type Spel, magAntwoord } from '../spel/sim';
+import { incidentNu, klok, STUREND, vrij, type Opdracht, type Porto, type Spel, magAntwoord } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { EXTERN, EXTERNEN, type ExternId } from '../spel/zorg';
 import { ic } from './icons';
 import { ergerknop, grootknop } from './opschaal';
 import { chat } from './regie';
-import { over, samen, st, statusVlak, stuur, ui, ververs, waarTekst } from './staat';
+import { over, samen, st, statusVlak, stuur, ui, vanMij, ververs, waarTekst } from './staat';
 
 /** Vaste vragen en opdrachten voor een eenheid. */
 const VRAGEN: [Opdracht, string][] = [
@@ -41,7 +42,7 @@ export function vragenknoppen(e: Eenheid): TemplateResult {
               : k === 'sitrep' || k === 'positie'
                 ? true
                 : bezig;
-  return html`<div class="opdrachten">${VRAGEN.filter(([k]) => mag(k)).map(([k, n]) => html`<button class="knop" @click=${() => stuur({ d: 'opdracht', eenheid: e.id, wat: k })}>${n}</button>`)}</div>`;
+  return html`<div class="opdrachten">${VRAGEN.filter(([k]) => mag(k) && (!STUREND.includes(k) || !st.s || vanMij(st.s, e.id))).map(([k, n]) => html`<button class="knop" @click=${() => stuur({ d: 'opdracht', eenheid: e.id, wat: k })}>${n}</button>`)}</div>`;
 }
 /** Het nieuwste bericht van deze eenheid waar je nog niets op zei. Na een kwartier hoeft dat niet meer. */
 export { magAntwoord };
@@ -114,7 +115,7 @@ function lijst(x: Spel): TemplateResult {
             : bij?.soort
               ? soort(bij.soort).naam
               : vast(e.id).naam;
-      return html`<button class="chatwie ${r < 2 ? 'wacht' : ''}" @click=${() => openChat(e.id)}>${statusVlak(e.status)}<b>${e.id}</b><small>${e.sa ? 'Wil iets zeggen' : tekst}</small><span>${over(x, e.id)}</span></button>`;
+      return html`<button class="chatwie ${r < 2 ? 'wacht' : ''}" @click=${() => openChat(e.id)}>${statusVlak(e.status, e.id)}<b>${e.id}</b><small>${e.sa ? 'Wil iets zeggen' : tekst}</small><span>${over(x, e.id)}</span></button>`;
     })}</div>`;
 }
 function eenheid(x: Spel, e: Eenheid): TemplateResult {
@@ -122,9 +123,9 @@ function eenheid(x: Spel, e: Eenheid): TemplateResult {
     l = x.porto.filter((p) => p.eenheid === e.id).slice(-40),
     laatst = l.at(-1),
     vraagt = l.find((p) => p.vraag && p.antwoord === undefined);
-  return html`${kop(e.id, i ? `${i.soort ? soort(i.soort).naam : 'Incident'}, ${waarTekst(i)}` : `${DIENST[vast(e.id).dienst]}, ${vast(e.id).naam}`, statusVlak(e.status))}
+  return html`${kop(e.id, i ? `${i.soort ? soort(i.soort).naam : 'Incident'}, ${waarTekst(i)}` : `${DIENST[vast(e.id).dienst]}, ${vast(e.id).naam}`, statusVlak(e.status, e.id))}
     <div class="rol chat" id="chatregels">${l.map((p) => html`<p class="regel ${p.van === 'm' ? 'j' : 'b'}"><small>${klok(x, p.t, false)}</small>${p.tekst}</p>`)}${laatst?.open ? html`<p class="regel b typt">…</p>` : nothing}${l.length ? nothing : html`<p class="leeg">Nog niets gezegd. Stel een vraag of typ zelf iets.</p>`}</div>
-    <div class="chatknoppen">${e.sa ? html`<div class="opdrachten"><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: e.id })}>Kom maar</button></div>` : vraagt && vraagt.soort !== 'bestemming' ? html`<div class="opdrachten">${ergerknop(vraagt, i)}${grootknop(vraagt, i)}<button class="knop ${grootknop(vraagt, i) === nothing ? 'groen' : ''}" @click=${() => stuur({ d: 'porto', id: vraagt.id })}>${vraagt.soort === 'uitmelden' ? 'Akkoord' : 'Begrepen'}</button></div>` : laatst && magAntwoord(x, laatst) ? html`<div class="opdrachten">${antwoorden(laatst)}</div>` : nothing}${vragenknoppen(e)}</div>
+    <div class="chatknoppen">${e.sa ? html`<div class="opdrachten"><button class="knop groen" @click=${() => stuur({ d: 'kom', eenheid: e.id })}>Kom maar</button></div>` : vraagt && vraagt.soort !== 'bestemming' ? html`<div class="opdrachten">${ergerknop(vraagt, i)}${grootknop(vraagt, i)}<button class="knop ${grootknop(vraagt, i) === nothing ? 'groen' : ''}" @click=${() => stuur({ d: 'porto', id: vraagt.id })}>${jaTekst(vraagt)}</button></div>` : laatst && magAntwoord(x, laatst) ? html`<div class="opdrachten">${antwoorden(laatst)}</div>` : nothing}${vragenknoppen(e)}</div>
     ${veld((t) => stuur({ d: 'vrijuit', eenheid: e.id, tekst: t }), `Typ iets aan ${e.id}`, !!laatst?.open)}`;
 }
 function instantie(x: Spel, k: ExternId): TemplateResult {

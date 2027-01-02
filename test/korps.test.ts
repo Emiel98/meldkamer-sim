@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { STANDAARDREGELS, zetRegels } from '../src/spel/regels';
 import { afstandM } from '../src/spel/gebied';
 import { gebruik, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN, waarVan } from '../src/spel/meldingen';
@@ -6,6 +7,9 @@ import { NL } from '../src/spel/nederland';
 import { ranglijst } from '../src/spel/account';
 import {
   beurtPrijs,
+  doeBeheer,
+  geldstromen,
+  BASIS_AANNAME,
   kortKorps,
   moetNaGarage,
   rangNaam,
@@ -22,7 +26,6 @@ import {
   nieuwePosten,
   OPLEIDING,
   salaris,
-  schoolVoor,
   WAGEN,
   werkBij,
   werkgebied,
@@ -66,6 +69,46 @@ const straten = (k: Korps, n = 30): Straat[] =>
     plaats: k.basis.naam,
     ll: [k.basis.ll[0] + (i % 6) * 0.006 - 0.015, k.basis.ll[1] + Math.floor(i / 6) * 0.004 - 0.01],
   }));
+
+afterEach(() => zetRegels(null));
+describe('Basispersoneel aannemen', () => {
+  it('blijft beschikbaar zonder sollicitanten voor alle drie de diensten, met vaste prijzen', () => {
+    let k = begin('Apeldoorn');
+    k.geld = 20_000;
+    k.gratis.po = k.gratis.br = k.gratis.am = 0;
+    for (const [dienst, post] of [
+      ['po', k.posten[0]],
+      ['br', k.posten[1]],
+      ['am', k.posten[2]],
+    ] as const) {
+      k.soll[dienst] = [];
+      const n = k.mensen.length,
+        geld = k.geld;
+      for (let i = 0; i < 2; i++) k = goed(k, { d: 'aanname', dienst, id: BASIS_AANNAME, post });
+      expect(k.mensen).toHaveLength(n + 2);
+      expect(k.mensen.slice(-2).every((m) => m.d === dienst && m.spec.length === 0 && m.post === post)).toBe(true);
+      expect(k.geld).toBe(geld - 2000);
+    }
+  });
+  it('houdt de gratis aanname, geld-, post- en personeelsgrenzen en wisselende specialisten intact', () => {
+    let k = begin('Apeldoorn');
+    const post = k.posten[1],
+      actie = { d: 'aanname', dienst: 'br', id: BASIS_AANNAME, post } as const;
+    k.soll.br = [{ id: 'specialist', naam: 'Proef Medewerker', spec: 'hv' }];
+    const geld = k.geld;
+    k = goed(k, actie);
+    expect(k.geld).toBe(geld);
+    expect(k.mensen.at(-1)?.spec).toEqual([]);
+    expect(k.soll.br[0].id).toBe('specialist');
+    expect(fout(k, { ...actie, id: 'niet-beschikbaar' })).toContain('niet meer');
+    expect(fout(k, { ...actie, post: k.posten[0] })).toContain('Kies een post');
+    k.gratis.br = 0;
+    expect(fout({ ...k, geld: 0 }, actie)).toBeTruthy();
+    expect(
+      fout({ ...k, mensen: Array.from({ length: 300 }, (_, i) => ({ ...k.mensen[0], id: `proef${i}` })) }, actie),
+    ).toContain('300');
+  });
+});
 
 describe('Nederland', () => {
   it('heeft alle tien meldkamers, en elke regio hoort bij precies één', () => {
@@ -155,6 +198,7 @@ describe('korps', () => {
     expect(k.geld).toBe(STARTGELD - 1000);
     expect(k.gratis.am).toBe(GRATISMENSEN);
     expect(inzetbaar(k)).toHaveLength(3);
+    k.bouw = { [po]: { stal: 1 } }; // een nieuwe post heeft plek voor tien
     k = goed({ ...k, geld: 50_000 }, { d: 'wagen', rol: 'NH', post: po });
     expect(k.geld).toBe(50_000 - WAGEN.NH.prijs);
     k = goed(k, { d: 'verkoop', id: k.wagens[0].id });
@@ -181,9 +225,13 @@ describe('korps', () => {
       hv = k.wagens.find((w) => w.rol === 'HV')!;
     expect(bemanning(k).get(hv.id)!.mist).toContain('technische hulpverlening');
     const m = k.mensen.find((x) => x.d === 'br')!;
+    zetRegels({ ...STANDAARDREGELS, plus: { externAan: 0 } });
+    expect(fout(k, { d: 'les', ids: [m.id], spec: 'hv' })).toContain('opleidingscentrum');
+    zetRegels(null);
+    k.scholen = { br: true };
     k = goed(k, { d: 'les', ids: [m.id], spec: 'hv' });
     expect(k.geld).toBe(STARTGELD - OPLEIDING.hv.prijs);
-    expect(k.mensen.find((x) => x.id === m.id)!.les!.school).toBe(schoolVoor(k, NL, 'br').naam);
+    expect(k.mensen.find((x) => x.id === m.id)!.les!.school).toContain('Eigen opleidingscentrum');
     expect(fout(k, { d: 'les', ids: [m.id], spec: 'hv' })).toBeTruthy();
     expect(fout(k, { d: 'les', ids: [k.mensen.find((x) => x.d === 'po')!.id], spec: 'hv' })).toBeTruthy();
     expect(werkBij(k, T + 60_000).mensen.find((x) => x.id === m.id)!.les).toBeTruthy();
@@ -193,6 +241,8 @@ describe('korps', () => {
     expect(br).toBeTruthy();
   });
   it('je kiest zelf wie waar rijdt: vaste plek, wisselen, reserve en weer vanzelf', () => {
+    // Met precies twee plekken is een noodhulpwagen vol. Hoeveel er kunnen, stelt het beheer in.
+    zetRegels({ ...STANDAARDREGELS, plus: { plekNH: 2 } });
     let k = goed(begin('Elst', 7), { d: 'snel' });
     const nh = k.wagens.filter((w) => w.rol === 'NH'),
       op = (id: string) =>
@@ -242,6 +292,9 @@ describe('korps', () => {
         .sort();
     k = goed({ ...k, geld: 50_000 }, { d: 'post', id: po.id });
     k = goed(k, { d: 'zet', wat: 'wagen', id: w.id, post: po.id });
+    // Hij rijdt er eerst heen, en is daarna met dezelfde ploeg weer inzetbaar.
+    expect(bemanning(k).get(w.id)).toMatchObject({ mensen: [], mist: 'Rijdt naar de nieuwe post' });
+    k = werkBij(k, k.wagens.find((x) => x.id === w.id)!.reis!.klaar);
     expect(
       bemanning(k)
         .get(w.id)!
@@ -489,12 +542,39 @@ describe('ervaring, onderhoud en ranglijst', () => {
     const w = k.wagens[0];
     expect(w.slijt).toBe(75);
     expect(moetNaGarage(k)).toHaveLength(1);
-    const prijs = beurtPrijs(w, T),
+    const prijs = beurtPrijs(w, k, T),
       geld = k.geld;
     k = goed(k, { d: 'beurt', ids: [w.id] });
     expect(k.geld).toBe(geld - prijs);
     expect(k.wagens[0].slijt).toBeUndefined();
     expect(doeKorps(k, { d: 'beurt', ids: [w.id] }, NL, T)).toHaveProperty('fout');
+  });
+  it('onderhoud van meerdere voertuigen vereist het volledige getoonde bedrag', () => {
+    const k = vol();
+    const wagens = k.wagens.slice(0, 2);
+    for (const w of wagens) w.slijt = 80;
+    const som = wagens.reduce((n, w) => n + beurtPrijs(w, k, T), 0);
+    const ids = wagens.map((w) => w.id);
+    k.geld = som - 1;
+    const voor = structuredClone(k);
+    expect(fout(k, { d: 'beurt', ids })).toContain('nodig');
+    expect(k).toEqual(voor);
+    k.geld = som;
+    const klaar = goed(k, { d: 'beurt', ids: [...ids, ids[0]] });
+    expect(klaar.geld).toBe(0);
+    expect(klaar.wagens.filter((w) => ids.includes(w.id)).every((w) => !w.slijt)).toBe(true);
+    expect(klaar.boek[0].b).toBe(-som);
+    expect(klaar.boek[0].wat).toBe('Onderhoud, 2 voertuigen');
+    expect(fout(klaar, { d: 'beurt', ids })).toContain('geen onderhoud');
+  });
+  it('automatisch onderhoud blijft betaalbare voertuigen afzonderlijk onderhouden', () => {
+    const k = vol();
+    for (const w of k.wagens) w.slijt = 80;
+    k.geld = beurtPrijs(k.wagens[0], k, T);
+    const klaar = goed(k, { d: 'auto', aan: true });
+    expect(klaar.geld).toBe(0);
+    expect(klaar.wagens[0].slijt).toBeUndefined();
+    expect(klaar.wagens.slice(1).every((w) => w.slijt === 80)).toBe(true);
   });
   it('onderhoud kan vanzelf, en gaat nooit onder nul', () => {
     let k = goed(vol(), { d: 'auto', aan: true });
@@ -585,5 +665,55 @@ describe('samen spelen met een ander korps', () => {
     expect(vanMij({ kamer: '' }, kamer, ids)).toEqual([]);
     expect(vanMij(null, kamer, ids)).toEqual([]);
     expect(vanMij({ kamer: 'korps_abc_4' }, undefined, ids)).toEqual([]);
+  });
+});
+
+describe('P3 cumulatieve geldstromen', () => {
+  it('bewaart inkomsten en uitgaven na meer dan zestig boekingen en herladen', () => {
+    let k = begin('Apeldoorn');
+    const start = k.geld;
+    for (let i = 0; i < 80; i++) {
+      const u = doeBeheer(k, { d: 'geld', b: i % 2 ? -25 : 100, reden: 'Testboeking' }, NL, T + i);
+      if ('fout' in u || !u.k) throw new Error('Testboeking mislukt');
+      k = JSON.parse(JSON.stringify(u.k)) as Korps;
+    }
+    expect(k.boek).toHaveLength(60);
+    expect(k.geld).toBe(start + 3000);
+    expect(geldstromen(k, T + 80)).toMatchObject({ inkomsten: 4000, uitgaven: 1000, volledig: true });
+  });
+  it('migreert oude historie precies eenmaal en blijft onvolledigheid vermelden', () => {
+    const k = begin('Apeldoorn');
+    delete k.geldstromen;
+    k.boek = [
+      { t: T - 10, wat: 'Oud inkomen', b: 200 },
+      { t: T - 20, wat: 'Oude aankoop', b: -50 },
+    ];
+    expect(geldstromen(k, T)).toEqual({ inkomsten: 200, uitgaven: 50, vanaf: T - 20, volledig: false });
+    expect(k.geldstromen).toBeUndefined();
+    const u = doeBeheer(k, { d: 'geld', b: 100, reden: 'Nieuwe boeking' }, NL, T);
+    if ('fout' in u || !u.k) throw new Error('Testboeking mislukt');
+    expect(geldstromen(u.k, T)).toEqual({ inkomsten: 300, uitgaven: 50, vanaf: T - 20, volledig: false });
+    expect(geldstromen(werkBij(u.k, T + 1), T + 1)).toEqual(u.k.geldstromen);
+    expect(k.geldstromen).toBeUndefined();
+  });
+  it('telt samengevoegde salarisboekingen eenmaal en betaalt een herhaling niet', () => {
+    let k = begin('Apeldoorn');
+    const a = betaal(k, 'geldstroom-test', 0, [{ m: 'hart', c: 8 }], T);
+    const b = betaal(a.k, 'geldstroom-test', 1, [{ m: 'hart', c: 9 }], T + 1);
+    expect(b.k.boek).toHaveLength(1);
+    expect(b.k.boek[0].b).toBe(a.erbij + b.erbij);
+    expect(geldstromen(b.k, T).inkomsten).toBe(a.erbij + b.erbij);
+    k = betaal(
+      b.k,
+      'geldstroom-test',
+      0,
+      [
+        { m: 'hart', c: 8 },
+        { m: 'hart', c: 9 },
+      ],
+      T + 2,
+    ).k;
+    expect(k.geld).toBe(b.k.geld);
+    expect(k.geldstromen).toEqual(b.k.geldstromen);
   });
 });

@@ -23,8 +23,9 @@ import {
 } from '../src/spel/sim';
 import { drukteNaar, gebruik, keurKamer, perUur, STANDAARD, type Kamer, type Opties } from '../src/spel/kamer';
 import { EXTERNBIJ, PATIENTEN, type ExternId } from '../src/spel/zorg';
-import { CATS, MELDINGEN, SOORTEN, vul, WAREN, waarVan, type Melding } from '../src/spel/meldingen';
-import { VLOOT, type Rol } from '../src/spel/eenheden';
+import { proefKamer } from '../src/spel/kmproef';
+import { CATS, melding, MELDINGEN, SOORTEN, stuurbaar, vul, WAREN, waarVan, type Melding } from '../src/spel/meldingen';
+import { type Nodigrol, VLOOT } from '../src/spel/eenheden';
 import { afstandM, plek, PLEKKEN } from '../src/spel/gebied';
 import { INFOS } from '../src/spel/instantie';
 import { decodeer, duur, omleiden, opRit, schat, type Routes } from '../src/spel/route';
@@ -40,7 +41,7 @@ const loop = (s: Spel, sec: number, klaar?: () => boolean) => {
 };
 /** Een dienst met precies één melding. */
 const alleen = (m: string, w = 0, opties: Partial<Opties> = {}): Spel => {
-  const s = nieuwSpel({ duur: 600, drukte: 'rustig', opties }, 5);
+  const s = nieuwSpel({ duur: 600, drukte: 'rustig', opties, kamer: proefKamer(melding(m)) }, 5);
   s.rooster = [{ t: 1, m, w }];
   s.gepland = 1e9;
   return s;
@@ -59,6 +60,8 @@ function antwoord(s: Spel, i: Incident): void {
   }
   for (const p of s.porto.filter((x) => x.vraag && x.antwoord === undefined)) {
     const van = p.incident ?? i.id;
+    if (p.soort === 'grip' && p.x) doe(s, { d: 'grip', incident: van, x: p.x }, R);
+    if (p.soort === 'alert') doe(s, { d: 'waarschuw', incident: van, soort: 'nl' }, R);
     if (p.soort === 'erger' && p.x) doe(s, { d: 'form', incident: van, veld: { prio: p.x as 1 | 2 } }, R);
     if (p.rol) {
       doe(s, { d: 'voorstel', incident: van, rol: p.rol }, R);
@@ -167,7 +170,7 @@ describe('inhoud', () => {
   it('het standaardvoorstel dekt wat een melding direct nodig heeft', () => {
     for (const m of MELDINGEN) {
       if (m.geen) continue;
-      const rollen = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Rol>(n).fill(r));
+      const rollen = SOORTEN[m.soort[0]].inzet.flatMap(([r, n]) => Array<Nodigrol>(n).fill(r));
       expect(tekort(m.nodig, rollen), m.id).toEqual([]);
     }
   });
@@ -347,10 +350,20 @@ describe('naam en extra melding', () => {
     loop(s, 5);
     expect(s.gesprekken).toHaveLength(1);
   });
+  it('de beheerder kan een achtervolging sturen, ook al staat die niet tussen de gewone meldingen', () => {
+    const s = nieuwSpel({ duur: 600, drukte: 'rustig' }, 5);
+    s.rooster = [];
+    s.gepland = 1e9;
+    expect(MELDINGEN.some((m) => m.jacht)).toBe(false);
+    expect(stuurbaar().some((m) => m.jacht)).toBe(true);
+    doe(s, { d: 'extra', m: 'achtervolging', w: 0 }, R);
+    expect(s.jachten).toHaveLength(1);
+    expect(s.incidenten.at(-1)?.soort).toBe('achtervolging');
+  });
   it('een melding van het beheer gaat meteen over, ook als nieuwe meldingen op pauze staan', () => {
     for (const m of MELDINGEN) {
       if (m.jacht || m.lastig?.tegelijk) continue;
-      const s = nieuwSpel({ duur: 1e9, drukte: 'rustig' }, 5);
+      const s = nieuwSpel({ duur: 1e9, drukte: 'rustig', kamer: proefKamer(m) }, 5);
       s.rooster = [];
       s.gepland = 1e9;
       doe(s, { d: 'stil', aan: true }, R);
@@ -720,13 +733,14 @@ describe('dienst en drukte', () => {
       return s;
     };
     for (const m of MELDINGEN.filter((x) => x.geen && !x.lastig)) {
-      for (const v of [[], m.sleutel, ['adres', 'plaats', ...m.sleutel]]) {
+      // Belt iemand per ongeluk, dan is doorvragen juist genoeg.
+      for (const v of m.vergist ? [[]] : [[], m.sleutel, ['adres', 'plaats', ...m.sleutel]]) {
         const c = bel(m.id, v).cijfers[0];
         expect(c.cijfer, m.id).toBeLessThan(3);
         expect(salaris(m.id, c.cijfer)).toBe(0);
         expect(c.verhaal).toBe('Deze beller is niet geholpen.');
       }
-      const c = bel(m.id, [...m.sleutel, m.geen!]).cijfers[0];
+      const c = bel(m.id, m.vergist ? m.sleutel : [...m.sleutel, m.geen!]).cijfers[0];
       expect(c.cijfer, m.id).toBeGreaterThan(8);
       expect(c.verhaal).toBe(m.goed);
     }

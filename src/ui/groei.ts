@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit-html';
+import { erbij } from './munten';
 import { TREDENAAM, tredeVan } from '../spel/groei';
 import { groei, vol, type Korps } from '../spel/korps';
 import { groeiRegels } from '../spel/regels';
@@ -37,7 +38,7 @@ export function groeivak(k: Korps): TemplateResult | typeof nothing {
       alles = !alles;
       ververs();
     }}>${alles ? 'Toon minder' : 'Toon alle treden'}</button></div>
-    <p class="in2 klein">Tussen twee treden komt er steeds wat plek bij. Elke volgende post, elk voertuig en elke persoon is iets duurder dan de vorige.</p></section>`;
+    <p class="in2 klein">Tussen twee treden komt er steeds wat plek bij. Elke volgende post wordt iets duurder. Voertuigen en personeel hebben vaste prijzen per type.</p></section>`;
 }
 /** Uitleg op de plek waar je iets wilt kopen dat nu niet kan. */
 export const volregel = (k: Korps, wat: 'post' | 'wagen'): TemplateResult | typeof nothing => {
@@ -50,7 +51,7 @@ export function groeitoast(k: Korps | null | undefined): TemplateResult | typeof
   if (!nr || !k) return nothing;
   const g = groeiRegels();
   const t = g.treden[Math.min(nr, tredeVan(g, k)) - 1];
-  return html`<div class="toast" role="status"><i class="penning alles">${ic.groei}</i><div><b>Je korps groeit: ${TREDENAAM[nr - 1]}</b><br />Plek voor ${t.posten} posten en ${t.wagens} voertuigen${cadeau()}.<br /><button @click=${() => {
+  return html`<div class="toast" role="status"><i class="penning alles">${ic.groei}</i><div><b>Je korps groeit: ${TREDENAAM[nr - 1]}</b><br />Plek voor ${t.posten} posten en ${t.wagens} voertuigen${cadeau()}.${erbij('bijTrede', 1)}<br /><button @click=${() => {
     ui.trede = 0;
     ververs();
   }}>Sluit</button></div></div>`;

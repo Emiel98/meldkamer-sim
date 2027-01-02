@@ -1,7 +1,7 @@
 /**
  * Hoe snel een korps groeit. Een korps gaat in treden omhoog, van dorp tot de hele meldkamer.
  * Tussen twee treden groeit de ruimte voor posten en voertuigen geleidelijk mee, zodat er steeds iets bij kan.
- * Daarnaast wordt elke volgende post, elk volgend voertuig en elke volgende persoon duurder.
+ * Daarnaast wordt elke volgende post duurder; voertuigen en mensen hebben vaste prijzen per type.
  */
 export interface Groeitrede {
   /** na zoveel betaalde meldingen */ na: number;
@@ -11,6 +11,7 @@ export interface Groeitrede {
 export interface GroeiRegels {
   aan: boolean;
   /** zoveel procent van de gewone prijs komt erbij, per stuk dat een korps al bijkocht */ post: number;
+  /** Oude opgeslagen instellingen; niet meer gebruikt voor aankoopprijzen. */
   wagen: number;
   mens: number;
   /** gratis voertuigen bij een nieuwe trede */ cadeau: number;
@@ -33,8 +34,8 @@ const T = (na: number, posten: number, wagens: number): Groeitrede => ({ na, pos
 export const STANDAARDGROEI: GroeiRegels = {
   aan: true,
   post: 60,
-  wagen: 20,
-  mens: 5,
+  wagen: 0,
+  mens: 0,
   cadeau: 1,
   week: 25,
   treden: [

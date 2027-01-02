@@ -1,3 +1,4 @@
+import { jaTekst } from '../src/spel/eenheden';
 import { describe, expect, it } from 'vitest';
 import { betrouwbaar } from '../src/spel/sync';
 import {
@@ -15,7 +16,7 @@ import { vast, vloot } from '../src/spel/eenheden';
 import { plek } from '../src/spel/gebied';
 import { gebruik, STANDAARD, type Kamer } from '../src/spel/kamer';
 import { melding, MELDINGEN } from '../src/spel/meldingen';
-import { schat, type Routes } from '../src/spel/route';
+import { bouw, schat, type Routes } from '../src/spel/route';
 import {
   doe,
   eenheid,
@@ -142,17 +143,22 @@ describe('opschalen', () => {
     expect(schaalNaam(1, 'stof')).toBe('Middel gevaarlijke stoffen');
     expect(schaalNaam(0)).toBe('');
   });
-  it('elk groot incident komt af als je doet wat er wordt gevraagd', () => {
-    for (const m of MELDINGEN.filter((x) => x.groot)) {
-      const s = met(m.id);
-      s.opties.meldt = 100;
-      if (m.weer) s.weer = { soort: m.weer, temp: 10, wind: 10, regen: 0, tekst: '' };
-      const i = begin(s, m.sleutel);
-      loop(s, 1);
-      maakAf(s, i, 15000);
-      expect(s.cijfers[0].cijfer, m.id).toBeGreaterThan(5.5);
-    }
-  });
+  // In twee helften, zodat elke helft ruim binnen de tijd blijft.
+  it.each([0, 1])(
+    'elk groot incident komt af als je doet wat er wordt gevraagd, helft %i',
+    (helft) => {
+      for (const m of MELDINGEN.filter((x) => x.groot).filter((_, n) => n % 2 === helft)) {
+        const s = met(m.id);
+        s.opties.meldt = 100;
+        if (m.weer) s.weer = { soort: m.weer, temp: 10, wind: 10, regen: 0, tekst: '' };
+        const i = begin(s, m.sleutel);
+        loop(s, 1);
+        maakAf(s, i, 15000);
+        expect(s.cijfers[0].cijfer, m.id).toBeGreaterThan(5.5);
+      }
+    },
+    20_000,
+  );
 });
 
 describe('hulp van anderen', () => {
@@ -276,6 +282,42 @@ describe('achtervolging', () => {
     }
     throw new Error('Nooit gepakt');
   });
+  it('de politiehelikopter volgt de auto, raakt hem niet kwijt en is daarna weer vrij', () => {
+    let boven = 0,
+      weg = 0;
+    for (let z = 1; z <= 30; z++) {
+      const s = met('achtervolging');
+      s.zaad = z * 104729;
+      loop(s, 3);
+      const j = s.jachten![0],
+        i = s.incidenten[0],
+        h = s.eenheden.find((e) => vast(e.id).rol === 'HEP')!;
+      doe(s, { d: 'keuze', incident: i.id, eenheid: h.id }, R);
+      doe(s, { d: 'alarmeer', incident: i.id }, R);
+      let volgt = false;
+      loop(s, 4000, () => {
+        volgt ||= h.status === 'AV';
+        if (h.status === 'AV' && !j.uit) expect(h.ll).toEqual(j.ll);
+        return !!j.uit;
+      });
+      expect(j.uit).toBeDefined();
+      if (volgt) boven++;
+      if (volgt && j.uit!.hoe === 'weg') weg++;
+      loop(s, 5);
+      expect(h.status).not.toBe('AV');
+    }
+    expect(boven).toBeGreaterThan(8);
+    expect(weg).toBe(0);
+  });
+  it('een dienst die al liep, krijgt de nieuwe voertuigen erbij en houdt de rest', () => {
+    const s = nieuwSpel({ duur: 3600, drukte: 'rustig' }, 3),
+      nieuw = ['ME', 'AT', 'HEP', 'WT', 'RB', 'SB', 'GS'];
+    s.eenheden = s.eenheden.filter((e) => !nieuw.includes(vast(e.id).rol));
+    const oud = s.eenheden.map((e) => e.id);
+    loop(s, 2);
+    expect(s.eenheden.slice(0, oud.length).map((e) => e.id)).toEqual(oud);
+    expect(s.eenheden.slice(oud.length).map((e) => vast(e.id).rol)).toEqual(nieuw);
+  });
   it('staken kan altijd, en iedereen is daarna weer vrij', () => {
     const s = met('achtervolging');
     loop(s, 60);
@@ -285,9 +327,38 @@ describe('achtervolging', () => {
     expect(i.eenheden).toHaveLength(0);
     expect(s.eenheden.every((e) => e.status !== 'AV')).toBe(true);
     doe(s, { d: 'sluit', incident: i.id }, R);
-    expect(s.cijfers[0].cijfer).toBe(6);
+    // Meteen stoppen zonder dat er gevaar was, is geen makkelijk goed cijfer.
+    expect(s.cijfers[0].cijfer).toBe(6.5);
     loop(s, 200);
     expect(s.jachten).toHaveLength(0);
+  });
+  it('stoppen omdat het gevaarlijk is, telt zwaarder dan doorgaan tot een ongeluk', () => {
+    const s = met('achtervolging');
+    loop(s, 60);
+    const i = s.incidenten[0];
+    s.weer = { soort: 'glad', tekst: 'Glad', temp: -2, wind: 10, regen: 0 };
+    loop(s, 5);
+    const vraag = s.porto.find((p) => /Gaan wij door of stoppen wij/.test(p.tekst));
+    expect(vraag).toMatchObject({ vraag: true, urgent: true, soort: 'jacht' });
+    doe(s, { d: 'staak', incident: i.id }, R);
+    expect(vraag!.antwoord).toBeDefined();
+    doe(s, { d: 'sluit', incident: i.id }, R);
+    expect(s.cijfers[0].cijfer).toBe(9);
+    expect(s.cijfers[0].goed.join()).toMatch(/de weg is glad/);
+    loop(s, 300);
+    expect(s.porto.filter((p) => /Gaan wij door/.test(p.tekst))).toHaveLength(1);
+  });
+  it('op de vraag of ze doorgaan, is doorgaan ook een antwoord', () => {
+    const s = met('achtervolging');
+    loop(s, 60);
+    const i = s.incidenten[0];
+    s.weer = { soort: 'glad', tekst: 'Glad', temp: -2, wind: 10, regen: 0 };
+    loop(s, 5);
+    const vraag = s.porto.find((p) => p.soort === 'jacht')!;
+    expect(jaTekst(vraag)).toBe('Ga door');
+    doe(s, { d: 'porto', id: vraag.id }, R);
+    expect(s.porto.some((p) => /Ga door met de achtervolging/.test(p.tekst))).toBe(true);
+    expect(i.status).toBe('open');
   });
   it('wie niets doet, krijgt er geen goed cijfer voor', () => {
     for (let z = 1; z < 60; z++) {
@@ -299,6 +370,54 @@ describe('achtervolging', () => {
       expect(s.cijfers[0].cijfer).toBe(2);
       return;
     }
+  });
+  it('elke weg is al bekend voordat de auto hem op rijdt, en hij keert niet steeds om', () => {
+    // Een weg komt pas zes seconden nadat hij is gevraagd, zoals bij de echte routedienst.
+    let nu = 0,
+      zonder = 0,
+      wegen = 0,
+      terug = 0;
+    const gevraagd = new Map<string, number>(),
+      traag: Routes = (a, b) => {
+        const k = `${a}>${b}`,
+          t = gevraagd.get(k);
+        if (t === undefined) gevraagd.set(k, nu);
+        return t !== undefined && nu - t >= 6 ? bouw([plek(a).ll, plek(b).ll], 60, false) : null;
+      };
+    for (let z = 1; z <= 12; z++) {
+      const s = met('achtervolging');
+      s.zaad = z * 7919;
+      let vorige = '',
+        was = '';
+      for (let t = 0; t < 900 && !s.jachten?.[0]?.uit; t++) {
+        nu++;
+        stap(s, 1, traag);
+        const j = s.jachten?.[0];
+        if (!j || j.uit || j.wacht || j.naar === was) continue;
+        if (was) {
+          wegen++;
+          if (!traag(j.van, j.naar)) zonder++;
+          if (j.naar === vorige) terug++;
+        }
+        vorige = j.van;
+        was = j.naar;
+      }
+    }
+    expect(wegen).toBeGreaterThan(20);
+    expect(zonder).toBe(0);
+    expect(terug).toBe(0);
+  });
+  it('sluit je het incident terwijl hij nog rijdt, dan is iedereen vrij en zit niemand meer vast', () => {
+    const s = met('achtervolging');
+    loop(s, 60);
+    const i = s.incidenten[0];
+    doe(s, { d: 'sluit', incident: i.id }, R);
+    loop(s, 120);
+    expect(i.status).toBe('gesloten');
+    expect(s.eenheden.some((e) => e.status === 'AV' || e.incident === i.id)).toBe(false);
+    expect(s.jachten).toHaveLength(0);
+    expect(s.cijfers).toHaveLength(1);
+    expect(s.cijfers[0].cijfer).toBeLessThan(6);
   });
   it('de auto rijdt over de kaart en blijft een geldige stand', () => {
     const s = met('achtervolging');

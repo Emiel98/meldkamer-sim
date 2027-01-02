@@ -1,4 +1,5 @@
 import { APP } from './app';
+import { groepVan } from '../spel/groep';
 import { html, nothing, type TemplateResult } from 'lit-html';
 import { HOOGSTE } from '../spel/premium';
 import { dagNu, klok, punten, VAART, wachtrij, type Spel } from '../spel/sim';
@@ -28,8 +29,10 @@ import {
 } from './staat';
 import { ledklok } from './klok';
 import { naarIncidenten } from './gsm';
+import { agendaknop } from './agenda';
 import { weerknop } from './opschaal';
 import { paneelknop } from './bord';
+import { teamNieuw } from './team';
 
 const ICOON: Record<Scherm, unknown> = { 1: ic.bel, 2: ic.lijst, 3: ic.kaart, 4: ic.wagen, 5: ic.zorg };
 /** Hoe snel er meldingen komen, en pauze. */
@@ -40,7 +43,7 @@ export function tempo(x: Spel): TemplateResult {
   return html`<div class="tempo" data-les="tempo" role="group" aria-label="Hoe snel nieuwe meldingen komen"><span class="tekst">Meldingen</span><button class="stop" aria-pressed=${v === 0} aria-label=${v ? 'Zet nieuwe meldingen op pauze' : 'Weer meldingen'} title=${v ? 'Zet nieuwe meldingen op pauze. Wat al loopt, gaat door.' : 'Weer meldingen'} @click=${() => stuur({ d: 'stil', aan: v > 0 })}>${v ? ic.pauze : ic.speel}</button>${VAART.filter((t) => t <= top).map((t) => html`<button ?disabled=${!leid} aria-pressed=${v === t} title=${t === 1 ? 'Gewoon aantal meldingen' : `${t} keer zoveel meldingen`} @click=${() => stuur({ d: 'vaart', x: t })}>${t}x</button>`)}<button class="wissel" ?disabled=${!leid} aria-label="${v} keer zoveel meldingen, tik voor meer" aria-pressed=${v > 0} @click=${() => stuur({ d: 'vaart', x: v >= top || !v ? 1 : v * 2 })}>${v || 1}x</button></div>`;
 }
 export const geldknop = (x: Spel): TemplateResult | typeof nothing =>
-  x.loon && acc.info?.korps && HOOFD
+  samen.baas && x.loon && acc.info?.korps && HOOFD
     ? html`<button class="geld geldknop alleenbreed" title="Koop voertuigen en neem mensen aan" @click=${openWagens}>${ic.geld}<b>${euro(acc.info.korps.geld)}</b></button>`
     : nothing;
 const tijd = (x: Spel): TemplateResult => {
@@ -67,7 +70,7 @@ export function knoppen(x: Spel): TemplateResult {
         ? html`<button class="knop alleenbreed" aria-label="Wissel van layout" title=${opWerkplek() ? 'Speel op één scherm, zoals klassiek' : 'Speel op de werkplek, zoals in een meldkamer'} @click=${() => kiesLayout(opWerkplek() ? 'klassiek' : 'werkplek')}>${ic.layout}</button><button class="knop ${samen.code && samen.verbonden ? 'live' : ''}" aria-label="Samen spelen" title="Samen spelen" @click=${() => {
             ui.venster = 'samen';
             ververs();
-          }}>${ic.mensen}${samen.leden.length > 1 ? html`<span class="tekst">${samen.leden.length}</span>` : nothing}</button>${
+          }}>${ic.mensen}${samen.leden.length > 1 ? html`<span class="tekst">${samen.leden.length}</span>` : nothing}${teamNieuw() ? html`<i class="nieuwstip" title="Nieuw bericht van je team"></i>` : nothing}</button>${
             APP
               ? nothing
               : html`<button class="knop alleenbreed" aria-label="Schermen verdelen" title="Schermen verdelen" @click=${() => {
@@ -91,10 +94,10 @@ export function balk(x: Spel): TemplateResult {
         l.filter((p) => p.soort === 'spraak' || p.soort === 'vraag').length,
       2: l.filter((p) => ['alarm', 'dicht', 'leeg', 'rit'].includes(p.soort)).length,
       3: 0,
-      4: x.eenheden.filter((e) => e.mislukt && mijn.includes(vast(e.id).dienst)).length,
-      5: l.filter((p) => p.soort === 'ziekenhuis').length,
+      4: x.eenheden.filter((e) => e.mislukt && mijn.includes(groepVan(vast(e.id)))).length,
+      5: l.filter((p) => p.soort === 'ziekenhuis' || p.soort === 'cel').length,
     };
-  return html`<header class="balk"><h1>Meldkamer</h1>${
+  return html`<header class="balk"><h1><img class="logo" src="/logo.webp" alt="" width="36" height="36" /><span>Meldkamer</span></h1>${
     opWerkplek() && HOOFD && ruim.matches
       ? html`<button class="knop terugwand" @click=${() => {
           ui.groot = false;
@@ -112,6 +115,6 @@ export function balk(x: Spel): TemplateResult {
           )}</div>`
       : html`<div>${SCHERMEN[VENSTER as Scherm]}</div>`
   }<span class="ruimte"></span>
-    ${tempo(x)}${geldknop(x)}${weerknop(x)}${tijd(x)}${ui.kijkers ? html`<span class="kijkt" title="De beheerder kijkt mee">${ic.oog}<span class="tekst">Beheer kijkt mee</span></span>` : nothing}
+    ${tempo(x)}${geldknop(x)}${weerknop(x)}${agendaknop(x)}${tijd(x)}${ui.kijkers ? html`<span class="kijkt" title="De beheerder kijkt mee">${ic.oog}<span class="tekst">Beheer kijkt mee</span></span>` : nothing}
     ${knoppen(x)}</header>`;
 }

@@ -170,6 +170,8 @@
   }
   .btabs {
     top: 52px;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 0;
     padding: 0;
   }
@@ -492,6 +494,48 @@
   gap: 6px;
   align-items: center;
 }
+.prijsveld .procent input {
+  min-width: 0;
+  padding-inline: 10px;
+}
+/* Nakijken voordat een instelling voor iedereen geldt */
+.nakijken {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow: auto;
+  border: 1px solid var(--lijn);
+}
+.nakijken li {
+  border-left: 5px solid transparent;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.nakijken li + li {
+  border-top: 1px solid var(--lijn);
+}
+.nakijken li > span:last-child {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+.nakijken s {
+  color: var(--s);
+  font-size: 14px;
+}
+.nakijken .vreemd {
+  border-left-color: #ffa63d;
+}
+.nakijken em {
+  display: block;
+  color: #ffa63d;
+  font-size: 14px;
+  font-style: normal;
+}
 .prijsveld .uitkomst {
   text-align: right;
   padding-right: 20px;
@@ -517,4 +561,508 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Alle instellingen: per groep een vak, per instelling een regel die openklapt */
+.instelgroep summary {
+  cursor: pointer;
+  list-style: none;
+}
+.instelgroep summary::-webkit-details-marker {
+  display: none;
+}
+.instelgroep > details > summary h2 {
+  padding: 4px 14px;
+  background: var(--kop);
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+}
+.instelgroep > details > summary h2 span {
+  margin-left: auto;
+  color: var(--s);
+  font-size: 14px;
+  font-weight: 500;
+}
+.instelgroep > details > summary h2::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 2px;
+  border: solid var(--s);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.instelgroep > details[open] > summary h2::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+.instelrij {
+  border-top: 1px solid var(--lijn);
+}
+.instelrij summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+}
+.instelrij summary:hover,
+.instelrij[open] summary {
+  background: #1b3042;
+}
+.instelrij summary > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.instelrij summary b {
+  font-weight: 600;
+}
+.instelrij summary small {
+  display: block;
+  color: var(--s);
+  font-size: 14px;
+}
+.instelrij summary strong {
+  max-width: 50%;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: var(--s);
+}
+.instelrij.anders summary strong {
+  font-weight: 700;
+  color: inherit;
+}
+.instelrij .wagen {
+  flex: none;
+  object-fit: contain;
+}
+.instelknoppen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 14px;
+  background: #1b3042;
+}
+.instelknoppen p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--s);
+  font-size: 15px;
+}
+@media (max-width: 599px) {
+  .alleskies select {
+    flex: 1 1 100%;
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+/* Welke voertuigen gratis mogen */
+.gratisvak {
+  padding: 12px 14px;
+  border-top: 1px solid var(--lijn);
+}
+.gratiskop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.gratiskop h3 {
+  margin: 0;
+}
+.gratislijst {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 4px 16px;
+}
+.gratislijst .vink {
+  margin: 0;
+  min-height: 40px;
+  align-items: center;
+}
+
+/* Meekijken: een melding sturen */
+.stuurvak {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  height: min(640px, calc(100dvh - 110px));
+}
+.stlijst {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.stzoek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: #0e1a25;
+  border: 1px solid var(--rand);
+}
+.stzoek svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--s);
+}
+.stzoek input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.stzoek:focus-within {
+  outline: 2px solid var(--po);
+}
+.stgroep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stgroep button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 0 10px;
+  background: var(--vak2);
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+}
+.stuurvak .d.po {
+  border-color: var(--po);
+}
+.stuurvak .d:is(.km, .rw, .rd, .df) {
+  border-color: var(--eigen);
+}
+.stuurvak .d.br {
+  border-color: var(--br);
+}
+.stuurvak .d.am {
+  border-color: var(--am);
+}
+.stgroep button.aan {
+  background: #eef5fa;
+  color: #10202e;
+}
+.stvink {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+}
+.stvink input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--po);
+}
+.stvink small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--s);
+}
+.strijen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.strijen button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--vak2);
+  border-left: 4px solid;
+}
+.strijen button:hover {
+  background: #274259;
+}
+.strijen button.aan {
+  background: var(--knop);
+}
+.strijen b,
+.strijen small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strijen small {
+  grid-column: 1 / -1;
+  color: var(--s);
+  font-size: 14px;
+}
+.stlabels {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
+  display: flex;
+  gap: 5px;
+}
+.stlabels i {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  padding: 0 7px;
+  background: #0e1a25;
+  color: #d5e2eb;
+}
+.stlabels .prio1 {
+  background: #c0392b;
+  color: #fff;
+}
+.stlabels .mist {
+  background: #ffb547;
+  color: #2b1800;
+}
+.stkeus {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--vak2);
+}
+.stdeel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.stdeel > * {
+  flex: none;
+}
+.stkeus h3 {
+  font-size: 20px;
+  border-left: 5px solid;
+  padding-left: 11px;
+}
+.stkeus h3 small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--s);
+}
+.stkeus fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.stbel {
+  padding: 10px 12px;
+  background: #0e1a25;
+}
+.stfeit {
+  margin: 0;
+}
+.stfeit div,
+.stbij {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+}
+.stfeit dt,
+.stbij span {
+  color: var(--s);
+  flex: none;
+}
+.stfeit dd,
+.stbij b {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.sthint,
+.stkies {
+  color: var(--s);
+}
+.stkies {
+  display: grid;
+  place-items: center;
+  background: var(--vak2);
+}
+.stlet {
+  color: #ffc35c;
+}
+.stplek {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+.stplek .knop {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stmaat {
+  display: grid;
+  gap: 10px;
+}
+.stmaat .segment {
+  display: flex;
+  flex-wrap: wrap;
+}
+.stmaat .segment .knop {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-height: 42px;
+  padding: 0 8px;
+}
+.sterger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.sterger li {
+  padding-left: 11px;
+  border-left: 3px solid var(--or);
+}
+.sterger q {
+  quotes: none;
+}
+.sterger small {
+  display: block;
+  color: var(--s);
+}
+.stgo {
+  flex: none;
+  min-height: 52px;
+  margin: 10px 16px 16px;
+}
+.stterug {
+  display: none;
+}
+@media (max-width: 760px) {
+  .stuurvak {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stuurvak.heeft .stlijst,
+  .stkies {
+    display: none;
+  }
+  .stterug {
+    display: flex;
+    align-self: start;
+  }
+}
+@media (max-width: 480px) {
+  .stdeel {
+    padding: 12px;
+  }
+  .stgo {
+    margin: 8px 12px 12px;
+  }
+}
+.linkinstel {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(200px, 2fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 600px) {
+  .linkinstel {
+    grid-template-columns: 1fr;
+  }
+}
+
+.avondkiezer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.avondkiezer .knop {
+  min-height: 46px;
+}
+
+/* Op een breed scherm staan losse vakken met instellingen in twee kolommen. */
+.vakken {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+@media (min-width: 1240px) {
+  .beheerin:has(> .vakken > .vak + .vak) {
+    width: min(1480px, 100%);
+  }
+  .vakken:has(> .vak + .vak) {
+    display: block;
+    columns: 2;
+    column-gap: 14px;
+  }
+  .vakken:has(> .vak + .vak) > .vak {
+    break-inside: avoid;
+    margin-bottom: 14px;
+  }
+}
+/* Een lange naam van een voertuig maakt het scherm nooit breder. */
+.wagenblok .wagenkop {
+  overflow: clip;
+}
+.rechten h3 {
+  margin: 12px 0 2px;
+  font-size: 16px;
+}
+.rechten > .klein {
+  margin-top: 8px;
+}
+@media (min-width: 900px) {
+  .rechtgroep {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    align-items: start;
+  }
+}
+/* Een lange naam van een beheerder breekt de kop op een telefoon niet. */
+@media (max-width: 480px) {
+  .beheerkop,
+  .beheerkop .opdrachten {
+    gap: 2px;
+    min-width: 0;
+  }
+  .beheerkop .opdrachten > .knop {
+    padding-inline: 8px;
+  }
+  .beheerkop [title='Je account'] {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .beheerkop [title='Je account'] svg {
+    display: none;
+  }
+}
+/* Op een telefoon staan de labels onder de melding, zodat de naam leesbaar blijft. */
+@media (max-width: 700px) {
+  .stlabels {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
 }

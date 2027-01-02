@@ -1,18 +1,24 @@
-import { describe, expect, it } from 'vitest';
+import { zetInzet } from '../src/spel/meldingen';
+import { afterEach, describe, expect, it } from 'vitest';
 import { LEEGSTAND, maakDek, type Dekhulp, type Dekstand } from '../src/spel/dek';
 import { keurKoppelcode, rijen, type BladId, type Dek, type Toets } from '../src/spel/toets';
 import { MELDINGEN, SOORTEN } from '../src/spel/meldingen';
 import { GROEPEN } from '../src/spel/vragen';
 import { SOORTGROEPEN } from '../src/spel/soortgroepen';
+import { STANDAARDERGER, STANDAARDREGELS, zetRegels } from '../src/spel/regels';
+import type { Kamer } from '../src/spel/kamer';
+import { BIJZKAMER, KMKAMER } from '../src/spel/kmproef';
 import { schat, type Routes } from '../src/spel/route';
 import { doe, incidentNu, nieuwSpel, schatting, stap, zaakVan, type Spel } from '../src/spel/sim';
 
+afterEach(() => zetRegels(null));
 const R: Routes = (a, b) => schat(a, b),
   loop = (s: Spel, n: number): void => {
     for (let t = 0; t < n; t++) stap(s, 1, R);
   };
-const alleen = (...m: [string, number][]): Spel => {
-  const s = nieuwSpel({ duur: 1e6, drukte: 'rustig' }, 5);
+const alleen = (...m: [string, number][]): Spel => alleenIn(undefined, ...m);
+const alleenIn = (kamer: Kamer | undefined, ...m: [string, number][]): Spel => {
+  const s = nieuwSpel({ duur: 1e6, drukte: 'rustig', ...(kamer ? { kamer } : {}) }, 5);
   s.rooster = m.map(([id, t]) => ({ t, m: id, w: 0 }));
   s.gepland = 1e9;
   return s;
@@ -76,8 +82,8 @@ const heel = (d: Dek): void => {
 };
 
 describe('soort kiezen op het paneel', () => {
-  const inGesprek = (): { s: Spel; p: ReturnType<typeof kast>; bij: string } => {
-    const s = alleen(['hart', 1]),
+  const inGesprek = (kamer?: Kamer): { s: Spel; p: ReturnType<typeof kast>; bij: string } => {
+    const s = alleenIn(kamer, ['hart', 1]),
       p = kast(s);
     loop(s, 3);
     p.druk(zoek(p.dek(), 'bel', 'neem:').id);
@@ -88,7 +94,16 @@ describe('soort kiezen op het paneel', () => {
     expect([...l].sort()).toEqual(Object.keys(SOORTEN).sort());
     for (const g of SOORTGROEPEN) expect(g.l.length, g.naam).toBeLessThanOrEqual(10);
     const { p, bij } = inGesprek();
-    for (const g of SOORTGROEPEN) {
+    // Zonder kazerne of bijzonder voertuig staan die soorten niet op het paneel.
+    const verborgen = ['kmar', 'bijzonder'];
+    p.druk(`srt:${bij}`);
+    for (const id of verborgen)
+      expect(
+        p.dek().b.vraag.l.some((k) => k.id === `srt:${bij}:${id}`),
+        id,
+      ).toBe(false);
+    p.druk(`srt:${bij}:weg`);
+    for (const g of SOORTGROEPEN.filter((x) => !verborgen.includes(x.id))) {
       p.druk(`srt:${bij}`);
       p.druk(`srt:${bij}:${g.id}`);
       const d = p.dek();
@@ -98,6 +113,16 @@ describe('soort kiezen op het paneel', () => {
       p.druk(`srt:${bij}:weg`);
       zoek(p.dek(), 'vraag', 'vraag:adres');
     }
+  });
+  it('past ook met een kazerne en bijzondere voertuigen op één scherm', () => {
+    const { p, bij } = inGesprek({
+      ...KMKAMER,
+      eenheden: [...KMKAMER.eenheden, ...BIJZKAMER.eenheden.filter((e) => e.type)],
+    });
+    p.druk(`srt:${bij}`);
+    const d = p.dek();
+    heel(d);
+    for (const g of SOORTGROEPEN) zoek(d, 'vraag', `srt:${bij}:${g.id}`);
   });
   it('vindt een soort met typen, ook met een tikfout', () => {
     const { s, p, bij } = inGesprek();
@@ -156,7 +181,10 @@ describe('soort kiezen op het paneel', () => {
     heel(d);
     p.druk(`srt:${i.id}:=hart`);
     expect(i.soort).toBe('hart');
+    expect(p.dek().b.inzet.l.some((k) => k.id.startsWith('voorstel:'))).toBe(false);
+    zetInzet({ hart: [['AMB', 1]] });
     zoek(p.dek(), 'inzet', 'voorstel:');
+    zetInzet({});
   });
 });
 describe('bedieningspaneel', () => {
@@ -174,6 +202,8 @@ describe('bedieningspaneel', () => {
       expect(keurKoppelcode(x)).toBe('');
   });
   it('speelt een melding van opnemen tot sluiten, alleen met de knoppen', () => {
+    // Of het toevallig erger wordt, hoort niet bij de knoppen.
+    zetRegels({ ...STANDAARDREGELS, erger: { ...STANDAARDERGER, aan: false } });
     const s = alleen(['hart', 3]),
       p = kast(s);
     heel(p.dek());
@@ -218,7 +248,7 @@ describe('bedieningspaneel', () => {
     heel(d);
     expect(d.nu).toBe('inzet');
     expect(zoek(d, 'inzet', 'alarm:').uit).toBe(true);
-    p.druk(zoek(d, 'inzet', 'voorstel:').id);
+    p.druk(zoek(d, 'inzet', 'een:').id);
     d = p.dek();
     expect(zoek(d, 'inzet', 'alarm:').t).toMatch(/Alarmeer \(\d\)/);
     p.druk(zoek(d, 'inzet', 'alarm:').id);
@@ -236,7 +266,7 @@ describe('bedieningspaneel', () => {
       if (i.status === 'afgehandeld') p.druk(zoek(p.dek(), 'inzet', 'sluit:').id);
     }
     expect(i.status).toBe('gesloten');
-    expect(s.cijfers[0].cijfer).toBeGreaterThan(7);
+    expect(s.cijfers[0].cijfer, JSON.stringify(s.cijfers[0])).toBeGreaterThan(7);
   });
   it('zegt nergens welke prioriteit goed is, en zonder prioriteit kan niemand alarmeren', () => {
     const s = alleen(['hart', 1]),
@@ -252,7 +282,7 @@ describe('bedieningspaneel', () => {
     doe(s, { d: 'voor', veld: { soort: 'hart' } }, R, '1');
     p.druk('maak');
     p.druk('ophangen');
-    p.druk(zoek(p.dek(), 'inzet', 'voorstel:').id);
+    p.druk(zoek(p.dek(), 'inzet', 'een:').id);
     const d = p.dek();
     heel(d);
     expect(zoek(d, 'inzet', 'alarm:').uit).toBe(true);
@@ -314,6 +344,8 @@ describe('bedieningspaneel', () => {
       heel(p.dek());
       doe(s, { d: 'maak' }, R, '1');
       doe(s, { d: 'ophangen' }, R, '1');
+      // Er wachten er nooit te veel tegelijk; de rest belt zodra er weer plek is.
+      loop(s, 20);
     }
     let d = p.dek();
     heel(d);

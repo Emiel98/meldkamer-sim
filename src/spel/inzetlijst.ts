@@ -1,12 +1,17 @@
+import { type Elke, meldingAan, meldingDienst } from './dienstaan';
+import { stofStraks } from './stof';
 import { GRIPROL, schaalInzet, schaalNaam } from './bijzonder';
-import type { Dienst, Rol } from './eenheden';
+import { type Dienst, isExtra, type Nodigrol, nodigVraag } from './eenheden';
 import { kanKopie } from './eigen';
 import { salaris } from './korps';
 import { JACHT } from './nog';
-import { MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
+import { AARD, VASTEAARD, type Aard } from './gebied';
+import { isBijz, isBijztaak, isKm, MELDINGEN, soort, type Melding, type Nodig, type Weertype } from './meldingen';
 import { TREDEN } from './niveau';
 import { bijElkaar, verschil } from './nodig';
+import { ALERTADVIES } from './omgeving';
 import { beginRegels, ergerRegels } from './regels';
+import { waterWagens } from './water';
 import { wanneer } from './wanneer';
 import { EXTERN, externBij, patientenBij } from './zorg';
 
@@ -24,6 +29,7 @@ export interface Inzetregel {
   naam: string;
   soort: string;
   dienst: Dienst;
+  /** waar hij in de lijst onder staat; een dienst met eigen mensen apart */ groep: Elke;
   prio: 1 | 2 | 3;
   opening: string;
   uit: boolean;
@@ -33,6 +39,7 @@ export interface Inzetregel {
   stappen: Stap[];
   /** komt maar soms voor, met de kans in procenten */ soms: { tekst: string; kans: number }[];
   /** alles bij elkaar, als alle stappen gebeuren */ hoogst: Nodig[];
+  /** zoveel mensen moeten er mee */ mee: { patienten: number; verdachten: number };
   /** zoveel voertuigen moet een speler minstens hebben */ voertuigen: number;
   /** na zoveel betaalde meldingen zijn al die voertuigen te koop */ na: number;
   /** alleen dan komt hij: uren, maanden, weer, plek of niveau */ alleen: string[];
@@ -61,7 +68,7 @@ const MAAND = [
     mist: 'Bij mist',
     droog: 'Bij droogte',
   };
-const los = (rol: Rol): Nodig => ({ rol: [rol], n: 1 });
+const los = (rol: Nodigrol): Nodig => ({ rol: [rol], n: 1 });
 function stappenVan(m: Melding): Stap[] {
   const uit: Stap[] = [];
   let nu = bijElkaar(m.nodig);
@@ -70,20 +77,58 @@ function stappenVan(m: Melding): Stap[] {
     uit.push({ titel, tekst, totaal, erbij: verschil(nu, totaal), ...(prio ? { prio } : {}) });
     nu = totaal;
   };
+  let tank = 0;
+  const water = (fase: number): void => {
+    const n = waterWagens(m, fase);
+    if (n <= tank) return;
+    tank = n;
+    if (nu.some((x) => x.rol.includes('WT') && x.n >= n)) return;
+    stap(
+      'Meer water nodig',
+      'De tankautospuiten hebben samen te weinig water bij zich. De speler moet hier een watertankwagen sturen.',
+      [{ rol: ['WT'], n }],
+    );
+  };
   if (m.later) stap('Later nodig', m.later.tekst, m.later.nodig);
+  water(0);
+  for (const x of stofStraks(m))
+    if (!nu.some((q) => q.rol.includes(x.rol[0])))
+      stap(
+        x.rol[0] === 'SB' ? 'Schuim nodig' : 'Meting nodig',
+        x.rol[0] === 'SB'
+          ? 'Er brandt brandstof. De speler moet hier een schuimblusvoertuig sturen, of genoeg schuim op een andere wagen.'
+          : 'Niemand weet welke stof het is. De speler moet hier een verkenner gevaarlijke stoffen sturen.',
+        [x],
+      );
   if (patientenBij(m).some((p) => p.arts) && !nu.some((x) => x.rol.includes('MMT')))
     stap('Arts gevraagd', 'De ambulance vraagt om een arts.', [los('MMT')]);
   const e = ergerRegels();
   if (e.aan)
-    m.erger?.forEach((x, k) => stap(k ? `Wordt nog erger, stap ${k + 1}` : 'Wordt erger', x.tekst, x.nodig, x.prio));
+    m.erger?.forEach((x, k) => {
+      stap(k ? `Wordt nog erger, stap ${k + 1}` : 'Wordt erger', x.tekst, x.nodig, x.prio);
+      if (x.alert)
+        stap(
+          'NL-Alert',
+          `De eenheid vraagt erom. De speler moet hier een NL-Alert versturen. Advies: ${ALERTADVIES[x.alert].naam.toLowerCase()}.`,
+          [],
+        );
+      if (x.grip)
+        stap(
+          `GRIP ${x.grip}`,
+          `De eenheid vraagt erom. De speler moet hier GRIP ${x.grip} afkondigen, zodat de officieren kunnen overleggen.`,
+          GRIPROL.map(los),
+        );
+    });
   if (m.groot) {
     const { schaal, grip, alert } = m.groot;
-    for (let x = 1; x <= schaal; x++)
+    for (let x = 1; x <= schaal; x++) {
       stap(
         `Opschalen naar ${schaalNaam(x, m.soort[0]).toLowerCase()}`,
         'De eenheid vraagt erom. De speler moet hier zelf opschalen.',
         schaalInzet(x, m.soort[0]),
       );
+      water(x);
+    }
     if (alert)
       stap(
         'NL-Alert',
@@ -109,6 +154,14 @@ function alleenVan(m: Melding): string[] {
     ...(uur ? [uurTekst(uur)] : []),
     ...(maand ? [maandTekst(maand)] : []),
     ...(m.weer ? [WEER[m.weer]] : []),
+    ...(m.na ? [`Op dezelfde plek, na ${m.na.map((x) => soort(x).naam.toLowerCase()).join(' of ')}`] : []),
+    ...(isKm(m) ? ['Als er een kazerne van de marechaussee is'] : []),
+    ...(isBijz(m)
+      ? [`Als er ${[...new Set(m.nodig.flatMap((x) => x.rol.filter(isBijztaak).map(nodigVraag)))].join(' en ')} is`]
+      : []),
+    ...(VASTEAARD.some((a) => a === m.terrein)
+      ? [`Als er een ${AARD[m.terrein as Aard].toLowerCase()} in het gebied is`]
+      : []),
     ...(m.terrein === 'snelweg' ? ['Als er een snelweg in het gebied is'] : []),
     ...(m.rit && !m.cel ? ['Als er twee ziekenhuizen in het gebied zijn'] : []),
     ...(m.cel ? ['Als er een plek met cellen in het gebied is'] : []),
@@ -118,7 +171,7 @@ function alleenVan(m: Melding): string[] {
 /** Na hoeveel betaalde meldingen een speler al deze voertuigen mag kopen. */
 export const vrijNa = (l: Nodig[]): number => {
   const { vanaf } = beginRegels();
-  return Math.max(0, ...l.map((x) => Math.min(...x.rol.map((r) => vanaf[r] ?? 0))));
+  return Math.max(0, ...l.map((x) => Math.min(...x.rol.map((r) => (isExtra(r) ? 0 : vanaf[r]) ?? 0))));
 };
 const verloopVan = (m: Melding): Verloop =>
   m.groot ? 'groot' : m.erger && ergerRegels().aan ? 'erger' : m.nodig.length ? 'gewoon' : 'geen';
@@ -134,9 +187,10 @@ export function inzetregel(m: Melding): Inzetregel {
     naam: m.jacht ? 'Achtervolging' : (m.titel ?? m.feit?.gebeurd ?? s.naam),
     soort: s.naam,
     dienst: s.dienst,
+    groep: meldingDienst(m),
     prio: m.prio,
     opening: m.opening.replace('{detail}', '(Naam van het gebouw)'),
-    uit: !!m.uit,
+    uit: !!m.uit || !meldingAan(m),
     kanErger: kanKopie(m) && !m.groot,
     verloop: m.jacht ? 'gewoon' : verloopVan(m),
     nodig,
@@ -147,6 +201,10 @@ export function inzetregel(m: Melding): Inzetregel {
         : [],
     ),
     hoogst: stappen.at(-1)?.totaal ?? nodig,
+    mee: {
+      patienten: patientenBij(m).filter((p) => p.mee !== false).length,
+      verdachten: m.cel ? 1 : (m.verdacht?.n ?? 0),
+    },
     voertuigen: nodig.reduce((n, x) => n + x.n, 0),
     na: vrijNa(nodig),
     alleen: alleenVan(m),

@@ -212,33 +212,27 @@ describe('inloggen in het beheer', () => {
     expect((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL, tweede: await code() }, '7.7.8.1')).status).toBe(429);
     expect(x.log.filter((l) => l.startsWith('Goed wachtwoord'))).toHaveLength(11);
   });
-  it('meekijken kan pas met de pin van die speler, en je typt hem één keer', async () => {
+  it('zichtbaar meekijken vraagt elke keer de pin van die speler', async () => {
     const x = await beheer(),
-      ik = (await x.wie((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek))!,
-      bas = { pin: '482913', nr: 'a1' },
-      noor = { pin: '550127', nr: 'b1' };
-    expect(await x.b.kentPin(ik, 'bas', bas.nr)).toBe(false);
-    expect(await x.b.pinKlopt('550127', ik, 'bas', bas)).toBe('fout');
-    expect(await x.b.kentPin(ik, 'bas', bas.nr)).toBe(false);
-    expect(await x.b.pinKlopt('482 913', ik, 'bas', bas)).toBe('ok');
-    expect(await x.b.kentPin(ik, 'bas', bas.nr)).toBe(true);
-    expect(await x.b.kentPin(ik, 'noor', noor.nr)).toBe(false);
-    expect(await x.b.kentPin({ ...ik, sleutel: 'ander' }, 'bas', bas.nr)).toBe(false);
-    // Maakt de speler een nieuwe pin, dan geldt de oude niet meer.
-    expect(await x.b.kentPin(ik, 'bas', 'a2')).toBe(false);
+      ik = (await x.wie((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek))!;
+    expect(await x.b.pinKlopt('550127', ik, '482913')).toBe('fout');
+    expect(await x.b.pinKlopt('482 913', ik, '482913')).toBe('ok');
+    // De server geeft de speler daarna een nieuwe pin; de vorige werkt dan niet meer.
+    expect(await x.b.pinKlopt('482913', ik, '771204')).toBe('fout');
+    // Er blijft niets bewaard waarmee je de volgende keer zonder pin verder kunt.
+    expect([...x.st.m.keys()].some((k) => k.startsWith('kijk:'))).toBe(false);
     for (const v of [undefined, null, '', 482913, {}, '4829130000']) {
       x.st.m.delete('pinmis:baas');
-      expect(await x.b.pinKlopt(v, ik, 'bas', { ...bas, nr: 'a2' })).toBe('fout');
+      expect(await x.b.pinKlopt(v, ik, '482913')).toBe('fout');
     }
   });
   it('een service-pin is niet te raden', async () => {
     const x = await beheer(),
       ik = (await x.wie((await x.vraag('in', { naam: 'Baas', sleutel: SLEUTEL })).koek))!,
-      bas = { pin: '482913', nr: 'a1' },
       u: string[] = [];
-    for (let i = 0; i < 7; i++) u.push(await x.b.pinKlopt(String(100000 + i), ik, 'bas', bas));
+    for (let i = 0; i < 7; i++) u.push(await x.b.pinKlopt(String(100000 + i), ik, '482913'));
     expect(u).toEqual(['fout', 'fout', 'fout', 'fout', 'druk', 'druk', 'druk']);
-    expect(await x.b.pinKlopt('482913', ik, 'bas', bas)).toBe('druk');
+    expect(await x.b.pinKlopt('482913', ik, '482913')).toBe('druk');
     expect(x.log.some((l) => l.includes('service-pin'))).toBe(true);
   });
   it('een login van het beheer verloopt na een maand', async () => {

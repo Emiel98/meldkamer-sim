@@ -1,9 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { LEIDERACTIES, MAXLEDEN, type Lid, type NaarLid, type Praatje, type VanLid } from '../spel/live';
 import { keurTaken, oudeWerkplek, taakTekst, TAKEN, type Taak } from '../spel/taken';
+import { type Geheim, splits } from '../spel/geheim';
 import { Rem } from './veilig';
 import { naamSleutel } from '../spel/account';
 import type { Speler } from './account';
+import { premiumMag } from '../spel/premium';
+import type { Regels } from '../spel/regels';
 import type { Zaal } from './zaal';
 
 /** Eén dienst met meer spelers. De browser van de leider rekent; dit doorgeefluik weet alleen wie er is. */
@@ -98,6 +101,27 @@ export class Sessie extends DurableObject<{
   private praat(p: Omit<Praatje, 't'>): void {
     this.naarAllen({ t: 'chat', p: { ...p, t: Date.now() } });
   }
+  /** Wat er nog moet gebeuren in deze dienst. Medespelers krijgen dit niet, alleen wie het rekenen overneemt. */
+  private geheim: Map<string, unknown> | null = null;
+  private laadGeheim = async (): Promise<Map<string, unknown>> =>
+    (this.geheim ??= new Map(
+      [...(await this.ctx.storage.list({ prefix: 'geheim:' })).entries()].map(([k, v]) => [k.slice(7), v]),
+    ));
+  private async bewaarGeheim(l: Geheim, vol: boolean): Promise<void> {
+    const g = await this.laadGeheim();
+    if (vol) {
+      const nu = new Set(l.filter(([, v]) => v !== null).map(([k]) => k));
+      l = [...l, ...[...g.keys()].filter((k) => !nu.has(k)).map((k): [string, null] => [k, null])];
+    }
+    // Alleen wat echt anders is, gaat naar de opslag.
+    for (const [k, v] of l)
+      if (v === null || v === undefined) {
+        if (g.delete(k)) void this.ctx.storage.delete(`geheim:${k}`);
+      } else if (JSON.stringify(g.get(k)) !== JSON.stringify(v)) {
+        g.set(k, v);
+        void this.ctx.storage.put(`geheim:${k}`, v);
+      }
+  }
   private async meld(i: Info | undefined): Promise<void> {
     const n = this.alle().length,
       code = await this.ctx.storage.get<string>('code');
@@ -163,7 +187,10 @@ export class Sessie extends DurableObject<{
           w.close(4001, 'Ergens anders geopend');
         }
       const bezet = new Set(this.alle().map(([, y]) => y.wie)),
-        wie = eigen && !bezet.has(eigen) ? eigen : ['1', '2', '3', '4', '5', '6'].find((n) => !bezet.has(n));
+        wie =
+          eigen && !bezet.has(eigen)
+            ? eigen
+            : Array.from({ length: MAXLEDEN }, (_, n) => String(n + 1)).find((n) => !bezet.has(n));
       if (!wie) {
         this.stuur(ws, { t: 'fout', tekst: 'Deze dienst is vol.' });
         ws.close(4003, 'Vol');
@@ -197,6 +224,7 @@ export class Sessie extends DurableObject<{
         titel: i.titel,
         openbaar: i.openbaar,
         leden,
+        ...(i.leider === d.id ? { geheim: [...(await this.laadGeheim())] } : {}),
       });
       this.naarAllen(this.ledenlijst(i), ws);
       if (!terug && this.alle().length > 1) this.praat({ naam: '', tekst: `${x.naam} doet mee`, systeem: true });
@@ -243,7 +271,7 @@ export class Sessie extends DurableObject<{
           openbaar: i.openbaar,
           leden,
         });
-      this.stuur(ws, { t: 'leider' });
+      this.stuur(ws, { t: 'leider', geheim: [...(await this.laadGeheim())] });
       this.naarAllen(this.ledenlijst(i));
       this.praat({ naam: '', tekst: `${x.naam} leidt de dienst weer`, systeem: true });
       this.vraagVol(i);
@@ -260,11 +288,15 @@ export class Sessie extends DurableObject<{
       await this.meld(undefined);
       ws.serializeAttachment(null);
       await this.ctx.storage.deleteAlarm();
+      this.geheim = null;
       await this.ctx.storage.deleteAll();
       return;
     }
     if (d.t === 'stand' && leider) {
-      const t = `{"t":"stand","p":${JSON.stringify(d.p)}}`;
+      const deel = splits(d.p);
+      if (!deel) return;
+      await this.bewaarGeheim(deel.geheim, !!d.p.vol);
+      const t = JSON.stringify({ t: 'stand', p: deel.open } satisfies NaarLid);
       for (const [w] of this.alle())
         if (w !== ws)
           try {
@@ -275,7 +307,21 @@ export class Sessie extends DurableObject<{
     }
     if (d.t === 'actie' && !leider && d.a && typeof d.a === 'object' && !LEIDERACTIES.includes(d.a.d)) {
       const l = this.leider(i);
-      if (l) this.stuur(l, { t: 'actie', a: d.a, wie: x.wie });
+      if (l) {
+        if (d.a.d === 'sluit') {
+          const regels = JSON.parse(await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).regelTekst()) as Regels;
+          const naam = this.acc(ws);
+          const p = naam ? await this.speler(naam).premium() : null;
+          d.a = { ...d.a, premiumSluiten: premiumMag(regels.premium, 'sluiten', p, Date.now()) };
+        }
+        if (d.a.d === 'afrond') {
+          const naam = this.acc(ws),
+            regels = await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).regelTekst(),
+            mag = !!naam && (await this.speler(naam).magAfronden(d.a.ref, String(d.a.incident), regels));
+          d.a = { d: 'afrond', incident: String(d.a.incident), mag };
+        }
+        this.stuur(l, { t: 'actie', a: d.a, wie: x.wie });
+      }
     }
     if (d.t === 'vol') this.vraagVol(i);
     if (d.t === 'chat') {
@@ -362,6 +408,7 @@ export class Sessie extends DurableObject<{
     const l = this.alle();
     if (!l.length) {
       await this.meld(undefined);
+      this.geheim = null;
       await this.ctx.storage.deleteAll();
       return;
     }
@@ -369,7 +416,7 @@ export class Sessie extends DurableObject<{
     const [w, x] = l.find(([, y]) => y.id === this.baas(i)) ?? l.sort((a, b) => a[1].sinds - b[1].sinds)[0];
     i.leider = x.id;
     await this.ctx.storage.put('info', i);
-    this.stuur(w, { t: 'leider' });
+    this.stuur(w, { t: 'leider', geheim: [...(await this.laadGeheim())] });
     this.naarAllen(this.ledenlijst(i));
     this.praat({
       naam: '',

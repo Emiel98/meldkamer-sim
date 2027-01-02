@@ -1,7 +1,10 @@
+import { klein } from '../spel/namen';
+import { opGsm } from './basis';
+import { herstelTabbladen } from './raster';
 import { html, nothing, svg, type TemplateResult } from 'lit-html';
 import { CAT, CATS } from '../spel/meldingen';
 import type { Opties } from '../spel/kamer';
-import { STATUS, type Status } from '../spel/eenheden';
+import { DIENST, DIENSTEN, ROL, ROLDIENST, ROLLEN, STATUS, type Rol, type Status } from '../spel/eenheden';
 import { EINDELOOS, klok, looptAf, perUurNu, VAART, type Spel } from '../spel/sim';
 import { eersteDienstKlaar } from '../spel/account';
 import { accountregel, mijnBoek, pinblok } from './account';
@@ -136,8 +139,30 @@ export function stemkeuze(): TemplateResult {
         : nothing
     }</div>`;
 }
+const volumeRegelaars = (): TemplateResult =>
+  html`<div class="instel">${(
+    [
+      ['volumeTel', 'Telefoonstem'],
+      ['volumePorto', 'Portofoonstem'],
+      ['volumeEffecten', 'Geluidseffecten'],
+    ] as const
+  ).map(
+    ([k, naam]) =>
+      html`<label>${naam} (${keur[k] ?? 100}%) <input type="range" min="0" max="100" step="5" .value=${String(keur[k] ?? 100)} @change=${(
+        e: Event,
+      ) => {
+        keur[k] = Number((e.target as HTMLInputElement).value);
+        geluid.volumes(
+          (keur.volumeTel ?? 100) / 100,
+          (keur.volumePorto ?? 100) / 100,
+          (keur.volumeEffecten ?? 100) / 100,
+        );
+        bewaarKeur();
+        ververs();
+      }}></label>`,
+  )}</div>`;
 export const jouwVinken = (): TemplateResult =>
-  html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en geluiden bij de beller')}${niveau() === 1 ? keurVink('hulp', 'Laat de stappen zien', 'Een balk bovenin toont bij welke stap je bent, zolang je proeftijd duurt') : nothing}${'wakeLock' in navigator ? keurVink('wakker', 'Houd het scherm aan', 'Tijdens een dienst gaat je scherm niet vanzelf uit') : nothing}${smal.matches && 'vibrate' in navigator ? keurVink('tril', 'Tril als er iemand belt', 'Ook met het geluid uit') : nothing}</div>`;
+  html`<div class="instel">${keurVink('geluid', 'Geluid', 'Telefoon, portofoon en andere spelgeluiden')}${volumeRegelaars()}${niveau() === 1 ? keurVink('hulp', 'Laat de stappen zien', 'Een balk bovenin toont bij welke stap je bent, zolang je proeftijd duurt') : nothing}${'wakeLock' in navigator ? keurVink('wakker', 'Houd het scherm aan', 'Tijdens een dienst gaat je scherm niet vanzelf uit') : nothing}${smal.matches && 'vibrate' in navigator ? keurVink('tril', 'Tril als er iemand belt', 'Ook met het geluid uit') : nothing}</div>`;
 
 /** Dezelfde keuze als de knoppen bovenin: hoe snel er meldingen komen. De balken laten zien wat dat betekent. */
 function druktetab(x: Spel): TemplateResult {
@@ -147,16 +172,12 @@ function druktetab(x: Spel): TemplateResult {
     som = Math.round(l.reduce((a, q) => a + q.n, 0));
   return html`${segment<number>('Hoe snel komen er meldingen?', [[0, 'Pauze'], ...VAART.filter((q) => q <= (x.grens?.max ?? 8)).map((q): [number, string] => [q, `${q}x`])], v, (q) => stuur({ d: 'vaart', x: q }))}<p class="klein">Dit zijn dezelfde knoppen als bovenin. Je keuze geldt meteen.${x.grens?.max ? ` Sneller dan ${x.grens.max}x hoort bij premium.` : ''}</p>
     <h3>${looptAf(x) ? 'Je dienst zit er bijna op, er komt niets nieuws meer' : v ? `Nu ongeveer ${som} ${som === 1 ? 'melding' : 'meldingen'} per uur` : 'Er komen nu geen nieuwe meldingen'}</h3>${v && !looptAf(x) ? html`<p class="klein">Zijn je eenheden bezet, dan komen er minder. Per dienst krijg je hooguit één melding meer dan je voertuigen hebt.</p>` : nothing}<div class="balken">${l.map(({ c, n }) => html`<div><span>${CAT[c]}</span><i><b style="width:${(n / top) * 100}%"></b></i><strong>${n.toLocaleString('nl-NL')}</strong></div>`)}</div>
-    ${avondVinken(x)}${segment<number>(
-      'Hoe lang duurt je dienst nog?',
-      [
-        [0, 'Tot ik stop'],
-        [1800, 'Half uur erbij'],
-        [3600, 'Uur erbij'],
-      ],
-      x.inst.duur >= EINDELOOS ? 0 : -1,
-      (q) => stuur({ d: 'langer', x: q }),
-    )}${x.inst.duur < EINDELOOS && !looptAf(x) ? html`<p class="klein">Je dienst duurt tot ${klok(x, x.inst.duur, false)}.</p>` : nothing}
+    ${avondVinken(x)}${
+      // Alleen een dienst van voor deze versie kan nog een einde hebben.
+      x.inst.duur < EINDELOOS && !looptAf(x)
+        ? html`<p class="klein">Je dienst duurt tot ${klok(x, x.inst.duur, false)}.</p><button class="knop" @click=${() => stuur({ d: 'langer', x: 0 })}>Speel door tot je zelf stopt</button>`
+        : nothing
+    }
     <p class="klein">${x.loon ? 'Heb je meer voertuigen, dan komen er vanzelf meer meldingen.' : 'De verdeling hoort bij deze meldkamer.'}</p>`;
 }
 export const optieVinken = (
@@ -227,6 +248,27 @@ const kleuren = (): TemplateResult =>
       : nothing
   }`;
 
+/** Eén groep per dienst. Zonder eigen kleur staat er een leeg vakje. */
+const wagenkleuren = (): TemplateResult => {
+  const zet = (r: Rol, k?: string): void => {
+    const { [r]: _, ...rest } = keur.wagenkleur;
+    keur.wagenkleur = k ? { ...rest, [r]: k } : rest;
+    bewaarKeur();
+    ververs();
+  };
+  return html`<h3>Eigen kleur per voertuigsoort</h3><p class="klein">De kleur staat als streep voor het voertuig, in de lijst en op de kaart.</p>${DIENSTEN.map(
+    (d) =>
+      html`<h4 class="kleurkop">${DIENST[d]}</h4><div class="kleuren wagens">${ROLLEN.filter(
+        (r) => ROLDIENST[r] === d,
+      ).map((r) => {
+        const k = keur.wagenkleur[r];
+        return html`<div><label class=${k ? '' : 'geen'}><input type="color" .value=${k ?? '#808080'} @change=${(e: Event) => zet(r, (e.target as HTMLInputElement).value)} /><span>${ROL[r]}</span></label>${k ? html`<button class="knop" aria-label="Geen kleur voor ${klein(ROL[r])}" title="Geen kleur" @click=${() => zet(r)}>${ic.sluit}</button>` : nothing}</div>`;
+      })}</div>`,
+  )}`;
+};
+
+export const jouwKleuren = (): TemplateResult => html`${kleuren()}${wagenkleuren()}`;
+
 export function instellingen(x: Spel): TemplateResult {
   const leid = leidt(),
     tabs: [typeof ui.instelTab, string][] = [
@@ -249,7 +291,7 @@ export function instellingen(x: Spel): TemplateResult {
   )}</div>
     ${
       tab === 'jij'
-        ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${kleuren()}`
+        ? html`${HOOFD ? html`<div class="actierij los">${probleemknop('', 'vast')}</div>${accountregel()}${pinblok()}${premiumblok()}<h3>Layout</h3>${layoutkeuze()}${(keur.layout || 'klassiek') === 'klassiek' && !opGsm() ? html`<div class="actierij los"><button class="knop" @click=${herstelTabbladen}>Zet de vakken terug op de standaardmaat</button></div>` : nothing}<h3>Stemmen</h3>${stemkeuze()}<h3>Berichten op dit toestel</h3>${pushkeuze()}` : nothing}${jouwVinken()}${geluiden()}${jouwKleuren()}`
         : tab === 'toetsen'
           ? toetskeuze()
           : tab === 'spel'
@@ -270,7 +312,7 @@ export function vraagStop(): void {
 }
 /** Stoppen kan altijd. Staat er nog iets open, dan zegt het venster wat je daarmee misloopt. */
 export function stopvenster(x: Spel, dicht: () => void): TemplateResult {
-  const n = x.incidenten.filter((i) => i.status !== 'gesloten' && !x.zaken[i.zaak].vervolg).length;
+  const n = x.incidenten.filter((i) => i.status === 'open' && !x.zaken[i.zaak].vervolg).length;
   return html`<p>${n ? `Er ${n === 1 ? 'staat nog 1 incident' : `staan nog ${n} incidenten`} open. Stop je nu, dan krijg je daar geen cijfer${x.loon ? ' en geen salaris' : ''} voor.` : 'Je hebt alles afgerond. Je ziet meteen hoe het ging.'}</p><div class="actierij los"><button class="knop" @click=${() => {
     dicht();
     ververs();

@@ -1,3 +1,4 @@
+import { type Uitvoering } from '../../spel/uitvoering';
 import { html, render, svg } from 'lit-html';
 import * as T from 'three';
 import { VONDST, type Drone } from '../../spel/drone';
@@ -14,6 +15,7 @@ import { MAAT, STIL } from './wereld';
 
 /** Wat het dronebeeld van het spel nodig heeft. */
 export interface Bron {
+  /** het beeld komt van de politiehelikopter: die hangt hoog en zoomt in */ heli: boolean;
   adres: (wat: string) => string;
   m: string;
   waar: string;
@@ -23,7 +25,7 @@ export interface Bron {
   /** seconden tot de eenheden het zelf doen */ rest: () => number;
   tijd: () => number;
   eenheid: () => string;
-  wagens: () => { id: string; rol: Rol }[];
+  wagens: () => { id: string; rol: Rol; type?: Uitvoering }[];
   porto: () => { wie: string; jij: boolean; tekst: string }[];
   stuur: (wat: 'kijk' | 'vlieg' | 'meld' | 'stuk', x?: string) => void;
   dicht: () => void;
@@ -39,6 +41,9 @@ const knopje = (d: unknown) =>
   svg`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 export function openBeeld(el: HTMLElement, o: Bron): Beeld {
+  const wie = o.heli ? 'helikopter' : 'drone',
+    dichter = o.heli ? 'Zoom in' : 'Vlieg lager',
+    /** hoger kan niet; de helikopter ziet een groter gebied */ TOP = o.heli ? 125 : 95;
   let weg = false,
     t: Toneel | null = null,
     gl: T.WebGLRenderer | null = null,
@@ -99,11 +104,11 @@ export function openBeeld(el: HTMLElement, o: Bron): Beeld {
       bezig = d?.stand === 'wacht' || d?.stand === 'kijkt',
       b = o.belt();
     render(
-      html`<header class="dkop"><button class="knop" @click=${o.dicht}>${ic.terug} Terug</button><b>Drone<span> boven ${o.waar}</span></b>${b ? html`<button class="knop groen" @click=${b.doe}>${ic.bel} ${b.tekst}</button>` : ''}</header>
-      <main class="dvlak"><section class="dbeeld" tabindex="0" aria-label="Livebeeld van de drone"><canvas role="img" aria-label="Beeld van bovenaf op het incident"></canvas>
+      html`<header class="dkop"><button class="knop" @click=${o.dicht}>${ic.terug} Terug</button><b>${o.heli ? 'Politiehelikopter' : 'Drone'}<span> boven ${o.waar}</span></b>${b ? html`<button class="knop groen" @click=${b.doe}>${ic.bel} ${b.tekst}</button>` : ''}</header>
+      <main class="dvlak"><section class="dbeeld" tabindex="0" aria-label="Livebeeld van de ${wie}"><canvas role="img" aria-label="Beeld van bovenaf op het incident"></canvas>
         <div class="dhud"><div><b class="dlive">${o.waar}</b><span class="dhoog"></span></div><div><b class="daccu"></b><span>Wind ${Math.round(o.wind)} km/u</span></div></div>
         <svg class="dkruis" viewBox="0 0 44 44" fill="none" stroke="#fff" stroke-width="1.6" aria-hidden="true"><path d="M2 12V2h10M32 2h10v10M42 32v10H32M12 42H2V32M22 17v10M17 22h10"/></svg><div class="dmerken"></div>
-        <div class="dknoppen"><button aria-label="Lager vliegen" @click=${() => hoog(0.75)}>${knopje(svg`<path d="M12 4v16M4 12h16"/>`)}</button><button aria-label="Hoger vliegen" @click=${() => hoog(1.33)}>${knopje(svg`<path d="M4 12h16"/>`)}</button><button aria-label="Kwartslag draaien" @click=${() => {
+        <div class="dknoppen"><button aria-label=${o.heli ? 'Inzoomen' : 'Lager vliegen'} @click=${() => hoog(0.75)}>${knopje(svg`<path d="M12 4v16M4 12h16"/>`)}</button><button aria-label=${o.heli ? 'Uitzoomen' : 'Hoger vliegen'} @click=${() => hoog(1.33)}>${knopje(svg`<path d="M4 12h16"/>`)}</button><button aria-label="Kwartslag draaien" @click=${() => {
           g.hoek += Math.PI / 4;
           actief();
         }}>${knopje(svg`<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/>`)}</button><button aria-label="Camera kantelen" @click=${() => {
@@ -126,8 +131,8 @@ export function openBeeld(el: HTMLElement, o: Bron): Beeld {
                 }}>Verder kijken</button></div>`
               : ''
         }</div>
-        ${t ? '' : html`<div class="dwacht">${fout ? html`<strong>${fout}</strong><button class="knop" @click=${o.dicht}>Terug naar het spel</button>` : html`<strong>De drone vliegt naar ${o.waar}</strong><progress max="1" .value=${laden}></progress>`}</div>`}</section>
-      <aside class="dzij"><div class="dstand"><button class="knop ${warm ? '' : 'aan'}" aria-pressed=${!warm} @click=${() => zetBeeld(false)}>Gewoon</button><button class="knop ${warm ? 'aan' : ''}" aria-pressed=${warm} @click=${() => zetBeeld(true)}>Warmte</button>${
+        ${t ? '' : html`<div class="dwacht">${fout ? html`<strong>${fout}</strong><button class="knop" @click=${o.dicht}>Terug naar het spel</button>` : html`<strong>De ${wie} ${o.heli ? 'zoekt boven' : 'vliegt naar'} ${o.waar}</strong><progress max="1" .value=${laden}></progress>`}</div>`}</section>
+      <aside class="dzij"><div class="dstand"><button class="knop ${warm ? '' : 'aan'}" aria-pressed=${!warm} @click=${() => zetBeeld(false)}>Kleur</button><button class="knop ${warm ? 'aan' : ''}" aria-pressed=${warm} @click=${() => zetBeeld(true)}>Warmte</button>${
         dagen
           ? html`<button class="knop ${licht ? 'aan' : ''}" aria-pressed=${licht} @click=${() => {
               licht = !licht;
@@ -136,7 +141,7 @@ export function openBeeld(el: HTMLElement, o: Bron): Beeld {
             }}>Zoeklicht</button>`
           : ''
       }</div>
-        <p class="dtijd ${bezig && rest < 20 ? 'haast' : ''}">${bezig ? html`<b>${duurTekst(Math.ceil(rest))}</b><span>${d!.procent ? `Doe iets met de drone, anders doen zij het zelf en duurt het ${d!.procent}% langer` : 'Doe iets met de drone, anders doen zij het zelf'}</span>` : html`<span>${!d ? 'Dit incident is klaar.' : d.stand === 'af' ? 'Alles is doorgegeven.' : 'Je eenheden doen het nu zelf.'}</span>`}</p>
+        <p class="dtijd ${bezig && !fout && rest < 20 ? 'haast' : ''}">${bezig && !fout ? html`<b>${duurTekst(Math.ceil(rest))}</b><span>${o.heli ? 'Zoek mee en geef door wat je ziet, anders zoeken zij zelf verder' : d!.procent ? `Doe iets met de drone, anders doen zij het zelf en duurt het ${d!.procent}% langer` : 'Doe iets met de drone, anders doen zij het zelf'}</span>` : html`<span>${!d ? 'Dit incident is klaar.' : d.stand === 'af' ? 'Alles is doorgegeven.' : 'Je eenheden doen het nu zelf.'}</span>`}</p>
         <h2>Porto<span>${n} van ${tot} gevonden</span></h2><div class="dporto" aria-live="polite">${o.porto().map((p) => html`<p class=${p.jij ? 'jij' : ''}><b>${p.wie}</b>${p.tekst}</p>`)}</div>
         <p class="dvoet">Luchtfoto: <a href="https://www.beeldmateriaal.nl" target="_blank" rel="noopener noreferrer">Beeldmateriaal.nl</a> via PDOK. Gebouwen: ${t && bron === 'geschat' ? 'BAG' : html`<a href="https://3dbag.nl" target="_blank" rel="noopener noreferrer">3DBAG</a>`}. Beide bewerkt. De straat is echt, wat er gebeurt is verzonnen.</p></aside></main>`,
       el,
@@ -192,7 +197,7 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
 
   /* Vliegen: de drone gaat met wat vaart naar waar je hem heen stuurt. */
   const hoog = (f: number): void => {
-      g.h = klem(g.h * f, 15, 95);
+      g.h = klem(g.h * f, 15, TOP);
       actief();
     },
     schuif = (dx: number, dy: number): void => {
@@ -292,8 +297,8 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
         warm
           ? 'Hier ligt iets kouds. Kijk eens met gewoon beeld, van dichtbij.'
           : o.nacht
-            ? 'Hier is iets. Vlieg lager of zet het zoeklicht aan.'
-            : 'Hier is iets. Vlieg lager om het goed te zien.',
+            ? `Hier is iets. ${dichter} of zet het zoeklicht aan.`
+            : `Hier is iets. ${dichter} om het goed te zien.`,
       );
     if (!f.koud && !warm && !verlicht && !zicht)
       return zeg(
@@ -393,10 +398,12 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
         m.style.opacity = w.zie(cam.position, p) ? '1' : m.dataset.n ? '0' : '.35';
     }
     if (beurt % 6 === 0) {
-      vind('.dhoog').textContent = `${Math.round(v.h)} meter hoog`;
+      vind('.dhoog').textContent = o.heli
+        ? `Zoom ${(TOP / v.h).toFixed(1).replace('.', ',')}x`
+        : `${Math.round(v.h)} meter hoog`;
       const d = o.drone();
       vind('.daccu').textContent =
-        `Accu ${Math.round(klem(100 - ((o.tijd() - (d?.op ?? o.tijd())) / 1500) * 100, 6, 100))}%`;
+        `${o.heli ? 'Brandstof' : 'Accu'} ${Math.round(klem(100 - ((o.tijd() - (d?.op ?? o.tijd())) / (o.heli ? 5400 : 1500)) * 100, 6, 100))}%`;
     }
     if (uitTot && performance.now() > uitTot) {
       uitTot = 0;
@@ -419,7 +426,7 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
       const nu = d?.stand ?? '';
       if (nu !== stand) {
         if (nu === 'af' && stand) {
-          tekst = 'Je hebt alles gevonden. Je eenheden werken nu verder zonder tijd te verliezen.';
+          tekst = `Je hebt alles gevonden. ${o.heli ? 'Je eenheden zijn nu sneller klaar.' : 'Je eenheden werken nu verder zonder tijd te verliezen.'}`;
           knoppen = 'klaar';
           uitTot = 0;
           doel = null;
@@ -477,7 +484,7 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
           teken_();
         }),
         laadMensen(),
-        laadDienst(o.wagens().map((q) => q.rol)),
+        laadDienst(o.wagens()),
         ...(['kantelwagen'].includes(o.m) ? [laadAutos(['vracht'])] : []),
       ]);
       if (weg) return;
@@ -486,13 +493,14 @@ vec3 c=film(texture2D(b,u).rgb*(1.+nacht*.5));c=pow(c,vec3(1./2.2));c+=(r(u*m)-.
       t.w.zetSpiegel(spiegeling(gl, o.nacht));
     } catch (e) {
       console.warn('Drone', e);
-      fout = e instanceof Error && /\.$/.test(e.message) ? e.message : 'Het beeld van de drone kwam niet binnen.';
+      fout = e instanceof Error && /\.$/.test(e.message) ? e.message : `Het beeld van de ${wie} kwam niet binnen.`;
       o.stuur('stuk');
       teken_();
       return;
     }
     Object.assign(v, t.begin);
     Object.assign(g, t.begin);
+    if (o.heli) v.h = g.h = 95;
     dagen = o.nacht;
     stand = o.drone()?.stand ?? '';
     maat();

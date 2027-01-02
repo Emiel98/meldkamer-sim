@@ -10,6 +10,7 @@ import {
   bewaarKeur,
   leidt,
   naarScherm,
+  nietAanDeWand,
   st,
   stuur,
   smal,
@@ -43,6 +44,7 @@ const opScherm = (x: Spel, q: Stap): boolean => {
   }
   const tab = tabbladVan(q);
   if (tab && ui.vraaggroep !== tab) return false;
+  if (nietAanDeWand(q.scherm)) return false;
   return aanDeWand() ? q.scherm !== 5 || ui.bord === 'zorg' : ui.scherm === q.scherm;
 };
 function ga(x: Spel, q: Stap): void {
@@ -62,10 +64,10 @@ export function lesbalk(x: Spel, stop: () => void): TemplateResult {
     bewaarKeur();
   }
   if (klaar)
-    return html`<div class="hint les" role="status"><div><b>Je leerdienst zit erop</b><span>Je weet nu hoe je een melding aanneemt, eenheden stuurt en afsluit. In een echte dienst verdien je er ook geld mee voor je korps.</span></div><button class="nu" @click=${stop}>Stop en ga naar je korps</button><button @click=${() => stuur({ d: 'lesdoor' })}>Oefen nog even door</button></div>`;
+    return html`<div class="hint les" role="status"><div><b>Je leerdienst zit erop</b><span>Je weet nu hoe je een melding aanneemt, eenheden stuurt en afsluit. In een echte dienst verdien je er ook geld mee voor je korps.</span></div><button class="nu" @click=${stop}>Stop en ga naar je korps</button></div>`;
   const goed = !q || opScherm(x, q),
     voortgang = html`<span class="lesstap">${Math.min(af + 1, STAPPEN)} van ${STAPPEN}</span>`;
-  return html`<div class="hint les" role="status"><div>${q ? html`<b>${q.kop}</b><span>${q.tekst}</span>` : html`<b>Even wachten</b><span>De eenheden zijn bezig. Zodra ze iets willen of klaar zijn, lees je hier wat je moet doen. Kijk intussen gerust rond.</span>`}</div>${voortgang}
+  return html`<div class="hint les" role="status"><div>${q ? html`<b>${q.kop}</b><span>${q.tekst}</span>` : html`<b>Even wachten</b><span>${x.incidenten.some((i) => i.eenheden.length) ? 'De eenheden zijn bezig. Zodra ze iets willen of klaar zijn, lees je hier wat je moet doen. Kijk intussen gerust rond.' : 'Zo belt er iemand.'}</span>`}</div>${voortgang}
     ${
       q && !goed
         ? html`<button class="nu" @click=${() => ga(x, q)}>Breng me erheen</button>`
@@ -75,7 +77,7 @@ export function lesbalk(x: Spel, stop: () => void): TemplateResult {
               ververs();
             }}>${q.lees}</button>`
           : nothing
-    }<button class="weg altijd" aria-label="Stop met de uitleg" title="Oefen verder zonder uitleg" @click=${() => stuur({ d: 'lesdoor' })}>${ic.sluit}</button></div>`;
+    }<button class="weg altijd" aria-label="Stop met de uitleg" title="Speel verder zonder uitleg" @click=${() => stuur({ d: 'lesdoor' })}>${ic.sluit}</button></div>`;
 }
 /* ---------- De gele rand ---------- */
 let rand: HTMLElement | null = null,

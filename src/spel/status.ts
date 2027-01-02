@@ -1,3 +1,5 @@
+import type { Fout, Versie } from './fouten';
+
 /** Hoe het met de diensten gaat die het spel nodig heeft. */
 export interface Controle {
   id: string;
@@ -19,14 +21,17 @@ export interface Systeemstatus {
   verbruik: Verbruik[];
   accounts: number;
   spelen: number;
+  versie: Versie | null;
+  /** hoort bij de testomgeving */ test: boolean;
+  fouten: Fout[];
 }
 export const VERBRUIK: Record<string, string> = {
   route: 'Routes',
-  vak: 'Meerijden in 3D',
   drone: 'Dronebeelden',
   straten: 'Adressen zoeken',
   weer: 'Weer',
   nieuw: 'Nieuwe accounts',
   probleem: 'Gemelde problemen',
+  fout: 'Fouten op het scherm',
   paneel: 'Telefoons koppelen',
 };

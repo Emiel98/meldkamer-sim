@@ -370,7 +370,7 @@ function scherm(): TemplateResult {
               : ['Wacht op je pc', 'De knoppen komen eraan.'];
   return html`<main class="paneel ${d && b ? '' : 'stil'} ${p.typ ? 'typt' : ''}">${kop()}${
     p.blokje
-      ? html`<div class="blokje"><p>Dit toestel hoort bij je pc.</p><button class="toets rood" @click=${() => void ontkoppel()}>Ontkoppel</button><button class="toets gewoon" @click=${() => {
+      ? html`<div class="blokje"><p>Dit toestel hoort bij je pc.</p><p>${slot && !slot.released ? 'Scherm blijft aan' : 'wakeLock' in navigator ? 'Scherm wakker houden wordt opnieuw geprobeerd.' : 'Deze browser ondersteunt automatisch wakker houden niet.'}</p><button class="toets rood" @click=${() => void ontkoppel()}>Ontkoppel</button><button class="toets gewoon" @click=${() => {
           p.blokje = false;
           teken();
         }}>Sluit</button></div>`
@@ -395,28 +395,61 @@ function teken(): void {
 }
 
 /* ---------- Het toestel ---------- */
-let slot: WakeLockSentinel | null = null;
+let slot: WakeLockSentinel | null = null,
+  wachtOpSlot = false,
+  probeerNa = 0;
+const wilWakker = (): boolean => !document.hidden && (p.fase === 'aan' || p.fase === 'zoekt');
 async function wakker(): Promise<void> {
-  if (slot || document.hidden || !('wakeLock' in navigator)) return;
-  try {
-    slot = await navigator.wakeLock.request('screen');
-    slot.addEventListener('release', () => {
+  if (!wilWakker()) {
+    if (slot) {
+      const oud = slot;
       slot = null;
+      await oud.release().catch(() => undefined);
+    }
+    return;
+  }
+  if ((slot && !slot.released) || wachtOpSlot || !('wakeLock' in navigator) || Date.now() < probeerNa) return;
+  wachtOpSlot = true;
+  try {
+    const nieuw = await navigator.wakeLock.request('screen');
+    if (!wilWakker()) {
+      await nieuw.release();
+      return;
+    }
+    slot = nieuw;
+    nieuw.addEventListener('release', () => {
+      if (slot === nieuw) slot = null;
+      probeerNa = Date.now() + 2000;
     });
   } catch {
-    /* lege accu */
+    probeerNa = Date.now() + 10_000;
+  } finally {
+    wachtOpSlot = false;
   }
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     wegOp = Date.now();
+    void wakker();
     return;
   }
+  probeerNa = 0;
   void wakker();
   if (lijn && p.fase !== 'los' && p.fase !== 'elders' && (!lijn.open || Date.now() - wegOp > 15_000)) void verbind();
 });
 addEventListener('pointerdown', () => void wakker(), { passive: true });
-setInterval(teken, 1000);
+addEventListener('focus', () => {
+  probeerNa = 0;
+  void wakker();
+});
+addEventListener('pageshow', () => {
+  probeerNa = 0;
+  void wakker();
+});
+setInterval(() => {
+  teken();
+  void wakker();
+}, 1000);
 void wakker();
 try {
   sessionStorage.removeItem('laadpoging');

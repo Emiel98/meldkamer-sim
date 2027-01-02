@@ -6,7 +6,7 @@ import {
   gebied,
   gesprekNu,
   incidentNu,
-  nummerVan,
+  nummerTekst,
   rinkelt,
   wachtrij,
   type Gesprek,
@@ -30,7 +30,19 @@ import {
 } from './incident';
 import { inLes } from './les';
 import { opschalen } from './opschaal';
-import { buitenlijst, invulvelden, LIJN, op, overnemen, portolijst, portoNu, vragenlijst, zegbalk } from './telefoon';
+import {
+  buitenlijst,
+  invulvelden,
+  LIJN,
+  op,
+  overnemen,
+  portolijst,
+  portoNu,
+  vragenlijst,
+  zegbalk,
+  vertelknoppen,
+  wachtknop,
+} from './telefoon';
 import {
   duurTekst,
   HOOFD,
@@ -76,7 +88,7 @@ function volgLes(x: Spel): void {
   lesStap = q.id;
   if (q.wijs?.some((k) => k.startsWith('vraag-'))) ui.beltab = 'vraag';
   else if (q.wijs?.some((k) => ['plaats', 'soort', 'prio', 'maak'].includes(k))) ui.beltab = 'vul';
-  if (q.wijs?.some((k) => ['voorstel', 'alarmeer'].includes(k))) ui.inctel = 'inzet';
+  if (q.wijs?.some((k) => ['een', 'alarmeer'].includes(k))) ui.inctel = 'inzet';
 }
 /** Wie er intussen ook belt of in de wacht staat. */
 const erbij = (x: Spel, g: Gesprek): TemplateResult[] =>
@@ -107,9 +119,10 @@ export function gesprekGsm(x: Spel, g: Gesprek): TemplateResult {
           ? LIJN[g.lijn]
           : '112-beller';
   return html`<main class="gsm bel">${erbij(x, g)}
-    <div class="gkop ${g.lijn}"><div><strong>${wie}</strong><small>${g.extern ? (inc ? `Over ${inc.id}` : '') : `${g.lijn === '112' ? 'Omgeving' : 'Vanuit'} ${gebied(x, g)}, ${nummerVan(x, g)}`}</small></div><b>${duurTekst(x.tijd - g.opgenomen!)}</b><button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
+    <div class="gkop ${g.lijn}"><div><strong>${wie}</strong><small>${g.extern ? (inc ? `Over ${inc.id}` : '') : `${g.lijn === '112' ? 'Omgeving' : 'Vanuit'} ${gebied(x, g)}, ${nummerTekst(x, g).replace('Nummer', 'nummer')}`}</small></div><b>${duurTekst(x.tijd - g.opgenomen!)}</b>${wachtknop(g)}<button data-les="ophangen" class="knop rood" @click=${() => stuur({ d: 'ophangen' })}>${ic.op} Ophangen</button></div>
     <div class="regels" id="regels" aria-live="polite">${g.regels.map((r) => html`<p class="regel ${r.w}">${r.t}</p>`)}${g.bezig || ui.hoort ? html`<p class="regel ${ui.hoort ? 'j' : 'b typt'}">…</p>` : nothing}</div>
     ${ui.fout ? html`<p class="fout" role="alert">${ui.fout}</p>` : nothing}
+    ${vertelknoppen(x, g)}
     ${neem === nothing ? nothing : html`<div class="gneem">${neem}</div>`}
     ${tabs<Beltab>(
       [
@@ -131,7 +144,7 @@ export function gesprekGsm(x: Spel, g: Gesprek): TemplateResult {
       },
       'Tijdens het gesprek',
     )}
-    <div class="gvak ${tab}">${tab === 'porto' ? html`<div class="rol">${portolijst(x, wil, berichten)}</div>` : tab === 'vul' ? invulvelden(x, g, true) : g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(g)}</div>
+    <div class="gvak ${tab}">${tab === 'porto' ? html`<div class="rol">${portolijst(x, wil, berichten)}</div>` : tab === 'vul' ? invulvelden(x, g, true) : g.extern ? buitenlijst(x, g, g.extern) : vragenlijst(x, g)}</div>
     ${zegbalk()}</main>`;
 }
 

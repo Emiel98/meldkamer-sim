@@ -51,9 +51,8 @@ afterEach(() => {
 describe('de Android-app', () => {
   it('in een browser verandert er niets', async () => {
     vi.resetModules();
-    const { APP, bewaarBestand } = await import('../src/ui/app');
+    const { APP } = await import('../src/ui/app');
     expect(APP).toBe(false);
-    expect(bewaarBestand('a.csv', 'x')).toBe(false);
   });
   it('alles wat het spel van de app vraagt, bestaat daar ook', () => {
     const brug = /interface Brug \{([\s\S]*?)\n\}/.exec(readFileSync('src/ui/app.ts', 'utf8'))![1],
@@ -191,6 +190,10 @@ describe('de Android-app', () => {
     },
     60_000,
   );
+  it('de app heeft hetzelfde logo als de site', () => {
+    const app = readFileSync('android/app/src/main/res/drawable-nodpi/logo.png');
+    expect(app.equals(readFileSync('public/icon-512.png'))).toBe(true);
+  });
   it('elke pagina en elk soort bestand van het spel kent de app', () => {
     for (const p of ['/beheer', '/meldkamers', '/paneel', '/privacy', '/spelregels'])
       expect(java).toContain(`case "${p}":`);

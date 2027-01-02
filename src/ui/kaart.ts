@@ -1,15 +1,23 @@
+import { type Eigen, eigenBijId } from '../spel/diensten';
+import { groepVan } from '../spel/groep';
+import { isMotor, rijdtAls, type Uitvoering, vaart } from '../spel/uitvoering';
+import { wagensoort } from '../spel/route';
 import L from 'leaflet';
+import { html, nothing, render } from 'lit-html';
 import 'leaflet/dist/leaflet.css';
-import { plek, plekken, plekNaam } from '../spel/gebied';
+import './kaart-labels.css';
+import { afstandM, type LL, plek, plekken, plekNaam } from '../spel/gebied';
 import { kamerNu } from '../spel/kamer';
-import { vast, type Rol } from '../spel/eenheden';
+import { type Dienst, type Eenheid, STATUS, vliegt, vast, type Rol } from '../spel/eenheden';
 import { incidentNu, type Actie, type Spel } from '../spel/sim';
 import { soort } from '../spel/meldingen';
 import { jaagt } from '../spel/bijzonder';
 import { routes } from './net';
 import { nogTeRijden } from '../spel/route';
 import type { Dekking, Tijdklas } from '../spel/dekking';
-import { openEenheid, st, statusKleur } from './staat';
+import { ic } from './icons';
+import { Vondstmerk } from './vondst';
+import { openEenheid, st, statusKleur, wagenStreep } from './staat';
 
 /** Tekst van spelers komt nooit als opmaak op de kaart. */
 const esc = (t: string): string => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -32,20 +40,43 @@ const LIJF: Record<string, [kleur: string, streep: string]> = {
   br: ['#d3202a', '#ffffff'],
   am: ['#f6cc1b', '#1d55b8'],
 };
-const vanBoven = (rol: Rol, d: string, hoek: number, spoed: boolean): string => {
+const vanBoven = (v: { rol: Rol; type?: Uitvoering }, d: string, hoek: number, spoed: boolean): string => {
   const [k, s] = LIJF[d] ?? LIJF.po,
     g = Math.round(hoek / 4) * 4;
-  if (rol === 'MMT')
+  if (vliegt(v))
     return `<svg class="kv" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><path d="M-17-14 17 10M17-14-17 10" stroke="#14212b" stroke-width="2.4"/><path d="M0-14c5 0 6 5 6 10s-3 9-4 10L1 17h-2L-2 6C-3 5-6 1-6-4s1-10 6-10z" fill="${k}" stroke="#14212b" stroke-width="1.6"/><path d="M-4-8a8 6 0 0 1 8 0l-1 4h-6z" fill="#22303b"/><path d="M-5 15h10" stroke="#c9301c" stroke-width="2.6"/></svg>`;
-  const lang = ['TS', 'HW', 'HV', 'WO'].includes(rol)
-      ? 17
-      : ['AMB', 'ZA', 'HG'].includes(rol)
-        ? 15
-        : rol === 'RR'
-          ? 9
-          : 12.5,
-    b = rol === 'RR' ? 3.4 : lang > 16 ? 7 : 6.4;
-  return `<svg class="kv ${spoed ? 'spoed' : ''}" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><rect x="${-b}" y="${-lang}" width="${b * 2}" height="${lang * 2}" rx="${rol === 'RR' ? 3 : 3.6}" fill="${k}" stroke="#14212b" stroke-width="1.6"/>${rol === 'RR' ? '<circle r="3" cy="1" fill="#14212b"/>' : `<path d="M${-b + 1.4} ${-lang + 6.4}q${b - 1.4}-3 ${b * 2 - 2.8} 0l-1 ${4}h${-(b * 2 - 4.8)}z" fill="#22303b"/><path d="M${-b + 1.2} 2v${lang - 5}M${b - 1.2} 2v${lang - 5}" stroke="${s}" stroke-width="1.8"/>`}<g class="zw"><rect x="${-b + 1.6}" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/><rect x="0.2" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/></g></svg>`;
+  if (vaart(v))
+    return `<svg class="kv ${spoed ? 'spoed' : ''}" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><path d="M0-17C7-10 8-4 8 2V14q0 2-2 2H-6q-2 0-2-2V2C-8-4-7-10 0-17z" fill="#e2661a" stroke="#14212b" stroke-width="1.6"/><path d="M0-12C4-7 5-3 5 2v10H-5V2c0-5 1-9 5-14z" fill="#f4f6f7"/><path d="M-4-2q4-3 8 0v6h-8z" fill="#22303b"/></svg>`;
+  const { rol } = v,
+    motor = isMotor(v),
+    lang =
+      wagensoort(v) === 'zwaar'
+        ? 17
+        : ['AMB', 'ZA', 'HG', 'ME', 'AT'].includes(rol) && rijdtAls(v) !== 'licht'
+          ? 15
+          : motor
+            ? 9
+            : 12.5,
+    b = motor ? 3.4 : lang > 16 ? 7 : 6.4;
+  return `<svg class="kv ${spoed ? 'spoed' : ''}" viewBox="-20 -20 40 40" width="40" height="40" style="transform:rotate(${g}deg)"><rect x="${-b}" y="${-lang}" width="${b * 2}" height="${lang * 2}" rx="${motor ? 3 : 3.6}" fill="${k}" stroke="#14212b" stroke-width="1.6"/>${motor ? '<circle r="3" cy="1" fill="#14212b"/>' : `<path d="M${-b + 1.4} ${-lang + 6.4}q${b - 1.4}-3 ${b * 2 - 2.8} 0l-1 ${4}h${-(b * 2 - 4.8)}z" fill="#22303b"/><path d="M${-b + 1.2} 2v${lang - 5}M${b - 1.2} 2v${lang - 5}" stroke="${s}" stroke-width="1.8"/>`}<g class="zw"><rect x="${-b + 1.6}" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/><rect x="0.2" y="-2.6" width="${b - 1.8}" height="3" rx="1" fill="#2f7bff"/></g></svg>`;
+};
+
+/** Staat deze eenheid op zijn eigen post? Dan tekent de kaart de post, en geen losse auto. */
+export const binnen = (e: Eenheid): boolean =>
+  !e.rit && e.plek === vast(e.id).thuis && ['OP', 'VR', 'AL', 'TR'].includes(e.status);
+/** Ligt een post bij een ziekenhuis, dan staat zijn teken ernaast in plaats van eroverheen. */
+const bijHuis = (ll: LL): boolean => plekken().some((h) => h.soort === 'ziekenhuis' && afstandM(h.ll, ll) < 450);
+export const POSTTEKEN: Record<Dienst, [teken: keyof typeof ic, naam: string]> = {
+  po: ['schild', 'Politiebureau'],
+  br: ['vuur', 'Brandweerkazerne'],
+  am: ['zorg', 'Ambulancepost'],
+};
+
+export const EIGENTEKEN: Record<Eigen, [teken: keyof typeof ic, naam: string]> = {
+  km: ['schild', 'Marechaussee'],
+  rw: ['kegel', 'Steunpunt'],
+  rd: ['boei', 'Reddingsstation'],
+  df: ['ster', 'Defensie'],
 };
 
 export class Kaart {
@@ -53,6 +84,9 @@ export class Kaart {
   private map?: L.Map;
   private een = new Map<string, L.Marker>();
   private inc = new Map<string, L.Marker>();
+  private post = new Map<string, L.Marker>();
+  private postbeeld = new Map<string, string>();
+  private lijst = document.createElement('div');
   private jacht = new Map<string, L.Marker>();
   private lijnen = new Map<string, L.Polyline>();
   private randen = new Map<string, L.Polyline>();
@@ -62,13 +96,14 @@ export class Kaart {
   private onderLucht = false;
   private kamer = '';
   private laatst = '';
+  private vondst?: Vondstmerk;
   constructor(
     private klein: boolean,
     private stuur: (a: Actie) => void,
     private nacht: () => boolean,
     private lucht: () => boolean = () => false,
   ) {
-    this.el.className = 'leaflet-doek';
+    this.el.className = `leaflet-doek${klein ? ' kleinkaart' : ''}`;
   }
   private maak(): void {
     const m = (this.map = L.map(this.el, {
@@ -97,6 +132,7 @@ export class Kaart {
     m.on('moveend', () => {
       if (this.el.clientWidth) this.vorig = { m: m.getCenter(), z: m.getZoom() };
     });
+    m.on('click', (e) => this.opTik?.([e.latlng.lng, e.latlng.lat]));
     this.wacht.observe(this.el);
   }
   private wil: { plek: string; zoom: number } | null = null;
@@ -140,20 +176,105 @@ export class Kaart {
     const ander = !!this.kamer && this.kamer.split('|')[0] !== k.id;
     this.kamer = sl;
     this.vast!.clearLayers();
+    this.post.clear();
+    this.postbeeld.clear();
     if (ander) this.alles();
     for (const z of plekken())
-      if (z.soort !== 'adres' && !z.id.startsWith('buur-'))
-        L.marker([z.ll[1], z.ll[0]], {
+      if (z.soort !== 'adres' && !z.id.startsWith('buur-')) {
+        const k = L.marker([z.ll[1], z.ll[0]], {
           icon: L.divIcon({
-            className: z.soort === 'post' ? 'k-post' : z.soort === 'gevangenis' ? 'k-zh k-cel' : 'k-zh',
-            html: this.klein
-              ? '<b></b>'
-              : `<b>${z.soort === 'post' ? '' : z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`,
+            className:
+              z.soort === 'post'
+                ? `k-post${bijHuis(z.ll) ? ' naast' : ''}`
+                : z.soort === 'gevangenis'
+                  ? 'k-zh k-cel'
+                  : 'k-zh',
+            html:
+              z.soort === 'post'
+                ? ''
+                : this.klein
+                  ? '<b></b>'
+                  : `<b>${z.soort === 'gevangenis' ? 'G' : 'H'}</b><span>${esc(plekNaam(z.id))}</span>`,
             iconSize: [0, 0],
           }),
-          interactive: false,
-          keyboard: false,
+          interactive: !this.klein,
+          keyboard: !this.klein,
+          zIndexOffset: z.soort === 'post' ? 400 : 0,
         }).addTo(this.vast!);
+        if (z.soort === 'post') this.zetPost(z.id, k);
+        else if (!this.klein) k.getElement()?.setAttribute('aria-label', plekNaam(z.id));
+      }
+  }
+  private zetPost(id: string, k: L.Marker): void {
+    this.post.set(id, k);
+    if (this.klein) return;
+    const p = L.popup({ className: 'k-lijst', closeButton: false, offset: [0, -12], minWidth: 220, maxWidth: 280 });
+    k.bindPopup(p.setContent(this.lijst));
+    k.on('popupopen', () => {
+      this.openPost = id;
+      if (st.s) this.posten(st.s, this.filter);
+      p.update();
+    });
+    k.on('popupclose', () => {
+      if (this.openPost === id) this.openPost = '';
+    });
+  }
+  private openPost = '';
+  private filter = new Set<string>();
+  /** Bureaus, kazernes en ambulanceposten, met hoeveel eenheden er nu binnen staan. Een tik laat zien welke. */
+  private posten(s: Spel, filter: Set<string>): void {
+    this.filter = filter;
+    const nu = incidentNu(s, st.ik);
+    for (const [id, k] of this.post) {
+      const el = k.getElement();
+      if (!el) continue;
+      const hier = s.eenheden.filter((e) => vast(e.id).thuis === id),
+        diensten = [...new Set(hier.map((e) => vast(e.id).dienst))],
+        groepen = [...new Set(hier.map((e) => groepVan(vast(e.id))))],
+        // Een post zonder voertuigen krijgt het teken dat bij het gebouw hoort.
+        dienst: Dienst | undefined =
+          diensten.length === 1 ? diensten[0] : !hier.length && plek(id).politie ? 'po' : undefined,
+        er = hier.filter(binnen),
+        wacht = er.filter((e) => e.status === 'AL').length,
+        gekozen = er.some((e) => nu?.keuze.includes(e.id)),
+        roept = er.some((e) => e.sa?.length),
+        weg = groepen.length > 0 && groepen.every((d) => filter.has(d)),
+        beeld = [dienst, er.length, wacht, gekozen, roept, weg].join();
+      if (this.postbeeld.get(id) !== beeld) {
+        this.postbeeld.set(id, beeld);
+        el.style.display = weg ? 'none' : '';
+        const eigen = plek(id).kmar ? 'km' : eigenBijId(id),
+          [teken, soort] = eigen ? EIGENTEKEN[eigen] : dienst ? POSTTEKEN[dienst] : (['gebouw', 'Post'] as const),
+          kleur = eigen ?? dienst ?? '',
+          naam = plekNaam(id);
+        el.setAttribute(
+          'aria-label',
+          `${naam.startsWith(soort) ? '' : `${soort} `}${naam}, ${er.length} ${er.length === 1 ? 'eenheid' : 'eenheden'} binnen`,
+        );
+        render(
+          this.klein
+            ? html`<b class=${kleur}></b>`
+            : html`<b class="${kleur} ${er.length ? '' : 'leeg'} ${gekozen ? 'kz' : ''}">${ic[teken]}</b><i class="${wacht ? 'al' : ''} ${roept ? 'sa' : ''}">${er.length}</i><span>${naam}</span>`,
+          el,
+        );
+      }
+      if (this.openPost === id) this.binnenlijst(id, hier, nu?.keuze ?? []);
+    }
+  }
+  private binnenlijst(id: string, hier: Eenheid[], keuze: string[]): void {
+    const er = hier.filter(binnen),
+      uit = hier.length - er.length;
+    render(
+      html`<b>${plekNaam(id)}</b>${er.map(
+        (e) =>
+          html`<button class=${keuze.includes(e.id) ? 'aan' : ''} @click=${() => {
+            const i = this.actief;
+            if (i && this.kiest && e.status !== 'AL') this.stuur({ d: 'keuze', incident: i, eenheid: e.id });
+            else openEenheid(e.id);
+          }}><em style="background:${statusKleur(e.status)}">${e.status}</em><strong>${e.id}</strong><small>${e.status === 'AL' ? STATUS.AL.naam : vast(e.id).naam}</small></button>`,
+      )}${er.length ? nothing : html`<p>Er staat nu niemand binnen.</p>`}${uit ? html`<p>${uit} ${uit === 1 ? 'eenheid is' : 'eenheden zijn'} op pad of buiten dienst</p>` : nothing}`,
+      this.lijst,
+    );
   }
   private dekvlak?: L.LayerGroup;
   private dekdoek?: L.Canvas;
@@ -183,6 +304,66 @@ export class Kaart {
       ).addTo(g);
     this.dekvlak = g.addTo(this.map);
   }
+  private rondevlak?: L.LayerGroup;
+  private rondeSleutel = '';
+  /** Wat er met een tik op een lege plek van de kaart gebeurt, bij het tekenen van een route. */
+  opTik: ((ll: [number, number]) => void) | null = null;
+  /** Een punt van de route is versleept naar een andere plek. */
+  opSleep: ((n: number, ll: [number, number]) => void) | null = null;
+  /** Tekent een surveillanceroute met genummerde punten. `lijnen` zijn de stukken van punt naar punt, met als laatste de weg terug naar het begin. Zonder punten gaat hij weg. */
+  ronde(
+    punten: [number, number][],
+    lijnen: { l: [number, number][]; weg: boolean }[],
+    tekent: boolean,
+    keer = 0,
+  ): void {
+    const m = this.map,
+      sleutel = JSON.stringify([keer, punten, tekent, lijnen.map((x) => x.weg)]);
+    if (!m) return;
+    this.el.classList.toggle('tekent', tekent);
+    if (this.rondeSleutel === sleutel) return;
+    this.rondeSleutel = sleutel;
+    this.rondevlak?.remove();
+    this.rondevlak = undefined;
+    if (!punten.length) return;
+    const g = L.layerGroup(),
+      draai = ([x, y]: [number, number]): [number, number] => [y, x];
+    // De weg terug ligt onderop, zodat je de route zelf altijd ziet.
+    for (const [n, x] of [...lijnen.entries()].reverse()) {
+      const terug = n === lijnen.length - 1;
+      if (x.weg)
+        L.polyline(x.l.map(draai), { color: '#fff', weight: terug ? 5 : 8, opacity: 0.75, interactive: false }).addTo(
+          g,
+        );
+      L.polyline(x.l.map(draai), {
+        color: KLEUR.po,
+        weight: terug ? 3 : 5,
+        opacity: x.weg ? 1 : 0.6,
+        ...(terug || !x.weg ? { dashArray: '9 8' } : {}),
+        interactive: false,
+      }).addTo(g);
+    }
+    for (const [n, p] of punten.entries()) {
+      const k = L.marker(draai(p), {
+        icon: L.divIcon({ className: 'k-ronde', html: `<b>${n + 1}</b>`, iconSize: [0, 0] }),
+        interactive: tekent,
+        draggable: tekent,
+        keyboard: false,
+        zIndexOffset: 900,
+      }).addTo(g);
+      if (tekent)
+        k.on('dragend', () => {
+          const q = k.getLatLng();
+          this.opSleep?.(n, [q.lng, q.lat]);
+        });
+    }
+    this.rondevlak = g.addTo(m);
+  }
+  /** Zet alle punten in beeld. */
+  omvat(punten: [number, number][]): void {
+    if (punten.length)
+      this.map?.fitBounds(L.latLngBounds(punten.map(([x, y]) => [y, x])), { padding: [60, 60], maxZoom: 15 });
+  }
   teken(s: Spel, filter: Set<string>): void {
     if (!this.el.isConnected || !this.el.clientWidth) return;
     if (!this.map) this.maak();
@@ -195,10 +376,16 @@ export class Kaart {
       if (c) m.setView(c.m, c.z, { animate: false });
     }
     this.gebouwen();
+    this.posten(s, filter);
+    if (!this.klein) (this.vondst ??= new Vondstmerk()).teken(m);
     for (const e of s.eenheden) {
       const v = vast(e.id),
         dienst = Object.hasOwn(KLEUR, v.dienst) ? v.dienst : 'po',
-        zie = !filter.has(v.dienst) && (!this.klein || !['OP', 'BD'].includes(e.status)) && e.status !== 'BD';
+        zie =
+          !filter.has(groepVan(v)) &&
+          e.status !== 'BD' &&
+          !(binnen(e) && this.post.has(e.plek)) &&
+          (!this.klein || e.status !== 'OP');
       let k = this.een.get(e.id);
       if (!zie) {
         k?.remove();
@@ -208,14 +395,14 @@ export class Kaart {
       const gekozen = nu?.keuze.includes(e.id) ?? false,
         html = this.klein
           ? `<i class="${dienst}"></i>`
-          : `${e.status === 'OP' ? `<i class="${dienst} ${v.rol === 'MMT' ? 'heli' : ''}"></i>` : vanBoven(v.rol, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}">${esc(e.status)}</em></span>`;
+          : `${e.status === 'OP' ? `<i class="${dienst} ${vliegt(v) ? 'heli' : ''}"></i>` : vanBoven(v, dienst, Number(e.hoek) || 0, e.rit?.prio === 1 && ['AR', 'NZ', 'VV'].includes(e.status))}<small class="k-status ${gekozen ? 'gekozen' : ''} ${e.sa ? 'spraak' : ''}" style="--k:${esc(statusKleur(e.status))}"></small><span style="--k:${esc(statusKleur(e.status))}" class="${gekozen ? 'kz' : ''} ${e.sa ? 'sa' : ''}">${esc(e.id)}<em style="background:${esc(statusKleur(e.status))}${esc(wagenStreep(e.id))}" class="${wagenStreep(e.id) ? 'streep' : ''}">${esc(e.status)}</em></span>`;
       if (!k) {
         k = L.marker([e.ll[1], e.ll[0]], {
           icon: L.divIcon({ className: 'k-een', html, iconSize: [0, 0] }),
-          title: `${e.id}, ${v.naam}`,
           interactive: !this.klein,
           keyboard: !this.klein,
         }).addTo(m);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', `${e.id}, ${v.naam}`);
         k.on('click', () => {
           const i = this.actief;
           if (i && this.kiest) this.stuur({ d: 'keuze', incident: i, eenheid: e.id });
@@ -250,9 +437,9 @@ export class Kaart {
         k = L.marker([p[1], p[0]], {
           icon: L.divIcon({ className: 'k-inc', html, iconSize: [0, 0] }),
           zIndexOffset: 1000,
-          title: `Incident ${i.id}`,
           interactive: !this.klein,
         }).addTo(m);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', `Incident ${i.id}`);
         k.on('click', () => this.stuur({ d: 'kies', incident: i.id }));
         this.inc.set(i.id, k);
       } else {
@@ -277,9 +464,9 @@ export class Kaart {
         k = L.marker([j.ll[1], j.ll[0]], {
           icon: L.divIcon({ className: 'k-jacht', html, iconSize: [0, 0] }),
           zIndexOffset: 2000,
-          title: j.auto,
           interactive: !this.klein,
         }).addTo(m);
+        if (!this.klein) k.getElement()?.setAttribute('aria-label', `${j.auto}, ${j.kenteken}, achtervolging`);
         k.on('click', () => this.stuur({ d: 'kies', incident: j.incident }));
         this.jacht.set(j.id, k);
       } else {
@@ -290,6 +477,8 @@ export class Kaart {
           el.dataset.h = html;
         }
       }
+      if (!this.klein)
+        k.getElement()?.setAttribute('title', `${j.auto} · ${j.kenteken} · ${Math.max(0, Number(j.snel) || 0)} km/u`);
       // De auto blijft in beeld zolang je dit incident bekijkt.
       if (!this.klein && nu?.id === j.incident && !m.getBounds().pad(-0.18).contains([j.ll[1], j.ll[0]]))
         m.panTo([j.ll[1], j.ll[0]], { animate: true });
@@ -307,7 +496,7 @@ export class Kaart {
       ? []
       : s.eenheden.filter(
           (e) =>
-            e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(vast(e.id).dienst),
+            e.rit && (e.status === 'AR' || e.status === 'NZ' || e.status === 'VV') && !filter.has(groepVan(vast(e.id))),
         );
     for (const [id, l] of this.lijnen)
       if (!rijdt.some((e) => e.id === id)) {

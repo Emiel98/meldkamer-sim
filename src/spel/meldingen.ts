@@ -5,14 +5,15 @@ import {
   bureaus,
   gevangenissen,
   plek,
+  plekken,
   plekNaam,
   ziekenhuizen,
   type Aard,
   type Plek,
 } from './gebied';
-import type { Dienst, Rol } from './eenheden';
+import { type Dienst, isExtra, type Nodigrol, type Vast, vloot } from './eenheden';
 import { ERGERBIJ } from './erger-lijst';
-import { MEER, VERVOLG } from './meer';
+import { GEPLAND, MEER, OVERBRENG, REVALIDATIE, VERVOLG, ZELF } from './meer';
 import { BUITEN, FEEST, JACHT, NOG } from './nog';
 import { LASTIG, type Lastig } from './lastig';
 import { REEKSAM } from './meldingen-am';
@@ -21,13 +22,14 @@ import { REEKSPO } from './meldingen-po';
 import { REEKSUIT } from './meldingen-uit';
 import { REEKS } from './reeks';
 import { VERHALEN } from './verhalen';
+import { heeftRol, UITVOERING } from './uitvoering';
 import type { ExternId, Sjabloon } from './zorg';
 
 export interface Soort {
   naam: string;
   dienst: Dienst;
   prio: 1 | 2 | 3;
-  /** standaard inzetvoorstel */ inzet: [Rol, number][];
+  /** standaard inzetvoorstel */ inzet: [Nodigrol, number][];
   /** hier hoeft geen eenheid heen, je belt een instantie */ bel?: boolean;
 }
 export const SOORTEN = {
@@ -185,8 +187,8 @@ export const SOORTEN = {
   inbraakna: { naam: 'Inbraak, dader weg', dienst: 'po', prio: 3, inzet: [['NH', 1]] },
   kabel: { naam: 'Leiding geraakt', dienst: 'br', prio: 1, inzet: [['TS', 1]] },
   gewonddier: { naam: 'Gewond dier', dienst: 'po', prio: 3, inzet: [], bel: true },
-  wegdek: { naam: 'Weg kapot of glad', dienst: 'po', prio: 2, inzet: [], bel: true },
-  snelwegschade: { naam: 'Schade langs de snelweg', dienst: 'po', prio: 2, inzet: [], bel: true },
+  wegdek: { naam: 'Weg kapot, vies of glad', dienst: 'po', prio: 2, inzet: [], bel: true },
+  snelwegschade: { naam: 'Borden of vangrail snelweg', dienst: 'po', prio: 2, inzet: [], bel: true },
   stroom: { naam: 'Stroom of gas uitgevallen', dienst: 'br', prio: 2, inzet: [], bel: true },
   pech: { naam: 'Voertuig met pech', dienst: 'po', prio: 3, inzet: [], bel: true },
   spook: {
@@ -235,6 +237,7 @@ export const SOORTEN = {
     inzet: [
       ['TS', 2],
       ['OVD', 1],
+      ['WT', 1],
     ],
   },
   vreugdevuur: {
@@ -319,18 +322,137 @@ export const SOORTEN = {
       ['NH', 2],
       ['VK', 1],
       ['HG', 1],
+      ['HEP', 1],
+    ],
+  },
+  rellen: {
+    naam: 'Rellen',
+    dienst: 'po',
+    prio: 1,
+    inzet: [
+      ['NH', 3],
+      ['ME', 1],
+      ['OVDP', 1],
+    ],
+  },
+  gewapend: {
+    naam: 'Gewapende verdachte',
+    dienst: 'po',
+    prio: 1,
+    inzet: [
+      ['NH', 2],
+      ['AT', 1],
+      ['OVDP', 1],
+    ],
+  },
+  boot: {
+    naam: 'Boot of zwemmer in nood',
+    dienst: 'br',
+    prio: 1,
+    inzet: [
+      ['RB', 1],
+      ['TS', 1],
+      ['AMB', 1],
     ],
   },
   groep: { naam: 'Groep keert zich tegen hulpdiensten', dienst: 'po', prio: 1, inzet: [['NH', 3]] },
+  // Voor bijzondere voertuigen, zie `BIJZSOORT`.
+  bedolven: {
+    naam: 'Persoon bedolven of klem',
+    dienst: 'br',
+    prio: 1,
+    inzet: [
+      ['ST', 1],
+      ['TS', 1],
+      ['AMB', 1],
+    ],
+  },
+  instorting: {
+    naam: 'Gebouw ingestort',
+    dienst: 'br',
+    prio: 1,
+    inzet: [
+      ['ST', 1],
+      ['US', 1],
+      ['TS', 1],
+      ['AMB', 1],
+      ['OVD', 1],
+    ],
+  },
+  berging: {
+    naam: 'Bergen op de snelweg',
+    dienst: 'po',
+    prio: 2,
+    inzet: [
+      ['RW', 1],
+      ['BG', 1],
+    ],
+  },
+  zwaarberg: {
+    naam: 'Vrachtwagen of bus bergen',
+    dienst: 'po',
+    prio: 1,
+    inzet: [
+      ['RW', 1],
+      ['ZB', 1],
+      ['VK', 1],
+    ],
+  },
+  strandhulp: { naam: 'Redding aan de kust', dienst: 'br', prio: 1, inzet: [['RD', 1]] },
+  opwater: { naam: 'In nood op open water', dienst: 'br', prio: 1, inzet: [['ZE', 1]] },
+  explosief: {
+    naam: 'Explosief gevonden',
+    dienst: 'po',
+    prio: 2,
+    inzet: [
+      ['NH', 1],
+      ['EO', 1],
+    ],
+  },
+  duikbom: { naam: 'Explosief onder water', dienst: 'po', prio: 3, inzet: [['ED', 1]] },
+  // Voor de marechaussee, zie `kmarHier`.
+  kmgrens: { naam: 'Grenscontrole', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmpapier: { naam: 'Valse of gestolen papieren', dienst: 'po', prio: 3, inzet: [['KM', 1]] },
+  kmsmokkel: { naam: 'Smokkel', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmmensen: { naam: 'Mensensmokkel', dienst: 'po', prio: 1, inzet: [['KM', 2]] },
+  kmlucht: { naam: 'Incident op een luchthaven', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmbagage: { naam: 'Onbeheerde bagage', dienst: 'po', prio: 1, inzet: [['KM', 1]] },
+  kmdefensie: { naam: 'Incident bij defensie', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmbewaking: { naam: 'Incident bij een bewaakt gebouw', dienst: 'po', prio: 1, inzet: [['KM', 1]] },
+  kmreis: { naam: 'Incident in een station of haven', dienst: 'po', prio: 2, inzet: [['KM', 1]] },
+  kmbijstand: { naam: 'Bijstand aan de politie', dienst: 'po', prio: 2, inzet: [['KM', 2]] },
 } satisfies Record<string, Soort>;
 export type SoortId = keyof typeof SOORTEN;
 export const SOORTLIJST = Object.keys(SOORTEN) as SoortId[];
-export type Inzet = Partial<Record<SoortId, [Rol, number][]>>;
+/** Is er in dit gebied een kazerne van de marechaussee? */
+export const kmarHier = (): boolean => plekken().some((p) => p.kmar);
+export const isKmsoort = (k: SoortId): boolean => k.startsWith('km');
+/** Soorten voor de marechaussee staan alleen op het scherm bij wie een kazerne heeft. Voor ander bijzonder werk is een voertuig nodig. */
+export const soortHier = (k: SoortId): boolean =>
+  isKmsoort(k)
+    ? kmarHier()
+    : !BIJZSOORT[k] || vloot().some((v) => heeftRol(v, BIJZSOORT[k]!) || bakDoet(v, BIJZSOORT[k]!));
+/** Deze soorten staan er alleen bij wie een voertuig heeft dat dit werk doet. */
+const BIJZSOORT: Partial<Record<SoortId, Nodigrol[]>> = {
+  bedolven: ['ST'],
+  instorting: ['US', 'ST'],
+  berging: ['RW', 'BG'],
+  zwaarberg: ['ZB'],
+  strandhulp: ['RD'],
+  opwater: ['ZE'],
+  explosief: ['EO'],
+  duikbom: ['ED'],
+};
+const bakDoet = (v: Vast, l: Nodigrol[]): boolean =>
+  !!v.bakken?.some((b) => heeftRol({ rol: UITVOERING[b].rol, type: b }, l));
+export type Inzet = Partial<Record<SoortId, [Nodigrol, number][]>>;
 /** Een eigen meldkamer kan het inzetvoorstel per soort aanpassen. */
 let eigen: Inzet = {};
 export const zetInzet = (x: Inzet | undefined): void => {
   eigen = x ?? {};
 };
+/** Maakte de speler zelf een voorstel voor deze soort? */
+export const heeftInzet = (id: SoortId): boolean => !!eigen[id];
 export const soort = (id: SoortId): Soort => (eigen[id] ? { ...SOORTEN[id], inzet: eigen[id] } : SOORTEN[id]);
 
 export type Gemoed = 'paniek' | 'bang' | 'boos' | 'kalm' | 'fluister' | 'verward' | 'gehaast';
@@ -343,11 +465,16 @@ export interface Erger {
   /** nieuwe prioriteit, als er meer haast bij is */ prio?: 1 | 2;
   /** wat de beller zegt als er te lang niemand komt; dan wordt het al erger voordat er iemand is */ beller?: string;
   /** de patiënt gaat achteruit: dit heeft hij dan */ slechter?: string;
+  /** zo ver moet er dan overlegd worden; de eenheid vraagt erom */ grip?: Griptrap;
+  /** de omgeving moet een NL-Alert krijgen, met dit advies */ alert?: Alertadvies;
 }
+export type Griptrap = 1 | 2 | 3;
+/** Wat mensen in de buurt moeten doen; de teksten staan in `omgeving.ts`. */
+export type Alertadvies = 'rook' | 'weg' | 'water' | 'binnen' | 'eten';
 /** Omstandigheden waarin een melding vaker voorkomt. Zonder dat weer komt hij niet. */
 export type Weertype = 'storm' | 'regen' | 'glad' | 'mist' | 'droog';
 export interface Nodig {
-  rol: Rol[];
+  rol: Nodigrol[];
   n: number;
 }
 export interface Waar {
@@ -390,6 +517,7 @@ export interface Melding {
   slecht: string;
   dubbel?: { naam: string; stem: 'v' | 'm'; opening: string; antw: Record<string, string> };
   /** geen inzet nodig, wel de juiste verwijzing */ geen?: 'verwijs' | 'huisarts';
+  /** per ongeluk gebeld: navragen of alles goed is, is genoeg */ vergist?: boolean;
   /** de zorglijn is voor artsen en ziekenhuizen, de politielijn voor cellen en handhavers, oms is een brandmelder die zelf belt */ lijn?:
     'zorg' | 'oms' | 'politie';
   /** een verdachte van hier naar daar brengen */ cel?: { van: Celplek; naar: Celplek };
@@ -413,13 +541,19 @@ export interface Melding {
   };
   /** van dit uur tot dat uur, en van deze maand tot en met die; zie ook `wanneer.ts` */ uur?: [number, number];
   maand?: [number, number];
+  /** komt alleen een tijd na een incident van deze soort, op dezelfde plek */ na?: SoortId[];
   /** kan erger worden, in een of meer stappen */ erger?: Erger[];
   /** hier kunnen buurtbewoners helpen met een AED */ aed?: boolean;
   /** Burgernet kan hier een tip opleveren */ tip?: boolean;
   /** op dit soort plekken gebeurt het; is die er niet, dan op een gewone straat */ terrein?: 'snelweg' | Aard;
   /** maakt het de speler moeilijk; komt alleen bij het hoogste niveau */ lastig?: Lastig;
 }
-const n = (rol: Rol | Rol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
+/** Is deze melding voor de marechaussee? */
+export const isKm = (m: Melding): boolean => m.nodig.some((x) => x.rol.includes('KM'));
+/** Een taak die alleen een bijzonder voertuig doet. */
+export const isBijztaak = (r: Nodigrol): boolean => isExtra(r) && r !== 'KM';
+export const isBijz = (m: Melding): boolean => m.nodig.some((x) => x.rol.some(isBijztaak));
+const n = (rol: Nodigrol | Nodigrol[], aantal = 1): Nodig => ({ rol: Array.isArray(rol) ? rol : [rol], n: aantal });
 
 export const MELDINGEN: Melding[] = [
   {
@@ -2357,7 +2491,7 @@ export const MELDINGEN: Melding[] = [
 for (const m of MELDINGEN) if (ERGERBIJ[m.id]) m.erger = ERGERBIJ[m.id];
 /** De meldingen die bij het spel horen. `MELDINGEN` is wat er nu geldt, met wat het beheer maakte of veranderde. */
 export const VASTE: readonly Melding[] = [...MELDINGEN];
-let OP_ID = new Map([...MELDINGEN, VERVOLG, JACHT].map((m) => [m.id, m]));
+let OP_ID = new Map([...MELDINGEN, VERVOLG, ZELF, GEPLAND, OVERBRENG, REVALIDATIE, JACHT].map((m) => [m.id, m]));
 /** Zet eigen en aangepaste meldingen erbij. Roep dit alleen aan via `gebruikEigen()`. */
 export function zetMeldingen(l: Melding[]): void {
   const bij = new Map(l.map((m) => [m.id, m]));
@@ -2367,11 +2501,16 @@ export function zetMeldingen(l: Melding[]): void {
     ...VASTE.map((m) => bij.get(m.id) ?? m),
     ...l.filter((m) => !VASTE.some((v) => v.id === m.id)),
   );
-  OP_ID = new Map([...MELDINGEN, VERVOLG, JACHT].map((m) => [m.id, m]));
+  OP_ID = new Map([...MELDINGEN, VERVOLG, ZELF, GEPLAND, OVERBRENG, REVALIDATIE, JACHT].map((m) => [m.id, m]));
 }
+/** Wat de beheerder zelf mag sturen. Een achtervolging begint niet met een beller en staat daarom niet tussen de gewone meldingen. */
+export const stuurbaar = (): Melding[] => [...MELDINGEN, JACHT];
 export const vindMelding = (id: string): Melding | undefined => OP_ID.get(id);
 /** De vaste melding waar deze op lijkt. */
 export const wortel = (m: Pick<Melding, 'id' | 'van'>): string => m.van ?? m.id;
+/** Helpt Burgernet hier? Bij een vermiste altijd: dan zoekt de hele buurt mee. */
+export const burgertip = (m: Pick<Melding, 'tip' | 'soort'>): boolean =>
+  !!m.tip || ['vermist', 'kindkwijt', 'zoekbos'].includes(m.soort[0]);
 export const wortelSoort = (m: Pick<Melding, 'id' | 'van' | 'soort'>): SoortId =>
   m.van ? (VASTE.find((v) => v.id === m.van)?.soort[0] ?? m.soort[0]) : m.soort[0];
 export const melding = (id: string): Melding => {
@@ -2407,8 +2546,15 @@ export function vul(tekst: string, w: Waar, naam = w.naam): string {
       })[k] ?? '',
   );
 }
+/** Deze soorten lijken zo op elkaar dat allebei goed is als het langs de snelweg gebeurt. */
+const WEGSCHADE = ['wegdek', 'snelwegschade'];
+export const soortGoed = (m: Melding, x: SoortId): boolean =>
+  m.soort.includes(x) || (m.terrein === 'snelweg' && WEGSCHADE.includes(x) && WEGSCHADE.includes(m.soort[0]));
 /** Wat je zeker moet vragen. Heeft iemand geen spoed, dan rijdt er niemand en doen het adres en de dader er niet toe. */
 export function sleutelVan(m: Melding): string[] {
+  // Op de snelweg is de hectometerpaal het adres. Wie die vraagt, weet waar het is.
+  if (m.terrein === 'snelweg' && m.antw.paal)
+    return [...new Set([...m.sleutel.filter((x) => x !== 'adres' && x !== 'plaats'), 'paal'])];
   if (!m.geen || m.lastig) return m.sleutel;
   const l = m.sleutel.filter((x) => !['adres', 'plaats', 'dader', 'aantal'].includes(x));
   return l.length ? l : ['gebeurd'];
@@ -2512,7 +2658,9 @@ export const WAREN = 400,
   VERS = 40;
 /** Plek, nummer en beller bij een nummer. De eerste twee zijn vast, daarna volgen plaatsen uit het gebied. Zelfde nummer, zelfde uitkomst, ook op de server. */
 export function waarVan(m: Melding, w: number): Waar {
-  if (vastePlek(m, w)) return m.waar[w];
+  // Op een straat klopt een melding op het water niet, dus daar geldt een vast adres nooit.
+  const kust = m.terrein === 'strand' || m.terrein === 'zee';
+  if (!kust && vastePlek(m, w)) return m.waar[w];
   const basis = m.waar[w % m.waar.length],
     k = [...m.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0,
     zh = ziekenhuizen(),
@@ -2533,7 +2681,7 @@ export function waarVan(m: Melding, w: number): Waar {
     };
   }
   const ritUit = !!m.rit && m.id !== 'opname' && m.id !== 'dialyse' && zh.length > 0,
-    buitenLijst = w >= VERS && m.terrein && m.terrein !== 'snelweg' ? buiten(m.terrein) : [],
+    buitenLijst = (w >= VERS || kust) && m.terrein && m.terrein !== 'snelweg' ? buiten(m.terrein) : [],
     lijst = ritUit
       ? zh
       : buitenLijst.length

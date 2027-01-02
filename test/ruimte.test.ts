@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Dienst, Rol } from '../src/spel/eenheden';
 import { gebruik, STANDAARD, type Kamer } from '../src/spel/kamer';
+import { groepVan } from '../src/spel/groep';
+import { KMKAMER } from '../src/spel/kmproef';
 import { melding, MELDINGEN } from '../src/spel/meldingen';
 import { schat, type Routes } from '../src/spel/route';
-import { allesVol, dienstenVan, doe, nieuwSpel, ruimte, stap, werk, type Spel } from '../src/spel/sim';
+import { allesVol, dienstenVan, doe, nieuwSpel, ruimte, stap, wachtrij, werk, type Spel } from '../src/spel/sim';
+import { rijVol } from '../src/spel/sim/ruimte';
 
 /** Je krijgt per dienst hooguit één melding meer dan je voertuigen hebt. */
 vi.setConfig({ testTimeout: 60_000 });
@@ -64,6 +67,19 @@ describe('niet meer meldingen dan je aankunt', () => {
     // Een tweede beller over hetzelfde voorval telt niet dubbel. Ook met bellers voor wie niemand hoeft te rijden, blijft het te overzien.
     expect(samen).toBeLessThanOrEqual(18);
   });
+  it('telt een melding voor meer voertuigen ook voor zoveel mee, maar nooit voor meer dan je zelf hebt', () => {
+    const groot = MELDINGEN.find((m) => m.nodig.some((x) => x.rol[0] === 'TS' && x.n === 2) && !m.later)!;
+    for (const [heb, telt] of [
+      [5, 2],
+      [1, 1],
+    ]) {
+      const s = dienst(korps(3, heb, 2), 3);
+      expect(werk(s).br.nu).toBe(0);
+      s.zaken.proef = { ...s.zaken.proef, id: 'proef', m: groot.id, extern: {} } as Spel['zaken'][string];
+      s.gesprekken.push({ id: 'gp', zaak: 'proef', status: 'belt', begon: s.tijd } as Spel['gesprekken'][number]);
+      expect(werk(s).br.nu).toBe(telt);
+    }
+  });
   it('is er weer ruimte, dan komt er vanzelf een nieuwe melding', () => {
     const s = dienst(korps(1, 1, 1), 5);
     for (let t = 0; t < 5400; t++) {
@@ -121,5 +137,90 @@ describe('niet meer meldingen dan je aankunt', () => {
     for (let n = 0; n < 5; n++) doe(s, { d: 'extra', m: 'hart', w: n }, R);
     expect(Object.keys(s.zaken)).toHaveLength(5);
     expect(werk(s).am.nu).toBeGreaterThan(werk(s).am.max);
+  });
+});
+
+describe('de rij aan de telefoon', () => {
+  // Wie nog eens belt over hetzelfde, telt hier niet mee: die komt altijd door.
+  const telop = (s: Spel): number => {
+    let top = 0;
+    for (let t = 0; t < 1800; t++) {
+      stap(s, 1, R);
+      top = Math.max(
+        top,
+        new Set(
+          s.gesprekken.filter((g, i) => g.status === 'belt' && s.gesprekken.findIndex((q) => q.zaak === g.zaak) === i),
+        ).size,
+      );
+    }
+    return top;
+  };
+  it('ook met een groot korps op 8x wachten er hooguit zes bellers voor één speler', () => {
+    const top = telop(dienst(korps(40, 15, 20), 3));
+    expect(top).toBeGreaterThan(3);
+    expect(top).toBeLessThanOrEqual(6);
+  });
+  it('nemen twee spelers op, dan mogen het er twee keer zoveel zijn', () => {
+    const s = dienst(korps(40, 15, 20), 3);
+    s.plekken = {
+      '1': { naam: 'A', rol: 'Aanname', taken: ['bel'], leider: true },
+      '2': { naam: 'B', rol: 'Aanname', taken: ['bel'] },
+      '3': { naam: 'C', rol: 'Alle uitgiftes', taken: ['po', 'km', 'br', 'am'] },
+    } as Spel['plekken'];
+    const top = telop(s);
+    expect(top).toBeGreaterThan(6);
+    expect(top).toBeLessThanOrEqual(12);
+  });
+});
+describe('wie telt voor de drukte', () => {
+  it('telt alleen voertuigen die een melding zelf aankunnen, en de marechaussee apart', () => {
+    expect(werk(dienst(korps(3, 2, 2, ['HG', 'HW', 'HV', 'WO', 'OVD']), 1))).toMatchObject({
+      po: { max: 4 },
+      br: { max: 3 },
+      am: { max: 3 },
+      km: { max: 1 },
+    });
+    const w = werk(dienst(KMKAMER, 1)),
+      km = KMKAMER.eenheden.filter((e) => groepVan(e) === 'km' && !['OVDP', 'HG'].includes(e.rol)).length;
+    expect(w.km.max).toBe(km + 1);
+    expect(dienstenVan(melding('kmscooter'))).toEqual(['km']);
+  });
+});
+
+describe('de rij aan de telefoon', () => {
+  const beller = (s: Spel, id: string, lijn: '112' | 'politie', wacht: number): void => {
+    s.gesprekken.push({ id, zaak: 'x', lijn, status: 'belt', begon: s.tijd - wacht } as Spel['gesprekken'][number]);
+  };
+  it('laat 112 voorgaan, maar niet op iemand die al lang wacht', () => {
+    const s = dienst(korps(3, 2, 2), 3);
+    s.gesprekken = [];
+    beller(s, 'rustig', 'politie', 20);
+    beller(s, 'spoed', '112', 5);
+    expect(wachtrij(s).map((g) => g.id)).toEqual(['spoed', 'rustig']);
+    s.gesprekken[0].begon = s.tijd - 80;
+    expect(wachtrij(s).map((g) => g.id)).toEqual(['rustig', 'spoed']);
+  });
+  it('zet geen nieuwe beller in de rij als er al iemand lang wacht', () => {
+    const s = dienst(korps(3, 2, 2), 3);
+    s.gesprekken = [];
+    beller(s, 'a', '112', 20);
+    beller(s, 'b', '112', 5);
+    expect(rijVol(s)).toBe(false);
+    s.gesprekken[0].begon = s.tijd - 80;
+    expect(rijVol(s)).toBe(true);
+  });
+  it('geeft op hoge snelheid niet steeds dezelfde melding', () => {
+    const s = dienst(korps(28, 12, 22), 7),
+      l: string[] = [];
+    let was = new Set<string>();
+    for (let t = 0; t < 900; t++) {
+      stap(s, 1, R);
+      for (const z of Object.values(s.zaken)) if (!was.has(z.id)) l.push(z.m);
+      was = new Set(Object.keys(s.zaken));
+      neemAlles(s);
+    }
+    const los = l.filter((m) => m !== 'achtervolging');
+    expect(los.length).toBeGreaterThan(20);
+    expect(new Set(los).size).toBe(los.length);
   });
 });
