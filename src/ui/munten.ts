@@ -16,12 +16,12 @@ import {
 import { regels } from '../spel/regels';
 import { acc, haalAccount, uitgezet, vraag } from './account';
 import { ic } from './icons';
-import { kassaOpen, kassavenster, openKassa } from './kassa';
+import { betaalNa, kassaOpen, kassavenster, opBeurs, openKassa } from './kassa';
 import { venster, ververs } from './staat';
 
 /** Je credits: hoeveel je hebt, wat je ervoor kunt krijgen en waar ze bleven. In de code heten ze munten. */
 const PAD = '/api/account/munten',
-  f = { b: null as Beurs | null, op: 0, goed: '', log: false, keus: '', proef: false };
+  f = { b: null as Beurs | null, op: 0, goed: '', log: false, keus: '', proef: false, stripe: false };
 /** De credits, als ze aanstaan. */
 export const credits = (): Muntregels | null => {
   const r = heleMunten(regels().munten);
@@ -31,9 +31,13 @@ async function haal(): Promise<void> {
   if (performance.now() - f.op < 60_000 && f.op) return;
   f.op = performance.now();
   try {
-    const { proef, ...b } = await vraag<Beurs & { proef?: boolean }>(PAD);
+    const { proef, stripe, wacht, ...b } = await vraag<Beurs & { proef?: boolean; stripe?: boolean; wacht?: boolean }>(
+      PAD,
+    );
     f.b = b;
     f.proef = !!proef;
+    f.stripe = !!stripe;
+    if (wacht) void betaalNa();
   } catch (e) {
     uitgezet(e);
   }
@@ -43,6 +47,10 @@ async function haal(): Promise<void> {
 export const muntenOud = (): void => {
   f.op = 0;
 };
+
+opBeurs((b) => {
+  f.b = b;
+});
 
 /* ---------- Betalen ---------- */
 interface Betaling {
@@ -152,14 +160,14 @@ export function bestelvak(): TemplateResult | typeof nothing {
   if (!l.length) return nothing;
   const b = l.find((x) => x.id === f.keus) ?? l[Math.min(1, l.length - 1)],
     proef = f.proef && !!r.veld.proefAan;
-  return html`<section class="vak los2 bestelvak"><h2>${l.some((x) => x.dagen) ? 'Credits en premium' : 'Credits'} bestellen</h2><p class="in2">${proef ? 'Dit is de testsite. Je speelt het betalen na, er gaat geen echt geld af.' : 'Kies wat je wilt bestellen.'}</p><div class="pakketten" role="radiogroup" aria-label="Pakket">${l.map(
+  return html`<section class="vak los2 bestelvak"><h2>${l.some((x) => x.dagen) ? 'Credits en premium' : 'Credits'} bestellen</h2><p class="in2">${proef ? (f.stripe ? 'Dit is de testsite. Je betaalt met nepgeld op de pagina van Stripe.' : 'Dit is de testsite. Je speelt het betalen na, er gaat geen echt geld af.') : 'Kies wat je wilt bestellen.'}</p><div class="pakketten" role="radiogroup" aria-label="Pakket">${l.map(
     (x, i) =>
       html`<button role="radio" aria-checked=${x === b} @click=${() => {
         f.keus = x.id;
         ververs();
       }}><span class="pakketteken">${x.dagen ? ic.ster : ic.credit}</span><span><b>${x.naam}</b>${x.munten && voordeel(r.pakket, i) ? html`<small>${voordeel(r.pakket, i)}% extra</small>` : nothing}</span><em>${prijsTekst(x.cent)}</em></button>`,
   )}</div><div class="in2 bestel"><button class="knop groen groot" ?disabled=${!proef} @click=${() => {
-    openKassa(b, (x) => (f.b = x));
+    openKassa(b, f.stripe);
   }}>Bestel ${b.dagen ? 'premium' : b.naam} voor ${prijsTekst(b.cent)}</button>${proef ? nothing : html`<p>Bestellen kan nog niet. Je kunt hier vast zien wat het gaat kosten.</p>`}</div></section>`;
 }
 /** Nul is iets dat geen credits kostte, zoals premium voor geld. */

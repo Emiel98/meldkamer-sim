@@ -304,6 +304,44 @@ export const bestellijst = (r: Muntregels, premiumAan: boolean): Bestelling[] =>
             ]
           : []),
       ];
+const ALPREMIUM = 'Je hebt al premium zonder einddatum.';
+/** Mag deze speler dit voor geld bestellen? Dezelfde regels voor de nagespeelde betaling en voor Stripe. */
+export function bestelbaar(
+  r: Muntregels,
+  id: string,
+  cent: number,
+  premium: Premium | undefined,
+  premiumAan: boolean,
+  nu: number,
+): Bestelling | { fout: string } {
+  if (!r.veld.proefAan) return { fout: 'Proefbetalen kan hier niet.' };
+  const b = bestellijst(r, premiumAan).find((q) => q.id === id);
+  if (!b) return { fout: 'Dit is nu niet te koop.' };
+  if (b.cent !== cent) return { fout: `De prijs is veranderd. Het kost nu ${prijsTekst(b.cent)}.` };
+  return b.dagen && !metPremium(premium, b.dagen, nu) ? { fout: ALPREMIUM } : b;
+}
+/** Geeft de speler wat is betaald. Met hetzelfde kenmerk verandert er niets, zodat een betaling nooit twee keer telt. */
+export function lever(
+  x: { beurs: Beurs; premium?: Premium },
+  b: Bestelling,
+  nu: number,
+  ref: string,
+): { beurs: Beurs; premium?: Premium; wat: string } | { fout: string } {
+  if (x.beurs.log.some((q) => q.ref === ref)) return { ...x, wat: b.naam };
+  const wat = `Proefbetaling van ${prijsTekst(b.cent)}: ${b.dagen ? b.naam : 'pakket credits'}`;
+  if (b.munten) {
+    const beurs = schrijf(x.beurs, b.munten, wat, nu, ref);
+    return 'fout' in beurs ? beurs : { ...x, beurs, wat: b.naam };
+  }
+  // Wie intussen premium zonder einddatum kreeg, houdt dat.
+  const premium = metPremium(x.premium, b.dagen!, nu) ?? x.premium;
+  // Er gaan geen credits om, maar het staat wel in het overzicht.
+  return {
+    beurs: { ...x.beurs, log: [{ t: nu, b: 0, wat, ref }, ...x.beurs.log].slice(0, MAXLOG) },
+    ...(premium ? { premium } : {}),
+    wat: b.naam,
+  };
+}
 /**
  * Doet alsof er is betaald, om het bestellen te kunnen proberen. `test` komt van de server en is alleen op de testsite waar.
  * Dit is geen betaaldienst: er gaat geen geld om, en met `BETAALDIENST` heeft het niets te maken.
@@ -318,24 +356,10 @@ export function proefKoop(
   nu: number,
   ref: string,
 ): { beurs: Beurs; premium?: Premium; wat: string } | { fout: string } {
-  if (!test || !r.veld.proefAan) return { fout: 'Proefbetalen kan hier niet.' };
-  const b = bestellijst(r, premiumAan).find((q) => q.id === id);
-  if (!b) return { fout: 'Dit is nu niet te koop.' };
-  if (x.beurs.log.some((q) => q.ref === ref)) return { ...x, wat: b.naam };
-  if (b.cent !== cent) return { fout: `De prijs is veranderd. Het kost nu ${prijsTekst(b.cent)}.` };
-  const wat = `Proefbetaling van ${prijsTekst(cent)}: ${b.dagen ? b.naam : 'pakket credits'}`;
-  if (b.munten) {
-    const beurs = schrijf(x.beurs, b.munten, wat, nu, ref);
-    return 'fout' in beurs ? beurs : { ...x, beurs, wat: b.naam };
-  }
-  const premium = metPremium(x.premium, b.dagen!, nu);
-  if (!premium) return { fout: 'Je hebt al premium zonder einddatum.' };
-  // Er gaan geen credits om, maar het staat wel in het overzicht. Zo telt dezelfde betaling ook nooit twee keer.
-  return {
-    beurs: { ...x.beurs, log: [{ t: nu, b: 0, wat, ref }, ...x.beurs.log].slice(0, MAXLOG) },
-    premium,
-    wat: b.naam,
-  };
+  if (!test) return { fout: 'Proefbetalen kan hier niet.' };
+  if (x.beurs.log.some((q) => q.ref === ref)) return { ...x, wat: '' };
+  const b = bestelbaar(r, id, cent, x.premium, premiumAan, nu);
+  return 'fout' in b ? b : lever(x, b, nu, ref);
 }
 export interface Koop {
   beurs: Beurs;

@@ -47,6 +47,8 @@ import {
   koop,
   LEGEBEURS,
   munten,
+  bestelbaar,
+  lever,
   proefKoop,
   schrijf,
   type ArtikelId,
@@ -87,6 +89,7 @@ import {
   type Vriendbeeld,
   type Vriendenlijst,
 } from '../spel/vrienden';
+import { kijkBetaling, maakBetaling, stripeSleutel, type Betaalstand, type Betaling, type StripeEnv } from './stripe';
 import { praatErbij, praatPad, telNieuw, type Praat, type Praatregel } from '../spel/vriendchat';
 import type { Rol } from '../spel/eenheden';
 import { basisRollen, type Uitvoering } from '../spel/uitvoering';
@@ -1200,6 +1203,90 @@ export class Speler extends DurableObject<AccountEnv> {
     await this.ctx.storage.put({ munten: r.beurs, ...(r.premium ? { mens: { ...m, premium: r.premium } } : {}) });
     return { b: this.toon(r.beurs), wat: r.wat, premium: r.premium ?? null };
   }
+  /* Betalen bij Stripe, alleen op de testsite. Wat openstaat, blijft bewaard tot Stripe zegt dat het betaald of verlopen is. */
+  private betalingen = async (): Promise<Betaling[]> => (await this.ctx.storage.get<Betaling[]>('betaling')) ?? [];
+  async wachtBetaling(): Promise<boolean> {
+    return (await this.betalingen()).length > 0;
+  }
+  /** Maakt een betaalpagina bij Stripe en geeft het adres ervan. */
+  async bestel(
+    token: string,
+    id: string,
+    cent: number,
+    ref: string,
+    terug: string,
+    regels: string,
+  ): Promise<{ url: string } | Nee> {
+    const sleutel = stripeSleutel(this.env);
+    if (!sleutel) return nee('Betalen kan hier niet.', 404);
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    const l = await this.betalingen(),
+      al = l.find((x) => x.ref === ref);
+    if (al) return { url: al.url };
+    if (l.length >= MAXOPEN) return nee('Je hebt te veel bestellingen open. Probeer het over een half uur.', 429);
+    metRegels(regels);
+    const nu = Date.now(),
+      b = bestelbaar(heleMunten(regelsNu().munten), id, cent, m.premium, !!regelsNu().premium?.aan, nu);
+    if ('fout' in b) return nee(b.fout, 400);
+    try {
+      const s = await maakBetaling(sleutel, b, ref, terug, nu);
+      const nog = (await this.betalingen()).filter((x) => x.ref !== ref);
+      await this.ctx.storage.put('betaling', [...nog, { ref, ...s, b, t: nu }]);
+      return { url: s.url };
+    } catch (e) {
+      console.error('betaling', e instanceof Error ? e.message : 'mislukt');
+      return nee('De betaaldienst antwoordt nu niet. Er is niets betaald.', 502);
+    }
+  }
+  /** Vraagt bij Stripe na wat er is betaald, en levert dat. Saldo, premium en lijst gaan in één keer weg. */
+  async betaald(
+    token: string,
+  ): Promise<{ b: Beurs; klaar: string[]; open: number; premium: Premium | null; nieuw: boolean } | Nee> {
+    const m = await this.binnen(token);
+    if ('fout' in m) return m;
+    const sleutel = stripeSleutel(this.env),
+      l = sleutel ? await this.betalingen() : [];
+    const stand = new Map<string, Betaalstand>();
+    await Promise.all(
+      l.map(async (x) => {
+        try {
+          const s = await kijkBetaling(sleutel!, x);
+          stand.set(x.ref, s === 'open' && Date.now() - x.t > MAXWACHT ? 'weg' : s);
+        } catch {
+          stand.set(x.ref, 'open');
+        }
+      }),
+    );
+    // Tijdens het vragen kan er iets zijn veranderd. Lees daarom alles opnieuw, vlak voor het bewaren.
+    const mens = await this.mens(),
+      nog = await this.betalingen(),
+      oud = await this.beurs();
+    if (!mens) return nee('Je bent niet ingelogd.', 401);
+    let x: { beurs: Beurs; premium?: Premium } = { beurs: oud, ...(mens.premium ? { premium: mens.premium } : {}) };
+    const klaar: string[] = [],
+      over: Betaling[] = [];
+    let nieuw = false;
+    for (const q of nog) {
+      const s = stand.get(q.ref) ?? 'open';
+      if (s === 'weg') continue;
+      const r = s === 'betaald' ? lever(x, q.b, Date.now(), q.ref) : null;
+      if (!r || 'fout' in r) {
+        over.push(q);
+        continue;
+      }
+      x = { beurs: r.beurs, ...(r.premium ? { premium: r.premium } : {}) };
+      klaar.push(r.wat);
+      if (q.b.dagen) nieuw = true;
+    }
+    if (over.length !== nog.length)
+      await this.ctx.storage.put({
+        munten: x.beurs,
+        betaling: over,
+        ...(nieuw && x.premium ? { mens: { ...mens, premium: x.premium } } : {}),
+      });
+    return { b: this.toon(x.beurs), klaar, open: over.length, premium: x.premium ?? null, nieuw };
+  }
   async beheerBeurs(): Promise<Beurs> {
     return this.toon(await this.beurs());
   }
@@ -1337,12 +1424,14 @@ export class Speler extends DurableObject<AccountEnv> {
   }
 }
 
-export interface AccountEnv extends StratenEnv {
-  /** alleen `test` op de testsite */ OMGEVING?: string;
+/** Zoveel bestellingen kunnen er tegelijk openstaan, en zo lang wachten we op een bank. */
+const MAXOPEN = 8,
+  MAXWACHT = 14 * 86400_000;
+export interface AccountEnv extends StratenEnv, StripeEnv {
   SPELER: DurableObjectNamespace<Speler>;
   ZAAL: DurableObjectNamespace<Zaal>;
 }
-type Mag = (soort: 'nieuw' | 'inlog' | 'straten' | 'vriend' | 'praat' | 'team') => () => Promise<boolean>;
+type Mag = (soort: 'nieuw' | 'inlog' | 'straten' | 'vriend' | 'praat' | 'team' | 'betaal') => () => Promise<boolean>;
 const json = (d: unknown, status = 200, extra: Record<string, string> = {}): Response =>
   Response.json(d, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } });
 const koek = (naam: string, token: string, duur = DUUR, soort = KOEK): Record<string, string> => ({
@@ -1528,7 +1617,10 @@ export async function accountApi(
   if (req.method === 'GET' && pad === '/api/account/munten') {
     if (!k) return json({ fout: 'Je bent niet ingelogd.' }, 401);
     const r = await speler(k.naam).munten(k.token, await haalRegels(env));
-    return 'fout' in r ? uit(r) : json({ ...r.b, ...(env.OMGEVING === 'test' ? { proef: true } : {}) });
+    if ('fout' in r) return uit(r);
+    if (env.OMGEVING !== 'test') return json(r.b);
+    const stripe = !!stripeSleutel(env);
+    return json({ ...r.b, proef: true, stripe, wacht: stripe && (await speler(k.naam).wachtBetaling()) });
   }
   if (req.method === 'GET' && pad === '/api/account/team') {
     if (!k || !(await speler(k.naam).geldig(k.token))) return json({ fout: 'Je bent niet ingelogd.' }, 401);
@@ -1687,6 +1779,22 @@ export async function accountApi(
       if ('fout' in r) return uit(r);
       if (d.id === 'premium' && r.premium) await zaal.premiumGezien(naamSleutel(k.naam), r.premium);
       return json({ ...r.b, wat: r.wat });
+    }
+    case '/api/account/bestel': {
+      if (!stripeSleutel(env)) return json({ fout: 'Betalen kan hier niet.' }, 404);
+      if (typeof d.id !== 'string' || typeof d.cent !== 'number' || !isRef(d.ref)) return json({ fout: VREEMD }, 400);
+      if (!(await mag('betaal')())) return json({ fout: 'Dat gaat te snel. Wacht even.' }, 429);
+      const terug = new URL(req.url).origin,
+        r = await speler(k.naam).bestel(k.token, d.id.slice(0, 20), d.cent, d.ref, terug, await haalRegels(env));
+      return 'fout' in r ? uit(r) : json(r);
+    }
+    case '/api/account/betaald': {
+      if (!stripeSleutel(env)) return json({ fout: 'Betalen kan hier niet.' }, 404);
+      if (!(await mag('betaal')())) return json({ fout: 'Dat gaat te snel. Wacht even.' }, 429);
+      const r = await speler(k.naam).betaald(k.token);
+      if ('fout' in r) return uit(r);
+      if (r.nieuw && r.premium) await zaal.premiumGezien(naamSleutel(k.naam), r.premium);
+      return json({ ...r.b, klaar: r.klaar, open: r.open });
     }
     case '/api/account/credits': {
       const a = d.uitgave as (Uitgave | { d: 'afrond'; sec?: unknown } | { d: 'terug' }) | null,

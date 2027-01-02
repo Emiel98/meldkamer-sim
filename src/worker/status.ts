@@ -1,9 +1,10 @@
 import { NL } from '../spel/nederland';
 import { VERBRUIK, type Controle, type Verbruik } from '../spel/status';
 import { adresbestand } from './straten';
+import { proefStripe, stripeSleutel, type StripeEnv } from './stripe';
 
 /** Kijkt of alles van buiten antwoordt. Elke controle vraagt zo weinig mogelijk op, en één die hangt houdt de rest niet tegen. */
-export interface StatusEnv {
+export interface StatusEnv extends StripeEnv {
   ASSETS: Fetcher;
   OPSLAG: KVNamespace;
   PDOK?: string;
@@ -49,7 +50,11 @@ const haal = (u: string, x: RequestInit = {}): Promise<Response> =>
   fetch(u, { ...x, headers: { ...KOP, ...x.headers }, signal: AbortSignal.timeout(8000) });
 export function controleer(env: StatusEnv): Promise<Controle[]> {
   const elst = NL.plaats.find((p) => p.naam === 'Elst') ?? NL.plaats[0];
+  const sleutel = stripeSleutel(env);
   return Promise.all([
+    ...(sleutel
+      ? [kijk('stripe', 'Betalen bij Stripe', 'Spelers kunnen geen proefbetaling doen.', () => proefStripe(sleutel))]
+      : []),
     kijk('kaart', 'Kaart', 'De kaart blijft leeg. De rest van het spel werkt.', () =>
       haal(`https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/${TEGEL}.png`),
     ),
