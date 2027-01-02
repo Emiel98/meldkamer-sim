@@ -182,13 +182,17 @@ export function weervenster(x: Spel): TemplateResult {
 }
 
 /* ---------- Wat er nieuw is ---------- */
-export const NIEUWS = '2027-01-02a';
+export const NIEUWS = '2027-01-02b';
 /** Voor spelers: vertel wat zij merken, en nooit iets over het beheer. */
 const CREDITNIEUWS: [string, string] = [
   'Credits verdienen en gebruiken',
   'Je krijgt credits voor weekopdrachten en als je korps groeit. Neem er meteen iemand met opleiding mee aan, koop een voertuig of rond een melding eerder af. Je vindt ze bij Overzicht, onder Geld.',
 ];
 export const NIEUW: [string, string][] = [
+  [
+    'Een bericht bij een nieuwe chat',
+    'Schrijft iemand in je team of in een dienst die je samen speelt, en heb je het spel niet voor je? Dan krijg je een bericht op je telefoon. Ook als iemand je vriend wil worden of ja zegt op jouw verzoek. Zet het aan bij Instellingen, onder Berichten.',
+  ],
   [
     'Verzoeken en uitnodigingen komen meteen binnen',
     'Vraagt iemand of je vrienden wilt worden, of nodigt hij je uit om mee te spelen? Dan zie je dat direct, op elk tabblad. Je hoeft het spel niet meer te verversen. Nieuwe berichten van je team zie je ook meteen.',

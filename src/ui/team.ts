@@ -5,7 +5,7 @@ import { euro as bedrag } from '../spel/korps';
 import { DIENSTNAAM, GROOT, MAXREGEL, som, type Aantal, type TeamActie, type Teambeeld } from '../spel/team';
 import { WAARTEKST } from '../spel/vrienden';
 import { acc, haalAccount, uitgezet, vraag } from './account';
-import { ACCOUNT, HOOFD, lees, schrijf, segment, st, ververs } from './staat';
+import { ACCOUNT, HOOFD, lees, schrijf, segment, st, ui, ververs } from './staat';
 import { ic } from './icons';
 
 /** Je team: het weekdoel, de grote inzet van vandaag, de chat en de ranglijst van teams. */
@@ -253,6 +253,19 @@ const onderin = (): void => {
     if (e) e.scrollTop = e.scrollHeight;
   });
 };
+/** Van een bericht op je telefoon meteen naar de chat van je team, ook tijdens een dienst. */
+export function toonTeamchat(): void {
+  f.tab = 'chat';
+  if (st.s) ui.venster = 'samen';
+  else ui.deel = 'samen';
+  void haalTeam(true).then(onderin);
+  ververs();
+  onderin();
+}
+if (HOOFD && ACCOUNT && new URLSearchParams(location.search).get('open') === 'team') {
+  history.replaceState(null, '', location.pathname);
+  toonTeamchat();
+}
 const rangtab = (r: Teambeeld): TemplateResult =>
   html`<p class="klein">Meldingen die elk team deze week afrondde.</p>${r.rang.map((t, i) => html`<div class="doerij ${t.id === r.team?.id ? 'ik' : ''}"><b class="nr">${i + 1}</b><span>${t.naam}<small>${spelers(t.leden)}</small></span><em>${t.n}</em></div>`)}${r.plaats > r.rang.length ? html`<p class="klein">Jullie staan op plaats ${r.plaats}.</p>` : nothing}`;
 

@@ -142,7 +142,8 @@ export async function bezorg(a: Abonnement, b: Bericht, v: Vapid): Promise<'ok' 
         'content-encoding': 'aes128gcm',
         'content-type': 'application/octet-stream',
         ttl: '7200',
-        urgency: 'normal',
+        // Wat iemand je stuurt, mag een slapende telefoon wakker maken.
+        urgency: /^(chat-|vriend)/.test(b.tag) ? 'high' : 'normal',
         topic: b.tag.replace(/[^\w-]/g, '').slice(0, 32),
       },
       body: await versleutel(a, JSON.stringify(b)),

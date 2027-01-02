@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { LEIDERACTIES, MAXLEDEN, type Lid, type NaarLid, type Praatje, type VanLid } from '../spel/live';
 import { keurTaken, oudeWerkplek, taakTekst, TAKEN, type Taak } from '../spel/taken';
 import { type Geheim, splits } from '../spel/geheim';
+import { chatbericht, NETWEG } from '../spel/bericht';
 import { Rem } from './veilig';
 import { naamSleutel } from '../spel/account';
 import type { Speler } from './account';
@@ -100,6 +101,21 @@ export class Sessie extends DurableObject<{
   }
   private praat(p: Omit<Praatje, 't'>): void {
     this.naarAllen({ t: 'chat', p: { ...p, t: Date.now() } });
+  }
+  /** De chat gaat ook naar de telefoon van wie niet kijkt of net wegviel. `Zaal` weet wie er kijkt. */
+  private async chatBuiten(ik: string, naam: string, tekst: string): Promise<void> {
+    const nu = Date.now(),
+      weg = [...(await this.ctx.storage.list<number>({ prefix: 'net:' })).entries()],
+      l = [
+        ...this.alle().map(([w]) => naamSleutel(this.acc(w))),
+        ...weg.filter(([, t]) => nu - t < NETWEG).map(([k]) => k.slice(4)),
+      ].filter((s) => s && s !== ik),
+      code = (await this.ctx.storage.get<string>('code')) ?? '';
+    if (l.length)
+      await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).chatBij(
+        l,
+        chatbericht(naam, tekst, `/?code=${code}`, code),
+      );
   }
   /** Wat er nog moet gebeuren in deze dienst. Medespelers krijgen dit niet, alleen wie het rekenen overneemt. */
   private geheim: Map<string, unknown> | null = null;
@@ -207,6 +223,7 @@ export class Sessie extends DurableObject<{
         sinds: Date.now(),
       };
       ws.serializeAttachment(x);
+      if (acc) await this.ctx.storage.delete(`net:${naamSleutel(acc)}`);
       await this.ctx.storage.put({ [`plek:${d.id}`]: wie, [`van:${d.id}`]: acc });
       if (this.baas(i) === d.id) i.van = x.naam;
       if (this.baas(i) === d.id && d.heeft && !this.leider(i)) i.leider = d.id;
@@ -326,7 +343,10 @@ export class Sessie extends DurableObject<{
     if (d.t === 'vol') this.vraagVol(i);
     if (d.t === 'chat') {
       const tekst = schoon(d.tekst, 240);
-      if (tekst) this.praat({ naam: x.naam, wie: x.wie, tekst });
+      if (tekst) {
+        this.praat({ naam: x.naam, wie: x.wie, tekst });
+        this.ctx.waitUntil(this.chatBuiten(naamSleutel(this.acc(ws)), x.naam, tekst));
+      }
     }
     if (d.t === 'rol') {
       // De baas kiest voor iedereen. Koos hij voor jou, dan kun je het zelf niet meer veranderen.
@@ -381,18 +401,21 @@ export class Sessie extends DurableObject<{
     const l = this.leider(i);
     if (l && this.alle().length > 1) this.stuur(l, { t: 'vol' });
   }
-  async webSocketClose(ws: WebSocket): Promise<void> {
-    await this.weg(ws);
+  async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    // 1001 is een gesloten venster, 1006 een verbroken verbinding. Wie zelf stopt of eruit is gezet, heeft een andere code.
+    await this.weg(ws, code === 1001 || code === 1006);
   }
   async webSocketError(ws: WebSocket): Promise<void> {
-    await this.weg(ws);
+    await this.weg(ws, true);
   }
-  private async weg(ws: WebSocket): Promise<void> {
+  private async weg(ws: WebSocket, viel = false): Promise<void> {
     const x = this.wie(ws);
     if (!x) return;
     ws.serializeAttachment(null);
     const i = await this.info();
     if (!i) return;
+    const acc = naamSleutel(this.acc(ws));
+    if (viel && acc) await this.ctx.storage.put(`net:${acc}`, Date.now());
     const over = this.alle();
     if (over.length) {
       this.naarAllen(this.ledenlijst(i));

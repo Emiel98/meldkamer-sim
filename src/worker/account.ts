@@ -91,7 +91,17 @@ import type { Rol } from '../spel/eenheden';
 import { basisRollen, type Uitvoering } from '../spel/uitvoering';
 import { metPosten, openbaar, regels as regelsNu, zetRegels, type BeheerActie, type Regels } from '../spel/regels';
 import { stratenVoor, type StratenEnv } from './straten';
-import { keurWil, MAXMATEN, MAXTOESTEL, WIL, type PushStand, type Wil } from '../spel/bericht';
+import {
+  keurWil,
+  MAXMATEN,
+  MAXTOESTEL,
+  telBericht,
+  WIL,
+  type Chatbericht,
+  type Dagtelling,
+  type PushStand,
+  type Wil,
+} from '../spel/bericht';
 import { bezorg, keurAbonnement, type Abonnement, type Bericht, type Vapid } from './push';
 import { keurKoppelcode } from '../spel/toets';
 import { Koppelingen, weiger } from './paneel';
@@ -180,7 +190,7 @@ interface Push {
   l: Abonnement[];
   wil: Wil;
   maten: string[];
-  dag?: { d: number; n: number };
+  dag?: Dagtelling;
   riep?: number;
 }
 export class Speler extends DurableObject<AccountEnv> {
@@ -231,12 +241,11 @@ export class Speler extends DurableObject<AccountEnv> {
 
   /* ---------- Berichten op je telefoon ---------- */
   private vapid?: Vapid;
-  private push = async (): Promise<Push> => ({
-    l: [],
-    maten: [],
-    wil: WIL,
-    ...(await this.ctx.storage.get<Push>('push')),
-  });
+  /** Een keuze die er later bij kwam, staat aan tot de speler hem zelf uitzet. */
+  private push = async (): Promise<Push> => {
+    const p = await this.ctx.storage.get<Push>('push');
+    return { l: [], maten: [], ...p, wil: { ...WIL, ...p?.wil } };
+  };
   private sleutel = async (): Promise<Vapid> =>
     (this.vapid ??= JSON.parse(await this.env.ZAAL.get(this.env.ZAAL.idFromName('zaal')).vapid()) as Vapid);
   /** Zet de wekker op de eerste opleiding, oefening of uitbreiding die klaar is. */
@@ -246,12 +255,12 @@ export class Speler extends DurableObject<AccountEnv> {
     if (t.length) await this.ctx.storage.setAlarm(Math.max(Date.now() + 1000, Math.min(...t)));
     else await this.ctx.storage.deleteAlarm();
   }
-  private async stuurBericht(b: Bericht): Promise<number> {
+  /** Met `chat` telt het bericht bij de chats. */
+  private async stuurBericht(b: Bericht, chat = ''): Promise<number> {
     const p = await this.push(),
-      d = Math.floor(Date.now() / 86_400_000),
-      n = p.dag?.d === d ? p.dag.n : 0;
-    if (!p.l.length || n >= 25) return 0;
-    await this.ctx.storage.put('push', { ...p, dag: { d, n: n + 1 } });
+      dag = telBericht(p.dag, Date.now(), chat);
+    if (!p.l.length || !dag) return 0;
+    await this.ctx.storage.put('push', { ...p, dag });
     const v = await this.sleutel(),
       u = await Promise.all(p.l.map((a) => bezorg(a, b, v)));
     if (u.includes('weg')) {
@@ -327,6 +336,12 @@ export class Speler extends DurableObject<AccountEnv> {
       n: (await this.push()).l.length,
       ...(n === undefined ? {} : { proef: n }),
     };
+  }
+  /** Iemand schreef in een chat terwijl deze speler niet keek. */
+  async chatBij(b: Chatbericht): Promise<void> {
+    const m = await this.mens();
+    if (!m || dichtNu(m) || !(await this.push()).wil.chat) return;
+    await this.stuurBericht(b, b.tag);
   }
   /** Wie samen speelt, kent elkaar. Wie uit een dienst is gezet, niet meer. */
   async kent(namen: string[], weg = false): Promise<void> {
@@ -475,6 +490,7 @@ export class Speler extends DurableObject<AccountEnv> {
       if (!kentVriend(v.uit, van.s)) return uit('stil');
       if (v.l.length >= MAXVRIENDEN) return uit('vol');
       await leg(wordtVriend(v, van));
+      await roep(`${van.naam} is nu je vriend`, 'Je verzoek is aangenomen.');
       return uit('ja');
     }
     if (wat === 'nodig') {

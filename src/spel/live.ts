@@ -42,6 +42,10 @@ export type VanSpeler =
       /** een ander leidt de dienst */ gast?: boolean;
     }
   | { t: 'stand'; p: Lap; /** jouw nummer in de dienst */ ik?: string }
+  | /** of het spel nu in beeld is; zo niet, dan komt een chat als bericht op de telefoon */ {
+      t: 'zicht';
+      aan: boolean;
+    }
   | { t: 'klaar'; dienst: Omit<Dienst, 'op' | 'naam' | 'gem'> };
 export type NaarSpeler =
   | /** een vriend nodigt je uit of wil vrienden worden */ { t: 'vriend'; van: string; wat: 'nodigt' | 'vraagt' }

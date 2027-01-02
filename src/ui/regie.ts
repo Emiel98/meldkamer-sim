@@ -79,7 +79,7 @@ import {
 import * as geluid from './geluid';
 import * as spraak from './spraak';
 import { korpsNu, laadNL, meldKorps, opBezig, opKorps, zetKorps } from './korps';
-import { Lijn } from './live';
+import { Lijn, meldtZicht } from './live';
 import { mijnGrens, topTempo } from './premium';
 import { routes, routesVoor, vraagServer } from './net';
 import { Opname } from './opname';
@@ -413,6 +413,7 @@ export function hoorVriend(d: NaarSpeler): void {
   bijVriend();
   ververs();
 }
+const zegZicht = meldtZicht(() => lijn);
 function gaLive(): void {
   lijn?.sluit();
   vorigKort = '';
@@ -420,6 +421,7 @@ function gaLive(): void {
     '/api/live',
     () => {
       lijn!.stuur({ t: 'ik', id: keur.id, naam: keur.naam || 'Centralist' });
+      zegZicht();
       kortOp = -1e9;
       vorigKort = '';
     },

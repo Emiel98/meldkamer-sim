@@ -28,6 +28,7 @@ import { magDit, type Recht } from '../spel/beheerders';
 import { rechtenVoor } from '../spel/beheerrecht';
 import type { TeamActie, Teambeeld } from '../spel/team';
 import { Teams } from './teams';
+import type { Chatbericht } from '../spel/bericht';
 import type { Speler } from './account';
 import type { Sessie } from './sessie';
 import { nieuweVapid, type Vapid } from './push';
@@ -71,9 +72,10 @@ type Bij =
       /** wanneer de speeltijd voor het laatst is geteld */ telOp?: number;
       code?: string;
       gast?: boolean;
+      /** het spel staat open, maar niet in beeld */ uitzicht?: boolean;
       /** wat deze speler het laatst hoorde over wie er kijkt */ tel?: string;
     }
-  | /** op het beginscherm: hoort alleen of er iets nieuws is */ { r: 'bel'; acc: string }
+  | /** op het beginscherm: hoort alleen of er iets nieuws is */ { r: 'bel'; acc: string; uitzicht?: boolean }
   | {
       r: 'beheer';
       kijkt: string | null;
@@ -143,7 +145,22 @@ export class Zaal extends DurableObject<ZaalEnv> {
     sein: (l) => {
       for (const s of l) this.stuurNaar(s, { t: 'team' });
     },
+    chat: (l, b) => this.ctx.waitUntil(this.chatBij(l, b)),
   });
+  /** Stuurt een bericht uit een chat naar de telefoon van wie het spel nu niet voor zich heeft. */
+  async chatBij(l: string[], b: Chatbericht): Promise<void> {
+    const kijkt = new Set(
+      [...this.spelers(), ...this.bellen()].flatMap((w) => {
+        const x = this.wie(w);
+        return (x?.r === 'speler' || x?.r === 'bel') && x.acc && !x.uitzicht ? [naamSleutel(x.acc)] : [];
+      }),
+    );
+    await Promise.allSettled(
+      [...new Set(l)]
+        .filter((s) => !kijkt.has(s))
+        .map((s) => this.env.SPELER.get(this.env.SPELER.idFromName(s)).chatBij(b)),
+    );
+  }
   async team(ik: string): Promise<Teambeeld> {
     return this.teams.beeld(ik);
   }
@@ -1071,7 +1088,6 @@ export class Zaal extends DurableObject<ZaalEnv> {
   async webSocketMessage(ws: WebSocket, ruw: string | ArrayBuffer): Promise<void> {
     if (this.rem.teVeel(ws) || typeof ruw !== 'string' || ruw.length > 600_000) return;
     const x = this.wie(ws);
-    if (x?.r === 'bel') return;
     let d: VanSpeler | VanBeheer;
     try {
       d = JSON.parse(ruw) as typeof d;
@@ -1079,6 +1095,11 @@ export class Zaal extends DurableObject<ZaalEnv> {
       return;
     }
     if (!x || !d || typeof d !== 'object') return;
+    if (x.r !== 'beheer' && d.t === 'zicht') {
+      ws.serializeAttachment({ ...x, uitzicht: d.aan === false || undefined });
+      return;
+    }
+    if (x.r === 'bel') return;
     if (x.r === 'speler') {
       const q = d as VanSpeler;
       if (q.t === 'ik' && isId(q.id)) {

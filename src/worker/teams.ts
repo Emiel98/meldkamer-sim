@@ -27,6 +27,7 @@ import {
   type Teamkeer,
   type Teamrang,
 } from '../spel/team';
+import { chatbericht, type Chatbericht } from '../spel/bericht';
 import type { Waar } from '../spel/vrienden';
 
 type Nee = { fout: string };
@@ -44,6 +45,7 @@ export class Teams {
       waar: (ik: string, l: string[]) => Promise<{ waar: Waar }[]>;
       betaal: (s: string, b: number, wat: string, tekst: string) => Promise<void>;
       /** laat wie nu speelt weten dat er iets nieuws is */ sein: (l: string[]) => void;
+      /** een bericht op de telefoon van wie nu niet kijkt */ chat: (l: string[], b: Chatbericht) => void;
     },
   ) {}
   private plus = async (): Promise<PlusRegels> => ({ ...STANDAARDPLUS, ...(await this.d.regels()).plus });
@@ -181,13 +183,16 @@ export class Teams {
       case 'uit':
         await this.haalWeg(t, ik, nu);
         break;
-      case 'zeg':
+      case 'zeg': {
+        const ander = t.leden.map((x) => x.s).filter((s) => s !== ik);
         await this.zet({
           ...t,
           chat: [...t.chat, { id: los(8), t: nu, s: ik, naam: ikke.naam, tekst: a.tekst }].slice(-MAXCHAT),
         });
-        this.d.sein(t.leden.map((x) => x.s).filter((s) => s !== ik));
+        this.d.sein(ander);
+        this.d.chat(ander, chatbericht(`${ikke.naam} in ${t.naam}`, a.tekst, '/?open=team', 'team'));
         break;
+      }
       case 'regelweg':
         await this.zet({ ...t, chat: t.chat.filter((r) => r.id !== a.id || (r.s !== ik && !baas)) });
         break;

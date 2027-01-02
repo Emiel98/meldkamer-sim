@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keurWil } from '../src/spel/bericht';
+import { chatbericht, CHATRUST, keurWil, MAXCHATDAG, MAXDAG, telBericht, type Dagtelling } from '../src/spel/bericht';
 import { bewijs, keurAbonnement, naar64, nieuweVapid, van64, versleutel } from '../src/worker/push';
 
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' } as const;
@@ -91,13 +91,33 @@ describe('berichten op je telefoon', () => {
       roep: true,
       avond: true,
       vriend: true,
+      chat: true,
     });
-    expect(keurWil(null, { les: false, maat: false, roep: true, avond: false, vriend: true })).toEqual({
+    expect(keurWil(null, { les: false, maat: false, roep: true, avond: false, vriend: true, chat: false })).toEqual({
       les: false,
       maat: false,
       roep: true,
       avond: false,
       vriend: true,
+      chat: false,
     });
+  });
+  it('chats tellen apart en komen niet vlak na elkaar', () => {
+    const nu = 1_800_000_000_000;
+    let t: Dagtelling | undefined = telBericht(undefined, nu, 'chat-team')!;
+    expect(telBericht(t, nu + 1000, 'chat-team')).toBeNull();
+    expect(telBericht(t, nu + 1000, 'chat-ABCDE')).not.toBeNull();
+    expect(telBericht(t, nu + CHATRUST, 'chat-team')).not.toBeNull();
+    for (let i = 1; i < MAXCHATDAG; i++) t = telBericht(t, nu + i * CHATRUST, 'chat-team')!;
+    expect(telBericht(t, nu + MAXCHATDAG * CHATRUST, 'chat-team')).toBeNull();
+    // Een uitnodiging komt nog gewoon door.
+    for (let i = 0; i < MAXDAG; i++) t = telBericht(t, nu)!;
+    expect(telBericht(t, nu)).toBeNull();
+    expect(telBericht(t, nu + 86_400_000, 'chat-team')).toMatchObject({ n: 0, c: 1 });
+  });
+  it('een lange chat past in een bericht', () => {
+    const b = chatbericht('Jan', 'x'.repeat(240), '/', 'team');
+    expect(b.tekst).toHaveLength(160);
+    expect(b.tag).toBe('chat-team');
   });
 });

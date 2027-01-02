@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit-html';
 import { APP } from './app';
 import type { PushStand, Wil } from '../spel/bericht';
 import { uitgezet, vraag } from './account';
+import { toonTeamchat } from './team';
 import { samen, st, ui, ververs } from './staat';
 
 /** Berichten op dit toestel, ook als het spel dicht is. De speler zet ze zelf aan. */
@@ -79,7 +80,13 @@ const WAT: [keyof Wil, string, string, boolean][] = [
   ['les', 'Een opleiding is klaar', 'Dan kan die persoon weer mee', true],
   ['maat', 'Een medespeler begint een dienst', 'Iemand met wie je eerder samen speelde. Je kunt meteen meedoen', true],
   ['avond', 'Er komt een bijzondere avond', 'Zoals een stormavond voor iedereen', true],
-  ['vriend', 'Een vriend nodigt je uit', 'Of iemand wil vrienden worden', true],
+  [
+    'vriend',
+    'Verzoeken en uitnodigingen',
+    'Iemand wil vrienden worden, zegt ja op jouw verzoek of nodigt je uit',
+    true,
+  ],
+  ['chat', 'Nieuwe chats', 'In je team of in een dienst die je samen speelt, als je het spel niet voor je hebt', true],
   [
     'roep',
     'Laat medespelers weten dat ik begin',
@@ -119,7 +126,9 @@ if (KAN)
   navigator.serviceWorker.addEventListener('message', (e: MessageEvent) => {
     const d = e.data as { t?: string; naar?: string } | null;
     if (d?.t !== 'naar' || typeof d.naar !== 'string' || !d.naar.startsWith('/') || d.naar.startsWith('//')) return;
-    const code = new URL(d.naar, location.origin).searchParams.get('code');
+    const q = new URL(d.naar, location.origin).searchParams,
+      code = q.get('code');
+    if (q.get('open') === 'team') return toonTeamchat();
     if (!st.s) {
       if (d.naar !== location.pathname + location.search) location.href = d.naar;
     } else if (code && code !== samen.code) {
